@@ -29,7 +29,9 @@ def transform_record(
     raw_external_id = get_by_dotted_path(raw, source.external_id_path)
     external_id: str | None = None
     if raw_external_id is not None:
-        external_id = upsert_key(source.id, str(raw_external_id))
+        text = str(raw_external_id).strip()
+        if text:
+            external_id = upsert_key(source.id, text)
 
     doc = map_record(raw, source)
     if doc.get("kategorien") is None and source.defaults:
@@ -58,15 +60,19 @@ def transform_record(
     if external_id is not None:
         doc["external_id"] = external_id
         titel = doc.get("titel")
-        titel_de = ""
+        label = ""
         if isinstance(titel, dict):
-            titel_de = str(titel.get("de") or "")
+            label = str(titel.get("de") or "")
         elif isinstance(titel, str):
-            titel_de = titel
+            label = titel
+        if source.entitaet == "organisation":
+            name = doc.get("name")
+            if isinstance(name, str) and name.strip():
+                label = name
         mapping_slug = doc.get("slug") if isinstance(doc.get("slug"), str) else None
         entity_id, slug = assign_id_and_slug(
             source.entitaet,
-            titel_de,
+            label,
             external_id,
             mapping_slug,
         )

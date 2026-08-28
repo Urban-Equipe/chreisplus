@@ -108,3 +108,33 @@ def test_treffpunkt_without_coordinates_sets_ausserhalb_perimeter_null():
     assert result["quartier"] is None
     assert result["kreis"] is None
     assert result["ausserhalb_perimeter"] is None
+
+
+def test_organisation_id_uses_name_not_empty_titel():
+    source = Source(
+        id="verein",
+        name="Quartierverein",
+        organisation={"name": "Quartierverein"},
+        adapter="rest",
+        url="file:organisation.json",
+        frequenz="taeglich",
+        entitaet="organisation",
+        external_id_path="id",
+        mapping={"name": "name"},
+        kategorien_mapping=None,
+        defaults=None,
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    result = transform_record(
+        {"id": "verein-1", "name": "Quartierverein"},
+        source,
+        INSTANCE,
+        now_iso="2026-08-28T12:00:00+02:00",
+    )
+    assert not isinstance(result, TransformError), result
+    assert result["name"] == "Quartierverein"
+    assert result["slug"].startswith("quartierverein-")
+    assert result["id"].startswith("og_quartierverein-")
+    assert not result["id"].startswith("og_-")

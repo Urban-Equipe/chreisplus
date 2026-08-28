@@ -121,6 +121,21 @@ def _run_source(
             alerts=[alert("source_failed", "alert")],
         )
 
+    if source.entitaet == "organisation" and len(raw) > 1:
+        return source_report(
+            id=source.id,
+            status="failed",
+            errors=[
+                {
+                    "message": (
+                        "organisation source returned more than one record; "
+                        "layout is one file per source"
+                    )
+                }
+            ],
+            alerts=[alert("source_failed", "alert")],
+        )
+
     new = 0
     changed = 0
     removed = 0
@@ -132,13 +147,26 @@ def _run_source(
     seen_outcomes = {"new", "changed", "skipped_manual", "unchanged"}
 
     for rec in raw:
-        raw_id = get_by_dotted_path(rec, source.external_id_path)
-        if raw_id is not None:
-            observed.add(upsert_key(source.id, str(raw_id)))
+        raw_id = _usable_external_id(rec, source)
+        if raw_id is None:
+            errors.append(
+                {
+                    "external_id": None,
+                    "fields": ["external_id"],
+                    "message": "missing external id",
+                }
+            )
+            continue
+        observed.add(upsert_key(source.id, raw_id))
         try:
             result = transform_record(rec, source, instance_dir, now_iso=now_iso)
         except Exception as exc:
-            errors.append({"external_id": upsert_key(source.id, str(raw_id)) if raw_id is not None else None, "message": str(exc)})
+            errors.append(
+                {
+                    "external_id": upsert_key(source.id, raw_id),
+                    "message": str(exc),
+                }
+            )
             continue
         if isinstance(result, TransformError):
             errors.append(
@@ -249,6 +277,14 @@ def _parse_last_success(raw: str | None) -> datetime | None:
     if not raw:
         return None
     return datetime.fromisoformat(raw)
+
+
+def _usable_external_id(record: dict, source: Source) -> str | None:
+    raw_id = get_by_dotted_path(record, source.external_id_path)
+    if raw_id is None:
+        return None
+    text = str(raw_id).strip()
+    return text or None
 
 
 def _organisation_doc(source: Source, now_iso: str) -> dict:

@@ -331,3 +331,78 @@ def test_organisation_source_not_self_deleted(tmp_path: Path):
     assert second["name"] == "Quartierverein"
     assert second["external_id"] == "verein:verein-1"
     assert second["first_seen"] == first_seen
+
+
+def test_organisation_source_two_records_fails_and_writes_nothing(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    (fixtures / "organisation.json").write_text(
+        '[{"id": "a", "name": "A"}, {"id": "b", "name": "B"}]\n',
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "verein.yml", ORG_YML)
+    org_path = instance / "data" / "organisationen" / "verein.json"
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    src = source_by_id(report, "verein")
+    assert src["status"] == "failed"
+    assert any(a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"])
+    assert not org_path.exists()
+    assert not (instance / "state" / "source_runs.json").exists()
+    assert code == 1
+
+
+FEED_YML = """\
+id: feed
+name: Test Feed
+organisation:
+  name: Feed Org
+adapter: rss
+url: file:no-guid.rss
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: id
+mapping:
+  titel: title
+  start: published
+  weblokalisierung: link
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def test_rss_items_without_guid_are_errors_not_one_entity(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    (fixtures / "no-guid.rss").write_text(
+        """\
+<?xml version="1.0"?>
+<rss version="2.0"><channel><title>t</title>
+<item><title>First</title><link>https://example.org/a</link><pubDate>Wed, 12 Aug 2026 16:00:00 GMT</pubDate></item>
+<item><title>Second</title><link>https://example.org/b</link><pubDate>Wed, 12 Aug 2026 17:00:00 GMT</pubDate></item>
+<item><guid>kept-1</guid><title>Kept</title><link>https://example.org/c</link><pubDate>Wed, 12 Aug 2026 18:00:00 GMT</pubDate></item>
+</channel></rss>
+""",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "feed.yml", FEED_YML)
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "feed")
+    assert src["status"] == "ok"
+    missing = [e for e in src["errors"] if e.get("external_id") is None]
+    assert len(missing) == 2
+    files = list((instance / "data" / "aktivitaeten" / "feed").glob("*.json"))
+    assert len(files) == 1
+    written = json.loads(files[0].read_text(encoding="utf-8"))
+    assert written["external_id"] == "feed:kept-1"
+    assert written["titel"] == {"de": "Kept"}
