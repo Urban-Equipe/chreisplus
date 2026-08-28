@@ -9,3 +9,7 @@ core/.venv/
 state/run-report.json
 **/state/run-report.json
 .DS_Store
+
+# generated beispiel-stadt pipeline output (keep dirs via .gitkeep)
+core/beispiel-stadt/data/**/*.json
+core/beispiel-stadt/state/*.json
