@@ -1,0 +1,69 @@
+from pathlib import Path
+
+from chreisplus.register.models import Source
+from chreisplus.transform.kategorien import load_kategorien
+from chreisplus.transform.pipeline import TransformError, transform_record
+
+INSTANCE = Path(__file__).resolve().parents[2] / "beispiel-stadt"
+
+
+def test_load_kategorien_food_make_meet_not_essen():
+    cats = load_kategorien(INSTANCE)
+    assert cats == {"food", "make", "meet"}
+    assert "essen" not in cats
+
+
+def test_transform_ics_like_record_with_coords_inside_polygon():
+    source = Source(
+        id="kalender",
+        name="Test Kalender",
+        organisation={"id": "og_kalender", "name": "Test Org"},
+        adapter="ics",
+        url="file:fixtures/beispiel.ics",
+        frequenz="taeglich",
+        entitaet="aktivitaet",
+        external_id_path="uid",
+        mapping={
+            "titel": "summary",
+            "beschreibung": "description",
+            "start": "dtstart",
+            "ende": "dtend",
+            "lat": "lat",
+            "lon": "lon",
+        },
+        kategorien_mapping=None,
+        defaults={
+            "kategorien": ["meet"],
+            "organisation_id": "og_kalender",
+        },
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "uid": "evt-1@example.org",
+        "summary": "Nachbarschaftstreffen",
+        "description": "Treffen im Quartier",
+        "dtstart": "2026-08-12T18:00:00+02:00",
+        "dtend": "2026-08-12T20:00:00+02:00",
+        "lat": 47.38,
+        "lon": 8.54,
+    }
+    now = "2026-08-28T12:00:00+02:00"
+
+    result = transform_record(raw, source, INSTANCE, now_iso=now)
+
+    assert not isinstance(result, TransformError), result
+    assert result["titel"] == {"de": "Nachbarschaftstreffen"}
+    assert result["kategorien"] == ["meet"]
+    assert result["quartier"] == "Testquartier"
+    assert result["kreis"] == 1
+    assert result["ausserhalb_perimeter"] is False
+    assert result["first_seen"] == now
+    assert result["source"] == "kalender"
+    assert result["source_url"] == source.url
+    assert result["lizenz"] == "cc0"
+    assert result["external_id"] == "kalender:evt-1@example.org"
+    assert result["manuell_bearbeitet"] is False
+    assert result["id"].startswith("ak_")
+    assert result["organisation_id"] == "og_kalender"
