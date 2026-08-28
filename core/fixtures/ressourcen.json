@@ -1,0 +1,10 @@
+[
+  {
+    "id": "kueche-1",
+    "title": "Gemeinschaftsküche",
+    "treffpunkt_id": "tp_spielplatz-test",
+    "art": "raeume",
+    "zugang": "mietbar",
+    "url": "https://example.org/kueche"
+  }
+]

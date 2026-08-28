@@ -1,0 +1,10 @@
+[
+  {
+    "id": "park-1",
+    "title": "Spielplatz Test",
+    "address": "Teststrasse 1, 8000 Zürich",
+    "lat": 47.399,
+    "lon": 8.52,
+    "url": "https://example.org/park-1"
+  }
+]
