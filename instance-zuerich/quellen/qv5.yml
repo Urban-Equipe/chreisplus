@@ -1,0 +1,23 @@
+id: qv5
+name: Quartieragenda Industriequartier
+organisation:
+  name: Quartierverein 5 Industrie
+  website: https://qv5.ch
+adapter: ics
+url: https://quartieragenda.qv5.ch/?ical=1
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: uid
+mapping:
+  titel: summary
+  beschreibung: description
+  start: dtstart
+  ende: dtend
+  weblokalisierung: url
+  adresse: location
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
