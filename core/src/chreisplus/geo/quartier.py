@@ -21,7 +21,7 @@ def assign_quartier(
     point = Point(lon, lat)
     for feature in collection.get("features", []):
         geom = shape(feature["geometry"])
-        if geom.contains(point):
+        if geom.covers(point):
             props = feature.get("properties") or {}
             name = props.get("name")
             kreis = props.get("kreis")
