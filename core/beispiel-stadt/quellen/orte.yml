@@ -1,0 +1,21 @@
+id: orte
+name: Test Orte
+organisation:
+  name: Test Org
+  website: https://example.org
+adapter: rest
+url: file:treffpunkte.json
+frequenz: taeglich
+entitaet: treffpunkt
+external_id: id
+mapping:
+  titel: title
+  adresse: address
+  lat: lat
+  lon: lon
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true

@@ -1,0 +1,21 @@
+id: raeume
+name: Beispiel Räume
+organisation:
+  name: Stadt Räume
+  website: https://example.org
+adapter: rest
+url: file:ressourcen.json
+frequenz: taeglich
+entitaet: ressource
+external_id: id
+mapping:
+  titel: title
+  treffpunkt_id: treffpunkt_id
+  ressourcenart: art
+  zugang: zugang
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true

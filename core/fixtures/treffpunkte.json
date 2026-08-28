@@ -3,8 +3,16 @@
     "id": "park-1",
     "title": "Spielplatz Test",
     "address": "Teststrasse 1, 8000 Zürich",
-    "lat": 47.399,
-    "lon": 8.52,
+    "lat": 47.38,
+    "lon": 8.54,
     "url": "https://example.org/park-1"
+  },
+  {
+    "id": "outside-1",
+    "title": "Nullpunkt",
+    "address": "Nirgendwo",
+    "lat": 0,
+    "lon": 0,
+    "url": "https://example.org/outside"
   }
 ]

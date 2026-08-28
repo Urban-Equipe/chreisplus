@@ -1,0 +1,20 @@
+id: feed
+name: Beispiel Feed
+organisation:
+  name: Stadt Feed
+  website: https://example.org
+adapter: rss
+url: file:feed.rss
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: id
+mapping:
+  titel: title
+  start: published
+  weblokalisierung: link
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true
