@@ -277,3 +277,57 @@ def test_adapter_error_leaves_files_and_skips_source_runs(tmp_path: Path):
     assert (instance / "state" / "source_runs.json").read_bytes() == runs_before
     assert (instance / "state" / "last_seen.json").read_bytes() == last_seen_before
     assert code == 1
+
+
+ORG_YML = """\
+id: verein
+name: Quartierverein
+organisation:
+  name: Quartierverein
+adapter: rest
+url: file:organisation.json
+frequenz: taeglich
+entitaet: organisation
+external_id: id
+mapping:
+  name: name
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def test_organisation_source_not_self_deleted(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    (fixtures / "organisation.json").write_text(
+        '[{"id": "verein-1", "name": "Quartierverein"}]\n',
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "verein.yml", ORG_YML)
+
+    code1, report1 = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code1 == 0
+    src1 = source_by_id(report1, "verein")
+    assert src1["status"] == "ok"
+    org_path = instance / "data" / "organisationen" / "verein.json"
+    assert org_path.is_file()
+    first = json.loads(org_path.read_text(encoding="utf-8"))
+    assert first["name"] == "Quartierverein"
+    assert first["external_id"] == "verein:verein-1"
+    first_seen = first["first_seen"]
+    assert first_seen == NOW.isoformat()
+
+    later = NOW + timedelta(hours=1)
+    code2, report2 = run(instance, fixtures_dir=fixtures, force=True, now=later)
+
+    assert code2 == 0
+    src2 = source_by_id(report2, "verein")
+    assert src2["status"] == "ok"
+    assert org_path.is_file()
+    second = json.loads(org_path.read_text(encoding="utf-8"))
+    assert second["name"] == "Quartierverein"
+    assert second["external_id"] == "verein:verein-1"
+    assert second["first_seen"] == first_seen

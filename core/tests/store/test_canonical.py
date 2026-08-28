@@ -68,6 +68,18 @@ def test_upsert_new_and_stable_second_write(tmp_path: Path, sample_doc: dict):
     assert "last_seen" not in loaded
 
 
+def test_identical_second_upsert_is_unchanged(tmp_path: Path, sample_doc: dict):
+    r1 = upsert(tmp_path, sample_doc, "treffpunkt", "s")
+    assert r1 == "new"
+    path = entity_path(tmp_path, "treffpunkt", "s", sample_doc["id"])
+    before = path.read_bytes()
+
+    r2 = upsert(tmp_path, dict(sample_doc), "treffpunkt", "s")
+
+    assert r2 == "unchanged"
+    assert path.read_bytes() == before
+
+
 def test_manuell_not_overwritten(tmp_path: Path, sample_doc: dict):
     upsert(tmp_path, sample_doc, "treffpunkt", "s")
     path = entity_path(tmp_path, "treffpunkt", "s", sample_doc["id"])

@@ -67,3 +67,44 @@ def test_transform_ics_like_record_with_coords_inside_polygon():
     assert result["manuell_bearbeitet"] is False
     assert result["id"].startswith("ak_")
     assert result["organisation_id"] == "og_kalender"
+
+
+def test_treffpunkt_without_coordinates_sets_ausserhalb_perimeter_null():
+    source = Source(
+        id="orte",
+        name="Test Orte",
+        organisation={"id": "og_orte", "name": "Test Org"},
+        adapter="rest",
+        url="file:fixtures/treffpunkte.json",
+        frequenz="taeglich",
+        entitaet="treffpunkt",
+        external_id_path="id",
+        mapping={
+            "titel": "title",
+            "adresse": "address",
+            "lat": "lat",
+            "lon": "lon",
+        },
+        kategorien_mapping=None,
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "id": "no-coords-1",
+        "title": "Ohne Koordinaten",
+        "address": "Unbekannt",
+        "lat": None,
+        "lon": None,
+    }
+    now = "2026-08-28T12:00:00+02:00"
+
+    result = transform_record(raw, source, INSTANCE, now_iso=now)
+
+    assert not isinstance(result, TransformError), result
+    assert result["lat"] is None
+    assert result["lon"] is None
+    assert result["quartier"] is None
+    assert result["kreis"] is None
+    assert result["ausserhalb_perimeter"] is None

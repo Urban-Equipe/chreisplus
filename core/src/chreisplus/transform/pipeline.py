@@ -39,12 +39,12 @@ def transform_record(
 
     doc = normalize(doc)
 
-    if doc.get("lat") is not None and doc.get("lon") is not None:
-        quartier, kreis, ausserhalb = assign_quartier(
-            doc["lat"],
-            doc["lon"],
-            instance_dir / "geo" / "quartiere.geojson",
-        )
+    quartier, kreis, ausserhalb = assign_quartier(
+        doc.get("lat"),
+        doc.get("lon"),
+        instance_dir / "geo" / "quartiere.geojson",
+    )
+    if source.entitaet in {"treffpunkt", "aktivitaet"}:
         doc["quartier"] = quartier
         doc["kreis"] = kreis
         doc["ausserhalb_perimeter"] = ausserhalb

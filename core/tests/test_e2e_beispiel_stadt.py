@@ -4,9 +4,13 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import yaml
+
 from chreisplus.runner import run
 from chreisplus.store.canonical import load_entities
 from chreisplus.store.serialize import dumps
+from chreisplus.transform.kategorien import load_kategorien
+from chreisplus.transform.validate import validate_entity, validate_quelle
 
 CORE = Path(__file__).resolve().parents[1]
 REPO = CORE.parent
@@ -129,11 +133,14 @@ def test_second_run_empty_data_diff(tmp_path: Path):
     assert before
     seen = first_seen_by_path(data)
 
-    run(instance, fixtures_dir=FIXTURES, force=True, now=LATER)
+    _, report = run(instance, fixtures_dir=FIXTURES, force=True, now=LATER)
 
     after = {p: p.read_bytes() for p in data.rglob("*.json")}
     assert before == after
     assert first_seen_by_path(data) == seen
+    for src in report["sources"]:
+        assert src["changed"] == 0, src
+        assert src["new"] == 0, src
 
 
 def test_corrupt_ics_event_errors_sibling_written(tmp_path: Path):
@@ -279,3 +286,31 @@ def test_load_entities_joins_last_seen_not_on_disk(tmp_path: Path):
     for path in (instance / "data").rglob("*.json"):
         on_disk = json.loads(path.read_text(encoding="utf-8"))
         assert "last_seen" not in on_disk
+
+
+FOLDER_TO_ENTITAET = {
+    "treffpunkte": "treffpunkt",
+    "aktivitaeten": "aktivitaet",
+    "ressourcen": "ressource",
+    "organisationen": "organisation",
+}
+
+
+def test_contract_after_force_run_every_json_and_quelle_validates(tmp_path: Path):
+    instance = copy_instance(tmp_path)
+    code, _report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+
+    assert code == 0
+    allowed = load_kategorien(instance)
+    data = instance / "data"
+    written = list(data.rglob("*.json"))
+    assert written
+    for path in written:
+        folder = path.relative_to(data).parts[0]
+        entitaet = FOLDER_TO_ENTITAET[folder]
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        assert validate_entity(doc, entitaet, allowed) == [], path
+
+    for quelle_path in sorted((instance / "quellen").glob("*.yml")):
+        raw = yaml.safe_load(quelle_path.read_text(encoding="utf-8"))
+        assert validate_quelle(raw) == [], quelle_path

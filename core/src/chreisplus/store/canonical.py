@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from chreisplus.store.paths import entity_path, source_dir
-from chreisplus.store.serialize import write_json
+from chreisplus.store.serialize import dumps, write_json
 
 LAST_SEEN_PATH = Path("state") / "last_seen.json"
 
@@ -33,9 +33,16 @@ def load_index(instance_dir: Path, entitaet: str, source_id: str) -> dict[str, P
     return index
 
 
-def upsert(instance_dir: Path, doc: dict, entitaet: str, source_id: str) -> str:
+def upsert(
+    instance_dir: Path,
+    doc: dict,
+    entitaet: str,
+    source_id: str,
+    index: dict[str, Path] | None = None,
+) -> str:
     external_id = doc["external_id"]
-    index = load_index(instance_dir, entitaet, source_id)
+    if index is None:
+        index = load_index(instance_dir, entitaet, source_id)
     existing_path = index.get(external_id)
 
     to_write = {k: v for k, v in doc.items() if k != "last_seen"}
@@ -43,6 +50,7 @@ def upsert(instance_dir: Path, doc: dict, entitaet: str, source_id: str) -> str:
     if existing_path is None:
         path = entity_path(instance_dir, entitaet, source_id, to_write["id"])
         write_json(path, to_write)
+        index[external_id] = path
         return "new"
 
     existing = json.loads(existing_path.read_text(encoding="utf-8"))
@@ -52,7 +60,10 @@ def upsert(instance_dir: Path, doc: dict, entitaet: str, source_id: str) -> str:
     to_write["first_seen"] = existing["first_seen"]
     to_write["id"] = existing["id"]
     to_write["slug"] = existing["slug"]
-    write_json(existing_path, to_write)
+    text = dumps(to_write)
+    if existing_path.read_text(encoding="utf-8") == text:
+        return "unchanged"
+    existing_path.write_text(text, encoding="utf-8")
     return "changed"
 
 
@@ -61,15 +72,18 @@ def delete_missing(
     entitaet: str,
     source_id: str,
     observed_keys: set[str],
+    index: dict[str, Path] | None = None,
 ) -> list[str]:
     deleted: list[str] = []
-    index = load_index(instance_dir, entitaet, source_id)
+    if index is None:
+        index = load_index(instance_dir, entitaet, source_id)
     for key, path in list(index.items()):
         if key in observed_keys:
             continue
         data = json.loads(path.read_text(encoding="utf-8"))
         deleted.append(data["id"])
         path.unlink()
+        del index[key]
     return deleted
 
 

@@ -22,9 +22,11 @@ from chreisplus.store.canonical import (
 )
 from chreisplus.store.identity import upsert_key
 from chreisplus.store.paths import source_dir
-from chreisplus.store.serialize import write_json
+from chreisplus.store.serialize import dumps, write_json
+from chreisplus.transform.kategorien import load_kategorien
 from chreisplus.transform.mapping import get_by_dotted_path
 from chreisplus.transform.pipeline import TransformError, transform_record
+from chreisplus.transform.validate import validate_entity
 
 ADAPTER_TIMEOUT_S = 30
 SOURCE_RUNS_PATH = Path("state") / "source_runs.json"
@@ -126,6 +128,8 @@ def _run_source(
     alerts: list[dict] = []
     observed: set[str] = set()
     last_seen_keys: list[str] = []
+    entity_index = load_index(instance_dir, source.entitaet, source.id)
+    seen_outcomes = {"new", "changed", "skipped_manual", "unchanged"}
 
     for rec in raw:
         raw_id = get_by_dotted_path(rec, source.external_id_path)
@@ -145,30 +149,59 @@ def _run_source(
                 }
             )
             continue
-        outcome = _upsert(instance_dir, result, source.entitaet, source.id, dry_run=dry_run)
-        if outcome in {"new", "changed", "skipped_manual"}:
+        outcome = _upsert(
+            instance_dir,
+            result,
+            source.entitaet,
+            source.id,
+            dry_run=dry_run,
+            index=entity_index,
+        )
+        if outcome in seen_outcomes:
             last_seen_keys.append(result["external_id"])
         if outcome == "new":
             new += 1
         elif outcome == "changed":
             changed += 1
 
-    org_doc = _organisation_doc(source, now_iso)
-    org_outcome = _upsert(instance_dir, org_doc, "organisation", source.id, dry_run=dry_run)
-    if org_outcome in {"new", "changed", "skipped_manual"}:
-        last_seen_keys.append(org_doc["external_id"])
+    if source.entitaet != "organisation":
+        org_doc = _organisation_doc(source, now_iso)
+        org_errors = validate_entity(
+            org_doc, "organisation", load_kategorien(instance_dir)
+        )
+        if org_errors:
+            errors.append(
+                {
+                    "external_id": org_doc.get("external_id"),
+                    "fields": org_errors,
+                    "message": "; ".join(org_errors),
+                }
+            )
+        else:
+            org_index = load_index(instance_dir, "organisation", source.id)
+            org_outcome = _upsert(
+                instance_dir,
+                org_doc,
+                "organisation",
+                source.id,
+                dry_run=dry_run,
+                index=org_index,
+            )
+            if org_outcome in seen_outcomes:
+                last_seen_keys.append(org_doc["external_id"])
 
-    if raw:
+    if not raw:
+        severity = "alert" if had_files else "warn"
+        alerts.append(alert("zero_records", severity))
+    elif source.entitaet != "organisation":
         removed = _delete_missing(
             instance_dir,
             source.entitaet,
             source.id,
             observed,
             dry_run=dry_run,
+            index=entity_index,
         )
-    else:
-        severity = "alert" if had_files else "warn"
-        alerts.append(alert("zero_records", severity))
 
     if not dry_run:
         last_seen = load_last_seen(instance_dir)
@@ -241,20 +274,34 @@ def _upsert(
     source_id: str,
     *,
     dry_run: bool,
+    index: dict[str, Path] | None = None,
 ) -> str:
     if dry_run:
-        return _simulate_upsert(instance_dir, doc, entitaet, source_id)
-    return upsert(instance_dir, doc, entitaet, source_id)
+        return _simulate_upsert(instance_dir, doc, entitaet, source_id, index=index)
+    return upsert(instance_dir, doc, entitaet, source_id, index=index)
 
 
-def _simulate_upsert(instance_dir: Path, doc: dict, entitaet: str, source_id: str) -> str:
-    index = load_index(instance_dir, entitaet, source_id)
+def _simulate_upsert(
+    instance_dir: Path,
+    doc: dict,
+    entitaet: str,
+    source_id: str,
+    index: dict[str, Path] | None = None,
+) -> str:
+    if index is None:
+        index = load_index(instance_dir, entitaet, source_id)
     existing_path = index.get(doc["external_id"])
     if existing_path is None:
         return "new"
     existing = json.loads(existing_path.read_text(encoding="utf-8"))
     if existing.get("manuell_bearbeitet"):
         return "skipped_manual"
+    to_write = {k: v for k, v in doc.items() if k != "last_seen"}
+    to_write["first_seen"] = existing["first_seen"]
+    to_write["id"] = existing["id"]
+    to_write["slug"] = existing["slug"]
+    if dumps(to_write) == existing_path.read_text(encoding="utf-8"):
+        return "unchanged"
     return "changed"
 
 
@@ -265,8 +312,14 @@ def _delete_missing(
     observed_keys: set[str],
     *,
     dry_run: bool,
+    index: dict[str, Path] | None = None,
 ) -> int:
-    if dry_run:
+    if index is None:
         index = load_index(instance_dir, entitaet, source_id)
+    if dry_run:
         return sum(1 for key in index if key not in observed_keys)
-    return len(delete_missing(instance_dir, entitaet, source_id, observed_keys))
+    return len(
+        delete_missing(
+            instance_dir, entitaet, source_id, observed_keys, index=index
+        )
+    )
