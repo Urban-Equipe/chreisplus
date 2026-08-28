@@ -1,0 +1,24 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Callable
+
+from chreisplus.adapters import crawl, ics, jsonld, manuell, rest, rss
+from chreisplus.register.models import Source
+
+ADAPTERS: dict[str, Callable[[Source, Path], list[dict[str, Any]]]] = {
+    "crawl": crawl.fetch,
+    "manuell": manuell.fetch,
+    "ics": ics.fetch,
+    "rss": rss.fetch,
+    "jsonld": jsonld.fetch,
+    "rest": rest.fetch,
+}
+
+
+def fetch(source: Source, fixtures_dir: Path) -> list[dict[str, Any]]:
+    try:
+        fn = ADAPTERS[source.adapter]
+    except KeyError as exc:
+        raise ValueError(f"unknown adapter {source.adapter}") from exc
+    return fn(source, fixtures_dir)

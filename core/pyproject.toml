@@ -1,0 +1,27 @@
+[project]
+name = "chreisplus"
+version = "0.1.0"
+description = "chreisplus data pipeline core"
+requires-python = ">=3.12"
+dependencies = [
+  "pyyaml>=6.0",
+  "jsonschema>=4.23",
+  "icalendar>=6.0",
+  "feedparser>=6.0",
+  "shapely>=2.0",
+  "pytest>=8",
+]
+
+[project.scripts]
+chreisplus = "chreisplus.cli:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,29 @@
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from chreisplus.runner import run
+
+_FIXTURES_DIR = Path(__file__).resolve().parents[2] / "fixtures"
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="chreisplus")
+    sub = parser.add_subparsers(dest="command", required=True)
+    run_p = sub.add_parser("run", help="Run the pipeline for an instance")
+    run_p.add_argument("--instance", type=Path, required=True)
+    run_p.add_argument("--force", action="store_true")
+    run_p.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    code, _report = run(
+        args.instance,
+        fixtures_dir=_FIXTURES_DIR,
+        force=args.force,
+        dry_run=args.dry_run,
+    )
+    raise SystemExit(code)
+
+
+if __name__ == "__main__":
+    main()

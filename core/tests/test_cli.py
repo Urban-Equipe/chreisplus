@@ -1,0 +1,130 @@
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from chreisplus.cli import main
+
+CORE = Path(__file__).resolve().parents[1]
+BEISPIEL = CORE / "beispiel-stadt"
+
+ORTE_YML = """\
+id: orte
+name: Test Orte
+organisation:
+  name: Test Org
+  website: https://example.org
+adapter: rest
+url: file:treffpunkte.json
+frequenz: taeglich
+entitaet: treffpunkt
+external_id: id
+mapping:
+  titel: title
+  adresse: address
+  lat: lat
+  lon: lon
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+CRAWL_YML = """\
+id: crawl-src
+name: Crawl
+organisation:
+  name: Crawl Org
+adapter: crawl
+url: file:unused.json
+frequenz: taeglich
+entitaet: treffpunkt
+external_id: id
+mapping:
+  titel: title
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def seed_instance(path: Path) -> Path:
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "quellen").mkdir(exist_ok=True)
+    shutil.copy(BEISPIEL / "kategorien.yml", path / "kategorien.yml")
+    shutil.copytree(BEISPIEL / "geo", path / "geo", dirs_exist_ok=True)
+    return path
+
+
+def write_quelle(instance: Path, name: str, content: str) -> None:
+    (instance / "quellen" / name).write_text(content, encoding="utf-8")
+
+
+def tree_bytes(root: Path) -> dict[str, bytes]:
+    if not root.exists():
+        return {}
+    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def test_cli_force_run_creates_files(tmp_path: Path):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    with pytest.raises(SystemExit) as exc:
+        main(["run", "--instance", str(instance), "--force"])
+
+    assert exc.value.code == 0
+    assert list((instance / "data" / "treffpunkte").rglob("*.json"))
+    assert (instance / "state" / "run-report.json").is_file()
+
+
+def test_cli_dry_run_prints_json_and_writes_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    with pytest.raises(SystemExit) as exc:
+        main(["run", "--instance", str(instance), "--force", "--dry-run"])
+
+    assert exc.value.code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["sources"]
+    assert payload["sources"][0]["id"] == "orte"
+    assert not (instance / "data").exists()
+    assert not (instance / "state").exists()
+
+
+def test_cli_dry_run_after_run_preserves_bytes(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    with pytest.raises(SystemExit):
+        main(["run", "--instance", str(instance), "--force"])
+    capsys.readouterr()
+    before_data = tree_bytes(instance / "data")
+    before_state = tree_bytes(instance / "state")
+
+    with pytest.raises(SystemExit) as exc:
+        main(["run", "--instance", str(instance), "--force", "--dry-run"])
+
+    assert exc.value.code == 0
+    json.loads(capsys.readouterr().out)
+    assert tree_bytes(instance / "data") == before_data
+    assert tree_bytes(instance / "state") == before_state
+
+
+def test_cli_all_due_failed_exit_1(tmp_path: Path):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "crawl.yml", CRAWL_YML)
+
+    with pytest.raises(SystemExit) as exc:
+        main(["run", "--instance", str(instance), "--force"])
+
+    assert exc.value.code == 1
+
+
+def test_cli_requires_instance():
+    with pytest.raises(SystemExit) as exc:
+        main(["run"])
+    assert exc.value.code == 2

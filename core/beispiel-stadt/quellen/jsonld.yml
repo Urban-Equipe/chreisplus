@@ -1,0 +1,20 @@
+id: jsonld
+name: Beispiel JSON-LD
+organisation:
+  name: Stadt JSON-LD
+  website: https://example.org
+adapter: jsonld
+url: file:events.jsonld
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: "@id"
+mapping:
+  titel: name
+  start: startDate
+  weblokalisierung: url
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true

@@ -1,0 +1,21 @@
+id: kalender
+name: Beispiel Kalender
+organisation:
+  name: Stadt Kalender
+  website: https://example.org
+adapter: ics
+url: file:kalender.ics
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: uid
+mapping:
+  titel: summary
+  start: dtstart
+  ende: dtend
+  weblokalisierung: url
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true

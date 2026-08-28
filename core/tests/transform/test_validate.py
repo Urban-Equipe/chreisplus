@@ -1,0 +1,160 @@
+from chreisplus.transform.validate import SCHEMAS_DIR, validate_entity
+
+ALLOWED = {"food", "make", "meet"}
+
+
+def test_schemas_dir_exists():
+    assert SCHEMAS_DIR.is_dir()
+    assert (SCHEMAS_DIR / "treffpunkt.json").is_file()
+
+
+def _base_tp():
+    return {
+        "id": "tp_park",
+        "external_id": "park:1",
+        "slug": "park",
+        "source": "park",
+        "source_url": "https://example.org/park",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "Park"},
+        "adresse": "Teststrasse 1, 8000 Zürich",
+        "lat": 47.37,
+        "lon": 8.54,
+        "kategorien": ["meet"],
+        "ausserhalb_perimeter": False,
+    }
+
+
+def test_treffpunkt_valid():
+    assert validate_entity(_base_tp(), "treffpunkt", ALLOWED) == []
+
+
+def test_kategorien_string_rejected():
+    doc = _base_tp()
+    doc["kategorien"] = "meet"
+    assert validate_entity(doc, "treffpunkt", ALLOWED)
+
+
+def test_kategorien_empty_rejected():
+    doc = _base_tp()
+    doc["kategorien"] = []
+    assert validate_entity(doc, "treffpunkt", ALLOWED)
+
+
+def test_kategorien_two_ok():
+    doc = _base_tp()
+    doc["kategorien"] = ["food", "meet"]
+    assert validate_entity(doc, "treffpunkt", ALLOWED) == []
+
+
+def test_unknown_kategorie_rejected():
+    doc = _base_tp()
+    doc["kategorien"] = ["essen"]
+    assert validate_entity(doc, "treffpunkt", ALLOWED)
+
+
+def test_last_seen_in_entity_rejected():
+    doc = _base_tp()
+    doc["last_seen"] = "2026-01-02T00:00:00+01:00"
+    assert validate_entity(doc, "treffpunkt", ALLOWED)
+
+
+def test_aktivitaet_needs_start_or_rrule():
+    doc = {
+        "id": "ak_x",
+        "external_id": "x",
+        "slug": "x",
+        "source": "s",
+        "source_url": "https://example.org/x",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "X"},
+        "kategorien": ["meet"],
+        "organisation_id": "og_s",
+    }
+    assert validate_entity(doc, "aktivitaet", ALLOWED)
+    doc["start"] = "2026-08-12T18:00:00+02:00"
+    assert validate_entity(doc, "aktivitaet", ALLOWED) == []
+
+
+def test_aktivitaet_null_start_rejected():
+    doc = {
+        "id": "ak_x",
+        "external_id": "x",
+        "slug": "x",
+        "source": "s",
+        "source_url": "https://example.org/x",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "X"},
+        "kategorien": ["meet"],
+        "organisation_id": "og_s",
+        "start": None,
+    }
+    assert validate_entity(doc, "aktivitaet", ALLOWED)
+
+
+def test_aktivitaet_null_location_rejected():
+    doc = {
+        "id": "ak_x",
+        "external_id": "x",
+        "slug": "x",
+        "source": "s",
+        "source_url": "https://example.org/x",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "X"},
+        "kategorien": ["meet"],
+        "start": "2026-08-12T18:00:00+02:00",
+        "treffpunkt_id": None,
+        "organisation_id": None,
+        "weblokalisierung": None,
+    }
+    assert validate_entity(doc, "aktivitaet", ALLOWED)
+
+
+def test_aktivitaet_needs_location_anchor():
+    doc = {
+        "id": "ak_x",
+        "external_id": "x",
+        "slug": "x",
+        "source": "s",
+        "source_url": "https://example.org/x",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "X"},
+        "kategorien": ["meet"],
+        "start": "2026-08-12T18:00:00+02:00",
+    }
+    assert validate_entity(doc, "aktivitaet", ALLOWED)
+
+
+def test_ressource_requires_treffpunkt_rejects_coords():
+    doc = {
+        "id": "rs_k",
+        "external_id": "k",
+        "slug": "kueche",
+        "source": "s",
+        "source_url": "https://example.org/k",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "Küche"},
+        "ressourcenart": "raeume",
+        "zugang": "mietbar",
+        "kategorien": ["food"],
+        "lat": 47.0,
+        "lon": 8.0,
+    }
+    assert validate_entity(doc, "ressource", ALLOWED)
+    del doc["lat"]
+    del doc["lon"]
+    assert validate_entity(doc, "ressource", ALLOWED)
+    doc["treffpunkt_id"] = "tp_park"
+    assert validate_entity(doc, "ressource", ALLOWED) == []
