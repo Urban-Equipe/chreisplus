@@ -1,0 +1,14 @@
+{
+  "external_id": "src-a:event-1",
+  "first_seen": "2026-08-28T12:00:00+02:00",
+  "id": "ak_kurs",
+  "kategorien": ["meet"],
+  "lizenz": "cc0",
+  "manuell_bearbeitet": false,
+  "slug": "kurs",
+  "source": "src-a",
+  "source_url": "https://example.org/kurs",
+  "start": "2026-09-01T18:00:00+02:00",
+  "titel": { "de": "Kurs" },
+  "weblokalisierung": "https://example.org/kurs"
+}

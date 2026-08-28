@@ -1,0 +1,15 @@
+{
+  "external_id": "src-a:kueche-1",
+  "first_seen": "2026-08-28T12:00:00+02:00",
+  "id": "rs_kueche",
+  "kategorien": [],
+  "lizenz": "cc0",
+  "manuell_bearbeitet": false,
+  "ressourcenart": "raeume",
+  "slug": "kueche",
+  "source": "src-a",
+  "source_url": "https://example.org/kueche",
+  "titel": { "de": "Küche" },
+  "treffpunkt_id": "tp_park",
+  "zugang": "mietbar"
+}
