@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import type { EntityType, JoinedEntity } from "./types";
+import { validateEntity } from "./validate";
 
 const FOLDER_TO_ENTITAET: Record<string, EntityType> = {
   treffpunkte: "treffpunkt",
@@ -56,6 +57,7 @@ export function loadEntities(instanceDir: string): JoinedEntity[] {
     if (!entitaet) {
       throw new Error(`Unknown data folder '${folder}' in ${path}`);
     }
+    validateEntity(disk, entitaet, path);
     const id = disk.id;
     if (typeof id !== "string" || !id.startsWith(PREFIX[entitaet])) {
       throw new Error(`id prefix does not match folder ${entitaet} in ${path}`);

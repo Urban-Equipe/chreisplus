@@ -1,0 +1,30 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import Ajv2020 from "ajv/dist/2020.js";
+
+import { SCHEMAS_DIR } from "./paths";
+import type { EntityType } from "./types";
+
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validators = new Map<EntityType, ReturnType<Ajv2020["compile"]>>();
+
+function validator(entitaet: EntityType) {
+  const cached = validators.get(entitaet);
+  if (cached) {
+    return cached;
+  }
+  const schema = JSON.parse(readFileSync(join(SCHEMAS_DIR, `${entitaet}.json`), "utf8"));
+  const fn = ajv.compile(schema);
+  validators.set(entitaet, fn);
+  return fn;
+}
+
+export function validateEntity(doc: Record<string, unknown>, entitaet: EntityType, path = ""): void {
+  const fn = validator(entitaet);
+  if (fn(doc)) {
+    return;
+  }
+  const details = (fn.errors ?? []).map((e) => `${e.instancePath} ${e.message}`).join("; ");
+  throw new Error(`Schema ${entitaet} violated${path ? ` in ${path}` : ""}: ${details}`);
+}
