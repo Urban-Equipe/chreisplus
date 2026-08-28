@@ -23,6 +23,15 @@ def validate_entity(doc: dict[str, Any], entitaet: str, allowed_kategorien: set[
     schema = _load_schema(_ENTITY_FILES[entitaet])
     validator = jsonschema.Draft202012Validator(schema)
     errors = [e.message for e in validator.iter_errors(doc)]
+    if entitaet == "aktivitaet":
+        if doc.get("start") is None and doc.get("wiederholung") is None:
+            errors.append("start or wiederholung must be set")
+        if (
+            doc.get("treffpunkt_id") is None
+            and doc.get("organisation_id") is None
+            and doc.get("weblokalisierung") is None
+        ):
+            errors.append("treffpunkt_id, organisation_id, or weblokalisierung must be set")
     cats = doc.get("kategorien")
     if isinstance(cats, list):
         for c in cats:

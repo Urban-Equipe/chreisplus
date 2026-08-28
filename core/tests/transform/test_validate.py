@@ -80,6 +80,44 @@ def test_aktivitaet_needs_start_or_rrule():
     assert validate_entity(doc, "aktivitaet", ALLOWED) == []
 
 
+def test_aktivitaet_null_start_rejected():
+    doc = {
+        "id": "ak_x",
+        "external_id": "x",
+        "slug": "x",
+        "source": "s",
+        "source_url": "https://example.org/x",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "X"},
+        "kategorien": ["meet"],
+        "organisation_id": "og_s",
+        "start": None,
+    }
+    assert validate_entity(doc, "aktivitaet", ALLOWED)
+
+
+def test_aktivitaet_null_location_rejected():
+    doc = {
+        "id": "ak_x",
+        "external_id": "x",
+        "slug": "x",
+        "source": "s",
+        "source_url": "https://example.org/x",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "X"},
+        "kategorien": ["meet"],
+        "start": "2026-08-12T18:00:00+02:00",
+        "treffpunkt_id": None,
+        "organisation_id": None,
+        "weblokalisierung": None,
+    }
+    assert validate_entity(doc, "aktivitaet", ALLOWED)
+
+
 def test_aktivitaet_needs_location_anchor():
     doc = {
         "id": "ak_x",
