@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+import re
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,21 @@ from chreisplus.adapters.files import read_payload
 from chreisplus.register.models import Source
 
 _KEYS = ("uid", "summary", "description", "dtstart", "dtend", "url", "location")
+_HOUR24 = re.compile(
+    rb"^((?:DTSTART|DTEND)[^:\r\n]*:)(\d{8})T24(\d{2})(\d{2})",
+    re.MULTILINE,
+)
+
+
+def _normalize_hour_24(raw: bytes) -> bytes:
+    """RFC 5545 allows hour 24 as end-of-day; icalendar 6 does not."""
+
+    def repl(match: re.Match[bytes]) -> bytes:
+        prefix, ymd, minute, second = match.groups()
+        nxt = datetime.strptime(ymd.decode(), "%Y%m%d") + timedelta(days=1)
+        return prefix + f"{nxt:%Y%m%d}T00{minute.decode()}{second.decode()}".encode()
+
+    return _HOUR24.sub(repl, raw)
 
 
 def _to_str(value: Any) -> str | None:
@@ -23,7 +39,7 @@ def _to_str(value: Any) -> str | None:
 
 
 def fetch(source: Source, fixtures_dir: Path) -> list[dict[str, Any]]:
-    raw = read_payload(source, fixtures_dir)
+    raw = _normalize_hour_24(read_payload(source, fixtures_dir))
     calendar = Calendar.from_ical(raw)
     rows: list[dict[str, Any]] = []
     for component in calendar.walk():

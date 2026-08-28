@@ -1,0 +1,23 @@
+id: qv-seebach
+name: Veranstaltungen Seebach
+organisation:
+  name: Quartierverein Seebach
+  website: https://seebach.ch
+adapter: ics
+url: https://seebach.ch/events/?ical=1
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: uid
+mapping:
+  titel: summary
+  beschreibung: description
+  start: dtstart
+  ende: dtend
+  weblokalisierung: url
+  adresse: location
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
