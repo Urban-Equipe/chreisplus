@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "external_id",
+    "slug",
+    "source",
+    "source_url",
+    "first_seen",
+    "manuell_bearbeitet",
+    "lizenz",
+    "titel",
+    "ressourcenart",
+    "zugang",
+    "kategorien",
+    "treffpunkt_id"
+  ],
+  "properties": {
+    "id": {"type": "string"},
+    "external_id": {"type": "string"},
+    "slug": {"type": "string"},
+    "source": {"type": "string"},
+    "source_url": {"type": "string"},
+    "first_seen": {"type": "string"},
+    "manuell_bearbeitet": {"type": "boolean"},
+    "lizenz": {"type": "string"},
+    "titel": {
+      "type": "object",
+      "required": ["de"],
+      "properties": {
+        "de": {"type": "string"}
+      },
+      "additionalProperties": {"type": "string"}
+    },
+    "beschreibung": {
+      "type": ["object", "null"],
+      "required": ["de"],
+      "properties": {
+        "de": {"type": "string"}
+      },
+      "additionalProperties": {"type": "string"}
+    },
+    "ressourcenart": {
+      "type": "string",
+      "enum": ["raeume", "wissen", "unterstuetzung"]
+    },
+    "zugang": {
+      "type": "string",
+      "enum": ["mietbar", "frei_nutzbar", "auf_anfrage"]
+    },
+    "kategorien": {
+      "type": "array",
+      "items": {"type": "string"},
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "treffpunkt_id": {"type": "string"}
+  }
+}

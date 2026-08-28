@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "organisation",
+    "adapter",
+    "url",
+    "frequenz",
+    "entitaet",
+    "external_id",
+    "mapping",
+    "lizenz",
+    "bildrechte",
+    "aktiv"
+  ],
+  "properties": {
+    "id": {"type": "string"},
+    "name": {"type": "string"},
+    "organisation": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string"},
+        "website": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "adapter": {
+      "type": "string",
+      "enum": ["ics", "rss", "jsonld", "rest", "crawl", "manuell"]
+    },
+    "url": {"type": "string"},
+    "frequenz": {
+      "type": "string",
+      "enum": ["taeglich", "woechentlich", "monatlich", "manuell"]
+    },
+    "entitaet": {
+      "type": "string",
+      "enum": ["treffpunkt", "aktivitaet", "ressource", "organisation"]
+    },
+    "external_id": {"type": "string"},
+    "mapping": {"type": "object"},
+    "kategorien_mapping": {"type": "object"},
+    "defaults": {"type": "object"},
+    "lizenz": {"type": "string"},
+    "bildrechte": {"type": "string"},
+    "aktiv": {"type": "boolean"}
+  }
+}

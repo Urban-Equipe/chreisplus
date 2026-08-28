@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "external_id",
+    "slug",
+    "source",
+    "source_url",
+    "first_seen",
+    "manuell_bearbeitet",
+    "lizenz",
+    "name"
+  ],
+  "properties": {
+    "id": {"type": "string"},
+    "external_id": {"type": "string"},
+    "slug": {"type": "string"},
+    "source": {"type": "string"},
+    "source_url": {"type": "string"},
+    "first_seen": {"type": "string"},
+    "manuell_bearbeitet": {"type": "boolean"},
+    "lizenz": {"type": "string"},
+    "name": {"type": "string"},
+    "website": {"type": ["string", "null"]},
+    "beschreibung": {
+      "type": ["object", "null"],
+      "required": ["de"],
+      "properties": {
+        "de": {"type": "string"}
+      },
+      "additionalProperties": {"type": "string"}
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "external_id",
+    "slug",
+    "source",
+    "source_url",
+    "first_seen",
+    "manuell_bearbeitet",
+    "lizenz",
+    "titel",
+    "adresse",
+    "lat",
+    "lon",
+    "kategorien",
+    "ausserhalb_perimeter"
+  ],
+  "properties": {
+    "id": {"type": "string"},
+    "external_id": {"type": "string"},
+    "slug": {"type": "string"},
+    "source": {"type": "string"},
+    "source_url": {"type": "string"},
+    "first_seen": {"type": "string"},
+    "manuell_bearbeitet": {"type": "boolean"},
+    "lizenz": {"type": "string"},
+    "titel": {
+      "type": "object",
+      "required": ["de"],
+      "properties": {
+        "de": {"type": "string"}
+      },
+      "additionalProperties": {"type": "string"}
+    },
+    "beschreibung": {
+      "type": ["object", "null"],
+      "required": ["de"],
+      "properties": {
+        "de": {"type": "string"}
+      },
+      "additionalProperties": {"type": "string"}
+    },
+    "adresse": {"type": ["string", "null"]},
+    "lat": {"type": ["number", "null"]},
+    "lon": {"type": ["number", "null"]},
+    "kategorien": {
+      "type": "array",
+      "items": {"type": "string"},
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "ausserhalb_perimeter": {"type": ["boolean", "null"]},
+    "quartier": {"type": ["string", "null"]},
+    "kreis": {"type": ["integer", "null"]}
+  }
+}
