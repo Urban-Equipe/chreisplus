@@ -1,0 +1,23 @@
+id: qv-hirslanden
+name: Quartieranlässe Hirslanden
+organisation:
+  name: Quartierverein Hirslanden
+  website: https://www.qv-hirslanden.ch
+adapter: ics
+url: https://calendar.clubdesk.com/clubdesk/ical/31685/1000455/djEtZ0xP-mhoGmkANXB8emBbP48inIx8lTfNFxc4fBkVjg8=/basic.ics
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: uid
+mapping:
+  titel: summary
+  beschreibung: description
+  start: dtstart
+  ende: dtend
+  adresse: location
+defaults:
+  kategorien:
+    - treffen
+  weblokalisierung: https://www.qv-hirslanden.ch/Quartieranlass
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

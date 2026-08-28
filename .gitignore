@@ -15,6 +15,8 @@ core/web/node_modules/
 core/web/dist/
 core/web/.astro/
 
-# generated beispiel-stadt pipeline output (keep dirs via .gitkeep)
+# generated pipeline output (keep dirs via .gitkeep)
 core/beispiel-stadt/data/**/*.json
 core/beispiel-stadt/state/*.json
+instance-zuerich/data/**/*.json
+instance-zuerich/state/*.json
