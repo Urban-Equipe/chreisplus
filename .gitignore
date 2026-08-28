@@ -8,6 +8,7 @@ uv.lock
 core/.venv/
 state/run-report.json
 **/state/run-report.json
+!core/web/test/**/state/run-report.json
 .DS_Store
 
 # generated beispiel-stadt pipeline output (keep dirs via .gitkeep)

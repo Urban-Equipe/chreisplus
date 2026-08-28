@@ -1,0 +1,63 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import type { EntityType, Inventory, JoinedEntity, RunReport } from "./types";
+
+const EMPTY_BY_ENTITAET: Record<EntityType, number> = {
+  treffpunkt: 0,
+  aktivitaet: 0,
+  ressource: 0,
+  organisation: 0,
+};
+
+export function buildInventory(entities: JoinedEntity[]): Inventory {
+  const byEntitaet = { ...EMPTY_BY_ENTITAET };
+  const bySource: Record<string, number> = {};
+  let lastSeenSet = 0;
+  let lastSeenMissing = 0;
+  for (const entity of entities) {
+    byEntitaet[entity.entitaet] += 1;
+    bySource[entity.source] = (bySource[entity.source] ?? 0) + 1;
+    if (entity.last_seen) {
+      lastSeenSet += 1;
+    } else {
+      lastSeenMissing += 1;
+    }
+  }
+  return {
+    byEntitaet,
+    bySource,
+    lastSeenSet,
+    lastSeenMissing,
+    total: entities.length,
+  };
+}
+
+function isRunReport(value: unknown): value is RunReport {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const o = value as Record<string, unknown>;
+  return (
+    typeof o.new === "number" &&
+    typeof o.changed === "number" &&
+    typeof o.removed === "number" &&
+    Array.isArray(o.errors) &&
+    typeof o.skipped === "number" &&
+    typeof o.duration === "number" &&
+    Array.isArray(o.sources) &&
+    Array.isArray(o.alerts)
+  );
+}
+
+export function loadRunReport(instanceDir: string): RunReport | null {
+  const path = join(instanceDir, "state", "run-report.json");
+  if (!existsSync(path)) {
+    return null;
+  }
+  const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+  if (!isRunReport(parsed)) {
+    throw new Error(`Invalid run-report.json at ${path}`);
+  }
+  return parsed;
+}

@@ -1,0 +1,47 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+import { buildInventory, loadRunReport } from "../src/lib/inventory";
+import { loadEntities } from "../src/lib/load-entities";
+
+const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+
+describe("buildInventory", () => {
+  it("matches glob counts on the mini-instance", () => {
+    const inv = buildInventory(loadEntities(mini));
+    expect(inv.total).toBe(4);
+    expect(inv.byEntitaet.treffpunkt).toBe(1);
+    expect(inv.byEntitaet.aktivitaet).toBe(1);
+    expect(inv.byEntitaet.ressource).toBe(1);
+    expect(inv.byEntitaet.organisation).toBe(1);
+    expect(inv.bySource["src-a"]).toBe(4);
+    expect(inv.lastSeenSet).toBe(3);
+    expect(inv.lastSeenMissing).toBe(1);
+  });
+});
+
+describe("loadRunReport", () => {
+  it("reads new/changed/removed from the fixture report", () => {
+    const report = loadRunReport(mini);
+    expect(report?.new).toBe(3);
+    expect(report?.changed).toBe(0);
+    expect(report?.removed).toBe(0);
+    expect(report?.skipped).toBe(0);
+    expect(report?.duration).toBe(1.5);
+  });
+
+  it("returns null when run-report.json is missing", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-noreport-"));
+    expect(loadRunReport(dir)).toBeNull();
+  });
+
+  it("throws when run-report.json is not a valid report object", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-badreport-"));
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(join(dir, "state", "run-report.json"), '{"nope": true}\n');
+    expect(() => loadRunReport(dir)).toThrow(/run-report/);
+  });
+});
