@@ -218,7 +218,7 @@ def _run_source(
             if org_outcome in seen_outcomes:
                 last_seen_keys.append(org_doc["external_id"])
 
-    if not raw:
+    if not observed:
         severity = "alert" if had_files else "warn"
         alerts.append(alert("zero_records", severity))
     elif source.entitaet != "organisation":
