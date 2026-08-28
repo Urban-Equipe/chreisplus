@@ -1,11 +1,13 @@
 # chreisplus Block 1 — repository scaffold and schema-first pipeline
 
 Date: 2026-08-28  
-Status: draft for review  
+Status: draft for review (revised same day after review remarks)  
 Authoritative product spec: [chreisplus – Technisches Konzept](https://app.notion.com/p/3746f6354c4d807abaa5e9ef7efef406)  
 Field names and types: [Datenmodell – Feldreferenz](https://app.notion.com/p/3c96f6354c4d81438bfee4c3bd173403)
 
 This document is the implementation spec for the first slice only: repository layout plus a schema-first data pipeline proven against in-repo fixtures. It does not specify the Astro site, PocketBase, notifications, crawl, geocoding APIs, or translation providers.
+
+The GitHub repo `Urban-Equipe/chreisplus` already holds `LICENSE`, `NOTICE`, `DATA-LICENSE.md`, and a license-only `README.md`. Those files are the originals; this spec must not recreate or replace them. `DATA-LICENSE.md` does not yet name the concept’s exclusion of images and original full texts — add that sentence in a later docs commit, not by rewriting the license during scaffold.
 
 Where this spec and the technical concept disagree on *meaning*, the concept wins. Where they disagree on *field names or types*, the Feldreferenz wins. Where this spec records a Block 1 narrowing (stub vs implement), this spec wins until Block 1 is accepted.
 
@@ -32,17 +34,17 @@ Success is the Block 1 acceptance tests in §9, run offline in CI.
 One repository, two trees. Python 3.12, packaged with uv. The Python project is `core/pyproject.toml`; the CLI is `uv run --project core chreisplus`. There is no Python package at the repo root.
 
 ```
-LICENSE                          # Apache 2.0 (code)
-NOTICE
-DATA-LICENSE.md                  # CC-BY-SA 4.0, scoped: raised and processed data, not images, not third-party full texts
-README.md
+LICENSE                          # already on origin — Apache 2.0
+NOTICE                           # already on origin
+DATA-LICENSE.md                  # already on origin — CC BY-SA 4.0
+README.md                        # already on origin (license section only)
 .gitignore
 .github/workflows/ci.yml
 docs/superpowers/specs/          # this document lives here
 core/
   pyproject.toml
   src/chreisplus/
-    cli.py                       # `chreisplus run --instance PATH [--force]`
+    cli.py                       # `chreisplus run --instance PATH [--force] [--dry-run]`
     runner.py
     register/                    # YAML load + schema + due check
     adapters/                    # protocol + ics, rss, jsonld, rest; crawl, manuell stubs
@@ -86,10 +88,25 @@ Each unit has one job. The runner is the only orchestrator.
 | `crawl`, `manuell` | Raise `NotImplementedError` | protocol | nothing |
 | Transform | Map → normalize → validate | `transform(raw, source, instance) -> Canonical \| Error` | schemas, `kategorien.yml`, geo |
 | Geo | Point-in-polygon in WGS84 | transform, only when `lat`/`lon` present | shapely |
-| Store | Upsert/delete canonical JSON; build in-memory index by upsert key | runner | serialization rules |
+| Store | Upsert/delete canonical JSON; in-memory index by upsert key; **joined reader** | runner, later Block 2 | serialization rules, `state/last_seen.json` |
 | Runner | Loop sources, write report, exit code | CLI | all of the above |
 
 Geocoding, KI, and translation are Python protocols in `transform/` with no production implementation in Block 1. Default geocode: do not call a network; use coordinates already on the record. Default classify: use `defaults.kategorien` from the register; if still missing, validation fails. Default translate: wrap a bare string as `{ "de": "<string>" }`.
+
+## 4a. Entity model (closed)
+
+Four content entities, matching the current technical concept and Feldreferenz — not the older three-entity review:
+
+| Entity | Role | Block 1 |
+|--------|------|---------|
+| **Treffpunkt** | Place with coordinates; the map unit | schema + fixture |
+| **Aktivität** | Happening with time or RRULE | schema + fixture |
+| **Ressource** | Something a Treffpunkt provides; inherits place, never own coordinates | schema + fixture (not a stub) |
+| **Organisation** | Carrier; not on the map | schema + fixture |
+
+Ressource is a **closed** decision. `ressourcenart` in Block 1 uses the Feldreferenz working values `raeume` · `wissen` · `unterstuetzung`. Refining that list against real examples is content work, not a reason to omit the entity or the schema.
+
+A Ressource without `treffpunkt_id` is invalid. It has no `lat`/`lon`.
 
 ## 5. Canonical dataset
 
@@ -121,6 +138,14 @@ Organisation is a special case on disk: the file is always `data/organisationen/
 - `first_seen` is written once on insert and never updated
 - `last_seen` is **not** stored in the entity file
 
+### Read contract for «Stand»
+
+Persistence and presentation stay split so the empty-diff test works. Block 2 still has to show «Stand: TT.MM.JJJJ» per entry.
+
+The store therefore exposes a **joined reader**: `load_entities(instance_dir) -> list[entity]` where each entity is the JSON file plus `last_seen` from `state/last_seen.json` (and `null` if missing). Block 2 must use this reader (or an equivalent join at site-build time). Reading a raw file from `data/` and treating it as the public record is a bug: `last_seen` would be missing and «Stand» would be blank.
+
+Block 1 ships the reader and a test that a written entity comes back with `last_seen` populated. It does not render the date.
+
 `manuell_bearbeitet: true` → store skips the write and the runner logs `skipped: manuell_bearbeitet`.
 
 ### Language-shaped content fields
@@ -148,7 +173,14 @@ Computed, never copied from the source. After coordinates exist, point-in-polygo
 
 ### Categories
 
-Opaque string IDs. Allowed values = keys of the instance `kategorien.yml`. Not an enum in Python and not an enum in JSON Schema beyond “string in that file’s keys”.
+Opaque string IDs. Allowed values = keys of the instance `kategorien.yml`. Not an enum in Python and not hardcoded in JSON Schema beyond “string in that file’s keys”.
+
+**Cardinality: `kategorien` is always an array, minItems 1, unbounded.** A string is invalid. An empty array is invalid. Several values are allowed and expected (Mehrfachzuweisung: a GZ is `essen` and `machen` and `treffen`). Duplicate IDs in one array are invalid (`uniqueItems: true`). Later filters are OR across selected chips.
+
+Ressource is two layers:
+
+- `ressourcenart`: **exactly one** of `raeume` | `wissen` | `unterstuetzung`
+- `kategorien`: **0..n** optional cross-links into the Leitkategorien (e.g. a kitchen → `["essen"]`)
 
 ## 6. Source register
 
@@ -164,9 +196,13 @@ One YAML file per source, validated against `core/schemas/quelle.json`. Fields a
 
 **`--force` ignores frequenz.** CI and the empty-diff test must use `--force`. Otherwise the second run in the same job would skip every source and the determinism test would pass vacuously.
 
+**`--dry-run` writes nothing.** No files under `data/` or `state/` are created, updated, or deleted. The runner still fetches, transforms, validates, and emits the full run report (stdout plus a report object in memory / printed JSON) with the same `new` / `changed` / `removed` / `alerts` counts a real run would have produced. This is the protection against a broken selector wiping entries once real sources are live. It is required in Block 1, not deferred: fixtures make it cheap to test, and omitting it would mean the first live run is the first test.
+
+`--dry-run` may be combined with `--force`. If `--dry-run` is set, no writes occur even with `--force`.
+
 ## 7. Data flow
 
-Command: `uv run --project core chreisplus run --instance <path> [--force]`
+Command: `uv run --project core chreisplus run --instance <path> [--force] [--dry-run]`
 
 Per `quellen/*.yml`:
 
@@ -180,7 +216,17 @@ Per `quellen/*.yml`:
 8. On **successful** fetch (including zero records): update `state/last_seen.json` for records actually written or skipped-as-manual; update `state/source_runs.json` only if the adapter returned without error.
 9. Deletion: only if the adapter returned without error **and** returned a non-empty list. Observed ids = raw records from which `external_id` could be read (including records that later fail schema). Disk ids for this source not in that set → delete file, report `removed`. A record that is present but invalid is **not** deleted. Zero records, adapter error, or unreadable id → **no delete** for that id.
 
-After all sources: write `state/run-report.json` (counts, new/changed/removed, errors, duration, skipped).
+After all sources: write `state/run-report.json` (counts, new/changed/removed, errors, duration, skipped, **alerts**). `--dry-run` prints the same report and does not write it.
+
+Each source in the report has an optional `alerts` array. **Zero records is an alert, not only a log line**, because silent emptying is the main reputational risk:
+
+| Condition | `kind` | `severity` |
+|-----------|--------|------------|
+| Fetch OK, 0 records, this source never had files | `zero_records` | `warn` |
+| Fetch OK, 0 records, this source previously had ≥1 file on disk | `zero_records` | `alert` |
+| Adapter error / timeout | `source_failed` | `alert` |
+
+Block 1 does not send mail. Block 3/4 **must** page on `severity: alert` (mail to the named moderator). They must not invent a parallel signal; the run report is the hook. Exit code stays as below so CI is not red on a quiet fixture source.
 
 Exit codes:
 
@@ -195,7 +241,7 @@ No mail, no Slack. The run report is the operator UI.
 | Event | Disk | Report | Exit |
 |-------|------|--------|------|
 | Adapter throws / timeout / parse error | unchanged | source `failed` | 1 only if all due sources failed |
-| Zero records, fetch OK | unchanged, no deletes | `warn: zero records` | 0 |
+| Zero records, fetch OK | unchanged, no deletes | `alerts[]` `zero_records` (`warn` or `alert`, see §7) | 0 |
 | Invalid record | that record not written | per-record error | 0 |
 | `manuell_bearbeitet` | unchanged | `skipped: manuell_bearbeitet` | 0 |
 | Missing required kategorien | record not written | schema error | 0 |
@@ -206,9 +252,9 @@ Secrets: none in Block 1. Fixture paths only.
 
 No network. Fixtures in `core/fixtures/` are frozen.
 
-**Unit.** Each implemented adapter parses its fixture to a known raw list. Mapper/normalizer produce a known canonical dict. Serializer is byte-stable on a second write. Schema rejects Aktivität without `start` and without `wiederholung`, and without all of `treffpunkt_id` / `organisation_id` / `weblokalisierung`. Stubs `crawl` and `manuell` raise `NotImplementedError`. Frequenz skip is unit-tested without `--force`.
+**Unit.** Each implemented adapter parses its fixture to a known raw list. Mapper/normalizer produce a known canonical dict. Serializer is byte-stable on a second write. Schema rejects Aktivität without `start` and without `wiederholung`, and without all of `treffpunkt_id` / `organisation_id` / `weblokalisierung`. Schema rejects `kategorien` as a string or as `[]`, accepts two IDs. Schema rejects a Ressource without `treffpunkt_id` or with `lat`/`lon`. Stubs `crawl` and `manuell` raise `NotImplementedError`. Frequenz skip is unit-tested without `--force`. Joined reader returns `last_seen` after a write.
 
-**Contract.** After a run, every `beispiel-stadt/data/**/*.json` matches its entity schema. Every `quellen/*.yml` matches the register schema. Category IDs on records are keys of that instance’s `kategorien.yml`.
+**Contract.** After a run, every `beispiel-stadt/data/**/*.json` matches its entity schema. Every `quellen/*.yml` matches the register schema. Category IDs on records are keys of that instance’s `kategorien.yml`. `beispiel-stadt` contains at least one file in each of `treffpunkte/`, `aktivitaeten/`, `ressourcen/`, `organisationen/`.
 
 **End-to-end (acceptance).**
 
@@ -216,17 +262,24 @@ No network. Fixtures in `core/fixtures/` are frozen.
 2. Second identical `--force` run → empty `git diff` under `data/` (`state/` may change). `first_seen` in entity files must not move.
 3. Corrupt one fixture event → that record in the report, siblings still written.
 4. Set one file `manuell_bearbeitet: true`, change its fixture → file bytes unchanged.
-5. Adapter fixture that raises → existing files kept, source `failed`.
+5. Adapter fixture that raises → existing files kept, source `failed`, report `alerts[]` `source_failed` `severity: alert`.
 6. Known WGS84 point inside `beispiel-stadt/geo/quartiere.geojson` gets the expected `quartier`. A point outside gets `ausserhalb_perimeter: true` and is still written.
+7. `--dry-run --force` against a fixture that would delete records → report lists those `removed`, `data/` and `state/` bytes unchanged.
+8. Source with files on disk whose adapter then returns `[]` → no deletes, report `alerts[]` `zero_records` `severity: alert`.
+9. Joined reader on the written tree exposes `last_seen` on every entity.
 
 **CI.** GitHub Actions on pull request and `main`: `uv sync --project core` → pytest → schema check → beispiel-stadt run twice with `--force`. CI does not commit data.
 
 ## 10. Licenses and legal scope
 
-- Code: Apache 2.0 (`LICENSE`, `NOTICE`).
-- Raised and processed data: CC-BY-SA 4.0 (`DATA-LICENSE.md`). The notice must state the scope: not images, not original full texts of sources.
-- `instance-zuerich/` will hold Zürich content later; empty in this slice.
+Already on `origin/main`; do not regenerate:
+
+- Code: Apache 2.0 (`LICENSE`, `NOTICE`, copyright Urban Equipe 2026).
+- Published data exports: CC BY-SA 4.0 (`DATA-LICENSE.md`). Attribution name in that file is currently “Atlas Soziokultur”.
+- Follow-up (not Block 1 code): add the concept’s exclusion — this license does not cover images or original full texts of sources — to `DATA-LICENSE.md`.
+
+`instance-zuerich/` will hold Zürich content later; empty in this slice.
 
 ## 11. Out of scope reminders (do not build)
 
-Kosten filter UI, Umkreis, Push, Magic Link, Decidim, n8n, user accounts, comments, event registration, cookies, third-party hosted fonts, DuckDB as source of truth, GeoJSON as source of truth.
+Kosten filter UI, Umkreis, Push, Magic Link, Decidim, n8n, user accounts, comments, event registration, cookies, third-party hosted fonts, DuckDB as source of truth, GeoJSON as source of truth, mail on alerts (Block 3/4 consume `severity: alert`).
