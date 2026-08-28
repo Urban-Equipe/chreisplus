@@ -1,7 +1,10 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // Keep Vitest on its own Vite config so astro.config.ts (which requires
+  // CHREISPLUS_INSTANCE) is never loaded during unit tests.
   test: {
     environment: "node",
+    include: ["test/**/*.test.ts"],
   },
 });

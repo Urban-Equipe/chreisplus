@@ -1,8 +1,8 @@
 import { existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
-export const WEB_ROOT = fileURLToPath(new URL("../..", import.meta.url));
+/** core/web — npm scripts and Vitest run with this as cwd. */
+export const WEB_ROOT = process.cwd();
 export const SCHEMAS_DIR = join(WEB_ROOT, "..", "schemas");
 
 export function resolveInstanceDir(raw: string | undefined, cwd: string): string {
