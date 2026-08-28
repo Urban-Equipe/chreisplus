@@ -49,7 +49,7 @@ describe("astro build", () => {
   });
 
   it("fails when CHREISPLUS_INSTANCE is unset", () => {
-    const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" };
+    const env: NodeJS.ProcessEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" };
     delete env.CHREISPLUS_INSTANCE;
     expect(() =>
       execFileSync("npx", ["astro", "build"], {
@@ -76,14 +76,21 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
       ressourcen: 0,
       organisationen: 0,
     };
+    const bySource: Record<string, number> = {};
     for (const path of files) {
       const folder = path.slice(dataDir.length + 1).split("/")[0];
       byFolder[folder] = (byFolder[folder] ?? 0) + 1;
+      const doc = JSON.parse(readFileSync(path, "utf8")) as { source: string };
+      bySource[doc.source] = (bySource[doc.source] ?? 0) + 1;
     }
-    expect(html).toContain(`>${byFolder.treffpunkte}<`);
-    expect(html).toContain(`>${byFolder.aktivitaeten}<`);
-    expect(html).toContain(`>${byFolder.ressourcen}<`);
-    expect(html).toContain(`>${byFolder.organisationen}<`);
+    expect(html).toMatch(new RegExp(`Treffpunkt[\\s\\S]*?>${byFolder.treffpunkte}<`));
+    expect(html).toMatch(new RegExp(`Aktivität[\\s\\S]*?>${byFolder.aktivitaeten}<`));
+    expect(html).toMatch(new RegExp(`Ressource[\\s\\S]*?>${byFolder.ressourcen}<`));
+    expect(html).toMatch(new RegExp(`Organisation[\\s\\S]*?>${byFolder.organisationen}<`));
+    const sourceId = Object.keys(bySource).sort()[0];
+    expect(sourceId).toBeTruthy();
+    expect(html).toContain(sourceId);
+    expect(html).toMatch(new RegExp(`${sourceId}[\\s\\S]*?>${bySource[sourceId]}<`));
     const report = JSON.parse(
       readFileSync(join(beispiel as string, "state", "run-report.json"), "utf8"),
     ) as { new: number; changed: number; removed: number };

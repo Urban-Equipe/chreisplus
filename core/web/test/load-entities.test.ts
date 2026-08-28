@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { loadEntities } from "../src/lib/load-entities";
-import { resolveInstanceDir } from "../src/lib/paths";
+import { requireSchemasDir, resolveInstanceDir } from "../src/lib/paths";
 
 const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
 
@@ -16,6 +16,12 @@ describe("resolveInstanceDir", () => {
 
   it("resolves a relative path against cwd", () => {
     expect(resolveInstanceDir("fixtures/mini-instance", join(dirname(mini), ".."))).toBe(mini);
+  });
+});
+
+describe("requireSchemasDir", () => {
+  it("resolves core/schemas from cwd core/web", () => {
+    expect(requireSchemasDir()).toMatch(/schemas$/);
   });
 });
 

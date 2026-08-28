@@ -33,12 +33,23 @@ function jsonFiles(dataDir: string): string[] {
   return files.sort();
 }
 
+function parseJsonFile(path: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      throw new Error(`Invalid JSON in ${path}: ${err.message}`, { cause: err });
+    }
+    throw err;
+  }
+}
+
 function loadLastSeen(instanceDir: string): Record<string, string> {
   const path = join(instanceDir, "state", "last_seen.json");
   if (!existsSync(path)) {
     return {};
   }
-  const data = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+  const data = parseJsonFile(path) as Record<string, unknown>;
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(data)) {
     out[String(key)] = String(value);
@@ -51,7 +62,7 @@ export function loadEntities(instanceDir: string): JoinedEntity[] {
   const dataDir = join(instanceDir, "data");
   const entities: JoinedEntity[] = [];
   for (const path of jsonFiles(dataDir)) {
-    const disk = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+    const disk = parseJsonFile(path) as Record<string, unknown>;
     const folder = relative(dataDir, path).split(sep)[0];
     const entitaet = FOLDER_TO_ENTITAET[folder];
     if (!entitaet) {

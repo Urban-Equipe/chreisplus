@@ -55,7 +55,15 @@ export function loadRunReport(instanceDir: string): RunReport | null {
   if (!existsSync(path)) {
     return null;
   }
-  const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      throw new Error(`Invalid JSON in ${path}: ${err.message}`, { cause: err });
+    }
+    throw err;
+  }
   if (!isRunReport(parsed)) {
     throw new Error(`Invalid run-report.json at ${path}`);
   }

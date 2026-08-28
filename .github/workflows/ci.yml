@@ -25,6 +25,8 @@ jobs:
         working-directory: core/web
         env:
           CHREISPLUS_BEISPIEL_BUILD: ${{ github.workspace }}/core/beispiel-stadt
+      - run: npm run typecheck
+        working-directory: core/web
       - run: npm run build
         working-directory: core/web
         env:

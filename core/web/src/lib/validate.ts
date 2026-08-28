@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import Ajv2020 from "ajv/dist/2020.js";
 
-import { SCHEMAS_DIR } from "./paths";
+import { requireSchemasDir } from "./paths";
 import type { EntityType } from "./types";
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -14,7 +14,8 @@ function validator(entitaet: EntityType) {
   if (cached) {
     return cached;
   }
-  const schema = JSON.parse(readFileSync(join(SCHEMAS_DIR, `${entitaet}.json`), "utf8"));
+  const schemasDir = requireSchemasDir();
+  const schema = JSON.parse(readFileSync(join(schemasDir, `${entitaet}.json`), "utf8"));
   const fn = ajv.compile(schema);
   validators.set(entitaet, fn);
   return fn;
