@@ -1,0 +1,21 @@
+{
+  "alerts": [],
+  "changed": 0,
+  "duration": 1.5,
+  "errors": [],
+  "new": 3,
+  "removed": 0,
+  "skipped": 0,
+  "sources": [
+    {
+      "alerts": [],
+      "changed": 0,
+      "errors": [],
+      "id": "src-a",
+      "new": 3,
+      "removed": 0,
+      "skip_reason": null,
+      "status": "ok"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "external_id": "src-a:src-a",
+  "first_seen": "2026-08-28T12:00:00+02:00",
+  "id": "og_src-a",
+  "lizenz": "cc0",
+  "manuell_bearbeitet": false,
+  "name": "Quelle A",
+  "slug": "src-a",
+  "source": "src-a",
+  "source_url": "https://example.org/org",
+  "website": "https://example.org"
+}

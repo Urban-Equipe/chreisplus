@@ -1,0 +1,124 @@
+---
+import { buildInventory, loadRunReport } from "../../lib/inventory";
+import { loadEntities } from "../../lib/load-entities";
+import { resolveInstanceDir } from "../../lib/paths";
+import "../../styles/diagnose.css";
+
+const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+const entities = loadEntities(instanceDir);
+const inventory = buildInventory(entities);
+const report = loadRunReport(instanceDir);
+
+const entityOrder = ["treffpunkt", "aktivitaet", "ressource", "organisation"] as const;
+const entityLabel: Record<(typeof entityOrder)[number], string> = {
+  treffpunkt: "Treffpunkt",
+  aktivitaet: "Aktivität",
+  ressource: "Ressource",
+  organisation: "Organisation",
+};
+const sources = Object.keys(inventory.bySource).sort();
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diagnose</title>
+  </head>
+  <body>
+    <main>
+      <h1>Diagnose</h1>
+      <section aria-labelledby="bestand">
+        <h2 id="bestand">Bestand</h2>
+        <table>
+          <caption>Einträge je Entität</caption>
+          <thead>
+            <tr>
+              <th scope="col">Entität</th>
+              <th scope="col">Anzahl</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              entityOrder.map((key) => (
+                <tr>
+                  <td>{entityLabel[key]}</td>
+                  <td>{inventory.byEntitaet[key]}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <table>
+          <caption>Einträge je Quelle</caption>
+          <thead>
+            <tr>
+              <th scope="col">Quelle</th>
+              <th scope="col">Anzahl</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              sources.map((source) => (
+                <tr>
+                  <td>{source}</td>
+                  <td>{inventory.bySource[source]}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <p>
+          last_seen gesetzt: {inventory.lastSeenSet} von {inventory.total} (fehlend: {
+            inventory.lastSeenMissing
+          })
+        </p>
+      </section>
+      <section aria-labelledby="letzter-lauf">
+        <h2 id="letzter-lauf">Letzter Pipeline-Lauf</h2>
+        {
+          report === null ? (
+            <p>Keine Datei state/run-report.json vorhanden.</p>
+          ) : (
+            <table>
+              <caption>Zählungen aus dem Laufbericht</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Feld</th>
+                  <th scope="col">Wert</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>new</td>
+                  <td>{report.new}</td>
+                </tr>
+                <tr>
+                  <td>changed</td>
+                  <td>{report.changed}</td>
+                </tr>
+                <tr>
+                  <td>removed</td>
+                  <td>{report.removed}</td>
+                </tr>
+                <tr>
+                  <td>errors</td>
+                  <td>{report.errors.length}</td>
+                </tr>
+                <tr>
+                  <td>skipped</td>
+                  <td>{report.skipped}</td>
+                </tr>
+                <tr>
+                  <td>duration</td>
+                  <td>{report.duration}</td>
+                </tr>
+              </tbody>
+            </table>
+          )
+        }
+      </section>
+    </main>
+  </body>
+</html>

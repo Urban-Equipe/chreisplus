@@ -8,7 +8,12 @@ uv.lock
 core/.venv/
 state/run-report.json
 **/state/run-report.json
+!core/web/test/**/state/run-report.json
 .DS_Store
+
+core/web/node_modules/
+core/web/dist/
+core/web/.astro/
 
 # generated beispiel-stadt pipeline output (keep dirs via .gitkeep)
 core/beispiel-stadt/data/**/*.json

@@ -1,0 +1,17 @@
+{
+  "adresse": "x",
+  "ausserhalb_perimeter": false,
+  "external_id": "src-a:bad",
+  "first_seen": "2026-08-28T12:00:00+02:00",
+  "id": "tp_bad",
+  "kategorien": ["meet"],
+  "lat": 1,
+  "lizenz": "cc0",
+  "lon": 2,
+  "manuell_bearbeitet": false,
+  "nope": true,
+  "slug": "bad",
+  "source": "src-a",
+  "source_url": "https://example.org/bad",
+  "titel": { "de": "Bad" }
+}
