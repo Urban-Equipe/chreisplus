@@ -5,6 +5,9 @@ from chreisplus.geo.quartier import assign_quartier
 POLYGONS = (
     Path(__file__).resolve().parents[2] / "beispiel-stadt" / "geo" / "quartiere.geojson"
 )
+ZURICH = (
+    Path(__file__).resolve().parents[3] / "instance-zuerich" / "geo" / "quartiere.geojson"
+)
 
 
 def test_inside_returns_quartier_and_kreis():
@@ -22,3 +25,11 @@ def test_outside_sets_ausserhalb_perimeter():
 def test_missing_coords_returns_nones():
     assert assign_quartier(None, 8.54, POLYGONS) == (None, None, None)
     assert assign_quartier(47.38, None, POLYGONS) == (None, None, None)
+
+
+def test_zuerich_hauptbahnhof_is_city_kreis_1():
+    assert assign_quartier(47.3782, 8.5403, ZURICH) == ("City", 1, False)
+
+
+def test_zuerich_kunsthalle_is_escher_wyss_kreis_5():
+    assert assign_quartier(47.3894, 8.5205, ZURICH) == ("Escher Wyss", 5, False)
