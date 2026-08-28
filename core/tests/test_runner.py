@@ -215,31 +215,6 @@ def test_all_blank_ids_after_prior_data_does_not_delete(tmp_path: Path):
     assert after == before
 
 
-def test_all_blank_ids_after_prior_data_does_not_delete(tmp_path: Path):
-    fixtures = tmp_path / "fixtures"
-    fixtures.mkdir()
-    payload = fixtures / "treffpunkte.json"
-    payload.write_bytes((FIXTURES / "treffpunkte.json").read_bytes())
-    instance = seed_instance(tmp_path / "inst")
-    write_quelle(instance, "orte.yml", ORTE_YML)
-
-    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
-    before = sorted(p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json"))
-    assert before
-
-    payload.write_text('[{"id": "", "title": "No Id"}]\n', encoding="utf-8")
-    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
-
-    assert code == 0
-    src = source_by_id(report, "orte")
-    assert src["status"] == "ok"
-    assert src["removed"] == 0
-    assert any(e.get("message") == "missing external id" for e in src["errors"])
-    assert any(a["kind"] == "zero_records" and a["severity"] == "alert" for a in src["alerts"])
-    after = sorted(p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json"))
-    assert after == before
-
-
 def test_zero_records_first_run_is_warn(tmp_path: Path):
     fixtures = tmp_path / "fixtures"
     fixtures.mkdir()
