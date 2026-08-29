@@ -4,10 +4,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { buildExports, exportHref, exportManifest } from "../src/lib/export/build";
 import { LICENSE_SCOPE, buildLizenzTxt } from "../src/lib/export/constants";
 import { buildTreffpunkteGeojson } from "../src/lib/export/geojson";
 import { buildCalendarIcs } from "../src/lib/export/ics";
 import { loadKategorien, loadQuartiere } from "../src/lib/export/load-config";
+import { loadEntities } from "../src/lib/load-entities";
 import { slugifyQuartier } from "../src/lib/export/slug";
 import type { JoinedEntity } from "../src/lib/types";
 
@@ -193,5 +195,49 @@ describe("buildCalendarIcs", () => {
     expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=WE");
     expect(ics).toContain("LOCATION:Teststrasse 1");
     expect(ics).not.toContain("ak_bare@chreisplus");
+  });
+});
+
+describe("buildExports", () => {
+  it("writes geojson, all ICS slices, and lizenz.txt", () => {
+    const files = buildExports({
+      entities: loadEntities(mini),
+      kategorien: loadKategorien(mini),
+      quartiere: loadQuartiere(mini),
+    });
+    expect(files.get("export/lizenz.txt")).toContain("Chreis+");
+    const geo = JSON.parse(files.get("export/treffpunkte.geojson") ?? "{}");
+    expect(geo.features.every((f: { id: string }) => String(f.id).startsWith("tp_"))).toBe(true);
+
+    const all = files.get("export/aktivitaeten.ics") ?? "";
+    expect(all).toContain("ak_kurs@chreisplus");
+    expect(all).toContain("ak_woche@chreisplus");
+
+    const quartier = files.get("export/quartier/testquartier.ics") ?? "";
+    expect(quartier).toContain("ak_woche@chreisplus");
+    expect(quartier).not.toContain("ak_kurs@chreisplus");
+
+    const food = files.get("export/kategorie/food.ics") ?? "";
+    const make = files.get("export/kategorie/make.ics") ?? "";
+    const meet = files.get("export/kategorie/meet.ics") ?? "";
+    expect(food).toContain("ak_woche@chreisplus");
+    expect(food).not.toContain("ak_kurs@chreisplus");
+    expect(meet).toContain("ak_kurs@chreisplus");
+    expect(meet).toContain("ak_woche@chreisplus");
+    expect(make).toContain("BEGIN:VCALENDAR");
+    expect(make).not.toContain("BEGIN:VEVENT");
+  });
+});
+
+describe("exportManifest", () => {
+  it("lists stable paths without a trailing slash", () => {
+    const paths = exportManifest(loadKategorien(mini), loadQuartiere(mini)).map((x) => x.relPath);
+    expect(paths[0]).toBe("export/treffpunkte.geojson");
+    expect(paths).toContain("export/aktivitaeten.ics");
+    expect(paths).toContain("export/quartier/testquartier.ics");
+    expect(paths).toContain("export/kategorie/make.ics");
+    expect(paths.at(-1)).toBe("export/lizenz.txt");
+    expect(exportHref("/", "export/aktivitaeten.ics")).toBe("/export/aktivitaeten.ics");
+    expect(exportHref("/chreisplus/", "export/aktivitaeten.ics")).toBe("/chreisplus/export/aktivitaeten.ics");
   });
 });
