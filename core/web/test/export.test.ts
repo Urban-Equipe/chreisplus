@@ -5,8 +5,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { LICENSE_SCOPE, buildLizenzTxt } from "../src/lib/export/constants";
+import { buildTreffpunkteGeojson } from "../src/lib/export/geojson";
 import { loadKategorien, loadQuartiere } from "../src/lib/export/load-config";
 import { slugifyQuartier } from "../src/lib/export/slug";
+import type { JoinedEntity } from "../src/lib/types";
 
 const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
 const dataLicense = fileURLToPath(new URL("../../../DATA-LICENSE.md", import.meta.url));
@@ -83,5 +85,53 @@ describe("license", () => {
     expect(text).toContain("Chreis+");
     expect(text).toContain(LICENSE_SCOPE);
     expect(text).not.toContain("Atlas Soziokultur");
+  });
+});
+
+function tp(over: Partial<JoinedEntity> & { id: string }): JoinedEntity {
+  return {
+    external_id: "src-a:x",
+    source: "src-a",
+    last_seen: "2026-08-28T12:00:00+02:00",
+    entitaet: "treffpunkt",
+    slug: over.id.replace("tp_", ""),
+    adresse: "A",
+    kategorien: ["meet"],
+    lat: 47.38,
+    lon: 8.54,
+    lizenz: "cc0",
+    titel: { de: "Park" },
+    ...over,
+  };
+}
+
+describe("buildTreffpunkteGeojson", () => {
+  it("emits only treffpunkte with [lon, lat] and a license object", () => {
+    const json = JSON.parse(
+      buildTreffpunkteGeojson([
+        tp({ id: "tp_park", lat: 47.38, lon: 8.54 }),
+        tp({ id: "tp_none", lat: null, lon: null }),
+        {
+          id: "ak_kurs",
+          external_id: "src-a:event-1",
+          source: "src-a",
+          last_seen: null,
+          entitaet: "aktivitaet",
+          lat: 47.38,
+          lon: 8.54,
+          titel: { de: "Kurs" },
+        },
+      ]),
+    );
+    expect(json.type).toBe("FeatureCollection");
+    expect(json.license.attribution).toBe("Chreis+");
+    expect(json.license.scope).toContain("nicht Bilder");
+    expect(json.license.scope).toContain("Volltexte");
+    expect(json.features).toHaveLength(1);
+    expect(json.features[0].id).toBe("tp_park");
+    expect(json.features[0].geometry.coordinates).toEqual([8.54, 47.38]);
+    expect(json.features[0].properties.titel).toBe("Park");
+    expect(json.features[0].properties).not.toHaveProperty("beschreibung");
+    expect(json.features[0].properties).not.toHaveProperty("entitaet");
   });
 });
