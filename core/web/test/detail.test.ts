@@ -11,6 +11,7 @@ import {
 import { buildJsonLd } from "../src/lib/detail/jsonld";
 import { canonicalUrl, entityPath, staticPathsFor } from "../src/lib/detail/paths";
 import { relatedAktivitaeten, relatedRessourcen } from "../src/lib/detail/related";
+import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import { parseSiteOrigin } from "../src/lib/detail/site";
 import type { JoinedEntity } from "../src/lib/types";
 
@@ -240,5 +241,70 @@ describe("buildJsonLd", () => {
   it("types wissen Ressourcen as Place", () => {
     const ld = buildJsonLd({ entity: wissen, entities: allEntities, base, site });
     expect(ld["@type"]).toBe("Place");
+  });
+});
+
+describe("buildSeoFiles", () => {
+  it("builds sitemap and robots with mixed trailing-slash rules", () => {
+    const files = buildSeoFiles({
+      entities: [park],
+      base: "/",
+      site: "https://chreisplus.test",
+    });
+    expect(files.has("sitemap.xml")).toBe(true);
+    expect(files.has("robots.txt")).toBe(true);
+
+    const sitemap = files.get("sitemap.xml")!;
+    expect(sitemap).toContain("<loc>https://chreisplus.test/de/</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/de/treffpunkt/park/</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/export/treffpunkte.geojson</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/export/aktivitaeten.ics</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/export/lizenz.txt</loc>");
+    expect(sitemap).not.toContain("quartier/testquartier");
+    expect(sitemap).not.toMatch(/export\/treffpunkte\.geojson\/</);
+
+    const robots = files.get("robots.txt")!;
+    expect(robots).toContain("User-agent: *");
+    expect(robots).toContain("Allow: /");
+    expect(robots).toContain("Sitemap: https://chreisplus.test/sitemap.xml");
+  });
+
+  it("uses path-absolute locs when site is null", () => {
+    const files = buildSeoFiles({ entities: [park], base: "/", site: null });
+    const sitemap = files.get("sitemap.xml")!;
+    expect(sitemap).toContain("<loc>/de/treffpunkt/park/</loc>");
+    expect(sitemap).toContain("<loc>/export/treffpunkte.geojson</loc>");
+    expect(sitemap).not.toContain("https://");
+    expect(files.get("robots.txt")).toContain("Sitemap: /sitemap.xml");
+  });
+
+  it("still includes diagnosis and three export locs when entities are empty", () => {
+    const files = buildSeoFiles({ entities: [], base: "/chreisplus/", site: null });
+    const sitemap = files.get("sitemap.xml")!;
+    expect(sitemap).toContain("<loc>/chreisplus/de/</loc>");
+    expect(sitemap).toContain("<loc>/chreisplus/export/treffpunkte.geojson</loc>");
+    expect(sitemap).toContain("<loc>/chreisplus/export/aktivitaeten.ics</loc>");
+    expect(sitemap).toContain("<loc>/chreisplus/export/lizenz.txt</loc>");
+    expect(sitemap).not.toContain("/de/treffpunkt/");
+    expect(files.get("robots.txt")).toContain("Sitemap: /chreisplus/sitemap.xml");
+  });
+
+  it("sorts entity locs by type then slug and omits organisations", () => {
+    const files = buildSeoFiles({
+      entities: [wissen, park, org, kurs, kueche],
+      base: "/",
+      site: null,
+    });
+    const locs = [...files.get("sitemap.xml")!.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual([
+      "/de/",
+      "/de/aktivitaet/kurs/",
+      "/de/ressource/kueche/",
+      "/de/ressource/wissen/",
+      "/de/treffpunkt/park/",
+      "/export/treffpunkte.geojson",
+      "/export/aktivitaeten.ics",
+      "/export/lizenz.txt",
+    ]);
   });
 });
