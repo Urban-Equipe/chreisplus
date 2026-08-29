@@ -1,4 +1,4 @@
-# chreisplus web (Block 2.2)
+# chreisplus web (Block 2.2 / 2.3)
 
 Static Astro app. An instance is a directory of canonical JSON, the same object as `chreisplus run --instance PATH`.
 
@@ -10,8 +10,14 @@ npm test
 CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
 ```
 
-`CHREISPLUS_INSTANCE` is required. There is no default. Relative paths resolve against the current working directory.
+`CHREISPLUS_INSTANCE` is required. There is no default. Relative paths resolve against the current working directory (`core/web`).
 
-Routes: `/de/` (diagnosis). After `npm run build`, open `dist/export/` for GeoJSON and ICS (no `/de/` prefix). `npm run dev` does not write those files; use `npm run preview` after a build to click the Diagnose links.
+Routes:
 
-Do not point this app at `instance-zuerich` until that instance has pipeline output.
+- Diagnosis: `/de/`
+- Details: `/de/treffpunkt/<slug>/`, `/de/aktivitaet/<slug>/`, `/de/ressource/<slug>/` (stored `slug`, trailing slash)
+- Exports: `/export/…` (no `/de/`, no trailing slash)
+
+`CHREISPLUS_SITE` is an optional origin used for canonical/OG/JSON-LD/sitemap absolute URLs when set.
+
+`npm run dev` serves pages. `sitemap.xml`, `robots.txt`, and `export/` appear after `npm run build`. Use `npm run preview` after a build to click the Diagnose export links.

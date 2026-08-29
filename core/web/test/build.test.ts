@@ -233,5 +233,26 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
     }
     expect(geo.features.length).toBe(withCoords);
     expect(html).toContain('href="/export/aktivitaeten.ics"');
+
+    const folderToType: Record<string, string> = {
+      treffpunkte: "treffpunkt",
+      aktivitaeten: "aktivitaet",
+      ressourcen: "ressource",
+    };
+    let detailCount = 0;
+    for (const [folder, type] of Object.entries(folderToType)) {
+      for (const path of globJson(join(dataDir, folder))) {
+        const doc = JSON.parse(readFileSync(path, "utf8")) as { slug: string };
+        expect(
+          existsSync(join(webRoot, "dist", "de", type, doc.slug, "index.html")),
+        ).toBe(true);
+        detailCount += 1;
+      }
+    }
+    const sitemap = readFileSync(join(webRoot, "dist", "sitemap.xml"), "utf8");
+    const detailLocs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].filter((m) =>
+      /\/de\/(treffpunkt|aktivitaet|ressource)\//.test(m[1]),
+    );
+    expect(detailLocs.length).toBe(detailCount);
   });
 });
