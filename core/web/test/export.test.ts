@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { LICENSE_SCOPE, buildLizenzTxt } from "../src/lib/export/constants";
 import { buildTreffpunkteGeojson } from "../src/lib/export/geojson";
+import { buildCalendarIcs } from "../src/lib/export/ics";
 import { loadKategorien, loadQuartiere } from "../src/lib/export/load-config";
 import { slugifyQuartier } from "../src/lib/export/slug";
 import type { JoinedEntity } from "../src/lib/types";
@@ -133,5 +134,64 @@ describe("buildTreffpunkteGeojson", () => {
     expect(json.features[0].properties.titel).toBe("Park");
     expect(json.features[0].properties).not.toHaveProperty("beschreibung");
     expect(json.features[0].properties).not.toHaveProperty("entitaet");
+  });
+});
+
+describe("buildCalendarIcs", () => {
+  const oneOff: JoinedEntity = {
+    id: "ak_kurs",
+    external_id: "src-a:event-1",
+    source: "src-a",
+    last_seen: "2026-08-28T10:00:00Z",
+    entitaet: "aktivitaet",
+    titel: { de: "Kurs" },
+    start: "2026-09-01T18:00:00+02:00",
+    source_url: "https://example.org/kurs",
+    first_seen: "2026-08-28T12:00:00+02:00",
+  };
+  const weekly: JoinedEntity = {
+    id: "ak_woche",
+    external_id: "src-a:event-2",
+    source: "src-a",
+    last_seen: null,
+    entitaet: "aktivitaet",
+    titel: { de: "Wöchentlich" },
+    start: "2026-09-02T18:00:00+02:00",
+    wiederholung: "FREQ=WEEKLY;BYDAY=WE",
+    adresse: "Teststrasse 1",
+    source_url: "https://example.org/woche",
+    first_seen: "2026-08-28T12:00:00+02:00",
+  };
+  const rruleOnly: JoinedEntity = {
+    id: "ak_bare",
+    external_id: "src-a:event-3",
+    source: "src-a",
+    last_seen: null,
+    entitaet: "aktivitaet",
+    titel: { de: "Ohne Start" },
+    wiederholung: "FREQ=WEEKLY;BYDAY=MO",
+    first_seen: "2026-08-28T12:00:00+02:00",
+    source_url: "https://example.org/bare",
+  };
+
+  it("writes a VCALENDAR with Zurich TZ and one-off without RRULE", () => {
+    const ics = buildCalendarIcs([oneOff], "Aktivitäten");
+    expect(ics.startsWith("BEGIN:VCALENDAR")).toBe(true);
+    expect(ics).toContain("VERSION:2.0");
+    expect(ics).toContain("Europe/Zurich");
+    expect(ics).toContain("X-WR-CALNAME:Aktivitäten");
+    expect(ics).toContain("UID:ak_kurs@chreisplus");
+    expect(ics).toContain("SUMMARY:Kurs");
+    expect(ics).toContain("DTSTART;TZID=Europe/Zurich:20260901T180000");
+    expect(ics).not.toMatch(/UID:ak_kurs@chreisplus[\s\S]*RRULE:/);
+    expect(ics.replace(/\r\n /g, "")).toContain("nicht für Bilder");
+  });
+
+  it("copies RRULE as stored and skips events without start", () => {
+    const ics = buildCalendarIcs([weekly, rruleOnly], "Essen");
+    expect(ics).toContain("UID:ak_woche@chreisplus");
+    expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=WE");
+    expect(ics).toContain("LOCATION:Teststrasse 1");
+    expect(ics).not.toContain("ak_bare@chreisplus");
   });
 });
