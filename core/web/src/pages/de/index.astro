@@ -1,4 +1,6 @@
 ---
+import { exportHref, exportManifest } from "../../lib/export/build";
+import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
 import { buildInventory, loadRunReport } from "../../lib/inventory";
 import { loadEntities } from "../../lib/load-entities";
 import { resolveInstanceDir } from "../../lib/paths";
@@ -8,6 +10,14 @@ const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.
 const entities = loadEntities(instanceDir);
 const inventory = buildInventory(entities);
 const report = loadRunReport(instanceDir);
+
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const exportLinks = exportManifest(kategorien, quartiere);
+const base = import.meta.env.BASE_URL;
+const geojsonLinks = exportLinks.filter((l) => l.group === "geojson");
+const kalenderLinks = exportLinks.filter((l) => l.group === "kalender");
+const lizenzLinks = exportLinks.filter((l) => l.group === "lizenz");
 
 const entityOrder = ["treffpunkt", "aktivitaet", "ressource", "organisation"] as const;
 const entityLabel: Record<(typeof entityOrder)[number], string> = {
@@ -118,6 +128,39 @@ const sources = Object.keys(inventory.bySource).sort();
             </table>
           )
         }
+      </section>
+      <section aria-labelledby="exporte">
+        <h2 id="exporte">Exporte</h2>
+        <p>GeoJSON</p>
+        <ul>
+          {
+            geojsonLinks.map((link) => (
+              <li>
+                <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
+              </li>
+            ))
+          }
+        </ul>
+        <p>Kalender</p>
+        <ul>
+          {
+            kalenderLinks.map((link) => (
+              <li>
+                <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
+              </li>
+            ))
+          }
+        </ul>
+        <p>Lizenz</p>
+        <ul>
+          {
+            lizenzLinks.map((link) => (
+              <li>
+                <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
+              </li>
+            ))
+          }
+        </ul>
       </section>
     </main>
   </body>
