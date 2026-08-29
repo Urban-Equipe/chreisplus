@@ -1,4 +1,4 @@
-const ISO_PREFIX = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))/;
+const ISO_PREFIX = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/;
 
 export const BESCHREIBUNG_MAX = 160;
 
@@ -34,8 +34,11 @@ export function formatStandVisible(lastSeen: string | null): string {
 
 export function formatWallClock(iso: string): string {
   const parts = parseLocalComponents(iso);
-  if (!parts || parts.hour === undefined || parts.minute === undefined) {
+  if (!parts) {
     return "";
+  }
+  if (parts.hour === undefined || parts.minute === undefined) {
+    return `${parts.day}.${parts.month}.${parts.year}`;
   }
   return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
 }

@@ -1,4 +1,6 @@
 ---
+import { serializeJsonLd } from "../lib/detail/jsonld";
+
 interface Props {
   title: string;
   description: string;
@@ -17,4 +19,4 @@ const { title, description, canonical, jsonLd } = Astro.props;
 <meta property="og:url" content={canonical} />
 <meta property="og:type" content="website" />
 <link rel="canonical" href={canonical} />
-<script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+<script type="application/ld+json" is:inline set:html={serializeJsonLd(jsonLd)} />

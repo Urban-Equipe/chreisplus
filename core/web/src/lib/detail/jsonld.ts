@@ -74,6 +74,11 @@ function organizerFromOrg(
   return organizer;
 }
 
+/** Serialize JSON-LD for inline `<script>` — escape `<` so `</script>` cannot break out. */
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
 export function buildJsonLd(input: {
   entity: JoinedEntity;
   entities: JoinedEntity[];

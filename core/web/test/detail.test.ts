@@ -8,7 +8,7 @@ import {
   formatStandVisible,
   formatWallClock,
 } from "../src/lib/detail/format";
-import { buildJsonLd } from "../src/lib/detail/jsonld";
+import { buildJsonLd, serializeJsonLd } from "../src/lib/detail/jsonld";
 import { canonicalUrl, entityPath, staticPathsFor } from "../src/lib/detail/paths";
 import { relatedAktivitaeten, relatedRessourcen } from "../src/lib/detail/related";
 import { buildSeoFiles } from "../src/lib/detail/seo-files";
@@ -140,6 +140,14 @@ describe("formatWallClock", () => {
   it("formats start as de-CH wall clock", () => {
     expect(formatWallClock("2026-09-01T18:00:00+02:00")).toBe("01.09.2026 18:00");
   });
+
+  it("formats date-only ISO as DD.MM.YYYY", () => {
+    expect(formatWallClock("2026-09-02")).toBe("02.09.2026");
+  });
+
+  it("returns empty string when the string does not parse", () => {
+    expect(formatWallClock("not-a-date")).toBe("");
+  });
 });
 
 describe("parseSiteOrigin", () => {
@@ -242,6 +250,18 @@ describe("buildJsonLd", () => {
     const ld = buildJsonLd({ entity: wissen, entities: allEntities, base, site });
     expect(ld["@type"]).toBe("Place");
   });
+
+  it("escapes < in serializeJsonLd so </script> cannot break out", () => {
+    const ld = buildJsonLd({
+      entity: entity({ titel: { de: "Park</script><p>x" } }),
+      entities: allEntities,
+      base,
+      site,
+    });
+    const serialized = serializeJsonLd(ld);
+    expect(serialized).toContain("\\u003c");
+    expect(serialized).not.toContain("</script>");
+  });
 });
 
 describe("buildSeoFiles", () => {
@@ -288,6 +308,19 @@ describe("buildSeoFiles", () => {
     expect(sitemap).not.toContain("/de/treffpunkt/");
     expect(files.get("robots.txt")).toContain("Sitemap: /chreisplus/sitemap.xml");
   });
+
+  it("XML-escapes & in sitemap loc values", () => {
+    const files = buildSeoFiles({
+      entities: [],
+      base: "/x&y/",
+      site: "https://ex.test",
+    });
+    const sitemap = files.get("sitemap.xml")!;
+    expect(sitemap).toContain("&amp;");
+    expect(sitemap).toContain("<loc>https://ex.test/x&amp;y/de/</loc>");
+    expect(sitemap).not.toContain("<loc>https://ex.test/x&y/de/</loc>");
+  });
+
 
   it("sorts entity locs by type then slug and omits organisations", () => {
     const files = buildSeoFiles({

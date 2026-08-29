@@ -5,6 +5,14 @@ import { canonicalUrl, entityPath, type RoutedType } from "./paths";
 
 const ROUTED_TYPES = new Set<RoutedType>(["treffpunkt", "aktivitaet", "ressource"]);
 
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function basePrefix(base: string): string {
   return base.endsWith("/") ? base : `${base}/`;
 }
@@ -39,7 +47,7 @@ export function buildSeoFiles(input: {
   const sitemap = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
-    ...locs.map((loc) => `  <url><loc>${loc}</loc></url>`),
+    ...locs.map((loc) => `  <url><loc>${escapeXml(loc)}</loc></url>`),
     `</urlset>`,
     ``,
   ].join("\n");
