@@ -1,13 +1,15 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { LICENSE_SCOPE, buildLizenzTxt } from "../src/lib/export/constants";
 import { loadKategorien, loadQuartiere } from "../src/lib/export/load-config";
 import { slugifyQuartier } from "../src/lib/export/slug";
 
 const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+const dataLicense = fileURLToPath(new URL("../../../DATA-LICENSE.md", import.meta.url));
 
 describe("slugifyQuartier", () => {
   it("lowercases Testquartier", () => {
@@ -64,5 +66,22 @@ describe("loadQuartiere", () => {
       "utf8",
     );
     expect(() => loadQuartiere(dir)).toThrow(/slug/);
+  });
+});
+
+describe("license", () => {
+  it("names Chreis+ and the scope on lizenz.txt", () => {
+    const text = buildLizenzTxt();
+    expect(text).toContain("Chreis+");
+    expect(text).toContain("CC BY-SA 4.0");
+    expect(text).toContain("https://creativecommons.org/licenses/by-sa/4.0/");
+    expect(text).toContain(LICENSE_SCOPE);
+  });
+
+  it("updates DATA-LICENSE.md", () => {
+    const text = readFileSync(dataLicense, "utf8");
+    expect(text).toContain("Chreis+");
+    expect(text).toContain(LICENSE_SCOPE);
+    expect(text).not.toContain("Atlas Soziokultur");
   });
 });

@@ -21,7 +21,7 @@ You are free to:
 Under the following terms:
 
 - **Attribution** — You must give appropriate credit to the source project
-  ("Atlas Soziokultur" or as otherwise specified), provide a link to this
+  ("Chreis+" or as otherwise specified), provide a link to this
   license, and indicate if changes were made. You may do so in any reasonable
   manner, but not in any way that suggests the licensor endorses you or your
   use.
@@ -33,6 +33,10 @@ measures that legally restrict others from doing anything the license permits.
 
 Full legal text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
 Human-readable summary: https://creativecommons.org/licenses/by-sa/4.0/
+
+## Geltungsbereich
+
+Diese Datei enthält von Chreis+ erhobene und aufbereitete Daten (Titel, Zeiten, Orte, Kategorien, Geokodierung, Quartierzuordnung, Verknüpfungen). Die Lizenz gilt nicht für Bilder und nicht für originale Volltexte der Quellen.
 
 ## Notes on provenance
 
