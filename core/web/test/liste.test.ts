@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { JoinedEntity } from "../src/lib/types";
+import { cardModel } from "../src/lib/liste/card";
 import { LIST_HEADING, PAGE_SIZE, listMetaDescription, listPageTitle } from "../src/lib/liste/constants";
 import { paginate } from "../src/lib/liste/paginate";
 import { listHubPath, listPagePath, parseSeite } from "../src/lib/liste/paths";
@@ -17,6 +18,59 @@ function entity(over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">): JoinedE
     ...over,
   };
 }
+
+const park = entity({
+  id: "tp_park",
+  slug: "park",
+  titel: { de: "Park" },
+  adresse: "Teststrasse 1",
+  lat: 47.38,
+  lon: 8.54,
+  kategorien: ["meet"],
+  source_url: "https://example.org/park",
+});
+
+const org = entity({
+  id: "og_src-a",
+  external_id: "src-a:src-a",
+  entitaet: "organisation",
+  slug: "src-a",
+  name: "Quelle A",
+  website: "https://example.org",
+  titel: undefined,
+});
+
+const woche = entity({
+  id: "ak_woche",
+  external_id: "src-a:event-2",
+  entitaet: "aktivitaet",
+  slug: "woche",
+  titel: { de: "Wöchentlich" },
+  treffpunkt_id: "tp_park",
+  start: "2026-09-02T18:00:00+02:00",
+  wiederholung: "FREQ=WEEKLY;BYDAY=WE",
+  weblokalisierung: "https://example.org/woche",
+});
+
+const verein = entity({
+  id: "ak_verein",
+  external_id: "src-a:event-3",
+  entitaet: "aktivitaet",
+  slug: "verein",
+  titel: { de: "Vereinsanlass" },
+  organisation_id: "og_src-a",
+  start: "2026-09-03T19:00:00+02:00",
+});
+
+const kueche = entity({
+  id: "rs_kueche",
+  external_id: "src-a:kueche-1",
+  entitaet: "ressource",
+  slug: "kueche",
+  titel: { de: "Küche" },
+  treffpunkt_id: "tp_park",
+  ressourcenart: "raeume",
+});
 
 describe("sortByTitelDe", () => {
   it("uses de base sensitivity and slug tie-break", () => {
@@ -72,5 +126,35 @@ describe("list copy", () => {
     expect(listMetaDescription("treffpunkt", 1)).toBe("Liste der Treffpunkte.");
     expect(listMetaDescription("aktivitaet", 2)).toBe("Liste der Aktivitäten, Seite 2.");
     expect(LIST_HEADING.ressource).toBe("Ressourcen");
+  });
+});
+
+describe("cardModel", () => {
+  it("builds type-specific cards without lat/lon", () => {
+    const labels = new Map([["meet", "Treffen"]]);
+    const all = [park, org, woche, verein, kueche];
+    const parkCard = cardModel(park, all, labels, "/");
+    expect(parkCard.typeLabel).toBe("Treffpunkt");
+    expect(parkCard.href).toBe("/de/treffpunkt/park/");
+    expect(parkCard.categories).toEqual(["Treffen"]);
+    expect(parkCard.quelleText).toBe("example.org");
+    expect(JSON.stringify(parkCard)).not.toContain("47.38");
+    expect(parkCard.times).toEqual([]);
+
+    const vereinCard = cardModel(verein, all, labels, "/");
+    expect(vereinCard.place).toEqual({ kind: "org", name: "Quelle A" });
+    expect(vereinCard.href).toBe("/de/aktivitaet/verein/");
+    expect(vereinCard.times[0]?.visible).toBe("03.09.2026 19:00");
+
+    const wocheCard = cardModel(woche, all, labels, "/");
+    expect(wocheCard.place?.kind).toBe("treffpunkt");
+    expect(wocheCard.wiederholung).toBe("FREQ=WEEKLY;BYDAY=WE");
+
+    const kuecheCard = cardModel(kueche, all, labels, "/");
+    expect(kuecheCard.place).toEqual({
+      kind: "treffpunkt",
+      href: "/de/treffpunkt/park/",
+      label: "Park",
+    });
   });
 });
