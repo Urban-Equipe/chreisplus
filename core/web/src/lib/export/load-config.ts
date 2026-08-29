@@ -1,0 +1,89 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parse } from "yaml";
+
+import { slugifyQuartier } from "./slug";
+
+export type KategorieDef = { key: string; labelDe: string };
+export type QuartierDef = { name: string; slug: string };
+
+const KEY_RE = /^[a-z0-9_-]+$/;
+
+export function loadKategorien(instanceDir: string): KategorieDef[] {
+  const path = join(instanceDir, "kategorien.yml");
+  if (!existsSync(path)) {
+    throw new Error(`Missing kategorien.yml at ${path}`);
+  }
+  const raw = parse(readFileSync(path, "utf8"));
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error(`kategorien.yml must be a mapping: ${path}`);
+  }
+  const out: KategorieDef[] = [];
+  for (const key of Object.keys(raw as object).sort()) {
+    if (!KEY_RE.test(key)) {
+      throw new Error(`Category key '${key}' is not URL-safe [a-z0-9_-]+ in ${path}`);
+    }
+    const entry = (raw as Record<string, unknown>)[key];
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new Error(`kategorien.yml entry '${key}' must be an object in ${path}`);
+    }
+    const label = (entry as { label?: unknown }).label;
+    if (label === null || typeof label !== "object" || Array.isArray(label)) {
+      throw new Error(`kategorien.yml entry '${key}' needs label.de in ${path}`);
+    }
+    const de = (label as { de?: unknown }).de;
+    if (typeof de !== "string" || de.length === 0) {
+      throw new Error(`kategorien.yml entry '${key}' needs label.de in ${path}`);
+    }
+    out.push({ key, labelDe: de });
+  }
+  return out;
+}
+
+export function loadQuartiere(instanceDir: string): QuartierDef[] {
+  const path = join(instanceDir, "geo", "quartiere.geojson");
+  if (!existsSync(path)) {
+    throw new Error(`Missing geo/quartiere.geojson at ${path}`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch (err) {
+    throw new Error(`Invalid JSON in ${path}`, { cause: err });
+  }
+  if (
+    parsed === null ||
+    typeof parsed !== "object" ||
+    (parsed as { type?: unknown }).type !== "FeatureCollection" ||
+    !Array.isArray((parsed as { features?: unknown }).features)
+  ) {
+    throw new Error(`quartiere.geojson must be a FeatureCollection: ${path}`);
+  }
+  const seen = new Map<string, string>();
+  const out: QuartierDef[] = [];
+  for (const feature of (parsed as { features: unknown[] }).features) {
+    if (feature === null || typeof feature !== "object") {
+      throw new Error(`quartiere.geojson feature missing properties.name in ${path}`);
+    }
+    const props = (feature as { properties?: unknown }).properties;
+    const name =
+      props !== null && typeof props === "object" && !Array.isArray(props)
+        ? (props as { name?: unknown }).name
+        : undefined;
+    if (typeof name !== "string" || name.length === 0) {
+      throw new Error(`quartiere.geojson feature missing properties.name in ${path}`);
+    }
+    const slug = slugifyQuartier(name);
+    if (!slug) {
+      throw new Error(`quartiere.geojson name '${name}' slugs empty in ${path}`);
+    }
+    const prev = seen.get(slug);
+    if (prev) {
+      throw new Error(`quartier slug '${slug}' collides ('${prev}' and '${name}') in ${path}`);
+    }
+    seen.set(slug, name);
+    out.push({ name, slug });
+  }
+  out.sort((a, b) => a.slug.localeCompare(b.slug));
+  return out;
+}

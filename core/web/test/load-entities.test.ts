@@ -28,7 +28,7 @@ describe("requireSchemasDir", () => {
 describe("loadEntities", () => {
   it("joins last_seen and tags entitaet without writing last_seen to the idea of disk", () => {
     const entities = loadEntities(mini);
-    expect(entities).toHaveLength(4);
+    expect(entities).toHaveLength(5);
     const park = entities.find((e) => e.id === "tp_park");
     expect(park?.entitaet).toBe("treffpunkt");
     expect(park?.last_seen).toBe("2026-08-28T12:00:00+02:00");
