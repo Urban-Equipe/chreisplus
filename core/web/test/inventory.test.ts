@@ -12,13 +12,13 @@ const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url))
 describe("buildInventory", () => {
   it("matches glob counts on the mini-instance", () => {
     const inv = buildInventory(loadEntities(mini));
-    expect(inv.total).toBe(4);
+    expect(inv.total).toBe(5);
     expect(inv.byEntitaet.treffpunkt).toBe(1);
-    expect(inv.byEntitaet.aktivitaet).toBe(1);
+    expect(inv.byEntitaet.aktivitaet).toBe(2);
     expect(inv.byEntitaet.ressource).toBe(1);
     expect(inv.byEntitaet.organisation).toBe(1);
-    expect(inv.bySource["src-a"]).toBe(4);
-    expect(inv.lastSeenSet).toBe(3);
+    expect(inv.bySource["src-a"]).toBe(5);
+    expect(inv.lastSeenSet).toBe(4);
     expect(inv.lastSeenMissing).toBe(1);
   });
 });

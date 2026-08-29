@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 
+import { offeneExporte } from "./src/integrations/offene-exporte";
 import { loadEntities } from "./src/lib/load-entities";
 import { resolveInstanceDir } from "./src/lib/paths";
 
@@ -17,4 +18,5 @@ export default defineConfig({
       prefixDefaultLocale: true,
     },
   },
+  integrations: [offeneExporte()],
 });

@@ -42,6 +42,35 @@ describe("astro build", () => {
     expect(html).toMatch(/new[\s\S]*?>3</);
     expect(html).not.toContain("fonts.googleapis.com");
     expect(html).not.toMatch(/<script[^>]+src="https:\/\//);
+
+    expect(html).toContain(">Exporte<");
+    expect(html).toContain('href="/export/treffpunkte.geojson"');
+    expect(html).toContain('href="/export/aktivitaeten.ics"');
+    expect(html).toContain('href="/export/quartier/testquartier.ics"');
+    expect(html).toContain('href="/export/kategorie/food.ics"');
+    expect(html).toContain('href="/export/lizenz.txt"');
+    expect(html).not.toContain('href="/export/aktivitaeten.ics/"');
+
+    const exportDir = join(webRoot, "dist", "export");
+    expect(existsSync(join(exportDir, "treffpunkte.geojson"))).toBe(true);
+    expect(existsSync(join(exportDir, "aktivitaeten.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "lizenz.txt"))).toBe(true);
+    expect(existsSync(join(exportDir, "quartier", "testquartier.ics"))).toBe(true);
+    expect(statSync(join(exportDir, "aktivitaeten.ics")).isFile()).toBe(true);
+
+    const ics = readFileSync(join(exportDir, "aktivitaeten.ics"), "utf8");
+    expect(ics.startsWith("BEGIN:VCALENDAR")).toBe(true);
+    expect(ics).toContain("VERSION:2.0");
+    expect(ics).toContain("Europe/Zurich");
+
+    const names = readdirSync(exportDir, { recursive: true, encoding: "utf8" });
+    expect(names.some((n) => /\.(png|jpe?g|webp|gif)$/i.test(n))).toBe(false);
+    for (const name of names) {
+      const path = join(exportDir, name);
+      if (statSync(path).isFile()) {
+        expect(readFileSync(path, "utf8")).not.toContain("data:image");
+      }
+    }
   });
 
   it("fails on invalid-instance", () => {
@@ -97,5 +126,27 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
     expect(html).toContain(`>${report.new}<`);
     expect(html).toContain(`>${report.changed}<`);
     expect(html).toContain(`>${report.removed}<`);
+
+    const exportDir = join(webRoot, "dist", "export");
+    expect(existsSync(join(exportDir, "treffpunkte.geojson"))).toBe(true);
+    expect(existsSync(join(exportDir, "aktivitaeten.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "lizenz.txt"))).toBe(true);
+    expect(existsSync(join(exportDir, "quartier", "testquartier.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "kategorie", "food.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "kategorie", "make.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "kategorie", "meet.ics"))).toBe(true);
+    const geo = JSON.parse(readFileSync(join(exportDir, "treffpunkte.geojson"), "utf8")) as {
+      features: { geometry: { coordinates: number[] } }[];
+    };
+    const treffpunktFiles = globJson(join(beispiel as string, "data", "treffpunkte"));
+    let withCoords = 0;
+    for (const path of treffpunktFiles) {
+      const doc = JSON.parse(readFileSync(path, "utf8")) as { lat?: unknown; lon?: unknown };
+      if (typeof doc.lat === "number" && typeof doc.lon === "number") {
+        withCoords += 1;
+      }
+    }
+    expect(geo.features.length).toBe(withCoords);
+    expect(html).toContain('href="/export/aktivitaeten.ics"');
   });
 });

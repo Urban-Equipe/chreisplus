@@ -1,0 +1,283 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+import { buildExports, exportHref, exportManifest } from "../src/lib/export/build";
+import { LICENSE_SCOPE, buildLizenzTxt } from "../src/lib/export/constants";
+import { buildTreffpunkteGeojson } from "../src/lib/export/geojson";
+import { buildCalendarIcs } from "../src/lib/export/ics";
+import { loadKategorien, loadQuartiere } from "../src/lib/export/load-config";
+import { loadEntities } from "../src/lib/load-entities";
+import { slugifyQuartier } from "../src/lib/export/slug";
+import type { JoinedEntity } from "../src/lib/types";
+
+const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+const dataLicense = fileURLToPath(new URL("../../../DATA-LICENSE.md", import.meta.url));
+
+describe("slugifyQuartier", () => {
+  it("lowercases Testquartier", () => {
+    expect(slugifyQuartier("Testquartier")).toBe("testquartier");
+  });
+
+  it("maps umlauts and spaces", () => {
+    expect(slugifyQuartier(" Fluntern Höhe ")).toBe("fluntern-hoehe");
+  });
+});
+
+describe("loadKategorien", () => {
+  it("reads keys and label.de from the mini-instance", () => {
+    expect(loadKategorien(mini)).toEqual([
+      { key: "food", labelDe: "Essen" },
+      { key: "make", labelDe: "Machen" },
+      { key: "meet", labelDe: "Treffen" },
+    ]);
+  });
+
+  it("throws when kategorien.yml is missing", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-kat-"));
+    expect(() => loadKategorien(dir)).toThrow(/kategorien\.yml/);
+  });
+
+  it("throws on a key that is not URL-safe", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-katbad-"));
+    writeFileSync(
+      join(dir, "kategorien.yml"),
+      "Essen:\n  label:\n    de: Essen\n",
+      "utf8",
+    );
+    expect(() => loadKategorien(dir)).toThrow(/Essen/);
+  });
+});
+
+describe("loadQuartiere", () => {
+  it("slugs Testquartier", () => {
+    expect(loadQuartiere(mini)).toEqual([{ name: "Testquartier", slug: "testquartier" }]);
+  });
+
+  it("throws when two names slug to the same value", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-q-"));
+    mkdirSync(join(dir, "geo"), { recursive: true });
+    writeFileSync(
+      join(dir, "geo", "quartiere.geojson"),
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          { type: "Feature", properties: { name: "Seefeld" }, geometry: { type: "Point", coordinates: [0, 0] } },
+          { type: "Feature", properties: { name: "seefeld" }, geometry: { type: "Point", coordinates: [1, 1] } },
+        ],
+      }),
+      "utf8",
+    );
+    expect(() => loadQuartiere(dir)).toThrow(/slug/);
+  });
+});
+
+describe("license", () => {
+  it("names Chreis+ and the scope on lizenz.txt", () => {
+    const text = buildLizenzTxt();
+    expect(text).toContain("Chreis+");
+    expect(text).toContain("CC BY-SA 4.0");
+    expect(text).toContain("https://creativecommons.org/licenses/by-sa/4.0/");
+    expect(text).toContain(LICENSE_SCOPE);
+  });
+
+  it("updates DATA-LICENSE.md", () => {
+    const text = readFileSync(dataLicense, "utf8");
+    expect(text).toContain("Chreis+");
+    expect(text).toContain(LICENSE_SCOPE);
+    expect(text).not.toContain("Atlas Soziokultur");
+  });
+});
+
+function tp(over: Partial<JoinedEntity> & { id: string }): JoinedEntity {
+  return {
+    external_id: "src-a:x",
+    source: "src-a",
+    last_seen: "2026-08-28T12:00:00+02:00",
+    entitaet: "treffpunkt",
+    slug: over.id.replace("tp_", ""),
+    adresse: "A",
+    kategorien: ["meet"],
+    lat: 47.38,
+    lon: 8.54,
+    lizenz: "cc0",
+    titel: { de: "Park" },
+    ...over,
+  };
+}
+
+describe("buildTreffpunkteGeojson", () => {
+  it("emits only treffpunkte with [lon, lat] and a license object", () => {
+    const json = JSON.parse(
+      buildTreffpunkteGeojson([
+        tp({ id: "tp_park", lat: 47.38, lon: 8.54 }),
+        tp({ id: "tp_none", lat: null, lon: null }),
+        {
+          id: "ak_kurs",
+          external_id: "src-a:event-1",
+          source: "src-a",
+          last_seen: null,
+          entitaet: "aktivitaet",
+          lat: 47.38,
+          lon: 8.54,
+          titel: { de: "Kurs" },
+        },
+      ]),
+    );
+    expect(json.type).toBe("FeatureCollection");
+    expect(json.license.attribution).toBe("Chreis+");
+    expect(json.license.scope).toContain("nicht für Bilder");
+    expect(json.license.scope).toContain("Volltexte");
+    expect(json.features).toHaveLength(1);
+    expect(json.features[0].id).toBe("tp_park");
+    expect(json.features[0].geometry.coordinates).toEqual([8.54, 47.38]);
+    expect(json.features[0].properties.titel).toBe("Park");
+    expect(json.features[0].properties).not.toHaveProperty("beschreibung");
+    expect(json.features[0].properties).not.toHaveProperty("entitaet");
+  });
+});
+
+describe("buildCalendarIcs", () => {
+  const oneOff: JoinedEntity = {
+    id: "ak_kurs",
+    external_id: "src-a:event-1",
+    source: "src-a",
+    last_seen: "2026-08-28T10:00:00Z",
+    entitaet: "aktivitaet",
+    titel: { de: "Kurs" },
+    start: "2026-09-01T18:00:00+02:00",
+    source_url: "https://example.org/kurs",
+    first_seen: "2026-08-28T12:00:00+02:00",
+  };
+  const weekly: JoinedEntity = {
+    id: "ak_woche",
+    external_id: "src-a:event-2",
+    source: "src-a",
+    last_seen: null,
+    entitaet: "aktivitaet",
+    titel: { de: "Wöchentlich" },
+    start: "2026-09-02T18:00:00+02:00",
+    wiederholung: "FREQ=WEEKLY;BYDAY=WE",
+    adresse: "Teststrasse 1",
+    source_url: "https://example.org/woche",
+    first_seen: "2026-08-28T12:00:00+02:00",
+  };
+  const rruleOnly: JoinedEntity = {
+    id: "ak_bare",
+    external_id: "src-a:event-3",
+    source: "src-a",
+    last_seen: null,
+    entitaet: "aktivitaet",
+    titel: { de: "Ohne Start" },
+    wiederholung: "FREQ=WEEKLY;BYDAY=MO",
+    first_seen: "2026-08-28T12:00:00+02:00",
+    source_url: "https://example.org/bare",
+  };
+
+  it("writes a VCALENDAR with Zurich TZ and one-off without RRULE", () => {
+    const ics = buildCalendarIcs([oneOff], "Aktivitäten");
+    expect(ics.startsWith("BEGIN:VCALENDAR")).toBe(true);
+    expect(ics).toContain("VERSION:2.0");
+    expect(ics).toContain("Europe/Zurich");
+    expect(ics).toContain("X-WR-CALNAME:Aktivitäten");
+    expect(ics).toContain("UID:ak_kurs@chreisplus");
+    expect(ics).toContain("SUMMARY:Kurs");
+    expect(ics).toContain("DTSTART;TZID=Europe/Zurich:20260901T180000");
+    expect(ics).not.toMatch(/UID:ak_kurs@chreisplus[\s\S]*RRULE:/);
+    expect(ics.replace(/\r\n /g, "")).toContain("nicht für Bilder");
+  });
+
+  it("copies RRULE as stored and skips events without start", () => {
+    const ics = buildCalendarIcs([weekly, rruleOnly], "Essen");
+    expect(ics).toContain("UID:ak_woche@chreisplus");
+    expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=WE");
+    expect(ics).toContain("LOCATION:Teststrasse 1");
+    expect(ics).not.toContain("ak_bare@chreisplus");
+  });
+
+  it("skips naive and date-only starts; keeps offset/Z DTSTART", () => {
+    const naive: JoinedEntity = {
+      ...weekly,
+      id: "ak_naive",
+      start: "2026-09-02T18:00:00",
+    };
+    const dateOnly: JoinedEntity = {
+      ...oneOff,
+      id: "ak_date",
+      start: "2026-08-12",
+    };
+    const withZ: JoinedEntity = {
+      ...oneOff,
+      id: "ak_z",
+      start: "2026-09-01T16:00:00Z",
+    };
+    const ics = buildCalendarIcs([naive, dateOnly, withZ, oneOff, weekly], "Aktivitäten");
+    expect(ics).not.toContain("ak_naive@chreisplus");
+    expect(ics).not.toContain("ak_date@chreisplus");
+    expect(ics).toContain("UID:ak_z@chreisplus");
+    expect(ics).toContain("UID:ak_kurs@chreisplus");
+    expect(ics).toContain("UID:ak_woche@chreisplus");
+    expect(ics).toContain("DTSTART;TZID=Europe/Zurich:20260901T180000");
+    expect(ics).toContain("DTSTART;TZID=Europe/Zurich:20260902T180000");
+  });
+});
+
+describe("buildExports", () => {
+  it("writes geojson, all ICS slices, and lizenz.txt", () => {
+    const files = buildExports({
+      entities: loadEntities(mini),
+      kategorien: loadKategorien(mini),
+      quartiere: loadQuartiere(mini),
+    });
+    expect(files.get("export/lizenz.txt")).toContain("Chreis+");
+    const geo = JSON.parse(files.get("export/treffpunkte.geojson") ?? "{}");
+    expect(geo.features.every((f: { id: string }) => String(f.id).startsWith("tp_"))).toBe(true);
+
+    const all = files.get("export/aktivitaeten.ics") ?? "";
+    expect(all).toContain("ak_kurs@chreisplus");
+    expect(all).toContain("ak_woche@chreisplus");
+
+    const quartier = files.get("export/quartier/testquartier.ics") ?? "";
+    expect(quartier).toContain("ak_woche@chreisplus");
+    expect(quartier).not.toContain("ak_kurs@chreisplus");
+
+    const food = files.get("export/kategorie/food.ics") ?? "";
+    const make = files.get("export/kategorie/make.ics") ?? "";
+    const meet = files.get("export/kategorie/meet.ics") ?? "";
+    expect(food).toContain("ak_woche@chreisplus");
+    expect(food).not.toContain("ak_kurs@chreisplus");
+    expect(meet).toContain("ak_kurs@chreisplus");
+    expect(meet).toContain("ak_woche@chreisplus");
+    expect(make).toContain("BEGIN:VCALENDAR");
+    expect(make).not.toContain("BEGIN:VEVENT");
+  });
+});
+
+describe("exportManifest", () => {
+  it("lists stable paths without a trailing slash", () => {
+    const paths = exportManifest(loadKategorien(mini), loadQuartiere(mini)).map((x) => x.relPath);
+    expect(paths[0]).toBe("export/treffpunkte.geojson");
+    expect(paths).toContain("export/aktivitaeten.ics");
+    expect(paths).toContain("export/quartier/testquartier.ics");
+    expect(paths).toContain("export/kategorie/make.ics");
+    expect(paths.at(-1)).toBe("export/lizenz.txt");
+    expect(exportHref("/", "export/aktivitaeten.ics")).toBe("/export/aktivitaeten.ics");
+    expect(exportHref("/chreisplus/", "export/aktivitaeten.ics")).toBe("/chreisplus/export/aktivitaeten.ics");
+  });
+
+  it("stays in lockstep with buildExports keys on the mini-instance", () => {
+    const kategorien = loadKategorien(mini);
+    const quartiere = loadQuartiere(mini);
+    const built = new Set(
+      buildExports({
+        entities: loadEntities(mini),
+        kategorien,
+        quartiere,
+      }).keys(),
+    );
+    const listed = new Set(exportManifest(kategorien, quartiere).map((l) => l.relPath));
+    expect(built).toEqual(listed);
+  });
+});

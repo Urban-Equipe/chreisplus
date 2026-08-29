@@ -1,0 +1,17 @@
+{
+  "adresse": "Teststrasse 1",
+  "external_id": "src-a:event-2",
+  "first_seen": "2026-08-28T12:00:00+02:00",
+  "id": "ak_woche",
+  "kategorien": ["food", "meet"],
+  "lizenz": "cc0",
+  "manuell_bearbeitet": false,
+  "quartier": "Testquartier",
+  "slug": "woche",
+  "source": "src-a",
+  "source_url": "https://example.org/woche",
+  "start": "2026-09-02T18:00:00+02:00",
+  "titel": { "de": "Wöchentlich" },
+  "weblokalisierung": "https://example.org/woche",
+  "wiederholung": "FREQ=WEEKLY;BYDAY=WE"
+}
