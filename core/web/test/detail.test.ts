@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { beschreibungDe, slugOf, titelDe } from "../src/lib/detail/accessors";
+import { assertUniqueSlugs } from "../src/lib/detail/collisions";
 import {
   BESCHREIBUNG_MAX,
   capBeschreibung,
   formatStandVisible,
   formatWallClock,
 } from "../src/lib/detail/format";
+import { canonicalUrl, entityPath, staticPathsFor } from "../src/lib/detail/paths";
+import { parseSiteOrigin } from "../src/lib/detail/site";
 import type { JoinedEntity } from "../src/lib/types";
 
 function entity(over: Partial<JoinedEntity> = {}): JoinedEntity {
@@ -55,5 +58,45 @@ describe("formatStandVisible", () => {
 describe("formatWallClock", () => {
   it("formats start as de-CH wall clock", () => {
     expect(formatWallClock("2026-09-01T18:00:00+02:00")).toBe("01.09.2026 18:00");
+  });
+});
+
+describe("parseSiteOrigin", () => {
+  it("accepts an origin and rejects a path", () => {
+    expect(parseSiteOrigin(undefined)).toBeNull();
+    expect(parseSiteOrigin("")).toBeNull();
+    expect(parseSiteOrigin("https://chreisplus.test")).toBe("https://chreisplus.test");
+    expect(parseSiteOrigin("https://chreisplus.test/")).toBe("https://chreisplus.test");
+    expect(() => parseSiteOrigin("https://chreisplus.test/de")).toThrow(/CHREISPLUS_SITE/);
+    expect(() => parseSiteOrigin("not-a-url")).toThrow(/CHREISPLUS_SITE/);
+  });
+});
+
+describe("entityPath and canonicalUrl", () => {
+  it("namespaces by type and keeps a trailing slash", () => {
+    expect(entityPath("treffpunkt", "park", "/")).toBe("/de/treffpunkt/park/");
+    expect(entityPath("aktivitaet", "kurs", "/chreisplus/")).toBe("/chreisplus/de/aktivitaet/kurs/");
+    expect(canonicalUrl("/de/treffpunkt/park/", "https://chreisplus.test")).toBe(
+      "https://chreisplus.test/de/treffpunkt/park/",
+    );
+    expect(canonicalUrl("/de/treffpunkt/park/", null)).toBe("/de/treffpunkt/park/");
+  });
+});
+
+describe("assertUniqueSlugs", () => {
+  it("fails only for the same routed type", () => {
+    const a = entity({ id: "tp_a", slug: "park", entitaet: "treffpunkt" });
+    const b = entity({ id: "tp_b", slug: "park", entitaet: "treffpunkt" });
+    const ak = entity({ id: "ak_park", slug: "park", entitaet: "aktivitaet" });
+    expect(() => assertUniqueSlugs([a, ak])).not.toThrow();
+    expect(() => assertUniqueSlugs([a, b])).toThrow(/tp_a/);
+    expect(() => assertUniqueSlugs([a, b])).toThrow(/tp_b/);
+  });
+});
+
+describe("staticPathsFor", () => {
+  it("yields slug from entity", () => {
+    const paths = staticPathsFor("treffpunkt", [entity()]);
+    expect(paths[0].params.slug).toBe("park");
   });
 });
