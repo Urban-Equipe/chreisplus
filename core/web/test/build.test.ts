@@ -134,8 +134,8 @@ describe("astro build", () => {
     expect(parkHtml).not.toContain("XYZPARK");
     expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
     expect(parkHtml).toContain('href="/de/ressource/kueche/"');
-    expect(parkHtml).toContain("Aktivität");
-    expect(parkHtml).toContain("Ressource");
+    expect(parkHtml).toContain("<p>Aktivität</p>");
+    expect(parkHtml).toContain("<p>Ressource</p>");
     expect(parkHtml).not.toContain("fonts.googleapis.com");
     expect(parkHtml).not.toMatch(/<script[^>]+src="https:\/\//);
 
