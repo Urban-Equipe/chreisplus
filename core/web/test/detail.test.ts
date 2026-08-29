@@ -8,7 +8,9 @@ import {
   formatStandVisible,
   formatWallClock,
 } from "../src/lib/detail/format";
+import { buildJsonLd } from "../src/lib/detail/jsonld";
 import { canonicalUrl, entityPath, staticPathsFor } from "../src/lib/detail/paths";
+import { relatedAktivitaeten, relatedRessourcen } from "../src/lib/detail/related";
 import { parseSiteOrigin } from "../src/lib/detail/site";
 import type { JoinedEntity } from "../src/lib/types";
 
@@ -24,6 +26,84 @@ function entity(over: Partial<JoinedEntity> = {}): JoinedEntity {
     ...over,
   };
 }
+
+const park = entity({
+  adresse: "Teststrasse 1",
+  lat: 47.38,
+  lon: 8.54,
+  beschreibung: { de: `${"a".repeat(160)}XYZPARK` },
+});
+
+const org = entity({
+  id: "og_src-a",
+  external_id: "src-a:src-a",
+  entitaet: "organisation",
+  slug: "src-a",
+  name: "Quelle A",
+  website: "https://example.org",
+  titel: undefined,
+});
+
+const woche = entity({
+  id: "ak_woche",
+  external_id: "src-a:event-2",
+  entitaet: "aktivitaet",
+  slug: "woche",
+  titel: { de: "Wöchentlich" },
+  treffpunkt_id: "tp_park",
+  start: "2026-09-02T18:00:00+02:00",
+  weblokalisierung: "https://example.org/woche",
+});
+
+const kurs = entity({
+  id: "ak_kurs",
+  external_id: "src-a:event-1",
+  entitaet: "aktivitaet",
+  slug: "kurs",
+  titel: { de: "Kurs" },
+  start: "2026-09-01T18:00:00+02:00",
+  weblokalisierung: "https://example.org/kurs",
+});
+
+const verein = entity({
+  id: "ak_verein",
+  external_id: "src-a:event-3",
+  entitaet: "aktivitaet",
+  slug: "verein",
+  titel: { de: "Vereinsanlass" },
+  organisation_id: "og_src-a",
+  start: "2026-09-03T19:00:00+02:00",
+});
+
+const kueche = entity({
+  id: "rs_kueche",
+  external_id: "src-a:kueche-1",
+  entitaet: "ressource",
+  slug: "kueche",
+  titel: { de: "Küche" },
+  treffpunkt_id: "tp_park",
+  ressourcenart: "raeume",
+});
+
+const noLocation = entity({
+  id: "ak_noloc",
+  external_id: "src-a:event-noloc",
+  entitaet: "aktivitaet",
+  slug: "noloc",
+  titel: { de: "Ohne Ort" },
+  start: "2026-09-04T12:00:00+02:00",
+});
+
+const wissen = entity({
+  id: "rs_wissen",
+  external_id: "src-a:wissen-1",
+  entitaet: "ressource",
+  slug: "wissen",
+  titel: { de: "Wissen" },
+  ressourcenart: "wissen",
+});
+
+const allEntities = [park, org, woche, kurs, verein, kueche, noLocation, wissen];
 
 describe("accessors", () => {
   it("reads titel.de and slug", () => {
@@ -98,5 +178,67 @@ describe("staticPathsFor", () => {
   it("yields slug from entity", () => {
     const paths = staticPathsFor("treffpunkt", [entity()]);
     expect(paths[0].params.slug).toBe("park");
+  });
+});
+
+describe("related lookups", () => {
+  it("lists related Aktivitäten by slug and Ressourcen for a Treffpunkt", () => {
+    const relatedAk = relatedAktivitaeten("tp_park", allEntities);
+    expect(relatedAk.map((e) => e.slug)).toEqual(["woche"]);
+    expect(relatedAk.every((e) => e.entitaet === "aktivitaet")).toBe(true);
+
+    const relatedRs = relatedRessourcen("tp_park", allEntities);
+    expect(relatedRs.map((e) => e.slug)).toContain("kueche");
+  });
+});
+
+describe("buildJsonLd", () => {
+  const base = "/";
+  const site = null;
+  const parkCanonical = canonicalUrl(entityPath("treffpunkt", "park", base), site);
+
+  it("builds Place JSON-LD for a Treffpunkt without description", () => {
+    const ld = buildJsonLd({ entity: park, entities: allEntities, base, site });
+    expect(ld["@type"]).toBe("Place");
+    expect(ld.name).toBe("Park");
+    expect(JSON.stringify(ld)).not.toContain("description");
+    expect((ld.geo as { latitude: number }).latitude).toBe(47.38);
+  });
+
+  it("prefers Treffpunkt @id for Aktivität location", () => {
+    const ld = buildJsonLd({ entity: woche, entities: allEntities, base, site });
+    const location = ld.location as Record<string, unknown>;
+    expect(location["@id"]).toBe(parkCanonical);
+  });
+
+  it("uses VirtualLocation when only weblokalisierung is set", () => {
+    const ld = buildJsonLd({ entity: kurs, entities: allEntities, base, site });
+    const location = ld.location as Record<string, unknown>;
+    expect(location["@type"]).toBe("VirtualLocation");
+  });
+
+  it("falls back to Organisation name for location and organizer", () => {
+    const ld = buildJsonLd({ entity: verein, entities: allEntities, base, site });
+    const location = ld.location as Record<string, unknown>;
+    const organizer = ld.organizer as Record<string, unknown>;
+    expect(location.name).toBe("Quelle A");
+    expect(organizer.name).toBe("Quelle A");
+    expect(organizer.url).toBe("https://example.org");
+  });
+
+  it("omits location when none of the four inputs resolve", () => {
+    const ld = buildJsonLd({ entity: noLocation, entities: allEntities, base, site });
+    expect("location" in ld).toBe(false);
+  });
+
+  it("links Ressource containedInPlace to Treffpunkt canonical", () => {
+    const ld = buildJsonLd({ entity: kueche, entities: allEntities, base, site });
+    const contained = ld.containedInPlace as Record<string, unknown>;
+    expect(contained["@id"]).toBe(parkCanonical);
+  });
+
+  it("types wissen Ressourcen as Place", () => {
+    const ld = buildJsonLd({ entity: wissen, entities: allEntities, base, site });
+    expect(ld["@type"]).toBe("Place");
   });
 });

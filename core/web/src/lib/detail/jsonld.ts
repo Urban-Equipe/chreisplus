@@ -1,0 +1,139 @@
+import { slugOf, stringField, titelDe } from "./accessors";
+import { canonicalUrl, entityPath, type RoutedType } from "./paths";
+import { indexById, resolveRef } from "./related";
+import type { JoinedEntity } from "../types";
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function entityCanonical(
+  type: RoutedType,
+  entity: JoinedEntity,
+  base: string,
+  site: string | null,
+): string {
+  return canonicalUrl(entityPath(type, slugOf(entity), base), site);
+}
+
+function eventLocation(
+  entity: JoinedEntity,
+  byId: Map<string, JoinedEntity>,
+  base: string,
+  site: string | null,
+): Record<string, unknown> | null {
+  const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
+  if (treffpunkt !== null && treffpunkt.entitaet === "treffpunkt") {
+    return {
+      "@type": "Place",
+      "@id": entityCanonical("treffpunkt", treffpunkt, base, site),
+    };
+  }
+
+  const adresse = stringField(entity, "adresse");
+  if (adresse !== null) {
+    return { "@type": "Place", address: adresse };
+  }
+
+  const web = stringField(entity, "weblokalisierung");
+  if (web !== null) {
+    return { "@type": "VirtualLocation", url: web };
+  }
+
+  const org = resolveRef(entity.organisation_id, byId);
+  if (org !== null) {
+    const name = stringField(org, "name");
+    if (name !== null) {
+      return { "@type": "Place", name };
+    }
+  }
+
+  return null;
+}
+
+function organizerFromOrg(
+  entity: JoinedEntity,
+  byId: Map<string, JoinedEntity>,
+): Record<string, unknown> | null {
+  const org = resolveRef(entity.organisation_id, byId);
+  if (org === null) {
+    return null;
+  }
+  const name = stringField(org, "name");
+  if (name === null) {
+    return null;
+  }
+  const organizer: Record<string, unknown> = {
+    "@type": "Organization",
+    name,
+  };
+  const website = stringField(org, "website");
+  if (website !== null) {
+    organizer.url = website;
+  }
+  return organizer;
+}
+
+export function buildJsonLd(input: {
+  entity: JoinedEntity;
+  entities: JoinedEntity[];
+  base: string;
+  site: string | null;
+}): Record<string, unknown> {
+  const { entity, entities, base, site } = input;
+  const byId = indexById(entities);
+  const type = entity.entitaet as RoutedType;
+  const id = entityCanonical(type, entity, base, site);
+
+  const ld: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@id": id,
+    url: id,
+    name: titelDe(entity),
+  };
+
+  if (entity.entitaet === "treffpunkt") {
+    ld["@type"] = "Place";
+    const adresse = stringField(entity, "adresse");
+    if (adresse !== null) {
+      ld.address = adresse;
+    }
+    if (isFiniteNumber(entity.lat) && isFiniteNumber(entity.lon)) {
+      ld.geo = {
+        "@type": "GeoCoordinates",
+        latitude: entity.lat,
+        longitude: entity.lon,
+      };
+    }
+    return ld;
+  }
+
+  if (entity.entitaet === "aktivitaet") {
+    ld["@type"] = "Event";
+    if (typeof entity.start === "string") {
+      ld.startDate = entity.start;
+    }
+    if (typeof entity.ende === "string") {
+      ld.endDate = entity.ende;
+    }
+    const location = eventLocation(entity, byId, base, site);
+    if (location !== null) {
+      ld.location = location;
+    }
+    const organizer = organizerFromOrg(entity, byId);
+    if (organizer !== null) {
+      ld.organizer = organizer;
+    }
+    return ld;
+  }
+
+  // ressource (including ressourcenart "wissen")
+  ld["@type"] = "Place";
+  const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
+  if (treffpunkt !== null && treffpunkt.entitaet === "treffpunkt") {
+    ld.containedInPlace = {
+      "@id": entityCanonical("treffpunkt", treffpunkt, base, site),
+    };
+  }
+  return ld;
+}
