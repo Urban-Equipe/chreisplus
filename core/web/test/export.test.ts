@@ -125,7 +125,7 @@ describe("buildTreffpunkteGeojson", () => {
     );
     expect(json.type).toBe("FeatureCollection");
     expect(json.license.attribution).toBe("Chreis+");
-    expect(json.license.scope).toContain("nicht Bilder");
+    expect(json.license.scope).toContain("nicht für Bilder");
     expect(json.license.scope).toContain("Volltexte");
     expect(json.features).toHaveLength(1);
     expect(json.features[0].id).toBe("tp_park");
