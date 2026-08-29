@@ -126,5 +126,27 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
     expect(html).toContain(`>${report.new}<`);
     expect(html).toContain(`>${report.changed}<`);
     expect(html).toContain(`>${report.removed}<`);
+
+    const exportDir = join(webRoot, "dist", "export");
+    expect(existsSync(join(exportDir, "treffpunkte.geojson"))).toBe(true);
+    expect(existsSync(join(exportDir, "aktivitaeten.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "lizenz.txt"))).toBe(true);
+    expect(existsSync(join(exportDir, "quartier", "testquartier.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "kategorie", "food.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "kategorie", "make.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "kategorie", "meet.ics"))).toBe(true);
+    const geo = JSON.parse(readFileSync(join(exportDir, "treffpunkte.geojson"), "utf8")) as {
+      features: { geometry: { coordinates: number[] } }[];
+    };
+    const treffpunktFiles = globJson(join(beispiel as string, "data", "treffpunkte"));
+    let withCoords = 0;
+    for (const path of treffpunktFiles) {
+      const doc = JSON.parse(readFileSync(path, "utf8")) as { lat?: unknown; lon?: unknown };
+      if (typeof doc.lat === "number" && typeof doc.lon === "number") {
+        withCoords += 1;
+      }
+    }
+    expect(geo.features.length).toBe(withCoords);
+    expect(html).toContain('href="/export/aktivitaeten.ics"');
   });
 });
