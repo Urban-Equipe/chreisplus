@@ -79,6 +79,39 @@ describe("astro build", () => {
       }
     }
 
+    expect(existsSync(join(webRoot, "dist/de/liste/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/liste/aktivitaet/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/liste/ressource/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/2"))).toBe(false);
+    expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/1"))).toBe(false);
+
+    const hub = readFileSync(join(webRoot, "dist/de/liste/index.html"), "utf8");
+    expect(hub).toContain("<h1>Liste</h1>");
+    expect(hub).toContain('href="/de/liste/treffpunkt/"');
+    expect(hub).toContain('href="/de/liste/aktivitaet/"');
+    expect(hub).toContain('href="/de/liste/ressource/"');
+    expect(jsonLd(hub)["@type"]).toBe("CollectionPage");
+    expect(jsonLd(hub)).not.toHaveProperty("mainEntity");
+
+    const treffListe = readFileSync(join(webRoot, "dist/de/liste/treffpunkt/index.html"), "utf8");
+    expect(treffListe).toContain("<h1>Treffpunkte</h1>");
+    expect(treffListe).toContain('href="/de/treffpunkt/park/"');
+    expect(treffListe).toContain("Treffpunkt");
+    expect(treffListe).toContain("Treffen");
+    expect(treffListe).toContain("a".repeat(160));
+    expect(treffListe).not.toContain("XYZPARK");
+    expect(treffListe).toContain(">example.org</a>");
+    expect(treffListe).not.toContain("fonts.googleapis.com");
+
+    const akListe = readFileSync(join(webRoot, "dist/de/liste/aktivitaet/index.html"), "utf8");
+    expect(akListe).toContain("02.09.2026 18:00");
+    expect(akListe).toContain("FREQ=WEEKLY;BYDAY=WE");
+    expect(akListe).toContain('href="/de/aktivitaet/woche/"');
+    expect(akListe).toContain(">Vereinsanlass</a>");
+    expect(akListe).toContain("Quelle A");
+    expect(akListe).toContain('href="/de/aktivitaet/verein/"');
+
     expect(existsSync(join(webRoot, "dist/de/treffpunkt/park/index.html"))).toBe(true);
     expect(existsSync(join(webRoot, "dist/de/aktivitaet/kurs/index.html"))).toBe(true);
     expect(existsSync(join(webRoot, "dist/de/aktivitaet/woche/index.html"))).toBe(true);
@@ -101,6 +134,8 @@ describe("astro build", () => {
     expect(parkHtml).not.toContain("XYZPARK");
     expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
     expect(parkHtml).toContain('href="/de/ressource/kueche/"');
+    expect(parkHtml).toContain("Aktivität");
+    expect(parkHtml).toContain("Ressource");
     expect(parkHtml).not.toContain("fonts.googleapis.com");
     expect(parkHtml).not.toMatch(/<script[^>]+src="https:\/\//);
 
@@ -128,15 +163,15 @@ describe("astro build", () => {
     expect(vereinLocation.name).toBe("Quelle A");
 
     expect(html).toContain("Seiten");
-    expect(html).toContain('href="/de/treffpunkt/park/"');
-    expect(html).toContain('href="/de/aktivitaet/kurs/"');
-    expect(html).toContain('href="/de/aktivitaet/woche/"');
-    expect(html).toContain('href="/de/aktivitaet/verein/"');
-    expect(html).toContain('href="/de/ressource/kueche/"');
-    expect(html).not.toContain('href="/de/organisation/');
+    expect(html).toContain('href="/de/liste/"');
+    expect(html).toContain(">Liste<");
+    expect(html).not.toContain('href="/de/treffpunkt/park/"');
 
     const sitemap = readFileSync(join(webRoot, "dist/sitemap.xml"), "utf8");
     expect(sitemap).toContain("/de/</loc>");
+    expect(sitemap).toContain("/de/liste/</loc>");
+    expect(sitemap).toContain("/de/liste/treffpunkt/</loc>");
+    expect(sitemap).not.toContain("/de/liste/treffpunkt/1/");
     expect(sitemap).toContain("/de/treffpunkt/park/</loc>");
     expect(sitemap).toContain("/de/aktivitaet/kurs/</loc>");
     expect(sitemap).toContain("/de/aktivitaet/woche/</loc>");

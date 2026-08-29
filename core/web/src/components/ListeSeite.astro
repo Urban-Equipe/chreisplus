@@ -1,0 +1,95 @@
+---
+import DetailHead from "./DetailHead.astro";
+import EintragsKarte from "./EintragsKarte.astro";
+import { canonicalUrl } from "../lib/detail/paths";
+import { parseSiteOrigin } from "../lib/detail/site";
+import { loadKategorien } from "../lib/export/load-config";
+import { cardModel } from "../lib/liste/card";
+import {
+  LIST_HEADING,
+  PAGE_SIZE,
+  listMetaDescription,
+  listPageTitle,
+  type ListType,
+} from "../lib/liste/constants";
+import { buildListJsonLd } from "../lib/liste/jsonld";
+import { paginate } from "../lib/liste/paginate";
+import { listPagePath } from "../lib/liste/paths";
+import { sortByTitelDe } from "../lib/liste/sort";
+import { loadEntities } from "../lib/load-entities";
+import { resolveInstanceDir } from "../lib/paths";
+import "../styles/liste.css";
+
+interface Props {
+  typ: ListType;
+  page: number;
+}
+
+const { typ, page } = Astro.props;
+const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+const entities = loadEntities(instanceDir);
+const labelByKey = new Map(loadKategorien(instanceDir).map((k) => [k.key, k.labelDe]));
+const filtered = entities.filter((e) => e.entitaet === typ);
+const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, page);
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const title = listPageTitle(typ, page);
+const description = listMetaDescription(typ, page);
+const canonical = canonicalUrl(listPagePath(typ, page, base), site);
+const jsonLd = buildListJsonLd({
+  type: typ,
+  page,
+  totalItems: slice.totalItems,
+  items: slice.items,
+  base,
+  site,
+});
+const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+  </head>
+  <body>
+    <main>
+      <h1>{LIST_HEADING[typ]}</h1>
+      {
+        slice.items.length === 0 ? (
+          <p>Keine Einträge.</p>
+        ) : (
+          <ul>
+            {slice.items.map((entity) => (
+              <EintragsKarte
+                model={cardModel(entity, entities, labelByKey, base)}
+                heading="h2"
+              />
+            ))}
+          </ul>
+        )
+      }
+      {
+        slice.totalPages > 1 && (
+          <nav aria-label="Blättern">
+            <p>
+              Seite {slice.page} von {slice.totalPages}
+            </p>
+            {pageNumbers.map((n) =>
+              n === slice.page ? (
+                <span aria-current="page">{n}</span>
+              ) : (
+                <a
+                  href={listPagePath(typ, n, base)}
+                  rel={n === slice.page - 1 ? "prev" : n === slice.page + 1 ? "next" : undefined}
+                >
+                  {n}
+                </a>
+              ),
+            )}
+          </nav>
+        )
+      }
+    </main>
+  </body>
+</html>

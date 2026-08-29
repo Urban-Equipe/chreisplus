@@ -1,0 +1,35 @@
+---
+import ListeSeite from "../../../../components/ListeSeite.astro";
+import { LIST_TYPES, PAGE_SIZE, type ListType } from "../../../../lib/liste/constants";
+import { paginate } from "../../../../lib/liste/paginate";
+import { parseSeite } from "../../../../lib/liste/paths";
+import { sortByTitelDe } from "../../../../lib/liste/sort";
+import { loadEntities } from "../../../../lib/load-entities";
+import { resolveInstanceDir } from "../../../../lib/paths";
+
+export function getStaticPaths() {
+  const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+  const entities = loadEntities(instanceDir);
+  const paths: { params: { typ: ListType; seite: string } }[] = [];
+  for (const typ of LIST_TYPES) {
+    const filtered = entities.filter((e) => e.entitaet === typ);
+    const { totalPages } = paginate(sortByTitelDe(filtered), PAGE_SIZE, 1);
+    for (let n = 2; n <= totalPages; n++) {
+      const seite = String(n);
+      if (parseSeite(seite) === null) {
+        continue;
+      }
+      paths.push({ params: { typ, seite } });
+    }
+  }
+  return paths;
+}
+
+const typ = Astro.params.typ as ListType;
+const page = parseSeite(Astro.params.seite ?? "");
+if (page === null) {
+  throw new Error(`Invalid seite: ${Astro.params.seite}`);
+}
+---
+
+<ListeSeite typ={typ} page={page} />
