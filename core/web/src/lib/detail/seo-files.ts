@@ -1,0 +1,62 @@
+import { exportHref } from "../export/build";
+import type { JoinedEntity } from "../types";
+import { slugOf } from "./accessors";
+import { canonicalUrl, entityPath, type RoutedType } from "./paths";
+
+const ROUTED_TYPES = new Set<RoutedType>(["treffpunkt", "aktivitaet", "ressource"]);
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function basePrefix(base: string): string {
+  return base.endsWith("/") ? base : `${base}/`;
+}
+
+function entityLocs(entities: JoinedEntity[], base: string, site: string | null): string[] {
+  return entities
+    .filter((e) => ROUTED_TYPES.has(e.entitaet as RoutedType))
+    .map((e) => ({
+      type: e.entitaet as RoutedType,
+      slug: slugOf(e),
+    }))
+    .sort((a, b) => a.type.localeCompare(b.type) || a.slug.localeCompare(b.slug))
+    .map(({ type, slug }) => canonicalUrl(entityPath(type, slug, base), site));
+}
+
+export function buildSeoFiles(input: {
+  entities: JoinedEntity[];
+  base: string;
+  site: string | null;
+}): Map<string, string> {
+  const { entities, base, site } = input;
+  const prefix = basePrefix(base);
+
+  const locs: string[] = [
+    canonicalUrl(`${prefix}de/`, site),
+    ...entityLocs(entities, base, site),
+    canonicalUrl(exportHref(base, "export/treffpunkte.geojson"), site),
+    canonicalUrl(exportHref(base, "export/aktivitaeten.ics"), site),
+    canonicalUrl(exportHref(base, "export/lizenz.txt"), site),
+  ];
+
+  const sitemap = [
+    `<?xml version="1.0" encoding="UTF-8"?>`,
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+    ...locs.map((loc) => `  <url><loc>${escapeXml(loc)}</loc></url>`),
+    `</urlset>`,
+    ``,
+  ].join("\n");
+
+  const sitemapUrl = canonicalUrl(`${prefix}sitemap.xml`, site);
+  const robots = ["User-agent: *", "Allow: /", "", `Sitemap: ${sitemapUrl}`, ""].join("\n");
+
+  return new Map([
+    ["sitemap.xml", sitemap],
+    ["robots.txt", robots],
+  ]);
+}

@@ -7,6 +7,13 @@ import { describe, expect, it } from "vitest";
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
 const invalid = fileURLToPath(new URL("./fixtures/invalid-instance", import.meta.url));
+const colliding = fileURLToPath(new URL("./fixtures/colliding-slugs-instance", import.meta.url));
+
+function jsonLd(html: string): Record<string, unknown> {
+  const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  expect(match).toBeTruthy();
+  return JSON.parse(match![1]) as Record<string, unknown>;
+}
 
 function globJson(dir: string): string[] {
   if (!existsSync(dir)) {
@@ -71,6 +78,84 @@ describe("astro build", () => {
         expect(readFileSync(path, "utf8")).not.toContain("data:image");
       }
     }
+
+    expect(existsSync(join(webRoot, "dist/de/treffpunkt/park/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/aktivitaet/kurs/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/aktivitaet/woche/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/aktivitaet/verein/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/ressource/kueche/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/organisation/src-a/index.html"))).toBe(false);
+
+    const parkHtml = readFileSync(join(webRoot, "dist/de/treffpunkt/park/index.html"), "utf8");
+    expect(parkHtml).toContain('lang="de"');
+    expect(parkHtml).toContain("<h1>Park</h1>");
+    expect(parkHtml).toContain("https://example.org/park");
+    expect(parkHtml).toContain("28.08.2026");
+    expect(parkHtml).toContain("Stimmt etwas nicht?");
+    expect(parkHtml).toContain('href="#"');
+    expect(parkHtml).toContain("Das Formular ist noch nicht verfügbar.");
+    expect(parkHtml).not.toContain("<form");
+    expect(parkHtml).toContain("a".repeat(160));
+    expect(parkHtml).not.toContain("XYZPARK");
+    expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
+    expect(parkHtml).toContain('href="/de/ressource/kueche/"');
+    expect(parkHtml).not.toContain("fonts.googleapis.com");
+    expect(parkHtml).not.toMatch(/<script[^>]+src="https:\/\//);
+
+    const parkLd = jsonLd(parkHtml);
+    expect(parkLd["@type"]).toBe("Place");
+    expect(parkLd.name).toBe("Park");
+    expect(parkLd).not.toHaveProperty("description");
+    expect(parkLd["@id"]).toBe("/de/treffpunkt/park/");
+
+    const wocheHtml = readFileSync(join(webRoot, "dist/de/aktivitaet/woche/index.html"), "utf8");
+    expect(wocheHtml).toContain("02.09.2026 18:00");
+    expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");
+    expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
+
+    const kursHtml = readFileSync(join(webRoot, "dist/de/aktivitaet/kurs/index.html"), "utf8");
+    expect(kursHtml).toContain("https://example.org/kurs");
+
+    const vereinHtml = readFileSync(join(webRoot, "dist/de/aktivitaet/verein/index.html"), "utf8");
+    expect(vereinHtml).toContain("Quelle A");
+    expect(vereinHtml).toContain("https://example.org");
+    expect(vereinHtml).not.toContain("/de/organisation/");
+    const vereinLd = jsonLd(vereinHtml);
+    const vereinLocation = vereinLd.location as Record<string, unknown>;
+    expect(vereinLocation["@type"]).toBe("Place");
+    expect(vereinLocation.name).toBe("Quelle A");
+
+    expect(html).toContain("Seiten");
+    expect(html).toContain('href="/de/treffpunkt/park/"');
+    expect(html).toContain('href="/de/aktivitaet/kurs/"');
+    expect(html).toContain('href="/de/aktivitaet/woche/"');
+    expect(html).toContain('href="/de/aktivitaet/verein/"');
+    expect(html).toContain('href="/de/ressource/kueche/"');
+    expect(html).not.toContain('href="/de/organisation/');
+
+    const sitemap = readFileSync(join(webRoot, "dist/sitemap.xml"), "utf8");
+    expect(sitemap).toContain("/de/</loc>");
+    expect(sitemap).toContain("/de/treffpunkt/park/</loc>");
+    expect(sitemap).toContain("/de/aktivitaet/kurs/</loc>");
+    expect(sitemap).toContain("/de/aktivitaet/woche/</loc>");
+    expect(sitemap).toContain("/de/aktivitaet/verein/</loc>");
+    expect(sitemap).toContain("/de/ressource/kueche/</loc>");
+    expect(sitemap).toContain("/export/treffpunkte.geojson</loc>");
+    expect(sitemap).not.toContain("quartier/testquartier");
+    expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
+
+    const robots = readFileSync(join(webRoot, "dist/robots.txt"), "utf8");
+    expect(robots).toContain("Allow: /");
+    expect(robots).toContain("Sitemap:");
+    expect(statSync(join(webRoot, "dist/robots.txt")).isFile()).toBe(true);
+
+    const notFound = readFileSync(join(webRoot, "dist/404.html"), "utf8");
+    expect(notFound).toContain('lang="de"');
+    expect(notFound).toContain('href="/de/"');
+  });
+
+  it("fails on colliding same-type slugs", () => {
+    expect(() => build(colliding)).toThrow();
   });
 
   it("fails on invalid-instance", () => {
@@ -148,5 +233,26 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
     }
     expect(geo.features.length).toBe(withCoords);
     expect(html).toContain('href="/export/aktivitaeten.ics"');
+
+    const folderToType: Record<string, string> = {
+      treffpunkte: "treffpunkt",
+      aktivitaeten: "aktivitaet",
+      ressourcen: "ressource",
+    };
+    let detailCount = 0;
+    for (const [folder, type] of Object.entries(folderToType)) {
+      for (const path of globJson(join(dataDir, folder))) {
+        const doc = JSON.parse(readFileSync(path, "utf8")) as { slug: string };
+        expect(
+          existsSync(join(webRoot, "dist", "de", type, doc.slug, "index.html")),
+        ).toBe(true);
+        detailCount += 1;
+      }
+    }
+    const sitemap = readFileSync(join(webRoot, "dist", "sitemap.xml"), "utf8");
+    const detailLocs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].filter((m) =>
+      /\/de\/(treffpunkt|aktivitaet|ressource)\//.test(m[1]),
+    );
+    expect(detailLocs.length).toBe(detailCount);
   });
 });

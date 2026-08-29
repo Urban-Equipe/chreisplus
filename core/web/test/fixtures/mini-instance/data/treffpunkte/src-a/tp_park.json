@@ -12,5 +12,8 @@
   "slug": "park",
   "source": "src-a",
   "source_url": "https://example.org/park",
-  "titel": { "de": "Park" }
+  "titel": { "de": "Park" },
+  "beschreibung": {
+    "de": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaXYZPARK"
+  }
 }

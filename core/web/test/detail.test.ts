@@ -1,0 +1,343 @@
+import { describe, expect, it } from "vitest";
+
+import { beschreibungDe, slugOf, titelDe } from "../src/lib/detail/accessors";
+import { assertUniqueSlugs } from "../src/lib/detail/collisions";
+import {
+  BESCHREIBUNG_MAX,
+  capBeschreibung,
+  formatStandVisible,
+  formatWallClock,
+} from "../src/lib/detail/format";
+import { buildJsonLd, serializeJsonLd } from "../src/lib/detail/jsonld";
+import { canonicalUrl, entityPath, staticPathsFor } from "../src/lib/detail/paths";
+import { relatedAktivitaeten, relatedRessourcen } from "../src/lib/detail/related";
+import { buildSeoFiles } from "../src/lib/detail/seo-files";
+import { parseSiteOrigin } from "../src/lib/detail/site";
+import type { JoinedEntity } from "../src/lib/types";
+
+function entity(over: Partial<JoinedEntity> = {}): JoinedEntity {
+  return {
+    id: "tp_park",
+    external_id: "src-a:park-1",
+    source: "src-a",
+    last_seen: "2026-08-28T12:00:00+02:00",
+    entitaet: "treffpunkt",
+    slug: "park",
+    titel: { de: "Park" },
+    ...over,
+  };
+}
+
+const park = entity({
+  adresse: "Teststrasse 1",
+  lat: 47.38,
+  lon: 8.54,
+  beschreibung: { de: `${"a".repeat(160)}XYZPARK` },
+});
+
+const org = entity({
+  id: "og_src-a",
+  external_id: "src-a:src-a",
+  entitaet: "organisation",
+  slug: "src-a",
+  name: "Quelle A",
+  website: "https://example.org",
+  titel: undefined,
+});
+
+const woche = entity({
+  id: "ak_woche",
+  external_id: "src-a:event-2",
+  entitaet: "aktivitaet",
+  slug: "woche",
+  titel: { de: "Wöchentlich" },
+  treffpunkt_id: "tp_park",
+  start: "2026-09-02T18:00:00+02:00",
+  weblokalisierung: "https://example.org/woche",
+});
+
+const kurs = entity({
+  id: "ak_kurs",
+  external_id: "src-a:event-1",
+  entitaet: "aktivitaet",
+  slug: "kurs",
+  titel: { de: "Kurs" },
+  start: "2026-09-01T18:00:00+02:00",
+  weblokalisierung: "https://example.org/kurs",
+});
+
+const verein = entity({
+  id: "ak_verein",
+  external_id: "src-a:event-3",
+  entitaet: "aktivitaet",
+  slug: "verein",
+  titel: { de: "Vereinsanlass" },
+  organisation_id: "og_src-a",
+  start: "2026-09-03T19:00:00+02:00",
+});
+
+const kueche = entity({
+  id: "rs_kueche",
+  external_id: "src-a:kueche-1",
+  entitaet: "ressource",
+  slug: "kueche",
+  titel: { de: "Küche" },
+  treffpunkt_id: "tp_park",
+  ressourcenart: "raeume",
+});
+
+const noLocation = entity({
+  id: "ak_noloc",
+  external_id: "src-a:event-noloc",
+  entitaet: "aktivitaet",
+  slug: "noloc",
+  titel: { de: "Ohne Ort" },
+  start: "2026-09-04T12:00:00+02:00",
+});
+
+const wissen = entity({
+  id: "rs_wissen",
+  external_id: "src-a:wissen-1",
+  entitaet: "ressource",
+  slug: "wissen",
+  titel: { de: "Wissen" },
+  ressourcenart: "wissen",
+});
+
+const allEntities = [park, org, woche, kurs, verein, kueche, noLocation, wissen];
+
+describe("accessors", () => {
+  it("reads titel.de and slug", () => {
+    expect(titelDe(entity())).toBe("Park");
+    expect(slugOf(entity())).toBe("park");
+  });
+
+  it("returns null beschreibung when missing", () => {
+    expect(beschreibungDe(entity())).toBeNull();
+  });
+});
+
+describe("capBeschreibung", () => {
+  it("is 160 and does not add an ellipsis", () => {
+    expect(BESCHREIBUNG_MAX).toBe(160);
+    const full = `${"a".repeat(160)}XYZPARK`;
+    const capped = capBeschreibung(full);
+    expect(capped).toHaveLength(160);
+    expect(capped).not.toContain("XYZPARK");
+    expect(capped.endsWith("…")).toBe(false);
+    expect(capBeschreibung("kurz")).toBe("kurz");
+  });
+});
+
+describe("formatStandVisible", () => {
+  it("uses the local calendar date, not UTC shift, and has a null fallback", () => {
+    expect(formatStandVisible("2026-08-28T12:00:00+02:00")).toBe("28.08.2026");
+    expect(formatStandVisible(null)).toBe("Stand unbekannt");
+  });
+});
+
+describe("formatWallClock", () => {
+  it("formats start as de-CH wall clock", () => {
+    expect(formatWallClock("2026-09-01T18:00:00+02:00")).toBe("01.09.2026 18:00");
+  });
+
+  it("formats date-only ISO as DD.MM.YYYY", () => {
+    expect(formatWallClock("2026-09-02")).toBe("02.09.2026");
+  });
+
+  it("returns empty string when the string does not parse", () => {
+    expect(formatWallClock("not-a-date")).toBe("");
+  });
+});
+
+describe("parseSiteOrigin", () => {
+  it("accepts an origin and rejects a path", () => {
+    expect(parseSiteOrigin(undefined)).toBeNull();
+    expect(parseSiteOrigin("")).toBeNull();
+    expect(parseSiteOrigin("https://chreisplus.test")).toBe("https://chreisplus.test");
+    expect(parseSiteOrigin("https://chreisplus.test/")).toBe("https://chreisplus.test");
+    expect(() => parseSiteOrigin("https://chreisplus.test/de")).toThrow(/CHREISPLUS_SITE/);
+    expect(() => parseSiteOrigin("not-a-url")).toThrow(/CHREISPLUS_SITE/);
+  });
+});
+
+describe("entityPath and canonicalUrl", () => {
+  it("namespaces by type and keeps a trailing slash", () => {
+    expect(entityPath("treffpunkt", "park", "/")).toBe("/de/treffpunkt/park/");
+    expect(entityPath("aktivitaet", "kurs", "/chreisplus/")).toBe("/chreisplus/de/aktivitaet/kurs/");
+    expect(canonicalUrl("/de/treffpunkt/park/", "https://chreisplus.test")).toBe(
+      "https://chreisplus.test/de/treffpunkt/park/",
+    );
+    expect(canonicalUrl("/de/treffpunkt/park/", null)).toBe("/de/treffpunkt/park/");
+  });
+});
+
+describe("assertUniqueSlugs", () => {
+  it("fails only for the same routed type", () => {
+    const a = entity({ id: "tp_a", slug: "park", entitaet: "treffpunkt" });
+    const b = entity({ id: "tp_b", slug: "park", entitaet: "treffpunkt" });
+    const ak = entity({ id: "ak_park", slug: "park", entitaet: "aktivitaet" });
+    expect(() => assertUniqueSlugs([a, ak])).not.toThrow();
+    expect(() => assertUniqueSlugs([a, b])).toThrow(/tp_a/);
+    expect(() => assertUniqueSlugs([a, b])).toThrow(/tp_b/);
+  });
+});
+
+describe("staticPathsFor", () => {
+  it("yields slug from entity", () => {
+    const paths = staticPathsFor("treffpunkt", [entity()]);
+    expect(paths[0].params.slug).toBe("park");
+  });
+});
+
+describe("related lookups", () => {
+  it("lists related Aktivitäten by slug and Ressourcen for a Treffpunkt", () => {
+    const relatedAk = relatedAktivitaeten("tp_park", allEntities);
+    expect(relatedAk.map((e) => e.slug)).toEqual(["woche"]);
+    expect(relatedAk.every((e) => e.entitaet === "aktivitaet")).toBe(true);
+
+    const relatedRs = relatedRessourcen("tp_park", allEntities);
+    expect(relatedRs.map((e) => e.slug)).toContain("kueche");
+  });
+});
+
+describe("buildJsonLd", () => {
+  const base = "/";
+  const site = null;
+  const parkCanonical = canonicalUrl(entityPath("treffpunkt", "park", base), site);
+
+  it("builds Place JSON-LD for a Treffpunkt without description", () => {
+    const ld = buildJsonLd({ entity: park, entities: allEntities, base, site });
+    expect(ld["@type"]).toBe("Place");
+    expect(ld.name).toBe("Park");
+    expect(JSON.stringify(ld)).not.toContain("description");
+    expect((ld.geo as { latitude: number }).latitude).toBe(47.38);
+  });
+
+  it("prefers Treffpunkt @id for Aktivität location", () => {
+    const ld = buildJsonLd({ entity: woche, entities: allEntities, base, site });
+    const location = ld.location as Record<string, unknown>;
+    expect(location["@id"]).toBe(parkCanonical);
+  });
+
+  it("uses VirtualLocation when only weblokalisierung is set", () => {
+    const ld = buildJsonLd({ entity: kurs, entities: allEntities, base, site });
+    const location = ld.location as Record<string, unknown>;
+    expect(location["@type"]).toBe("VirtualLocation");
+  });
+
+  it("falls back to Organisation name for location and organizer", () => {
+    const ld = buildJsonLd({ entity: verein, entities: allEntities, base, site });
+    const location = ld.location as Record<string, unknown>;
+    const organizer = ld.organizer as Record<string, unknown>;
+    expect(location.name).toBe("Quelle A");
+    expect(organizer.name).toBe("Quelle A");
+    expect(organizer.url).toBe("https://example.org");
+  });
+
+  it("omits location when none of the four inputs resolve", () => {
+    const ld = buildJsonLd({ entity: noLocation, entities: allEntities, base, site });
+    expect("location" in ld).toBe(false);
+  });
+
+  it("links Ressource containedInPlace to Treffpunkt canonical", () => {
+    const ld = buildJsonLd({ entity: kueche, entities: allEntities, base, site });
+    const contained = ld.containedInPlace as Record<string, unknown>;
+    expect(contained["@id"]).toBe(parkCanonical);
+  });
+
+  it("types wissen Ressourcen as Place", () => {
+    const ld = buildJsonLd({ entity: wissen, entities: allEntities, base, site });
+    expect(ld["@type"]).toBe("Place");
+  });
+
+  it("escapes < in serializeJsonLd so </script> cannot break out", () => {
+    const ld = buildJsonLd({
+      entity: entity({ titel: { de: "Park</script><p>x" } }),
+      entities: allEntities,
+      base,
+      site,
+    });
+    const serialized = serializeJsonLd(ld);
+    expect(serialized).toContain("\\u003c");
+    expect(serialized).not.toContain("</script>");
+  });
+});
+
+describe("buildSeoFiles", () => {
+  it("builds sitemap and robots with mixed trailing-slash rules", () => {
+    const files = buildSeoFiles({
+      entities: [park],
+      base: "/",
+      site: "https://chreisplus.test",
+    });
+    expect(files.has("sitemap.xml")).toBe(true);
+    expect(files.has("robots.txt")).toBe(true);
+
+    const sitemap = files.get("sitemap.xml")!;
+    expect(sitemap).toContain("<loc>https://chreisplus.test/de/</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/de/treffpunkt/park/</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/export/treffpunkte.geojson</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/export/aktivitaeten.ics</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/export/lizenz.txt</loc>");
+    expect(sitemap).not.toContain("quartier/testquartier");
+    expect(sitemap).not.toMatch(/export\/treffpunkte\.geojson\/</);
+
+    const robots = files.get("robots.txt")!;
+    expect(robots).toContain("User-agent: *");
+    expect(robots).toContain("Allow: /");
+    expect(robots).toContain("Sitemap: https://chreisplus.test/sitemap.xml");
+  });
+
+  it("uses path-absolute locs when site is null", () => {
+    const files = buildSeoFiles({ entities: [park], base: "/", site: null });
+    const sitemap = files.get("sitemap.xml")!;
+    expect(sitemap).toContain("<loc>/de/treffpunkt/park/</loc>");
+    expect(sitemap).toContain("<loc>/export/treffpunkte.geojson</loc>");
+    expect(sitemap).not.toContain("https://");
+    expect(files.get("robots.txt")).toContain("Sitemap: /sitemap.xml");
+  });
+
+  it("still includes diagnosis and three export locs when entities are empty", () => {
+    const files = buildSeoFiles({ entities: [], base: "/chreisplus/", site: null });
+    const sitemap = files.get("sitemap.xml")!;
+    expect(sitemap).toContain("<loc>/chreisplus/de/</loc>");
+    expect(sitemap).toContain("<loc>/chreisplus/export/treffpunkte.geojson</loc>");
+    expect(sitemap).toContain("<loc>/chreisplus/export/aktivitaeten.ics</loc>");
+    expect(sitemap).toContain("<loc>/chreisplus/export/lizenz.txt</loc>");
+    expect(sitemap).not.toContain("/de/treffpunkt/");
+    expect(files.get("robots.txt")).toContain("Sitemap: /chreisplus/sitemap.xml");
+  });
+
+  it("XML-escapes & in sitemap loc values", () => {
+    const files = buildSeoFiles({
+      entities: [],
+      base: "/x&y/",
+      site: "https://ex.test",
+    });
+    const sitemap = files.get("sitemap.xml")!;
+    expect(sitemap).toContain("&amp;");
+    expect(sitemap).toContain("<loc>https://ex.test/x&amp;y/de/</loc>");
+    expect(sitemap).not.toContain("<loc>https://ex.test/x&y/de/</loc>");
+  });
+
+
+  it("sorts entity locs by type then slug and omits organisations", () => {
+    const files = buildSeoFiles({
+      entities: [wissen, park, org, kurs, kueche],
+      base: "/",
+      site: null,
+    });
+    const locs = [...files.get("sitemap.xml")!.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual([
+      "/de/",
+      "/de/aktivitaet/kurs/",
+      "/de/ressource/kueche/",
+      "/de/ressource/wissen/",
+      "/de/treffpunkt/park/",
+      "/export/treffpunkte.geojson",
+      "/export/aktivitaeten.ics",
+      "/export/lizenz.txt",
+    ]);
+  });
+});
