@@ -11,6 +11,8 @@ state/run-report.json
 !core/web/test/**/state/run-report.json
 .DS_Store
 
+node_modules/
+.cursor/
 core/web/node_modules/
 core/web/dist/
 core/web/.astro/

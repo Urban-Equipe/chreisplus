@@ -139,6 +139,7 @@ describe("cardModel", () => {
     expect(parkCard.typeLabel).toBe("Treffpunkt");
     expect(parkCard.href).toBe("/de/treffpunkt/park/");
     expect(parkCard.categories).toEqual(["Treffen"]);
+    expect(parkCard.place).toEqual({ kind: "address", adresse: "Teststrasse 1", quartier: null });
     expect(parkCard.quelleText).toBe("example.org");
     expect(JSON.stringify(parkCard)).not.toContain("47.38");
     expect(parkCard.times).toEqual([]);

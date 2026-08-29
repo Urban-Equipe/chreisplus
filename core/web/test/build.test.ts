@@ -116,6 +116,7 @@ describe("astro build", () => {
     expect(treffListe).toContain('href="/de/treffpunkt/park/"');
     expect(treffListe).toContain("Treffpunkt");
     expect(treffListe).toContain("Treffen");
+    expect(treffListe).toContain("Teststrasse 1");
     expect(treffListe).toContain("a".repeat(160));
     expect(treffListe).not.toContain("XYZPARK");
     expect(treffListe).toContain(">example.org</a>");

@@ -13,7 +13,8 @@ export function capBeschreibung(text: string): string {
 
 export function quelleLinkText(sourceUrl: string): string {
   try {
-    return new URL(sourceUrl).hostname;
+    const hostname = new URL(sourceUrl).hostname;
+    return hostname === "" ? sourceUrl : hostname;
   } catch {
     return sourceUrl;
   }

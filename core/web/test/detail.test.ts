@@ -142,6 +142,7 @@ describe("quelleLinkText", () => {
   it("uses hostname and falls back on invalid URLs", () => {
     expect(quelleLinkText("https://example.org/park")).toBe("example.org");
     expect(quelleLinkText("not a url")).toBe("not a url");
+    expect(quelleLinkText("mailto:info@example.org")).toBe("mailto:info@example.org");
   });
 });
 
