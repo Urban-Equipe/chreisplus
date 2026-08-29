@@ -1,0 +1,14 @@
+{
+  "external_id": "src-a:event-3",
+  "first_seen": "2026-08-28T12:00:00+02:00",
+  "id": "ak_verein",
+  "kategorien": ["meet"],
+  "lizenz": "cc0",
+  "manuell_bearbeitet": false,
+  "organisation_id": "og_src-a",
+  "slug": "verein",
+  "source": "src-a",
+  "source_url": "https://example.org/verein",
+  "start": "2026-09-03T19:00:00+02:00",
+  "titel": { "de": "Vereinsanlass" }
+}
