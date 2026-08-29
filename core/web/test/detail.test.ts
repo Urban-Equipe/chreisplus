@@ -7,6 +7,7 @@ import {
   capBeschreibung,
   formatStandVisible,
   formatWallClock,
+  quelleLinkText,
 } from "../src/lib/detail/format";
 import { buildJsonLd, serializeJsonLd } from "../src/lib/detail/jsonld";
 import { canonicalUrl, entityPath, staticPathsFor } from "../src/lib/detail/paths";
@@ -126,6 +127,21 @@ describe("capBeschreibung", () => {
     expect(capped).not.toContain("XYZPARK");
     expect(capped.endsWith("…")).toBe(false);
     expect(capBeschreibung("kurz")).toBe("kurz");
+  });
+
+  it("does not split a grapheme at the 160 boundary", () => {
+    const full = `${"a".repeat(159)}😀XYZ`;
+    const capped = capBeschreibung(full);
+    expect(capped.endsWith("😀")).toBe(true);
+    expect(capped).not.toContain("XYZ");
+    expect([...new Intl.Segmenter("de", { granularity: "grapheme" }).segment(capped)].length).toBe(160);
+  });
+});
+
+describe("quelleLinkText", () => {
+  it("uses hostname and falls back on invalid URLs", () => {
+    expect(quelleLinkText("https://example.org/park")).toBe("example.org");
+    expect(quelleLinkText("not a url")).toBe("not a url");
   });
 });
 

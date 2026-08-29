@@ -90,6 +90,8 @@ describe("astro build", () => {
     expect(parkHtml).toContain('lang="de"');
     expect(parkHtml).toContain("<h1>Park</h1>");
     expect(parkHtml).toContain("https://example.org/park");
+    expect(parkHtml).toContain(">example.org</a>");
+    expect(parkHtml).not.toContain(">https://example.org/park</a>");
     expect(parkHtml).toContain("28.08.2026");
     expect(parkHtml).toContain("Stimmt etwas nicht?");
     expect(parkHtml).toContain('href="#"');

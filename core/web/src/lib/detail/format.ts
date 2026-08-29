@@ -3,7 +3,20 @@ const ISO_PREFIX = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/;
 export const BESCHREIBUNG_MAX = 160;
 
 export function capBeschreibung(text: string): string {
-  return text.length > BESCHREIBUNG_MAX ? text.slice(0, BESCHREIBUNG_MAX) : text;
+  const segmenter = new Intl.Segmenter("de", { granularity: "grapheme" });
+  const clusters = [...segmenter.segment(text)].map((part) => part.segment);
+  if (clusters.length <= BESCHREIBUNG_MAX) {
+    return text;
+  }
+  return clusters.slice(0, BESCHREIBUNG_MAX).join("");
+}
+
+export function quelleLinkText(sourceUrl: string): string {
+  try {
+    return new URL(sourceUrl).hostname;
+  } catch {
+    return sourceUrl;
+  }
 }
 
 function parseLocalComponents(iso: string): {

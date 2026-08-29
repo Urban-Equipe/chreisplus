@@ -1,7 +1,7 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
 import { beschreibungDe, slugOf, stringField, titelDe } from "../../../lib/detail/accessors";
-import { capBeschreibung, formatStandVisible, formatWallClock } from "../../../lib/detail/format";
+import { capBeschreibung, formatStandVisible, formatWallClock, quelleLinkText } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
 import { canonicalUrl, entityPath, staticPathsFor } from "../../../lib/detail/paths";
 import { indexById, resolveRef } from "../../../lib/detail/related";
@@ -122,7 +122,7 @@ if (treffpunktOk !== null) {
       {
         sourceUrl !== null && (
           <p>
-            Quelle: <a href={sourceUrl}>{sourceUrl}</a>
+            Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
           </p>
         )
       }

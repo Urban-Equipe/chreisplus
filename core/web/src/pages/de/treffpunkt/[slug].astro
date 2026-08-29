@@ -1,7 +1,7 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
 import { beschreibungDe, slugOf, stringField, titelDe } from "../../../lib/detail/accessors";
-import { capBeschreibung, formatStandVisible } from "../../../lib/detail/format";
+import { capBeschreibung, formatStandVisible, quelleLinkText } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
 import { canonicalUrl, entityPath, staticPathsFor } from "../../../lib/detail/paths";
 import { relatedAktivitaeten, relatedRessourcen } from "../../../lib/detail/related";
@@ -45,7 +45,7 @@ const ressourcen = relatedRessourcen(entity.id, entities);
       {
         sourceUrl !== null && (
           <p>
-            Quelle: <a href={sourceUrl}>{sourceUrl}</a>
+            Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
           </p>
         )
       }
