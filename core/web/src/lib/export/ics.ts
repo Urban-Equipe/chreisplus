@@ -22,7 +22,11 @@ const VTIMEZONE = [
   "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
   "END:STANDARD",
   "END:VTIMEZONE",
-].join(CRLF);
+];
+
+/** ISO 8601 datetime with explicit offset (Z or ±HH:MM). Rejects naive and date-only. */
+const ISO_DATETIME_WITH_OFFSET =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function foldLine(line: string): string {
   const bytes = new TextEncoder().encode(line);
@@ -63,6 +67,9 @@ function titelDe(entity: JoinedEntity): string {
 }
 
 function zurichWall(iso: string): string | null {
+  if (!ISO_DATETIME_WITH_OFFSET.test(iso)) {
+    return null;
+  }
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
     return null;
@@ -137,7 +144,7 @@ export function buildCalendarIcs(events: JoinedEntity[], calName: string): strin
     `X-WR-CALNAME:${escapeText(calName)}`,
     `X-WR-TIMEZONE:${TZID}`,
     `X-WR-COPYRIGHT:${escapeText(LICENSE_SCOPE)}`,
-    VTIMEZONE,
+    ...VTIMEZONE,
   ];
   for (const entity of events) {
     if (entity.entitaet !== "aktivitaet") {

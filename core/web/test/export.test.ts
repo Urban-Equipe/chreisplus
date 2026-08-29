@@ -196,6 +196,32 @@ describe("buildCalendarIcs", () => {
     expect(ics).toContain("LOCATION:Teststrasse 1");
     expect(ics).not.toContain("ak_bare@chreisplus");
   });
+
+  it("skips naive and date-only starts; keeps offset/Z DTSTART", () => {
+    const naive: JoinedEntity = {
+      ...weekly,
+      id: "ak_naive",
+      start: "2026-09-02T18:00:00",
+    };
+    const dateOnly: JoinedEntity = {
+      ...oneOff,
+      id: "ak_date",
+      start: "2026-08-12",
+    };
+    const withZ: JoinedEntity = {
+      ...oneOff,
+      id: "ak_z",
+      start: "2026-09-01T16:00:00Z",
+    };
+    const ics = buildCalendarIcs([naive, dateOnly, withZ, oneOff, weekly], "Aktivitäten");
+    expect(ics).not.toContain("ak_naive@chreisplus");
+    expect(ics).not.toContain("ak_date@chreisplus");
+    expect(ics).toContain("UID:ak_z@chreisplus");
+    expect(ics).toContain("UID:ak_kurs@chreisplus");
+    expect(ics).toContain("UID:ak_woche@chreisplus");
+    expect(ics).toContain("DTSTART;TZID=Europe/Zurich:20260901T180000");
+    expect(ics).toContain("DTSTART;TZID=Europe/Zurich:20260902T180000");
+  });
 });
 
 describe("buildExports", () => {
@@ -239,5 +265,19 @@ describe("exportManifest", () => {
     expect(paths.at(-1)).toBe("export/lizenz.txt");
     expect(exportHref("/", "export/aktivitaeten.ics")).toBe("/export/aktivitaeten.ics");
     expect(exportHref("/chreisplus/", "export/aktivitaeten.ics")).toBe("/chreisplus/export/aktivitaeten.ics");
+  });
+
+  it("stays in lockstep with buildExports keys on the mini-instance", () => {
+    const kategorien = loadKategorien(mini);
+    const quartiere = loadQuartiere(mini);
+    const built = new Set(
+      buildExports({
+        entities: loadEntities(mini),
+        kategorien,
+        quartiere,
+      }).keys(),
+    );
+    const listed = new Set(exportManifest(kategorien, quartiere).map((l) => l.relPath));
+    expect(built).toEqual(listed);
   });
 });
