@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { JoinedEntity } from "../src/lib/types";
 import { cardModel } from "../src/lib/liste/card";
 import { LIST_HEADING, PAGE_SIZE, listMetaDescription, listPageTitle } from "../src/lib/liste/constants";
+import { buildHubJsonLd, buildListJsonLd } from "../src/lib/liste/jsonld";
 import { paginate } from "../src/lib/liste/paginate";
 import { listHubPath, listPagePath, parseSeite } from "../src/lib/liste/paths";
+import { listLocs } from "../src/lib/liste/sitemap";
 import { sortByTitelDe } from "../src/lib/liste/sort";
 
 function entity(over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">): JoinedEntity {
@@ -156,5 +158,59 @@ describe("cardModel", () => {
       href: "/de/treffpunkt/park/",
       label: "Park",
     });
+  });
+});
+
+describe("list JSON-LD", () => {
+  it("builds hub CollectionPage without mainEntity", () => {
+    const ld = buildHubJsonLd("/", null);
+    expect(ld["@type"]).toBe("CollectionPage");
+    expect(ld.name).toBe("Liste");
+    expect(ld).not.toHaveProperty("mainEntity");
+    expect(ld).not.toHaveProperty("description");
+  });
+
+  it("uses global ItemList positions on page 2", () => {
+    const items = Array.from({ length: 21 }, (_, i) =>
+      entity({
+        id: `tp_${i}`,
+        slug: `park-${String(i + 1).padStart(2, "0")}`,
+        titel: { de: `Park ${String(i + 1).padStart(2, "0")}` },
+      }),
+    );
+    const page2 = items.slice(20);
+    const ld = buildListJsonLd({
+      type: "treffpunkt",
+      page: 2,
+      totalItems: 21,
+      items: page2,
+      base: "/",
+      site: null,
+    });
+    expect(ld).not.toHaveProperty("description");
+    const main = ld.mainEntity as {
+      numberOfItems: number;
+      itemListElement: { position: number; item: { "@id": string } }[];
+    };
+    expect(main.numberOfItems).toBe(21);
+    expect(Array.isArray(main.itemListElement)).toBe(true);
+    expect(main.itemListElement).toHaveLength(1);
+    expect(main.itemListElement[0].position).toBe(21);
+    expect(main.itemListElement[0].item["@id"]).toBe("/de/treffpunkt/park-21/");
+  });
+});
+
+describe("listLocs", () => {
+  it("lists hub, empty page 1, and treffpunkt page 2", () => {
+    const treffpunkte = Array.from({ length: 21 }, (_, i) =>
+      entity({ id: `tp_${i}`, slug: `p${i}`, titel: { de: `P${i}` } }),
+    );
+    const locs = listLocs(treffpunkte, "/", null);
+    expect(locs[0]).toBe("/de/liste/");
+    expect(locs).toContain("/de/liste/treffpunkt/");
+    expect(locs).toContain("/de/liste/treffpunkt/2/");
+    expect(locs).not.toContain("/de/liste/treffpunkt/1/");
+    expect(locs).toContain("/de/liste/aktivitaet/");
+    expect(locs).not.toContain("/de/liste/aktivitaet/2/");
   });
 });

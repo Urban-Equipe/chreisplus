@@ -292,6 +292,8 @@ describe("buildSeoFiles", () => {
 
     const sitemap = files.get("sitemap.xml")!;
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/de/liste/</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/de/liste/treffpunkt/</loc>");
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/treffpunkt/park/</loc>");
     expect(sitemap).toContain("<loc>https://chreisplus.test/export/treffpunkte.geojson</loc>");
     expect(sitemap).toContain("<loc>https://chreisplus.test/export/aktivitaeten.ics</loc>");
@@ -318,10 +320,11 @@ describe("buildSeoFiles", () => {
     const files = buildSeoFiles({ entities: [], base: "/chreisplus/", site: null });
     const sitemap = files.get("sitemap.xml")!;
     expect(sitemap).toContain("<loc>/chreisplus/de/</loc>");
+    expect(sitemap).toContain("<loc>/chreisplus/de/liste/</loc>");
     expect(sitemap).toContain("<loc>/chreisplus/export/treffpunkte.geojson</loc>");
     expect(sitemap).toContain("<loc>/chreisplus/export/aktivitaeten.ics</loc>");
     expect(sitemap).toContain("<loc>/chreisplus/export/lizenz.txt</loc>");
-    expect(sitemap).not.toContain("/de/treffpunkt/");
+    expect(sitemap).not.toMatch(/\/de\/treffpunkt\/[^/]+\//);
     expect(files.get("robots.txt")).toContain("Sitemap: /chreisplus/sitemap.xml");
   });
 
@@ -347,6 +350,10 @@ describe("buildSeoFiles", () => {
     const locs = [...files.get("sitemap.xml")!.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs).toEqual([
       "/de/",
+      "/de/liste/",
+      "/de/liste/treffpunkt/",
+      "/de/liste/aktivitaet/",
+      "/de/liste/ressource/",
       "/de/aktivitaet/kurs/",
       "/de/ressource/kueche/",
       "/de/ressource/wissen/",
