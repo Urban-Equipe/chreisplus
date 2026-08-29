@@ -1,7 +1,7 @@
 # chreisplus — Crawl adapter (HTTP + selectors)
 
 Date: 2026-08-29  
-Status: draft for review  
+Status: draft for review (revised same day after control remarks)  
 Authoritative product spec: [chreisplus – Technisches Konzept](https://app.notion.com/p/3746f6354c4d807abaa5e9ef7efef406) — *Architektur → Datenteil → Entscheid: Quellregister statt Orchestrator* and its *Crawling* subsection  
 Field names and types: [Datenmodell – Feldreferenz](https://app.notion.com/p/3c96f6354c4d81438bfee4c3bd173403)  
 Recon output this adapter consumes: [Recon Promp](https://app.notion.com/p/38f6f6354c4d80ff8f25db32389e1b71)  
@@ -48,6 +48,8 @@ Success is the acceptance tests in §9.
 - Live `instance-zuerich/` crawl sources
 - Changing ICS / RSS / JSON-LD / REST parsing logic beyond routing their `http(s):` fetches through the shared HTTP layer
 - `adapter: manuell` remains `NotImplementedError`
+- Truncating, summarising, or licence-gating `beschreibung` inside the crawl adapter (presentation cap is 2.3/2.4; see §6.1)
+- Updating the Notion Recon-Prompt page (named follow-up, §11)
 
 ## 3. Architecture
 
@@ -139,7 +141,7 @@ external_id: url
 
 `mapping` is **not** CSS. Transform keeps dotted paths into the raw dict (`titel: title`). CSS lives only under `item_selector` and `selectors`. This avoids `article.card h2` being split on dots.
 
-Recon still emits `mapping:`; it additionally emits `item_selector` / `selectors` / optional `pagination` for crawl sources. No second config dialect beyond these fields.
+The Recon-Prompt’s YAML draft must grow the same three fields for crawl sources. That Notion page is outside this repo; updating it is §11, not a file in §8. Until it is updated, operators copy the dialect in this section by hand.
 
 ### 4.3 `http.yml` (optional, instance root)
 
@@ -176,7 +178,9 @@ New dependency: **selectolax** (CSS, no XPath in this slice).
 
 **`rel: next`:** after extracting items, look for `link[rel=next]` then `a[rel=next]` (first href wins). Resolve with `urljoin` against the current page URL. Fetch that URL, repeat. For `file:` listings, a relative href is resolved against `source.url` (so `file:programm.html` + `programm-2.html` → `file:programm-2.html`) and then read via `read_payload`.
 
-**`url_template`:** substitute `{url}` with `source.url` and `{n}` with the page index. First request is `start` (default 1); then 2, 3, … Stop when a page’s `item_selector` matches **zero** nodes. Do not also request `source.url` separately if `{url}` already is that listing — page `start` **is** the first fetch (replace step 2 in §3.2). If `url_template` is set, **do not** also GET `source.url` unless `{n}` starts at a value whose substitution equals `source.url`. Practical rule: the first fetched URL is the template with `n=start`; `source.url` is only used as the `{url}` substitution.
+**`url_template`:** substitute `{url}` with `source.url` and `{n}` with the page index. The first fetched URL is always the template with `n=start` (default 1); then 2, 3, … Stop when a page’s `item_selector` matches **zero** nodes. `source.url` is only the `{url}` placeholder — it is not fetched on its own.
+
+Example: `source.url = file:programm.html`, `url_template = "{url}?page={n}"`, `start = 1` → first fetch is `file:programm.html?page=1`, not `file:programm.html`.
 
 Hard cap: **50 pages** per source per run (including the first). Hitting the cap **raises** (§7).
 
@@ -195,7 +199,7 @@ Implemented in `adapters/http.py`. `files.read_payload` keeps `file:` behaviour 
 
 `file:` skips robots, rate limit, and retries.
 
-**robots.txt:** before the first live GET to a host in a run, fetch `https://<host>/robots.txt` (or `http://` if the listing URL is http) **without** applying robots to that robots fetch. Parse with `urllib.robotparser`. If the listing path (and later pagination paths) are disallowed for `user_agent`, **raise**. **404 = allow.** An unparsable body = allow (same as `robotparser` with no rules). Any other error fetching robots.txt = raise (same as a failed listing fetch). Cache the parsed robots per host for the rest of the process (one pipeline run).
+**robots.txt:** before the first live GET to a host in a run, fetch `https://<host>/robots.txt` (or `http://` if the listing URL is http) **without** applying robots to that robots fetch. Parse with `urllib.robotparser`. If the listing path (and later pagination paths) are disallowed for `user_agent`, **raise**. **404 = allow.** An unparsable body = allow (same as `robotparser` with no rules). Any other error fetching robots.txt = raise (same as a failed listing fetch). That includes a timeout: the whole source is `failed`, not “permission unclear”. Cache the parsed robots per host for the rest of the process (one pipeline run).
 
 **Retries:** on 429 / 5xx, wait `rate_limit_seconds` (and honour `Retry-After` seconds when the header is a decimal integer) then retry, up to `max_retries`. Exhaustion raises. 4xx other than 429 is not retried.
 
@@ -214,6 +218,20 @@ The fixture is tiny, generic HTML (not a GZ clone, no Zürich names): two `artic
 Category IDs remain `food` / `make` / `meet`. Organisation file for this source is created by the runner as today.
 
 The example crawl source **omits** `pagination` (one fixture page). Pagination is unit-tested, not in the example instance.
+
+### 6.1 `beschreibung` and copyright
+
+This slice’s fixture does **not** map `beschreibung`. That is deliberate: the adapter is proven without pulling programme prose. The crawl adapter still must not special-case the field. If a source YAML later has `selectors.beschreibung` and `mapping.beschreibung`, the **full extracted string** is written into canonical JSON, same as any other mapped field. Crawl does not truncate, summarise, or look at `lizenz`.
+
+What already constrains that text elsewhere:
+
+- **Canonical files** may contain the full string. Two consecutive runs stay byte-identical only if extraction is stable (§5.1 whitespace rules).
+- **HTML** (Block 2.3, tightened in 2.4 §3.10): at most the first **160 Unicode grapheme clusters** of `beschreibung.de`, no ellipsis. The cap is **not** gated on `lizenz`. JSON-LD has no `description`.
+- **Open exports** (Block 2.2): GeoJSON and ICS omit `beschreibung`. `DATA-LICENSE.md` excludes original full texts.
+
+**Before a live GZ (or any crawl source with editorial HTML) is enabled:** do not add a `beschreibung` selector unless `lizenz` is set to a real Feldreferenz value that matches the source. If it is `unklar` or still only “angefragt”, **omit** `beschreibung` from `selectors` and `mapping`. A clarified `lizenz` is a prerequisite, not a licence to republish: 2.2/2.4 still omit or cap the text. Title, time, and URL are enough to list the Aktivität; the Quelle link is how readers reach the source. Adding the selector later is a YAML change, not an adapter change.
+
+This slice does not implement a KI summary, a Python grapheme cap, or `lizenz` checks in `crawl.py`.
 
 ---
 
@@ -296,3 +314,11 @@ No LLM call-counter tests. No live `gz-zh.ch`.
 ## 10. Out of scope reminders
 
 Kosten UI, map, notifications, Decidim, n8n, user accounts, cookies, Firecrawl, Playwright, LLM classification of leftover fields, per-source Python adapters, live Zürich HTML. The escape hatch (a custom `fetch` module when selectors cannot represent a site) is still the concept’s documented exception; more than two or three of those means the adapter is wrong — count belongs in the Laufbericht in a later slice.
+
+## 11. Follow-up outside this slice
+
+These are not files in §8. They are named so they do not disappear between packages:
+
+1. **Update the Notion Recon-Prompt** ([Recon Promp](https://app.notion.com/p/38f6f6354c4d80ff8f25db32389e1b71)) so the YAML draft for `adapter: crawl` includes `item_selector`, `selectors` (text / `::attr`), and optional `pagination` (`rel: next` or `url_template`) as in §4.2. Until that page matches this spec, the 31 inventory rows will not produce usable register files automatically.
+2. **Licence review before live GZ YAML** — §6.1. Not a code task in this slice.
+3. LLM extraction, item-count collapse warning, Playwright, HTTP byte cache — still non-goals here.
