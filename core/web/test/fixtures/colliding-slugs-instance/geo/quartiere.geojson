@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Testquartier",
+        "kreis": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [8.53, 47.37],
+            [8.55, 47.37],
+            [8.55, 47.39],
+            [8.53, 47.39],
+            [8.53, 47.37]
+          ]
+        ]
+      }
+    }
+  ]
+}

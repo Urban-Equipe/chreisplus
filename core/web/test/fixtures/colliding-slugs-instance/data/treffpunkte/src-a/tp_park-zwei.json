@@ -1,0 +1,16 @@
+{
+  "adresse": "Teststrasse 2",
+  "ausserhalb_perimeter": false,
+  "external_id": "src-a:park-2",
+  "first_seen": "2026-08-28T12:00:00+02:00",
+  "id": "tp_park-zwei",
+  "kategorien": ["meet"],
+  "lat": 47.39,
+  "lizenz": "cc0",
+  "lon": 8.55,
+  "manuell_bearbeitet": false,
+  "slug": "park",
+  "source": "src-a",
+  "source_url": "https://example.org/park-zwei",
+  "titel": { "de": "Park Zwei" }
+}

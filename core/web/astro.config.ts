@@ -1,13 +1,18 @@
 import { defineConfig } from "astro/config";
 
+import { detailSeo } from "./src/integrations/detail-seo";
 import { offeneExporte } from "./src/integrations/offene-exporte";
+import { assertUniqueSlugs } from "./src/lib/detail/collisions";
+import { parseSiteOrigin } from "./src/lib/detail/site";
 import { loadEntities } from "./src/lib/load-entities";
 import { resolveInstanceDir } from "./src/lib/paths";
 
 const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
-loadEntities(instanceDir);
+assertUniqueSlugs(loadEntities(instanceDir));
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 
 export default defineConfig({
+  site: site ?? undefined,
   output: "static",
   trailingSlash: "always",
   base: process.env.CHREISPLUS_BASE || "/",
@@ -18,5 +23,5 @@ export default defineConfig({
       prefixDefaultLocale: true,
     },
   },
-  integrations: [offeneExporte()],
+  integrations: [offeneExporte(), detailSeo()],
 });

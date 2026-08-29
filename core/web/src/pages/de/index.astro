@@ -1,4 +1,6 @@
 ---
+import { slugOf, titelDe } from "../../lib/detail/accessors";
+import { entityPath, type RoutedType } from "../../lib/detail/paths";
 import { exportHref, exportManifest } from "../../lib/export/build";
 import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
 import { buildInventory, loadRunReport } from "../../lib/inventory";
@@ -27,6 +29,15 @@ const entityLabel: Record<(typeof entityOrder)[number], string> = {
   organisation: "Organisation",
 };
 const sources = Object.keys(inventory.bySource).sort();
+const seitenTypes = ["treffpunkt", "aktivitaet", "ressource"] as const satisfies readonly RoutedType[];
+const seitenGroups = seitenTypes.map((type) => ({
+  type,
+  label: entityLabel[type],
+  items: entities
+    .filter((e) => e.entitaet === type)
+    .slice()
+    .sort((a, b) => slugOf(a).localeCompare(slugOf(b))),
+}));
 ---
 
 <!doctype html>
@@ -161,6 +172,23 @@ const sources = Object.keys(inventory.bySource).sort();
             ))
           }
         </ul>
+      </section>
+      <section aria-labelledby="seiten">
+        <h2 id="seiten">Seiten</h2>
+        {
+          seitenGroups.map((group) => (
+            <>
+              <p>{group.label}</p>
+              <ul>
+                {group.items.map((item) => (
+                  <li>
+                    <a href={entityPath(group.type, slugOf(item), base)}>{titelDe(item)}</a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ))
+        }
       </section>
     </main>
   </body>
