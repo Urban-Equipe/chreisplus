@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+from urllib.robotparser import RobotFileParser
+
+import yaml
+
+_KNOWN_KEYS = frozenset({"user_agent", "timeout_s", "rate_limit_seconds", "max_retries"})
+
+
+@dataclass
+class HttpConfig:
+    user_agent: str = "chreisplus/0.1"
+    timeout_s: float = 30.0
+    rate_limit_seconds: float = 1.0
+    max_retries: int = 3
+    sleep: Callable[[float], None] = time.sleep
+    monotonic: Callable[[], float] = time.monotonic
+    robots_cache: dict[str, RobotFileParser] = field(default_factory=dict)
+    last_start: dict[str, float] = field(default_factory=dict)
+
+
+def load_http_config(instance_dir: Path) -> HttpConfig:
+    path = instance_dir / "http.yml"
+    if not path.is_file():
+        return HttpConfig()
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if raw is None:
+        return HttpConfig()
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path}: expected mapping, got {type(raw).__name__}")
+    unknown = set(raw) - _KNOWN_KEYS
+    if unknown:
+        raise ValueError(f"unknown http.yml keys: {sorted(unknown)}")
+    return HttpConfig(**raw)
+
+
+def get(url: str, http: HttpConfig | None = None) -> bytes:
+    cfg = http if http is not None else HttpConfig()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError(f"unsupported url scheme: {url!r}")
+    if not _robots_allowed(cfg, parsed.scheme, parsed.netloc, url):
+        raise PermissionError(f"robots.txt disallows {url}")
+    return _http_get(url, cfg)
+
+
+def _robots_allowed(cfg: HttpConfig, scheme: str, netloc: str, url: str) -> bool:
+    parser = cfg.robots_cache.get(netloc)
+    if parser is None:
+        parser = RobotFileParser()
+        robots_url = f"{scheme}://{netloc}/robots.txt"
+        parser.set_url(robots_url)
+        try:
+            body = _http_get(robots_url, cfg)
+        except HTTPError as exc:
+            if exc.code != 404:
+                raise
+            parser.parse([])
+        else:
+            parser.parse(body.decode("utf-8", errors="replace").splitlines())
+        cfg.robots_cache[netloc] = parser
+    return parser.can_fetch(cfg.user_agent, url)
+
+
+def _http_get(url: str, cfg: HttpConfig) -> bytes:
+    host = urlparse(url).hostname or ""
+    last = cfg.last_start.get(host)
+    if last is not None:
+        wait = cfg.rate_limit_seconds - (cfg.monotonic() - last)
+        if wait > 0:
+            cfg.sleep(wait)
+    cfg.last_start[host] = cfg.monotonic()
+
+    request = Request(url, headers={"User-Agent": cfg.user_agent})
+    attempts = cfg.max_retries + 1
+    for i in range(attempts):
+        try:
+            with urlopen(request, timeout=cfg.timeout_s) as response:
+                return response.read()
+        except HTTPError as exc:
+            if exc.code != 429 and not (500 <= exc.code <= 599):
+                raise
+            if i == attempts - 1:
+                raise
+            wait = cfg.rate_limit_seconds
+            retry_after = exc.headers.get("Retry-After") if exc.headers is not None else None
+            if retry_after is not None and retry_after.strip().isdigit():
+                wait = int(retry_after)
+            cfg.sleep(wait)
+            cfg.last_start[host] = cfg.monotonic()
+    raise RuntimeError("unreachable")

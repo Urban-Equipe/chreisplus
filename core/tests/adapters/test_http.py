@@ -1,0 +1,160 @@
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from threading import Thread
+from urllib.error import HTTPError
+
+import pytest
+
+from chreisplus.adapters.http import HttpConfig, get, load_http_config
+
+
+@contextmanager
+def _serve(handler):
+    server = HTTPServer(("127.0.0.1", 0), handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}"
+    finally:
+        server.shutdown()
+        thread.join(timeout=2)
+
+
+class _BodyHandler(BaseHTTPRequestHandler):
+    body = b"ok"
+    status = 200
+    hits: list[str] = []
+
+    def do_GET(self) -> None:
+        type(self).hits.append(self.path)
+        self.send_response(self.status)
+        self.send_header("Content-Length", str(len(self.body)))
+        self.end_headers()
+        self.wfile.write(self.body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        return
+
+
+def test_load_http_config_defaults(tmp_path: Path):
+    cfg = load_http_config(tmp_path)
+    assert cfg.user_agent == "chreisplus/0.1"
+    assert cfg.timeout_s == 30
+    assert cfg.rate_limit_seconds == 1
+    assert cfg.max_retries == 3
+
+
+def test_load_http_config_reads_yml_and_rejects_unknown(tmp_path: Path):
+    (tmp_path / "http.yml").write_text("user_agent: bot/9\ntimeout_s: 5\n", encoding="utf-8")
+    cfg = load_http_config(tmp_path)
+    assert cfg.user_agent == "bot/9"
+    assert cfg.timeout_s == 5
+    (tmp_path / "http.yml").write_text("nope: 1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="unknown"):
+        load_http_config(tmp_path)
+
+
+def test_user_agent_header():
+    seen: dict[str, str] = {}
+
+    class H(_BodyHandler):
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                self.send_error(404)
+                return
+            seen["ua"] = self.headers.get("User-Agent", "")
+            super().do_GET()
+
+    with _serve(H) as origin:
+        get(f"{origin}/x", HttpConfig(user_agent="bot/9", rate_limit_seconds=0))
+    assert seen["ua"] == "bot/9"
+
+
+def test_robots_disallow_raises():
+    class H(_BodyHandler):
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                body = b"User-agent: *\nDisallow: /secret\n"
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            super().do_GET()
+
+    with _serve(H) as origin:
+        with pytest.raises(PermissionError, match="robots"):
+            get(f"{origin}/secret", HttpConfig(rate_limit_seconds=0))
+
+
+def test_robots_404_allows_get():
+    class H(_BodyHandler):
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                self.send_error(404)
+                return
+            super().do_GET()
+
+    with _serve(H) as origin:
+        assert get(f"{origin}/ok", HttpConfig(rate_limit_seconds=0)) == b"ok"
+
+
+def test_rate_limit_sleeps_between_same_host():
+    slept: list[float] = []
+    clock = {"t": 100.0}
+
+    def mono() -> float:
+        return clock["t"]
+
+    def nap(seconds: float) -> None:
+        slept.append(seconds)
+        clock["t"] += seconds
+
+    class H(_BodyHandler):
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                self.send_error(404)
+                return
+            super().do_GET()
+
+    cfg = HttpConfig(rate_limit_seconds=0.5, sleep=nap, monotonic=mono)
+    with _serve(H) as origin:
+        get(f"{origin}/a", cfg)
+        get(f"{origin}/b", cfg)
+    assert 0.5 in slept
+
+
+def test_retry_429_then_ok():
+    n = {"i": 0}
+
+    class H(_BodyHandler):
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                self.send_error(404)
+                return
+            n["i"] += 1
+            if n["i"] == 1:
+                self.send_response(429)
+                self.send_header("Retry-After", "0")
+                self.end_headers()
+                return
+            super().do_GET()
+
+    with _serve(H) as origin:
+        assert get(f"{origin}/x", HttpConfig(rate_limit_seconds=0, sleep=lambda s: None)) == b"ok"
+    assert n["i"] == 2
+
+
+def test_404_not_retried():
+    class H(_BodyHandler):
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                self.send_error(404)
+                return
+            self.send_error(404)
+
+    with _serve(H) as origin:
+        with pytest.raises(HTTPError) as exc:
+            get(f"{origin}/missing", HttpConfig(rate_limit_seconds=0))
+        assert exc.value.code == 404

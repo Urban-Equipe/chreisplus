@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from io import BytesIO
 from pathlib import Path
 from threading import Thread
 from time import sleep
@@ -8,12 +9,15 @@ from urllib.error import HTTPError
 import pytest
 
 from chreisplus.adapters.files import FETCH_TIMEOUT_S, read_payload
+from chreisplus.adapters.http import HttpConfig
 from chreisplus.adapters.registry import fetch
 from chreisplus.register.models import Source
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 _ICS = b"BEGIN:VCALENDAR\nEND:VCALENDAR\n"
+
+_NO_RATE = HttpConfig(rate_limit_seconds=0)
 
 
 def _source(url: str) -> Source:
@@ -49,6 +53,9 @@ def _serve(handler: type[BaseHTTPRequestHandler]):
 
 class _OkHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
+        if self.path == "/robots.txt":
+            self.send_error(404)
+            return
         self.send_response(200)
         self.send_header("Content-Type", "text/calendar")
         self.send_header("Content-Length", str(len(_ICS)))
@@ -69,6 +76,9 @@ class _NotFoundHandler(BaseHTTPRequestHandler):
 
 class _SlowHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
+        if self.path == "/robots.txt":
+            self.send_error(404)
+            return
         sleep(2)
         self.send_response(200)
         self.end_headers()
@@ -85,7 +95,7 @@ def test_file_url_reads_bytes_from_fixtures_dir(tmp_path: Path):
 
 def test_http_url_returns_response_body():
     with _serve(_OkHandler) as origin:
-        body = read_payload(_source(f"{origin}/kalender.ics"), Path("/unused"))
+        body = read_payload(_source(f"{origin}/kalender.ics"), Path("/unused"), _NO_RATE)
         assert body == _ICS
 
 
@@ -103,12 +113,15 @@ def test_https_url_is_fetched(monkeypatch: pytest.MonkeyPatch):
             return None
 
     def fake_urlopen(request: object, timeout: object) -> _Resp:
-        seen["url"] = request.full_url  # type: ignore[attr-defined]
+        url = request.full_url  # type: ignore[attr-defined]
+        if url.endswith("/robots.txt"):
+            raise HTTPError(url, 404, "Not Found", hdrs=None, fp=BytesIO())
+        seen["url"] = url
         seen["timeout"] = timeout
         seen["ua"] = request.get_header("User-agent")  # type: ignore[attr-defined]
         return _Resp()
 
-    monkeypatch.setattr("chreisplus.adapters.files.urlopen", fake_urlopen)
+    monkeypatch.setattr("chreisplus.adapters.http.urlopen", fake_urlopen)
     body = read_payload(_source("https://example.org/feed.ics"), Path("."))
     assert body == _ICS
     assert seen["url"] == "https://example.org/feed.ics"
@@ -119,15 +132,18 @@ def test_https_url_is_fetched(monkeypatch: pytest.MonkeyPatch):
 def test_http_error_status_raises():
     with _serve(_NotFoundHandler) as origin:
         with pytest.raises(HTTPError) as exc:
-            read_payload(_source(f"{origin}/missing.ics"), Path("/unused"))
+            read_payload(_source(f"{origin}/missing.ics"), Path("/unused"), _NO_RATE)
         assert exc.value.code == 404
 
 
-def test_http_fetch_times_out(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("chreisplus.adapters.files.FETCH_TIMEOUT_S", 0.2)
+def test_http_fetch_times_out():
     with _serve(_SlowHandler) as origin:
         with pytest.raises(TimeoutError):
-            read_payload(_source(f"{origin}/slow.ics"), Path("/unused"))
+            read_payload(
+                _source(f"{origin}/slow.ics"),
+                Path("/unused"),
+                HttpConfig(timeout_s=0.2, rate_limit_seconds=0),
+            )
 
 
 def test_unsupported_url_scheme_raises():
@@ -140,6 +156,9 @@ def test_ics_adapter_parses_calendar_fetched_over_http():
 
     class _IcsHandler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                self.send_error(404)
+                return
             self.send_response(200)
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
