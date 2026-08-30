@@ -62,3 +62,90 @@ def test_relative_href_resolved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     src = _src(url="http://example.org/list", selectors={"url": "a::attr(href)"})
     rows = fetch(src, tmp_path)
     assert rows[0]["url"] == "http://example.org/events/a"
+
+
+def test_rel_next_concatenates(monkeypatch: pytest.MonkeyPatch):
+    pages = {
+        "http://example.org/p1": (
+            b"<article class='grid-item'><h2>A</h2></article>"
+            b"<link rel='next' href='http://example.org/p2'>"
+        ),
+        "http://example.org/p2": b"<article class='grid-item'><h2>B</h2></article>",
+    }
+    monkeypatch.setattr(
+        "chreisplus.adapters.crawl.get_payload",
+        lambda url, fixtures_dir, http=None: pages[url],
+    )
+    src = _src(
+        url="http://example.org/p1",
+        selectors={"title": "h2"},
+        pagination={"rel": "next"},
+    )
+    rows = fetch(src, Path("."))
+    assert [r["title"] for r in rows] == ["A", "B"]
+
+
+def test_url_template_skips_bare_source_url(monkeypatch: pytest.MonkeyPatch):
+    seen: list[str] = []
+    pages = {
+        "file:programm.html?page=1": b"<article class='grid-item'><h2>A</h2></article>",
+        "file:programm.html?page=2": b"<html></html>",
+    }
+
+    def fake(url, fixtures_dir, http=None):
+        seen.append(url)
+        return pages[url]
+
+    monkeypatch.setattr("chreisplus.adapters.crawl.get_payload", fake)
+    src = _src(
+        url="file:programm.html",
+        selectors={"title": "h2"},
+        pagination={"url_template": "{url}?page={n}", "start": 1},
+    )
+    rows = fetch(src, Path("."))
+    assert [r["title"] for r in rows] == ["A"]
+    assert seen == ["file:programm.html?page=1", "file:programm.html?page=2"]
+
+
+def test_page_cap_raises(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("chreisplus.adapters.crawl.MAX_PAGES", 2)
+    pages = {
+        "http://example.org/1": (
+            b"<article class='grid-item'><h2>A</h2></article>"
+            b"<a rel='next' href='http://example.org/2'>"
+        ),
+        "http://example.org/2": (
+            b"<article class='grid-item'><h2>B</h2></article>"
+            b"<a rel='next' href='http://example.org/3'>"
+        ),
+        "http://example.org/3": b"<article class='grid-item'><h2>C</h2></article>",
+    }
+    monkeypatch.setattr(
+        "chreisplus.adapters.crawl.get_payload",
+        lambda url, fixtures_dir, http=None: pages[url],
+    )
+    src = _src(
+        url="http://example.org/1",
+        selectors={"title": "h2"},
+        pagination={"rel": "next"},
+    )
+    with pytest.raises(ValueError, match="exceeded"):
+        fetch(src, Path("."))
+
+
+def test_pagination_cycle_raises(monkeypatch: pytest.MonkeyPatch):
+    html = (
+        b"<article class='grid-item'><h2>A</h2></article>"
+        b"<a rel='next' href='http://example.org/1'>"
+    )
+    monkeypatch.setattr(
+        "chreisplus.adapters.crawl.get_payload",
+        lambda url, fixtures_dir, http=None: html,
+    )
+    src = _src(
+        url="http://example.org/1",
+        selectors={"title": "h2"},
+        pagination={"rel": "next"},
+    )
+    with pytest.raises(ValueError, match="cycle"):
+        fetch(src, Path("."))

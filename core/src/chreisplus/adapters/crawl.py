@@ -22,8 +22,49 @@ def fetch(
 ) -> list[dict[str, Any]]:
     if not source.item_selector or not source.selectors:
         raise ValueError("crawl source requires item_selector and selectors")
-    html = get_payload(source.url, fixtures_dir, http)
-    return _extract_page(html, source, page_url=source.url)
+    pagination = source.pagination or {}
+    if "url_template" in pagination:
+        n = int(pagination.get("start") or 1)
+        url: str | None = pagination["url_template"].format(url=source.url, n=n)
+    else:
+        n = 0
+        url = source.url
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    pages = 0
+    while url is not None:
+        pages += 1
+        if pages > MAX_PAGES:
+            raise ValueError(f"crawl pagination exceeded {MAX_PAGES} pages")
+        if url in seen:
+            raise ValueError(f"crawl pagination cycle at {url}")
+        seen.add(url)
+        html = get_payload(url, fixtures_dir, http)
+        page_rows = _extract_page(html, source, page_url=url)
+        if not page_rows:
+            break
+        rows.extend(page_rows)
+        if "url_template" in pagination:
+            n += 1
+            url = pagination["url_template"].format(url=source.url, n=n)
+        elif pagination.get("rel") == "next":
+            url = _rel_next(html, url)
+        else:
+            url = None
+        if url is not None and pages >= MAX_PAGES:
+            raise ValueError(f"crawl pagination exceeded {MAX_PAGES} pages")
+    return rows
+
+
+def _rel_next(html: bytes, page_url: str) -> str | None:
+    tree = HTMLParser(html)
+    for css in ("link[rel=next]", "a[rel=next]"):
+        found = tree.css(css)
+        if found:
+            href = found[0].attributes.get("href")
+            if href:
+                return urljoin(page_url, href.strip())
+    return None
 
 
 def _extract_page(html: bytes, source: Source, *, page_url: str) -> list[dict[str, Any]]:
