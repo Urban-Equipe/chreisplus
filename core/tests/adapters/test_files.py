@@ -168,6 +168,6 @@ def test_ics_adapter_parses_calendar_fetched_over_http():
             return
 
     with _serve(_IcsHandler) as origin:
-        rows = fetch(_source(f"{origin}/kalender.ics"), Path("/unused"))
+        rows = fetch(_source(f"{origin}/kalender.ics"), Path("/unused"), _NO_RATE)
         assert rows[0]["uid"] == "ping-pong-1"
         assert rows[0]["summary"] == "Offenes Ping-Pong"

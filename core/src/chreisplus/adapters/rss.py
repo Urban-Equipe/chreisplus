@@ -6,11 +6,16 @@ from typing import Any
 import feedparser
 
 from chreisplus.adapters.files import read_payload
+from chreisplus.adapters.http import HttpConfig
 from chreisplus.register.models import Source
 
 
-def fetch(source: Source, fixtures_dir: Path) -> list[dict[str, Any]]:
-    raw = read_payload(source, fixtures_dir)
+def fetch(
+    source: Source,
+    fixtures_dir: Path,
+    http: HttpConfig | None = None,
+) -> list[dict[str, Any]]:
+    raw = read_payload(source, fixtures_dir, http)
     parsed = feedparser.parse(raw)
     rows: list[dict[str, Any]] = []
     for entry in parsed.entries:

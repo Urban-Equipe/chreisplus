@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from chreisplus.adapters.http import HttpConfig, get as http_get
+from chreisplus.adapters.http import HttpConfig
+import chreisplus.adapters.http as http_mod
 from chreisplus.register.models import Source
 
 FETCH_TIMEOUT_S = 30
@@ -19,5 +20,5 @@ def get_payload(url: str, fixtures_dir: Path, http: HttpConfig | None = None) ->
         rel = url.removeprefix("file:")
         return (fixtures_dir / rel).read_bytes()
     if url.startswith(("http://", "https://")):
-        return http_get(url, http)
+        return http_mod.get(url, http)
     raise ValueError(f"unsupported url scheme: {url!r}")

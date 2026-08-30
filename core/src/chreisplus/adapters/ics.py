@@ -8,6 +8,7 @@ from typing import Any
 from icalendar import Calendar
 
 from chreisplus.adapters.files import read_payload
+from chreisplus.adapters.http import HttpConfig
 from chreisplus.register.models import Source
 
 _KEYS = ("uid", "summary", "description", "dtstart", "dtend", "url", "location")
@@ -38,8 +39,12 @@ def _to_str(value: Any) -> str | None:
     return str(value)
 
 
-def fetch(source: Source, fixtures_dir: Path) -> list[dict[str, Any]]:
-    raw = _normalize_hour_24(read_payload(source, fixtures_dir))
+def fetch(
+    source: Source,
+    fixtures_dir: Path,
+    http: HttpConfig | None = None,
+) -> list[dict[str, Any]]:
+    raw = _normalize_hour_24(read_payload(source, fixtures_dir, http))
     calendar = Calendar.from_ical(raw)
     rows: list[dict[str, Any]] = []
     for component in calendar.walk():

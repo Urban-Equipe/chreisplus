@@ -3,6 +3,8 @@ import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 from chreisplus.runner import run
 from chreisplus.store.canonical import load_entities, load_last_seen
 from chreisplus.store.serialize import write_json
@@ -431,3 +433,24 @@ def test_rss_items_without_guid_are_errors_not_one_entity(tmp_path: Path):
     written = json.loads(files[0].read_text(encoding="utf-8"))
     assert written["external_id"] == "feed:kept-1"
     assert written["titel"] == {"de": "Kept"}
+
+
+def test_http_yml_user_agent_is_used(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    instance = seed_instance(tmp_path / "inst")
+    (instance / "http.yml").write_text("user_agent: ua-from-yml\n", encoding="utf-8")
+    write_quelle(
+        instance,
+        "orte.yml",
+        ORTE_YML.replace("file:treffpunkte.json", "https://example.org/t.json"),
+    )
+    seen: dict[str, str] = {}
+
+    def fake_get(url: str, http=None):
+        seen["ua"] = http.user_agent if http else ""
+        return (FIXTURES / "treffpunkte.json").read_bytes()
+
+    monkeypatch.setattr("chreisplus.adapters.http.get", fake_get)
+    code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+    assert code == 0
+    assert source_by_id(report, "orte")["status"] == "ok"
+    assert seen["ua"] == "ua-from-yml"
