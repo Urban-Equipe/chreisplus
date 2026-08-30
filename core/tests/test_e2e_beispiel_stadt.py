@@ -19,13 +19,14 @@ FIXTURES = CORE / "fixtures"
 NOW = datetime(2026, 8, 28, 12, 0, tzinfo=timezone(timedelta(hours=2)))
 LATER = NOW + timedelta(days=1)
 
-OK_ADAPTERS = {"ics", "rss", "jsonld", "rest"}
+OK_ADAPTERS = {"ics", "rss", "jsonld", "rest", "crawl"}
 SOURCE_ADAPTER = {
     "kalender": "ics",
     "feed": "rss",
     "jsonld": "jsonld",
     "orte": "rest",
     "raeume": "rest",
+    "programm": "crawl",
 }
 
 MANUELL_YML = """\
@@ -89,6 +90,8 @@ def test_force_run_writes_all_entity_types(tmp_path: Path):
     assert any((data / "aktivitaeten").rglob("*.json"))
     assert any((data / "ressourcen").rglob("*.json"))
     assert any((data / "organisationen").glob("*.json"))
+    assert any((data / "aktivitaeten" / "programm").glob("*.json"))
+    assert source_by_id(report, "programm")["status"] == "ok"
     assert OK_ADAPTERS <= ok_adapters(report)
     joined = load_entities(instance)
     assert all("last_seen" in e for e in joined)
