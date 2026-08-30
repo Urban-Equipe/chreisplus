@@ -56,15 +56,16 @@
     },
     "pagination": {
       "type": "object",
-      "additionalProperties": false,
       "oneOf": [
         {
+          "additionalProperties": false,
           "required": ["rel"],
           "properties": {
             "rel": {"const": "next"}
           }
         },
         {
+          "additionalProperties": false,
           "required": ["url_template"],
           "properties": {
             "url_template": {"type": "string", "minLength": 1},

@@ -48,7 +48,13 @@ aktiv: true
 
 
 def copy_instance(tmp_path: Path) -> Path:
-    return shutil.copytree(BEISPIEL, tmp_path / "inst")
+    def ignore(directory: str, names: list[str]) -> list[str]:
+        parts = Path(directory).parts
+        if "data" in parts or "state" in parts:
+            return [n for n in names if n.endswith(".json")]
+        return []
+
+    return shutil.copytree(BEISPIEL, tmp_path / "inst", ignore=ignore)
 
 
 def copy_fixtures(tmp_path: Path) -> Path:

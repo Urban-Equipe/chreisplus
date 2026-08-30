@@ -73,6 +73,42 @@ def test_load_crawl_quelle_copies_selector_fields(tmp_path: Path):
     assert src.pagination is None
 
 
+def test_load_crawl_pagination_rel(tmp_path: Path):
+    p = tmp_path / "prog.yml"
+    p.write_text(CRAWL + "pagination:\n  rel: next\n", encoding="utf-8")
+    src = load_quelle_file(p)
+    assert src.pagination == {"rel": "next"}
+
+
+def test_load_crawl_pagination_url_template(tmp_path: Path):
+    extra = "pagination:\n  url_template: '{url}?page={n}'\n  start: 1\n"
+    p = tmp_path / "prog.yml"
+    p.write_text(CRAWL + extra, encoding="utf-8")
+    src = load_quelle_file(p)
+    assert src.pagination == {"url_template": "{url}?page={n}", "start": 1}
+
+
+def test_pagination_rel_and_template_is_invalid():
+    raw = {
+        "id": "x",
+        "name": "x",
+        "organisation": {"name": "x"},
+        "adapter": "crawl",
+        "url": "file:x.html",
+        "frequenz": "woechentlich",
+        "entitaet": "aktivitaet",
+        "external_id": "url",
+        "item_selector": "article",
+        "selectors": {"title": "h2"},
+        "mapping": {"titel": "title"},
+        "lizenz": "cc0",
+        "bildrechte": "keine",
+        "aktiv": True,
+        "pagination": {"rel": "next", "url_template": "{url}?page={n}"},
+    }
+    assert validate_quelle(raw)
+
+
 def test_crawl_without_item_selector_is_invalid():
     raw = {
         "id": "x",
