@@ -28,12 +28,12 @@ SOURCE_ADAPTER = {
     "raeume": "rest",
 }
 
-CRAWL_YML = """\
+MANUELL_YML = """\
 id: crawl-src
 name: Crawl
 organisation:
   name: Crawl Org
-adapter: crawl
+adapter: manuell
 url: file:unused.json
 frequenz: taeglich
 entitaet: treffpunkt
@@ -190,7 +190,7 @@ def test_manuell_bearbeitet_file_unchanged_when_fixture_changes(tmp_path: Path):
     assert path.read_bytes() == before
 
 
-def test_crawl_adapter_keeps_existing_files_and_alerts(tmp_path: Path):
+def test_manuell_adapter_keeps_existing_files_and_alerts(tmp_path: Path):
     instance = copy_instance(tmp_path)
     run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
     before = tree_bytes(instance / "data")
@@ -200,7 +200,7 @@ def test_crawl_adapter_keeps_existing_files_and_alerts(tmp_path: Path):
     quellen.mkdir(exist_ok=True)
     for path in quellen.glob("*.yml"):
         path.unlink()
-    (quellen / "crawl.yml").write_text(CRAWL_YML, encoding="utf-8")
+    (quellen / "crawl.yml").write_text(MANUELL_YML, encoding="utf-8")
 
     code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=LATER)
 

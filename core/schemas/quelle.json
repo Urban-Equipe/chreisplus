@@ -47,6 +47,45 @@
     "defaults": {"type": "object"},
     "lizenz": {"type": "string"},
     "bildrechte": {"type": "string"},
-    "aktiv": {"type": "boolean"}
+    "aktiv": {"type": "boolean"},
+    "item_selector": {"type": "string", "minLength": 1},
+    "selectors": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "pagination": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": ["rel"],
+          "properties": {
+            "rel": {"const": "next"}
+          }
+        },
+        {
+          "required": ["url_template"],
+          "properties": {
+            "url_template": {"type": "string", "minLength": 1},
+            "start": {"type": "integer", "minimum": 1}
+          }
+        }
+      ]
+    }
+  },
+  "if": {
+    "properties": {"adapter": {"const": "crawl"}},
+    "required": ["adapter"]
+  },
+  "then": {
+    "required": ["item_selector", "selectors"]
+  },
+  "else": {
+    "properties": {
+      "item_selector": false,
+      "selectors": false,
+      "pagination": false
+    }
   }
 }

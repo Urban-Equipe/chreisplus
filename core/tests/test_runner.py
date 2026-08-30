@@ -36,12 +36,12 @@ bildrechte: keine
 aktiv: true
 """
 
-CRAWL_YML = """\
+MANUELL_YML = """\
 id: crawl-src
 name: Crawl
 organisation:
   name: Crawl Org
-adapter: crawl
+adapter: manuell
 url: file:unused.json
 frequenz: taeglich
 entitaet: treffpunkt
@@ -150,9 +150,9 @@ def test_dry_run_on_empty_instance_writes_nothing(tmp_path: Path):
     assert not (instance / "state").exists()
 
 
-def test_crawl_source_failed_with_alert(tmp_path: Path):
+def test_manuell_source_failed_with_alert(tmp_path: Path):
     instance = seed_instance(tmp_path / "inst")
-    write_quelle(instance, "crawl.yml", CRAWL_YML)
+    write_quelle(instance, "crawl.yml", MANUELL_YML)
 
     code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
 
@@ -273,7 +273,7 @@ def test_invalid_yaml_fails_and_other_sources_continue(tmp_path: Path):
 
 def test_partial_failure_exit_0(tmp_path: Path):
     instance = seed_instance(tmp_path / "inst")
-    write_quelle(instance, "crawl.yml", CRAWL_YML)
+    write_quelle(instance, "crawl.yml", MANUELL_YML)
     write_quelle(instance, "orte.yml", ORTE_YML)
 
     code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
@@ -287,7 +287,7 @@ def test_adapter_error_leaves_files_and_skips_source_runs(tmp_path: Path):
     instance = seed_instance(tmp_path / "inst")
     write_quelle(instance, "orte.yml", ORTE_YML)
     run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
-    write_quelle(instance, "orte.yml", ORTE_YML.replace("adapter: rest", "adapter: crawl"))
+    write_quelle(instance, "orte.yml", ORTE_YML.replace("adapter: rest", "adapter: manuell"))
     before = tree_bytes(instance / "data")
     runs_before = (instance / "state" / "source_runs.json").read_bytes()
     last_seen_before = (instance / "state" / "last_seen.json").read_bytes()

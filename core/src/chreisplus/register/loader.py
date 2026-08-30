@@ -30,6 +30,9 @@ def load_quelle_file(path: Path) -> Source:
         lizenz=raw["lizenz"],
         bildrechte=raw["bildrechte"],
         aktiv=raw["aktiv"],
+        item_selector=raw.get("item_selector"),
+        selectors=raw.get("selectors"),
+        pagination=raw.get("pagination"),
     )
 
 

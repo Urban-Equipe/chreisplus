@@ -19,3 +19,6 @@ class Source:
     lizenz: str
     bildrechte: str
     aktiv: bool
+    item_selector: str | None = None
+    selectors: dict[str, str] | None = None
+    pagination: dict | None = None

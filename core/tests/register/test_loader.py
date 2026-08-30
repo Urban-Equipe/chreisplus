@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from chreisplus.register.loader import load_register, load_quelle_file
+from chreisplus.transform.validate import validate_quelle
 
 MIN = """
 id: gz-test
@@ -37,3 +38,80 @@ def test_load_register_reads_yml_only(tmp_path: Path):
     (q / "note.txt").write_text("ignore", encoding="utf-8")
     sources = load_register(tmp_path)
     assert [s.id for s in sources] == ["gz-test"]
+
+
+CRAWL = """
+id: prog
+name: Prog
+organisation:
+  name: Org
+  website: https://example.org
+adapter: crawl
+url: file:programm.html
+frequenz: woechentlich
+entitaet: aktivitaet
+external_id: url
+item_selector: article.grid-item
+selectors:
+  title: h2
+  url: a::attr(href)
+mapping:
+  titel: title
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def test_load_crawl_quelle_copies_selector_fields(tmp_path: Path):
+    p = tmp_path / "prog.yml"
+    p.write_text(CRAWL, encoding="utf-8")
+    src = load_quelle_file(p)
+    assert src.adapter == "crawl"
+    assert src.item_selector == "article.grid-item"
+    assert src.selectors == {"title": "h2", "url": "a::attr(href)"}
+    assert src.pagination is None
+
+
+def test_crawl_without_item_selector_is_invalid():
+    raw = {
+        "id": "x",
+        "name": "x",
+        "organisation": {"name": "x"},
+        "adapter": "crawl",
+        "url": "file:x.html",
+        "frequenz": "woechentlich",
+        "entitaet": "aktivitaet",
+        "external_id": "url",
+        "selectors": {"title": "h2"},
+        "mapping": {"titel": "title"},
+        "lizenz": "cc0",
+        "bildrechte": "keine",
+        "aktiv": True,
+    }
+    assert validate_quelle(raw)
+
+
+def test_ics_with_item_selector_is_invalid():
+    raw = {
+        "id": "x",
+        "name": "x",
+        "organisation": {"name": "x"},
+        "adapter": "ics",
+        "url": "file:kalender.ics",
+        "frequenz": "taeglich",
+        "entitaet": "aktivitaet",
+        "external_id": "uid",
+        "item_selector": "article",
+        "mapping": {"titel": "summary"},
+        "lizenz": "cc0",
+        "bildrechte": "keine",
+        "aktiv": True,
+    }
+    assert validate_quelle(raw)
+
+
+def test_ics_min_yaml_still_loads(tmp_path: Path):
+    p = tmp_path / "gz-test.yml"
+    p.write_text(MIN, encoding="utf-8")
+    assert load_quelle_file(p).item_selector is None
