@@ -1,0 +1,44 @@
+id: gz-zh
+name: GZ Zürich Aktivitäten
+organisation:
+  name: Zürcher Gemeinschaftszentren
+  website: https://gz-zh.ch
+adapter: crawl
+url: https://gz-zh.ch/
+frequenz: woechentlich
+entitaet: aktivitaet
+external_id: url
+item_selector: article.grid-item
+selectors:
+  title: .entry-title
+  url: ::attr(data-link)
+  location: .location
+  sparten: .cat-title
+  termine_html: a[data-content]::attr(data-content)
+mapping:
+  titel: title
+  weblokalisierung: url
+  kategorien: sparten
+kategorien_mapping:
+  Bewegung/Tanz: [machen]
+  Werken/Gestalten: [machen]
+  Sprachen/Literatur: [lernen]
+  Wissen/Beratung: [lernen]
+  Spiel: [spielen]
+  Treffs/Gruppen: [treffen]
+  Events: [treffen]
+  Film, Musik, Theater: [machen]
+  Tiere/Natur: [machen]
+  Märkte/Börsen: [treffen]
+  Ferienangebote: [spielen]
+  Resilienzwochen: [lernen]
+defaults:
+  kategorien: [treffen]
+pagination:
+  wordpress_ajax:
+    action: more_post_ajax
+    type: angebote
+    qty: 2000
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
