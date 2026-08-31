@@ -1,0 +1,217 @@
+import { describe, expect, it } from "vitest";
+
+import type { JoinedEntity } from "../src/lib/types";
+import { cardModel } from "../src/lib/liste/card";
+import { LIST_HEADING, PAGE_SIZE, listMetaDescription, listPageTitle } from "../src/lib/liste/constants";
+import { buildHubJsonLd, buildListJsonLd } from "../src/lib/liste/jsonld";
+import { paginate } from "../src/lib/liste/paginate";
+import { listHubPath, listPagePath, parseSeite } from "../src/lib/liste/paths";
+import { listLocs } from "../src/lib/liste/sitemap";
+import { sortByTitelDe } from "../src/lib/liste/sort";
+
+function entity(over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">): JoinedEntity {
+  return {
+    external_id: "x",
+    source: "src-a",
+    last_seen: null,
+    entitaet: "treffpunkt",
+    slug: "s",
+    titel: { de: "T" },
+    ...over,
+  };
+}
+
+const park = entity({
+  id: "tp_park",
+  slug: "park",
+  titel: { de: "Park" },
+  adresse: "Teststrasse 1",
+  lat: 47.38,
+  lon: 8.54,
+  kategorien: ["meet"],
+  source_url: "https://example.org/park",
+});
+
+const org = entity({
+  id: "og_src-a",
+  external_id: "src-a:src-a",
+  entitaet: "organisation",
+  slug: "src-a",
+  name: "Quelle A",
+  website: "https://example.org",
+  titel: undefined,
+});
+
+const woche = entity({
+  id: "ak_woche",
+  external_id: "src-a:event-2",
+  entitaet: "aktivitaet",
+  slug: "woche",
+  titel: { de: "Wöchentlich" },
+  treffpunkt_id: "tp_park",
+  start: "2026-09-02T18:00:00+02:00",
+  wiederholung: "FREQ=WEEKLY;BYDAY=WE",
+  weblokalisierung: "https://example.org/woche",
+});
+
+const verein = entity({
+  id: "ak_verein",
+  external_id: "src-a:event-3",
+  entitaet: "aktivitaet",
+  slug: "verein",
+  titel: { de: "Vereinsanlass" },
+  organisation_id: "og_src-a",
+  start: "2026-09-03T19:00:00+02:00",
+});
+
+const kueche = entity({
+  id: "rs_kueche",
+  external_id: "src-a:kueche-1",
+  entitaet: "ressource",
+  slug: "kueche",
+  titel: { de: "Küche" },
+  treffpunkt_id: "tp_park",
+  ressourcenart: "raeume",
+});
+
+describe("sortByTitelDe", () => {
+  it("uses de base sensitivity and slug tie-break", () => {
+    const a = entity({ id: "1", slug: "b", titel: { de: "Älpler" } });
+    const b = entity({ id: "2", slug: "a", titel: { de: "Alpin" } });
+    const c = entity({ id: "3", slug: "z", titel: { de: "Alpin" } });
+    const sorted = sortByTitelDe([c, a, b]);
+    expect(sorted.map((e) => e.id)).toEqual(["2", "3", "1"]);
+  });
+});
+
+describe("paginate", () => {
+  it("splits 21 items at size 20", () => {
+    const items = Array.from({ length: 21 }, (_, i) => i);
+    const p1 = paginate(items, 20, 1);
+    const p2 = paginate(items, 20, 2);
+    expect(PAGE_SIZE).toBe(20);
+    expect(p1.items).toHaveLength(20);
+    expect(p1.totalPages).toBe(2);
+    expect(p1.totalItems).toBe(21);
+    expect(p2.items).toEqual([20]);
+    expect(p2.page).toBe(2);
+  });
+
+  it("keeps one empty page for zero items", () => {
+    const empty = paginate([], 20, 1);
+    expect(empty).toEqual({ items: [], page: 1, totalPages: 1, totalItems: 0 });
+  });
+
+  it("paginates size 2 and 5 items into 3 pages", () => {
+    expect(paginate([1, 2, 3, 4, 5], 2, 3).items).toEqual([5]);
+    expect(paginate([1, 2, 3, 4, 5], 2, 1).totalPages).toBe(3);
+  });
+});
+
+describe("list paths", () => {
+  it("never emits /1/", () => {
+    expect(listHubPath("/")).toBe("/de/liste/");
+    expect(listPagePath("treffpunkt", 1, "/")).toBe("/de/liste/treffpunkt/");
+    expect(listPagePath("treffpunkt", 2, "/")).toBe("/de/liste/treffpunkt/2/");
+    expect(listPagePath("aktivitaet", 1, "/app/")).toBe("/app/de/liste/aktivitaet/");
+    expect(parseSeite("2")).toBe(2);
+    expect(parseSeite("1")).toBeNull();
+    expect(parseSeite("0")).toBeNull();
+    expect(parseSeite("x")).toBeNull();
+  });
+});
+
+describe("list copy", () => {
+  it("puts the page number in the document title, not the h1 word", () => {
+    expect(listPageTitle("treffpunkt", 1)).toBe("Treffpunkte");
+    expect(listPageTitle("treffpunkt", 2)).toBe("Treffpunkte – Seite 2");
+    expect(listMetaDescription("treffpunkt", 1)).toBe("Liste der Treffpunkte.");
+    expect(listMetaDescription("aktivitaet", 2)).toBe("Liste der Aktivitäten, Seite 2.");
+    expect(LIST_HEADING.ressource).toBe("Ressourcen");
+  });
+});
+
+describe("cardModel", () => {
+  it("builds type-specific cards without lat/lon", () => {
+    const labels = new Map([["meet", "Treffen"]]);
+    const all = [park, org, woche, verein, kueche];
+    const parkCard = cardModel(park, all, labels, "/");
+    expect(parkCard.typeLabel).toBe("Treffpunkt");
+    expect(parkCard.href).toBe("/de/treffpunkt/park/");
+    expect(parkCard.categories).toEqual(["Treffen"]);
+    expect(parkCard.place).toEqual({ kind: "address", adresse: "Teststrasse 1", quartier: null });
+    expect(parkCard.quelleText).toBe("example.org");
+    expect(JSON.stringify(parkCard)).not.toContain("47.38");
+    expect(parkCard.times).toEqual([]);
+
+    const vereinCard = cardModel(verein, all, labels, "/");
+    expect(vereinCard.place).toEqual({ kind: "org", name: "Quelle A" });
+    expect(vereinCard.href).toBe("/de/aktivitaet/verein/");
+    expect(vereinCard.times[0]?.visible).toBe("03.09.2026 19:00");
+
+    const wocheCard = cardModel(woche, all, labels, "/");
+    expect(wocheCard.place?.kind).toBe("treffpunkt");
+    expect(wocheCard.wiederholung).toBe("FREQ=WEEKLY;BYDAY=WE");
+
+    const kuecheCard = cardModel(kueche, all, labels, "/");
+    expect(kuecheCard.place).toEqual({
+      kind: "treffpunkt",
+      href: "/de/treffpunkt/park/",
+      label: "Park",
+    });
+  });
+});
+
+describe("list JSON-LD", () => {
+  it("builds hub CollectionPage without mainEntity", () => {
+    const ld = buildHubJsonLd("/", null);
+    expect(ld["@type"]).toBe("CollectionPage");
+    expect(ld.name).toBe("Liste");
+    expect(ld).not.toHaveProperty("mainEntity");
+    expect(ld).not.toHaveProperty("description");
+  });
+
+  it("uses global ItemList positions on page 2", () => {
+    const items = Array.from({ length: 21 }, (_, i) =>
+      entity({
+        id: `tp_${i}`,
+        slug: `park-${String(i + 1).padStart(2, "0")}`,
+        titel: { de: `Park ${String(i + 1).padStart(2, "0")}` },
+      }),
+    );
+    const page2 = items.slice(20);
+    const ld = buildListJsonLd({
+      type: "treffpunkt",
+      page: 2,
+      totalItems: 21,
+      items: page2,
+      base: "/",
+      site: null,
+    });
+    expect(ld).not.toHaveProperty("description");
+    const main = ld.mainEntity as {
+      numberOfItems: number;
+      itemListElement: { position: number; item: { "@id": string } }[];
+    };
+    expect(main.numberOfItems).toBe(21);
+    expect(Array.isArray(main.itemListElement)).toBe(true);
+    expect(main.itemListElement).toHaveLength(1);
+    expect(main.itemListElement[0].position).toBe(21);
+    expect(main.itemListElement[0].item["@id"]).toBe("/de/treffpunkt/park-21/");
+  });
+});
+
+describe("listLocs", () => {
+  it("lists hub, empty page 1, and treffpunkt page 2", () => {
+    const treffpunkte = Array.from({ length: 21 }, (_, i) =>
+      entity({ id: `tp_${i}`, slug: `p${i}`, titel: { de: `P${i}` } }),
+    );
+    const locs = listLocs(treffpunkte, "/", null);
+    expect(locs[0]).toBe("/de/liste/");
+    expect(locs).toContain("/de/liste/treffpunkt/");
+    expect(locs).toContain("/de/liste/treffpunkt/2/");
+    expect(locs).not.toContain("/de/liste/treffpunkt/1/");
+    expect(locs).toContain("/de/liste/aktivitaet/");
+    expect(locs).not.toContain("/de/liste/aktivitaet/2/");
+  });
+});

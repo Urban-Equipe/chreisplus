@@ -1,4 +1,5 @@
 import { exportHref } from "../export/build";
+import { listLocs } from "../liste/sitemap";
 import type { JoinedEntity } from "../types";
 import { slugOf } from "./accessors";
 import { canonicalUrl, entityPath, type RoutedType } from "./paths";
@@ -38,6 +39,7 @@ export function buildSeoFiles(input: {
 
   const locs: string[] = [
     canonicalUrl(`${prefix}de/`, site),
+    ...listLocs(entities, base, site),
     ...entityLocs(entities, base, site),
     canonicalUrl(exportHref(base, "export/treffpunkte.geojson"), site),
     canonicalUrl(exportHref(base, "export/aktivitaeten.ics"), site),

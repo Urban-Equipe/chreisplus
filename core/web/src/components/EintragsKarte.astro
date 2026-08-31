@@ -1,0 +1,75 @@
+---
+import type { CardModel } from "../lib/liste/card";
+
+interface Props {
+  model: CardModel;
+  heading: "h2" | "h3";
+}
+
+const { model, heading: Heading } = Astro.props;
+const showTime = model.times.length > 0 || model.wiederholung !== null;
+---
+
+<li>
+  <article>
+    <p>{model.typeLabel}</p>
+    <Heading>
+      <a href={model.href}>{model.title}</a>
+    </Heading>
+    {model.beschreibung !== null && <p>{model.beschreibung}</p>}
+    {
+      model.categories.length > 0 && (
+        <ul>
+          {model.categories.map((label) => (
+            <li>{label}</li>
+          ))}
+        </ul>
+      )
+    }
+    {
+      model.place?.kind === "treffpunkt" && (
+        <p>
+          <a href={model.place.href}>{model.place.label}</a>
+        </p>
+      )
+    }
+    {
+      model.place?.kind === "address" && (
+        <p>{[model.place.adresse, model.place.quartier].filter(Boolean).join(", ")}</p>
+      )
+    }
+    {
+      model.place?.kind === "web" && (
+        <p>
+          <a href={model.place.url}>{model.place.url}</a>
+        </p>
+      )
+    }
+    {model.place?.kind === "org" && <p>{model.place.name}</p>}
+    {
+      showTime && (
+        <p>
+          {model.times.map((t, i) => (
+            <>
+              {i > 0 ? " " : null}
+              <time datetime={t.iso}>{t.visible}</time>
+            </>
+          ))}
+          {model.wiederholung !== null && (
+            <>
+              {model.times.length > 0 ? " " : null}
+              <span>{model.wiederholung}</span>
+            </>
+          )}
+        </p>
+      )
+    }
+    {
+      model.quelleHref !== null && model.quelleText !== null && (
+        <p>
+          Quelle: <a href={model.quelleHref}>{model.quelleText}</a>
+        </p>
+      )
+    }
+  </article>
+</li>

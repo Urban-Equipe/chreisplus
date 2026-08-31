@@ -1,14 +1,19 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
+import EintragsKarte from "../../../components/EintragsKarte.astro";
 import { beschreibungDe, slugOf, stringField, titelDe } from "../../../lib/detail/accessors";
-import { capBeschreibung, formatStandVisible } from "../../../lib/detail/format";
+import { capBeschreibung, formatStandVisible, quelleLinkText } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
 import { canonicalUrl, entityPath, staticPathsFor } from "../../../lib/detail/paths";
 import { relatedAktivitaeten, relatedRessourcen } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
+import { loadKategorien } from "../../../lib/export/load-config";
+import { cardModel } from "../../../lib/liste/card";
+import { sortByTitelDe } from "../../../lib/liste/sort";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
 import "../../../styles/diagnose.css";
+import "../../../styles/liste.css";
 
 export function getStaticPaths() {
   const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
@@ -16,6 +21,8 @@ export function getStaticPaths() {
 }
 
 const { entity, entities } = Astro.props;
+const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+const labelByKey = new Map(loadKategorien(instanceDir).map((k) => [k.key, k.labelDe]));
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = titelDe(entity);
@@ -27,8 +34,8 @@ const jsonLd = buildJsonLd({ entity, entities, base, site });
 const sourceUrl = stringField(entity, "source_url");
 const adresse = stringField(entity, "adresse");
 const quartier = stringField(entity, "quartier");
-const aktivitaeten = relatedAktivitaeten(entity.id, entities);
-const ressourcen = relatedRessourcen(entity.id, entities);
+const aktivitaeten = sortByTitelDe(relatedAktivitaeten(entity.id, entities));
+const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
 ---
 
 <!doctype html>
@@ -45,7 +52,7 @@ const ressourcen = relatedRessourcen(entity.id, entities);
       {
         sourceUrl !== null && (
           <p>
-            Quelle: <a href={sourceUrl}>{sourceUrl}</a>
+            Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
           </p>
         )
       }
@@ -70,9 +77,7 @@ const ressourcen = relatedRessourcen(entity.id, entities);
             <h2>Aktivitäten</h2>
             <ul>
               {aktivitaeten.map((item) => (
-                <li>
-                  <a href={entityPath("aktivitaet", slugOf(item), base)}>{titelDe(item)}</a>
-                </li>
+                <EintragsKarte model={cardModel(item, entities, labelByKey, base)} heading="h3" />
               ))}
             </ul>
           </section>
@@ -84,9 +89,7 @@ const ressourcen = relatedRessourcen(entity.id, entities);
             <h2>Ressourcen</h2>
             <ul>
               {ressourcen.map((item) => (
-                <li>
-                  <a href={entityPath("ressource", slugOf(item), base)}>{titelDe(item)}</a>
-                </li>
+                <EintragsKarte model={cardModel(item, entities, labelByKey, base)} heading="h3" />
               ))}
             </ul>
           </section>

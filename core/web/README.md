@@ -15,6 +15,8 @@ CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
 Routes:
 
 - Diagnosis: `/de/`
+- List hub: `/de/liste/` (the diagnosis **Seiten** link points here)
+- Type lists: `/de/liste/<typ>/` (page 1); further pages `/de/liste/<typ>/2/` (static HTML, no client JS)
 - Details: `/de/treffpunkt/<slug>/`, `/de/aktivitaet/<slug>/`, `/de/ressource/<slug>/` (stored `slug`, trailing slash)
 - Exports: `/export/…` (no `/de/`, no trailing slash)
 

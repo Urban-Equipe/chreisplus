@@ -1,14 +1,19 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
+import EintragsKarte from "../../../components/EintragsKarte.astro";
 import { beschreibungDe, slugOf, stringField, titelDe } from "../../../lib/detail/accessors";
-import { capBeschreibung, formatStandVisible, formatWallClock } from "../../../lib/detail/format";
+import { capBeschreibung, formatStandVisible, formatWallClock, quelleLinkText } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
 import { canonicalUrl, entityPath, staticPathsFor } from "../../../lib/detail/paths";
 import { indexById, resolveRef } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
+import { loadKategorien } from "../../../lib/export/load-config";
+import { cardModel } from "../../../lib/liste/card";
+import { sortByTitelDe } from "../../../lib/liste/sort";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
 import "../../../styles/diagnose.css";
+import "../../../styles/liste.css";
 
 export function getStaticPaths() {
   const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
@@ -16,6 +21,8 @@ export function getStaticPaths() {
 }
 
 const { entity, entities } = Astro.props;
+const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+const labelByKey = new Map(loadKategorien(instanceDir).map((k) => [k.key, k.labelDe]));
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = titelDe(entity);
@@ -122,7 +129,7 @@ if (treffpunktOk !== null) {
       {
         sourceUrl !== null && (
           <p>
-            Quelle: <a href={sourceUrl}>{sourceUrl}</a>
+            Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
           </p>
         )
       }
@@ -146,11 +153,9 @@ if (treffpunktOk !== null) {
           <section>
             <h2>Treffpunkt</h2>
             <ul>
-              <li>
-                <a href={entityPath("treffpunkt", slugOf(treffpunktOk), base)}>
-                  {titelDe(treffpunktOk)}
-                </a>
-              </li>
+              {sortByTitelDe([treffpunktOk]).map((item) => (
+                <EintragsKarte model={cardModel(item, entities, labelByKey, base)} heading="h3" />
+              ))}
             </ul>
           </section>
         )
