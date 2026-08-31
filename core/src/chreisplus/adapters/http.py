@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
 
@@ -51,6 +51,16 @@ def get(url: str, http: HttpConfig | None = None) -> bytes:
     return _http_get(url, cfg)
 
 
+def post(url: str, data: dict[str, str], http: HttpConfig | None = None) -> bytes:
+    cfg = http if http is not None else HttpConfig()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError(f"unsupported url scheme: {url!r}")
+    if not _robots_allowed(cfg, parsed.scheme, parsed.netloc, url):
+        raise PermissionError(f"robots.txt disallows {url}")
+    return _http_post(url, data, cfg)
+
+
 def _robots_allowed(cfg: HttpConfig, scheme: str, netloc: str, url: str) -> bool:
     parser = cfg.robots_cache.get(netloc)
     if parser is None:
@@ -79,6 +89,44 @@ def _http_get(url: str, cfg: HttpConfig) -> bytes:
     cfg.last_start[host] = cfg.monotonic()
 
     request = Request(url, headers={"User-Agent": cfg.user_agent})
+    attempts = cfg.max_retries + 1
+    for i in range(attempts):
+        try:
+            with urlopen(request, timeout=cfg.timeout_s) as response:
+                return response.read()
+        except HTTPError as exc:
+            if exc.code != 429 and not (500 <= exc.code <= 599):
+                raise
+            if i == attempts - 1:
+                raise
+            wait = cfg.rate_limit_seconds
+            retry_after = exc.headers.get("Retry-After") if exc.headers is not None else None
+            if retry_after is not None and retry_after.strip().isdigit():
+                wait = int(retry_after)
+            cfg.sleep(wait)
+            cfg.last_start[host] = cfg.monotonic()
+    raise RuntimeError("unreachable")
+
+
+def _http_post(url: str, data: dict[str, str], cfg: HttpConfig) -> bytes:
+    host = urlparse(url).hostname or ""
+    last = cfg.last_start.get(host)
+    if last is not None:
+        wait = cfg.rate_limit_seconds - (cfg.monotonic() - last)
+        if wait > 0:
+            cfg.sleep(wait)
+    cfg.last_start[host] = cfg.monotonic()
+
+    body = urlencode(data).encode("utf-8")
+    request = Request(
+        url,
+        data=body,
+        headers={
+            "User-Agent": cfg.user_agent,
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        method="POST",
+    )
     attempts = cfg.max_retries + 1
     for i in range(attempts):
         try:
