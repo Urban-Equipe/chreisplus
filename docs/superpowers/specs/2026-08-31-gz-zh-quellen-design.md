@@ -7,7 +7,7 @@ Authoritative vocabulary: **Aktivität** and **Treffpunkt** only (do not use Ver
 
 This document specifies connecting the Zürcher Gemeinschaftszentren (`gz-zh.ch`) as live `instance-zuerich` sources on top of the existing crawl adapter. One shared listing covers all 17 GZs. Phase 1 is listing cards only; detail-page enrichment (`beschreibung`, `data-id`) is an explicit follow-up.
 
-Where this spec and the crawl-adapter design disagree on *meaning*, this spec wins for GZ behaviour. Where they disagree on *field names or types*, the Feldreferenz / canonical JSON Schema win. Do not recreate licence files. Do not touch `core/web/` in this slice.
+Where this spec and the crawl-adapter design disagree on *meaning*, this spec wins for GZ behaviour. Where they disagree on *field names or types*, the Feldreferenz / canonical JSON Schema win. Do not recreate licence files. Do not touch `core/web/` in the crawl/transform slice; the ICS `RRULE` guard is specified in `docs/superpowers/specs/2026-08-31-wiederholung-ics-vertrag-design.md`.
 
 ---
 
@@ -45,7 +45,7 @@ Success = acceptance tests in §9.
 - Detail pages (`/…/angebote/<slug>/`), `beschreibung`, `data-id`
 - Playwright, LLM extraction, hosted crawlers
 - Seventeen per-GZ Aktivität YAMLs
-- Changing Astro / `core/web/`
+- Changing Astro / `core/web/` except the ICS `RRULE` guard in `docs/superpowers/specs/2026-08-31-wiederholung-ics-vertrag-design.md`
 - Image download
 - Soft-failing to the first 24 SSR cards when AJAX fails
 - Implementing `adapter: manuell`
@@ -171,12 +171,12 @@ Input: parsed rows from `termine_html` table (Wochentag, Datum `DD.MM.YYYY`, Uhr
 Rules:
 
 1. **0 parseable rows** and no usable `nextdate2` → transform error for that record (counted skip); do not invent dates.
-2. **Exactly 1 row** → set `start` (and `ende` if end time present) as ISO-8601 local datetimes; `wiederholung` = null.
-3. **≥ 2 rows** → set `wiederholung` (string, German); do **not** require `start` (schema `anyOf` is satisfied by `wiederholung` alone). Optional: still set `start` to the soonest future occurrence if easily available — allowed but not required.
+2. **Exactly 1 row** → set `start` (and `ende` if end time present) as ISO-8601 `Europe/Zurich` datetimes **with offset**; `wiederholung` = null.
+3. **≥ 2 rows** → set `wiederholung` (string, German); do **not** set `start`/`ende` (schema `anyOf` is satisfied by `wiederholung` alone). Do not attach the next occurrence as `start` — that would leak series into ICS as one-offs. See `docs/superpowers/specs/2026-08-31-wiederholung-ics-vertrag-design.md`.
 4. Compact formula when all rows share the same weekday **and** the same start–end clock times: e.g. `montags 10:15–11:15`. If dates span a clear finite series, append ` · N Termine` (N = row count).
 5. Otherwise: short summary, e.g. `mehrere Termine (N)` plus first and last date, without dumping the full table into the canonical field.
 
-Timezone: Europe/Zurich wall time without offset is acceptable if existing ICS normalize does the same; match current pipeline conventions.
+Timezone: combine date + clock in `Europe/Zurich` (`zoneinfo`) and serialise with offset (`+01:00` / `+02:00`). Naive wall time is **not** acceptable: the ICS exporter drops datetimes without offset.
 
 ### 5.3 Treffpunkt linking
 
@@ -276,7 +276,7 @@ For `wordpress_ajax`, a run is complete only if the number of extracted `item_se
 
 1. **Nonce unit:** HTML snippet with `ajax_posts` → extracts url + nonce.
 2. **AJAX crawl unit:** JSON fixture with `content` of N `grid-item` articles → N raw dicts; selectors return url/title/location.
-3. **Termin unit:** 1 row → `start`; 3 identical weekday+time → compact `wiederholung`; mixed → non-compact `wiederholung`; empty → error path.
+3. **Termin unit:** 1 row → `start`/`ende` with Zurich offset; 3 identical weekday+time → compact `wiederholung` and no `start`; mixed → non-compact `wiederholung`; empty → error path.
 4. **Slug unit:** `https://gz-zh.ch/gz-oerlikon/angebote/x/` → `tp_gz-oerlikon`.
 5. **Kategorien_mapping unit:** `"Bewegung/Tanz, Sprachen/Literatur"` → `machen`+`lernen`; unknown → defaults.
 6. **Register schema:** crawl YAML with `wordpress_ajax` validates; combining with `rel`/`url_template` fails; non-crawl with pagination fails.
