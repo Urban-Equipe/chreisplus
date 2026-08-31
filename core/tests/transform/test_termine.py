@@ -79,3 +79,70 @@ def test_nextdate2_utc_converts_to_zurich():
 def test_empty_raises():
     with pytest.raises(TerminError):
         apply_termine(termine_html=None, nextdate2=None)
+
+
+def test_karte_datum_summer_one_off():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Mo. 31.08.2026 18:00 –19:00 Uhr",
+    )
+    assert r.wiederholung is None
+    assert r.start == "2026-08-31T18:00:00+02:00"
+    assert r.ende == "2026-08-31T19:00:00+02:00"
+
+
+def test_karte_datum_winter_offset():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Mo. 12.01.2026 10:15–11:15 Uhr",
+    )
+    assert r.start == "2026-01-12T10:15:00+01:00"
+    assert r.ende == "2026-01-12T11:15:00+01:00"
+
+
+def test_karte_datum_without_end():
+    r = apply_termine(termine_html=None, karte_datum="Di. 1.09.2026 19:30 Uhr")
+    assert r.start == "2026-09-01T19:30:00+02:00"
+    assert r.ende is None
+
+
+def test_karte_datum_ignores_weitere_daten_noise():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Mo. 31.08.2026\n+ weitere Daten\n18:00 –19:00 Uhr",
+    )
+    assert r.start == "2026-08-31T18:00:00+02:00"
+    assert r.ende == "2026-08-31T19:00:00+02:00"
+
+
+def test_popover_beats_karte_datum():
+    r = apply_termine(
+        termine_html=TABLE_ONE,
+        karte_datum="Di. 1.09.2026 19:30 –21:30 Uhr",
+    )
+    assert r.start == "2026-08-31T10:15:00+02:00"
+    assert r.ende == "2026-08-31T11:15:00+02:00"
+
+
+def test_series_popover_ignores_karte_datum():
+    r = apply_termine(
+        termine_html=TABLE_RHYTHM,
+        karte_datum="Di. 1.09.2026 19:30 –21:30 Uhr",
+    )
+    assert r.start is None
+    assert r.wiederholung == "montags 10:15–11:15 · 3 Termine"
+
+
+def test_nextdate2_beats_karte_datum():
+    r = apply_termine(
+        termine_html=None,
+        nextdate2="2026-08-31T10:15:00",
+        karte_datum="Di. 1.09.2026 19:30 –21:30 Uhr",
+    )
+    assert r.start == "2026-08-31T10:15:00+02:00"
+    assert r.ende is None
+
+
+def test_unparseable_karte_datum_raises():
+    with pytest.raises(TerminError):
+        apply_termine(termine_html=None, karte_datum="nach Absprache")
