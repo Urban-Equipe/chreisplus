@@ -19,21 +19,22 @@ FIXTURES = CORE / "fixtures"
 NOW = datetime(2026, 8, 28, 12, 0, tzinfo=timezone(timedelta(hours=2)))
 LATER = NOW + timedelta(days=1)
 
-OK_ADAPTERS = {"ics", "rss", "jsonld", "rest"}
+OK_ADAPTERS = {"ics", "rss", "jsonld", "rest", "crawl"}
 SOURCE_ADAPTER = {
     "kalender": "ics",
     "feed": "rss",
     "jsonld": "jsonld",
     "orte": "rest",
     "raeume": "rest",
+    "programm": "crawl",
 }
 
-CRAWL_YML = """\
+MANUELL_YML = """\
 id: crawl-src
 name: Crawl
 organisation:
   name: Crawl Org
-adapter: crawl
+adapter: manuell
 url: file:unused.json
 frequenz: taeglich
 entitaet: treffpunkt
@@ -47,7 +48,13 @@ aktiv: true
 
 
 def copy_instance(tmp_path: Path) -> Path:
-    return shutil.copytree(BEISPIEL, tmp_path / "inst")
+    def ignore(directory: str, names: list[str]) -> list[str]:
+        parts = Path(directory).parts
+        if "data" in parts or "state" in parts:
+            return [n for n in names if n.endswith(".json")]
+        return []
+
+    return shutil.copytree(BEISPIEL, tmp_path / "inst", ignore=ignore)
 
 
 def copy_fixtures(tmp_path: Path) -> Path:
@@ -89,6 +96,8 @@ def test_force_run_writes_all_entity_types(tmp_path: Path):
     assert any((data / "aktivitaeten").rglob("*.json"))
     assert any((data / "ressourcen").rglob("*.json"))
     assert any((data / "organisationen").glob("*.json"))
+    assert any((data / "aktivitaeten" / "programm").glob("*.json"))
+    assert source_by_id(report, "programm")["status"] == "ok"
     assert OK_ADAPTERS <= ok_adapters(report)
     joined = load_entities(instance)
     assert all("last_seen" in e for e in joined)
@@ -190,7 +199,7 @@ def test_manuell_bearbeitet_file_unchanged_when_fixture_changes(tmp_path: Path):
     assert path.read_bytes() == before
 
 
-def test_crawl_adapter_keeps_existing_files_and_alerts(tmp_path: Path):
+def test_manuell_adapter_keeps_existing_files_and_alerts(tmp_path: Path):
     instance = copy_instance(tmp_path)
     run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
     before = tree_bytes(instance / "data")
@@ -200,7 +209,7 @@ def test_crawl_adapter_keeps_existing_files_and_alerts(tmp_path: Path):
     quellen.mkdir(exist_ok=True)
     for path in quellen.glob("*.yml"):
         path.unlink()
-    (quellen / "crawl.yml").write_text(CRAWL_YML, encoding="utf-8")
+    (quellen / "crawl.yml").write_text(MANUELL_YML, encoding="utf-8")
 
     code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=LATER)
 

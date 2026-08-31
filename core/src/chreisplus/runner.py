@@ -8,6 +8,7 @@ from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import datetime, timezone
 from pathlib import Path
 
+from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
@@ -57,6 +58,7 @@ def run(
     if now is None:
         now = datetime.now(timezone.utc)
     now_iso = now.isoformat()
+    http_config = load_http_config(instance_dir)
 
     entries: list[dict] = []
     for path in sorted(instance_dir.glob("quellen/*.yml")):
@@ -80,6 +82,7 @@ def run(
                 dry_run=dry_run,
                 now=now,
                 now_iso=now_iso,
+                http=http_config,
             )
         )
 
@@ -101,6 +104,7 @@ def _run_source(
     dry_run: bool,
     now: datetime,
     now_iso: str,
+    http: HttpConfig | None,
 ) -> dict:
     if not source.aktiv:
         return source_report(id=source.id, status="skipped", skip_reason="inactive")
@@ -112,7 +116,7 @@ def _run_source(
 
     had_files = _had_entity_files(instance_dir, source)
     try:
-        raw = _fetch_with_timeout(source, fixtures_dir)
+        raw = _fetch_with_timeout(source, fixtures_dir, http)
     except Exception as exc:
         return source_report(
             id=source.id,
@@ -251,10 +255,12 @@ def _run_source(
     )
 
 
-def _fetch_with_timeout(source: Source, fixtures_dir: Path) -> list[dict]:
+def _fetch_with_timeout(
+    source: Source, fixtures_dir: Path, http: HttpConfig | None
+) -> list[dict]:
     executor = ThreadPoolExecutor(max_workers=1)
     try:
-        future = executor.submit(fetch, source, fixtures_dir)
+        future = executor.submit(fetch, source, fixtures_dir, http)
         return future.result(timeout=ADAPTER_TIMEOUT_S)
     except FuturesTimeout as exc:
         raise TimeoutError(

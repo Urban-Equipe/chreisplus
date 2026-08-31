@@ -33,12 +33,12 @@ bildrechte: keine
 aktiv: true
 """
 
-CRAWL_YML = """\
+MANUELL_YML = """\
 id: crawl-src
 name: Crawl
 organisation:
   name: Crawl Org
-adapter: crawl
+adapter: manuell
 url: file:unused.json
 frequenz: taeglich
 entitaet: treffpunkt
@@ -116,7 +116,7 @@ def test_cli_dry_run_after_run_preserves_bytes(tmp_path: Path, capsys: pytest.Ca
 
 def test_cli_all_due_failed_exit_1(tmp_path: Path):
     instance = seed_instance(tmp_path / "inst")
-    write_quelle(instance, "crawl.yml", CRAWL_YML)
+    write_quelle(instance, "crawl.yml", MANUELL_YML)
 
     with pytest.raises(SystemExit) as exc:
         main(["run", "--instance", str(instance), "--force"])

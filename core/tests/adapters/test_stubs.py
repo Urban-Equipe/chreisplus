@@ -25,11 +25,6 @@ def _src(adapter: str) -> Source:
     )
 
 
-def test_crawl_stub():
-    with pytest.raises(NotImplementedError):
-        fetch(_src("crawl"), Path("/tmp"))
-
-
 def test_manuell_stub():
     with pytest.raises(NotImplementedError):
         fetch(_src("manuell"), Path("/tmp"))

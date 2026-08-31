@@ -1,0 +1,25 @@
+id: programm
+name: Test Programm
+organisation:
+  name: Test Org
+  website: https://example.org
+adapter: crawl
+url: file:programm.html
+frequenz: woechentlich
+entitaet: aktivitaet
+external_id: url
+item_selector: article.grid-item
+selectors:
+  title: h2
+  url: a::attr(href)
+  start: time::attr(datetime)
+mapping:
+  titel: title
+  start: start
+  weblokalisierung: url
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true

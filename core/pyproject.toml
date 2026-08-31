@@ -10,6 +10,7 @@ dependencies = [
   "feedparser>=6.0",
   "shapely>=2.0",
   "pytest>=8",
+  "selectolax>=0.4.11",
 ]
 
 [project.scripts]
