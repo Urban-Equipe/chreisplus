@@ -159,6 +159,7 @@ Illustrative; exact CSS locked against the fixture during implementation:
 | `sparten` | `.cat-title` (may be comma-separated) |
 | `termine_html` | `[data-content]` / “Alle Daten anzeigen” popover attribute |
 | `nextdate` / `nextdate2` | `data-nextdate` / `data-nextdate2` if present (often empty on AJAX HTML) |
+| `karte_datum` | `.filter-date` listing text (single next occurrence when the popover is absent); see `docs/superpowers/specs/2026-08-31-gz-karte-datum-fallback-design.md` |
 
 `external_id`: raw `url` (absolute detail URL under `/…/angebote/…` on gz-zh.ch). Upsert key `gz-zh:<url>`.
 
@@ -166,11 +167,11 @@ Illustrative; exact CSS locked against the fixture during implementation:
 
 ### 5.2 Termin / Rhythmus heuristic
 
-Input: parsed rows from `termine_html` table (Wochentag, Datum `DD.MM.YYYY`, Uhrzeit `HH:MM–HH:MM`), plus optional `nextdate2`/`nextdate`.
+Input: parsed rows from `termine_html` table (Wochentag, Datum `DD.MM.YYYY`, Uhrzeit `HH:MM–HH:MM`), plus optional `nextdate2`/`nextdate`, plus optional `karte_datum` (`.filter-date` text) as last resort.
 
 Rules:
 
-1. **0 parseable rows** and no usable `nextdate2` → transform error for that record (counted skip); do not invent dates.
+1. **0 parseable rows** and no usable `nextdate2`/`nextdate` → try `karte_datum` (card `.filter-date` text) as a one-off; if that also fails → transform error for that record (counted skip); do not invent dates. Details: `docs/superpowers/specs/2026-08-31-gz-karte-datum-fallback-design.md`.
 2. **Exactly 1 row** → set `start` (and `ende` if end time present) as ISO-8601 `Europe/Zurich` datetimes **with offset**; `wiederholung` = null.
 3. **≥ 2 rows** → set `wiederholung` (string, German); do **not** set `start`/`ende` (schema `anyOf` is satisfied by `wiederholung` alone). Do not attach the next occurrence as `start` — that would leak series into ICS as one-offs. See `docs/superpowers/specs/2026-08-31-wiederholung-ics-vertrag-design.md`.
 4. Compact formula when all rows share the same weekday **and** the same start–end clock times: e.g. `montags 10:15–11:15`. If dates span a clear finite series, append ` · N Termine` (N = row count).
