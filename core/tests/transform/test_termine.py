@@ -4,6 +4,9 @@ import pytest
 TABLE_ONE = (
     "<table><tr><td>Mo.</td><td>31.08.2026</td><td>10:15–11:15 Uhr</td></tr></table>"
 )
+TABLE_WINTER = (
+    "<table><tr><td>Mo.</td><td>12.01.2026</td><td>10:15–11:15 Uhr</td></tr></table>"
+)
 TABLE_RHYTHM = (
     "<table>"
     "<tr><td>Mo.</td><td>31.08.2026</td><td>10:15–11:15 Uhr</td></tr>"
@@ -22,13 +25,21 @@ TABLE_MIXED = (
 def test_single_termin_sets_start_ende():
     r = apply_termine(termine_html=TABLE_ONE)
     assert r.wiederholung is None
-    assert r.start == "2026-08-31T10:15:00"
-    assert r.ende == "2026-08-31T11:15:00"
+    assert r.start == "2026-08-31T10:15:00+02:00"
+    assert r.ende == "2026-08-31T11:15:00+02:00"
+
+
+def test_winter_one_off_uses_plus_one():
+    r = apply_termine(termine_html=TABLE_WINTER)
+    assert r.wiederholung is None
+    assert r.start == "2026-01-12T10:15:00+01:00"
+    assert r.ende == "2026-01-12T11:15:00+01:00"
 
 
 def test_same_weekday_time_compact_wiederholung():
     r = apply_termine(termine_html=TABLE_RHYTHM)
     assert r.start is None
+    assert r.ende is None
     assert r.wiederholung == "montags 10:15–11:15 · 3 Termine"
 
 
@@ -37,6 +48,18 @@ def test_mixed_termine_summary():
     assert r.wiederholung is not None
     assert "2" in r.wiederholung
     assert r.start is None
+
+
+def test_nextdate2_naive_gets_zurich_offset():
+    r = apply_termine(termine_html=None, nextdate2="2026-08-31T10:15:00")
+    assert r.start == "2026-08-31T10:15:00+02:00"
+    assert r.ende is None
+    assert r.wiederholung is None
+
+
+def test_nextdate2_utc_converts_to_zurich():
+    r = apply_termine(termine_html=None, nextdate2="2026-08-31T08:15:00Z")
+    assert r.start == "2026-08-31T10:15:00+02:00"
 
 
 def test_empty_raises():

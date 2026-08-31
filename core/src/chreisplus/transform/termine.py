@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from selectolax.parser import HTMLParser
 
@@ -35,6 +36,7 @@ _WEEKDAYS = {
     "Sa": "samstags",
     "So": "sonntags",
 }
+_ZURICH = ZoneInfo("Europe/Zurich")
 _TIME_RANGE = re.compile(
     r"(?P<start>\d{1,2}:\d{2})(?:\s*[–-]\s*(?P<end>\d{1,2}:\d{2}))?"
 )
@@ -112,6 +114,12 @@ def _parse_rows(termine_html: str | None) -> list[_Termin]:
     return termine
 
 
+def _as_zurich(parsed: datetime) -> datetime:
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=_ZURICH)
+    return parsed.astimezone(_ZURICH)
+
+
 def _parse_fallback(value: str | None) -> datetime | None:
     if not value or not value.strip():
         return None
@@ -121,13 +129,14 @@ def _parse_fallback(value: str | None) -> datetime | None:
     except ValueError:
         for format_ in ("%d.%m.%Y %H:%M", "%d.%m.%Y, %H:%M"):
             try:
-                return datetime.strptime(candidate, format_)
+                return _as_zurich(datetime.strptime(candidate, format_))
             except ValueError:
                 continue
         return None
-    return parsed.replace(tzinfo=None)
+    return _as_zurich(parsed)
 
 
 def _combine(date: datetime, clock: str) -> str:
     time = datetime.strptime(clock, "%H:%M").time()
-    return datetime.combine(date.date(), time).isoformat(timespec="seconds")
+    naive = datetime.combine(date.date(), time)
+    return _as_zurich(naive).isoformat(timespec="seconds")
