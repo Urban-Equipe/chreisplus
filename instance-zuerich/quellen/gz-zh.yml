@@ -17,6 +17,7 @@ selectors:
   termine_html: a[data-content]::attr(data-content)
   nextdate2: ::attr(data-nextdate2)
   nextdate: ::attr(data-nextdate)
+  karte_datum: .filter-date
 mapping:
   titel: title
   weblokalisierung: url
