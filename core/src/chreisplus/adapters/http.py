@@ -94,7 +94,7 @@ def _longest_robots_rule_allows(parser: RobotFileParser, user_agent: str, url: s
         path = "/"
 
     matches = (rule for rule in entry.rulelines if path.startswith(rule.path))
-    longest = max(matches, key=lambda rule: len(rule.path), default=None)
+    longest = max(matches, key=lambda rule: (len(rule.path), rule.allowance), default=None)
     return True if longest is None else longest.allowance
 
 

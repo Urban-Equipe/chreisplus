@@ -88,6 +88,28 @@ def test_robots_disallow_raises():
             get(f"{origin}/secret", HttpConfig(rate_limit_seconds=0))
 
 
+def test_robots_equal_length_allow_wins_over_disallow():
+    class H(_BodyHandler):
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                body = (
+                    b"User-agent: *\n"
+                    b"Disallow: /foo\n"
+                    b"Allow: /foo\n"
+                )
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path == "/foo":
+                self.body = b"ok"
+            super().do_GET()
+
+    with _serve(H) as origin:
+        assert get(f"{origin}/foo", HttpConfig(rate_limit_seconds=0)) == b"ok"
+
+
 def test_robots_allow_longer_path_overrides_disallow_prefix():
     class H(_BodyHandler):
         def do_GET(self) -> None:
