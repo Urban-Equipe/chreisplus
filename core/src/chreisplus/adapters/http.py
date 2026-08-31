@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlencode, urlparse
+from urllib.parse import quote, unquote, urlencode, urlparse
 from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
 
@@ -76,7 +76,26 @@ def _robots_allowed(cfg: HttpConfig, scheme: str, netloc: str, url: str) -> bool
         else:
             parser.parse(body.decode("utf-8", errors="replace").splitlines())
         cfg.robots_cache[netloc] = parser
-    return parser.can_fetch(cfg.user_agent, url)
+    return _longest_robots_rule_allows(parser, cfg.user_agent, url)
+
+
+def _longest_robots_rule_allows(parser: RobotFileParser, user_agent: str, url: str) -> bool:
+    entry = next((item for item in parser.entries if item.applies_to(user_agent)), None)
+    if entry is None:
+        entry = parser.default_entry
+    if entry is None:
+        return True
+
+    parsed = urlparse(unquote(url))
+    path = quote(parsed.path)
+    if parsed.query:
+        path += f"?{parsed.query}"
+    if not path:
+        path = "/"
+
+    matches = (rule for rule in entry.rulelines if path.startswith(rule.path))
+    longest = max(matches, key=lambda rule: len(rule.path), default=None)
+    return True if longest is None else longest.allowance
 
 
 def _http_get(url: str, cfg: HttpConfig) -> bytes:

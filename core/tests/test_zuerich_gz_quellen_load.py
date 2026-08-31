@@ -10,9 +10,9 @@ def test_gz_quellen_load():
     treffpunkt = load_quelle_file(INSTANCE / "quellen" / "gz-zh-standorte.yml")
 
     assert aktivitaet.adapter == "crawl" and aktivitaet.entitaet == "aktivitaet"
-    assert aktivitaet.aktiv is False
+    assert aktivitaet.aktiv is True
     assert treffpunkt.adapter == "crawl" and treffpunkt.entitaet == "treffpunkt"
-    assert treffpunkt.aktiv is False
+    assert treffpunkt.aktiv is True
     assert "wordpress_ajax" in (aktivitaet.pagination or {})
     assert aktivitaet.kategorien_mapping is not None
     assert aktivitaet.kategorien_mapping["Film"] == ["machen"]
