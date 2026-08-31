@@ -20,6 +20,12 @@ TABLE_MIXED = (
     "<tr><td>Mi.</td><td>02.09.2026</td><td>18:00–19:00 Uhr</td></tr>"
     "</table>"
 )
+TABLE_PARTIALLY_UNPARSEABLE = (
+    "<table>"
+    "<tr><td>Mo.</td><td>31.08.2026</td><td>10:15–11:15 Uhr</td></tr>"
+    "<tr><td>Mo.</td><td>nach Absprache</td><td>nach Absprache</td></tr>"
+    "</table>"
+)
 
 
 def test_single_termin_sets_start_ende():
@@ -48,6 +54,14 @@ def test_mixed_termine_summary():
     assert r.wiederholung is not None
     assert "2" in r.wiederholung
     assert r.start is None
+
+
+def test_partially_unparseable_table_stays_a_series():
+    r = apply_termine(termine_html=TABLE_PARTIALLY_UNPARSEABLE)
+    assert r.start is None
+    assert r.ende is None
+    assert r.wiederholung is not None
+    assert r.wiederholung.startswith("mehrere Termine (2)")
 
 
 def test_nextdate2_naive_gets_zurich_offset():

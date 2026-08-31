@@ -49,14 +49,14 @@ def apply_termine(
     nextdate: str | None = None,
 ) -> TerminResult:
     """Parse GZ appointment data into canonical local wall-time fields."""
-    termine = _parse_rows(termine_html)
+    termine, data_row_count = _parse_rows(termine_html)
     if not termine:
         fallback = _parse_fallback(nextdate2) or _parse_fallback(nextdate)
         if fallback is None:
             raise TerminError("no usable dates")
         return TerminResult(start=fallback.isoformat(timespec="seconds"), ende=None, wiederholung=None)
 
-    if len(termine) == 1:
+    if len(termine) == 1 and data_row_count == 1:
         termin = termine[0]
         return TerminResult(
             start=_combine(termin.date, termin.start_time),
@@ -65,7 +65,7 @@ def apply_termine(
         )
 
     first = termine[0]
-    same_rhythm = all(
+    same_rhythm = data_row_count == len(termine) and all(
         termin.weekday == first.weekday
         and termin.start_time == first.start_time
         and termin.end_time == first.end_time
@@ -76,25 +76,27 @@ def apply_termine(
         time_range = first.start_time
         if first.end_time:
             time_range += f"–{first.end_time}"
-        summary = f"{weekday} {time_range} · {len(termine)} Termine"
+        summary = f"{weekday} {time_range} · {data_row_count} Termine"
     else:
         ordered = sorted(termine, key=lambda termin: termin.date)
         summary = (
-            f"mehrere Termine ({len(termine)}) · "
+            f"mehrere Termine ({data_row_count}) · "
             f"{ordered[0].date:%d.%m.%Y}–{ordered[-1].date:%d.%m.%Y}"
         )
     return TerminResult(start=None, ende=None, wiederholung=summary)
 
 
-def _parse_rows(termine_html: str | None) -> list[_Termin]:
+def _parse_rows(termine_html: str | None) -> tuple[list[_Termin], int]:
     if not termine_html:
-        return []
+        return [], 0
 
     termine: list[_Termin] = []
+    data_row_count = 0
     for row in HTMLParser(termine_html).css("tr"):
         cells = [cell.text(strip=True) for cell in row.css("td")]
         if len(cells) < 3:
             continue
+        data_row_count += 1
         weekday = cells[0].rstrip(".").strip()
         match = _TIME_RANGE.search(cells[2].replace("Uhr", "").strip())
         if weekday not in _WEEKDAYS or match is None:
@@ -111,7 +113,7 @@ def _parse_rows(termine_html: str | None) -> list[_Termin]:
                 end_time=match.group("end"),
             )
         )
-    return termine
+    return termine, data_row_count
 
 
 def _as_zurich(parsed: datetime) -> datetime:

@@ -19,6 +19,9 @@ def test_gz_quellen_load():
     assert aktivitaet.kategorien_mapping["Musik"] == ["machen"]
     assert aktivitaet.kategorien_mapping["Theater"] == ["machen"]
     assert "Film, Musik, Theater" not in aktivitaet.kategorien_mapping
+    assert aktivitaet.selectors is not None
+    assert aktivitaet.selectors["nextdate2"] == "::attr(data-nextdate2)"
+    assert aktivitaet.selectors["nextdate"] == "::attr(data-nextdate)"
     assert treffpunkt.url == "https://gz-zh.ch/standorte/liste/"
     assert treffpunkt.external_id_path == "url"
     assert treffpunkt.item_selector == 'article.gz-item[data-link^="/gz-"]'
