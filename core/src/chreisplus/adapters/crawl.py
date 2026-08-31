@@ -82,7 +82,13 @@ def _fetch_wordpress_ajax(
             source,
             page_url=source.url,
         )
-        _require_complete(rows, payload.get("found"))
+        num_all_pages = int(payload.get("num_all_pages") or 1)
+        _require_complete(
+            rows,
+            payload.get("found"),
+            num_all_pages=num_all_pages,
+            pages_fetched=1,
+        )
         return rows
 
     import chreisplus.adapters.http as http_mod
@@ -120,7 +126,12 @@ def _fetch_wordpress_ajax(
         if found is not None and len(rows) >= int(found):
             break
         page += 1
-    _require_complete(rows, found)
+    _require_complete(
+        rows,
+        found,
+        num_all_pages=num_all_pages,
+        pages_fetched=page - 1,
+    )
     return rows
 
 
@@ -136,10 +147,23 @@ def _ajax_payload(body: bytes) -> dict[str, Any]:
     return payload
 
 
-def _require_complete(rows: list[dict[str, Any]], found: Any) -> None:
-    if found is not None and len(rows) != int(found):
+def _require_complete(
+    rows: list[dict[str, Any]],
+    found: Any,
+    *,
+    num_all_pages: int = 1,
+    pages_fetched: int = 1,
+) -> None:
+    if found is not None:
+        if len(rows) != int(found):
+            raise ValueError(
+                f"crawl wordpress_ajax incomplete: extracted {len(rows)} of {int(found)} rows"
+            )
+        return
+    expected_pages = int(num_all_pages or 1)
+    if expected_pages > pages_fetched:
         raise ValueError(
-            f"crawl wordpress_ajax incomplete: extracted {len(rows)} of {int(found)} rows"
+            f"crawl wordpress_ajax incomplete: fetched {pages_fetched} of {expected_pages} pages"
         )
 
 

@@ -107,6 +107,24 @@ def test_wordpress_ajax_file_json_fixture(tmp_path: Path):
     assert rows[0]["url"] == "https://example.org/gz-x/angebote/a/"
 
 
+def test_wordpress_ajax_missing_found_multi_page_raises(tmp_path: Path):
+    import json
+
+    payload = {
+        "status": 200,
+        "num_all_pages": 2,
+        "content": "<article class='grid-item'><h2>Only</h2></article>",
+    }
+    (tmp_path / "listing.json").write_text(json.dumps(payload), encoding="utf-8")
+    src = _src(
+        url="file:listing.json",
+        selectors={"title": "h2"},
+        pagination={"wordpress_ajax": {"action": "more_post_ajax", "type": "angebote"}},
+    )
+    with pytest.raises(ValueError, match="incomplete"):
+        fetch(src, tmp_path)
+
+
 def test_wordpress_ajax_incomplete_raises(tmp_path: Path):
     import json
 
