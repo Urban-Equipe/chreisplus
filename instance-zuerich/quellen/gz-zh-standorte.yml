@@ -22,4 +22,4 @@ defaults:
   lon: null
 lizenz: urheberrecht-vorbehalten
 bildrechte: keine
-aktiv: false
+aktiv: true
