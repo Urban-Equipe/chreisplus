@@ -140,6 +140,47 @@ def test_organisation_id_uses_name_not_empty_titel():
     assert not result["id"].startswith("og_-")
 
 
+def test_treffpunkt_with_url_does_not_derive_treffpunkt_id():
+    source = Source(
+        id="standorte",
+        name="GZ Standorte",
+        organisation={"name": "GZ ZH"},
+        adapter="crawl",
+        url="file:fixtures/gz-zh-standorte.html",
+        frequenz="monatlich",
+        entitaet="treffpunkt",
+        external_id_path="url",
+        mapping={
+            "titel": "title",
+            "adresse": "address",
+            "lat": "lat",
+            "lon": "lon",
+        },
+        kategorien_mapping=None,
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "url": "https://gz-zh.ch/gz-oerlikon/",
+        "title": "GZ Oerlikon",
+        "address": "Oerlikon",
+        "lat": 47.41,
+        "lon": 8.54,
+    }
+
+    result = transform_record(
+        raw,
+        source,
+        INSTANCE,
+        now_iso="2026-08-31T12:00:00+02:00",
+    )
+
+    assert not isinstance(result, TransformError), result
+    assert "treffpunkt_id" not in result
+
+
 def test_pipeline_applies_termine_and_treffpunkt_and_kategorien():
     source = Source(
         id="gz",

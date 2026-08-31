@@ -65,7 +65,7 @@ def transform_record(
         doc["ende"] = termine.ende
         doc["wiederholung"] = termine.wiederholung
 
-    if doc.get("treffpunkt_id") is None:
+    if source.entitaet == "aktivitaet" and doc.get("treffpunkt_id") is None:
         url = doc.get("weblokalisierung") or raw.get("url")
         if url:
             doc["treffpunkt_id"] = treffpunkt_id_from_url(url)
