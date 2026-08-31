@@ -222,6 +222,39 @@ describe("buildCalendarIcs", () => {
     expect(ics).toContain("DTSTART;TZID=Europe/Zurich:20260901T180000");
     expect(ics).toContain("DTSTART;TZID=Europe/Zurich:20260902T180000");
   });
+
+  it("does not copy German wiederholung as RRULE", () => {
+    const display: JoinedEntity = {
+      ...oneOff,
+      id: "ak_gz",
+      wiederholung: "montags 10:15–11:15 · 3 Termine",
+    };
+    const seriesNoStart: JoinedEntity = {
+      ...rruleOnly,
+      id: "ak_gz_serie",
+      wiederholung: "montags 10:15–11:15 · 3 Termine",
+    };
+    const padded: JoinedEntity = {
+      ...weekly,
+      id: "ak_pad",
+      wiederholung: "  FREQ=WEEKLY;BYDAY=FR",
+    };
+
+    const withDisplay = buildCalendarIcs([display], "Aktivitäten");
+    const displayEvent = withDisplay.split("BEGIN:VEVENT").find((block) =>
+      block.includes("UID:ak_gz@chreisplus"),
+    );
+    expect(displayEvent).toBeDefined();
+    expect(displayEvent).not.toContain("RRULE:");
+    expect(withDisplay).not.toContain("RRULE:montags");
+
+    const noStart = buildCalendarIcs([seriesNoStart], "Aktivitäten");
+    expect(noStart).not.toContain("ak_gz_serie@chreisplus");
+
+    const withPad = buildCalendarIcs([padded], "Aktivitäten");
+    expect(withPad).toContain("UID:ak_pad@chreisplus");
+    expect(withPad).toContain("RRULE:FREQ=WEEKLY;BYDAY=FR");
+  });
 });
 
 describe("buildExports", () => {
