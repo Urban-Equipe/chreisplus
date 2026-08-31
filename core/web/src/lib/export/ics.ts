@@ -97,6 +97,17 @@ function utcStamp(iso: string): string {
   return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
+function icsRruleValue(wiederholung: string): string | null {
+  const value = wiederholung.trim();
+  if (value.startsWith("RRULE:")) {
+    return value.slice("RRULE:".length);
+  }
+  if (value.startsWith("FREQ=")) {
+    return value;
+  }
+  return null;
+}
+
 function vevent(entity: JoinedEntity): string[] | null {
   if (typeof entity.start !== "string") {
     return null;
@@ -118,11 +129,11 @@ function vevent(entity: JoinedEntity): string[] | null {
       lines.push(`DTEND;TZID=${TZID}:${ende}`);
     }
   }
-  if (typeof entity.wiederholung === "string" && entity.wiederholung.length > 0) {
-    const rule = entity.wiederholung.startsWith("RRULE:")
-      ? entity.wiederholung.slice("RRULE:".length)
-      : entity.wiederholung;
-    lines.push(`RRULE:${rule}`);
+  if (typeof entity.wiederholung === "string") {
+    const rule = icsRruleValue(entity.wiederholung);
+    if (rule) {
+      lines.push(`RRULE:${rule}`);
+    }
   }
   lines.push(`SUMMARY:${escapeText(titelDe(entity))}`);
   if (typeof entity.adresse === "string" && entity.adresse.length > 0) {

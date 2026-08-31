@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -7,8 +8,11 @@ from chreisplus.geo.quartier import assign_quartier
 from chreisplus.register.models import Source
 from chreisplus.store.identity import assign_id_and_slug, upsert_key
 from chreisplus.transform.kategorien import load_kategorien
+from chreisplus.transform.kategorien_map import apply_kategorien_mapping
 from chreisplus.transform.mapping import get_by_dotted_path, map_record
 from chreisplus.transform.normalize import normalize
+from chreisplus.transform.termine import TerminError, apply_termine
+from chreisplus.transform.treffpunkt_ref import gz_slug_from_url, treffpunkt_id_from_url
 from chreisplus.transform.validate import validate_entity
 
 
@@ -34,10 +38,49 @@ def transform_record(
             external_id = upsert_key(source.id, text)
 
     doc = map_record(raw, source)
-    if doc.get("kategorien") is None and source.defaults:
-        cats = source.defaults.get("kategorien")
-        if cats is not None:
-            doc["kategorien"] = cats
+    defaults = source.defaults.get("kategorien") if source.defaults else None
+    if source.kategorien_mapping is not None:
+        doc["kategorien"] = apply_kategorien_mapping(
+            doc.get("kategorien"),
+            source.kategorien_mapping,
+            defaults,
+        )
+    elif doc.get("kategorien") is None and defaults is not None:
+        doc["kategorien"] = defaults
+
+    if any(key in raw for key in ("termine_html", "nextdate2", "nextdate")):
+        try:
+            termine = apply_termine(
+                termine_html=raw.get("termine_html"),
+                nextdate2=raw.get("nextdate2"),
+                nextdate=raw.get("nextdate"),
+            )
+        except TerminError as exc:
+            return TransformError(
+                external_id=external_id,
+                fields=["start", "wiederholung"],
+                message=str(exc),
+            )
+        doc["start"] = termine.start
+        doc["ende"] = termine.ende
+        doc["wiederholung"] = termine.wiederholung
+
+    if source.entitaet == "aktivitaet" and doc.get("treffpunkt_id") is None:
+        url = doc.get("weblokalisierung") or raw.get("url")
+        if url:
+            treffpunkt_id = treffpunkt_id_from_url(url)
+            if treffpunkt_id is not None:
+                doc["treffpunkt_id"] = treffpunkt_id
+    elif source.entitaet == "treffpunkt" and not doc.get("slug"):
+        url = doc.get("weblokalisierung") or raw.get("url")
+        if url:
+            slug = gz_slug_from_url(url)
+            if slug is not None:
+                doc["slug"] = slug
+
+    titel = doc.get("titel")
+    if isinstance(titel, str):
+        doc["titel"] = re.sub(r",\s*GZ\s+\S+$", "", titel).strip()
 
     doc = normalize(doc)
 

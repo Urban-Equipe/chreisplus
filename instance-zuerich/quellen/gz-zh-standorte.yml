@@ -1,0 +1,25 @@
+id: gz-zh-standorte
+name: GZ Zürich Treffpunkte
+organisation:
+  name: Zürcher Gemeinschaftszentren
+  website: https://gz-zh.ch
+adapter: crawl
+url: https://gz-zh.ch/standorte/liste/
+frequenz: woechentlich
+entitaet: treffpunkt
+external_id: url
+item_selector: article.gz-item[data-link^="/gz-"]
+selectors:
+  name: h2.entry-title
+  url: ::attr(data-link)
+  address: .innerbox .row .col p
+mapping:
+  titel: name
+  adresse: address
+defaults:
+  kategorien: [treffen]
+  lat: null
+  lon: null
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

@@ -53,6 +53,110 @@ def test_first_match_only(tmp_path: Path):
     assert rows == [{"title": "A"}]
 
 
+def test_self_attr_on_item_node(tmp_path: Path):
+    html = (
+        b"<article class='grid-item' data-link='https://example.org/a/'>"
+        b"<h2>A</h2></article>"
+    )
+    (tmp_path / "one.html").write_bytes(html)
+    src = _src(
+        url="file:one.html",
+        selectors={"url": "::attr(data-link)", "title": "h2"},
+    )
+    rows = fetch(src, tmp_path)
+    assert rows == [{"url": "https://example.org/a/", "title": "A"}]
+
+
+def test_wordpress_ajax_file_json_fixture(tmp_path: Path):
+    content = (
+        "<article class='grid-item' data-link='https://example.org/gz-x/angebote/a/'>"
+        "<h2 class='entry-title'>Alpha</h2>"
+        "<div class='location'>GZ X</div>"
+        "</article>"
+        "<article class='grid-item' data-link='https://example.org/gz-x/angebote/b/'>"
+        "<h2 class='entry-title'>Beta</h2>"
+        "<div class='location'>GZ X</div>"
+        "</article>"
+    )
+    payload = {
+        "status": 200,
+        "found": 2,
+        "num_all_pages": 1,
+        "content": content,
+    }
+    import json
+
+    (tmp_path / "listing.json").write_text(json.dumps(payload), encoding="utf-8")
+    src = _src(
+        url="file:listing.json",
+        selectors={
+            "title": ".entry-title",
+            "url": "::attr(data-link)",
+            "location": ".location",
+        },
+        pagination={
+            "wordpress_ajax": {
+                "action": "more_post_ajax",
+                "type": "angebote",
+                "qty": 2000,
+            }
+        },
+    )
+    rows = fetch(src, tmp_path)
+    assert [r["title"] for r in rows] == ["Alpha", "Beta"]
+    assert rows[0]["url"] == "https://example.org/gz-x/angebote/a/"
+
+
+def test_wordpress_ajax_missing_found_multi_page_raises(tmp_path: Path):
+    import json
+
+    payload = {
+        "status": 200,
+        "num_all_pages": 2,
+        "content": "<article class='grid-item'><h2>Only</h2></article>",
+    }
+    (tmp_path / "listing.json").write_text(json.dumps(payload), encoding="utf-8")
+    src = _src(
+        url="file:listing.json",
+        selectors={"title": "h2"},
+        pagination={"wordpress_ajax": {"action": "more_post_ajax", "type": "angebote"}},
+    )
+    with pytest.raises(ValueError, match="incomplete"):
+        fetch(src, tmp_path)
+
+
+def test_wordpress_ajax_incomplete_raises(tmp_path: Path):
+    import json
+
+    payload = {
+        "status": 200,
+        "found": 5,
+        "num_all_pages": 1,
+        "content": "<article class='grid-item'><h2>Only</h2></article>",
+    }
+    (tmp_path / "listing.json").write_text(json.dumps(payload), encoding="utf-8")
+    src = _src(
+        url="file:listing.json",
+        selectors={"title": "h2"},
+        pagination={"wordpress_ajax": {"action": "more_post_ajax", "type": "angebote"}},
+    )
+    with pytest.raises(ValueError, match="incomplete"):
+        fetch(src, tmp_path)
+
+
+def test_parse_ajax_posts_nonce():
+    from chreisplus.adapters.crawl import parse_ajax_posts
+
+    html = (
+        b'<script>var ajax_posts = {"ajax_url":"https://example.org/wp/wp-admin/admin-ajax.php",'
+        b'"nonce":"deadbeef"};</script>'
+    )
+    assert parse_ajax_posts(html) == (
+        "https://example.org/wp/wp-admin/admin-ajax.php",
+        "deadbeef",
+    )
+
+
 def test_relative_href_resolved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     html = b"<article class='grid-item'><a href='/events/a'>x</a></article>"
     monkeypatch.setattr(
@@ -62,6 +166,23 @@ def test_relative_href_resolved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     src = _src(url="http://example.org/list", selectors={"url": "a::attr(href)"})
     rows = fetch(src, tmp_path)
     assert rows[0]["url"] == "http://example.org/events/a"
+
+
+def test_relative_data_link_resolved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    html = (
+        b"<article class='grid-item' data-link='/gz-oerlikon/angebote/spieltreff/'>"
+        b"<h2>Spieltreff</h2></article>"
+    )
+    monkeypatch.setattr(
+        "chreisplus.adapters.crawl.get_payload",
+        lambda url, fixtures_dir, http=None: html,
+    )
+    src = _src(
+        url="https://gz-zh.ch/",
+        selectors={"url": "::attr(data-link)", "title": "h2"},
+    )
+    rows = fetch(src, tmp_path)
+    assert rows[0]["url"] == "https://gz-zh.ch/gz-oerlikon/angebote/spieltreff/"
 
 
 def test_rel_next_concatenates(monkeypatch: pytest.MonkeyPatch):

@@ -1,0 +1,6 @@
+{
+  "status": 200,
+  "found": 2,
+  "num_all_pages": 1,
+  "content": "<article class=\"grid-item\" data-link=\"https://example.org/gz-oerlikon/angebote/yoga/\"><h2 class=\"entry-title\">Yoga, GZ Oerlikon</h2><div class=\"location\">GZ Oerlikon</div><div class=\"cat-title\">Bewegung/Tanz</div><a class=\"dates\" href=\"#termine-yoga\" data-content=\"&lt;table&gt;&lt;tr&gt;&lt;td&gt;Mo.&lt;/td&gt;&lt;td&gt;31.08.2026&lt;/td&gt;&lt;td&gt;10:00–11:00 Uhr&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Mo.&lt;/td&gt;&lt;td&gt;07.09.2026&lt;/td&gt;&lt;td&gt;10:00–11:00 Uhr&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;\">Alle Daten</a></article><article class=\"grid-item\" data-link=\"https://example.org/gz-affoltern/angebote/spieltreff/\"><h2 class=\"entry-title\">Spieltreff, GZ Affoltern</h2><div class=\"location\">GZ Affoltern</div><div class=\"cat-title\">Treffs/Gruppen</div><a class=\"dates\" href=\"#termine-spieltreff\" data-content=\"&lt;table&gt;&lt;tr&gt;&lt;td&gt;Mi.&lt;/td&gt;&lt;td&gt;02.09.2026&lt;/td&gt;&lt;td&gt;14:00–16:00 Uhr&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;\">Alle Daten</a></article>"
+}

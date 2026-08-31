@@ -138,3 +138,213 @@ def test_organisation_id_uses_name_not_empty_titel():
     assert result["slug"].startswith("quartierverein-")
     assert result["id"].startswith("og_quartierverein-")
     assert not result["id"].startswith("og_-")
+
+
+def test_treffpunkt_with_url_derives_slug_but_not_treffpunkt_id():
+    source = Source(
+        id="standorte",
+        name="GZ Standorte",
+        organisation={"name": "GZ ZH"},
+        adapter="crawl",
+        url="file:fixtures/gz-zh-standorte.html",
+        frequenz="monatlich",
+        entitaet="treffpunkt",
+        external_id_path="url",
+        mapping={
+            "titel": "title",
+            "adresse": "address",
+            "lat": "lat",
+            "lon": "lon",
+        },
+        kategorien_mapping=None,
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "url": "https://gz-zh.ch/gz-oerlikon/",
+        "title": "GZ Oerlikon",
+        "address": "Oerlikon",
+        "lat": 47.41,
+        "lon": 8.54,
+    }
+
+    result = transform_record(
+        raw,
+        source,
+        INSTANCE,
+        now_iso="2026-08-31T12:00:00+02:00",
+    )
+
+    assert not isinstance(result, TransformError), result
+    assert "treffpunkt_id" not in result
+    assert result["slug"] == "gz-oerlikon"
+    assert result["id"] == "tp_gz-oerlikon"
+    assert "weblokalisierung" not in result
+
+
+def test_pipeline_applies_termine_and_treffpunkt_and_kategorien():
+    source = Source(
+        id="gz",
+        name="GZ Test",
+        organisation={"name": "GZ"},
+        adapter="crawl",
+        url="file:listing.json",
+        frequenz="woechentlich",
+        entitaet="aktivitaet",
+        external_id_path="url",
+        mapping={
+            "titel": "title",
+            "weblokalisierung": "url",
+            "kategorien": "sparten",
+        },
+        kategorien_mapping={"Bewegung/Tanz": ["meet"]},
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "url": "https://example.org/gz-oerlikon/angebote/yoga/",
+        "title": "Yoga, GZ Oerlikon",
+        "sparten": "Bewegung/Tanz",
+        "termine_html": (
+            "<table><tr><td>Mo.</td><td>31.08.2026</td><td>10:00–11:00 Uhr</td></tr>"
+            "<tr><td>Mo.</td><td>07.09.2026</td><td>10:00–11:00 Uhr</td></tr></table>"
+        ),
+    }
+
+    result = transform_record(
+        raw,
+        source,
+        INSTANCE,
+        now_iso="2026-08-31T12:00:00+02:00",
+    )
+
+    assert not isinstance(result, TransformError), result
+    assert result["wiederholung"] == "montags 10:00–11:00 · 2 Termine"
+    assert result["treffpunkt_id"] == "tp_gz-oerlikon"
+    assert result["kategorien"] == ["meet"]
+    assert result["titel"] == {"de": "Yoga"}
+
+
+def test_non_gz_url_does_not_stamp_null_treffpunkt_id():
+    source = Source(
+        id="programm",
+        name="Programm",
+        organisation={"name": "Org"},
+        adapter="crawl",
+        url="file:listing.json",
+        frequenz="woechentlich",
+        entitaet="aktivitaet",
+        external_id_path="url",
+        mapping={
+            "titel": "title",
+            "weblokalisierung": "url",
+        },
+        kategorien_mapping=None,
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "url": "https://example.org/programm/nachbarschaft/",
+        "title": "Nachbarschaft",
+        "nextdate2": "2026-08-31T18:00:00",
+    }
+
+    result = transform_record(
+        raw,
+        source,
+        INSTANCE,
+        now_iso="2026-08-31T12:00:00+02:00",
+    )
+
+    assert not isinstance(result, TransformError), result
+    assert "treffpunkt_id" not in result
+
+
+def test_pipeline_one_off_start_has_zurich_offset():
+    source = Source(
+        id="gz",
+        name="GZ Test",
+        organisation={"name": "GZ"},
+        adapter="crawl",
+        url="file:listing.json",
+        frequenz="woechentlich",
+        entitaet="aktivitaet",
+        external_id_path="url",
+        mapping={
+            "titel": "title",
+            "weblokalisierung": "url",
+            "kategorien": "sparten",
+        },
+        kategorien_mapping={"Bewegung/Tanz": ["meet"]},
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "url": "https://example.org/gz-oerlikon/angebote/yoga/",
+        "title": "Yoga, GZ Oerlikon",
+        "sparten": "Bewegung/Tanz",
+        "termine_html": (
+            "<table><tr><td>Mo.</td><td>31.08.2026</td><td>10:00–11:00 Uhr</td></tr></table>"
+        ),
+    }
+
+    result = transform_record(
+        raw,
+        source,
+        INSTANCE,
+        now_iso="2026-08-31T12:00:00+02:00",
+    )
+
+    assert not isinstance(result, TransformError), result
+    assert result["start"] == "2026-08-31T10:00:00+02:00"
+    assert result["ende"] == "2026-08-31T11:00:00+02:00"
+    assert result["wiederholung"] is None
+
+
+def test_pipeline_uses_nextdate2_without_termine_table():
+    source = Source(
+        id="gz",
+        name="GZ Test",
+        organisation={"name": "GZ"},
+        adapter="crawl",
+        url="file:listing.json",
+        frequenz="woechentlich",
+        entitaet="aktivitaet",
+        external_id_path="url",
+        mapping={
+            "titel": "title",
+            "weblokalisierung": "url",
+            "kategorien": "sparten",
+        },
+        kategorien_mapping={"Bewegung/Tanz": ["meet"]},
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "url": "https://example.org/gz-oerlikon/angebote/yoga/",
+        "title": "Yoga, GZ Oerlikon",
+        "sparten": "Bewegung/Tanz",
+        "nextdate2": "2026-08-31T10:15:00",
+    }
+
+    result = transform_record(
+        raw,
+        source,
+        INSTANCE,
+        now_iso="2026-08-31T12:00:00+02:00",
+    )
+
+    assert not isinstance(result, TransformError), result
+    assert result["start"] == "2026-08-31T10:15:00+02:00"
+    assert result["ende"] is None
+    assert result["wiederholung"] is None

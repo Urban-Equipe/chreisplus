@@ -1,0 +1,144 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from selectolax.parser import HTMLParser
+
+
+@dataclass(frozen=True)
+class TerminResult:
+    start: str | None
+    ende: str | None
+    wiederholung: str | None
+
+
+class TerminError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class _Termin:
+    weekday: str
+    date: datetime
+    start_time: str
+    end_time: str | None
+
+
+_WEEKDAYS = {
+    "Mo": "montags",
+    "Di": "dienstags",
+    "Mi": "mittwochs",
+    "Do": "donnerstags",
+    "Fr": "freitags",
+    "Sa": "samstags",
+    "So": "sonntags",
+}
+_ZURICH = ZoneInfo("Europe/Zurich")
+_TIME_RANGE = re.compile(
+    r"(?P<start>\d{1,2}:\d{2})(?:\s*[–-]\s*(?P<end>\d{1,2}:\d{2}))?"
+)
+
+
+def apply_termine(
+    *,
+    termine_html: str | None,
+    nextdate2: str | None = None,
+    nextdate: str | None = None,
+) -> TerminResult:
+    """Parse GZ appointment data into canonical local wall-time fields."""
+    termine, data_row_count = _parse_rows(termine_html)
+    if not termine:
+        fallback = _parse_fallback(nextdate2) or _parse_fallback(nextdate)
+        if fallback is None:
+            raise TerminError("no usable dates")
+        return TerminResult(start=fallback.isoformat(timespec="seconds"), ende=None, wiederholung=None)
+
+    if len(termine) == 1 and data_row_count == 1:
+        termin = termine[0]
+        return TerminResult(
+            start=_combine(termin.date, termin.start_time),
+            ende=_combine(termin.date, termin.end_time) if termin.end_time else None,
+            wiederholung=None,
+        )
+
+    first = termine[0]
+    same_rhythm = data_row_count == len(termine) and all(
+        termin.weekday == first.weekday
+        and termin.start_time == first.start_time
+        and termin.end_time == first.end_time
+        for termin in termine[1:]
+    )
+    if same_rhythm:
+        weekday = _WEEKDAYS[first.weekday]
+        time_range = first.start_time
+        if first.end_time:
+            time_range += f"–{first.end_time}"
+        summary = f"{weekday} {time_range} · {data_row_count} Termine"
+    else:
+        ordered = sorted(termine, key=lambda termin: termin.date)
+        summary = (
+            f"mehrere Termine ({data_row_count}) · "
+            f"{ordered[0].date:%d.%m.%Y}–{ordered[-1].date:%d.%m.%Y}"
+        )
+    return TerminResult(start=None, ende=None, wiederholung=summary)
+
+
+def _parse_rows(termine_html: str | None) -> tuple[list[_Termin], int]:
+    if not termine_html:
+        return [], 0
+
+    termine: list[_Termin] = []
+    data_row_count = 0
+    for row in HTMLParser(termine_html).css("tr"):
+        cells = [cell.text(strip=True) for cell in row.css("td")]
+        if len(cells) < 3:
+            continue
+        data_row_count += 1
+        weekday = cells[0].rstrip(".").strip()
+        match = _TIME_RANGE.search(cells[2].replace("Uhr", "").strip())
+        if weekday not in _WEEKDAYS or match is None:
+            continue
+        try:
+            date = datetime.strptime(cells[1].strip(), "%d.%m.%Y")
+        except ValueError:
+            continue
+        termine.append(
+            _Termin(
+                weekday=weekday,
+                date=date,
+                start_time=match.group("start"),
+                end_time=match.group("end"),
+            )
+        )
+    return termine, data_row_count
+
+
+def _as_zurich(parsed: datetime) -> datetime:
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=_ZURICH)
+    return parsed.astimezone(_ZURICH)
+
+
+def _parse_fallback(value: str | None) -> datetime | None:
+    if not value or not value.strip():
+        return None
+    candidate = value.strip().replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(candidate)
+    except ValueError:
+        for format_ in ("%d.%m.%Y %H:%M", "%d.%m.%Y, %H:%M"):
+            try:
+                return _as_zurich(datetime.strptime(candidate, format_))
+            except ValueError:
+                continue
+        return None
+    return _as_zurich(parsed)
+
+
+def _combine(date: datetime, clock: str) -> str:
+    time = datetime.strptime(clock, "%H:%M").time()
+    naive = datetime.combine(date.date(), time)
+    return _as_zurich(naive).isoformat(timespec="seconds")
