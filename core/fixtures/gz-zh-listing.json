@@ -1,0 +1,6 @@
+{
+  "status": 200,
+  "found": 2,
+  "num_all_pages": 1,
+  "content": "<article class=\"grid-item\" data-link=\"https://example.org/gz-oerlikon/angebote/a/\"><h2 class=\"entry-title\">Alpha</h2><div class=\"location\">GZ Oerlikon</div></article><article class=\"grid-item\" data-link=\"https://example.org/gz-oerlikon/angebote/b/\"><h2 class=\"entry-title\">Beta</h2><div class=\"location\">GZ Oerlikon</div></article>"
+}
