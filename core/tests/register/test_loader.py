@@ -151,3 +151,70 @@ def test_ics_min_yaml_still_loads(tmp_path: Path):
     p = tmp_path / "gz-test.yml"
     p.write_text(MIN, encoding="utf-8")
     assert load_quelle_file(p).item_selector is None
+
+
+def test_load_crawl_pagination_wordpress_ajax(tmp_path: Path):
+    extra = (
+        "pagination:\n"
+        "  wordpress_ajax:\n"
+        "    action: more_post_ajax\n"
+        "    type: angebote\n"
+        "    source: default\n"
+        "    qty: 2000\n"
+    )
+    p = tmp_path / "prog.yml"
+    p.write_text(CRAWL + extra, encoding="utf-8")
+    src = load_quelle_file(p)
+    assert src.pagination == {
+        "wordpress_ajax": {
+            "action": "more_post_ajax",
+            "type": "angebote",
+            "source": "default",
+            "qty": 2000,
+        }
+    }
+
+
+def test_pagination_wordpress_ajax_and_rel_is_invalid():
+    raw = {
+        "id": "x",
+        "name": "x",
+        "organisation": {"name": "x"},
+        "adapter": "crawl",
+        "url": "file:x.html",
+        "frequenz": "woechentlich",
+        "entitaet": "aktivitaet",
+        "external_id": "url",
+        "item_selector": "article",
+        "selectors": {"title": "h2"},
+        "mapping": {"titel": "title"},
+        "lizenz": "cc0",
+        "bildrechte": "keine",
+        "aktiv": True,
+        "pagination": {
+            "rel": "next",
+            "wordpress_ajax": {"action": "more_post_ajax", "type": "angebote"},
+        },
+    }
+    assert validate_quelle(raw)
+
+
+def test_wordpress_ajax_requires_action_and_type():
+    raw = {
+        "id": "x",
+        "name": "x",
+        "organisation": {"name": "x"},
+        "adapter": "crawl",
+        "url": "file:x.html",
+        "frequenz": "woechentlich",
+        "entitaet": "aktivitaet",
+        "external_id": "url",
+        "item_selector": "article",
+        "selectors": {"title": "h2"},
+        "mapping": {"titel": "title"},
+        "lizenz": "cc0",
+        "bildrechte": "keine",
+        "aktiv": True,
+        "pagination": {"wordpress_ajax": {"type": "angebote"}},
+    }
+    assert validate_quelle(raw)

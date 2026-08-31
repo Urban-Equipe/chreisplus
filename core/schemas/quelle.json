@@ -71,6 +71,23 @@
             "url_template": {"type": "string", "minLength": 1},
             "start": {"type": "integer", "minimum": 1}
           }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["wordpress_ajax"],
+          "properties": {
+            "wordpress_ajax": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["action", "type"],
+              "properties": {
+                "action": {"type": "string", "minLength": 1},
+                "type": {"type": "string", "minLength": 1},
+                "source": {"type": "string", "minLength": 1},
+                "qty": {"type": "integer", "minimum": 1}
+              }
+            }
+          }
         }
       ]
     }
