@@ -229,6 +229,43 @@ def test_pipeline_applies_termine_and_treffpunkt_and_kategorien():
     assert result["titel"] == {"de": "Yoga"}
 
 
+def test_non_gz_url_does_not_stamp_null_treffpunkt_id():
+    source = Source(
+        id="programm",
+        name="Programm",
+        organisation={"name": "Org"},
+        adapter="crawl",
+        url="file:listing.json",
+        frequenz="woechentlich",
+        entitaet="aktivitaet",
+        external_id_path="url",
+        mapping={
+            "titel": "title",
+            "weblokalisierung": "url",
+        },
+        kategorien_mapping=None,
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "url": "https://example.org/programm/nachbarschaft/",
+        "title": "Nachbarschaft",
+        "nextdate2": "2026-08-31T18:00:00",
+    }
+
+    result = transform_record(
+        raw,
+        source,
+        INSTANCE,
+        now_iso="2026-08-31T12:00:00+02:00",
+    )
+
+    assert not isinstance(result, TransformError), result
+    assert "treffpunkt_id" not in result
+
+
 def test_pipeline_one_off_start_has_zurich_offset():
     source = Source(
         id="gz",

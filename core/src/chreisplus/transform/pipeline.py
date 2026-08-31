@@ -68,11 +68,15 @@ def transform_record(
     if source.entitaet == "aktivitaet" and doc.get("treffpunkt_id") is None:
         url = doc.get("weblokalisierung") or raw.get("url")
         if url:
-            doc["treffpunkt_id"] = treffpunkt_id_from_url(url)
+            treffpunkt_id = treffpunkt_id_from_url(url)
+            if treffpunkt_id is not None:
+                doc["treffpunkt_id"] = treffpunkt_id
     elif source.entitaet == "treffpunkt" and not doc.get("slug"):
         url = doc.get("weblokalisierung") or raw.get("url")
         if url:
-            doc["slug"] = gz_slug_from_url(url)
+            slug = gz_slug_from_url(url)
+            if slug is not None:
+                doc["slug"] = slug
 
     titel = doc.get("titel")
     if isinstance(titel, str):
