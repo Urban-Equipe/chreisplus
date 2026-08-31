@@ -155,7 +155,6 @@ def test_treffpunkt_with_url_derives_slug_but_not_treffpunkt_id():
             "adresse": "address",
             "lat": "lat",
             "lon": "lon",
-            "weblokalisierung": "url",
         },
         kategorien_mapping=None,
         defaults={"kategorien": ["meet"]},
@@ -182,7 +181,7 @@ def test_treffpunkt_with_url_derives_slug_but_not_treffpunkt_id():
     assert "treffpunkt_id" not in result
     assert result["slug"] == "gz-oerlikon"
     assert result["id"] == "tp_gz-oerlikon"
-    assert result["weblokalisierung"] == "https://gz-zh.ch/gz-oerlikon/"
+    assert "weblokalisierung" not in result
 
 
 def test_pipeline_applies_termine_and_treffpunkt_and_kategorien():
