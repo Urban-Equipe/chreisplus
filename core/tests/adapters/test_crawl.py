@@ -168,6 +168,23 @@ def test_relative_href_resolved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert rows[0]["url"] == "http://example.org/events/a"
 
 
+def test_relative_data_link_resolved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    html = (
+        b"<article class='grid-item' data-link='/gz-oerlikon/angebote/spieltreff/'>"
+        b"<h2>Spieltreff</h2></article>"
+    )
+    monkeypatch.setattr(
+        "chreisplus.adapters.crawl.get_payload",
+        lambda url, fixtures_dir, http=None: html,
+    )
+    src = _src(
+        url="https://gz-zh.ch/",
+        selectors={"url": "::attr(data-link)", "title": "h2"},
+    )
+    rows = fetch(src, tmp_path)
+    assert rows[0]["url"] == "https://gz-zh.ch/gz-oerlikon/angebote/spieltreff/"
+
+
 def test_rel_next_concatenates(monkeypatch: pytest.MonkeyPatch):
     pages = {
         "http://example.org/p1": (

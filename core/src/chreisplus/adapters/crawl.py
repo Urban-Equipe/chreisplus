@@ -211,7 +211,7 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
         if raw is None:
             return None
         value = str(raw).strip()
-        if attr.lower() in {"href", "src"}:
+        if attr.lower() in {"href", "src", "data-link"}:
             return urljoin(page_url, value)
         return value
     try:
