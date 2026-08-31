@@ -12,7 +12,7 @@ from chreisplus.transform.kategorien_map import apply_kategorien_mapping
 from chreisplus.transform.mapping import get_by_dotted_path, map_record
 from chreisplus.transform.normalize import normalize
 from chreisplus.transform.termine import TerminError, apply_termine
-from chreisplus.transform.treffpunkt_ref import treffpunkt_id_from_url
+from chreisplus.transform.treffpunkt_ref import gz_slug_from_url, treffpunkt_id_from_url
 from chreisplus.transform.validate import validate_entity
 
 
@@ -69,6 +69,10 @@ def transform_record(
         url = doc.get("weblokalisierung") or raw.get("url")
         if url:
             doc["treffpunkt_id"] = treffpunkt_id_from_url(url)
+    elif source.entitaet == "treffpunkt" and not doc.get("slug"):
+        url = doc.get("weblokalisierung") or raw.get("url")
+        if url:
+            doc["slug"] = gz_slug_from_url(url)
 
     titel = doc.get("titel")
     if isinstance(titel, str):

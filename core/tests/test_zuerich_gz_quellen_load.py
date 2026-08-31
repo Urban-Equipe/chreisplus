@@ -12,3 +12,12 @@ def test_gz_quellen_load():
     assert aktivitaet.adapter == "crawl" and aktivitaet.entitaet == "aktivitaet"
     assert treffpunkt.adapter == "crawl" and treffpunkt.entitaet == "treffpunkt"
     assert "wordpress_ajax" in (aktivitaet.pagination or {})
+    assert aktivitaet.kategorien_mapping is not None
+    assert aktivitaet.kategorien_mapping["Film"] == ["machen"]
+    assert aktivitaet.kategorien_mapping["Musik"] == ["machen"]
+    assert aktivitaet.kategorien_mapping["Theater"] == ["machen"]
+    assert "Film, Musik, Theater" not in aktivitaet.kategorien_mapping
+    assert treffpunkt.url == "https://gz-zh.ch/standorte/liste/"
+    assert treffpunkt.external_id_path == "url"
+    assert treffpunkt.item_selector == 'article.gz-item[data-link^="/gz-"]'
+    assert treffpunkt.mapping["weblokalisierung"] == "url"

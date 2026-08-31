@@ -4,18 +4,18 @@ organisation:
   name: Zürcher Gemeinschaftszentren
   website: https://gz-zh.ch
 adapter: crawl
-url: https://gz-zh.ch/standorte/
+url: https://gz-zh.ch/standorte/liste/
 frequenz: woechentlich
 entitaet: treffpunkt
-external_id: gz_slug
-item_selector: li.standort
+external_id: url
+item_selector: article.gz-item[data-link^="/gz-"]
 selectors:
-  name: a.name
-  gz_slug: ::attr(data-slug)
-  address: .address
+  name: h2.entry-title
+  url: ::attr(data-link)
+  address: .innerbox .row .col p
 mapping:
   titel: name
-  slug: gz_slug
+  weblokalisierung: url
   adresse: address
 defaults:
   kategorien: [treffen]
