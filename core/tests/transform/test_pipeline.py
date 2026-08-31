@@ -348,3 +348,44 @@ def test_pipeline_uses_nextdate2_without_termine_table():
     assert result["start"] == "2026-08-31T10:15:00+02:00"
     assert result["ende"] is None
     assert result["wiederholung"] is None
+
+
+def test_pipeline_uses_karte_datum_without_termine_table():
+    source = Source(
+        id="gz",
+        name="GZ Test",
+        organisation={"name": "GZ"},
+        adapter="crawl",
+        url="file:listing.json",
+        frequenz="woechentlich",
+        entitaet="aktivitaet",
+        external_id_path="url",
+        mapping={
+            "titel": "title",
+            "weblokalisierung": "url",
+            "kategorien": "sparten",
+        },
+        kategorien_mapping={"Bewegung/Tanz": ["meet"]},
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "url": "https://example.org/gz-oerlikon/angebote/yoga/",
+        "title": "Yoga, GZ Oerlikon",
+        "sparten": "Bewegung/Tanz",
+        "karte_datum": "Mo. 31.08.2026 18:00 –19:00 Uhr",
+    }
+
+    result = transform_record(
+        raw,
+        source,
+        INSTANCE,
+        now_iso="2026-08-31T12:00:00+02:00",
+    )
+
+    assert not isinstance(result, TransformError), result
+    assert result["start"] == "2026-08-31T18:00:00+02:00"
+    assert result["ende"] == "2026-08-31T19:00:00+02:00"
+    assert result["wiederholung"] is None

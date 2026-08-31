@@ -68,7 +68,7 @@ Detection is a case-sensitive prefix check on the trimmed string. Do not parse o
 
 Keep the Phase 1 rhythm rules:
 
-1. 0 parseable rows and no usable `nextdate2`/`nextdate` → `TerminError` (record skip).
+1. 0 parseable rows and no usable `nextdate2`/`nextdate` → try `karte_datum` as one-off (Zurich offset); if that fails → `TerminError` (record skip). See `docs/superpowers/specs/2026-08-31-gz-karte-datum-fallback-design.md`.
 2. Exactly 1 row → `start` and `ende` (if end clock present); `wiederholung` = null.
 3. ≥ 2 rows → German `wiederholung`; `start` and `ende` stay **null** (do not set the next occurrence). Compact form when weekday and clock times match: `montags 10:15–11:15 · N Termine`. Otherwise: `mehrere Termine (N) · DD.MM.YYYY–DD.MM.YYYY`.
 

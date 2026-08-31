@@ -79,10 +79,19 @@ def _robots_allowed(cfg: HttpConfig, scheme: str, netloc: str, url: str) -> bool
     return _longest_robots_rule_allows(parser, cfg.user_agent, url)
 
 
-def _longest_robots_rule_allows(parser: RobotFileParser, user_agent: str, url: str) -> bool:
+def _robots_entry_for(parser: RobotFileParser, user_agent: str):
+    """Select the robots entry for this UA across Python 3.12 and 3.14+."""
+    find = getattr(parser, "_find_entry", None)
+    if callable(find):
+        return find(user_agent)
     entry = next((item for item in parser.entries if item.applies_to(user_agent)), None)
     if entry is None:
         entry = parser.default_entry
+    return entry
+
+
+def _longest_robots_rule_allows(parser: RobotFileParser, user_agent: str, url: str) -> bool:
+    entry = _robots_entry_for(parser, user_agent)
     if entry is None:
         return True
 

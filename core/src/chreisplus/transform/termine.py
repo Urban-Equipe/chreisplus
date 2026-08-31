@@ -40,6 +40,7 @@ _ZURICH = ZoneInfo("Europe/Zurich")
 _TIME_RANGE = re.compile(
     r"(?P<start>\d{1,2}:\d{2})(?:\s*[–-]\s*(?P<end>\d{1,2}:\d{2}))?"
 )
+_KARTE_DATE = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?P<year>\d{4})")
 
 
 def apply_termine(
@@ -47,14 +48,23 @@ def apply_termine(
     termine_html: str | None,
     nextdate2: str | None = None,
     nextdate: str | None = None,
+    karte_datum: str | None = None,
 ) -> TerminResult:
     """Parse GZ appointment data into canonical local wall-time fields."""
     termine, data_row_count = _parse_rows(termine_html)
     if not termine:
         fallback = _parse_fallback(nextdate2) or _parse_fallback(nextdate)
-        if fallback is None:
+        if fallback is not None:
+            return TerminResult(
+                start=fallback.isoformat(timespec="seconds"),
+                ende=None,
+                wiederholung=None,
+            )
+        card = _parse_karte_datum(karte_datum)
+        if card is None:
             raise TerminError("no usable dates")
-        return TerminResult(start=fallback.isoformat(timespec="seconds"), ende=None, wiederholung=None)
+        start, ende = card
+        return TerminResult(start=start, ende=ende, wiederholung=None)
 
     if len(termine) == 1 and data_row_count == 1:
         termin = termine[0]
@@ -136,6 +146,32 @@ def _parse_fallback(value: str | None) -> datetime | None:
                 continue
         return None
     return _as_zurich(parsed)
+
+
+def _parse_karte_datum(value: str | None) -> tuple[str, str | None] | None:
+    if not value or not value.strip():
+        return None
+    text = value.replace("\xa0", " ")
+    date_match = _KARTE_DATE.search(text)
+    if date_match is None:
+        return None
+    try:
+        date = datetime(
+            int(date_match.group("year")),
+            int(date_match.group("month")),
+            int(date_match.group("day")),
+        )
+    except ValueError:
+        return None
+    time_match = _TIME_RANGE.search(text[date_match.end() :])
+    if time_match is None:
+        time_match = _TIME_RANGE.search(text)
+    if time_match is None:
+        return None
+    start = _combine(date, time_match.group("start"))
+    end_clock = time_match.group("end")
+    ende = _combine(date, end_clock) if end_clock else None
+    return start, ende
 
 
 def _combine(date: datetime, clock: str) -> str:
