@@ -21,13 +21,16 @@ Routes:
 - Map hub: `/de/karte/`
 - Map filters use the same suffixes as lists, for example `/de/karte/<typ>/kategorie/<keys>/` and `/de/karte/quartier/<slug>/`. Map routes are never paginated and therefore have no page-number suffix.
 - List and map pages link to each other with the **Liste** / **Karte** toggle.
-- Agenda: `/de/agenda/` shows the next seven days. Filtered agenda URLs use the same suffixes, plus `/zeit/heute/`, `/zeit/wochenende/`, and `/zeit/woche/`; agenda routes are never paginated.
+- Agenda: `/de/agenda/` shows the next seven days. Filtered agenda URLs use the same suffixes, plus the `zeit` tokens `/zeit/heute/`, `/zeit/wochenende/`, and `/zeit/woche/`; agenda routes are never paginated.
 - Details: `/de/treffpunkt/<slug>/`, `/de/aktivitaet/<slug>/`, `/de/ressource/<slug>/` (stored `slug`, trailing slash)
 - Exports: `/export/…` (no `/de/`, no trailing slash)
 
 `CHREISPLUS_SITE` is an optional origin used for canonical/OG/JSON-LD/sitemap absolute URLs when set.
 
-`CHREISPLUS_BUILD_TIME` optionally freezes the agenda clock to an ISO instant. Production must rebuild at least daily so the precomputed time filters stay current; each agenda page displays the build instant as its visible `Stand`.
+`CHREISPLUS_BUILD_TIME` optionally freezes the agenda clock to an ISO instant, for example
+`CHREISPLUS_BUILD_TIME=2026-09-01T10:30:00+02:00 npm run build`. Production must rebuild at
+least daily for `zeit/heute` and the other precomputed time filters to stay correct. The visible
+`Stand` on each agenda page is this build instant—not the freshness timestamp of the source data.
 
 `npm run dev` serves pages. `sitemap.xml`, `robots.txt`, and `export/` appear after `npm run build`. Use `npm run preview` after a build to click the Diagnose export links.
 

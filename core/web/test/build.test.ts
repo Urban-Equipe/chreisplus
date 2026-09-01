@@ -18,6 +18,9 @@ import { writePagingFixture } from "./helpers/paging-fixture";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+const germanSeries = fileURLToPath(
+  new URL("./fixtures/german-series/ak_deutsche_reihe.json", import.meta.url),
+);
 const invalid = fileURLToPath(new URL("./fixtures/invalid-instance", import.meta.url));
 const colliding = fileURLToPath(new URL("./fixtures/colliding-slugs-instance", import.meta.url));
 
@@ -45,10 +48,25 @@ function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
       ...process.env,
       ASTRO_TELEMETRY_DISABLED: "1",
       CHREISPLUS_INSTANCE: instance,
+      CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       ...extraEnv,
     },
     encoding: "utf8",
   });
+}
+
+function buildWithGermanSeriesFixture(): void {
+  const dir = mkdtempSync(join(tmpdir(), "chreisplus-agenda-"));
+  try {
+    cpSync(mini, dir, { recursive: true });
+    cpSync(
+      germanSeries,
+      join(dir, "data", "aktivitaeten", "src-a", "ak_deutsche_reihe.json"),
+    );
+    build(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function assertNoClientJs(html: string) {
@@ -128,7 +146,7 @@ function writeMapFixture(destDir: string, mode: "pins" | "empty" | "invalid-reso
 
 describe("astro build", () => {
   it("writes /de/ diagnosis HTML for the mini-instance", () => {
-    build(mini);
+    buildWithGermanSeriesFixture();
     const html = readFileSync(join(webRoot, "dist", "de", "index.html"), "utf8");
     expect(html).toContain('lang="de"');
     expect(html).toContain("Einträge je Entität");
@@ -231,6 +249,7 @@ describe("astro build", () => {
     const akListe = readFileSync(join(webRoot, "dist/de/liste/aktivitaet/index.html"), "utf8");
     expect(akListe).toContain("02.09.2026 18:00");
     expect(akListe).toContain("FREQ=WEEKLY;BYDAY=WE");
+    expect(akListe).toContain("Deutsche Reihe ohne Start");
     expect(akListe).toContain('href="/de/aktivitaet/woche/"');
     expect(akListe).toContain(">Vereinsanlass</a>");
     expect(akListe).toContain("Quelle A");
@@ -239,6 +258,42 @@ describe("astro build", () => {
 
     const resListe = readFileSync(join(webRoot, "dist/de/liste/ressource/index.html"), "utf8");
     assertNoClientJs(resListe);
+
+    const agendaPath = join(webRoot, "dist/de/agenda/index.html");
+    expect(existsSync(agendaPath)).toBe(true);
+    const agenda = readFileSync(agendaPath, "utf8");
+    expect(agenda).toContain("Stand: 01.09.2026, 10:30");
+    expect(agenda).toMatch(/<time datetime="2026-09-01T08:30:00\.000Z"/);
+    expect(agenda).toContain(">Wöchentlich</a>");
+    expect(agenda).not.toContain("Deutsche Reihe ohne Start");
+    expect(agenda).not.toContain("fonts.googleapis.com");
+    expect(agenda).not.toMatch(/<script[^>]+\ssrc=["']https?:\/\//i);
+
+    const heuteAgendaPath = join(
+      webRoot,
+      "dist/de/agenda/aktivitaet/zeit/heute/index.html",
+    );
+    expect(existsSync(heuteAgendaPath)).toBe(true);
+    const heuteAgenda = readFileSync(heuteAgendaPath, "utf8");
+    expect(heuteAgenda).toContain(">Kurs</a>");
+    expect(heuteAgenda).not.toContain("Deutsche Reihe ohne Start");
+    expect(heuteAgenda).toContain('href="/de/liste/aktivitaet/zeit/heute/"');
+    expect(heuteAgenda).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
+
+    const heuteListe = readFileSync(
+      join(webRoot, "dist/de/liste/aktivitaet/zeit/heute/index.html"),
+      "utf8",
+    );
+    expect(heuteListe).not.toContain("Deutsche Reihe ohne Start");
+    expect(heuteListe).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
+    expect(heuteListe).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
+
+    const heuteKarte = readFileSync(
+      join(webRoot, "dist/de/karte/aktivitaet/zeit/heute/index.html"),
+      "utf8",
+    );
+    expect(heuteKarte).toContain('href="/de/liste/aktivitaet/zeit/heute/"');
+    expect(heuteKarte).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
 
     for (const rel of [
       "src/components/EintragsKarte.astro",
@@ -366,6 +421,7 @@ describe("astro build", () => {
     expect(sitemap).toContain("/de/karte/</loc>");
     expect(sitemap).toContain("/de/karte/treffpunkt/kategorie/meet/</loc>");
     expect(sitemap).not.toContain("/de/karte/treffpunkt/2/");
+    expect(sitemap).toContain("<loc>/de/agenda/zeit/heute/</loc>");
     expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
     expect(statSync(join(webRoot, "dist/karte/basemap.pmtiles")).isFile()).toBe(true);
     expect(statSync(join(webRoot, "dist/karte/basemap-style.json")).isFile()).toBe(true);
