@@ -1,8 +1,51 @@
+import rrule from "rrule";
+
 import { stringField } from "../detail/accessors";
 import { resolveRef } from "../detail/related";
 import { slugifyQuartier } from "../export/slug";
 import type { JoinedEntity } from "../types";
+import { resolveBuildInstant } from "../zeit/build-instant";
+import { intervalsOverlap } from "../zeit/overlap";
+import { parseInstant } from "../zeit/parse-instant";
+import { windowFor, type BrowseMount, type TimeWindow } from "../zeit/windows";
 import type { FilterState } from "./state";
+
+const { rrulestr } = rrule;
+
+export type ApplyFilterOptions = {
+  mount: BrowseMount;
+  buildInstant: Date;
+};
+
+function occurrences(entity: JoinedEntity, window: TimeWindow) {
+  const start = parseInstant(entity.start);
+  if (start === null) {
+    return [];
+  }
+
+  const ende = parseInstant(entity.ende);
+  const duration = ende === null ? null : ende.getTime() - start.getTime();
+  const rawRule =
+    typeof entity.wiederholung === "string"
+      ? entity.wiederholung.trim().replace(/^RRULE:/, "")
+      : "";
+
+  if (!rawRule.startsWith("FREQ=")) {
+    return intervalsOverlap(start, ende, window) ? [{ start, ende }] : [];
+  }
+
+  try {
+    return rrulestr(rawRule, { dtstart: start })
+      .between(window.start, window.end, true)
+      .filter((occurrenceStart) => occurrenceStart < window.end)
+      .map((occurrenceStart) => ({
+        start: occurrenceStart,
+        ende: duration === null ? null : new Date(occurrenceStart.getTime() + duration),
+      }));
+  } catch {
+    return [];
+  }
+}
 
 export function entityQuartier(
   entity: JoinedEntity,
@@ -40,8 +83,35 @@ export function applyFilter(
   entities: JoinedEntity[],
   state: FilterState,
   byId: Map<string, JoinedEntity>,
+  options?: ApplyFilterOptions,
 ): JoinedEntity[] {
+  const window = options
+    ? windowFor({
+        zeit: state.zeit,
+        mount: options.mount,
+        buildInstant: options.buildInstant,
+      })
+    : state.zeit !== null
+      ? windowFor({
+          zeit: state.zeit,
+          mount: "liste",
+          buildInstant: resolveBuildInstant(),
+        })
+      : null;
+
   return entities.filter((entity) => {
+    if (window !== null) {
+      if (entity.entitaet !== "aktivitaet") {
+        return false;
+      }
+      if (
+        !occurrences(entity, window).some((occurrence) =>
+          intervalsOverlap(occurrence.start, occurrence.ende, window),
+        )
+      ) {
+        return false;
+      }
+    }
     if (entity.entitaet === "organisation") {
       return false;
     }

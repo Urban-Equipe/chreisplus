@@ -190,6 +190,50 @@ describe("applyFilter", () => {
     );
     expect(noQ.map((e) => e.id)).toEqual(["tp_q"]);
   });
+
+  it("with zeit drops treffpunkt and keeps overlapping aktivitaet", () => {
+    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const today = entity({
+      id: "ak_today",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T18:00:00+02:00",
+    });
+    const tomorrow = entity({
+      id: "ak_tomorrow",
+      entitaet: "aktivitaet",
+      start: "2026-09-02T18:00:00+02:00",
+    });
+    const entities = [park, today, tomorrow];
+    const hits = applyFilter(
+      entities,
+      { typ: null, kategorien: [], quartier: null, zeit: "heute", page: 1 },
+      indexById(entities),
+      { mount: "liste", buildInstant },
+    );
+    expect(hits.map((e) => e.id)).toEqual(["ak_today"]);
+  });
+
+  it("agenda mount without zeit still time-filters", () => {
+    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const thisWeek = entity({
+      id: "ak_this_week",
+      entitaet: "aktivitaet",
+      start: "2026-09-07T18:00:00+02:00",
+    });
+    const later = entity({
+      id: "ak_later",
+      entitaet: "aktivitaet",
+      start: "2026-09-08T18:00:00+02:00",
+    });
+    const entities = [park, thisWeek, later];
+    const hits = applyFilter(
+      entities,
+      { typ: null, kategorien: [], quartier: null, zeit: null, page: 1 },
+      indexById(entities),
+      { mount: "agenda", buildInstant },
+    );
+    expect(hits.map((e) => e.id)).toEqual(["ak_this_week"]);
+  });
 });
 
 const labels = new Map([
