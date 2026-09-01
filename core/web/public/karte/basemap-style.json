@@ -1,0 +1,52 @@
+{
+  "version": 8,
+  "name": "Chreisplus Basiskarte",
+  "sources": {
+    "basemap": {
+      "type": "vector",
+      "url": "pmtiles://__BASE__/karte/basemap.pmtiles",
+      "attribution": "© OpenStreetMap-Mitwirkende · Protomaps"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#eef1f3"
+      }
+    },
+    {
+      "id": "land",
+      "type": "fill",
+      "source": "basemap",
+      "source-layer": "test_fixture_1pmtiles",
+      "filter": ["==", ["geometry-type"], "Polygon"],
+      "paint": {
+        "fill-color": "#e3e7e4",
+        "fill-outline-color": "#c9d0ce"
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "basemap",
+      "source-layer": "test_fixture_1pmtiles",
+      "filter": ["==", ["get", "class"], "water"],
+      "paint": {
+        "fill-color": "#b8d4e3"
+      }
+    },
+    {
+      "id": "roads",
+      "type": "line",
+      "source": "basemap",
+      "source-layer": "test_fixture_1pmtiles",
+      "filter": ["==", ["geometry-type"], "LineString"],
+      "paint": {
+        "line-color": "#a8b0b5",
+        "line-width": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+---
+import "../styles/karte.css";
+
+interface Props {
+  featuresJson: string;
+  styleUrl: string;
+  containerId?: string;
+}
+
+const { featuresJson, styleUrl, containerId = "chreisplus-karte" } = Astro.props;
+---
+
+<div class="karte-wrap" data-karte-wrap>
+  <p class="karte-js-hinweis">
+    Die interaktive Karte benötigt JavaScript. Die Liste darunter bleibt vollständig nutzbar.
+  </p>
+  <div
+    id={containerId}
+    class="karte-canvas"
+    data-karte
+    data-style-url={styleUrl}
+    data-features={featuresJson}
+    aria-label="Interaktive Karte"
+  >
+  </div>
+  <p class="karte-attribution">Kartendaten: OpenStreetMap-Mitwirkende · Bereitstellung: Protomaps</p>
+</div>
+
+<script>
+  import type { FeatureCollection } from "geojson";
+  import { mountKarte } from "../scripts/karte-client";
+
+  for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
+    if (element.dataset.karteMounted === "true") continue;
+
+    const features = JSON.parse(
+      element.dataset.features ?? '{"type":"FeatureCollection","features":[]}',
+    ) as FeatureCollection;
+    const styleUrl = element.dataset.styleUrl ?? "";
+    mountKarte({ container: element, features, styleUrl });
+    element.dataset.karteMounted = "true";
+    element.closest("[data-karte-wrap]")?.classList.add("karte-ist-aktiv");
+  }
+</script>
