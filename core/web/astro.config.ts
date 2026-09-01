@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import node from "@astrojs/node";
 import { defineConfig } from "astro/config";
 
 import { detailSeo } from "./src/integrations/detail-seo";
@@ -23,6 +24,7 @@ const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 export default defineConfig({
   site: site ?? undefined,
   output: "static",
+  adapter: node({ mode: "standalone" }),
   trailingSlash: "always",
   base: process.env.CHREISPLUS_BASE || "/",
   i18n: {
