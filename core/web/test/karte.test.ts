@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { buildMapFeatures } from "../src/lib/karte/features";
+import { kartePageTitle } from "../src/lib/karte/heading";
+import { staticMapFilterPaths } from "../src/lib/karte/enumerate";
+import { karteFilterPath, karteHubPath, toggleKarteHref, toggleListeHref } from "../src/lib/karte/paths";
 import { resolveMapPin } from "../src/lib/karte/resolve-pin";
 import type { JoinedEntity } from "../src/lib/types";
 
@@ -116,5 +119,40 @@ describe("buildMapFeatures", () => {
     expect(fc.features).toHaveLength(1);
     expect(fc.features[0]?.properties?.id).toBe("tp_park");
     expect(fc.features[0]?.properties?.href).toBe("/de/treffpunkt/park/");
+  });
+});
+
+describe("karte paths", () => {
+  const state = {
+    typ: "treffpunkt" as const,
+    kategorien: ["food"],
+    quartier: null,
+    page: 3,
+  };
+  it("hub and filter paths use de/karte and ignore page", () => {
+    expect(karteHubPath("/")).toBe("/de/karte/");
+    expect(karteFilterPath(state, "/")).toBe("/de/karte/treffpunkt/kategorie/food/");
+    expect(toggleListeHref(state, "/")).toBe("/de/liste/treffpunkt/kategorie/food/");
+    expect(toggleKarteHref(state, "/")).toBe("/de/karte/treffpunkt/kategorie/food/");
+  });
+  it("titles mark the map view", () => {
+    const labels = new Map([["food", "Essen"]]);
+    expect(kartePageTitle(state, labels, new Map())).toBe("Treffpunkte – Essen – Karte");
+  });
+});
+
+describe("staticMapFilterPaths", () => {
+  it("never emits page segments", () => {
+    const park = ent({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+      slug: "park",
+      lat: 47.38,
+      lon: 8.54,
+      kategorien: ["meet"],
+    });
+    const paths = staticMapFilterPaths([park], ["meet"], ["testquartier"]);
+    expect(paths.some((p) => /(^|\/)\d+$/.test(p.params.pfad))).toBe(false);
+    expect(paths.some((p) => p.params.pfad === "treffpunkt")).toBe(true);
   });
 });
