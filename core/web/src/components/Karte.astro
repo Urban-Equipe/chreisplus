@@ -5,9 +5,10 @@ interface Props {
   featuresJson: string;
   styleUrl: string;
   containerId?: string;
+  initialBounds?: [[number, number], [number, number]];
 }
 
-const { featuresJson, styleUrl, containerId = "chreisplus-karte" } = Astro.props;
+const { featuresJson, styleUrl, containerId = "chreisplus-karte", initialBounds } = Astro.props;
 ---
 
 <div class="karte-wrap" data-karte-wrap>
@@ -20,10 +21,11 @@ const { featuresJson, styleUrl, containerId = "chreisplus-karte" } = Astro.props
     data-karte
     data-style-url={styleUrl}
     data-features={featuresJson}
+    data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
     aria-label="Interaktive Karte"
   >
   </div>
-  <p class="karte-attribution">Kartendaten: OpenStreetMap-Mitwirkende · Bereitstellung: Protomaps</p>
+  <p class="karte-attribution">Kartenhintergrund: Platzhalter-Testdaten (ersetzen)</p>
 </div>
 
 <script>
@@ -37,7 +39,10 @@ const { featuresJson, styleUrl, containerId = "chreisplus-karte" } = Astro.props
       element.dataset.features ?? '{"type":"FeatureCollection","features":[]}',
     ) as FeatureCollection;
     const styleUrl = element.dataset.styleUrl ?? "";
-    mountKarte({ container: element, features, styleUrl });
+    const initialBounds = element.dataset.initialBounds
+      ? (JSON.parse(element.dataset.initialBounds) as [[number, number], [number, number]])
+      : undefined;
+    mountKarte({ container: element, features, styleUrl, initialBounds });
     element.dataset.karteMounted = "true";
     element.closest("[data-karte-wrap]")?.classList.add("karte-ist-aktiv");
   }

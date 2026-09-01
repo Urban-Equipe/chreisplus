@@ -4,8 +4,8 @@
   "sources": {
     "basemap": {
       "type": "vector",
-      "url": "pmtiles://__BASE__/karte/basemap.pmtiles",
-      "attribution": "© OpenStreetMap-Mitwirkende · Protomaps"
+      "url": "pmtiles://__BASE__/karte/basemap.fixture.pmtiles",
+      "attribution": "Kartenhintergrund: Platzhalter-Testdaten (ersetzen)"
     }
   },
   "layers": [

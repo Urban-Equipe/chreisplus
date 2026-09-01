@@ -5,7 +5,7 @@ import Karte from "./Karte.astro";
 import { indexById } from "../lib/detail/related";
 import { canonicalUrl } from "../lib/detail/paths";
 import { parseSiteOrigin } from "../lib/detail/site";
-import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
+import { loadKategorien, loadQuartierBounds, loadQuartiere } from "../lib/export/load-config";
 import { applyFilter } from "../lib/filter/apply";
 import { filterHeading } from "../lib/filter/heading";
 import { toggleKategorie, withQuartier, withTyp, withZeit } from "../lib/filter/hrefs";
@@ -33,6 +33,7 @@ const entities = loadEntities(instanceDir);
 const byId = indexById(entities);
 const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
+const initialBounds = loadQuartierBounds(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const buildInstant = resolveBuildInstant();
@@ -140,6 +141,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
       <Karte
         featuresJson={JSON.stringify(features)}
         styleUrl={`${base}karte/basemap-style.json`}
+        initialBounds={initialBounds}
       />
       {
         filtered.length === 0 ? (

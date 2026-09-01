@@ -36,6 +36,22 @@ least daily for `zeit/heute` and the other precomputed time filters to stay corr
 
 The map runtime and basemap are self-hosted. Source assets live in `public/karte/`; builds copy them to `dist/karte/`. No third-party map script, style, font, or tile endpoint is required at runtime.
 
+`public/karte/basemap.fixture.pmtiles` is only a tiny offline CI smoke fixture
+(`Protomaps/basemaps` `test_fixture`), not a Zürich or Switzerland basemap extract.
+Operators must replace it with their own PMTiles archive before deployment and
+update the archive filename in `src/scripts/karte-client.ts`,
+`public/karte/basemap-style.json`, and `astro.config.ts` if it changes. The
+`source-layer` values in `basemap-style.json` must also match the layer IDs in
+the replacement extract; the current `test_fixture_1pmtiles` layer ID is
+fixture-specific. Keep the placeholder attribution until replacement. For a
+real OpenStreetMap/Protomaps-derived extract, replace it with the attribution
+required by that dataset, including `© OpenStreetMap contributors`.
+
+When a map has no pins, its initial bounds come from the instance's
+`geo/quartiere.geojson`. If that file contains no usable coordinates, the
+client uses a neutral world view (`[0, 0]`, zoom 1), never a city-specific
+default.
+
 Follow-ups outside Block 2.6 are client-side filter updates without navigation, map embeds on list/detail pages, and completing GZ-dependent geodata.
 
 ## Deployment

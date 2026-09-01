@@ -6,6 +6,7 @@ import { staticMapFilterPaths } from "../src/lib/karte/enumerate";
 import { karteFilterPath, karteHubPath, toggleKarteHref, toggleListeHref } from "../src/lib/karte/paths";
 import { karteLocs } from "../src/lib/karte/sitemap";
 import { resolveMapPin } from "../src/lib/karte/resolve-pin";
+import { popupEntries } from "../src/lib/karte/popup";
 import type { JoinedEntity } from "../src/lib/types";
 
 function ent(partial: Record<string, unknown>): JoinedEntity {
@@ -120,6 +121,27 @@ describe("buildMapFeatures", () => {
     expect(fc.features).toHaveLength(1);
     expect(fc.features[0]?.properties?.id).toBe("tp_park");
     expect(fc.features[0]?.properties?.href).toBe("/de/treffpunkt/park/");
+  });
+});
+
+describe("popupEntries", () => {
+  it("keeps every valid coincident pin", () => {
+    const entries = popupEntries([
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [8.54, 47.38] },
+        properties: { href: "/de/treffpunkt/a/", titel: "A" },
+      },
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [8.54, 47.38] },
+        properties: { href: "/de/aktivitaet/b/", titel: "B" },
+      },
+    ]);
+    expect(entries).toEqual([
+      { href: "/de/treffpunkt/a/", titel: "A" },
+      { href: "/de/aktivitaet/b/", titel: "B" },
+    ]);
   });
 });
 

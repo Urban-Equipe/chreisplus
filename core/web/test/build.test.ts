@@ -202,7 +202,7 @@ describe("astro build", () => {
 
     expect(existsSync(join(webRoot, "dist/de/karte/index.html"))).toBe(true);
     expect(existsSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/karte/basemap.pmtiles"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/karte/basemap.fixture.pmtiles"))).toBe(true);
     expect(existsSync(join(webRoot, "dist/karte/basemap-style.json"))).toBe(true);
 
     const karteHub = readFileSync(join(webRoot, "dist/de/karte/index.html"), "utf8");
@@ -218,6 +218,8 @@ describe("astro build", () => {
     expect(treffKarte).toContain("<h1>Treffpunkte</h1>");
     expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
     expect(treffKarte).toContain('data-style-url="/karte/basemap-style.json"');
+    expect(treffKarte).toContain("data-initial-bounds=");
+    expect(treffKarte).toContain("Kartenhintergrund: Platzhalter-Testdaten (ersetzen)");
     expect(treffKarte).toContain('href="/de/treffpunkt/park/"');
     expect(treffKarte).not.toContain('aria-label="Blättern"');
     expect(treffKarte).not.toContain("https://unpkg.com");
@@ -423,7 +425,7 @@ describe("astro build", () => {
     expect(sitemap).not.toContain("/de/karte/treffpunkt/2/");
     expect(sitemap).toContain("<loc>/de/agenda/zeit/heute/</loc>");
     expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
-    expect(statSync(join(webRoot, "dist/karte/basemap.pmtiles")).isFile()).toBe(true);
+    expect(statSync(join(webRoot, "dist/karte/basemap.fixture.pmtiles")).isFile()).toBe(true);
     expect(statSync(join(webRoot, "dist/karte/basemap-style.json")).isFile()).toBe(true);
 
     const robots = readFileSync(join(webRoot, "dist/robots.txt"), "utf8");

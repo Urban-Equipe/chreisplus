@@ -135,7 +135,7 @@ def test_aktivitaet_needs_location_anchor():
     assert validate_entity(doc, "aktivitaet", ALLOWED)
 
 
-def test_ressource_requires_treffpunkt_rejects_coords():
+def test_ressource_own_coords_without_treffpunkt_ok():
     doc = {
         "id": "rs_k",
         "external_id": "k",

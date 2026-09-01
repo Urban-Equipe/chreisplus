@@ -2,6 +2,7 @@ import type { FeatureCollection } from "geojson";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
 import { Protocol } from "pmtiles";
+import { popupEntries } from "../lib/karte/popup";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 let protocolRegistered = false;
@@ -15,7 +16,7 @@ function registerPmtilesProtocol(): void {
 
 function styleWithLocalPmtiles(styleUrl: string) {
   const absoluteStyleUrl = new URL(styleUrl, window.location.href);
-  const archiveUrl = new URL("basemap.pmtiles", absoluteStyleUrl);
+  const archiveUrl = new URL("basemap.fixture.pmtiles", absoluteStyleUrl);
 
   return (_previous: StyleSpecification | undefined, next: StyleSpecification): StyleSpecification => {
     const source = next.sources.basemap;
@@ -39,14 +40,15 @@ export function mountKarte(opts: {
   features: FeatureCollection;
   styleUrl: string;
   attribution?: string;
+  initialBounds?: [[number, number], [number, number]];
 }): maplibregl.Map {
   registerPmtilesProtocol();
 
   const map = new maplibregl.Map({
     container: opts.container,
     style: { version: 8, sources: {}, layers: [] },
-    center: [8.5417, 47.3769],
-    zoom: 11,
+    center: [0, 0],
+    zoom: 1,
     attributionControl: {
       compact: true,
       customAttribution: opts.attribution,
@@ -107,17 +109,17 @@ export function mountKarte(opts: {
       },
     });
 
-    if (opts.features.features.length > 0) {
-      const bounds = new maplibregl.LngLatBounds();
-      for (const feature of opts.features.features) {
-        if (feature.geometry?.type === "Point") {
-          const [lon, lat] = feature.geometry.coordinates;
-          if (typeof lon === "number" && typeof lat === "number") bounds.extend([lon, lat]);
-        }
+    const bounds = new maplibregl.LngLatBounds();
+    for (const feature of opts.features.features) {
+      if (feature.geometry?.type === "Point") {
+        const [lon, lat] = feature.geometry.coordinates;
+        if (typeof lon === "number" && typeof lat === "number") bounds.extend([lon, lat]);
       }
-      if (!bounds.isEmpty()) {
-        map.fitBounds(bounds, { padding: 48, maxZoom: 15 });
-      }
+    }
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, { padding: 48, maxZoom: 15 });
+    } else if (opts.initialBounds) {
+      map.fitBounds(opts.initialBounds, { padding: 48, maxZoom: 15 });
     }
   });
 
@@ -132,18 +134,22 @@ export function mountKarte(opts: {
   });
 
   map.on("click", "unclustered-point", (event) => {
-    const feature = event.features?.[0];
+    const feature = event.features?.find((candidate) => candidate.geometry.type === "Point");
     if (!feature || feature.geometry.type !== "Point") return;
 
-    const href = feature.properties?.href;
-    const titel = feature.properties?.titel;
-    if (typeof href !== "string" || typeof titel !== "string") return;
-
-    const link = document.createElement("a");
-    link.href = href;
-    link.textContent = titel;
+    const entries = popupEntries(event.features);
+    if (entries.length === 0) return;
     const popup = document.createElement("div");
-    popup.append(link);
+    const list = document.createElement("ul");
+    for (const entry of entries) {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = entry.href;
+      link.textContent = entry.titel;
+      item.append(link);
+      list.append(item);
+    }
+    popup.append(list);
 
     new maplibregl.Popup()
       .setLngLat(feature.geometry.coordinates as [number, number])
