@@ -170,17 +170,30 @@ describe("occurrences", () => {
     ]);
   });
 
-  it("fails soft for display text and bad RRULE", () => {
+  it("returns one-off for display text or empty wiederholung when start overlaps", () => {
     expect(
       occurrences(
         ak({
           id: "ak_display",
           start: "2026-09-02T18:00:00+02:00",
-          wiederholung: "mittwochs 18:00",
+          wiederholung: "montags 10:15–11:15 · 3 Termine",
         }),
         windowTue,
       ),
-    ).toEqual([]);
+    ).toHaveLength(1);
+    expect(
+      occurrences(
+        ak({
+          id: "ak_empty",
+          start: "2026-09-02T18:00:00+02:00",
+          wiederholung: "",
+        }),
+        windowTue,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("fails soft for malformed RRULE", () => {
     expect(
       occurrences(
         ak({

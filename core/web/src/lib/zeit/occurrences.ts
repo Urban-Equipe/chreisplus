@@ -44,7 +44,7 @@ export function occurrences(entity: JoinedEntity, window: TimeWindow): Occurrenc
 
   const rule = rruleValue(entity.wiederholung);
   if (rule === null) {
-    return [];
+    return intervalsOverlap(start, ende, window) ? [{ start, ende }] : [];
   }
 
   try {
