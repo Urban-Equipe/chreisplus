@@ -172,6 +172,31 @@ describe("cardModel", () => {
       label: "Park",
     });
   });
+
+  it("does not link category keys absent from kategorien.yml", () => {
+    const labels = new Map([["meet", "Treffen"]]);
+    const rogue = entity({
+      id: "tp_rogue",
+      slug: "rogue",
+      titel: { de: "Rogue" },
+      kategorien: ["nonesuch", "meet"],
+    });
+    expect(cardModel(rogue, [rogue], labels, "/").categories).toEqual([
+      { key: "nonesuch", label: "nonesuch", href: null },
+      { key: "meet", label: "Treffen", href: "/de/liste/treffpunkt/kategorie/meet/" },
+    ]);
+    expect(
+      cardModel(rogue, [rogue], labels, "/", {
+        typ: "treffpunkt",
+        kategorien: ["meet"],
+        quartier: null,
+        page: 1,
+      }).categories,
+    ).toEqual([
+      { key: "nonesuch", label: "nonesuch", href: null },
+      { key: "meet", label: "Treffen", href: null },
+    ]);
+  });
 });
 
 describe("list JSON-LD", () => {

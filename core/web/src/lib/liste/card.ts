@@ -118,7 +118,7 @@ export function cardModel(
   const keys = Array.isArray(raw) ? raw.filter((k): k is string => typeof k === "string") : [];
   const categories: CardCategory[] = keys.map((key) => {
     const label = labelByKey.get(key) ?? key;
-    if (filter !== null && filter.kategorien.includes(key)) {
+    if (!labelByKey.has(key) || (filter !== null && filter.kategorien.includes(key))) {
       return { key, label, href: null };
     }
     if (filter !== null) {
