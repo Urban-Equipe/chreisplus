@@ -147,6 +147,7 @@ describe("cardModel", () => {
       typ: "treffpunkt",
       kategorien: ["meet"],
       quartier: null,
+      zeit: null,
       page: 1,
     });
     expect(onMeet.categories[0]?.href).toBeNull();
@@ -190,6 +191,7 @@ describe("cardModel", () => {
         typ: "treffpunkt",
         kategorien: ["meet"],
         quartier: null,
+        zeit: null,
         page: 1,
       }).categories,
     ).toEqual([
@@ -221,6 +223,7 @@ describe("list JSON-LD", () => {
       typ: "treffpunkt",
       kategorien: [],
       quartier: null,
+      zeit: null,
       page: 2,
     };
     const ld = buildListJsonLd({
@@ -248,6 +251,7 @@ describe("list JSON-LD", () => {
       typ: "treffpunkt",
       kategorien: [],
       quartier: null,
+      zeit: null,
       page: 1,
     };
     const ld = buildListJsonLd({

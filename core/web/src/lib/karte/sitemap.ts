@@ -24,6 +24,7 @@ export function karteLocs(
         typ,
         kategorien: [kat.key],
         quartier: null,
+        zeit: null,
         page: 1,
       };
       const hits = applyFilter(entities, state, byId);
@@ -39,6 +40,7 @@ export function karteLocs(
         typ,
         kategorien: [],
         quartier: q.slug,
+        zeit: null,
         page: 1,
       };
       const hits = applyFilter(entities, state, byId);

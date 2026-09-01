@@ -128,6 +128,7 @@ describe("karte paths", () => {
     typ: "treffpunkt" as const,
     kategorien: ["food"],
     quartier: null,
+    zeit: null,
     page: 3,
   };
   it("hub and filter paths use de/karte and ignore page", () => {

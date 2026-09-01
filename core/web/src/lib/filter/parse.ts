@@ -1,8 +1,9 @@
 import { LIST_TYPES, type ListType } from "../liste/constants";
-import type { FilterState } from "./state";
+import type { FilterState, ZeitFacette } from "./state";
 
 const KEY_RE = /^[a-z0-9_-]+$/;
 const TYPE_SET = new Set<string>(LIST_TYPES);
+const ZEIT_FACETTEN = new Set<ZeitFacette>(["heute", "wochenende", "woche"]);
 
 function sortedUnique(keys: string[]): string[] | null {
   if (keys.length === 0) {
@@ -30,6 +31,9 @@ export function serializeFilterPath(state: FilterState): string[] {
   if (state.quartier !== null) {
     segs.push("quartier", state.quartier);
   }
+  if (state.zeit !== null) {
+    segs.push("zeit", state.zeit);
+  }
   if (state.page >= 2) {
     segs.push(String(state.page));
   }
@@ -45,6 +49,7 @@ export function parseFilterPath(
   let typ: ListType | null = null;
   let kategorien: string[] = [];
   let quartier: string | null = null;
+  let zeit: ZeitFacette | null = null;
   let page = 1;
 
   if (i < segments.length && TYPE_SET.has(segments[i] ?? "")) {
@@ -80,6 +85,16 @@ export function parseFilterPath(
     i += 1;
   }
 
+  if (i < segments.length && segments[i] === "zeit") {
+    i += 1;
+    const facette = segments[i] as ZeitFacette | undefined;
+    if (facette === undefined || !ZEIT_FACETTEN.has(facette)) {
+      return null;
+    }
+    zeit = facette;
+    i += 1;
+  }
+
   if (i < segments.length) {
     const raw = segments[i] ?? "";
     if (!/^[0-9]+$/.test(raw) || (raw.length > 1 && raw.startsWith("0"))) {
@@ -96,8 +111,8 @@ export function parseFilterPath(
   if (i !== segments.length) {
     return null;
   }
-  if (typ === null && kategorien.length === 0 && quartier === null) {
+  if (typ === null && kategorien.length === 0 && quartier === null && zeit === null) {
     return null;
   }
-  return { typ, kategorien, quartier, page };
+  return { typ, kategorien, quartier, zeit, page };
 }

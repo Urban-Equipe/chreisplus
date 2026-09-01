@@ -28,7 +28,7 @@ export function enumerateFilterStates(keys: string[], quartierSlugs: string[]): 
         if (typ === null && kategorien.length === 0 && quartier === null) {
           continue;
         }
-        out.push({ typ, kategorien, quartier, page: 1 });
+        out.push({ typ, kategorien, quartier, zeit: null, page: 1 });
       }
     }
   }
