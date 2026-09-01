@@ -1,0 +1,337 @@
+import { describe, expect, it } from "vitest";
+
+import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
+import { enumerateFilterStates } from "../src/lib/filter/enumerate";
+import { filterHeading, filterMetaDescription, filterPageTitle } from "../src/lib/filter/heading";
+import { toggleKategorie, withPage, withQuartier, withTyp } from "../src/lib/filter/hrefs";
+import { parseFilterPath, serializeFilterPath } from "../src/lib/filter/parse";
+import { filterPagePath } from "../src/lib/filter/paths";
+import type { FilterState } from "../src/lib/filter/state";
+import { indexById } from "../src/lib/detail/related";
+import { buildListJsonLd } from "../src/lib/liste/jsonld";
+import { listLocs } from "../src/lib/liste/sitemap";
+import type { JoinedEntity } from "../src/lib/types";
+
+const keys = new Set(["food", "make", "meet"]);
+const slugs = new Set(["testquartier", "2"]);
+
+function roundTrip(state: FilterState): void {
+  const segs = serializeFilterPath(state);
+  expect(parseFilterPath(segs, keys, slugs)).toEqual(state);
+}
+
+describe("parseFilterPath / serializeFilterPath", () => {
+  it("round-trips type, paging, sorted keys, mixed quartier, and full combo", () => {
+    roundTrip({ typ: "treffpunkt", kategorien: [], quartier: null, page: 1 });
+    roundTrip({ typ: "treffpunkt", kategorien: [], quartier: null, page: 2 });
+    roundTrip({ typ: null, kategorien: ["food", "meet"], quartier: null, page: 1 });
+    roundTrip({ typ: null, kategorien: [], quartier: "testquartier", page: 1 });
+    roundTrip({
+      typ: "aktivitaet",
+      kategorien: ["food", "meet"],
+      quartier: "testquartier",
+      page: 2,
+    });
+  });
+
+  it("rejects non-canonical and unknown paths", () => {
+    expect(parseFilterPath(["kategorie", "meet+food"], keys, slugs)).toBeNull();
+    expect(parseFilterPath(["kategorie", "nonesuch"], keys, slugs)).toBeNull();
+    expect(parseFilterPath(["treffpunkt", "1"], keys, slugs)).toBeNull();
+    expect(parseFilterPath(["treffpunkt", "02"], keys, slugs)).toBeNull();
+    expect(parseFilterPath([], keys, slugs)).toBeNull();
+    expect(parseFilterPath(["quartier"], keys, slugs)).toBeNull();
+    expect(parseFilterPath(["kategorie", "food", "treffpunkt"], keys, slugs)).toBeNull();
+  });
+
+  it("treats trailing 2 after quartier keyword as slug, then optional page", () => {
+    expect(parseFilterPath(["quartier", "2"], keys, slugs)).toEqual({
+      typ: null,
+      kategorien: [],
+      quartier: "2",
+      page: 1,
+    });
+    expect(parseFilterPath(["quartier", "2", "2"], keys, slugs)).toEqual({
+      typ: null,
+      kategorien: [],
+      quartier: "2",
+      page: 2,
+    });
+    expect(serializeFilterPath({ typ: "treffpunkt", kategorien: [], quartier: null, page: 1 })).toEqual([
+      "treffpunkt",
+    ]);
+  });
+});
+
+function entity(over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">): JoinedEntity {
+  return {
+    external_id: "x",
+    source: "src-a",
+    last_seen: null,
+    entitaet: "treffpunkt",
+    slug: "s",
+    titel: { de: "T" },
+    ...over,
+  };
+}
+
+describe("applyFilter", () => {
+  const park = entity({
+    id: "tp_park",
+    entitaet: "treffpunkt",
+    kategorien: ["meet"],
+  });
+  const parkWithQ = entity({
+    id: "tp_q",
+    entitaet: "treffpunkt",
+    quartier: "Testquartier",
+    kategorien: ["food"],
+  });
+  const child = entity({
+    id: "ak_child",
+    entitaet: "aktivitaet",
+    treffpunkt_id: "tp_q",
+    kategorien: ["food", "meet"],
+  });
+  const ownQ = entity({
+    id: "ak_own",
+    entitaet: "aktivitaet",
+    quartier: "Testquartier",
+    kategorien: ["meet"],
+  });
+  const kueche = entity({
+    id: "rs_kueche",
+    entitaet: "ressource",
+    treffpunkt_id: "tp_q",
+    kategorien: [],
+  });
+  const all = [park, parkWithQ, child, ownQ, kueche];
+  const byId = indexById(all);
+
+  it("ORs category keys and ANDs typ and quartier", () => {
+    const food = applyFilter(
+      all,
+      { typ: null, kategorien: ["food"], quartier: null, page: 1 },
+      byId,
+    );
+    expect(food.map((e) => e.id).sort()).toEqual(["ak_child", "tp_q"]);
+
+    const meetOrFood = applyFilter(
+      all,
+      { typ: null, kategorien: ["food", "meet"], quartier: null, page: 1 },
+      byId,
+    );
+    expect(meetOrFood.map((e) => e.id).sort()).toEqual(["ak_child", "ak_own", "tp_park", "tp_q"]);
+
+    const q = applyFilter(
+      all,
+      { typ: null, kategorien: [], quartier: "testquartier", page: 1 },
+      byId,
+    );
+    expect(q.map((e) => e.id).sort()).toEqual(["ak_child", "ak_own", "rs_kueche", "tp_q"]);
+
+    const typed = applyFilter(
+      all,
+      { typ: "treffpunkt", kategorien: [], quartier: null, page: 1 },
+      byId,
+    );
+    expect(typed.map((e) => e.id).sort()).toEqual(["tp_park", "tp_q"]);
+  });
+
+  it("inherits Treffpunkt quartier and excludes empty kategorien when filtering by key", () => {
+    expect(entityQuartier(child, byId)).toBe("Testquartier");
+    expect(entityQuartier(kueche, byId)).toBe("Testquartier");
+    expect(entityQuartier(park, byId)).toBeNull();
+    const foodOnly = applyFilter(
+      all,
+      { typ: null, kategorien: ["food"], quartier: null, page: 1 },
+      byId,
+    );
+    expect(foodOnly.map((e) => e.id)).not.toContain("rs_kueche");
+    const noQ = applyFilter(
+      all,
+      { typ: "treffpunkt", kategorien: [], quartier: "testquartier", page: 1 },
+      byId,
+    );
+    expect(noQ.map((e) => e.id)).toEqual(["tp_q"]);
+  });
+});
+
+const labels = new Map([
+  ["food", "Essen"],
+  ["meet", "Treffen"],
+  ["make", "Machen"],
+]);
+const names = new Map([["testquartier", "Testquartier"]]);
+
+describe("filter headings", () => {
+  it("builds h1 without page numbers and titles with Seite n", () => {
+    const typeFood: FilterState = {
+      typ: "treffpunkt",
+      kategorien: ["food"],
+      quartier: null,
+      page: 1,
+    };
+    expect(filterHeading(typeFood, labels, names)).toBe("Treffpunkte – Essen");
+    expect(filterPageTitle({ ...typeFood, page: 2 }, labels, names)).toBe(
+      "Treffpunkte – Essen – Seite 2",
+    );
+    expect(
+      filterHeading(
+        { typ: null, kategorien: [], quartier: "testquartier", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("In Testquartier");
+    expect(
+      filterHeading(
+        { typ: "treffpunkt", kategorien: ["food", "meet"], quartier: "testquartier", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Treffpunkte – Essen und Treffen in Testquartier");
+    expect(filterHeading({ typ: "treffpunkt", kategorien: [], quartier: null, page: 2 }, labels, names)).toBe(
+      "Treffpunkte",
+    );
+  });
+
+  it("builds meta descriptions", () => {
+    expect(
+      filterMetaDescription(
+        { typ: "treffpunkt", kategorien: ["food"], quartier: null, page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste der Treffpunkte, Essen.");
+    expect(
+      filterMetaDescription(
+        { typ: "treffpunkt", kategorien: ["food"], quartier: "testquartier", page: 2 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste der Treffpunkte, Essen in Testquartier, Seite 2.");
+    expect(
+      filterMetaDescription(
+        { typ: null, kategorien: [], quartier: "testquartier", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste in Testquartier.");
+  });
+});
+
+describe("filter href helpers and paths", () => {
+  const base: FilterState = {
+    typ: "treffpunkt",
+    kategorien: ["meet"],
+    quartier: null,
+    page: 2,
+  };
+
+  it("resets page on facet changes and toggles keys sorted", () => {
+    expect(toggleKategorie(base, "food")).toEqual({
+      typ: "treffpunkt",
+      kategorien: ["food", "meet"],
+      quartier: null,
+      page: 1,
+    });
+    expect(toggleKategorie(base, "meet")).toEqual({
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
+      page: 1,
+    });
+    expect(withTyp(base, null)).toEqual({
+      typ: null,
+      kategorien: ["meet"],
+      quartier: null,
+      page: 1,
+    });
+    expect(withQuartier(base, "testquartier").quartier).toBe("testquartier");
+    expect(withQuartier({ ...base, quartier: "testquartier" }, "testquartier").quartier).toBe(
+      "testquartier",
+    );
+    expect(withPage(base, 3).page).toBe(3);
+    expect(filterPagePath(base, "/")).toBe("/de/liste/treffpunkt/kategorie/meet/2/");
+    expect(filterPagePath({ typ: "treffpunkt", kategorien: [], quartier: null, page: 1 }, "/")).toBe(
+      "/de/liste/treffpunkt/",
+    );
+    expect(filterPagePath({ typ: null, kategorien: [], quartier: null, page: 1 }, "/")).toBe(
+      "/de/liste/",
+    );
+  });
+});
+
+describe("enumerateFilterStates", () => {
+  it("omits mixed with no facets and includes empty typed pages", () => {
+    const states = enumerateFilterStates(["food"], ["testquartier"]);
+    expect(
+      states.some((s) => s.typ === null && s.kategorien.length === 0 && s.quartier === null),
+    ).toBe(false);
+    expect(
+      states.some((s) => s.typ === "treffpunkt" && s.kategorien.length === 0 && s.quartier === null),
+    ).toBe(true);
+    expect(states.every((s) => s.page === 1)).toBe(true);
+  });
+});
+
+describe("filter list JSON-LD", () => {
+  it("uses each entity's own type for @id on a mixed page", () => {
+    const woche = entity({
+      id: "ak_woche",
+      entitaet: "aktivitaet",
+      slug: "woche",
+      titel: { de: "Wöchentlich" },
+    });
+    const state: FilterState = {
+      typ: null,
+      kategorien: ["meet"],
+      quartier: null,
+      page: 1,
+    };
+    const ld = buildListJsonLd({
+      state,
+      heading: "Treffen",
+      totalItems: 1,
+      items: [woche],
+      base: "/",
+      site: null,
+    });
+    expect(ld["@id"]).toBe("/de/liste/kategorie/meet/");
+    expect(ld.name).toBe("Treffen");
+    const main = ld.mainEntity as {
+      itemListElement: { item: { "@id": string } }[];
+    };
+    expect(main.itemListElement[0].item["@id"]).toBe("/de/aktivitaet/woche/");
+  });
+});
+
+describe("listLocs simple facets", () => {
+  it("sitemap includes simple facets with hits only", () => {
+    const park = entity({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+      slug: "park",
+      kategorien: ["meet"],
+    });
+    const woche = entity({
+      id: "ak_woche",
+      entitaet: "aktivitaet",
+      slug: "woche",
+      quartier: "Testquartier",
+      kategorien: ["food", "meet"],
+    });
+    const kats = [
+      { key: "food", labelDe: "Essen" },
+      { key: "meet", labelDe: "Treffen" },
+    ];
+    const quarts = [{ name: "Testquartier", slug: "testquartier" }];
+    const locs = listLocs([park, woche], "/", null, kats, quarts);
+    expect(locs).toContain("/de/liste/kategorie/meet/");
+    expect(locs).toContain("/de/liste/kategorie/food/");
+    expect(locs).toContain("/de/liste/aktivitaet/quartier/testquartier/");
+    expect(locs).not.toContain("/de/liste/treffpunkt/quartier/testquartier/");
+    expect(locs).not.toContain("/de/liste/kategorie/food+meet/");
+    expect(locs).not.toContain("/de/liste/kategorie/food/quartier/testquartier/");
+  });
+});

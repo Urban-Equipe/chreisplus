@@ -293,7 +293,7 @@ Live `https://gz-zh.ch/` run is an operator step after merge (`aktiv: true`, rea
 1. Detail-page enrichment: `beschreibung`, stable `data-id`, optional image rights review.
 2. Notion Recon-Prompt / Quellinventar: mark 17 GZs as covered by `gz-zh` + `gz-zh-standorte`.
 3. Refine Sparten mapping with practitioners.
-4. Optional: Treffpunkt geo from standorte detail pages.
+4. Treffpunkt geo from standorte detail pages (geocode `adresse` → `lat`/`lon` → Block 1 `quartier`). **Unblocks the Quartier filter (Block 2.5) for GZ entries** once Treffpunkte have stored geo — 2.5 already inherits Treffpunkt `quartier` for Aktivitäten with `treffpunkt_id`; no filter change needed. Without coordinates, stored `quartier` stays null on both sides and inherited GZ Aktivitäten match no `quartier/{slug}` URL. **Optional follow-up:** Block 1 ingest denormalization copies Treffpunkt geo onto linked Aktivitäten for stored-field consumers (Block 2.2 quartier ICS). See `docs/superpowers/specs/2026-08-28-block1-pipeline-scaffold-design.md` (Quartier → Treffpunkt geo fallback) and `docs/superpowers/specs/2026-09-01-block2.5-filter-design.md` §3.4.
 5. Remove obsolete `feat/block-2.4-listenansicht` when product confirms.
 
 ---

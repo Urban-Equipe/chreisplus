@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { FilterState } from "../src/lib/filter/state";
 import type { JoinedEntity } from "../src/lib/types";
 import { cardModel } from "../src/lib/liste/card";
 import { LIST_HEADING, PAGE_SIZE, listMetaDescription, listPageTitle } from "../src/lib/liste/constants";
@@ -138,7 +139,17 @@ describe("cardModel", () => {
     const parkCard = cardModel(park, all, labels, "/");
     expect(parkCard.typeLabel).toBe("Treffpunkt");
     expect(parkCard.href).toBe("/de/treffpunkt/park/");
-    expect(parkCard.categories).toEqual(["Treffen"]);
+    expect(parkCard.categories).toEqual([
+      { key: "meet", label: "Treffen", href: "/de/liste/treffpunkt/kategorie/meet/" },
+    ]);
+
+    const onMeet = cardModel(park, all, labels, "/", {
+      typ: "treffpunkt",
+      kategorien: ["meet"],
+      quartier: null,
+      page: 1,
+    });
+    expect(onMeet.categories[0]?.href).toBeNull();
     expect(parkCard.place).toEqual({ kind: "address", adresse: "Teststrasse 1", quartier: null });
     expect(parkCard.quelleText).toBe("example.org");
     expect(JSON.stringify(parkCard)).not.toContain("47.38");
@@ -154,11 +165,37 @@ describe("cardModel", () => {
     expect(wocheCard.wiederholung).toBe("FREQ=WEEKLY;BYDAY=WE");
 
     const kuecheCard = cardModel(kueche, all, labels, "/");
+    expect(kuecheCard.categories).toEqual([]);
     expect(kuecheCard.place).toEqual({
       kind: "treffpunkt",
       href: "/de/treffpunkt/park/",
       label: "Park",
     });
+  });
+
+  it("does not link category keys absent from kategorien.yml", () => {
+    const labels = new Map([["meet", "Treffen"]]);
+    const rogue = entity({
+      id: "tp_rogue",
+      slug: "rogue",
+      titel: { de: "Rogue" },
+      kategorien: ["nonesuch", "meet"],
+    });
+    expect(cardModel(rogue, [rogue], labels, "/").categories).toEqual([
+      { key: "nonesuch", label: "nonesuch", href: null },
+      { key: "meet", label: "Treffen", href: "/de/liste/treffpunkt/kategorie/meet/" },
+    ]);
+    expect(
+      cardModel(rogue, [rogue], labels, "/", {
+        typ: "treffpunkt",
+        kategorien: ["meet"],
+        quartier: null,
+        page: 1,
+      }).categories,
+    ).toEqual([
+      { key: "nonesuch", label: "nonesuch", href: null },
+      { key: "meet", label: "Treffen", href: null },
+    ]);
   });
 });
 
@@ -180,9 +217,15 @@ describe("list JSON-LD", () => {
       }),
     );
     const page2 = items.slice(20);
-    const ld = buildListJsonLd({
-      type: "treffpunkt",
+    const state: FilterState = {
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
       page: 2,
+    };
+    const ld = buildListJsonLd({
+      state,
+      heading: "Treffpunkte",
       totalItems: 21,
       items: page2,
       base: "/",
@@ -199,6 +242,26 @@ describe("list JSON-LD", () => {
     expect(main.itemListElement[0].position).toBe(21);
     expect(main.itemListElement[0].item["@id"]).toBe("/de/treffpunkt/park-21/");
   });
+
+  it("omits itemListElement when empty", () => {
+    const state: FilterState = {
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
+      page: 1,
+    };
+    const ld = buildListJsonLd({
+      state,
+      heading: "Treffpunkte",
+      totalItems: 0,
+      items: [],
+      base: "/",
+      site: null,
+    });
+    const main = ld.mainEntity as Record<string, unknown>;
+    expect(main.numberOfItems).toBe(0);
+    expect(main).not.toHaveProperty("itemListElement");
+  });
 });
 
 describe("listLocs", () => {
@@ -206,7 +269,7 @@ describe("listLocs", () => {
     const treffpunkte = Array.from({ length: 21 }, (_, i) =>
       entity({ id: `tp_${i}`, slug: `p${i}`, titel: { de: `P${i}` } }),
     );
-    const locs = listLocs(treffpunkte, "/", null);
+    const locs = listLocs(treffpunkte, "/", null, [], []);
     expect(locs[0]).toBe("/de/liste/");
     expect(locs).toContain("/de/liste/treffpunkt/");
     expect(locs).toContain("/de/liste/treffpunkt/2/");
