@@ -493,6 +493,32 @@ describe("staticFilterPathsWithHits", () => {
     expect(pfads).not.toContain("treffpunkt/kategorie/food");
     expect(pfads).not.toContain("treffpunkt/quartier/testquartier");
   });
+
+  it("always prerenders type-only page 1 even with zero hits on the mount", () => {
+    const activity = entity({
+      id: "ak_only",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T18:00:00+02:00",
+      kategorien: ["meet"],
+    });
+    const previous = process.env.CHREISPLUS_BUILD_TIME;
+    process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
+    try {
+      const pfads = staticFilterPathsWithHits([activity], ["meet"], [], "agenda").map(
+        (p) => p.params.pfad,
+      );
+      expect(pfads).toContain("treffpunkt");
+      expect(pfads).toContain("ressource");
+      expect(pfads).toContain("aktivitaet");
+      expect(pfads).not.toContain("treffpunkt/kategorie/meet");
+    } finally {
+      if (previous === undefined) {
+        delete process.env.CHREISPLUS_BUILD_TIME;
+      } else {
+        process.env.CHREISPLUS_BUILD_TIME = previous;
+      }
+    }
+  });
 });
 
 describe("staticAgendaFilterPaths", () => {

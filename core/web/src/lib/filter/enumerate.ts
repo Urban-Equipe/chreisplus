@@ -56,19 +56,41 @@ export function staticFilterPathsWithHits(
   const byId = indexById(entities);
   const buildInstant = resolveBuildInstant(process.env, () => new Date(), "build");
   const paths: { params: { pfad: string } }[] = [];
+  const seen = new Set<string>();
   for (const state of enumerateFilterStates(keys, quartierSlugs)) {
     const hits = sortByTitelDe(
       applyFilter(entities, state, byId, { mount, buildInstant }),
     );
     if (hits.length === 0) continue;
     const { totalPages } = paginate(hits, PAGE_SIZE, 1);
-    paths.push({ params: { pfad: serializeFilterPath(state).join("/") } });
+    const page1 = serializeFilterPath(state).join("/");
+    if (!seen.has(page1)) {
+      paths.push({ params: { pfad: page1 } });
+      seen.add(page1);
+    }
     if (mount === "liste") {
       for (let n = 2; n <= totalPages; n += 1) {
-        paths.push({
-          params: { pfad: serializeFilterPath({ ...state, page: n }).join("/") },
-        });
+        const pfad = serializeFilterPath({ ...state, page: n }).join("/");
+        if (!seen.has(pfad)) {
+          paths.push({ params: { pfad } });
+          seen.add(pfad);
+        }
       }
+    }
+  }
+  // Availability floor: type page 1 without facets (design §3.7), even when 0 hits
+  // (e.g. /de/agenda/treffpunkt/ — agenda keeps only Aktivitäten).
+  for (const typ of LIST_TYPES) {
+    const pfad = serializeFilterPath({
+      typ,
+      kategorien: [],
+      quartier: null,
+      zeit: null,
+      page: 1,
+    }).join("/");
+    if (!seen.has(pfad)) {
+      paths.push({ params: { pfad } });
+      seen.add(pfad);
     }
   }
   return paths;
