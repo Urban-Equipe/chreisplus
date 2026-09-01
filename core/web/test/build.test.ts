@@ -270,6 +270,7 @@ describe("astro build", () => {
     expect(agenda).not.toContain("Deutsche Reihe ohne Start");
     expect(agenda).not.toContain("fonts.googleapis.com");
     expect(agenda).not.toMatch(/<script[^>]+\ssrc=["']https?:\/\//i);
+    assertNoClientJs(agenda);
 
     const heuteAgendaPath = join(
       webRoot,
@@ -300,6 +301,7 @@ describe("astro build", () => {
     for (const rel of [
       "src/components/EintragsKarte.astro",
       "src/components/ListeSeite.astro",
+      "src/components/AgendaSeite.astro",
       "src/pages/de/liste/index.astro",
     ]) {
       expect(readFileSync(join(webRoot, rel), "utf8")).not.toContain("client:");

@@ -108,6 +108,36 @@ describe("windowFor", () => {
     expect(iso(w.start)).toBe(new Date("2026-08-31T00:00:00+02:00").toISOString());
     expect(iso(w.end)).toBe(new Date("2026-09-07T00:00:00+02:00").toISOString());
   });
+
+  it("starts at true Zurich midnight on the spring-forward day", () => {
+    const w = windowFor({
+      zeit: "heute",
+      mount: "liste",
+      buildInstant: new Date("2027-03-28T10:30:00+02:00"),
+    })!;
+    expect(iso(w.start)).toBe("2027-03-27T23:00:00.000Z"); // Zurich 2027-03-28 00:00 CET
+    expect(iso(w.end)).toBe("2027-03-28T22:00:00.000Z"); // Zurich 2027-03-29 00:00 CEST
+  });
+
+  it("starts at true Zurich midnight on the fall-back day", () => {
+    const w = windowFor({
+      zeit: "heute",
+      mount: "liste",
+      buildInstant: new Date("2026-10-25T10:30:00+01:00"),
+    })!;
+    expect(iso(w.start)).toBe("2026-10-24T22:00:00.000Z"); // Zurich 2026-10-25 00:00 CEST
+    expect(iso(w.end)).toBe("2026-10-25T23:00:00.000Z"); // Zurich 2026-10-26 00:00 CET
+  });
+
+  it("keeps the agenda default window on Zurich midnights across a DST switch", () => {
+    const w = windowFor({
+      zeit: null,
+      mount: "agenda",
+      buildInstant: new Date("2026-10-25T10:30:00+01:00"),
+    })!;
+    expect(iso(w.start)).toBe("2026-10-24T22:00:00.000Z");
+    expect(iso(w.end)).toBe("2026-10-31T23:00:00.000Z"); // Zurich 2026-11-01 00:00 CET
+  });
 });
 
 describe("intervalsOverlap", () => {
@@ -211,6 +241,83 @@ describe("occurrences", () => {
         windowTue,
       ),
     ).toHaveLength(1);
+  });
+
+  it("keeps the Zurich wall clock when the window is in CET and DTSTART in CEST", () => {
+    const novemberWindow: TimeWindow = {
+      start: new Date("2026-11-02T00:00:00+01:00"),
+      end: new Date("2026-11-09T00:00:00+01:00"),
+    };
+    const list = occurrences(
+      ak({
+        id: "ak_dst",
+        start: "2026-08-26T18:00:00+02:00", // Wednesday 18:00 CEST
+        ende: "2026-08-26T19:00:00+02:00",
+        wiederholung: "FREQ=WEEKLY;BYDAY=WE",
+      }),
+      novemberWindow,
+    );
+
+    expect(list.map((occurrence) => [iso(occurrence.start), occurrence.ende && iso(occurrence.ende)])).toEqual([
+      ["2026-11-04T17:00:00.000Z", "2026-11-04T18:00:00.000Z"], // Zurich 18:00 CET, not 17:00
+    ]);
+  });
+
+  it("keeps the Zurich wall clock when the window is in CEST and DTSTART in CET", () => {
+    const juneWindow: TimeWindow = {
+      start: new Date("2026-06-01T00:00:00+02:00"),
+      end: new Date("2026-06-08T00:00:00+02:00"),
+    };
+    const list = occurrences(
+      ak({
+        id: "ak_dst_reverse",
+        start: "2026-01-07T18:00:00+01:00", // Wednesday 18:00 CET
+        wiederholung: "FREQ=WEEKLY;BYDAY=WE",
+      }),
+      juneWindow,
+    );
+
+    expect(list.map((occurrence) => iso(occurrence.start))).toEqual([
+      "2026-06-03T16:00:00.000Z", // Zurich 18:00 CEST
+    ]);
+  });
+
+  it("keeps an overnight series occurrence that spans into the window", () => {
+    const wednesday: TimeWindow = {
+      start: new Date("2026-09-02T00:00:00+02:00"),
+      end: new Date("2026-09-03T00:00:00+02:00"),
+    };
+    const list = occurrences(
+      ak({
+        id: "ak_overnight",
+        start: "2026-08-25T22:00:00+02:00", // Tuesdays 22:00–02:00
+        ende: "2026-08-26T02:00:00+02:00",
+        wiederholung: "FREQ=WEEKLY;BYDAY=TU",
+      }),
+      wednesday,
+    );
+
+    expect(list.map((occurrence) => [iso(occurrence.start), occurrence.ende && iso(occurrence.ende)])).toEqual([
+      ["2026-09-01T20:00:00.000Z", "2026-09-02T00:00:00.000Z"],
+    ]);
+  });
+
+  it("still excludes series occurrences that end exactly at the window start", () => {
+    const wednesday: TimeWindow = {
+      start: new Date("2026-09-02T00:00:00+02:00"),
+      end: new Date("2026-09-03T00:00:00+02:00"),
+    };
+    expect(
+      occurrences(
+        ak({
+          id: "ak_touching",
+          start: "2026-08-25T22:00:00+02:00",
+          ende: "2026-08-26T00:00:00+02:00",
+          wiederholung: "FREQ=WEEKLY;BYDAY=TU",
+        }),
+        wednesday,
+      ),
+    ).toEqual([]);
   });
 
   it("fails soft for malformed RRULE", () => {

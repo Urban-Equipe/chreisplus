@@ -1,4 +1,6 @@
 import type { JoinedEntity } from "../types";
+import { ISO_DATETIME_WITH_OFFSET } from "../zeit/parse-instant";
+import { rruleValue } from "../zeit/rrule-value";
 import { LICENSE_SCOPE } from "./constants";
 
 const CRLF = "\r\n";
@@ -23,10 +25,6 @@ const VTIMEZONE = [
   "END:STANDARD",
   "END:VTIMEZONE",
 ];
-
-/** ISO 8601 datetime with explicit offset (Z or ±HH:MM). Rejects naive and date-only. */
-const ISO_DATETIME_WITH_OFFSET =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function foldLine(line: string): string {
   const bytes = new TextEncoder().encode(line);
@@ -97,17 +95,6 @@ function utcStamp(iso: string): string {
   return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
-function icsRruleValue(wiederholung: string): string | null {
-  const value = wiederholung.trim();
-  if (value.startsWith("RRULE:")) {
-    return value.slice("RRULE:".length);
-  }
-  if (value.startsWith("FREQ=")) {
-    return value;
-  }
-  return null;
-}
-
 function vevent(entity: JoinedEntity): string[] | null {
   if (typeof entity.start !== "string") {
     return null;
@@ -130,7 +117,7 @@ function vevent(entity: JoinedEntity): string[] | null {
     }
   }
   if (typeof entity.wiederholung === "string") {
-    const rule = icsRruleValue(entity.wiederholung);
+    const rule = rruleValue(entity.wiederholung);
     if (rule) {
       lines.push(`RRULE:${rule}`);
     }

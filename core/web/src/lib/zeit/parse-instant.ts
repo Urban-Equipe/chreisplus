@@ -1,5 +1,5 @@
-/** Parses an ISO 8601 datetime only when it carries an explicit offset or Z. */
-const ISO_DATETIME_WITH_OFFSET =
+/** ISO 8601 datetime with explicit offset (Z or ±HH:MM). Rejects naive and date-only. */
+export const ISO_DATETIME_WITH_OFFSET =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 export function parseInstant(value: unknown): Date | null {

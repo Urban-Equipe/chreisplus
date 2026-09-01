@@ -342,6 +342,41 @@ describe("filter headings", () => {
         names,
       ),
     ).toBe("Heute");
+    expect(
+      filterHeading(
+        { typ: null, kategorien: [], quartier: "testquartier", zeit: "heute", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("In Testquartier – Heute");
+    expect(
+      filterMetaDescription(
+        { typ: null, kategorien: [], quartier: "testquartier", zeit: "heute", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste in Testquartier, heute.");
+    expect(
+      filterMetaDescription(
+        { typ: "aktivitaet", kategorien: ["meet"], quartier: null, zeit: "wochenende", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste der Aktivitäten, Treffen, dieses Wochenende.");
+    expect(
+      filterMetaDescription(
+        { typ: null, kategorien: [], quartier: null, zeit: "heute", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste, heute.");
+    expect(
+      filterMetaDescription(
+        { typ: null, kategorien: [], quartier: "testquartier", zeit: "woche", page: 2 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste in Testquartier, diese Woche, Seite 2.");
   });
 });
 

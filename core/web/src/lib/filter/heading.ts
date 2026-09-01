@@ -7,6 +7,13 @@ const ZEIT_HEADING = {
   woche: "Diese Woche",
 } as const;
 
+/** Lower-case variants for use mid-sentence in meta descriptions. */
+const ZEIT_DESCRIPTION = {
+  heute: "heute",
+  wochenende: "dieses Wochenende",
+  woche: "diese Woche",
+} as const;
+
 function categoryPhrase(keys: string[], labelByKey: Map<string, string>): string {
   const labels = keys.map((key) => labelByKey.get(key) ?? key);
   if (labels.length === 0) {
@@ -43,7 +50,7 @@ export function filterHeading(
     heading = `${cats} in ${place}`;
   } else if (cats.length > 0) {
     heading = cats;
-  } else if (state.zeit === null) {
+  } else if (place.length > 0) {
     heading = `In ${place}`;
   } else {
     heading = "";
@@ -90,29 +97,24 @@ export function filterMetaDescription(
   const cats = categoryPhrase(state.kategorien, labelByKey);
   const place =
     state.quartier === null ? "" : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
-  if (state.typ !== null && cats.length === 0 && place.length === 0) {
-    const base = `Liste der ${LIST_HEADING[state.typ]}.`;
-    return withPageSuffix(base, state.page);
-  }
+  let core: string;
   if (state.typ !== null) {
-    const typeWord = LIST_HEADING[state.typ];
-    let core = `Liste der ${typeWord}`;
-    if (cats.length > 0 && place.length > 0) {
-      core = `${core}, ${cats} in ${place}`;
-    } else if (cats.length > 0) {
+    core = `Liste der ${LIST_HEADING[state.typ]}`;
+    if (cats.length > 0) {
       core = `${core}, ${cats}`;
-    } else {
+    }
+    if (place.length > 0) {
       core = `${core} in ${place}`;
     }
-    return withPageSuffix(`${core}.`, state.page);
-  }
-  let core = "Liste";
-  if (cats.length > 0 && place.length > 0) {
-    core = `Liste, ${cats} in ${place}`;
   } else if (cats.length > 0) {
-    core = `Liste, ${cats}`;
-  } else {
+    core = place.length > 0 ? `Liste, ${cats} in ${place}` : `Liste, ${cats}`;
+  } else if (place.length > 0) {
     core = `Liste in ${place}`;
+  } else {
+    core = "Liste";
+  }
+  if (state.zeit !== null) {
+    core = `${core}, ${ZEIT_DESCRIPTION[state.zeit]}`;
   }
   return withPageSuffix(`${core}.`, state.page);
 }
