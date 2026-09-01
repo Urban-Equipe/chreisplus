@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 
 import type { JoinedEntity } from "../src/lib/types";
 import { resetBuildInstantCache, resolveBuildInstant } from "../src/lib/zeit/build-instant";
@@ -55,6 +58,41 @@ describe("resolveBuildInstant", () => {
       } else {
         process.env.CHREISPLUS_BUILD_TIME = saved;
       }
+      resetBuildInstantCache();
+    }
+  });
+
+  it("reads buildInstant from instance state/build-meta.json when env unset", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-build-meta-"));
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "build-meta.json"),
+      `${JSON.stringify({ buildInstant: "2026-09-01T10:30:00+02:00" })}\n`,
+    );
+    resetBuildInstantCache();
+    try {
+      const d = resolveBuildInstant({ CHREISPLUS_INSTANCE: dir });
+      expect(d.toISOString()).toBe("2026-09-01T08:30:00.000Z");
+    } finally {
+      resetBuildInstantCache();
+    }
+  });
+
+  it("prefers CHREISPLUS_BUILD_TIME over build-meta.json", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-build-meta-"));
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "build-meta.json"),
+      `${JSON.stringify({ buildInstant: "2026-09-01T10:30:00+02:00" })}\n`,
+    );
+    resetBuildInstantCache();
+    try {
+      const d = resolveBuildInstant({
+        CHREISPLUS_INSTANCE: dir,
+        CHREISPLUS_BUILD_TIME: "2026-08-01T12:00:00+02:00",
+      });
+      expect(d.toISOString()).toBe("2026-08-01T10:00:00.000Z");
+    } finally {
       resetBuildInstantCache();
     }
   });

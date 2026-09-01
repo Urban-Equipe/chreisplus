@@ -3,7 +3,9 @@ import { fileURLToPath } from "node:url";
 import node from "@astrojs/node";
 import { defineConfig } from "astro/config";
 
+import { buildMeta } from "./src/integrations/build-meta";
 import { detailSeo } from "./src/integrations/detail-seo";
+import { filterPrerender } from "./src/integrations/filter-prerender";
 import { offeneExporte } from "./src/integrations/offene-exporte";
 import { assertUniqueSlugs } from "./src/lib/detail/collisions";
 import { parseSiteOrigin } from "./src/lib/detail/site";
@@ -34,5 +36,5 @@ export default defineConfig({
       prefixDefaultLocale: true,
     },
   },
-  integrations: [offeneExporte(), detailSeo()],
+  integrations: [offeneExporte(), detailSeo(), buildMeta(), filterPrerender()],
 });
