@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { cpSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
@@ -9,7 +9,7 @@ import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { staticFilterPaths } from "../lib/filter/enumerate";
 import { staticMapFilterPaths } from "../lib/karte/enumerate";
 import { loadEntities } from "../lib/load-entities";
-import { resolveInstanceDir } from "../lib/paths";
+import { requireSchemasDir, resolveInstanceDir } from "../lib/paths";
 
 const webRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -39,7 +39,9 @@ export function filterPrerender(): AstroIntegration {
     hooks: {
       "astro:build:done": ({ logger }) => {
         const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
-        const manifestPath = join(webRoot, "dist", "filter-prerender-paths.json");
+        const distDir = join(webRoot, "dist");
+        cpSync(requireSchemasDir(), join(distDir, "schemas"), { recursive: true });
+        const manifestPath = join(distDir, "filter-prerender-paths.json");
         writeFileSync(
           manifestPath,
           `${JSON.stringify(
@@ -52,10 +54,11 @@ export function filterPrerender(): AstroIntegration {
           )}\n`,
           "utf8",
         );
-        execFileSync("node", ["scripts/prerender-filter-hits.mjs"], {
+        const { CHREISPLUS_BUILDING: _building, ...restEnv } = process.env;
+        execFileSync(process.execPath, ["scripts/prerender-filter-hits.mjs"], {
           cwd: webRoot,
           env: {
-            ...process.env,
+            ...restEnv,
             ASTRO_NODE_AUTOSTART: "disabled",
           },
           stdio: "inherit",
