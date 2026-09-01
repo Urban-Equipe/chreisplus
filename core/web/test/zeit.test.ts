@@ -4,6 +4,7 @@ import type { JoinedEntity } from "../src/lib/types";
 import { resolveBuildInstant } from "../src/lib/zeit/build-instant";
 import { occurrences } from "../src/lib/zeit/occurrences";
 import { intervalsOverlap } from "../src/lib/zeit/overlap";
+import { agendaRows } from "../src/lib/zeit/rows";
 import { formatAgendaPageStand } from "../src/lib/zeit/stand";
 import { windowFor, type TimeWindow } from "../src/lib/zeit/windows";
 
@@ -203,6 +204,92 @@ describe("occurrences", () => {
         }),
         windowTue,
       ),
+    ).toEqual([]);
+  });
+});
+
+describe("agendaRows", () => {
+  it("expands overlapping occurrences with a Zurich dayKey", () => {
+    const rows = agendaRows(
+      [
+        ak({
+          id: "ak_1",
+          slug: "alpha",
+          start: "2026-09-02T18:00:00+02:00",
+          ende: "2026-09-02T19:00:00+02:00",
+        }),
+      ],
+      windowTue,
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].dayKey).toBe("2026-09-02");
+    expect(rows[0].entity.id).toBe("ak_1");
+    expect(iso(rows[0].occurrence.start)).toBe("2026-09-02T16:00:00.000Z");
+  });
+
+  it("sorts by occurrence start then slug", () => {
+    const rows = agendaRows(
+      [
+        ak({ id: "ak_b", slug: "beta", start: "2026-09-02T18:00:00+02:00" }),
+        ak({ id: "ak_a", slug: "alpha", start: "2026-09-02T18:00:00+02:00" }),
+        ak({ id: "ak_c", slug: "charlie", start: "2026-09-01T10:00:00+02:00" }),
+      ],
+      windowTue,
+    );
+
+    expect(rows.map((row) => row.entity.slug)).toEqual(["charlie", "alpha", "beta"]);
+  });
+
+  it("returns one row per in-window RRULE occurrence", () => {
+    const rows = agendaRows(
+      [
+        ak({
+          id: "ak_daily",
+          slug: "daily",
+          start: "2026-09-01T10:00:00+02:00",
+          ende: "2026-09-01T11:00:00+02:00",
+          wiederholung: "FREQ=DAILY",
+        }),
+      ],
+      windowTue,
+    );
+
+    expect(rows).toHaveLength(7);
+    expect(rows.map((row) => row.dayKey)).toEqual([
+      "2026-09-01",
+      "2026-09-02",
+      "2026-09-03",
+      "2026-09-04",
+      "2026-09-05",
+      "2026-09-06",
+      "2026-09-07",
+    ]);
+  });
+
+  it("uses the Zurich calendar date for dayKey near midnight", () => {
+    const rows = agendaRows(
+      [
+        ak({
+          id: "ak_late",
+          slug: "late",
+          start: "2026-08-31T23:00:00+02:00",
+          ende: "2026-09-01T01:00:00+02:00",
+        }),
+      ],
+      windowTue,
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].dayKey).toBe("2026-08-31");
+  });
+
+  it("returns [] for non-activities and out-of-window entities", () => {
+    expect(
+      agendaRows([ak({ id: "tp_1", entitaet: "treffpunkt", start: "2026-09-02T18:00:00+02:00" })], windowTue),
+    ).toEqual([]);
+    expect(
+      agendaRows([ak({ id: "ak_out", slug: "out", start: "2026-09-10T18:00:00+02:00" })], windowTue),
     ).toEqual([]);
   });
 });
