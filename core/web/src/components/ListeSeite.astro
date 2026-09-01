@@ -15,6 +15,7 @@ import { LIST_HEADING, LIST_TYPES, PAGE_SIZE } from "../lib/liste/constants";
 import { buildListJsonLd } from "../lib/liste/jsonld";
 import { paginate } from "../lib/liste/paginate";
 import { sortByTitelDe } from "../lib/liste/sort";
+import { toggleKarteHref } from "../lib/karte/paths";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import "../styles/liste.css";
@@ -57,6 +58,7 @@ const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
   <body>
     <main>
       <h1>{heading}</h1>
+      <p><a href={toggleKarteHref(state, base)}>Karte</a></p>
       <nav aria-label="Filter">
         <p>
           {

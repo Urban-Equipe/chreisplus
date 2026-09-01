@@ -2,6 +2,7 @@
 import { exportHref, exportManifest } from "../../lib/export/build";
 import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
 import { buildInventory, loadRunReport } from "../../lib/inventory";
+import { karteHubPath } from "../../lib/karte/paths";
 import { listHubPath } from "../../lib/liste/paths";
 import { loadEntities } from "../../lib/load-entities";
 import { resolveInstanceDir } from "../../lib/paths";
@@ -166,6 +167,7 @@ const sources = Object.keys(inventory.bySource).sort();
       <section aria-labelledby="seiten">
         <h2 id="seiten">Seiten</h2>
         <a href={listHubPath(base)}>Liste</a>
+        <a href={karteHubPath(base)}>Karte</a>
       </section>
     </main>
   </body>

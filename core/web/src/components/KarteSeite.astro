@@ -1,0 +1,137 @@
+---
+import DetailHead from "./DetailHead.astro";
+import EintragsKarte from "./EintragsKarte.astro";
+import Karte from "./Karte.astro";
+import { indexById } from "../lib/detail/related";
+import { canonicalUrl } from "../lib/detail/paths";
+import { parseSiteOrigin } from "../lib/detail/site";
+import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
+import { applyFilter } from "../lib/filter/apply";
+import { filterHeading } from "../lib/filter/heading";
+import { toggleKategorie, withQuartier, withTyp } from "../lib/filter/hrefs";
+import type { FilterState } from "../lib/filter/state";
+import { buildMapFeatures } from "../lib/karte/features";
+import { karteMetaDescription, kartePageTitle } from "../lib/karte/heading";
+import { karteFilterPath, toggleListeHref } from "../lib/karte/paths";
+import { cardModel } from "../lib/liste/card";
+import { LIST_HEADING, LIST_TYPES } from "../lib/liste/constants";
+import { buildListJsonLd } from "../lib/liste/jsonld";
+import { sortByTitelDe } from "../lib/liste/sort";
+import { loadEntities } from "../lib/load-entities";
+import { resolveInstanceDir } from "../lib/paths";
+import "../styles/liste.css";
+
+interface Props {
+  state: FilterState;
+}
+
+const { state } = Astro.props;
+const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+const entities = loadEntities(instanceDir);
+const byId = indexById(entities);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
+const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
+const filtered = sortByTitelDe(applyFilter(entities, state, byId));
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const heading = filterHeading(state, labelByKey, quartierNameBySlug);
+const title = kartePageTitle(state, labelByKey, quartierNameBySlug);
+const description = karteMetaDescription(state, labelByKey, quartierNameBySlug);
+const canonicalPath = karteFilterPath(state, base);
+const canonical = canonicalUrl(canonicalPath, site);
+const listJsonLd = buildListJsonLd({
+  state: { ...state, page: 1 },
+  heading,
+  totalItems: filtered.length,
+  items: filtered,
+  base,
+  site,
+});
+const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
+const features = buildMapFeatures(filtered, byId, base);
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+  </head>
+  <body>
+    <main>
+      <h1>{heading}</h1>
+      <p><a href={toggleListeHref(state, base)}>Liste</a></p>
+      <nav aria-label="Filter">
+        <p>
+          {
+            state.kategorien.length > 0 || state.quartier !== null ? (
+              state.typ === null ? (
+                <span aria-current="page">Alle</span>
+              ) : (
+                <a href={karteFilterPath(withTyp(state, null), base)}>Alle</a>
+              )
+            ) : null
+          }
+          {
+            LIST_TYPES.map((typ) =>
+              state.typ === typ ? (
+                <span aria-current="page">{LIST_HEADING[typ]}</span>
+              ) : (
+                <a href={karteFilterPath(withTyp(state, typ), base)}>{LIST_HEADING[typ]}</a>
+              ),
+            )
+          }
+        </p>
+        <p>
+          {
+            kategorien.map((kat) => (
+              <a
+                href={karteFilterPath(toggleKategorie(state, kat.key), base)}
+                aria-pressed={state.kategorien.includes(kat.key) ? "true" : "false"}
+              >
+                {kat.labelDe}
+              </a>
+            ))
+          }
+        </p>
+        <p>
+          {
+            quartiere.map((q) => (
+              <a
+                href={karteFilterPath(
+                  withQuartier(state, state.quartier === q.slug ? null : q.slug),
+                  base,
+                )}
+                aria-pressed={state.quartier === q.slug ? "true" : "false"}
+              >
+                {q.name}
+              </a>
+            ))
+          }
+        </p>
+      </nav>
+      <Karte
+        featuresJson={JSON.stringify(features)}
+        styleUrl={`${base}karte/basemap-style.json`}
+      />
+      {
+        filtered.length === 0 ? (
+          <p>Keine Einträge.</p>
+        ) : (
+          <>
+            {features.features.length === 0 && <p>Keine Einträge mit Ort.</p>}
+            <ul>
+              {filtered.map((entity) => (
+                <EintragsKarte
+                  model={cardModel(entity, entities, labelByKey, base, state)}
+                  heading="h2"
+                />
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </main>
+  </body>
+</html>

@@ -111,8 +111,34 @@ describe("astro build", () => {
     expect(jsonLd(hub)).not.toHaveProperty("mainEntity");
     assertNoClientJs(hub);
 
+    expect(existsSync(join(webRoot, "dist/de/karte/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/karte/basemap.pmtiles"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/karte/basemap-style.json"))).toBe(true);
+
+    const karteHub = readFileSync(join(webRoot, "dist/de/karte/index.html"), "utf8");
+    expect(karteHub).toContain("<h1>Karte</h1>");
+    expect(karteHub).toContain('href="/de/karte/treffpunkt/"');
+    expect(karteHub).toContain('href="/de/liste/"');
+    expect(jsonLd(karteHub)["@type"]).toBe("CollectionPage");
+    expect(jsonLd(karteHub)).not.toHaveProperty("mainEntity");
+
+    const treffKarte = readFileSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"), "utf8");
+    expect(treffKarte).toContain("<h1>Treffpunkte</h1>");
+    expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
+    expect(treffKarte).toContain('data-style-url="/karte/basemap-style.json"');
+    expect(treffKarte).toContain('href="/de/treffpunkt/park/"');
+    expect(treffKarte).not.toContain('aria-label="Blättern"');
+    expect(treffKarte).not.toContain("https://unpkg.com");
+    expect(treffKarte).not.toContain("fonts.googleapis.com");
+    expect(treffKarte).not.toContain("maptiler");
+    const treffKarteLd = jsonLd(treffKarte);
+    expect(treffKarteLd["@id"]).toBe("/de/karte/treffpunkt/");
+    expect((treffKarteLd.mainEntity as { numberOfItems: number }).numberOfItems).toBe(1);
+
     const treffListe = readFileSync(join(webRoot, "dist/de/liste/treffpunkt/index.html"), "utf8");
     expect(treffListe).toContain("<h1>Treffpunkte</h1>");
+    expect(treffListe).toContain('href="/de/karte/treffpunkt/"');
     expect(treffListe).toContain('href="/de/treffpunkt/park/"');
     expect(treffListe).toContain("Treffpunkt");
     expect(treffListe).toContain("Treffen");
@@ -237,6 +263,8 @@ describe("astro build", () => {
     expect(html).toContain("Seiten");
     expect(html).toContain('href="/de/liste/"');
     expect(html).toContain(">Liste<");
+    expect(html).toContain('href="/de/karte/"');
+    expect(html).toContain(">Karte<");
     expect(html).not.toContain('href="/de/treffpunkt/park/"');
 
     const sitemap = readFileSync(join(webRoot, "dist/sitemap.xml"), "utf8");
