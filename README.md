@@ -32,9 +32,10 @@ Filter unter `/de/liste/*`, `/de/karte/*` und `/de/agenda/*` werden **hit-only**
 | Statisches `dist/` | Hubs, Details, Exporte, alle Filter mit ≥ 1 Treffer |
 | Node-Einstieg | `core/web/dist/server/entry.mjs` (Port z. B. `4321`, localhost) |
 | Instanz-Daten | `CHREISPLUS_INSTANCE` → Verzeichnis mit `data/`, `kategorien.yml`, `geo/` |
-| Eingefrorene Uhr | `CHREISPLUS_BUILD_TIME` **oder** `{instance}/state/build-meta.json` — **Pflicht in Production**; ohne beides bricht SSR ab |
+| JSON-Schemas | `dist/schemas/` (aus Build) oder `CHREISPLUS_SCHEMAS` — **Pflicht für SSR** |
+| Eingefrorene Uhr | `CHREISPLUS_BUILD_TIME` **oder** `{instance}/state/build-meta.json` — **Pflicht in Production-SSR**; Build nutzt Env oder aktuelle Uhr, liest Meta nicht |
 
-**Caddy:** statische Dateien zuerst; für die drei Mount-Prefixe `try_files` → bei fehlender Datei `reverse_proxy` zum Node-Prozess. Beispiel: [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
+**Caddy:** statische Dateien zuerst; für die drei Mount-Prefixe Datei-Treffer → `file_server`, sonst `reverse_proxy` zum Node-Prozess; `handle_errors` liefert `503.html` bei Proxy-Ausfall. Beispiel: [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
 
 **Atomarer Deploy:** Symlink-Wechsel aktualisiert `dist/` **und** den Node-Prozess (Reload/Restart mit neuem `CHREISPLUS_INSTANCE` und gleichem `buildInstant`), damit Prerender und SSR während des Rollouts nicht auseinanderlaufen. Operatoren müssen `CHREISPLUS_BUILD_TIME` setzen oder `state/build-meta.json` mit dem Instanz-Bundle ausliefern.
 

@@ -35,6 +35,9 @@ least daily for `zeit/heute` and the other precomputed time filters to stay corr
 At build time, `state/build-meta.json` is written next to the instance with the same frozen
 `buildInstant`. The Node SSR process reads `CHREISPLUS_BUILD_TIME` first, then that file; in
 production it **must not** fall back to wall clock (set the env var or ship the meta file).
+During `npm run build`, the build clock comes from `CHREISPLUS_BUILD_TIME` or the current time —
+**not** from any pre-existing `build-meta.json`. JSON entity schemas are copied to `dist/schemas/`
+for production SSR (`CHREISPLUS_SCHEMAS` overrides the path if needed).
 
 `npm run dev` serves pages. `sitemap.xml`, `robots.txt`, and `export/` appear after `npm run build`. Use `npm run preview` after a build to click the Diagnose export links.
 
@@ -44,6 +47,7 @@ production it **must not** fall back to wall clock (set the env var or ship the 
 |---|---|
 | `dist/client/` | Statisches HTML, Assets, Exporte — Caddy `root` |
 | `dist/server/entry.mjs` | Node-Standalone-Handler für on-demand Filter |
+| `dist/schemas/` | JSON-Schemas für SSR-Validierung (oder `CHREISPLUS_SCHEMAS`) |
 | `dist/filter-prerender-paths.json` | Manifest der hit-only Filter (intern) |
 
 `npm run preview:node` startet den SSR-Handler auf Port 4321 (localhost). Für lokale Abnahme

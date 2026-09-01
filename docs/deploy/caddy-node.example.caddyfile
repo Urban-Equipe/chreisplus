@@ -9,10 +9,17 @@
 
 	@filter_mounts path /de/liste/* /de/karte/* /de/agenda/*
 	handle @filter_mounts {
-		try_files {path} {path}/index.html @node
-	}
-	handle @node {
+		@static file {path} {path}/index.html
+		handle @static {
+			rewrite {http.matchers.file.relative}
+			file_server
+		}
 		reverse_proxy localhost:4321
+
+		handle_errors {
+			rewrite * /503.html
+			file_server
+		}
 	}
 
 	handle {
@@ -27,9 +34,12 @@
 }
 
 # Node process (systemd example):
+#   WorkingDirectory=/var/www/chreisplus/current
 #   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
+#   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/dist/schemas
 #   Environment=CHREISPLUS_BUILD_TIME=2026-09-01T08:30:00.000Z
 #   ExecStart=/usr/bin/node /var/www/chreisplus/current/dist/server/entry.mjs
 #
-# Deploy bundle must include dist/, instance snapshot, and state/build-meta.json (or set BUILD_TIME).
+# Deploy bundle must include dist/ (with dist/schemas/ from build), instance snapshot,
+# and state/build-meta.json (or set CHREISPLUS_BUILD_TIME).
 # Atomic symlink switch: update dist + instance, reload Node, then retire old tree.
