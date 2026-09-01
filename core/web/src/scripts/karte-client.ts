@@ -1,0 +1,156 @@
+import type { FeatureCollection } from "geojson";
+import * as maplibregl from "maplibre-gl";
+import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
+import { Protocol } from "pmtiles";
+import { popupEntries } from "../lib/karte/popup";
+import "maplibre-gl/dist/maplibre-gl.css";
+
+let protocolRegistered = false;
+
+function registerPmtilesProtocol(): void {
+  if (protocolRegistered) return;
+  const protocol = new Protocol();
+  maplibregl.addProtocol("pmtiles", protocol.tile);
+  protocolRegistered = true;
+}
+
+function styleWithLocalPmtiles(styleUrl: string) {
+  const absoluteStyleUrl = new URL(styleUrl, window.location.href);
+  const archiveUrl = new URL("basemap.fixture.pmtiles", absoluteStyleUrl);
+
+  return (_previous: StyleSpecification | undefined, next: StyleSpecification): StyleSpecification => {
+    const source = next.sources.basemap;
+    if (!source || source.type !== "vector") return next;
+
+    return {
+      ...next,
+      sources: {
+        ...next.sources,
+        basemap: {
+          ...source,
+          url: `pmtiles://${archiveUrl.href}`,
+        },
+      },
+    };
+  };
+}
+
+export function mountKarte(opts: {
+  container: HTMLElement;
+  features: FeatureCollection;
+  styleUrl: string;
+  attribution?: string;
+  initialBounds?: [[number, number], [number, number]];
+}): maplibregl.Map {
+  registerPmtilesProtocol();
+
+  const map = new maplibregl.Map({
+    container: opts.container,
+    style: { version: 8, sources: {}, layers: [] },
+    center: [0, 0],
+    zoom: 1,
+    attributionControl: {
+      compact: true,
+      customAttribution: opts.attribution,
+    },
+  });
+
+  map.setStyle(opts.styleUrl, {
+    transformStyle: styleWithLocalPmtiles(opts.styleUrl),
+  });
+  map.addControl(new maplibregl.NavigationControl(), "top-right");
+
+  map.on("load", () => {
+    map.addSource("pins", {
+      type: "geojson",
+      data: opts.features,
+      cluster: true,
+      clusterMaxZoom: 14,
+      clusterRadius: 40,
+    });
+
+    map.addLayer({
+      id: "clusters",
+      type: "circle",
+      source: "pins",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": ["step", ["get", "point_count"], "#6b91a7", 10, "#41758f", 40, "#24566f"],
+        "circle-radius": ["step", ["get", "point_count"], 18, 10, 24, 40, 30],
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 2,
+      },
+    });
+
+    map.addLayer({
+      id: "unclustered-point",
+      type: "circle",
+      source: "pins",
+      filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-color": "#24566f",
+        "circle-radius": 7,
+        "circle-stroke-width": 2,
+        "circle-stroke-color": "#ffffff",
+      },
+    });
+
+    const bounds = new maplibregl.LngLatBounds();
+    for (const feature of opts.features.features) {
+      if (feature.geometry?.type === "Point") {
+        const [lon, lat] = feature.geometry.coordinates;
+        if (typeof lon === "number" && typeof lat === "number") bounds.extend([lon, lat]);
+      }
+    }
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, { padding: 48, maxZoom: 15 });
+    } else if (opts.initialBounds) {
+      map.fitBounds(opts.initialBounds, { padding: 48, maxZoom: 15 });
+    }
+  });
+
+  map.on("click", "clusters", async (event) => {
+    const feature = map.queryRenderedFeatures(event.point, { layers: ["clusters"] })[0];
+    const clusterId = feature?.properties?.cluster_id;
+    if (typeof clusterId !== "number" || feature.geometry.type !== "Point") return;
+
+    const source = map.getSource("pins") as GeoJSONSource;
+    const zoom = await source.getClusterExpansionZoom(clusterId);
+    map.easeTo({ center: feature.geometry.coordinates as [number, number], zoom });
+  });
+
+  map.on("click", "unclustered-point", (event) => {
+    const feature = event.features?.find((candidate) => candidate.geometry.type === "Point");
+    if (!feature || feature.geometry.type !== "Point") return;
+
+    const entries = popupEntries(event.features);
+    if (entries.length === 0) return;
+    const popup = document.createElement("div");
+    const list = document.createElement("ul");
+    for (const entry of entries) {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = entry.href;
+      link.textContent = entry.titel;
+      item.append(link);
+      list.append(item);
+    }
+    popup.append(list);
+
+    new maplibregl.Popup()
+      .setLngLat(feature.geometry.coordinates as [number, number])
+      .setDOMContent(popup)
+      .addTo(map);
+  });
+
+  for (const layer of ["clusters", "unclustered-point"]) {
+    map.on("mouseenter", layer, () => {
+      map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", layer, () => {
+      map.getCanvas().style.cursor = "";
+    });
+  }
+
+  return map;
+}

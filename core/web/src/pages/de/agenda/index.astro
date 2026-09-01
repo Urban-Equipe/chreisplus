@@ -1,0 +1,14 @@
+---
+import AgendaSeite from "../../../components/AgendaSeite.astro";
+import type { FilterState } from "../../../lib/filter/state";
+
+const state: FilterState = {
+  typ: null,
+  kategorien: [],
+  quartier: null,
+  zeit: null,
+  page: 1,
+};
+---
+
+<AgendaSeite state={state} />

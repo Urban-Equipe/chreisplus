@@ -1,11 +1,14 @@
 import { execFileSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +18,9 @@ import { writePagingFixture } from "./helpers/paging-fixture";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+const germanSeries = fileURLToPath(
+  new URL("./fixtures/german-series/ak_deutsche_reihe.json", import.meta.url),
+);
 const invalid = fileURLToPath(new URL("./fixtures/invalid-instance", import.meta.url));
 const colliding = fileURLToPath(new URL("./fixtures/colliding-slugs-instance", import.meta.url));
 
@@ -42,10 +48,25 @@ function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
       ...process.env,
       ASTRO_TELEMETRY_DISABLED: "1",
       CHREISPLUS_INSTANCE: instance,
+      CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       ...extraEnv,
     },
     encoding: "utf8",
   });
+}
+
+function buildWithGermanSeriesFixture(): void {
+  const dir = mkdtempSync(join(tmpdir(), "chreisplus-agenda-"));
+  try {
+    cpSync(mini, dir, { recursive: true });
+    cpSync(
+      germanSeries,
+      join(dir, "data", "aktivitaeten", "src-a", "ak_deutsche_reihe.json"),
+    );
+    build(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function assertNoClientJs(html: string) {
@@ -55,9 +76,78 @@ function assertNoClientJs(html: string) {
   }
 }
 
-describe("astro build", () => {
+type MapFeature = {
+  properties: {
+    id: string;
+    href: string;
+  };
+};
+
+function mapFeatures(html: string): MapFeature[] {
+  const match = html.match(/\bdata-features="([^"]*)"/);
+  expect(match).toBeTruthy();
+  const json = match![1]
+    .replaceAll("&#34;", '"')
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+  return (JSON.parse(json) as { features: MapFeature[] }).features;
+}
+
+function writeJson(path: string, value: Record<string, unknown>): void {
+  mkdirSync(join(path, ".."), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function writeMapFixture(destDir: string, mode: "pins" | "empty" | "invalid-resource"): void {
+  cpSync(join(mini, "kategorien.yml"), join(destDir, "kategorien.yml"));
+  cpSync(join(mini, "geo"), join(destDir, "geo"), { recursive: true });
+  writeJson(join(destDir, "state", "last_seen.json"), {});
+
+  if (mode !== "invalid-resource") {
+    writeJson(join(destDir, "data", "aktivitaeten", "src-a", "ak_eigen.json"), {
+      external_id: "src-a:eigen",
+      first_seen: "2026-08-28T12:00:00+02:00",
+      id: "ak_eigen",
+      kategorien: ["meet"],
+      lizenz: "cc0",
+      manuell_bearbeitet: false,
+      slug: "eigen",
+      source: "src-a",
+      source_url: "https://example.org/eigen",
+      start: "2026-09-01T18:00:00+02:00",
+      titel: { de: "Eigener Ort" },
+      weblokalisierung: "https://example.org/eigen",
+      ...(mode === "pins" ? { lat: 47.39, lon: 8.55, treffpunkt_id: null } : {}),
+    });
+  }
+
+  if (mode !== "empty") {
+    writeJson(join(destDir, "data", "ressourcen", "src-a", "rs_eigen.json"), {
+      external_id: "src-a:ressource-eigen",
+      first_seen: "2026-08-28T12:00:00+02:00",
+      id: "rs_eigen",
+      kategorien: ["meet"],
+      lizenz: "cc0",
+      manuell_bearbeitet: false,
+      ressourcenart: "raeume",
+      slug: "ressource-eigen",
+      source: "src-a",
+      source_url: "https://example.org/ressource-eigen",
+      titel: { de: "Ressource mit eigenem Ort" },
+      treffpunkt_id: null,
+      zugang: "mietbar",
+      ...(mode === "pins" ? { lat: 47.4, lon: 8.56 } : {}),
+    });
+  }
+}
+
+describe("astro build", { timeout: 60_000 }, () => {
+  // Each case runs a full Astro build; allow headroom on slower CI runners.
   it("writes /de/ diagnosis HTML for the mini-instance", () => {
-    build(mini);
+    buildWithGermanSeriesFixture();
     const html = readFileSync(join(webRoot, "dist", "de", "index.html"), "utf8");
     expect(html).toContain('lang="de"');
     expect(html).toContain("Einträge je Entität");
@@ -104,6 +194,7 @@ describe("astro build", () => {
 
     const hub = readFileSync(join(webRoot, "dist/de/liste/index.html"), "utf8");
     expect(hub).toContain("<h1>Liste</h1>");
+    expect(hub).toContain('href="/de/karte/"');
     expect(hub).toContain('href="/de/liste/treffpunkt/"');
     expect(hub).toContain('href="/de/liste/aktivitaet/"');
     expect(hub).toContain('href="/de/liste/ressource/"');
@@ -111,8 +202,44 @@ describe("astro build", () => {
     expect(jsonLd(hub)).not.toHaveProperty("mainEntity");
     assertNoClientJs(hub);
 
+    expect(existsSync(join(webRoot, "dist/de/karte/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/karte/basemap.fixture.pmtiles"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/karte/basemap-style.json"))).toBe(true);
+
+    const karteHub = readFileSync(join(webRoot, "dist/de/karte/index.html"), "utf8");
+    expect(karteHub).toContain("<h1>Karte</h1>");
+    expect(karteHub).toContain('href="/de/karte/treffpunkt/"');
+    expect(karteHub).toContain('href="/de/karte/aktivitaet/"');
+    expect(karteHub).toContain('href="/de/karte/ressource/"');
+    expect(karteHub).toContain('href="/de/liste/"');
+    expect(jsonLd(karteHub)["@type"]).toBe("CollectionPage");
+    expect(jsonLd(karteHub)).not.toHaveProperty("mainEntity");
+
+    const treffKarte = readFileSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"), "utf8");
+    expect(treffKarte).toContain("<h1>Treffpunkte</h1>");
+    expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
+    expect(treffKarte).toContain('data-style-url="/karte/basemap-style.json"');
+    expect(treffKarte).toContain("data-initial-bounds=");
+    expect(treffKarte).toContain("Kartenhintergrund: Platzhalter-Testdaten (ersetzen)");
+    expect(treffKarte).toContain('href="/de/treffpunkt/park/"');
+    expect(treffKarte).not.toContain('aria-label="Blättern"');
+    expect(treffKarte).not.toContain("https://unpkg.com");
+    expect(treffKarte).not.toContain("fonts.googleapis.com");
+    expect(treffKarte).not.toContain("maptiler");
+    expect(treffKarte).not.toContain("client:");
+    expect(treffKarte).toMatch(/<script[^>]+src="\/_astro\/[^"]+\.js"/);
+    expect(treffKarte).not.toMatch(/<script[^>]+src="https?:\/\//);
+    const treffFeatures = mapFeatures(treffKarte);
+    expect(treffFeatures.map((feature) => feature.properties.id)).toContain("tp_park");
+    expect(treffFeatures.map((feature) => feature.properties.id)).not.toContain("ak_kurs");
+    const treffKarteLd = jsonLd(treffKarte);
+    expect(treffKarteLd["@id"]).toBe("/de/karte/treffpunkt/");
+    expect((treffKarteLd.mainEntity as { numberOfItems: number }).numberOfItems).toBe(1);
+
     const treffListe = readFileSync(join(webRoot, "dist/de/liste/treffpunkt/index.html"), "utf8");
     expect(treffListe).toContain("<h1>Treffpunkte</h1>");
+    expect(treffListe).toContain('href="/de/karte/treffpunkt/"');
     expect(treffListe).toContain('href="/de/treffpunkt/park/"');
     expect(treffListe).toContain("Treffpunkt");
     expect(treffListe).toContain("Treffen");
@@ -126,6 +253,7 @@ describe("astro build", () => {
     const akListe = readFileSync(join(webRoot, "dist/de/liste/aktivitaet/index.html"), "utf8");
     expect(akListe).toContain("02.09.2026 18:00");
     expect(akListe).toContain("FREQ=WEEKLY;BYDAY=WE");
+    expect(akListe).toContain("Deutsche Reihe ohne Start");
     expect(akListe).toContain('href="/de/aktivitaet/woche/"');
     expect(akListe).toContain(">Vereinsanlass</a>");
     expect(akListe).toContain("Quelle A");
@@ -135,9 +263,47 @@ describe("astro build", () => {
     const resListe = readFileSync(join(webRoot, "dist/de/liste/ressource/index.html"), "utf8");
     assertNoClientJs(resListe);
 
+    const agendaPath = join(webRoot, "dist/de/agenda/index.html");
+    expect(existsSync(agendaPath)).toBe(true);
+    const agenda = readFileSync(agendaPath, "utf8");
+    expect(agenda).toContain("Stand: 01.09.2026, 10:30");
+    expect(agenda).toMatch(/<time datetime="2026-09-01T08:30:00\.000Z"/);
+    expect(agenda).toContain(">Wöchentlich</a>");
+    expect(agenda).not.toContain("Deutsche Reihe ohne Start");
+    expect(agenda).not.toContain("fonts.googleapis.com");
+    expect(agenda).not.toMatch(/<script[^>]+\ssrc=["']https?:\/\//i);
+    assertNoClientJs(agenda);
+
+    const heuteAgendaPath = join(
+      webRoot,
+      "dist/de/agenda/aktivitaet/zeit/heute/index.html",
+    );
+    expect(existsSync(heuteAgendaPath)).toBe(true);
+    const heuteAgenda = readFileSync(heuteAgendaPath, "utf8");
+    expect(heuteAgenda).toContain(">Kurs</a>");
+    expect(heuteAgenda).not.toContain("Deutsche Reihe ohne Start");
+    expect(heuteAgenda).toContain('href="/de/liste/aktivitaet/zeit/heute/"');
+    expect(heuteAgenda).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
+
+    const heuteListe = readFileSync(
+      join(webRoot, "dist/de/liste/aktivitaet/zeit/heute/index.html"),
+      "utf8",
+    );
+    expect(heuteListe).not.toContain("Deutsche Reihe ohne Start");
+    expect(heuteListe).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
+    expect(heuteListe).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
+
+    const heuteKarte = readFileSync(
+      join(webRoot, "dist/de/karte/aktivitaet/zeit/heute/index.html"),
+      "utf8",
+    );
+    expect(heuteKarte).toContain('href="/de/liste/aktivitaet/zeit/heute/"');
+    expect(heuteKarte).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
+
     for (const rel of [
       "src/components/EintragsKarte.astro",
       "src/components/ListeSeite.astro",
+      "src/components/AgendaSeite.astro",
       "src/pages/de/liste/index.astro",
     ]) {
       expect(readFileSync(join(webRoot, rel), "utf8")).not.toContain("client:");
@@ -237,6 +403,8 @@ describe("astro build", () => {
     expect(html).toContain("Seiten");
     expect(html).toContain('href="/de/liste/"');
     expect(html).toContain(">Liste<");
+    expect(html).toContain('href="/de/karte/"');
+    expect(html).toContain(">Karte<");
     expect(html).not.toContain('href="/de/treffpunkt/park/"');
 
     const sitemap = readFileSync(join(webRoot, "dist/sitemap.xml"), "utf8");
@@ -256,7 +424,14 @@ describe("astro build", () => {
     expect(sitemap).not.toContain("/de/liste/treffpunkt/quartier/testquartier/");
     expect(sitemap).not.toContain("/de/liste/kategorie/food+meet/");
     expect(sitemap).not.toContain("/de/liste/kategorie/food/quartier/");
+    expect(sitemap).toContain("/de/karte/</loc>");
+    expect(sitemap).toContain("/de/karte/treffpunkt/</loc>");
+    expect(sitemap).toContain("/de/karte/treffpunkt/kategorie/meet/</loc>");
+    expect(sitemap).not.toContain("/de/karte/treffpunkt/2/");
+    expect(sitemap).toContain("<loc>/de/agenda/zeit/heute/</loc>");
     expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
+    expect(statSync(join(webRoot, "dist/karte/basemap.fixture.pmtiles")).isFile()).toBe(true);
+    expect(statSync(join(webRoot, "dist/karte/basemap-style.json")).isFile()).toBe(true);
 
     const robots = readFileSync(join(webRoot, "dist/robots.txt"), "utf8");
     expect(robots).toContain("Allow: /");
@@ -322,6 +497,49 @@ describe("astro build", () => {
     }
   });
 
+  it("pins Aktivität and Ressource with their own coordinates", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-pins-"));
+    try {
+      writeMapFixture(dir, "pins");
+      build(dir);
+      const aktivitaet = readFileSync(
+        join(webRoot, "dist/de/karte/aktivitaet/index.html"),
+        "utf8",
+      );
+      const ressource = readFileSync(
+        join(webRoot, "dist/de/karte/ressource/index.html"),
+        "utf8",
+      );
+      expect(mapFeatures(aktivitaet).map((feature) => feature.properties.id)).toContain("ak_eigen");
+      expect(mapFeatures(ressource).map((feature) => feature.properties.id)).toContain("rs_eigen");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("explains when matching entries have no map location", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-empty-"));
+    try {
+      writeMapFixture(dir, "empty");
+      build(dir);
+      const html = readFileSync(join(webRoot, "dist/de/karte/aktivitaet/index.html"), "utf8");
+      expect(html).toContain("Keine Einträge mit Ort.");
+      expect(mapFeatures(html)).toHaveLength(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("fails when a Ressource has neither Treffpunkt nor own coordinates", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-invalid-resource-"));
+    try {
+      writeMapFixture(dir, "invalid-resource");
+      expect(() => build(dir)).toThrow(/Schema ressource violated/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("fails on colliding same-type slugs", () => {
     expect(() => build(colliding)).toThrow();
   });
@@ -345,7 +563,7 @@ describe("astro build", () => {
 
 const beispiel = process.env.CHREISPLUS_BEISPIEL_BUILD;
 
-describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
+describe.skipIf(!beispiel)("beispiel-stadt diagnosis", { timeout: 120_000 }, () => {
   it("matches glob inventory and the last run-report", () => {
     build(beispiel as string);
     const html = readFileSync(join(webRoot, "dist", "de", "index.html"), "utf8");
@@ -448,6 +666,14 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
     );
     for (const m of filtered.matchAll(/href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g)) {
       const parts = m[1].split("/").filter(Boolean);
+      expect(existsSync(join(webRoot, "dist", ...parts, "index.html"))).toBe(true);
+    }
+
+    const mapHtml = readFileSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"), "utf8");
+    expect(mapHtml.length).toBeGreaterThan(0);
+    for (const feature of mapFeatures(mapHtml)) {
+      expect(feature.properties.href).toMatch(/^\/de\/treffpunkt\/[^/]+\/$/);
+      const parts = feature.properties.href.split("/").filter(Boolean);
       expect(existsSync(join(webRoot, "dist", ...parts, "index.html"))).toBe(true);
     }
   });

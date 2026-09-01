@@ -1,7 +1,10 @@
+import { agendaLocs } from "../agenda/sitemap";
 import { exportHref } from "../export/build";
 import type { KategorieDef, QuartierDef } from "../export/load-config";
+import { karteLocs } from "../karte/sitemap";
 import { listLocs } from "../liste/sitemap";
 import type { JoinedEntity } from "../types";
+import { resolveBuildInstant } from "../zeit/build-instant";
 import { slugOf } from "./accessors";
 import { canonicalUrl, entityPath, type RoutedType } from "./paths";
 
@@ -36,13 +39,17 @@ export function buildSeoFiles(input: {
   site: string | null;
   kategorien: KategorieDef[];
   quartiere: QuartierDef[];
+  buildInstant?: Date;
 }): Map<string, string> {
   const { entities, base, site, kategorien, quartiere } = input;
   const prefix = basePrefix(base);
+  const buildInstant = input.buildInstant ?? resolveBuildInstant();
 
   const locs: string[] = [
     canonicalUrl(`${prefix}de/`, site),
-    ...listLocs(entities, base, site, kategorien, quartiere),
+    ...listLocs(entities, base, site, kategorien, quartiere, buildInstant),
+    ...karteLocs(entities, base, site, kategorien, quartiere, buildInstant),
+    ...agendaLocs(entities, base, site, buildInstant),
     ...entityLocs(entities, base, site),
     canonicalUrl(exportHref(base, "export/treffpunkte.geojson"), site),
     canonicalUrl(exportHref(base, "export/aktivitaeten.ics"), site),

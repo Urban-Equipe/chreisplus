@@ -1,6 +1,19 @@
 import { LIST_HEADING } from "../liste/constants";
 import type { FilterState } from "./state";
 
+const ZEIT_HEADING = {
+  heute: "Heute",
+  wochenende: "Dieses Wochenende",
+  woche: "Diese Woche",
+} as const;
+
+/** Lower-case variants for use mid-sentence in meta descriptions. */
+const ZEIT_DESCRIPTION = {
+  heute: "heute",
+  wochenende: "dieses Wochenende",
+  woche: "diese Woche",
+} as const;
+
 function categoryPhrase(keys: string[], labelByKey: Map<string, string>): string {
   const labels = keys.map((key) => labelByKey.get(key) ?? key);
   if (labels.length === 0) {
@@ -24,23 +37,29 @@ export function filterHeading(
   const cats = categoryPhrase(state.kategorien, labelByKey);
   const place =
     state.quartier === null ? "" : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
+  let heading: string;
   if (state.typ !== null) {
-    let out = LIST_HEADING[state.typ];
+    heading = LIST_HEADING[state.typ];
     if (cats.length > 0) {
-      out = `${out} – ${cats}`;
+      heading = `${heading} – ${cats}`;
     }
     if (place.length > 0) {
-      out = `${out} in ${place}`;
+      heading = `${heading} in ${place}`;
     }
-    return out;
+  } else if (cats.length > 0 && place.length > 0) {
+    heading = `${cats} in ${place}`;
+  } else if (cats.length > 0) {
+    heading = cats;
+  } else if (place.length > 0) {
+    heading = `In ${place}`;
+  } else {
+    heading = "";
   }
-  if (cats.length > 0 && place.length > 0) {
-    return `${cats} in ${place}`;
+  if (state.zeit !== null) {
+    heading =
+      heading.length === 0 ? ZEIT_HEADING[state.zeit] : `${heading} – ${ZEIT_HEADING[state.zeit]}`;
   }
-  if (cats.length > 0) {
-    return cats;
-  }
-  return `In ${place}`;
+  return heading;
 }
 
 export function filterPageTitle(
@@ -53,6 +72,14 @@ export function filterPageTitle(
     return heading;
   }
   return `${heading} – Seite ${state.page}`;
+}
+
+export function agendaPageTitle(
+  state: FilterState,
+  labelByKey: Map<string, string>,
+  quartierNameBySlug: Map<string, string>,
+): string {
+  return `${filterHeading(state, labelByKey, quartierNameBySlug)} – Agenda`;
 }
 
 function withPageSuffix(sentence: string, page: number): string {
@@ -70,29 +97,24 @@ export function filterMetaDescription(
   const cats = categoryPhrase(state.kategorien, labelByKey);
   const place =
     state.quartier === null ? "" : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
-  if (state.typ !== null && cats.length === 0 && place.length === 0) {
-    const base = `Liste der ${LIST_HEADING[state.typ]}.`;
-    return withPageSuffix(base, state.page);
-  }
+  let core: string;
   if (state.typ !== null) {
-    const typeWord = LIST_HEADING[state.typ];
-    let core = `Liste der ${typeWord}`;
-    if (cats.length > 0 && place.length > 0) {
-      core = `${core}, ${cats} in ${place}`;
-    } else if (cats.length > 0) {
+    core = `Liste der ${LIST_HEADING[state.typ]}`;
+    if (cats.length > 0) {
       core = `${core}, ${cats}`;
-    } else {
+    }
+    if (place.length > 0) {
       core = `${core} in ${place}`;
     }
-    return withPageSuffix(`${core}.`, state.page);
-  }
-  let core = "Liste";
-  if (cats.length > 0 && place.length > 0) {
-    core = `Liste, ${cats} in ${place}`;
   } else if (cats.length > 0) {
-    core = `Liste, ${cats}`;
-  } else {
+    core = place.length > 0 ? `Liste, ${cats} in ${place}` : `Liste, ${cats}`;
+  } else if (place.length > 0) {
     core = `Liste in ${place}`;
+  } else {
+    core = "Liste";
+  }
+  if (state.zeit !== null) {
+    core = `${core}, ${ZEIT_DESCRIPTION[state.zeit]}`;
   }
   return withPageSuffix(`${core}.`, state.page);
 }

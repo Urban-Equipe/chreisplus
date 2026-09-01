@@ -1,5 +1,5 @@
 import type { ListType } from "../liste/constants";
-import type { FilterState } from "./state";
+import type { FilterState, ZeitFacette } from "./state";
 
 function resetPage(state: FilterState): FilterState {
   return { ...state, page: 1 };
@@ -19,6 +19,10 @@ export function toggleKategorie(state: FilterState, key: string): FilterState {
 
 export function withQuartier(state: FilterState, slug: string | null): FilterState {
   return resetPage({ ...state, quartier: slug });
+}
+
+export function withZeit(state: FilterState, zeit: ZeitFacette | null): FilterState {
+  return resetPage({ ...state, zeit });
 }
 
 export function withPage(state: FilterState, page: number): FilterState {

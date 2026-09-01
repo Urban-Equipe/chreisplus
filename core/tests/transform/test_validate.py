@@ -135,7 +135,7 @@ def test_aktivitaet_needs_location_anchor():
     assert validate_entity(doc, "aktivitaet", ALLOWED)
 
 
-def test_ressource_requires_treffpunkt_rejects_coords():
+def test_ressource_own_coords_without_treffpunkt_ok():
     doc = {
         "id": "rs_k",
         "external_id": "k",
@@ -152,9 +152,44 @@ def test_ressource_requires_treffpunkt_rejects_coords():
         "lat": 47.0,
         "lon": 8.0,
     }
-    assert validate_entity(doc, "ressource", ALLOWED)
+    assert validate_entity(doc, "ressource", ALLOWED) == []
     del doc["lat"]
     del doc["lon"]
     assert validate_entity(doc, "ressource", ALLOWED)
     doc["treffpunkt_id"] = "tp_park"
     assert validate_entity(doc, "ressource", ALLOWED) == []
+
+
+def _base_rs(**kwargs):
+    doc = {
+        "id": "rs_x",
+        "external_id": "x",
+        "slug": "x",
+        "source": "s",
+        "source_url": "https://example.org/x",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "Raum"},
+        "ressourcenart": "raeume",
+        "zugang": "mietbar",
+        "kategorien": ["meet"],
+    }
+    doc.update(kwargs)
+    return doc
+
+
+def test_ressource_with_treffpunkt_ok():
+    assert validate_entity(_base_rs(treffpunkt_id="tp_park"), "ressource", ALLOWED) == []
+
+
+def test_ressource_with_own_coords_ok():
+    assert (
+        validate_entity(_base_rs(treffpunkt_id=None, lat=47.38, lon=8.54), "ressource", ALLOWED)
+        == []
+    )
+
+
+def test_ressource_without_place_rejected():
+    errors = validate_entity(_base_rs(treffpunkt_id=None), "ressource", ALLOWED)
+    assert errors

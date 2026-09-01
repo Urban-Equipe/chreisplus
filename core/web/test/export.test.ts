@@ -8,7 +8,7 @@ import { buildExports, exportHref, exportManifest } from "../src/lib/export/buil
 import { LICENSE_SCOPE, buildLizenzTxt } from "../src/lib/export/constants";
 import { buildTreffpunkteGeojson } from "../src/lib/export/geojson";
 import { buildCalendarIcs } from "../src/lib/export/ics";
-import { loadKategorien, loadQuartiere } from "../src/lib/export/load-config";
+import { loadKategorien, loadQuartierBounds, loadQuartiere } from "../src/lib/export/load-config";
 import { loadEntities } from "../src/lib/load-entities";
 import { slugifyQuartier } from "../src/lib/export/slug";
 import type { JoinedEntity } from "../src/lib/types";
@@ -54,6 +54,13 @@ describe("loadKategorien", () => {
 describe("loadQuartiere", () => {
   it("slugs Testquartier", () => {
     expect(loadQuartiere(mini)).toEqual([{ name: "Testquartier", slug: "testquartier" }]);
+  });
+
+  it("loads the combined geometry bounds", () => {
+    expect(loadQuartierBounds(mini)).toEqual([
+      [8.53, 47.37],
+      [8.55, 47.39],
+    ]);
   });
 
   it("throws when two names slug to the same value", () => {

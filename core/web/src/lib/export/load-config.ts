@@ -6,6 +6,7 @@ import { slugifyQuartier } from "./slug";
 
 export type KategorieDef = { key: string; labelDe: string };
 export type QuartierDef = { name: string; slug: string };
+export type MapBounds = [[number, number], [number, number]];
 
 const KEY_RE = /^[a-z0-9_-]+$/;
 
@@ -41,27 +42,10 @@ export function loadKategorien(instanceDir: string): KategorieDef[] {
 }
 
 export function loadQuartiere(instanceDir: string): QuartierDef[] {
-  const path = join(instanceDir, "geo", "quartiere.geojson");
-  if (!existsSync(path)) {
-    throw new Error(`Missing geo/quartiere.geojson at ${path}`);
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(path, "utf8"));
-  } catch (err) {
-    throw new Error(`Invalid JSON in ${path}`, { cause: err });
-  }
-  if (
-    parsed === null ||
-    typeof parsed !== "object" ||
-    (parsed as { type?: unknown }).type !== "FeatureCollection" ||
-    !Array.isArray((parsed as { features?: unknown }).features)
-  ) {
-    throw new Error(`quartiere.geojson must be a FeatureCollection: ${path}`);
-  }
+  const { parsed, path } = readQuartiereGeojson(instanceDir);
   const seen = new Map<string, string>();
   const out: QuartierDef[] = [];
-  for (const feature of (parsed as { features: unknown[] }).features) {
+  for (const feature of parsed.features) {
     if (feature === null || typeof feature !== "object") {
       throw new Error(`quartiere.geojson feature missing properties.name in ${path}`);
     }
@@ -86,4 +70,57 @@ export function loadQuartiere(instanceDir: string): QuartierDef[] {
   }
   out.sort((a, b) => a.slug.localeCompare(b.slug));
   return out;
+}
+
+function readQuartiereGeojson(instanceDir: string): {
+  parsed: { features: unknown[] };
+  path: string;
+} {
+  const path = join(instanceDir, "geo", "quartiere.geojson");
+  if (!existsSync(path)) {
+    throw new Error(`Missing geo/quartiere.geojson at ${path}`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch (err) {
+    throw new Error(`Invalid JSON in ${path}`, { cause: err });
+  }
+  if (
+    parsed === null ||
+    typeof parsed !== "object" ||
+    (parsed as { type?: unknown }).type !== "FeatureCollection" ||
+    !Array.isArray((parsed as { features?: unknown }).features)
+  ) {
+    throw new Error(`quartiere.geojson must be a FeatureCollection: ${path}`);
+  }
+  return { parsed: parsed as { features: unknown[] }, path };
+}
+
+export function loadQuartierBounds(instanceDir: string): MapBounds | undefined {
+  const { parsed } = readQuartiereGeojson(instanceDir);
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+
+  function visit(value: unknown): void {
+    if (!Array.isArray(value)) return;
+    if (typeof value[0] === "number" && typeof value[1] === "number") {
+      minLon = Math.min(minLon, value[0]);
+      minLat = Math.min(minLat, value[1]);
+      maxLon = Math.max(maxLon, value[0]);
+      maxLat = Math.max(maxLat, value[1]);
+      return;
+    }
+    for (const child of value) visit(child);
+  }
+
+  for (const feature of parsed.features) {
+    if (feature === null || typeof feature !== "object") continue;
+    const geometry = (feature as { geometry?: unknown }).geometry;
+    if (geometry === null || typeof geometry !== "object") continue;
+    visit((geometry as { coordinates?: unknown }).coordinates);
+  }
+  return Number.isFinite(minLon) ? [[minLon, minLat], [maxLon, maxLat]] : undefined;
 }

@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 
 import { detailSeo } from "./src/integrations/detail-seo";
@@ -6,6 +8,13 @@ import { assertUniqueSlugs } from "./src/lib/detail/collisions";
 import { parseSiteOrigin } from "./src/lib/detail/site";
 import { loadEntities } from "./src/lib/load-entities";
 import { resolveInstanceDir } from "./src/lib/paths";
+
+const karteAssets = ["public/karte/basemap-style.json", "public/karte/basemap.fixture.pmtiles"];
+for (const asset of karteAssets) {
+  if (!existsSync(fileURLToPath(new URL(asset, import.meta.url)))) {
+    throw new Error(`Karten-Asset fehlt: ${asset}`);
+  }
+}
 
 const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
 assertUniqueSlugs(loadEntities(instanceDir));

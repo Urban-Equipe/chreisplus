@@ -1,0 +1,14 @@
+{
+  "external_id": "src-a:event-4",
+  "first_seen": "2026-08-28T12:00:00+02:00",
+  "id": "ak_deutsche_reihe",
+  "kategorien": ["meet"],
+  "lizenz": "cc0",
+  "manuell_bearbeitet": false,
+  "slug": "deutsche-reihe",
+  "source": "src-a",
+  "source_url": "https://example.org/deutsche-reihe",
+  "titel": { "de": "Deutsche Reihe ohne Start" },
+  "weblokalisierung": "https://example.org/deutsche-reihe",
+  "wiederholung": "montags 10:15–11:15 · 3 Termine"
+}

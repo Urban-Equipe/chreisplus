@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { staticAgendaFilterPaths } from "../src/lib/agenda/enumerate";
 import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
 import { enumerateFilterStates } from "../src/lib/filter/enumerate";
-import { filterHeading, filterMetaDescription, filterPageTitle } from "../src/lib/filter/heading";
-import { toggleKategorie, withPage, withQuartier, withTyp } from "../src/lib/filter/hrefs";
+import {
+  agendaPageTitle,
+  filterHeading,
+  filterMetaDescription,
+  filterPageTitle,
+} from "../src/lib/filter/heading";
+import { toggleKategorie, withPage, withQuartier, withTyp, withZeit } from "../src/lib/filter/hrefs";
 import { parseFilterPath, serializeFilterPath } from "../src/lib/filter/parse";
 import { filterPagePath } from "../src/lib/filter/paths";
 import type { FilterState } from "../src/lib/filter/state";
@@ -22,14 +28,41 @@ function roundTrip(state: FilterState): void {
 
 describe("parseFilterPath / serializeFilterPath", () => {
   it("round-trips type, paging, sorted keys, mixed quartier, and full combo", () => {
-    roundTrip({ typ: "treffpunkt", kategorien: [], quartier: null, page: 1 });
-    roundTrip({ typ: "treffpunkt", kategorien: [], quartier: null, page: 2 });
-    roundTrip({ typ: null, kategorien: ["food", "meet"], quartier: null, page: 1 });
-    roundTrip({ typ: null, kategorien: [], quartier: "testquartier", page: 1 });
+    roundTrip({ typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 1 });
+    roundTrip({ typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 2 });
+    roundTrip({ typ: null, kategorien: ["food", "meet"], quartier: null, zeit: null, page: 1 });
+    roundTrip({ typ: null, kategorien: [], quartier: "testquartier", zeit: null, page: 1 });
     roundTrip({
       typ: "aktivitaet",
       kategorien: ["food", "meet"],
       quartier: "testquartier",
+      zeit: null,
+      page: 2,
+    });
+  });
+
+  it("round-trips zeit facets and zeit-only paths", () => {
+    roundTrip({ typ: null, kategorien: [], quartier: null, zeit: "heute", page: 1 });
+    roundTrip({
+      typ: "aktivitaet",
+      kategorien: ["food"],
+      quartier: "testquartier",
+      zeit: "woche",
+      page: 2,
+    });
+  });
+
+  it("rejects unknown zeit tokens and zeit after seite", () => {
+    expect(parseFilterPath(["zeit", "morgen"], keys, slugs)).toBeNull();
+    expect(parseFilterPath(["aktivitaet", "2", "zeit", "heute"], keys, slugs)).toBeNull();
+  });
+
+  it("parses zeit before seite", () => {
+    expect(parseFilterPath(["aktivitaet", "zeit", "wochenende", "2"], keys, slugs)).toEqual({
+      typ: "aktivitaet",
+      kategorien: [],
+      quartier: null,
+      zeit: "wochenende",
       page: 2,
     });
   });
@@ -49,17 +82,25 @@ describe("parseFilterPath / serializeFilterPath", () => {
       typ: null,
       kategorien: [],
       quartier: "2",
+      zeit: null,
       page: 1,
     });
     expect(parseFilterPath(["quartier", "2", "2"], keys, slugs)).toEqual({
       typ: null,
       kategorien: [],
       quartier: "2",
+      zeit: null,
       page: 2,
     });
-    expect(serializeFilterPath({ typ: "treffpunkt", kategorien: [], quartier: null, page: 1 })).toEqual([
-      "treffpunkt",
-    ]);
+    expect(
+      serializeFilterPath({
+        typ: "treffpunkt",
+        kategorien: [],
+        quartier: null,
+        zeit: null,
+        page: 1,
+      }),
+    ).toEqual(["treffpunkt"]);
   });
 });
 
@@ -111,28 +152,28 @@ describe("applyFilter", () => {
   it("ORs category keys and ANDs typ and quartier", () => {
     const food = applyFilter(
       all,
-      { typ: null, kategorien: ["food"], quartier: null, page: 1 },
+      { typ: null, kategorien: ["food"], quartier: null, zeit: null, page: 1 },
       byId,
     );
     expect(food.map((e) => e.id).sort()).toEqual(["ak_child", "tp_q"]);
 
     const meetOrFood = applyFilter(
       all,
-      { typ: null, kategorien: ["food", "meet"], quartier: null, page: 1 },
+      { typ: null, kategorien: ["food", "meet"], quartier: null, zeit: null, page: 1 },
       byId,
     );
     expect(meetOrFood.map((e) => e.id).sort()).toEqual(["ak_child", "ak_own", "tp_park", "tp_q"]);
 
     const q = applyFilter(
       all,
-      { typ: null, kategorien: [], quartier: "testquartier", page: 1 },
+      { typ: null, kategorien: [], quartier: "testquartier", zeit: null, page: 1 },
       byId,
     );
     expect(q.map((e) => e.id).sort()).toEqual(["ak_child", "ak_own", "rs_kueche", "tp_q"]);
 
     const typed = applyFilter(
       all,
-      { typ: "treffpunkt", kategorien: [], quartier: null, page: 1 },
+      { typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 1 },
       byId,
     );
     expect(typed.map((e) => e.id).sort()).toEqual(["tp_park", "tp_q"]);
@@ -144,16 +185,60 @@ describe("applyFilter", () => {
     expect(entityQuartier(park, byId)).toBeNull();
     const foodOnly = applyFilter(
       all,
-      { typ: null, kategorien: ["food"], quartier: null, page: 1 },
+      { typ: null, kategorien: ["food"], quartier: null, zeit: null, page: 1 },
       byId,
     );
     expect(foodOnly.map((e) => e.id)).not.toContain("rs_kueche");
     const noQ = applyFilter(
       all,
-      { typ: "treffpunkt", kategorien: [], quartier: "testquartier", page: 1 },
+      { typ: "treffpunkt", kategorien: [], quartier: "testquartier", zeit: null, page: 1 },
       byId,
     );
     expect(noQ.map((e) => e.id)).toEqual(["tp_q"]);
+  });
+
+  it("with zeit drops treffpunkt and keeps overlapping aktivitaet", () => {
+    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const today = entity({
+      id: "ak_today",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T18:00:00+02:00",
+    });
+    const tomorrow = entity({
+      id: "ak_tomorrow",
+      entitaet: "aktivitaet",
+      start: "2026-09-02T18:00:00+02:00",
+    });
+    const entities = [park, today, tomorrow];
+    const hits = applyFilter(
+      entities,
+      { typ: null, kategorien: [], quartier: null, zeit: "heute", page: 1 },
+      indexById(entities),
+      { mount: "liste", buildInstant },
+    );
+    expect(hits.map((e) => e.id)).toEqual(["ak_today"]);
+  });
+
+  it("agenda mount without zeit still time-filters", () => {
+    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const thisWeek = entity({
+      id: "ak_this_week",
+      entitaet: "aktivitaet",
+      start: "2026-09-07T18:00:00+02:00",
+    });
+    const later = entity({
+      id: "ak_later",
+      entitaet: "aktivitaet",
+      start: "2026-09-08T18:00:00+02:00",
+    });
+    const entities = [park, thisWeek, later];
+    const hits = applyFilter(
+      entities,
+      { typ: null, kategorien: [], quartier: null, zeit: null, page: 1 },
+      indexById(entities),
+      { mount: "agenda", buildInstant },
+    );
+    expect(hits.map((e) => e.id)).toEqual(["ak_this_week"]);
   });
 });
 
@@ -170,6 +255,7 @@ describe("filter headings", () => {
       typ: "treffpunkt",
       kategorien: ["food"],
       quartier: null,
+      zeit: null,
       page: 1,
     };
     expect(filterHeading(typeFood, labels, names)).toBe("Treffpunkte – Essen");
@@ -178,45 +264,119 @@ describe("filter headings", () => {
     );
     expect(
       filterHeading(
-        { typ: null, kategorien: [], quartier: "testquartier", page: 1 },
+        { typ: null, kategorien: [], quartier: "testquartier", zeit: null, page: 1 },
         labels,
         names,
       ),
     ).toBe("In Testquartier");
     expect(
       filterHeading(
-        { typ: "treffpunkt", kategorien: ["food", "meet"], quartier: "testquartier", page: 1 },
+        {
+          typ: "treffpunkt",
+          kategorien: ["food", "meet"],
+          quartier: "testquartier",
+          zeit: null,
+          page: 1,
+        },
         labels,
         names,
       ),
     ).toBe("Treffpunkte – Essen und Treffen in Testquartier");
-    expect(filterHeading({ typ: "treffpunkt", kategorien: [], quartier: null, page: 2 }, labels, names)).toBe(
-      "Treffpunkte",
-    );
+    expect(
+      filterHeading(
+        { typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 2 },
+        labels,
+        names,
+      ),
+    ).toBe("Treffpunkte");
   });
 
   it("builds meta descriptions", () => {
     expect(
       filterMetaDescription(
-        { typ: "treffpunkt", kategorien: ["food"], quartier: null, page: 1 },
+        { typ: "treffpunkt", kategorien: ["food"], quartier: null, zeit: null, page: 1 },
         labels,
         names,
       ),
     ).toBe("Liste der Treffpunkte, Essen.");
     expect(
       filterMetaDescription(
-        { typ: "treffpunkt", kategorien: ["food"], quartier: "testquartier", page: 2 },
+        {
+          typ: "treffpunkt",
+          kategorien: ["food"],
+          quartier: "testquartier",
+          zeit: null,
+          page: 2,
+        },
         labels,
         names,
       ),
     ).toBe("Liste der Treffpunkte, Essen in Testquartier, Seite 2.");
     expect(
       filterMetaDescription(
-        { typ: null, kategorien: [], quartier: "testquartier", page: 1 },
+        { typ: null, kategorien: [], quartier: "testquartier", zeit: null, page: 1 },
         labels,
         names,
       ),
     ).toBe("Liste in Testquartier.");
+  });
+
+  it("adds zeit labels and a consistent agenda title suffix", () => {
+    const state: FilterState = {
+      typ: "aktivitaet",
+      kategorien: ["meet"],
+      quartier: null,
+      zeit: "wochenende",
+      page: 1,
+    };
+    expect(filterHeading(state, labels, names)).toBe(
+      "Aktivitäten – Treffen – Dieses Wochenende",
+    );
+    expect(agendaPageTitle(state, labels, names)).toBe(
+      "Aktivitäten – Treffen – Dieses Wochenende – Agenda",
+    );
+    expect(
+      filterHeading(
+        { typ: null, kategorien: [], quartier: null, zeit: "heute", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Heute");
+    expect(
+      filterHeading(
+        { typ: null, kategorien: [], quartier: "testquartier", zeit: "heute", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("In Testquartier – Heute");
+    expect(
+      filterMetaDescription(
+        { typ: null, kategorien: [], quartier: "testquartier", zeit: "heute", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste in Testquartier, heute.");
+    expect(
+      filterMetaDescription(
+        { typ: "aktivitaet", kategorien: ["meet"], quartier: null, zeit: "wochenende", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste der Aktivitäten, Treffen, dieses Wochenende.");
+    expect(
+      filterMetaDescription(
+        { typ: null, kategorien: [], quartier: null, zeit: "heute", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste, heute.");
+    expect(
+      filterMetaDescription(
+        { typ: null, kategorien: [], quartier: "testquartier", zeit: "woche", page: 2 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste in Testquartier, diese Woche, Seite 2.");
   });
 });
 
@@ -225,6 +385,7 @@ describe("filter href helpers and paths", () => {
     typ: "treffpunkt",
     kategorien: ["meet"],
     quartier: null,
+    zeit: null,
     page: 2,
   };
 
@@ -233,32 +394,47 @@ describe("filter href helpers and paths", () => {
       typ: "treffpunkt",
       kategorien: ["food", "meet"],
       quartier: null,
+      zeit: null,
       page: 1,
     });
     expect(toggleKategorie(base, "meet")).toEqual({
       typ: "treffpunkt",
       kategorien: [],
       quartier: null,
+      zeit: null,
       page: 1,
     });
     expect(withTyp(base, null)).toEqual({
       typ: null,
       kategorien: ["meet"],
       quartier: null,
+      zeit: null,
       page: 1,
     });
     expect(withQuartier(base, "testquartier").quartier).toBe("testquartier");
     expect(withQuartier({ ...base, quartier: "testquartier" }, "testquartier").quartier).toBe(
       "testquartier",
     );
+    expect(withZeit(base, "heute")).toEqual({ ...base, zeit: "heute", page: 1 });
+    expect(withZeit({ ...base, zeit: "woche" }, null)).toEqual({
+      ...base,
+      zeit: null,
+      page: 1,
+    });
     expect(withPage(base, 3).page).toBe(3);
     expect(filterPagePath(base, "/")).toBe("/de/liste/treffpunkt/kategorie/meet/2/");
-    expect(filterPagePath({ typ: "treffpunkt", kategorien: [], quartier: null, page: 1 }, "/")).toBe(
-      "/de/liste/treffpunkt/",
-    );
-    expect(filterPagePath({ typ: null, kategorien: [], quartier: null, page: 1 }, "/")).toBe(
-      "/de/liste/",
-    );
+    expect(
+      filterPagePath(
+        { typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 1 },
+        "/",
+      ),
+    ).toBe("/de/liste/treffpunkt/");
+    expect(
+      filterPagePath(
+        { typ: null, kategorien: [], quartier: null, zeit: null, page: 1 },
+        "/",
+      ),
+    ).toBe("/de/liste/");
   });
 });
 
@@ -266,12 +442,65 @@ describe("enumerateFilterStates", () => {
   it("omits mixed with no facets and includes empty typed pages", () => {
     const states = enumerateFilterStates(["food"], ["testquartier"]);
     expect(
-      states.some((s) => s.typ === null && s.kategorien.length === 0 && s.quartier === null),
+      states.some(
+        (s) =>
+          s.typ === null &&
+          s.kategorien.length === 0 &&
+          s.quartier === null &&
+          s.zeit === null,
+      ),
     ).toBe(false);
     expect(
       states.some((s) => s.typ === "treffpunkt" && s.kategorien.length === 0 && s.quartier === null),
     ).toBe(true);
     expect(states.every((s) => s.page === 1)).toBe(true);
+  });
+
+  it("multiplies every canonical combination by all zeit facets and round-trips them", () => {
+    const states = enumerateFilterStates(["food"], ["testquartier"]);
+    expect(states).toHaveLength(63);
+    for (const zeit of [null, "heute", "wochenende", "woche"] as const) {
+      const matching = states.filter((state) => state.zeit === zeit);
+      expect(matching).toHaveLength(zeit === null ? 15 : 16);
+      for (const state of matching) {
+        roundTrip(state);
+      }
+    }
+    expect(
+      states.some(
+        (state) =>
+          state.typ === null &&
+          state.kategorien.length === 0 &&
+          state.quartier === null &&
+          state.zeit === "heute",
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("staticAgendaFilterPaths", () => {
+  it("emits every enumerated state on page 1", () => {
+    const activity = entity({
+      id: "ak_agenda",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T18:00:00+02:00",
+      kategorien: ["meet"],
+    });
+    const previous = process.env.CHREISPLUS_BUILD_TIME;
+    process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
+    try {
+      const paths = staticAgendaFilterPaths([activity], ["meet"], []);
+      expect(paths).toHaveLength(31);
+      expect(paths.some((path) => path.params.pfad === "zeit/heute")).toBe(true);
+      expect(paths.some((path) => path.params.pfad === "aktivitaet/zeit/heute")).toBe(true);
+      expect(paths.every((path) => !/(^|\/)\d+$/.test(path.params.pfad))).toBe(true);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.CHREISPLUS_BUILD_TIME;
+      } else {
+        process.env.CHREISPLUS_BUILD_TIME = previous;
+      }
+    }
   });
 });
 
@@ -287,6 +516,7 @@ describe("filter list JSON-LD", () => {
       typ: null,
       kategorien: ["meet"],
       quartier: null,
+      zeit: null,
       page: 1,
     };
     const ld = buildListJsonLd({
@@ -333,5 +563,21 @@ describe("listLocs simple facets", () => {
     expect(locs).not.toContain("/de/liste/treffpunkt/quartier/testquartier/");
     expect(locs).not.toContain("/de/liste/kategorie/food+meet/");
     expect(locs).not.toContain("/de/liste/kategorie/food/quartier/testquartier/");
+  });
+
+  it("includes only non-empty simple zeit facets on page one", () => {
+    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const today = entity({
+      id: "ak_today",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T18:00:00+02:00",
+    });
+    const locs = listLocs([today], "/", null, [], [], buildInstant);
+
+    expect(locs).toContain("/de/liste/zeit/heute/");
+    expect(locs).toContain("/de/liste/aktivitaet/zeit/heute/");
+    expect(locs).not.toContain("/de/liste/treffpunkt/zeit/heute/");
+    expect(locs).not.toContain("/de/liste/zeit/wochenende/");
+    expect(locs.some((loc) => loc.endsWith("/2/"))).toBe(false);
   });
 });

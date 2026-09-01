@@ -23,9 +23,20 @@ function validator(entitaet: EntityType) {
 
 export function validateEntity(doc: Record<string, unknown>, entitaet: EntityType, path = ""): void {
   const fn = validator(entitaet);
-  if (fn(doc)) {
-    return;
+  if (!fn(doc)) {
+    const details = (fn.errors ?? []).map((e) => `${e.instancePath} ${e.message}`).join("; ");
+    throw new Error(`Schema ${entitaet} violated${path ? ` in ${path}` : ""}: ${details}`);
   }
-  const details = (fn.errors ?? []).map((e) => `${e.instancePath} ${e.message}`).join("; ");
-  throw new Error(`Schema ${entitaet} violated${path ? ` in ${path}` : ""}: ${details}`);
+  if (entitaet === "ressource") {
+    const tid = doc.treffpunkt_id;
+    const lat = doc.lat;
+    const lon = doc.lon;
+    const hasTp = typeof tid === "string" && tid.trim() !== "";
+    const hasGeo = Number.isFinite(lat) && Number.isFinite(lon);
+    if (!hasTp && !hasGeo) {
+      throw new Error(
+        `Schema ressource violated${path ? ` in ${path}` : ""}: treffpunkt_id or lat+lon must be set`,
+      );
+    }
+  }
 }

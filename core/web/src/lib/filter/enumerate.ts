@@ -3,6 +3,8 @@ import { LIST_TYPES, PAGE_SIZE, type ListType } from "../liste/constants";
 import { paginate } from "../liste/paginate";
 import { sortByTitelDe } from "../liste/sort";
 import type { JoinedEntity } from "../types";
+import { resolveBuildInstant } from "../zeit/build-instant";
+import type { ZeitFacette } from "../zeit/windows";
 import { applyFilter } from "./apply";
 import { serializeFilterPath } from "./parse";
 import type { FilterState } from "./state";
@@ -21,14 +23,22 @@ export function enumerateFilterStates(keys: string[], quartierSlugs: string[]): 
   const typs: (ListType | null)[] = [null, ...LIST_TYPES];
   const kats = categorySubsets(keys);
   const quartiers: (string | null)[] = [null, ...quartierSlugs];
+  const zeiten: (ZeitFacette | null)[] = [null, "heute", "wochenende", "woche"];
   const out: FilterState[] = [];
   for (const typ of typs) {
     for (const kategorien of kats) {
       for (const quartier of quartiers) {
-        if (typ === null && kategorien.length === 0 && quartier === null) {
-          continue;
+        for (const zeit of zeiten) {
+          if (
+            typ === null &&
+            kategorien.length === 0 &&
+            quartier === null &&
+            zeit === null
+          ) {
+            continue;
+          }
+          out.push({ typ, kategorien, quartier, zeit, page: 1 });
         }
-        out.push({ typ, kategorien, quartier, page: 1 });
       }
     }
   }
@@ -41,9 +51,12 @@ export function staticFilterPaths(
   quartierSlugs: string[],
 ): { params: { pfad: string } }[] {
   const byId = indexById(entities);
+  const buildInstant = resolveBuildInstant();
   const paths: { params: { pfad: string } }[] = [];
   for (const state of enumerateFilterStates(keys, quartierSlugs)) {
-    const hits = sortByTitelDe(applyFilter(entities, state, byId));
+    const hits = sortByTitelDe(
+      applyFilter(entities, state, byId, { mount: "liste", buildInstant }),
+    );
     const { totalPages } = paginate(hits, PAGE_SIZE, 1);
     paths.push({ params: { pfad: serializeFilterPath(state).join("/") } });
     for (let n = 2; n <= totalPages; n += 1) {

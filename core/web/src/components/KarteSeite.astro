@@ -1,0 +1,165 @@
+---
+import DetailHead from "./DetailHead.astro";
+import EintragsKarte from "./EintragsKarte.astro";
+import Karte from "./Karte.astro";
+import { indexById } from "../lib/detail/related";
+import { canonicalUrl } from "../lib/detail/paths";
+import { parseSiteOrigin } from "../lib/detail/site";
+import { loadKategorien, loadQuartierBounds, loadQuartiere } from "../lib/export/load-config";
+import { applyFilter } from "../lib/filter/apply";
+import { filterHeading } from "../lib/filter/heading";
+import { toggleKategorie, withQuartier, withTyp, withZeit } from "../lib/filter/hrefs";
+import type { FilterState } from "../lib/filter/state";
+import { buildMapFeatures } from "../lib/karte/features";
+import { karteMetaDescription, kartePageTitle } from "../lib/karte/heading";
+import { karteFilterPath, toggleAgendaHref, toggleListeHref } from "../lib/karte/paths";
+import { cardModel } from "../lib/liste/card";
+import { LIST_HEADING, LIST_TYPES } from "../lib/liste/constants";
+import { buildListJsonLd } from "../lib/liste/jsonld";
+import { sortByTitelDe } from "../lib/liste/sort";
+import { loadEntities } from "../lib/load-entities";
+import { resolveInstanceDir } from "../lib/paths";
+import { resolveBuildInstant } from "../lib/zeit/build-instant";
+import type { ZeitFacette } from "../lib/zeit/windows";
+import "../styles/liste.css";
+
+interface Props {
+  state: FilterState;
+}
+
+const { state } = Astro.props;
+const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+const entities = loadEntities(instanceDir);
+const byId = indexById(entities);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const initialBounds = loadQuartierBounds(instanceDir);
+const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
+const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
+const buildInstant = resolveBuildInstant();
+const filtered = sortByTitelDe(
+  applyFilter(entities, state, byId, { mount: "karte", buildInstant }),
+);
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const heading = filterHeading(state, labelByKey, quartierNameBySlug);
+const title = kartePageTitle(state, labelByKey, quartierNameBySlug);
+const description = karteMetaDescription(state, labelByKey, quartierNameBySlug);
+const canonicalPath = karteFilterPath(state, base);
+const canonical = canonicalUrl(canonicalPath, site);
+const listJsonLd = buildListJsonLd({
+  state: { ...state, page: 1 },
+  heading,
+  totalItems: filtered.length,
+  items: filtered,
+  base,
+  site,
+});
+const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
+const features = buildMapFeatures(filtered, byId, base);
+const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
+  { value: "heute", label: "Heute" },
+  { value: "wochenende", label: "Dieses Wochenende" },
+  { value: "woche", label: "Diese Woche" },
+];
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+  </head>
+  <body>
+    <main>
+      <h1>{heading}</h1>
+      <nav aria-label="Ansicht">
+        <a href={toggleListeHref(state, base)}>Liste</a>
+        <span aria-current="page">Karte</span>
+        <a href={toggleAgendaHref(state, base)}>Agenda</a>
+      </nav>
+      <nav aria-label="Filter">
+        <p>
+          {
+            state.kategorien.length > 0 || state.quartier !== null || state.zeit !== null ? (
+              state.typ === null ? (
+                <span aria-current="page">Alle</span>
+              ) : (
+                <a href={karteFilterPath(withTyp(state, null), base)}>Alle</a>
+              )
+            ) : null
+          }
+          {
+            LIST_TYPES.map((typ) =>
+              state.typ === typ ? (
+                <span aria-current="page">{LIST_HEADING[typ]}</span>
+              ) : (
+                <a href={karteFilterPath(withTyp(state, typ), base)}>{LIST_HEADING[typ]}</a>
+              ),
+            )
+          }
+        </p>
+        <p>
+          {
+            kategorien.map((kat) => (
+              <a
+                href={karteFilterPath(toggleKategorie(state, kat.key), base)}
+                aria-pressed={state.kategorien.includes(kat.key) ? "true" : "false"}
+              >
+                {kat.labelDe}
+              </a>
+            ))
+          }
+        </p>
+        <p>
+          {
+            quartiere.map((q) => (
+              <a
+                href={karteFilterPath(
+                  withQuartier(state, state.quartier === q.slug ? null : q.slug),
+                  base,
+                )}
+                aria-pressed={state.quartier === q.slug ? "true" : "false"}
+              >
+                {q.name}
+              </a>
+            ))
+          }
+        </p>
+        <p>
+          {
+            ZEIT_LABELS.map(({ value, label }) => (
+              <a
+                href={karteFilterPath(withZeit(state, state.zeit === value ? null : value), base)}
+                aria-pressed={state.zeit === value ? "true" : "false"}
+              >
+                {label}
+              </a>
+            ))
+          }
+        </p>
+      </nav>
+      <Karte
+        featuresJson={JSON.stringify(features)}
+        styleUrl={`${base}karte/basemap-style.json`}
+        initialBounds={initialBounds}
+      />
+      {
+        filtered.length === 0 ? (
+          <p>Keine Einträge.</p>
+        ) : (
+          <>
+            {features.features.length === 0 && <p>Keine Einträge mit Ort.</p>}
+            <ul>
+              {filtered.map((entity) => (
+                <EintragsKarte
+                  model={cardModel(entity, entities, labelByKey, base, state)}
+                  heading="h2"
+                />
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </main>
+  </body>
+</html>

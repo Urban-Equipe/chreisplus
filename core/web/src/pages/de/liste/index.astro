@@ -1,6 +1,8 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
+import { agendaHubPath } from "../../../lib/agenda/paths";
 import { canonicalUrl } from "../../../lib/detail/paths";
+import { karteHubPath } from "../../../lib/karte/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { LIST_HEADING, LIST_TYPES } from "../../../lib/liste/constants";
 import { buildHubJsonLd } from "../../../lib/liste/jsonld";
@@ -23,6 +25,10 @@ const jsonLd = buildHubJsonLd(base, site);
   <body>
     <main>
       <h1>Liste</h1>
+      <p>
+        <a href={karteHubPath(base)}>Karte</a>
+        <a href={agendaHubPath(base)}>Agenda</a>
+      </p>
       <ul>
         {
           LIST_TYPES.map((typ) => (

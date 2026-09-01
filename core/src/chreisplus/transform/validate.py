@@ -32,6 +32,13 @@ def validate_entity(doc: dict[str, Any], entitaet: str, allowed_kategorien: set[
             and doc.get("weblokalisierung") is None
         ):
             errors.append("treffpunkt_id, organisation_id, or weblokalisierung must be set")
+    if entitaet == "ressource":
+        tid = doc.get("treffpunkt_id")
+        lat, lon = doc.get("lat"), doc.get("lon")
+        has_tp = isinstance(tid, str) and tid.strip() != ""
+        has_geo = isinstance(lat, (int, float)) and isinstance(lon, (int, float))
+        if not has_tp and not has_geo:
+            errors.append("treffpunkt_id or lat+lon must be set")
     cats = doc.get("kategorien")
     if isinstance(cats, list):
         for c in cats:
