@@ -56,6 +56,7 @@ const listJsonLd = buildListJsonLd({
   site,
 });
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
+const noindex = filtered.length === 0;
 const features = buildMapFeatures(filtered, byId, base);
 const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   { value: "heute", label: "Heute" },
@@ -67,7 +68,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
 <!doctype html>
 <html lang="de">
   <head>
-    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} noindex={noindex} />
   </head>
   <body>
     <main>
