@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+
+import { buildMapFeatures } from "../src/lib/karte/features";
+import { resolveMapPin } from "../src/lib/karte/resolve-pin";
+import type { JoinedEntity } from "../src/lib/types";
+
+function ent(partial: Record<string, unknown>): JoinedEntity {
+  return {
+    id: "x",
+    external_id: "x",
+    source: "s",
+    last_seen: null,
+    entitaet: "treffpunkt",
+    slug: "x",
+    titel: { de: "X" },
+    ...partial,
+  } as JoinedEntity;
+}
+
+describe("resolveMapPin", () => {
+  const park = ent({
+    id: "tp_park",
+    entitaet: "treffpunkt",
+    slug: "park",
+    titel: { de: "Park" },
+    lat: 47.38,
+    lon: 8.54,
+  });
+  const byId = new Map<string, JoinedEntity>([[park.id, park]]);
+
+  it("uses own coordinates", () => {
+    const pin = resolveMapPin(
+      ent({
+        id: "ak_own",
+        entitaet: "aktivitaet",
+        slug: "own",
+        lat: 47.4,
+        lon: 8.5,
+        treffpunkt_id: null,
+      }),
+      byId,
+      "/",
+    );
+    expect(pin).toMatchObject({ lat: 47.4, lon: 8.5, href: "/de/aktivitaet/own/" });
+  });
+
+  it("inherits treffpunkt coordinates", () => {
+    const pin = resolveMapPin(
+      ent({
+        id: "ak_woche",
+        entitaet: "aktivitaet",
+        slug: "woche",
+        treffpunkt_id: "tp_park",
+        lat: null,
+        lon: null,
+      }),
+      byId,
+      "/",
+    );
+    expect(pin).toMatchObject({ lat: 47.38, lon: 8.54, href: "/de/aktivitaet/woche/" });
+  });
+
+  it("returns null for web-only aktivitaet", () => {
+    expect(
+      resolveMapPin(
+        ent({
+          id: "ak_kurs",
+          entitaet: "aktivitaet",
+          slug: "kurs",
+          weblokalisierung: "https://example.org",
+          treffpunkt_id: null,
+          lat: null,
+          lon: null,
+        }),
+        byId,
+        "/",
+      ),
+    ).toBeNull();
+  });
+
+  it("pins ressource with own coords and no treffpunkt", () => {
+    const pin = resolveMapPin(
+      ent({
+        id: "rs_raum",
+        entitaet: "ressource",
+        slug: "raum",
+        treffpunkt_id: null,
+        lat: 47.39,
+        lon: 8.55,
+      }),
+      byId,
+      "/",
+    );
+    expect(pin?.href).toBe("/de/ressource/raum/");
+  });
+});
+
+describe("buildMapFeatures", () => {
+  it("features are a subset of input and hrefs are detail paths", () => {
+    const park = ent({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+      slug: "park",
+      lat: 47.38,
+      lon: 8.54,
+    });
+    const kurs = ent({
+      id: "ak_kurs",
+      entitaet: "aktivitaet",
+      slug: "kurs",
+      weblokalisierung: "https://example.org",
+      treffpunkt_id: null,
+    });
+    const byId = new Map([[park.id, park]]);
+    const fc = buildMapFeatures([park, kurs], byId, "/");
+    expect(fc.features).toHaveLength(1);
+    expect(fc.features[0]?.properties?.id).toBe("tp_park");
+    expect(fc.features[0]?.properties?.href).toBe("/de/treffpunkt/park/");
+  });
+});
