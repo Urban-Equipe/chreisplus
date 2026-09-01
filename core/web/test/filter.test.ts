@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { staticAgendaFilterPaths } from "../src/lib/agenda/enumerate";
 import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
-import { enumerateFilterStates } from "../src/lib/filter/enumerate";
+import {
+  enumerateFilterStates,
+  staticFilterPathsWithHits,
+} from "../src/lib/filter/enumerate";
 import {
   agendaPageTitle,
   filterHeading,
@@ -478,8 +481,19 @@ describe("enumerateFilterStates", () => {
   });
 });
 
+describe("staticFilterPathsWithHits", () => {
+  it("skips zero-hit states but keeps hit states and pagination", () => {
+    const park = entity({ id: "tp_park", entitaet: "treffpunkt", kategorien: ["meet"] });
+    const paths = staticFilterPathsWithHits([park], ["food", "meet"], ["testquartier"], "liste");
+    const pfads = paths.map((p) => p.params.pfad);
+    expect(pfads).toContain("treffpunkt/kategorie/meet");
+    expect(pfads).not.toContain("treffpunkt/kategorie/food");
+    expect(pfads).not.toContain("treffpunkt/quartier/testquartier");
+  });
+});
+
 describe("staticAgendaFilterPaths", () => {
-  it("emits every enumerated state on page 1", () => {
+  it("emits only hit states on page 1", () => {
     const activity = entity({
       id: "ak_agenda",
       entitaet: "aktivitaet",
@@ -490,7 +504,7 @@ describe("staticAgendaFilterPaths", () => {
     process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
     try {
       const paths = staticAgendaFilterPaths([activity], ["meet"], []);
-      expect(paths).toHaveLength(31);
+      expect(paths.length).toBeLessThan(31);
       expect(paths.some((path) => path.params.pfad === "zeit/heute")).toBe(true);
       expect(paths.some((path) => path.params.pfad === "aktivitaet/zeit/heute")).toBe(true);
       expect(paths.every((path) => !/(^|\/)\d+$/.test(path.params.pfad))).toBe(true);

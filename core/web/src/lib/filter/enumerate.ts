@@ -9,6 +9,8 @@ import { applyFilter } from "./apply";
 import { serializeFilterPath } from "./parse";
 import type { FilterState } from "./state";
 
+export type FilterMount = "liste" | "karte" | "agenda";
+
 function categorySubsets(keys: string[]): string[][] {
   const sorted = [...keys].sort((a, b) => a.localeCompare(b));
   const out: string[][] = [[]];
@@ -45,18 +47,20 @@ export function enumerateFilterStates(keys: string[], quartierSlugs: string[]): 
   return out;
 }
 
-export function staticFilterPaths(
+export function staticFilterPathsWithHits(
   entities: JoinedEntity[],
   keys: string[],
   quartierSlugs: string[],
+  mount: FilterMount,
 ): { params: { pfad: string } }[] {
   const byId = indexById(entities);
   const buildInstant = resolveBuildInstant();
   const paths: { params: { pfad: string } }[] = [];
   for (const state of enumerateFilterStates(keys, quartierSlugs)) {
     const hits = sortByTitelDe(
-      applyFilter(entities, state, byId, { mount: "liste", buildInstant }),
+      applyFilter(entities, state, byId, { mount, buildInstant }),
     );
+    if (hits.length === 0) continue;
     const { totalPages } = paginate(hits, PAGE_SIZE, 1);
     paths.push({ params: { pfad: serializeFilterPath(state).join("/") } });
     for (let n = 2; n <= totalPages; n += 1) {
@@ -66,4 +70,12 @@ export function staticFilterPaths(
     }
   }
   return paths;
+}
+
+export function staticFilterPaths(
+  entities: JoinedEntity[],
+  keys: string[],
+  quartierSlugs: string[],
+): { params: { pfad: string } }[] {
+  return staticFilterPathsWithHits(entities, keys, quartierSlugs, "liste");
 }
