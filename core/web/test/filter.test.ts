@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
+import { enumerateFilterStates, staticFilterPaths } from "../src/lib/filter/enumerate";
+import { filterHeading, filterMetaDescription, filterPageTitle } from "../src/lib/filter/heading";
+import { toggleKategorie, withPage, withQuartier, withTyp } from "../src/lib/filter/hrefs";
 import { parseFilterPath, serializeFilterPath } from "../src/lib/filter/parse";
+import { filterPagePath } from "../src/lib/filter/paths";
 import type { FilterState } from "../src/lib/filter/state";
 import { indexById } from "../src/lib/detail/related";
 import type { JoinedEntity } from "../src/lib/types";
@@ -147,5 +151,120 @@ describe("applyFilter", () => {
       byId,
     );
     expect(noQ.map((e) => e.id)).toEqual(["tp_q"]);
+  });
+});
+
+const labels = new Map([
+  ["food", "Essen"],
+  ["meet", "Treffen"],
+  ["make", "Machen"],
+]);
+const names = new Map([["testquartier", "Testquartier"]]);
+
+describe("filter headings", () => {
+  it("builds h1 without page numbers and titles with Seite n", () => {
+    const typeFood: FilterState = {
+      typ: "treffpunkt",
+      kategorien: ["food"],
+      quartier: null,
+      page: 1,
+    };
+    expect(filterHeading(typeFood, labels, names)).toBe("Treffpunkte – Essen");
+    expect(filterPageTitle({ ...typeFood, page: 2 }, labels, names)).toBe(
+      "Treffpunkte – Essen – Seite 2",
+    );
+    expect(
+      filterHeading(
+        { typ: null, kategorien: [], quartier: "testquartier", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("In Testquartier");
+    expect(
+      filterHeading(
+        { typ: "treffpunkt", kategorien: ["food", "meet"], quartier: "testquartier", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Treffpunkte – Essen und Treffen in Testquartier");
+    expect(filterHeading({ typ: "treffpunkt", kategorien: [], quartier: null, page: 2 }, labels, names)).toBe(
+      "Treffpunkte",
+    );
+  });
+
+  it("builds meta descriptions", () => {
+    expect(
+      filterMetaDescription(
+        { typ: "treffpunkt", kategorien: ["food"], quartier: null, page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste der Treffpunkte, Essen.");
+    expect(
+      filterMetaDescription(
+        { typ: "treffpunkt", kategorien: ["food"], quartier: "testquartier", page: 2 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste der Treffpunkte, Essen in Testquartier, Seite 2.");
+    expect(
+      filterMetaDescription(
+        { typ: null, kategorien: [], quartier: "testquartier", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Liste in Testquartier.");
+  });
+});
+
+describe("filter href helpers and paths", () => {
+  const base: FilterState = {
+    typ: "treffpunkt",
+    kategorien: ["meet"],
+    quartier: null,
+    page: 2,
+  };
+
+  it("resets page on facet changes and toggles keys sorted", () => {
+    expect(toggleKategorie(base, "food")).toEqual({
+      typ: "treffpunkt",
+      kategorien: ["food", "meet"],
+      quartier: null,
+      page: 1,
+    });
+    expect(toggleKategorie(base, "meet")).toEqual({
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
+      page: 1,
+    });
+    expect(withTyp(base, null)).toEqual({
+      typ: null,
+      kategorien: ["meet"],
+      quartier: null,
+      page: 1,
+    });
+    expect(withQuartier(base, "testquartier").quartier).toBe("testquartier");
+    expect(withQuartier({ ...base, quartier: "testquartier" }, "testquartier").quartier).toBe(
+      "testquartier",
+    );
+    expect(withPage(base, 3).page).toBe(3);
+    expect(filterPagePath(base, "/")).toBe("/de/liste/treffpunkt/kategorie/meet/2/");
+    expect(filterPagePath({ typ: "treffpunkt", kategorien: [], quartier: null, page: 1 }, "/")).toBe(
+      "/de/liste/treffpunkt/",
+    );
+  });
+});
+
+describe("enumerateFilterStates", () => {
+  it("omits mixed with no facets and includes empty typed pages", () => {
+    const states = enumerateFilterStates(["food"], ["testquartier"]);
+    expect(
+      states.some((s) => s.typ === null && s.kategorien.length === 0 && s.quartier === null),
+    ).toBe(false);
+    expect(
+      states.some((s) => s.typ === "treffpunkt" && s.kategorien.length === 0 && s.quartier === null),
+    ).toBe(true);
+    expect(states.every((s) => s.page === 1)).toBe(true);
   });
 });
