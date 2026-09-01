@@ -435,5 +435,20 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
         expect(existsSync(file)).toBe(true);
       }
     }
+
+    const katYml = readFileSync(join(beispiel as string, "kategorien.yml"), "utf8");
+    const firstKey = [...katYml.matchAll(/^([a-z0-9_-]+):/gm)][0]?.[1];
+    expect(firstKey).toBeTruthy();
+    expect(
+      existsSync(join(webRoot, "dist/de/liste/kategorie", firstKey as string, "index.html")),
+    ).toBe(true);
+    const filtered = readFileSync(
+      join(webRoot, "dist/de/liste/kategorie", firstKey as string, "index.html"),
+      "utf8",
+    );
+    for (const m of filtered.matchAll(/href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g)) {
+      const parts = m[1].split("/").filter(Boolean);
+      expect(existsSync(join(webRoot, "dist", ...parts, "index.html"))).toBe(true);
+    }
   });
 });

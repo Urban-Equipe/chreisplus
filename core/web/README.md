@@ -16,7 +16,8 @@ Routes:
 
 - Diagnosis: `/de/`
 - List hub: `/de/liste/` (the diagnosis **Seiten** link points here)
-- Type lists: `/de/liste/<typ>/` (page 1); further pages `/de/liste/<typ>/2/` (static HTML, no client JS)
+- Type lists: `/de/liste/<typ>/` (page 1); further pages `/de/liste/<typ>/2/`
+- Filters (static HTML, no client JS): `/de/liste/<typ>/kategorie/<keys>/`, `/de/liste/quartier/<slug>/`, combinations in that order; mixed streams omit `<typ>`. Keys are `kategorien.yml` keys joined with `+` (sorted). Page 1 unnumbered.
 - Details: `/de/treffpunkt/<slug>/`, `/de/aktivitaet/<slug>/`, `/de/ressource/<slug>/` (stored `slug`, trailing slash)
 - Exports: `/export/…` (no `/de/`, no trailing slash)
 
