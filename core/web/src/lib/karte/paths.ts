@@ -1,3 +1,4 @@
+import { agendaFilterPath } from "../agenda/paths";
 import { filterPagePath } from "../filter/paths";
 import { serializeFilterPath } from "../filter/parse";
 import type { FilterState } from "../filter/state";
@@ -26,4 +27,8 @@ export function toggleListeHref(state: FilterState, base: string): string {
 
 export function toggleKarteHref(state: FilterState, base: string): string {
   return karteFilterPath(state, base);
+}
+
+export function toggleAgendaHref(state: FilterState, base: string): string {
+  return agendaFilterPath(state, base);
 }
