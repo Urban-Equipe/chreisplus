@@ -24,3 +24,7 @@ Routes:
 `CHREISPLUS_SITE` is an optional origin used for canonical/OG/JSON-LD/sitemap absolute URLs when set.
 
 `npm run dev` serves pages. `sitemap.xml`, `robots.txt`, and `export/` appear after `npm run build`. Use `npm run preview` after a build to click the Diagnose export links.
+
+## Deployment
+
+Die Seite wird auf dem **eigenen Server (Infomaniak Public Cloud, Caddy als Reverse Proxy)** ausgeliefert — nicht auf GitHub Pages. `base` ist `/` (kein Projektpräfix), `site` kommt aus `CHREISPLUS_SITE`, `trailingSlash` ist `always`. Sicherheits-Header (CSP u. a.) setzt Caddy, nicht das HTML. Details im README des Repositoriums.
