@@ -139,7 +139,17 @@ describe("cardModel", () => {
     const parkCard = cardModel(park, all, labels, "/");
     expect(parkCard.typeLabel).toBe("Treffpunkt");
     expect(parkCard.href).toBe("/de/treffpunkt/park/");
-    expect(parkCard.categories).toEqual(["Treffen"]);
+    expect(parkCard.categories).toEqual([
+      { key: "meet", label: "Treffen", href: "/de/liste/treffpunkt/kategorie/meet/" },
+    ]);
+
+    const onMeet = cardModel(park, all, labels, "/", {
+      typ: "treffpunkt",
+      kategorien: ["meet"],
+      quartier: null,
+      page: 1,
+    });
+    expect(onMeet.categories[0]?.href).toBeNull();
     expect(parkCard.place).toEqual({ kind: "address", adresse: "Teststrasse 1", quartier: null });
     expect(parkCard.quelleText).toBe("example.org");
     expect(JSON.stringify(parkCard)).not.toContain("47.38");
@@ -155,6 +165,7 @@ describe("cardModel", () => {
     expect(wocheCard.wiederholung).toBe("FREQ=WEEKLY;BYDAY=WE");
 
     const kuecheCard = cardModel(kueche, all, labels, "/");
+    expect(kuecheCard.categories).toEqual([]);
     expect(kuecheCard.place).toEqual({
       kind: "treffpunkt",
       href: "/de/treffpunkt/park/",

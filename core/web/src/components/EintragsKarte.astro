@@ -20,8 +20,8 @@ const showTime = model.times.length > 0 || model.wiederholung !== null;
     {
       model.categories.length > 0 && (
         <ul>
-          {model.categories.map((label) => (
-            <li>{label}</li>
+          {model.categories.map((cat) => (
+            <li>{cat.href !== null ? <a href={cat.href}>{cat.label}</a> : cat.label}</li>
           ))}
         </ul>
       )

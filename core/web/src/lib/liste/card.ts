@@ -3,6 +3,9 @@ import { capBeschreibung, formatWallClock, quelleLinkText } from "../detail/form
 import { entityPath } from "../detail/paths";
 import { indexById, resolveRef } from "../detail/related";
 import type { JoinedEntity } from "../types";
+import { toggleKategorie } from "../filter/hrefs";
+import { filterPagePath } from "../filter/paths";
+import type { FilterState } from "../filter/state";
 import { TYPE_LABEL, type ListType } from "./constants";
 
 export type PlaceView =
@@ -11,31 +14,20 @@ export type PlaceView =
   | { kind: "web"; url: string }
   | { kind: "org"; name: string };
 
+export type CardCategory = { key: string; label: string; href: string | null };
+
 export type CardModel = {
   typeLabel: string;
   title: string;
   href: string;
   beschreibung: string | null;
-  categories: string[];
+  categories: CardCategory[];
   quelleHref: string | null;
   quelleText: string | null;
   place: PlaceView | null;
   times: { iso: string; visible: string }[];
   wiederholung: string | null;
 };
-
-export function categoryLabels(
-  entity: JoinedEntity,
-  labelByKey: Map<string, string>,
-): string[] {
-  const raw = entity.kategorien;
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return raw
-    .filter((k): k is string => typeof k === "string")
-    .map((key) => labelByKey.get(key) ?? key);
-}
 
 function resolveTreffpunkt(
   entity: JoinedEntity,
@@ -116,18 +108,39 @@ export function cardModel(
   entities: JoinedEntity[],
   labelByKey: Map<string, string>,
   base: string,
+  filter: FilterState | null = null,
 ): CardModel {
   const type = entity.entitaet as ListType;
   const byId = indexById(entities);
   const rawBeschreibung = beschreibungDe(entity);
   const sourceUrl = stringField(entity, "source_url");
+  const raw = entity.kategorien;
+  const keys = Array.isArray(raw) ? raw.filter((k): k is string => typeof k === "string") : [];
+  const categories: CardCategory[] = keys.map((key) => {
+    const label = labelByKey.get(key) ?? key;
+    if (filter !== null && filter.kategorien.includes(key)) {
+      return { key, label, href: null };
+    }
+    if (filter !== null) {
+      const next = toggleKategorie(filter, key);
+      return { key, label, href: filterPagePath(next, base) };
+    }
+    return {
+      key,
+      label,
+      href: filterPagePath(
+        { typ: type, kategorien: [key], quartier: null, page: 1 },
+        base,
+      ),
+    };
+  });
 
   return {
     typeLabel: TYPE_LABEL[type],
     title: titelDe(entity),
     href: entityPath(type, slugOf(entity), base),
     beschreibung: rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
-    categories: categoryLabels(entity, labelByKey),
+    categories,
     quelleHref: sourceUrl,
     quelleText: sourceUrl === null ? null : quelleLinkText(sourceUrl),
     place: placeFor(entity, byId, base),
