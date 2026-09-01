@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { JoinedEntity } from "../src/lib/types";
-import { resolveBuildInstant } from "../src/lib/zeit/build-instant";
+import { resetBuildInstantCache, resolveBuildInstant } from "../src/lib/zeit/build-instant";
 import { occurrences } from "../src/lib/zeit/occurrences";
 import { intervalsOverlap } from "../src/lib/zeit/overlap";
 import { agendaRows } from "../src/lib/zeit/rows";
@@ -38,6 +38,25 @@ describe("resolveBuildInstant", () => {
   it("falls back to now() when unset", () => {
     const fixed = new Date("2026-09-01T12:00:00Z");
     expect(resolveBuildInstant({}, () => fixed).toISOString()).toBe(fixed.toISOString());
+  });
+
+  it("reuses the same instant for consecutive default calls when unset", () => {
+    const saved = process.env.CHREISPLUS_BUILD_TIME;
+    delete process.env.CHREISPLUS_BUILD_TIME;
+    resetBuildInstantCache();
+    try {
+      const a = resolveBuildInstant();
+      const b = resolveBuildInstant();
+      expect(a).toBe(b);
+      expect(a.getTime()).toBe(b.getTime());
+    } finally {
+      if (saved === undefined) {
+        delete process.env.CHREISPLUS_BUILD_TIME;
+      } else {
+        process.env.CHREISPLUS_BUILD_TIME = saved;
+      }
+      resetBuildInstantCache();
+    }
   });
 });
 
