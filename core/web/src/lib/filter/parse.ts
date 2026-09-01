@@ -82,7 +82,7 @@ export function parseFilterPath(
 
   if (i < segments.length) {
     const raw = segments[i] ?? "";
-    if (!/^[0-9]+$/.test(raw)) {
+    if (!/^[0-9]+$/.test(raw) || (raw.length > 1 && raw.startsWith("0"))) {
       return null;
     }
     const n = Number.parseInt(raw, 10);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
-import { enumerateFilterStates, staticFilterPaths } from "../src/lib/filter/enumerate";
+import { enumerateFilterStates } from "../src/lib/filter/enumerate";
 import { filterHeading, filterMetaDescription, filterPageTitle } from "../src/lib/filter/heading";
 import { toggleKategorie, withPage, withQuartier, withTyp } from "../src/lib/filter/hrefs";
 import { parseFilterPath, serializeFilterPath } from "../src/lib/filter/parse";
@@ -38,6 +38,7 @@ describe("parseFilterPath / serializeFilterPath", () => {
     expect(parseFilterPath(["kategorie", "meet+food"], keys, slugs)).toBeNull();
     expect(parseFilterPath(["kategorie", "nonesuch"], keys, slugs)).toBeNull();
     expect(parseFilterPath(["treffpunkt", "1"], keys, slugs)).toBeNull();
+    expect(parseFilterPath(["treffpunkt", "02"], keys, slugs)).toBeNull();
     expect(parseFilterPath([], keys, slugs)).toBeNull();
     expect(parseFilterPath(["quartier"], keys, slugs)).toBeNull();
     expect(parseFilterPath(["kategorie", "food", "treffpunkt"], keys, slugs)).toBeNull();
