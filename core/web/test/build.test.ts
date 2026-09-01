@@ -573,8 +573,18 @@ describe("astro build", { timeout: 60_000 }, () => {
       expect(existsSync(join(clientDist, "de/liste/treffpunkt/1"))).toBe(false);
       expect(existsSync(join(clientDist, "de/liste/treffpunkt/3"))).toBe(false);
 
-      expect(existsSync(join(clientDist, "de/liste/aktivitaet/index.html"))).toBe(false);
-      expect(existsSync(join(clientDist, "de/liste/ressource/index.html"))).toBe(false);
+      const aktivitaetListe = readFileSync(
+        join(clientDist, "de/liste/aktivitaet/index.html"),
+        "utf8",
+      );
+      const ressourceListe = readFileSync(
+        join(clientDist, "de/liste/ressource/index.html"),
+        "utf8",
+      );
+      expect(aktivitaetListe).toContain("Keine Einträge.");
+      expect(aktivitaetListe).toContain('content="noindex"');
+      expect(ressourceListe).toContain("Keine Einträge.");
+      expect(ressourceListe).toContain('content="noindex"');
       assertNoClientJs(readFileSync(join(clientDist, "de/liste/index.html"), "utf8"));
 
       const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
