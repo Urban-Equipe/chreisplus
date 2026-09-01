@@ -400,7 +400,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(parkHtml).not.toContain("fonts.googleapis.com");
     expect(parkHtml).not.toMatch(/<script[^>]+src="https:\/\//);
     expect(parkHtml).toContain("data-pagefind-body");
-    expect(parkHtml).toContain('data-pagefind-meta="entitaet"');
+    expect(parkHtml).toContain('data-pagefind-meta="entitaet[content]"');
     expect(parkHtml).toContain('content="treffpunkt"');
     expect(parkHtml).toContain('action="/de/suche/"');
     assertNoClientJs(parkHtml);

@@ -102,17 +102,24 @@ export function mountSuche(opts: {
   opts.hintEl.closest("main")?.classList.add("suche-ist-aktiv");
 
   let debounce: ReturnType<typeof setTimeout> | undefined;
+  let searchGeneration = 0;
 
   async function runSearch(q: string): Promise<void> {
+    const generation = ++searchGeneration;
     opts.input.value = q;
     if (q === "") {
+      if (generation !== searchGeneration) return;
       renderResults(opts.results, opts.noneEl, opts.emptyEl, [], q);
       return;
     }
     const pf = await loadPagefind(opts.base);
+    if (generation !== searchGeneration) return;
     await pf.init();
+    if (generation !== searchGeneration) return;
     const { results } = await pf.search(q);
+    if (generation !== searchGeneration) return;
     const hits = await Promise.all(results.map(async (result) => result.data()));
+    if (generation !== searchGeneration) return;
     renderResults(opts.results, opts.noneEl, opts.emptyEl, hits, q);
   }
 
@@ -130,6 +137,8 @@ export function mountSuche(opts: {
 
   opts.form.addEventListener("submit", (ev) => {
     ev.preventDefault();
+    clearTimeout(debounce);
+    debounce = undefined;
     const q = normalizeQuery(opts.input.value);
     setQueryInUrl(q);
     void runSearch(q);
