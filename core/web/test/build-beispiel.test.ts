@@ -1,0 +1,139 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  build,
+  clientDist,
+  globJson,
+  mapFeatures,
+  BUILD_TEST_TIMEOUT,
+} from "./helpers/build-harness";
+
+const beispiel = process.env.CHREISPLUS_BEISPIEL_BUILD;
+
+describe.skipIf(!beispiel)("beispiel-stadt diagnosis", { timeout: 120_000 }, () => {
+  it("matches glob inventory and the last run-report", () => {
+    build(beispiel as string);
+    const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
+    const dataDir = join(beispiel as string, "data");
+    const files = globJson(dataDir);
+    expect(files.length).toBeGreaterThan(0);
+    const byFolder: Record<string, number> = {
+      treffpunkte: 0,
+      aktivitaeten: 0,
+      ressourcen: 0,
+      organisationen: 0,
+    };
+    const bySource: Record<string, number> = {};
+    for (const path of files) {
+      const folder = path.slice(dataDir.length + 1).split("/")[0];
+      byFolder[folder] = (byFolder[folder] ?? 0) + 1;
+      const doc = JSON.parse(readFileSync(path, "utf8")) as { source: string };
+      bySource[doc.source] = (bySource[doc.source] ?? 0) + 1;
+    }
+    expect(html).toMatch(new RegExp(`Treffpunkt[\\s\\S]*?>${byFolder.treffpunkte}<`));
+    expect(html).toMatch(new RegExp(`Aktivität[\\s\\S]*?>${byFolder.aktivitaeten}<`));
+    expect(html).toMatch(new RegExp(`Ressource[\\s\\S]*?>${byFolder.ressourcen}<`));
+    expect(html).toMatch(new RegExp(`Organisation[\\s\\S]*?>${byFolder.organisationen}<`));
+    const sourceId = Object.keys(bySource).sort()[0];
+    expect(sourceId).toBeTruthy();
+    expect(html).toContain(sourceId);
+    expect(html).toMatch(new RegExp(`${sourceId}[\\s\\S]*?>${bySource[sourceId]}<`));
+    const report = JSON.parse(
+      readFileSync(join(beispiel as string, "state", "run-report.json"), "utf8"),
+    ) as { new: number; changed: number; removed: number };
+    expect(html).toContain(`>${report.new}<`);
+    expect(html).toContain(`>${report.changed}<`);
+    expect(html).toContain(`>${report.removed}<`);
+
+    const exportDir = join(clientDist, "export");
+    expect(existsSync(join(exportDir, "treffpunkte.geojson"))).toBe(true);
+    expect(existsSync(join(exportDir, "aktivitaeten.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "lizenz.txt"))).toBe(true);
+    expect(existsSync(join(exportDir, "quartier", "testquartier.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "kategorie", "food.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "kategorie", "make.ics"))).toBe(true);
+    expect(existsSync(join(exportDir, "kategorie", "meet.ics"))).toBe(true);
+    const geo = JSON.parse(readFileSync(join(exportDir, "treffpunkte.geojson"), "utf8")) as {
+      features: { geometry: { coordinates: number[] } }[];
+    };
+    const treffpunktFiles = globJson(join(beispiel as string, "data", "treffpunkte"));
+    let withCoords = 0;
+    for (const path of treffpunktFiles) {
+      const doc = JSON.parse(readFileSync(path, "utf8")) as { lat?: unknown; lon?: unknown };
+      if (typeof doc.lat === "number" && typeof doc.lon === "number") {
+        withCoords += 1;
+      }
+    }
+    expect(geo.features.length).toBe(withCoords);
+    expect(html).toContain('href="/export/aktivitaeten.ics"');
+
+    const folderToType: Record<string, string> = {
+      treffpunkte: "treffpunkt",
+      aktivitaeten: "aktivitaet",
+      ressourcen: "ressource",
+    };
+    let detailCount = 0;
+    for (const [folder, type] of Object.entries(folderToType)) {
+      for (const path of globJson(join(dataDir, folder))) {
+        const doc = JSON.parse(readFileSync(path, "utf8")) as { slug: string };
+        expect(
+          existsSync(join(clientDist, "de", type, doc.slug, "index.html")),
+        ).toBe(true);
+        detailCount += 1;
+      }
+    }
+    const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
+    const detailLocs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].filter((m) =>
+      /\/de\/(treffpunkt|aktivitaet|ressource)\//.test(m[1]),
+    );
+    expect(detailLocs.length).toBe(detailCount);
+
+    expect(existsSync(join(clientDist, "de/liste/index.html"))).toBe(true);
+    for (const type of ["treffpunkt", "aktivitaet", "ressource"]) {
+      const listHtml = readFileSync(join(clientDist, "de/liste", type, "index.html"), "utf8");
+      expect(listHtml.length).toBeGreaterThan(0);
+      for (const m of listHtml.matchAll(
+        /href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g,
+      )) {
+        const parts = m[1].split("/").filter(Boolean);
+        const file = join(clientDist, ...parts, "index.html");
+        expect(existsSync(file)).toBe(true);
+      }
+    }
+
+    const katYml = readFileSync(join(beispiel as string, "kategorien.yml"), "utf8");
+    const katKeys = [...katYml.matchAll(/^([a-z0-9_-]+):/gm)].map((m) => m[1]);
+    const usedKeys = new Set<string>();
+    for (const path of files) {
+      const doc = JSON.parse(readFileSync(path, "utf8")) as { kategorien?: string[] };
+      for (const key of doc.kategorien ?? []) {
+        usedKeys.add(key);
+      }
+    }
+    const hitKey = katKeys.find((key) => usedKeys.has(key));
+    expect(hitKey).toBeTruthy();
+    expect(
+      existsSync(join(clientDist, "de/liste/kategorie", hitKey as string, "index.html")),
+    ).toBe(true);
+    expect(
+      existsSync(join(clientDist, "de/liste/kategorie/food/index.html")),
+    ).toBe(false);
+    const filtered = readFileSync(
+      join(clientDist, "de/liste/kategorie", hitKey as string, "index.html"),
+      "utf8",
+    );
+    for (const m of filtered.matchAll(/href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g)) {
+      const parts = m[1].split("/").filter(Boolean);
+      expect(existsSync(join(clientDist, ...parts, "index.html"))).toBe(true);
+    }
+
+    const mapHtml = readFileSync(join(clientDist, "de/karte/treffpunkt/index.html"), "utf8");
+    expect(mapHtml.length).toBeGreaterThan(0);
+    for (const feature of mapFeatures(mapHtml)) {
+      expect(feature.properties.href).toMatch(/^\/de\/treffpunkt\/[^/]+\/$/);
+      const parts = feature.properties.href.split("/").filter(Boolean);
+      expect(existsSync(join(clientDist, ...parts, "index.html"))).toBe(true);
+    }
+  });
+});

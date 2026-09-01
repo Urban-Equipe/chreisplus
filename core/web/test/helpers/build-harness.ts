@@ -1,0 +1,174 @@
+import { execFileSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect } from "vitest";
+
+export const webRoot = fileURLToPath(new URL("../..", import.meta.url));
+export const clientDist = join(webRoot, "dist", "client");
+export const mini = fileURLToPath(new URL("../fixtures/mini-instance", import.meta.url));
+export const germanSeries = fileURLToPath(
+  new URL("../fixtures/german-series/ak_deutsche_reihe.json", import.meta.url),
+);
+export const invalid = fileURLToPath(new URL("../fixtures/invalid-instance", import.meta.url));
+export const colliding = fileURLToPath(
+  new URL("../fixtures/colliding-slugs-instance", import.meta.url),
+);
+
+/** Vitest birpc heartbeats time out when one file blocks >~60s on execSync builds. */
+export const BUILD_TEST_TIMEOUT = 60_000;
+
+export function jsonLd(html: string): Record<string, unknown> {
+  const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  expect(match).toBeTruthy();
+  return JSON.parse(match![1]) as Record<string, unknown>;
+}
+
+export function globJson(dir: string): string[] {
+  if (!existsSync(dir)) {
+    return [];
+  }
+  const names = readdirSync(dir, { recursive: true, encoding: "utf8" });
+  return names
+    .map((name) => join(dir, name))
+    .filter((path) => path.endsWith(".json") && statSync(path).isFile())
+    .sort();
+}
+
+export function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
+  return execFileSync("npm", ["run", "build"], {
+    cwd: webRoot,
+    env: {
+      ...process.env,
+      ASTRO_TELEMETRY_DISABLED: "1",
+      CHREISPLUS_INSTANCE: instance,
+      CHREISPLUS_BUILDING: "1",
+      CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+      ...extraEnv,
+    },
+    encoding: "utf8",
+  });
+}
+
+export function countDetailHtml(distRoot: string): number {
+  const types = ["treffpunkt", "aktivitaet", "ressource"] as const;
+  let n = 0;
+  for (const typ of types) {
+    const dir = join(distRoot, "de", typ);
+    if (!existsSync(dir)) continue;
+    for (const slug of readdirSync(dir)) {
+      if (existsSync(join(dir, slug, "index.html"))) n += 1;
+    }
+  }
+  return n;
+}
+
+export function pagefindBundleText(distRoot: string): string {
+  const dir = join(distRoot, "pagefind");
+  if (!existsSync(dir)) return "";
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .map((name) => join(dir, name))
+    .filter((p) => statSync(p).isFile())
+    .map((p) => readFileSync(p, "utf8"))
+    .join("\n");
+}
+
+export function buildWithGermanSeriesFixture(): void {
+  const dir = mkdtempSync(join(tmpdir(), "chreisplus-agenda-"));
+  try {
+    cpSync(mini, dir, { recursive: true });
+    cpSync(
+      germanSeries,
+      join(dir, "data", "aktivitaeten", "src-a", "ak_deutsche_reihe.json"),
+    );
+    build(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export function assertNoClientJs(html: string) {
+  expect(html).not.toMatch(/<script[^>]*\ssrc=/i);
+  for (const m of html.matchAll(/<script\b([^>]*)>/gi)) {
+    expect(m[1]).toMatch(/type=["']application\/ld\+json["']/);
+  }
+}
+
+export type MapFeature = {
+  properties: {
+    id: string;
+    href: string;
+  };
+};
+
+export function mapFeatures(html: string): MapFeature[] {
+  const match = html.match(/\bdata-features="([^"]*)"/);
+  expect(match).toBeTruthy();
+  const json = match![1]
+    .replaceAll("&#34;", '"')
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+  return (JSON.parse(json) as { features: MapFeature[] }).features;
+}
+
+function writeJson(path: string, value: Record<string, unknown>): void {
+  mkdirSync(join(path, ".."), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+export function writeMapFixture(destDir: string, mode: "pins" | "empty" | "invalid-resource"): void {
+  cpSync(join(mini, "kategorien.yml"), join(destDir, "kategorien.yml"));
+  cpSync(join(mini, "geo"), join(destDir, "geo"), { recursive: true });
+  writeJson(join(destDir, "state", "last_seen.json"), {});
+
+  if (mode !== "invalid-resource") {
+    writeJson(join(destDir, "data", "aktivitaeten", "src-a", "ak_eigen.json"), {
+      external_id: "src-a:eigen",
+      first_seen: "2026-08-28T12:00:00+02:00",
+      id: "ak_eigen",
+      kategorien: ["meet"],
+      lizenz: "cc0",
+      manuell_bearbeitet: false,
+      slug: "eigen",
+      source: "src-a",
+      source_url: "https://example.org/eigen",
+      start: "2026-09-01T18:00:00+02:00",
+      titel: { de: "Eigener Ort" },
+      weblokalisierung: "https://example.org/eigen",
+      ...(mode === "pins" ? { lat: 47.39, lon: 8.55, treffpunkt_id: null } : {}),
+    });
+  }
+
+  if (mode !== "empty") {
+    writeJson(join(destDir, "data", "ressourcen", "src-a", "rs_eigen.json"), {
+      external_id: "src-a:ressource-eigen",
+      first_seen: "2026-08-28T12:00:00+02:00",
+      id: "rs_eigen",
+      kategorien: ["meet"],
+      lizenz: "cc0",
+      manuell_bearbeitet: false,
+      ressourcenart: "raeume",
+      slug: "ressource-eigen",
+      source: "src-a",
+      source_url: "https://example.org/ressource-eigen",
+      titel: { de: "Ressource mit eigenem Ort" },
+      treffpunkt_id: null,
+      zugang: "mietbar",
+      ...(mode === "pins" ? { lat: 47.4, lon: 8.56 } : {}),
+    });
+  }
+}

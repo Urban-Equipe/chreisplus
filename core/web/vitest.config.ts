@@ -6,8 +6,11 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["test/**/*.test.ts"],
-    // build.test.ts and ssr-parity.test.ts both run `astro build` into dist/;
+    // build-*.test.ts and ssr-parity.test.ts both run `astro build` into dist/;
     // parallel test files would corrupt that output.
     fileParallelism: false,
+    // One fork per file resets Vitest's ~60s birpc heartbeat; a single file with
+    // many execSync builds can exceed that cliff on CI (vitest-dev/vitest#6129).
+    pool: "forks",
   },
 });
