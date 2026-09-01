@@ -31,3 +31,4 @@ jobs:
         working-directory: core/web
         env:
           CHREISPLUS_INSTANCE: ${{ github.workspace }}/core/beispiel-stadt
+          CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00"

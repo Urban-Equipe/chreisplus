@@ -1,21 +1,18 @@
 ---
+// Hit-path enumeration: filter-prerender integration (getStaticPaths ignored when prerender = false).
 import ListeSeite from "../../../components/ListeSeite.astro";
-import { staticFilterPaths } from "../../../lib/filter/enumerate";
-import { parseFilterPath } from "../../../lib/filter/parse";
+import { indexById } from "../../../lib/detail/related";
 import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
+import { applyFilter } from "../../../lib/filter/apply";
+import { parseFilterPath } from "../../../lib/filter/parse";
+import { PAGE_SIZE } from "../../../lib/liste/constants";
+import { paginate } from "../../../lib/liste/paginate";
+import { sortByTitelDe } from "../../../lib/liste/sort";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
+import { resolveBuildInstant } from "../../../lib/zeit/build-instant";
 
-export function getStaticPaths() {
-  const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
-  const kats = loadKategorien(instanceDir);
-  const quarts = loadQuartiere(instanceDir);
-  return staticFilterPaths(
-    loadEntities(instanceDir),
-    kats.map((k) => k.key),
-    quarts.map((q) => q.slug),
-  );
-}
+export const prerender = false;
 
 const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
 const allowedKeys = new Set(loadKategorien(instanceDir).map((k) => k.key));
@@ -24,7 +21,16 @@ const raw = Astro.params.pfad;
 const segments = Array.isArray(raw) ? raw : (raw ?? "").split("/").filter((s) => s.length > 0);
 const state = parseFilterPath(segments, allowedKeys, quartierSlugs);
 if (state === null) {
-  throw new Error(`Invalid filter path: ${raw}`);
+  return new Response(null, { status: 404, statusText: "Not Found" });
+}
+
+const entities = loadEntities(instanceDir);
+const byId = indexById(entities);
+const buildInstant = resolveBuildInstant();
+const filtered = applyFilter(entities, state, byId, { mount: "liste", buildInstant });
+const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, state.page);
+if (state.page > slice.totalPages) {
+  return new Response(null, { status: 404, statusText: "Not Found" });
 }
 ---
 

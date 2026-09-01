@@ -1,8 +1,11 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import node from "@astrojs/node";
 import { defineConfig } from "astro/config";
 
+import { buildMeta } from "./src/integrations/build-meta";
 import { detailSeo } from "./src/integrations/detail-seo";
+import { filterPrerender } from "./src/integrations/filter-prerender";
 import { offeneExporte } from "./src/integrations/offene-exporte";
 import { assertUniqueSlugs } from "./src/lib/detail/collisions";
 import { parseSiteOrigin } from "./src/lib/detail/site";
@@ -23,6 +26,7 @@ const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 export default defineConfig({
   site: site ?? undefined,
   output: "static",
+  adapter: node({ mode: "standalone" }),
   trailingSlash: "always",
   base: process.env.CHREISPLUS_BASE || "/",
   i18n: {
@@ -32,5 +36,5 @@ export default defineConfig({
       prefixDefaultLocale: true,
     },
   },
-  integrations: [offeneExporte(), detailSeo()],
+  integrations: [offeneExporte(), detailSeo(), buildMeta(), filterPrerender()],
 });

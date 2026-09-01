@@ -80,6 +80,7 @@ const listJsonLd = buildListJsonLd({
   site,
 });
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
+const noindex = filtered.length === 0;
 
 const ZEIT_LABELS: { value: ZeitFacette | null; label: string }[] = [
   { value: null, label: "Nächste 7 Tage" },
@@ -105,7 +106,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
 <!doctype html>
 <html lang="de">
   <head>
-    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} noindex={noindex} />
   </head>
   <body>
     <main>

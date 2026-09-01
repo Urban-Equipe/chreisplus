@@ -6,8 +6,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview"
+    "build": "CHREISPLUS_BUILDING=1 astro build",
+    "preview": "astro preview",
+    "preview:node": "node ./dist/server/entry.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.4.0",
@@ -15,6 +16,7 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
+    "@astrojs/node": "^9.5.5",
     "ajv": "^8.20.0",
     "astro": "^5.18.2",
     "maplibre-gl": "^6.6.0",

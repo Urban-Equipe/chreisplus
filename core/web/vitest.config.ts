@@ -6,5 +6,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["test/**/*.test.ts"],
+    // build.test.ts and ssr-parity.test.ts both run `astro build` into dist/;
+    // parallel test files would corrupt that output.
+    fileParallelism: false,
   },
 });

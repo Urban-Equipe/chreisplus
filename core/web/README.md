@@ -32,7 +32,32 @@ Routes:
 least daily for `zeit/heute` and the other precomputed time filters to stay correct. The visible
 `Stand` on each agenda page is this build instant—not the freshness timestamp of the source data.
 
+At build time, `state/build-meta.json` is written next to the instance with the same frozen
+`buildInstant`. The Node SSR process reads `CHREISPLUS_BUILD_TIME` first, then that file; in
+production it **must not** fall back to wall clock (set the env var or ship the meta file).
+During `npm run build`, the build clock comes from `CHREISPLUS_BUILD_TIME` or the current time —
+**not** from any pre-existing `build-meta.json`. JSON entity schemas are copied to `dist/schemas/`
+for production SSR (`CHREISPLUS_SCHEMAS` overrides the path if needed).
+
 `npm run dev` serves pages. `sitemap.xml`, `robots.txt`, and `export/` appear after `npm run build`. Use `npm run preview` after a build to click the Diagnose export links.
+
+### Build output and Node preview
+
+| Path | Inhalt |
+|---|---|
+| `dist/client/` | Statisches HTML, Assets, Exporte — Caddy `root` |
+| `dist/server/entry.mjs` | Node-Standalone-Handler für on-demand Filter |
+| `dist/schemas/` | JSON-Schemas für SSR-Validierung (oder `CHREISPLUS_SCHEMAS`) |
+| `dist/filter-prerender-paths.json` | Manifest der hit-only Filter (intern) |
+
+`npm run preview:node` startet den SSR-Handler auf Port 4321 (localhost). Für lokale Abnahme
+ohne Caddy: statische Dateien aus `dist/client/` und Filter-SSR über den Node-Prozess.
+
+**Astro 5 + hit-only:** Catch-all-Routen haben `prerender = false`; Treffer-Seiten werden nach
+`astro build` per SSR-Snapshot nach `dist/client/` kopiert (`filter-prerender`-Integration).
+Leere gültige Filter existieren nur on demand — `astro preview` allein zeigt dafür 404, bis Node läuft.
+
+Invalid filter grammar on the three mounts returns HTTP 404 from Node (`Response(null, 404)` in the catch-alls). The `@astrojs/node` adapter renders `404.astro`, not the static `dist/404.html` Caddy uses elsewhere.
 
 The map runtime and basemap are self-hosted. Source assets live in `public/karte/`; builds copy them to `dist/karte/`. No third-party map script, style, font, or tile endpoint is required at runtime.
 
