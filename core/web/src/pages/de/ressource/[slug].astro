@@ -1,6 +1,7 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
 import EintragsKarte from "../../../components/EintragsKarte.astro";
+import SiteSuche from "../../../components/SiteSuche.astro";
 import { beschreibungDe, slugOf, stringField, titelDe } from "../../../lib/detail/accessors";
 import { capBeschreibung, formatStandVisible, quelleLinkText } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
@@ -41,42 +42,46 @@ const treffpunktOk = treffpunkt !== null && treffpunkt.entitaet === "treffpunkt"
 <html lang="de">
   <head>
     <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+    <meta data-pagefind-meta="entitaet" content="ressource" />
   </head>
   <body>
     <main>
-      <h1>{title}</h1>
-      {capped !== null && <p>{capped}</p>}
-      {
-        treffpunktOk !== null && (
-          <p>
-            <a href={entityPath("treffpunkt", slugOf(treffpunktOk), base)}>
-              {titelDe(treffpunktOk)}
-            </a>
-          </p>
-        )
-      }
-      {
-        sourceUrl !== null && (
-          <p>
-            Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
-          </p>
-        )
-      }
-      <p>
+      <SiteSuche base={base} />
+      <div data-pagefind-body>
+        <h1>{title}</h1>
+        {capped !== null && <p>{capped}</p>}
         {
-          entity.last_seen ? (
-            <>
-              Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
-            </>
-          ) : (
-            "Stand unbekannt"
+          treffpunktOk !== null && (
+            <p>
+              <a href={entityPath("treffpunkt", slugOf(treffpunktOk), base)}>
+                {titelDe(treffpunktOk)}
+              </a>
+            </p>
           )
         }
-      </p>
-      <p>
-        <a href="#">Stimmt etwas nicht?</a>
-        Das Formular ist noch nicht verfügbar.
-      </p>
+        {
+          sourceUrl !== null && (
+            <p>
+              Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
+            </p>
+          )
+        }
+        <p>
+          {
+            entity.last_seen ? (
+              <>
+                Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
+              </>
+            ) : (
+              "Stand unbekannt"
+            )
+          }
+        </p>
+        <p>
+          <a href="#">Stimmt etwas nicht?</a>
+          Das Formular ist noch nicht verfügbar.
+        </p>
+      </div>
       {
         treffpunktOk !== null && (
           <section>

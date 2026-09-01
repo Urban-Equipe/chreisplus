@@ -42,7 +42,7 @@ function globJson(dir: string): string[] {
 }
 
 function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
-  return execFileSync("npx", ["astro", "build"], {
+  return execFileSync("npm", ["run", "build"], {
     cwd: webRoot,
     env: {
       ...process.env,
@@ -53,6 +53,29 @@ function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
     },
     encoding: "utf8",
   });
+}
+
+function countDetailHtml(distRoot: string): number {
+  const types = ["treffpunkt", "aktivitaet", "ressource"] as const;
+  let n = 0;
+  for (const typ of types) {
+    const dir = join(distRoot, "de", typ);
+    if (!existsSync(dir)) continue;
+    for (const slug of readdirSync(dir)) {
+      if (existsSync(join(dir, slug, "index.html"))) n += 1;
+    }
+  }
+  return n;
+}
+
+function pagefindBundleText(distRoot: string): string {
+  const dir = join(distRoot, "pagefind");
+  if (!existsSync(dir)) return "";
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .map((name) => join(dir, name))
+    .filter((p) => statSync(p).isFile())
+    .map((p) => readFileSync(p, "utf8"))
+    .join("\n");
 }
 
 function buildWithGermanSeriesFixture(): void {
@@ -362,7 +385,8 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(parkHtml).toContain("Stimmt etwas nicht?");
     expect(parkHtml).toContain('href="#"');
     expect(parkHtml).toContain("Das Formular ist noch nicht verfügbar.");
-    expect(parkHtml).not.toContain("<form");
+    expect(parkHtml).toContain('role="search"');
+    expect((parkHtml.match(/<form/g) ?? []).length).toBe(1);
     expect(parkHtml).toContain("a".repeat(160));
     expect(parkHtml).not.toContain("XYZPARK");
     expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
@@ -375,6 +399,10 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(ressourcenBlock).not.toMatch(/<a [^>]*href="[^"]*kategorie[^"]*"/);
     expect(parkHtml).not.toContain("fonts.googleapis.com");
     expect(parkHtml).not.toMatch(/<script[^>]+src="https:\/\//);
+    expect(parkHtml).toContain("data-pagefind-body");
+    expect(parkHtml).toContain('data-pagefind-meta="entitaet"');
+    expect(parkHtml).toContain('content="treffpunkt"');
+    expect(parkHtml).toContain('action="/de/suche/"');
     assertNoClientJs(parkHtml);
 
     const parkLd = jsonLd(parkHtml);
@@ -429,7 +457,30 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(sitemap).toContain("/de/karte/treffpunkt/kategorie/meet/</loc>");
     expect(sitemap).not.toContain("/de/karte/treffpunkt/2/");
     expect(sitemap).toContain("<loc>/de/agenda/zeit/heute/</loc>");
+    expect(sitemap).toContain("/de/suche/</loc>");
+    expect(sitemap).not.toContain("?q=");
     expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
+    expect(existsSync(join(webRoot, "dist/de/suche/index.html"))).toBe(true);
+    expect(existsSync(join(webRoot, "dist/pagefind/pagefind.js"))).toBe(true);
+
+    const sucheHtml = readFileSync(join(webRoot, "dist/de/suche/index.html"), "utf8");
+    expect(sucheHtml).toContain("JavaScript");
+    expect(sucheHtml).toContain('method="get"');
+    expect(sucheHtml).toContain('action="/de/suche/"');
+    expect(sucheHtml).toContain('name="q"');
+
+    const listHtml = readFileSync(join(webRoot, "dist/de/liste/treffpunkt/index.html"), "utf8");
+    expect(listHtml).toContain('action="/de/suche/"');
+    expect(listHtml).not.toContain("suche-client");
+    assertNoClientJs(listHtml);
+
+    const detailCount = countDetailHtml(join(webRoot, "dist"));
+    expect(detailCount).toBe(6);
+
+    const bundle = pagefindBundleText(join(webRoot, "dist"));
+    expect(bundle).not.toContain("/de/liste/");
+    expect(bundle).not.toContain("/de/karte/");
+    expect(bundle).not.toContain("/de/agenda/");
     expect(statSync(join(webRoot, "dist/karte/basemap.fixture.pmtiles")).isFile()).toBe(true);
     expect(statSync(join(webRoot, "dist/karte/basemap-style.json")).isFile()).toBe(true);
 

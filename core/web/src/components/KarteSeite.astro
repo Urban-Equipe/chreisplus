@@ -2,6 +2,7 @@
 import DetailHead from "./DetailHead.astro";
 import EintragsKarte from "./EintragsKarte.astro";
 import Karte from "./Karte.astro";
+import SiteSuche from "./SiteSuche.astro";
 import { indexById } from "../lib/detail/related";
 import { canonicalUrl } from "../lib/detail/paths";
 import { parseSiteOrigin } from "../lib/detail/site";
@@ -71,6 +72,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   </head>
   <body>
     <main>
+      <SiteSuche base={base} />
       <h1>{heading}</h1>
       <nav aria-label="Ansicht">
         <a href={toggleListeHref(state, base)}>Liste</a>

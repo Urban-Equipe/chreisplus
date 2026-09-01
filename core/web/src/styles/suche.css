@@ -1,0 +1,34 @@
+.site-suche {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-block-end: 1rem;
+}
+
+.site-suche input[type="search"] {
+  min-width: 12rem;
+  flex: 1 1 12rem;
+}
+
+.suche-js-hinweis:not(.suche-ist-aktiv) {
+  /* visible when JS off */
+}
+
+.suche-ist-aktiv .suche-js-hinweis {
+  display: none;
+}
+
+.suche-treffer {
+  list-style: none;
+  padding: 0;
+}
+
+.suche-treffer li + li {
+  margin-block-start: 1rem;
+}
+
+.suche-treffer .suche-typ {
+  display: block;
+  font-size: 0.875rem;
+}

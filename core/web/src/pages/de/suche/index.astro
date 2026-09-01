@@ -1,0 +1,69 @@
+---
+import DetailHead from "../../../components/DetailHead.astro";
+import SiteSuche from "../../../components/SiteSuche.astro";
+import { canonicalUrl } from "../../../lib/detail/paths";
+import { parseSiteOrigin } from "../../../lib/detail/site";
+import { buildSucheJsonLd } from "../../../lib/suche/jsonld";
+import "../../../styles/suche.css";
+
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const canonical = canonicalUrl(`${base}de/suche/`, site);
+const jsonLd = buildSucheJsonLd(base, site);
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead
+      title="Suche"
+      description="Volltextsuche über Treffpunkte, Aktivitäten und Ressourcen."
+      canonical={canonical}
+      jsonLd={jsonLd}
+    />
+  </head>
+  <body>
+    <main>
+      <SiteSuche base={base} formId="suche-hauptform" />
+      <h1>Suche</h1>
+      <p class="suche-js-hinweis" id="suche-js-hinweis">
+        Die Suchergebnisse benötigen JavaScript. Sie können weiterhin über
+        <a href={`${base}de/liste/`}>Liste</a>,
+        <a href={`${base}de/liste/treffpunkt/`}>Treffpunkte</a>,
+        <a href={`${base}de/liste/aktivitaet/`}>Aktivitäten</a> und
+        <a href={`${base}de/liste/ressource/`}>Ressourcen</a> stöbern.
+      </p>
+      <p class="suche-leer" id="suche-leer" hidden>Suchbegriff eingeben.</p>
+      <p class="suche-keine" id="suche-keine" hidden></p>
+      <ul class="suche-treffer" id="suche-ergebnisse" aria-live="polite"></ul>
+    </main>
+    <script>
+      import { mountSuche } from "../../../scripts/suche-client";
+
+      const form = document.getElementById("suche-hauptform");
+      const input = document.getElementById("site-suche");
+      const results = document.getElementById("suche-ergebnisse");
+      const emptyEl = document.getElementById("suche-leer");
+      const noneEl = document.getElementById("suche-keine");
+      const hintEl = document.getElementById("suche-js-hinweis");
+      if (
+        form instanceof HTMLFormElement &&
+        input instanceof HTMLInputElement &&
+        results instanceof HTMLUListElement &&
+        emptyEl instanceof HTMLElement &&
+        noneEl instanceof HTMLElement &&
+        hintEl instanceof HTMLElement
+      ) {
+        mountSuche({
+          base: import.meta.env.BASE_URL,
+          form,
+          input,
+          results,
+          emptyEl,
+          noneEl,
+          hintEl,
+        });
+      }
+    </script>
+  </body>
+</html>

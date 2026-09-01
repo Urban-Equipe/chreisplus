@@ -1,6 +1,7 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
 import EintragsKarte from "../../../components/EintragsKarte.astro";
+import SiteSuche from "../../../components/SiteSuche.astro";
 import { beschreibungDe, slugOf, stringField, titelDe } from "../../../lib/detail/accessors";
 import { capBeschreibung, formatStandVisible, quelleLinkText } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
@@ -42,35 +43,39 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
 <html lang="de">
   <head>
     <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+    <meta data-pagefind-meta="entitaet" content="treffpunkt" />
   </head>
   <body>
     <main>
-      <h1>{title}</h1>
-      {capped !== null && <p>{capped}</p>}
-      {adresse !== null && <p>{adresse}</p>}
-      {quartier !== null && <p>{quartier}</p>}
-      {
-        sourceUrl !== null && (
-          <p>
-            Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
-          </p>
-        )
-      }
-      <p>
+      <SiteSuche base={base} />
+      <div data-pagefind-body>
+        <h1>{title}</h1>
+        {capped !== null && <p>{capped}</p>}
+        {adresse !== null && <p>{adresse}</p>}
+        {quartier !== null && <p>{quartier}</p>}
         {
-          entity.last_seen ? (
-            <>
-              Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
-            </>
-          ) : (
-            "Stand unbekannt"
+          sourceUrl !== null && (
+            <p>
+              Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
+            </p>
           )
         }
-      </p>
-      <p>
-        <a href="#">Stimmt etwas nicht?</a>
-        Das Formular ist noch nicht verfügbar.
-      </p>
+        <p>
+          {
+            entity.last_seen ? (
+              <>
+                Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
+              </>
+            ) : (
+              "Stand unbekannt"
+            )
+          }
+        </p>
+        <p>
+          <a href="#">Stimmt etwas nicht?</a>
+          Das Formular ist noch nicht verfügbar.
+        </p>
+      </div>
       {
         aktivitaeten.length > 0 && (
           <section>

@@ -1,6 +1,7 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
 import EintragsKarte from "../../../components/EintragsKarte.astro";
+import SiteSuche from "../../../components/SiteSuche.astro";
 import { beschreibungDe, slugOf, stringField, titelDe } from "../../../lib/detail/accessors";
 import { capBeschreibung, formatStandVisible, formatWallClock, quelleLinkText } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
@@ -72,9 +73,12 @@ if (treffpunktOk !== null) {
 <html lang="de">
   <head>
     <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+    <meta data-pagefind-meta="entitaet" content="aktivitaet" />
   </head>
   <body>
     <main>
+      <SiteSuche base={base} />
+      <div data-pagefind-body>
       <h1>{title}</h1>
       {capped !== null && <p>{capped}</p>}
       {
@@ -148,6 +152,7 @@ if (treffpunktOk !== null) {
         <a href="#">Stimmt etwas nicht?</a>
         Das Formular ist noch nicht verfügbar.
       </p>
+      </div>
       {
         treffpunktOk !== null && (
           <section>

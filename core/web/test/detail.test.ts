@@ -297,6 +297,8 @@ describe("buildSeoFiles", () => {
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/</loc>");
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/liste/</loc>");
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/liste/treffpunkt/</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/de/suche/</loc>");
+    expect(sitemap).not.toContain("?q=");
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/treffpunkt/park/</loc>");
     expect(sitemap).toContain("<loc>https://chreisplus.test/export/treffpunkte.geojson</loc>");
     expect(sitemap).toContain("<loc>https://chreisplus.test/export/aktivitaeten.ics</loc>");
@@ -392,6 +394,7 @@ describe("buildSeoFiles", () => {
       "/de/agenda/zeit/heute/",
       "/de/agenda/aktivitaet/zeit/woche/",
       "/de/agenda/zeit/woche/",
+      "/de/suche/",
       "/de/aktivitaet/kurs/",
       "/de/ressource/kueche/",
       "/de/ressource/wissen/",

@@ -1,5 +1,6 @@
 ---
 import DetailHead from "./DetailHead.astro";
+import SiteSuche from "./SiteSuche.astro";
 import { agendaFilterPath } from "../lib/agenda/paths";
 import { slugOf, titelDe } from "../lib/detail/accessors";
 import { canonicalUrl, entityPath } from "../lib/detail/paths";
@@ -109,6 +110,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
   </head>
   <body>
     <main>
+      <SiteSuche base={base} />
       <h1>{heading}</h1>
       <p class="agenda-stand"><time datetime={stand.datetime}>{stand.visible}</time></p>
       <nav aria-label="Ansicht">

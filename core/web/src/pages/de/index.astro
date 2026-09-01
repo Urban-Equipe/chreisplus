@@ -1,5 +1,6 @@
 ---
 import { exportHref, exportManifest } from "../../lib/export/build";
+import SiteSuche from "../../components/SiteSuche.astro";
 import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
 import { buildInventory, loadRunReport } from "../../lib/inventory";
 import { karteHubPath } from "../../lib/karte/paths";
@@ -40,6 +41,7 @@ const sources = Object.keys(inventory.bySource).sort();
   </head>
   <body>
     <main>
+      <SiteSuche base={base} />
       <h1>Diagnose</h1>
       <section aria-labelledby="bestand">
         <h2 id="bestand">Bestand</h2>

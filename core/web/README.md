@@ -1,4 +1,4 @@
-# chreisplus web (through Block 2.7)
+# chreisplus web (through Block 2.8)
 
 Static Astro app. An instance is a directory of canonical JSON, the same object as `chreisplus run --instance PATH`.
 
@@ -23,6 +23,7 @@ Routes:
 - List and map pages link to each other with the **Liste** / **Karte** toggle.
 - Agenda: `/de/agenda/` shows the next seven days. Filtered agenda URLs use the same suffixes, plus the `zeit` tokens `/zeit/heute/`, `/zeit/wochenende/`, and `/zeit/woche/`; agenda routes are never paginated.
 - Details: `/de/treffpunkt/<slug>/`, `/de/aktivitaet/<slug>/`, `/de/ressource/<slug>/` (stored `slug`, trailing slash)
+- Search: `/de/suche/` (optional `?q=`). The Pagefind index is built at `npm run build` from detail pages only. `npm run dev` does not run Pagefind — use `npm run build` and `npm run preview` to test search. Self-hosted assets live under `/pagefind/`.
 - Exports: `/export/…` (no `/de/`, no trailing slash)
 
 `CHREISPLUS_SITE` is an optional origin used for canonical/OG/JSON-LD/sitemap absolute URLs when set.

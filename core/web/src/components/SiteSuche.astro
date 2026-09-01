@@ -1,0 +1,25 @@
+---
+import "../styles/suche.css";
+
+interface Props {
+  base: string;
+  value?: string;
+  formId?: string;
+}
+
+const { base, value = "", formId = "site-suche-form" } = Astro.props;
+const action = `${base}de/suche/`;
+---
+
+<form id={formId} class="site-suche" method="get" action={action} role="search">
+  <label for="site-suche">Suche</label>
+  <input
+    id="site-suche"
+    name="q"
+    type="search"
+    value={value}
+    autocomplete="off"
+    enterkeyhint="search"
+  />
+  <button type="submit">Suchen</button>
+</form>
