@@ -14,8 +14,26 @@
     "titel",
     "ressourcenart",
     "zugang",
-    "kategorien",
-    "treffpunkt_id"
+    "kategorien"
+  ],
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "required": ["treffpunkt_id"],
+          "properties": {
+            "treffpunkt_id": {"type": "string", "minLength": 1}
+          }
+        },
+        {
+          "required": ["lat", "lon"],
+          "properties": {
+            "lat": {"type": "number"},
+            "lon": {"type": "number"}
+          }
+        }
+      ]
+    }
   ],
   "properties": {
     "id": {"type": "string"},
@@ -56,6 +74,8 @@
       "minItems": 0,
       "uniqueItems": true
     },
-    "treffpunkt_id": {"type": "string"}
+    "treffpunkt_id": {"type": ["string", "null"]},
+    "lat": {"type": ["number", "null"]},
+    "lon": {"type": ["number", "null"]}
   }
 }
