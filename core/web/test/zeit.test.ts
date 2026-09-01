@@ -40,33 +40,67 @@ describe("resolveBuildInstant", () => {
 
   it("falls back to now() in dev when unset", () => {
     const fixed = new Date("2026-09-01T12:00:00Z");
-    expect(resolveBuildInstant({}, () => fixed).toISOString()).toBe(fixed.toISOString());
+    expect(resolveBuildInstant({}, () => fixed, "runtime").toISOString()).toBe(fixed.toISOString());
   });
 
-  it("throws in production when neither env nor build-meta.json is available", () => {
-    expect(() => resolveBuildInstant({ NODE_ENV: "production" })).toThrow(/buildInstant unavailable/);
+  it("falls back to now() in build mode without reading build-meta.json", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-build-meta-"));
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "build-meta.json"),
+      `${JSON.stringify({ buildInstant: "2020-01-01T00:00:00.000Z" })}\n`,
+    );
+    resetBuildInstantCache();
+    const fixed = new Date("2026-09-01T12:00:00Z");
+    try {
+      const d = resolveBuildInstant(
+        { CHREISPLUS_INSTANCE: dir, NODE_ENV: "production" },
+        () => fixed,
+        "build",
+      );
+      expect(d.toISOString()).toBe(fixed.toISOString());
+    } finally {
+      resetBuildInstantCache();
+    }
+  });
+
+  it("throws in production runtime mode when neither env nor build-meta.json is available", () => {
+    expect(() => resolveBuildInstant({ NODE_ENV: "production" }, () => new Date(), "runtime")).toThrow(
+      /buildInstant unavailable/,
+    );
   });
 
   it("throws when CHREISPLUS_REQUIRE_BUILD_INSTANT=1 and meta is missing", () => {
     expect(() =>
-      resolveBuildInstant({ CHREISPLUS_REQUIRE_BUILD_INSTANT: "1", CHREISPLUS_INSTANCE: "/nonexistent" }),
+      resolveBuildInstant(
+        { CHREISPLUS_REQUIRE_BUILD_INSTANT: "1", CHREISPLUS_INSTANCE: "/nonexistent" },
+        () => new Date(),
+        "runtime",
+      ),
     ).toThrow(/buildInstant unavailable/);
   });
 
-  it("reuses the same instant for consecutive default calls when unset", () => {
-    const saved = process.env.CHREISPLUS_BUILD_TIME;
+  it("reuses the same instant for consecutive build-mode calls when unset", () => {
+    const savedBuildTime = process.env.CHREISPLUS_BUILD_TIME;
+    const savedBuilding = process.env.CHREISPLUS_BUILDING;
     delete process.env.CHREISPLUS_BUILD_TIME;
+    process.env.CHREISPLUS_BUILDING = "1";
     resetBuildInstantCache();
     try {
-      const a = resolveBuildInstant();
-      const b = resolveBuildInstant();
+      const a = resolveBuildInstant(process.env, () => new Date("2026-09-01T12:00:00Z"), "build");
+      const b = resolveBuildInstant(process.env, () => new Date("2026-09-02T12:00:00Z"), "build");
       expect(a).toBe(b);
-      expect(a.getTime()).toBe(b.getTime());
+      expect(a.toISOString()).toBe("2026-09-01T12:00:00.000Z");
     } finally {
-      if (saved === undefined) {
+      if (savedBuildTime === undefined) {
         delete process.env.CHREISPLUS_BUILD_TIME;
       } else {
-        process.env.CHREISPLUS_BUILD_TIME = saved;
+        process.env.CHREISPLUS_BUILD_TIME = savedBuildTime;
+      }
+      if (savedBuilding === undefined) {
+        delete process.env.CHREISPLUS_BUILDING;
+      } else {
+        process.env.CHREISPLUS_BUILDING = savedBuilding;
       }
       resetBuildInstantCache();
     }
@@ -81,7 +115,7 @@ describe("resolveBuildInstant", () => {
     );
     resetBuildInstantCache();
     try {
-      const d = resolveBuildInstant({ CHREISPLUS_INSTANCE: dir });
+      const d = resolveBuildInstant({ CHREISPLUS_INSTANCE: dir }, () => new Date(), "runtime");
       expect(d.toISOString()).toBe("2026-09-01T08:30:00.000Z");
     } finally {
       resetBuildInstantCache();
@@ -97,10 +131,14 @@ describe("resolveBuildInstant", () => {
     );
     resetBuildInstantCache();
     try {
-      const d = resolveBuildInstant({
-        CHREISPLUS_INSTANCE: dir,
-        CHREISPLUS_BUILD_TIME: "2026-08-01T12:00:00+02:00",
-      });
+      const d = resolveBuildInstant(
+        {
+          CHREISPLUS_INSTANCE: dir,
+          CHREISPLUS_BUILD_TIME: "2026-08-01T12:00:00+02:00",
+        },
+        () => new Date(),
+        "runtime",
+      );
       expect(d.toISOString()).toBe("2026-08-01T10:00:00.000Z");
     } finally {
       resetBuildInstantCache();

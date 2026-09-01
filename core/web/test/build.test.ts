@@ -49,6 +49,7 @@ function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
       ...process.env,
       ASTRO_TELEMETRY_DISABLED: "1",
       CHREISPLUS_INSTANCE: instance,
+      CHREISPLUS_BUILDING: "1",
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       ...extraEnv,
     },
@@ -457,6 +458,37 @@ describe("astro build", { timeout: 60_000 }, () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("does not reuse stale build-meta.json when CHREISPLUS_BUILD_TIME is unset", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-stale-meta-"));
+    try {
+      cpSync(mini, dir, { recursive: true });
+      mkdirSync(join(dir, "state"), { recursive: true });
+      writeFileSync(
+        join(dir, "state", "build-meta.json"),
+        `${JSON.stringify({ buildInstant: "2020-01-01T00:00:00.000Z" })}\n`,
+      );
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        ASTRO_TELEMETRY_DISABLED: "1",
+        CHREISPLUS_INSTANCE: dir,
+        CHREISPLUS_BUILDING: "1",
+      };
+      delete env.CHREISPLUS_BUILD_TIME;
+      execFileSync("npx", ["astro", "build"], { cwd: webRoot, env, encoding: "utf8" });
+      const meta = JSON.parse(readFileSync(join(dir, "state", "build-meta.json"), "utf8")) as {
+        buildInstant: string;
+      };
+      expect(meta.buildInstant).not.toBe("2020-01-01T00:00:00.000Z");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ships JSON schemas into dist/schemas during build", () => {
+    build(mini);
+    expect(existsSync(join(webRoot, "dist", "schemas", "treffpunkt.json"))).toBe(true);
   });
 
   it("pages treffpunkte at 20 and stays usable without JS", () => {

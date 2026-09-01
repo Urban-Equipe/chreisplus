@@ -6,7 +6,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "CHREISPLUS_BUILDING=1 astro build",
     "preview": "astro preview",
     "preview:node": "node ./dist/server/entry.mjs"
   },

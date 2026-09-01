@@ -54,7 +54,7 @@ export function staticFilterPathsWithHits(
   mount: FilterMount,
 ): { params: { pfad: string } }[] {
   const byId = indexById(entities);
-  const buildInstant = resolveBuildInstant();
+  const buildInstant = resolveBuildInstant(process.env, () => new Date(), "build");
   const paths: { params: { pfad: string } }[] = [];
   for (const state of enumerateFilterStates(keys, quartierSlugs)) {
     const hits = sortByTitelDe(

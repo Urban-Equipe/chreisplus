@@ -11,7 +11,7 @@ export function buildMeta(): AstroIntegration {
     hooks: {
       "astro:build:done": () => {
         const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
-        const buildInstant = resolveBuildInstant();
+        const buildInstant = resolveBuildInstant(process.env, () => new Date(), "build");
         const stateDir = join(instanceDir, "state");
         mkdirSync(stateDir, { recursive: true });
         writeFileSync(

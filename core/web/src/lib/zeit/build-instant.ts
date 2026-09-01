@@ -6,10 +6,16 @@ import { resolveInstanceDir } from "../paths";
 let cachedProcessEnvInstant: Date | null = null;
 let cachedMetaInstant: Date | null = null;
 
+export type BuildInstantMode = "build" | "runtime";
+
 /** Clears build-instant caches (tests only). */
 export function resetBuildInstantCache(): void {
   cachedProcessEnvInstant = null;
   cachedMetaInstant = null;
+}
+
+function defaultMode(env: NodeJS.ProcessEnv): BuildInstantMode {
+  return env.CHREISPLUS_BUILDING === "1" ? "build" : "runtime";
 }
 
 function buildInstantFromMeta(instanceDir: string): Date | null {
@@ -29,17 +35,40 @@ function buildInstantFromMeta(instanceDir: string): Date | null {
   return instant;
 }
 
-export function resolveBuildInstant(
-  env: NodeJS.ProcessEnv = process.env,
-  now: () => Date = () => new Date(),
+function parseEnvBuildTime(envValue: string): Date {
+  const instant = new Date(envValue);
+  if (Number.isNaN(instant.getTime())) {
+    throw new Error(`Invalid CHREISPLUS_BUILD_TIME: ${envValue}`);
+  }
+  return instant;
+}
+
+function resolveBuildInstantForBuild(
+  env: NodeJS.ProcessEnv,
+  now: () => Date,
 ): Date {
   const envValue = env.CHREISPLUS_BUILD_TIME;
   if (envValue !== undefined && envValue !== "") {
-    const instant = new Date(envValue);
-    if (Number.isNaN(instant.getTime())) {
-      throw new Error(`Invalid CHREISPLUS_BUILD_TIME: ${envValue}`);
+    return parseEnvBuildTime(envValue);
+  }
+
+  if (env === process.env) {
+    if (cachedProcessEnvInstant === null) {
+      cachedProcessEnvInstant = now();
     }
-    return instant;
+    return cachedProcessEnvInstant;
+  }
+
+  return now();
+}
+
+function resolveBuildInstantForRuntime(
+  env: NodeJS.ProcessEnv,
+  now: () => Date,
+): Date {
+  const envValue = env.CHREISPLUS_BUILD_TIME;
+  if (envValue !== undefined && envValue !== "") {
+    return parseEnvBuildTime(envValue);
   }
 
   const rawInstance = env.CHREISPLUS_INSTANCE;
@@ -77,4 +106,15 @@ export function resolveBuildInstant(
   }
 
   return now();
+}
+
+export function resolveBuildInstant(
+  env: NodeJS.ProcessEnv = process.env,
+  now: () => Date = () => new Date(),
+  mode: BuildInstantMode = defaultMode(env),
+): Date {
+  if (mode === "build") {
+    return resolveBuildInstantForBuild(env, now);
+  }
+  return resolveBuildInstantForRuntime(env, now);
 }
