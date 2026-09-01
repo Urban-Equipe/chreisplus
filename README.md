@@ -23,6 +23,25 @@ Kein GitHub Pages, kein Netlify, kein Cloudflare Pages, kein Vercel.
 
 Es gibt keinen GitHub-Pages-Workflow und keine andere Managed-Hosting-Pipeline in diesem Repo. Auslieferung läuft über den eigenen Server (Caddy).
 
+### Node-SSR für Filter-URLs
+
+Filter unter `/de/liste/*`, `/de/karte/*` und `/de/agenda/*` werden **hit-only** als statische HTML-Dateien gebaut; gültige Kombinationen ohne Treffer werden **on demand** per kleinem Node-Prozess (`@astrojs/node`, `npm run preview:node` im `core/web`-Artefakt) aus dem gleichen Instanz-Snapshot gerendert.
+
+| Komponente | Pfad / Befehl |
+|---|---|
+| Statisches `dist/` | Hubs, Details, Exporte, alle Filter mit ≥ 1 Treffer |
+| Node-Einstieg | `core/web/dist/server/entry.mjs` (Port z. B. `4321`, localhost) |
+| Instanz-Daten | `CHREISPLUS_INSTANCE` → Verzeichnis mit `data/`, `kategorien.yml`, `geo/` |
+| Eingefrorene Uhr | `CHREISPLUS_BUILD_TIME` **oder** `{instance}/state/build-meta.json` — **Pflicht in Production**; ohne beides bricht SSR ab |
+
+**Caddy:** statische Dateien zuerst; für die drei Mount-Prefixe `try_files` → bei fehlender Datei `reverse_proxy` zum Node-Prozess. Beispiel: [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
+
+**Atomarer Deploy:** Symlink-Wechsel aktualisiert `dist/` **und** den Node-Prozess (Reload/Restart mit neuem `CHREISPLUS_INSTANCE` und gleichem `buildInstant`), damit Prerender und SSR während des Rollouts nicht auseinanderlaufen. Operatoren müssen `CHREISPLUS_BUILD_TIME` setzen oder `state/build-meta.json` mit dem Instanz-Bundle ausliefern.
+
+**Invalid filter grammar:** Catch-alls return `Response(null, { status: 404 })` for parser failures. The Node adapter renders the app `404.astro` page — not the static `dist/404.html` that Caddy serves for other paths (`Astro.rewrite` to the static 404 is a possible follow-up).
+
+**Phase A ohne Node:** Solange kein Node-Prozess läuft, liefern statische Previews leere gültige Filter-URLs als 404; nach Node-Go-Live antworten sie mit «Keine Einträge.» und `noindex`.
+
 ## License
 
 The **code** in this repository is licensed under the [Apache License 2.0](./LICENSE).

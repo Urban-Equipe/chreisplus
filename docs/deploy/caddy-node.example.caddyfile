@@ -1,0 +1,35 @@
+# Example Caddy routing: static dist/ + Node SSR for filter mounts
+#
+# Replace placeholders before use. Security headers (CSP, etc.) belong here — see root README.
+
+:443 {
+	# tls and header directives omitted
+
+	root * /var/www/chreisplus/current/dist/client
+
+	@filter_mounts path /de/liste/* /de/karte/* /de/agenda/*
+	handle @filter_mounts {
+		try_files {path} {path}/index.html @node
+	}
+	handle @node {
+		reverse_proxy localhost:4321
+	}
+
+	handle {
+		try_files {path} {path}/index.html
+		file_server
+	}
+
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}
+
+# Node process (systemd example):
+#   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
+#   Environment=CHREISPLUS_BUILD_TIME=2026-09-01T08:30:00.000Z
+#   ExecStart=/usr/bin/node /var/www/chreisplus/current/dist/server/entry.mjs
+#
+# Deploy bundle must include dist/, instance snapshot, and state/build-meta.json (or set BUILD_TIME).
+# Atomic symlink switch: update dist + instance, reload Node, then retire old tree.
