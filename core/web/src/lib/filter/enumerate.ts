@@ -63,10 +63,12 @@ export function staticFilterPathsWithHits(
     if (hits.length === 0) continue;
     const { totalPages } = paginate(hits, PAGE_SIZE, 1);
     paths.push({ params: { pfad: serializeFilterPath(state).join("/") } });
-    for (let n = 2; n <= totalPages; n += 1) {
-      paths.push({
-        params: { pfad: serializeFilterPath({ ...state, page: n }).join("/") },
-      });
+    if (mount === "liste") {
+      for (let n = 2; n <= totalPages; n += 1) {
+        paths.push({
+          params: { pfad: serializeFilterPath({ ...state, page: n }).join("/") },
+        });
+      }
     }
   }
   return paths;

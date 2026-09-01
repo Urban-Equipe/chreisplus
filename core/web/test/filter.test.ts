@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { staticAgendaFilterPaths } from "../src/lib/agenda/enumerate";
 import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
@@ -593,5 +596,40 @@ describe("listLocs simple facets", () => {
     expect(locs).not.toContain("/de/liste/treffpunkt/zeit/heute/");
     expect(locs).not.toContain("/de/liste/zeit/wochenende/");
     expect(locs.some((loc) => loc.endsWith("/2/"))).toBe(false);
+  });
+});
+
+const webRoot = fileURLToPath(new URL("..", import.meta.url));
+
+describe("zero-hit noindex", () => {
+  it("DetailHead and filter pages emit noindex when filtered is empty", () => {
+    const head = readFileSync(join(webRoot, "src/components/DetailHead.astro"), "utf8");
+    expect(head).toContain('content="noindex"');
+    expect(head).toContain("noindex?: boolean");
+    for (const component of ["ListeSeite", "KarteSeite", "AgendaSeite"]) {
+      const src = readFileSync(join(webRoot, `src/components/${component}.astro`), "utf8");
+      expect(src).toContain("const noindex = filtered.length === 0");
+      expect(src).toContain("noindex={noindex}");
+    }
+  });
+});
+
+describe("staticFilterPathsWithHits pagination", () => {
+  it("emits page 2+ only for liste mount", () => {
+    const entities = Array.from({ length: 21 }, (_, i) =>
+      entity({
+        id: `tp_${i}`,
+        entitaet: "treffpunkt",
+        slug: `park-${i}`,
+        kategorien: ["meet"],
+      }),
+    );
+    const liste = staticFilterPathsWithHits(entities, ["meet"], [], "liste");
+    const karte = staticFilterPathsWithHits(entities, ["meet"], [], "karte");
+    const listePfads = liste.map((p) => p.params.pfad);
+    const kartePfads = karte.map((p) => p.params.pfad);
+    expect(listePfads).toContain("treffpunkt/2");
+    expect(kartePfads).not.toContain("treffpunkt/2");
+    expect(kartePfads.every((pfad) => !/(^|\/)2$/.test(pfad))).toBe(true);
   });
 });
