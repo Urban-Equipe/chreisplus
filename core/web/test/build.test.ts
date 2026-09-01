@@ -143,6 +143,42 @@ describe("astro build", () => {
       expect(readFileSync(join(webRoot, rel), "utf8")).not.toContain("client:");
     }
 
+    expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/kategorie/meet/index.html"))).toBe(true);
+    const meetListe = readFileSync(
+      join(webRoot, "dist/de/liste/treffpunkt/kategorie/meet/index.html"),
+      "utf8",
+    );
+    expect(meetListe).toContain('href="/de/treffpunkt/park/"');
+    expect(meetListe).toContain('aria-label="Filter"');
+    expect(meetListe).toContain("<h1>Treffpunkte – Treffen</h1>");
+
+    const foodEmpty = readFileSync(
+      join(webRoot, "dist/de/liste/treffpunkt/kategorie/food/index.html"),
+      "utf8",
+    );
+    expect(foodEmpty).toContain("Keine Einträge.");
+
+    const treffQuartier = readFileSync(
+      join(webRoot, "dist/de/liste/treffpunkt/quartier/testquartier/index.html"),
+      "utf8",
+    );
+    expect(treffQuartier).toContain("Keine Einträge.");
+
+    const mixedQ = readFileSync(
+      join(webRoot, "dist/de/liste/quartier/testquartier/index.html"),
+      "utf8",
+    );
+    expect(mixedQ).toContain("<h1>In Testquartier</h1>");
+    expect(mixedQ).toContain("Wöchentlich");
+    expect(mixedQ).not.toContain("<p>Treffpunkt</p>");
+    expect(mixedQ).not.toContain("Vereinsanlass");
+
+    expect(hub).not.toContain('aria-label="Filter"');
+
+    expect(readFileSync(join(webRoot, "src/pages/de/liste/[...pfad].astro"), "utf8")).not.toContain(
+      "client:",
+    );
+
     expect(existsSync(join(webRoot, "dist/de/treffpunkt/park/index.html"))).toBe(true);
     expect(existsSync(join(webRoot, "dist/de/aktivitaet/kurs/index.html"))).toBe(true);
     expect(existsSync(join(webRoot, "dist/de/aktivitaet/woche/index.html"))).toBe(true);
@@ -167,6 +203,10 @@ describe("astro build", () => {
     expect(parkHtml).toContain('href="/de/ressource/kueche/"');
     expect(parkHtml).toContain("<p>Aktivität</p>");
     expect(parkHtml).toContain("<p>Ressource</p>");
+    expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/food/"');
+    expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
+    const ressourcenBlock = parkHtml.slice(parkHtml.indexOf("<h2>Ressourcen</h2>"));
+    expect(ressourcenBlock).not.toMatch(/<a [^>]*href="[^"]*kategorie[^"]*"/);
     expect(parkHtml).not.toContain("fonts.googleapis.com");
     expect(parkHtml).not.toMatch(/<script[^>]+src="https:\/\//);
     assertNoClientJs(parkHtml);
@@ -212,6 +252,8 @@ describe("astro build", () => {
     expect(sitemap).toContain("/export/treffpunkte.geojson</loc>");
     expect(sitemap).toContain("/de/liste/quartier/testquartier/</loc>");
     expect(sitemap).toContain("/de/liste/aktivitaet/quartier/testquartier/</loc>");
+    expect(sitemap).toContain("/de/liste/kategorie/meet/");
+    expect(sitemap).not.toContain("/de/liste/treffpunkt/quartier/testquartier/");
     expect(sitemap).not.toContain("/de/liste/kategorie/food+meet/");
     expect(sitemap).not.toContain("/de/liste/kategorie/food/quartier/");
     expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
@@ -265,6 +307,16 @@ describe("astro build", () => {
       const sitemap = readFileSync(join(webRoot, "dist/sitemap.xml"), "utf8");
       expect(sitemap).toContain("/de/liste/treffpunkt/2/</loc>");
       expect(sitemap).not.toContain("/de/liste/treffpunkt/1/");
+
+      expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/kategorie/meet/2/index.html"))).toBe(true);
+      const meet2 = readFileSync(
+        join(webRoot, "dist/de/liste/treffpunkt/kategorie/meet/2/index.html"),
+        "utf8",
+      );
+      expect((meet2.match(/<article/g) ?? []).length).toBe(1);
+      expect(meet2).toContain("kategorie/meet");
+      expect(sitemap).not.toContain("/de/liste/treffpunkt/kategorie/meet/2/");
+      expect(sitemap).not.toContain("/de/liste/treffpunkt/quartier/testquartier/</loc>");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

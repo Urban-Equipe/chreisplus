@@ -255,6 +255,9 @@ describe("filter href helpers and paths", () => {
     expect(filterPagePath({ typ: "treffpunkt", kategorien: [], quartier: null, page: 1 }, "/")).toBe(
       "/de/liste/treffpunkt/",
     );
+    expect(filterPagePath({ typ: null, kategorien: [], quartier: null, page: 1 }, "/")).toBe(
+      "/de/liste/",
+    );
   });
 });
 

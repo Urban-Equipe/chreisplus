@@ -18,3 +18,8 @@ nav[aria-label="Blättern"] a,
 nav[aria-label="Blättern"] span[aria-current="page"] {
   margin-right: 0.5rem;
 }
+
+nav[aria-label="Filter"] a,
+nav[aria-label="Filter"] span[aria-current="page"] {
+  margin-right: 0.5rem;
+}

@@ -1,44 +1,46 @@
 ---
 import DetailHead from "./DetailHead.astro";
 import EintragsKarte from "./EintragsKarte.astro";
+import { indexById } from "../lib/detail/related";
 import { canonicalUrl } from "../lib/detail/paths";
 import { parseSiteOrigin } from "../lib/detail/site";
-import { loadKategorien } from "../lib/export/load-config";
+import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
+import { applyFilter } from "../lib/filter/apply";
+import { filterHeading, filterMetaDescription, filterPageTitle } from "../lib/filter/heading";
+import { toggleKategorie, withPage, withQuartier, withTyp } from "../lib/filter/hrefs";
+import { filterPagePath } from "../lib/filter/paths";
+import type { FilterState } from "../lib/filter/state";
 import { cardModel } from "../lib/liste/card";
-import {
-  LIST_HEADING,
-  PAGE_SIZE,
-  listMetaDescription,
-  listPageTitle,
-  type ListType,
-} from "../lib/liste/constants";
+import { LIST_HEADING, LIST_TYPES, PAGE_SIZE } from "../lib/liste/constants";
 import { buildListJsonLd } from "../lib/liste/jsonld";
 import { paginate } from "../lib/liste/paginate";
-import { listPagePath } from "../lib/liste/paths";
 import { sortByTitelDe } from "../lib/liste/sort";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import "../styles/liste.css";
 
 interface Props {
-  typ: ListType;
-  page: number;
+  state: FilterState;
 }
 
-const { typ, page } = Astro.props;
+const { state } = Astro.props;
 const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
 const entities = loadEntities(instanceDir);
-const labelByKey = new Map(loadKategorien(instanceDir).map((k) => [k.key, k.labelDe]));
-const filtered = entities.filter((e) => e.entitaet === typ);
-const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, page);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
+const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
+const filtered = applyFilter(entities, state, indexById(entities));
+const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, state.page);
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
-const title = listPageTitle(typ, page);
-const description = listMetaDescription(typ, page);
-const canonical = canonicalUrl(listPagePath(typ, page, base), site);
+const heading = filterHeading(state, labelByKey, quartierNameBySlug);
+const title = filterPageTitle(state, labelByKey, quartierNameBySlug);
+const description = filterMetaDescription(state, labelByKey, quartierNameBySlug);
+const canonical = canonicalUrl(filterPagePath(state, base), site);
 const jsonLd = buildListJsonLd({
-  state: { typ, kategorien: [], quartier: null, page },
-  heading: LIST_HEADING[typ],
+  state,
+  heading,
   totalItems: slice.totalItems,
   items: slice.items,
   base,
@@ -54,7 +56,59 @@ const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
   </head>
   <body>
     <main>
-      <h1>{LIST_HEADING[typ]}</h1>
+      <h1>{heading}</h1>
+      <nav aria-label="Filter">
+        <p>
+          {
+            state.kategorien.length > 0 || state.quartier !== null ? (
+              state.typ === null ? (
+                <span aria-current="page">Alle</span>
+              ) : (
+                <a href={filterPagePath(withTyp(state, null), base)}>Alle</a>
+              )
+            ) : null
+          }
+          {
+            LIST_TYPES.map((typ) =>
+              state.typ === typ ? (
+                <span aria-current="page">{LIST_HEADING[typ]}</span>
+              ) : (
+                <a href={filterPagePath(withTyp(state, typ), base)}>{LIST_HEADING[typ]}</a>
+              ),
+            )
+          }
+        </p>
+        <p>
+          {
+            kategorien.map((kat) =>
+              state.kategorien.includes(kat.key) ? (
+                <a href={filterPagePath(toggleKategorie(state, kat.key), base)} aria-pressed="true">
+                  {kat.labelDe}
+                </a>
+              ) : (
+                <a href={filterPagePath(toggleKategorie(state, kat.key), base)} aria-pressed="false">
+                  {kat.labelDe}
+                </a>
+              ),
+            )
+          }
+        </p>
+        <p>
+          {
+            quartiere.map((q) =>
+              state.quartier === q.slug ? (
+                <a href={filterPagePath(withQuartier(state, null), base)} aria-pressed="true">
+                  {q.name}
+                </a>
+              ) : (
+                <a href={filterPagePath(withQuartier(state, q.slug), base)} aria-pressed="false">
+                  {q.name}
+                </a>
+              ),
+            )
+          }
+        </p>
+      </nav>
       {
         slice.items.length === 0 ? (
           <p>Keine Einträge.</p>
@@ -62,7 +116,7 @@ const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
           <ul>
             {slice.items.map((entity) => (
               <EintragsKarte
-                model={cardModel(entity, entities, labelByKey, base)}
+                model={cardModel(entity, entities, labelByKey, base, state)}
                 heading="h2"
               />
             ))}
@@ -80,7 +134,7 @@ const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
                 <span aria-current="page">{n}</span>
               ) : (
                 <a
-                  href={listPagePath(typ, n, base)}
+                  href={filterPagePath(withPage(state, n), base)}
                   rel={n === slice.page - 1 ? "prev" : n === slice.page + 1 ? "next" : undefined}
                 >
                   {n}
