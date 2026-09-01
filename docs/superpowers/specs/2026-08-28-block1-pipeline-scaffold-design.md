@@ -169,6 +169,24 @@ Computed, never copied from the source. After coordinates exist, point-in-polygo
 | No coordinates | `quartier: null`, `kreis: null`, `ausserhalb_perimeter: null` |
 | Point on a boundary | first matching polygon in file order (stable) |
 
+**Treffpunkt geo fallback (follow-up, not Block 1).** Today each record gets `quartier` only from its **own** `lat`/`lon`. Block 2.5 already resolves an Aktivität’s or Ressource’s quartier from the linked Treffpunkt’s **stored** `quartier` at filter time (`entityQuartier`); it does not recompute from coordinates.
+
+A later pipeline slice may **denormalize** onto `aktivitaet` / `ressource` when the entity has no own coordinates (`ausserhalb_perimeter: null` and `lat`/`lon` absent) but `treffpunkt_id` resolves to a Treffpunkt that already has stored geo:
+
+| Field | Copy when entity’s own value is null |
+|-------|--------------------------------------|
+| `quartier`, `kreis`, `ausserhalb_perimeter` | from Treffpunkt |
+| `lat`, `lon`, `adresse` | from Treffpunkt (optional; only when entity has none) |
+
+Rules:
+
+1. Never override the entity’s own coordinates or polygon result.
+2. Lookup uses the instance store index (`treffpunkt_id` → file on disk); the Treffpunkt source should run before Aktivität/Ressource sources that link to it.
+3. Does not geocode free-text `adresse`; the Treffpunkt must already have coordinates (e.g. after GZ standorte geocoding — `docs/superpowers/specs/2026-08-31-gz-zh-quellen-design.md` follow-up 4).
+4. Motivation: Block 2.2 quartier ICS slices match on stored `aktivitaet.quartier` only; ingest copy keeps exports aligned without duplicating inherit logic in every consumer.
+
+Until this follow-up ships, geocoding Treffpunkte alone is enough for Block 2.5 quartier filters; quartier ICS files need either stored `aktivitaet.quartier` or a later export change.
+
 `ausserhalb_perimeter` is required by the concept (do not drop out-of-city points silently). It is not yet in the Feldreferenz; Block 1 schemas include it. A later Feldreferenz edit should add the same name.
 
 ### Categories
