@@ -1,21 +1,12 @@
 ---
+// Hit-path enumeration: filter-prerender integration (getStaticPaths ignored when prerender = false).
 import AgendaSeite from "../../../components/AgendaSeite.astro";
-import { staticAgendaFilterPaths } from "../../../lib/agenda/enumerate";
 import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
 import { parseFilterPath } from "../../../lib/filter/parse";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
 
-export function getStaticPaths() {
-  const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
-  const kats = loadKategorien(instanceDir);
-  const quarts = loadQuartiere(instanceDir);
-  return staticAgendaFilterPaths(
-    loadEntities(instanceDir),
-    kats.map((k) => k.key),
-    quarts.map((q) => q.slug),
-  );
-}
+export const prerender = false;
 
 const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
 const allowedKeys = new Set(loadKategorien(instanceDir).map((k) => k.key));
@@ -24,7 +15,7 @@ const raw = Astro.params.pfad;
 const segments = Array.isArray(raw) ? raw : (raw ?? "").split("/").filter((s) => s.length > 0);
 const state = parseFilterPath(segments, allowedKeys, quartierSlugs);
 if (state === null || state.page !== 1) {
-  throw new Error(`Invalid agenda filter path: ${raw}`);
+  return new Response(null, { status: 404, statusText: "Not Found" });
 }
 ---
 

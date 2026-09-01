@@ -17,6 +17,7 @@ import { describe, expect, it } from "vitest";
 import { writePagingFixture } from "./helpers/paging-fixture";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
+const clientDist = join(webRoot, "dist", "client");
 const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
 const germanSeries = fileURLToPath(
   new URL("./fixtures/german-series/ak_deutsche_reihe.json", import.meta.url),
@@ -48,6 +49,7 @@ function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
       ...process.env,
       ASTRO_TELEMETRY_DISABLED: "1",
       CHREISPLUS_INSTANCE: instance,
+      CHREISPLUS_BUILDING: "1",
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       ...extraEnv,
     },
@@ -171,7 +173,7 @@ describe("astro build", { timeout: 60_000 }, () => {
   // Each case runs a full Astro build; allow headroom on slower CI runners.
   it("writes /de/ diagnosis HTML for the mini-instance", () => {
     buildWithGermanSeriesFixture();
-    const html = readFileSync(join(webRoot, "dist", "de", "index.html"), "utf8");
+    const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
     expect(html).toContain('lang="de"');
     expect(html).toContain("Einträge je Entität");
     expect(html).toMatch(/Treffpunkt[\s\S]*?>1</);
@@ -187,7 +189,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(html).toContain('href="/export/lizenz.txt"');
     expect(html).not.toContain('href="/export/aktivitaeten.ics/"');
 
-    const exportDir = join(webRoot, "dist", "export");
+    const exportDir = join(clientDist, "export");
     expect(existsSync(join(exportDir, "treffpunkte.geojson"))).toBe(true);
     expect(existsSync(join(exportDir, "aktivitaeten.ics"))).toBe(true);
     expect(existsSync(join(exportDir, "lizenz.txt"))).toBe(true);
@@ -208,14 +210,14 @@ describe("astro build", { timeout: 60_000 }, () => {
       }
     }
 
-    expect(existsSync(join(webRoot, "dist/de/liste/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/liste/aktivitaet/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/liste/ressource/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/2"))).toBe(false);
-    expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/1"))).toBe(false);
+    expect(existsSync(join(clientDist, "de/liste/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/liste/treffpunkt/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/liste/aktivitaet/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/liste/ressource/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/liste/treffpunkt/2"))).toBe(false);
+    expect(existsSync(join(clientDist, "de/liste/treffpunkt/1"))).toBe(false);
 
-    const hub = readFileSync(join(webRoot, "dist/de/liste/index.html"), "utf8");
+    const hub = readFileSync(join(clientDist, "de/liste/index.html"), "utf8");
     expect(hub).toContain("<h1>Liste</h1>");
     expect(hub).toContain('href="/de/karte/"');
     expect(hub).toContain('href="/de/liste/treffpunkt/"');
@@ -225,12 +227,12 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(jsonLd(hub)).not.toHaveProperty("mainEntity");
     assertNoClientJs(hub);
 
-    expect(existsSync(join(webRoot, "dist/de/karte/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/karte/basemap.fixture.pmtiles"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/karte/basemap-style.json"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/karte/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/karte/treffpunkt/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "karte/basemap.fixture.pmtiles"))).toBe(true);
+    expect(existsSync(join(clientDist, "karte/basemap-style.json"))).toBe(true);
 
-    const karteHub = readFileSync(join(webRoot, "dist/de/karte/index.html"), "utf8");
+    const karteHub = readFileSync(join(clientDist, "de/karte/index.html"), "utf8");
     expect(karteHub).toContain("<h1>Karte</h1>");
     expect(karteHub).toContain('href="/de/karte/treffpunkt/"');
     expect(karteHub).toContain('href="/de/karte/aktivitaet/"');
@@ -239,7 +241,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(jsonLd(karteHub)["@type"]).toBe("CollectionPage");
     expect(jsonLd(karteHub)).not.toHaveProperty("mainEntity");
 
-    const treffKarte = readFileSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"), "utf8");
+    const treffKarte = readFileSync(join(clientDist, "de/karte/treffpunkt/index.html"), "utf8");
     expect(treffKarte).toContain("<h1>Treffpunkte</h1>");
     expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
     expect(treffKarte).toContain('data-style-url="/karte/basemap-style.json"');
@@ -260,7 +262,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(treffKarteLd["@id"]).toBe("/de/karte/treffpunkt/");
     expect((treffKarteLd.mainEntity as { numberOfItems: number }).numberOfItems).toBe(1);
 
-    const treffListe = readFileSync(join(webRoot, "dist/de/liste/treffpunkt/index.html"), "utf8");
+    const treffListe = readFileSync(join(clientDist, "de/liste/treffpunkt/index.html"), "utf8");
     expect(treffListe).toContain("<h1>Treffpunkte</h1>");
     expect(treffListe).toContain('href="/de/karte/treffpunkt/"');
     expect(treffListe).toContain('href="/de/treffpunkt/park/"');
@@ -273,7 +275,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(treffListe).not.toContain("fonts.googleapis.com");
     assertNoClientJs(treffListe);
 
-    const akListe = readFileSync(join(webRoot, "dist/de/liste/aktivitaet/index.html"), "utf8");
+    const akListe = readFileSync(join(clientDist, "de/liste/aktivitaet/index.html"), "utf8");
     expect(akListe).toContain("02.09.2026 18:00");
     expect(akListe).toContain("FREQ=WEEKLY;BYDAY=WE");
     expect(akListe).toContain("Deutsche Reihe ohne Start");
@@ -283,10 +285,10 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(akListe).toContain('href="/de/aktivitaet/verein/"');
     assertNoClientJs(akListe);
 
-    const resListe = readFileSync(join(webRoot, "dist/de/liste/ressource/index.html"), "utf8");
+    const resListe = readFileSync(join(clientDist, "de/liste/ressource/index.html"), "utf8");
     assertNoClientJs(resListe);
 
-    const agendaPath = join(webRoot, "dist/de/agenda/index.html");
+    const agendaPath = join(clientDist, "de/agenda/index.html");
     expect(existsSync(agendaPath)).toBe(true);
     const agenda = readFileSync(agendaPath, "utf8");
     expect(agenda).toContain("Stand: 01.09.2026, 10:30");
@@ -297,10 +299,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(agenda).not.toMatch(/<script[^>]+\ssrc=["']https?:\/\//i);
     assertNoClientJs(agenda);
 
-    const heuteAgendaPath = join(
-      webRoot,
-      "dist/de/agenda/aktivitaet/zeit/heute/index.html",
-    );
+    const heuteAgendaPath = join(clientDist, "de/agenda/aktivitaet/zeit/heute/index.html");
     expect(existsSync(heuteAgendaPath)).toBe(true);
     const heuteAgenda = readFileSync(heuteAgendaPath, "utf8");
     expect(heuteAgenda).toContain(">Kurs</a>");
@@ -309,7 +308,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(heuteAgenda).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
 
     const heuteListe = readFileSync(
-      join(webRoot, "dist/de/liste/aktivitaet/zeit/heute/index.html"),
+      join(clientDist, "de/liste/aktivitaet/zeit/heute/index.html"),
       "utf8",
     );
     expect(heuteListe).not.toContain("Deutsche Reihe ohne Start");
@@ -317,7 +316,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(heuteListe).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
 
     const heuteKarte = readFileSync(
-      join(webRoot, "dist/de/karte/aktivitaet/zeit/heute/index.html"),
+      join(clientDist, "de/karte/aktivitaet/zeit/heute/index.html"),
       "utf8",
     );
     expect(heuteKarte).toContain('href="/de/liste/aktivitaet/zeit/heute/"');
@@ -332,29 +331,30 @@ describe("astro build", { timeout: 60_000 }, () => {
       expect(readFileSync(join(webRoot, rel), "utf8")).not.toContain("client:");
     }
 
-    expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/kategorie/meet/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/liste/treffpunkt/kategorie/meet/index.html"))).toBe(true);
     const meetListe = readFileSync(
-      join(webRoot, "dist/de/liste/treffpunkt/kategorie/meet/index.html"),
+      join(clientDist, "de/liste/treffpunkt/kategorie/meet/index.html"),
       "utf8",
     );
     expect(meetListe).toContain('href="/de/treffpunkt/park/"');
     expect(meetListe).toContain('aria-label="Filter"');
     expect(meetListe).toContain("<h1>Treffpunkte – Treffen</h1>");
 
-    const foodEmpty = readFileSync(
-      join(webRoot, "dist/de/liste/treffpunkt/kategorie/food/index.html"),
-      "utf8",
-    );
-    expect(foodEmpty).toContain("Keine Einträge.");
-
-    const treffQuartier = readFileSync(
-      join(webRoot, "dist/de/liste/treffpunkt/quartier/testquartier/index.html"),
-      "utf8",
-    );
-    expect(treffQuartier).toContain("Keine Einträge.");
+    expect(
+      existsSync(join(clientDist, "de/liste/treffpunkt/kategorie/food/index.html")),
+    ).toBe(false);
+    expect(
+      existsSync(join(clientDist, "de/liste/treffpunkt/quartier/testquartier/index.html")),
+    ).toBe(false);
+    expect(
+      existsSync(join(clientDist, "de/karte/treffpunkt/kategorie/food/index.html")),
+    ).toBe(false);
+    expect(
+      existsSync(join(clientDist, "de/karte/treffpunkt/quartier/testquartier/index.html")),
+    ).toBe(false);
 
     const mixedQ = readFileSync(
-      join(webRoot, "dist/de/liste/quartier/testquartier/index.html"),
+      join(clientDist, "de/liste/quartier/testquartier/index.html"),
       "utf8",
     );
     expect(mixedQ).toContain("<h1>In Testquartier</h1>");
@@ -368,14 +368,14 @@ describe("astro build", { timeout: 60_000 }, () => {
       "client:",
     );
 
-    expect(existsSync(join(webRoot, "dist/de/treffpunkt/park/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/aktivitaet/kurs/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/aktivitaet/woche/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/aktivitaet/verein/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/ressource/kueche/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/organisation/src-a/index.html"))).toBe(false);
+    expect(existsSync(join(clientDist, "de/treffpunkt/park/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/aktivitaet/kurs/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/aktivitaet/woche/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/aktivitaet/verein/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/ressource/kueche/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/organisation/src-a/index.html"))).toBe(false);
 
-    const parkHtml = readFileSync(join(webRoot, "dist/de/treffpunkt/park/index.html"), "utf8");
+    const parkHtml = readFileSync(join(clientDist, "de/treffpunkt/park/index.html"), "utf8");
     expect(parkHtml).toContain('lang="de"');
     expect(parkHtml).toContain("<h1>Park</h1>");
     expect(parkHtml).toContain("https://example.org/park");
@@ -411,15 +411,15 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(parkLd).not.toHaveProperty("description");
     expect(parkLd["@id"]).toBe("/de/treffpunkt/park/");
 
-    const wocheHtml = readFileSync(join(webRoot, "dist/de/aktivitaet/woche/index.html"), "utf8");
+    const wocheHtml = readFileSync(join(clientDist, "de/aktivitaet/woche/index.html"), "utf8");
     expect(wocheHtml).toContain("02.09.2026 18:00");
     expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");
     expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
 
-    const kursHtml = readFileSync(join(webRoot, "dist/de/aktivitaet/kurs/index.html"), "utf8");
+    const kursHtml = readFileSync(join(clientDist, "de/aktivitaet/kurs/index.html"), "utf8");
     expect(kursHtml).toContain("https://example.org/kurs");
 
-    const vereinHtml = readFileSync(join(webRoot, "dist/de/aktivitaet/verein/index.html"), "utf8");
+    const vereinHtml = readFileSync(join(clientDist, "de/aktivitaet/verein/index.html"), "utf8");
     expect(vereinHtml).toContain("Quelle A");
     expect(vereinHtml).toContain("https://example.org");
     expect(vereinHtml).not.toContain("/de/organisation/");
@@ -435,7 +435,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(html).toContain(">Karte<");
     expect(html).not.toContain('href="/de/treffpunkt/park/"');
 
-    const sitemap = readFileSync(join(webRoot, "dist/sitemap.xml"), "utf8");
+    const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
     expect(sitemap).toContain("/de/</loc>");
     expect(sitemap).toContain("/de/liste/</loc>");
     expect(sitemap).toContain("/de/liste/treffpunkt/</loc>");
@@ -455,43 +455,91 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(sitemap).toContain("/de/karte/</loc>");
     expect(sitemap).toContain("/de/karte/treffpunkt/</loc>");
     expect(sitemap).toContain("/de/karte/treffpunkt/kategorie/meet/</loc>");
+    expect(sitemap).not.toContain("/de/liste/treffpunkt/kategorie/food/");
+    expect(sitemap).not.toContain("/de/karte/treffpunkt/kategorie/food/");
+    expect(sitemap).not.toContain("/de/karte/treffpunkt/quartier/testquartier/");
     expect(sitemap).not.toContain("/de/karte/treffpunkt/2/");
     expect(sitemap).toContain("<loc>/de/agenda/zeit/heute/</loc>");
     expect(sitemap).toContain("/de/suche/</loc>");
     expect(sitemap).not.toContain("?q=");
-    expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
-    expect(existsSync(join(webRoot, "dist/de/suche/index.html"))).toBe(true);
-    expect(existsSync(join(webRoot, "dist/pagefind/pagefind.js"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/suche/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "pagefind/pagefind.js"))).toBe(true);
 
-    const sucheHtml = readFileSync(join(webRoot, "dist/de/suche/index.html"), "utf8");
+    const sucheHtml = readFileSync(join(clientDist, "de/suche/index.html"), "utf8");
     expect(sucheHtml).toContain("JavaScript");
     expect(sucheHtml).toContain('method="get"');
     expect(sucheHtml).toContain('action="/de/suche/"');
     expect(sucheHtml).toContain('name="q"');
 
-    const listHtml = readFileSync(join(webRoot, "dist/de/liste/treffpunkt/index.html"), "utf8");
+    const listHtml = readFileSync(join(clientDist, "de/liste/treffpunkt/index.html"), "utf8");
     expect(listHtml).toContain('action="/de/suche/"');
     expect(listHtml).not.toContain("suche-client");
     assertNoClientJs(listHtml);
 
-    const detailCount = countDetailHtml(join(webRoot, "dist"));
+    const detailCount = countDetailHtml(clientDist);
     expect(detailCount).toBe(6);
 
-    const bundle = pagefindBundleText(join(webRoot, "dist"));
+    const bundle = pagefindBundleText(clientDist);
     expect(bundle).not.toContain("/de/liste/");
     expect(bundle).not.toContain("/de/karte/");
     expect(bundle).not.toContain("/de/agenda/");
-    expect(statSync(join(webRoot, "dist/karte/basemap.fixture.pmtiles")).isFile()).toBe(true);
-    expect(statSync(join(webRoot, "dist/karte/basemap-style.json")).isFile()).toBe(true);
+    expect(statSync(join(clientDist, "sitemap.xml")).isFile()).toBe(true);
+    expect(statSync(join(clientDist, "karte/basemap.fixture.pmtiles")).isFile()).toBe(true);
+    expect(statSync(join(clientDist, "karte/basemap-style.json")).isFile()).toBe(true);
 
-    const robots = readFileSync(join(webRoot, "dist/robots.txt"), "utf8");
+    const robots = readFileSync(join(clientDist, "robots.txt"), "utf8");
     expect(robots).toContain("Allow: /");
     expect(robots).toContain("Sitemap:");
-    expect(statSync(join(webRoot, "dist/robots.txt")).isFile()).toBe(true);
+    expect(statSync(join(clientDist, "robots.txt")).isFile()).toBe(true);
 
-    const notFound = readFileSync(join(webRoot, "dist/404.html"), "utf8");
+    const notFound = readFileSync(join(clientDist, "404.html"), "utf8");
     expect(notFound).toContain('lang="de"');
     expect(notFound).toContain('href="/de/"');
+  });
+
+  it("writes build-meta.json to the instance state dir", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-build-meta-"));
+    try {
+      cpSync(mini, dir, { recursive: true });
+      build(dir);
+      const metaPath = join(dir, "state", "build-meta.json");
+      expect(existsSync(metaPath)).toBe(true);
+      const meta = JSON.parse(readFileSync(metaPath, "utf8")) as { buildInstant: string };
+      expect(meta.buildInstant).toBe("2026-09-01T08:30:00.000Z");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("does not reuse stale build-meta.json when CHREISPLUS_BUILD_TIME is unset", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-stale-meta-"));
+    try {
+      cpSync(mini, dir, { recursive: true });
+      mkdirSync(join(dir, "state"), { recursive: true });
+      writeFileSync(
+        join(dir, "state", "build-meta.json"),
+        `${JSON.stringify({ buildInstant: "2020-01-01T00:00:00.000Z" })}\n`,
+      );
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        ASTRO_TELEMETRY_DISABLED: "1",
+        CHREISPLUS_INSTANCE: dir,
+        CHREISPLUS_BUILDING: "1",
+      };
+      delete env.CHREISPLUS_BUILD_TIME;
+      execFileSync("npx", ["astro", "build"], { cwd: webRoot, env, encoding: "utf8" });
+      const meta = JSON.parse(readFileSync(join(dir, "state", "build-meta.json"), "utf8")) as {
+        buildInstant: string;
+      };
+      expect(meta.buildInstant).not.toBe("2020-01-01T00:00:00.000Z");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ships JSON schemas into dist/schemas during build", () => {
+    build(mini);
+    expect(existsSync(join(webRoot, "dist", "schemas", "treffpunkt.json"))).toBe(true);
   });
 
   it("pages treffpunkte at 20 and stays usable without JS", () => {
@@ -499,7 +547,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     try {
       writePagingFixture(dir);
       build(dir);
-      const page1 = readFileSync(join(webRoot, "dist/de/liste/treffpunkt/index.html"), "utf8");
+      const page1 = readFileSync(join(clientDist, "de/liste/treffpunkt/index.html"), "utf8");
       expect(page1).toContain("Seite 1 von 2");
       expect(page1).toContain('rel="next"');
       expect(page1).toContain('href="/de/liste/treffpunkt/2/"');
@@ -507,7 +555,7 @@ describe("astro build", { timeout: 60_000 }, () => {
       expect((page1.match(/<article/g) ?? []).length).toBe(20);
       assertNoClientJs(page1);
 
-      const page2 = readFileSync(join(webRoot, "dist/de/liste/treffpunkt/2/index.html"), "utf8");
+      const page2 = readFileSync(join(clientDist, "de/liste/treffpunkt/2/index.html"), "utf8");
       expect(page2).toContain("Park 21");
       expect(page2).toContain("Seite 2 von 2");
       expect(page2).toContain('rel="prev"');
@@ -522,21 +570,20 @@ describe("astro build", { timeout: 60_000 }, () => {
       expect(main.numberOfItems).toBe(21);
       expect(main.itemListElement[0].position).toBe(21);
 
-      expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/1"))).toBe(false);
-      expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/3"))).toBe(false);
+      expect(existsSync(join(clientDist, "de/liste/treffpunkt/1"))).toBe(false);
+      expect(existsSync(join(clientDist, "de/liste/treffpunkt/3"))).toBe(false);
 
-      const ak = readFileSync(join(webRoot, "dist/de/liste/aktivitaet/index.html"), "utf8");
-      expect(ak).toContain("Keine Einträge.");
-      assertNoClientJs(ak);
-      assertNoClientJs(readFileSync(join(webRoot, "dist/de/liste/index.html"), "utf8"));
+      expect(existsSync(join(clientDist, "de/liste/aktivitaet/index.html"))).toBe(false);
+      expect(existsSync(join(clientDist, "de/liste/ressource/index.html"))).toBe(false);
+      assertNoClientJs(readFileSync(join(clientDist, "de/liste/index.html"), "utf8"));
 
-      const sitemap = readFileSync(join(webRoot, "dist/sitemap.xml"), "utf8");
+      const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
       expect(sitemap).toContain("/de/liste/treffpunkt/2/</loc>");
       expect(sitemap).not.toContain("/de/liste/treffpunkt/1/");
 
-      expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/kategorie/meet/2/index.html"))).toBe(true);
+      expect(existsSync(join(clientDist, "de/liste/treffpunkt/kategorie/meet/2/index.html"))).toBe(true);
       const meet2 = readFileSync(
-        join(webRoot, "dist/de/liste/treffpunkt/kategorie/meet/2/index.html"),
+        join(clientDist, "de/liste/treffpunkt/kategorie/meet/2/index.html"),
         "utf8",
       );
       expect((meet2.match(/<article/g) ?? []).length).toBe(1);
@@ -554,11 +601,11 @@ describe("astro build", { timeout: 60_000 }, () => {
       writeMapFixture(dir, "pins");
       build(dir);
       const aktivitaet = readFileSync(
-        join(webRoot, "dist/de/karte/aktivitaet/index.html"),
+        join(clientDist, "de/karte/aktivitaet/index.html"),
         "utf8",
       );
       const ressource = readFileSync(
-        join(webRoot, "dist/de/karte/ressource/index.html"),
+        join(clientDist, "de/karte/ressource/index.html"),
         "utf8",
       );
       expect(mapFeatures(aktivitaet).map((feature) => feature.properties.id)).toContain("ak_eigen");
@@ -573,7 +620,7 @@ describe("astro build", { timeout: 60_000 }, () => {
     try {
       writeMapFixture(dir, "empty");
       build(dir);
-      const html = readFileSync(join(webRoot, "dist/de/karte/aktivitaet/index.html"), "utf8");
+      const html = readFileSync(join(clientDist, "de/karte/aktivitaet/index.html"), "utf8");
       expect(html).toContain("Keine Einträge mit Ort.");
       expect(mapFeatures(html)).toHaveLength(0);
     } finally {
@@ -617,7 +664,7 @@ const beispiel = process.env.CHREISPLUS_BEISPIEL_BUILD;
 describe.skipIf(!beispiel)("beispiel-stadt diagnosis", { timeout: 120_000 }, () => {
   it("matches glob inventory and the last run-report", () => {
     build(beispiel as string);
-    const html = readFileSync(join(webRoot, "dist", "de", "index.html"), "utf8");
+    const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
     const dataDir = join(beispiel as string, "data");
     const files = globJson(dataDir);
     expect(files.length).toBeGreaterThan(0);
@@ -649,7 +696,7 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", { timeout: 120_000 }, () 
     expect(html).toContain(`>${report.changed}<`);
     expect(html).toContain(`>${report.removed}<`);
 
-    const exportDir = join(webRoot, "dist", "export");
+    const exportDir = join(clientDist, "export");
     expect(existsSync(join(exportDir, "treffpunkte.geojson"))).toBe(true);
     expect(existsSync(join(exportDir, "aktivitaeten.ics"))).toBe(true);
     expect(existsSync(join(exportDir, "lizenz.txt"))).toBe(true);
@@ -681,51 +728,62 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", { timeout: 120_000 }, () 
       for (const path of globJson(join(dataDir, folder))) {
         const doc = JSON.parse(readFileSync(path, "utf8")) as { slug: string };
         expect(
-          existsSync(join(webRoot, "dist", "de", type, doc.slug, "index.html")),
+          existsSync(join(clientDist, "de", type, doc.slug, "index.html")),
         ).toBe(true);
         detailCount += 1;
       }
     }
-    const sitemap = readFileSync(join(webRoot, "dist", "sitemap.xml"), "utf8");
+    const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
     const detailLocs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].filter((m) =>
       /\/de\/(treffpunkt|aktivitaet|ressource)\//.test(m[1]),
     );
     expect(detailLocs.length).toBe(detailCount);
 
-    expect(existsSync(join(webRoot, "dist/de/liste/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/liste/index.html"))).toBe(true);
     for (const type of ["treffpunkt", "aktivitaet", "ressource"]) {
-      const listHtml = readFileSync(join(webRoot, "dist/de/liste", type, "index.html"), "utf8");
+      const listHtml = readFileSync(join(clientDist, "de/liste", type, "index.html"), "utf8");
       expect(listHtml.length).toBeGreaterThan(0);
       for (const m of listHtml.matchAll(
         /href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g,
       )) {
         const parts = m[1].split("/").filter(Boolean);
-        const file = join(webRoot, "dist", ...parts, "index.html");
+        const file = join(clientDist, ...parts, "index.html");
         expect(existsSync(file)).toBe(true);
       }
     }
 
     const katYml = readFileSync(join(beispiel as string, "kategorien.yml"), "utf8");
-    const firstKey = [...katYml.matchAll(/^([a-z0-9_-]+):/gm)][0]?.[1];
-    expect(firstKey).toBeTruthy();
+    const katKeys = [...katYml.matchAll(/^([a-z0-9_-]+):/gm)].map((m) => m[1]);
+    const usedKeys = new Set<string>();
+    for (const path of files) {
+      const doc = JSON.parse(readFileSync(path, "utf8")) as { kategorien?: string[] };
+      for (const key of doc.kategorien ?? []) {
+        usedKeys.add(key);
+      }
+    }
+    const hitKey = katKeys.find((key) => usedKeys.has(key));
+    expect(hitKey).toBeTruthy();
     expect(
-      existsSync(join(webRoot, "dist/de/liste/kategorie", firstKey as string, "index.html")),
+      existsSync(join(clientDist, "de/liste/kategorie", hitKey as string, "index.html")),
     ).toBe(true);
+    expect(
+      existsSync(join(clientDist, "de/liste/kategorie/food/index.html")),
+    ).toBe(false);
     const filtered = readFileSync(
-      join(webRoot, "dist/de/liste/kategorie", firstKey as string, "index.html"),
+      join(clientDist, "de/liste/kategorie", hitKey as string, "index.html"),
       "utf8",
     );
     for (const m of filtered.matchAll(/href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g)) {
       const parts = m[1].split("/").filter(Boolean);
-      expect(existsSync(join(webRoot, "dist", ...parts, "index.html"))).toBe(true);
+      expect(existsSync(join(clientDist, ...parts, "index.html"))).toBe(true);
     }
 
-    const mapHtml = readFileSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"), "utf8");
+    const mapHtml = readFileSync(join(clientDist, "de/karte/treffpunkt/index.html"), "utf8");
     expect(mapHtml.length).toBeGreaterThan(0);
     for (const feature of mapFeatures(mapHtml)) {
       expect(feature.properties.href).toMatch(/^\/de\/treffpunkt\/[^/]+\/$/);
       const parts = feature.properties.href.split("/").filter(Boolean);
-      expect(existsSync(join(webRoot, "dist", ...parts, "index.html"))).toBe(true);
+      expect(existsSync(join(clientDist, ...parts, "index.html"))).toBe(true);
     }
   });
 });

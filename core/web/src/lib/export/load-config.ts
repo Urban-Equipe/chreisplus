@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { parse } from "yaml";
 
 import { slugifyQuartier } from "./slug";
@@ -10,7 +10,27 @@ export type MapBounds = [[number, number], [number, number]];
 
 const KEY_RE = /^[a-z0-9_-]+$/;
 
+const kategorienCache = new Map<string, KategorieDef[]>();
+const quartiereCache = new Map<string, QuartierDef[]>();
+
+/** Clears module-level config caches (tests only). */
+export function resetInstanceConfigCache(): void {
+  kategorienCache.clear();
+  quartiereCache.clear();
+}
+
 export function loadKategorien(instanceDir: string): KategorieDef[] {
+  const key = resolve(instanceDir);
+  const cached = kategorienCache.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const loaded = loadKategorienUncached(key);
+  kategorienCache.set(key, loaded);
+  return loaded;
+}
+
+function loadKategorienUncached(instanceDir: string): KategorieDef[] {
   const path = join(instanceDir, "kategorien.yml");
   if (!existsSync(path)) {
     throw new Error(`Missing kategorien.yml at ${path}`);
@@ -42,6 +62,17 @@ export function loadKategorien(instanceDir: string): KategorieDef[] {
 }
 
 export function loadQuartiere(instanceDir: string): QuartierDef[] {
+  const key = resolve(instanceDir);
+  const cached = quartiereCache.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const loaded = loadQuartiereUncached(key);
+  quartiereCache.set(key, loaded);
+  return loaded;
+}
+
+function loadQuartiereUncached(instanceDir: string): QuartierDef[] {
   const { parsed, path } = readQuartiereGeojson(instanceDir);
   const seen = new Map<string, string>();
   const out: QuartierDef[] = [];

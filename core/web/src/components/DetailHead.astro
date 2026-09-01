@@ -6,15 +6,17 @@ interface Props {
   description: string;
   canonical: string;
   jsonLd: Record<string, unknown>;
+  noindex?: boolean;
 }
 
-const { title, description, canonical, jsonLd } = Astro.props;
+const { title, description, canonical, jsonLd, noindex = false } = Astro.props;
 ---
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title}</title>
 <meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex" />}
 <meta property="og:title" content={title} />
 <meta property="og:url" content={canonical} />
 <meta property="og:type" content="website" />

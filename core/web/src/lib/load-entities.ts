@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 import type { EntityType, JoinedEntity } from "./types";
 import { validateEntity } from "./validate";
@@ -17,6 +17,13 @@ const PREFIX: Record<EntityType, string> = {
   ressource: "rs_",
   organisation: "og_",
 };
+
+const entitiesCache = new Map<string, JoinedEntity[]>();
+
+/** Clears the module-level entity cache (tests only). */
+export function resetEntityCache(): void {
+  entitiesCache.clear();
+}
 
 function jsonFiles(dataDir: string): string[] {
   if (!existsSync(dataDir)) {
@@ -57,7 +64,7 @@ function loadLastSeen(instanceDir: string): Record<string, string> {
   return out;
 }
 
-export function loadEntities(instanceDir: string): JoinedEntity[] {
+function loadEntitiesUncached(instanceDir: string): JoinedEntity[] {
   const lastSeen = loadLastSeen(instanceDir);
   const dataDir = join(instanceDir, "data");
   const entities: JoinedEntity[] = [];
@@ -89,4 +96,15 @@ export function loadEntities(instanceDir: string): JoinedEntity[] {
     });
   }
   return entities;
+}
+
+export function loadEntities(instanceDir: string): JoinedEntity[] {
+  const key = resolve(instanceDir);
+  const cached = entitiesCache.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const loaded = loadEntitiesUncached(key);
+  entitiesCache.set(key, loaded);
+  return loaded;
 }

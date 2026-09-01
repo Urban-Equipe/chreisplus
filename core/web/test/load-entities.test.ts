@@ -1,11 +1,12 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chdir, cwd } from "node:process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { loadEntities } from "../src/lib/load-entities";
-import { requireSchemasDir, resolveInstanceDir } from "../src/lib/paths";
+import { loadEntities, resetEntityCache } from "../src/lib/load-entities";
+import { requireSchemasDir, resetSchemasDirCache, resolveInstanceDir } from "../src/lib/paths";
 
 const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
 
@@ -22,6 +23,26 @@ describe("resolveInstanceDir", () => {
 describe("requireSchemasDir", () => {
   it("resolves core/schemas from cwd core/web", () => {
     expect(requireSchemasDir()).toMatch(/schemas$/);
+  });
+
+  it("resolves schemas via CHREISPLUS_SCHEMAS when cwd is unrelated", () => {
+    const saved = process.env.CHREISPLUS_SCHEMAS;
+    const savedCwd = cwd();
+    const foreign = mkdtempSync(join(tmpdir(), "chreisplus-foreign-cwd-"));
+    process.env.CHREISPLUS_SCHEMAS = requireSchemasDir();
+    resetSchemasDirCache();
+    chdir(foreign);
+    try {
+      expect(requireSchemasDir()).toBe(process.env.CHREISPLUS_SCHEMAS);
+    } finally {
+      chdir(savedCwd);
+      resetSchemasDirCache();
+      if (saved === undefined) {
+        delete process.env.CHREISPLUS_SCHEMAS;
+      } else {
+        process.env.CHREISPLUS_SCHEMAS = saved;
+      }
+    }
   });
 });
 
@@ -40,6 +61,13 @@ describe("loadEntities", () => {
   it("returns [] when data/ is missing", () => {
     const dir = mkdtempSync(join(tmpdir(), "chreisplus-empty-"));
     expect(loadEntities(dir)).toEqual([]);
+  });
+
+  it("memoizes entities per instance dir", () => {
+    resetEntityCache();
+    const first = loadEntities(mini);
+    const second = loadEntities(mini);
+    expect(first).toBe(second);
   });
 
   it("throws when folder and id prefix disagree", () => {

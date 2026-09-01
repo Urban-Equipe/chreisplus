@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { staticAgendaFilterPaths } from "../src/lib/agenda/enumerate";
 import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
-import { enumerateFilterStates } from "../src/lib/filter/enumerate";
+import {
+  enumerateFilterStates,
+  staticFilterPathsWithHits,
+} from "../src/lib/filter/enumerate";
 import {
   agendaPageTitle,
   filterHeading,
@@ -478,8 +484,19 @@ describe("enumerateFilterStates", () => {
   });
 });
 
+describe("staticFilterPathsWithHits", () => {
+  it("skips zero-hit states but keeps hit states and pagination", () => {
+    const park = entity({ id: "tp_park", entitaet: "treffpunkt", kategorien: ["meet"] });
+    const paths = staticFilterPathsWithHits([park], ["food", "meet"], ["testquartier"], "liste");
+    const pfads = paths.map((p) => p.params.pfad);
+    expect(pfads).toContain("treffpunkt/kategorie/meet");
+    expect(pfads).not.toContain("treffpunkt/kategorie/food");
+    expect(pfads).not.toContain("treffpunkt/quartier/testquartier");
+  });
+});
+
 describe("staticAgendaFilterPaths", () => {
-  it("emits every enumerated state on page 1", () => {
+  it("emits only hit states on page 1", () => {
     const activity = entity({
       id: "ak_agenda",
       entitaet: "aktivitaet",
@@ -490,7 +507,7 @@ describe("staticAgendaFilterPaths", () => {
     process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
     try {
       const paths = staticAgendaFilterPaths([activity], ["meet"], []);
-      expect(paths).toHaveLength(31);
+      expect(paths.length).toBeLessThan(31);
       expect(paths.some((path) => path.params.pfad === "zeit/heute")).toBe(true);
       expect(paths.some((path) => path.params.pfad === "aktivitaet/zeit/heute")).toBe(true);
       expect(paths.every((path) => !/(^|\/)\d+$/.test(path.params.pfad))).toBe(true);
@@ -579,5 +596,40 @@ describe("listLocs simple facets", () => {
     expect(locs).not.toContain("/de/liste/treffpunkt/zeit/heute/");
     expect(locs).not.toContain("/de/liste/zeit/wochenende/");
     expect(locs.some((loc) => loc.endsWith("/2/"))).toBe(false);
+  });
+});
+
+const webRoot = fileURLToPath(new URL("..", import.meta.url));
+
+describe("zero-hit noindex", () => {
+  it("DetailHead and filter pages emit noindex when filtered is empty", () => {
+    const head = readFileSync(join(webRoot, "src/components/DetailHead.astro"), "utf8");
+    expect(head).toContain('content="noindex"');
+    expect(head).toContain("noindex?: boolean");
+    for (const component of ["ListeSeite", "KarteSeite", "AgendaSeite"]) {
+      const src = readFileSync(join(webRoot, `src/components/${component}.astro`), "utf8");
+      expect(src).toContain("const noindex = filtered.length === 0");
+      expect(src).toContain("noindex={noindex}");
+    }
+  });
+});
+
+describe("staticFilterPathsWithHits pagination", () => {
+  it("emits page 2+ only for liste mount", () => {
+    const entities = Array.from({ length: 21 }, (_, i) =>
+      entity({
+        id: `tp_${i}`,
+        entitaet: "treffpunkt",
+        slug: `park-${i}`,
+        kategorien: ["meet"],
+      }),
+    );
+    const liste = staticFilterPathsWithHits(entities, ["meet"], [], "liste");
+    const karte = staticFilterPathsWithHits(entities, ["meet"], [], "karte");
+    const listePfads = liste.map((p) => p.params.pfad);
+    const kartePfads = karte.map((p) => p.params.pfad);
+    expect(listePfads).toContain("treffpunkt/2");
+    expect(kartePfads).not.toContain("treffpunkt/2");
+    expect(kartePfads.every((pfad) => !/(^|\/)2$/.test(pfad))).toBe(true);
   });
 });
