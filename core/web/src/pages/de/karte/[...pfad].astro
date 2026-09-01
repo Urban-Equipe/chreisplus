@@ -1,23 +1,12 @@
 ---
+// Hit-path enumeration: filter-prerender integration (getStaticPaths ignored when prerender = false).
 import KarteSeite from "../../../components/KarteSeite.astro";
 import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
 import { parseFilterPath } from "../../../lib/filter/parse";
-import { staticMapFilterPaths } from "../../../lib/karte/enumerate";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
 
 export const prerender = false;
-
-export function getStaticPaths() {
-  const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
-  const kats = loadKategorien(instanceDir);
-  const quarts = loadQuartiere(instanceDir);
-  return staticMapFilterPaths(
-    loadEntities(instanceDir),
-    kats.map((k) => k.key),
-    quarts.map((q) => q.slug),
-  );
-}
 
 const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
 const allowedKeys = new Set(loadKategorien(instanceDir).map((k) => k.key));
@@ -25,7 +14,7 @@ const quartierSlugs = new Set(loadQuartiere(instanceDir).map((q) => q.slug));
 const raw = Astro.params.pfad;
 const segments = Array.isArray(raw) ? raw : (raw ?? "").split("/").filter((s) => s.length > 0);
 const state = parseFilterPath(segments, allowedKeys, quartierSlugs);
-if (state === null) {
+if (state === null || state.page !== 1) {
   return new Response(null, { status: 404, statusText: "Not Found" });
 }
 ---
