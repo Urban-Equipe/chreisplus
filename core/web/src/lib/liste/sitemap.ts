@@ -9,6 +9,8 @@ import { LIST_TYPES, PAGE_SIZE, type ListType } from "./constants";
 import { paginate } from "./paginate";
 import { listHubPath, listPagePath } from "./paths";
 import { sortByTitelDe } from "./sort";
+import { resolveBuildInstant } from "../zeit/build-instant";
+import type { ZeitFacette } from "../zeit/windows";
 
 export function listLocs(
   entities: JoinedEntity[],
@@ -16,6 +18,7 @@ export function listLocs(
   site: string | null,
   kategorien: KategorieDef[],
   quartiere: QuartierDef[],
+  buildInstant: Date = resolveBuildInstant(),
 ): string[] {
   const locs: string[] = [canonicalUrl(listHubPath(base), site)];
   const byId = indexById(entities);
@@ -55,6 +58,22 @@ export function listLocs(
         page: 1,
       };
       const hits = applyFilter(entities, state, byId);
+      if (hits.length === 0) {
+        continue;
+      }
+      locs.push(canonicalUrl(filterPagePath(state, base), site));
+    }
+  }
+  for (const zeit of ["heute", "wochenende", "woche"] satisfies ZeitFacette[]) {
+    for (const typ of typs) {
+      const state: FilterState = {
+        typ,
+        kategorien: [],
+        quartier: null,
+        zeit,
+        page: 1,
+      };
+      const hits = applyFilter(entities, state, byId, { mount: "liste", buildInstant });
       if (hits.length === 0) {
         continue;
       }

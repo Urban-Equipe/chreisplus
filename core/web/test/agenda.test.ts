@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { FilterState } from "../src/lib/filter/state";
 import { agendaFilterPath, agendaHubPath } from "../src/lib/agenda/paths";
+import { agendaLocs } from "../src/lib/agenda/sitemap";
+import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import {
   toggleAgendaHref,
   toggleKarteHref,
@@ -37,5 +39,79 @@ describe("agenda paths", () => {
     expect(toggleListeHref(state, "/")).toBe(`/de/liste/${suffix}`);
     expect(toggleKarteHref(state, "/")).toBe(`/de/karte/${suffix}`);
     expect(toggleAgendaHref(state, "/")).toBe(`/de/agenda/${suffix}`);
+  });
+});
+
+function activity(id: string, start: string) {
+  return {
+    id,
+    external_id: id,
+    source: "test",
+    last_seen: null,
+    entitaet: "aktivitaet" as const,
+    slug: id,
+    titel: { de: id },
+    start,
+  };
+}
+
+describe("agendaLocs", () => {
+  it("emits non-empty default and simple zeit URLs without pagination", () => {
+    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const locs = agendaLocs(
+      [
+        activity("today", "2026-09-01T18:00:00+02:00"),
+        activity("next-monday", "2026-09-07T18:00:00+02:00"),
+      ],
+      "/",
+      null,
+      buildInstant,
+    );
+
+    expect(locs).toContain("/de/agenda/");
+    expect(locs).toContain("/de/agenda/aktivitaet/");
+    expect(locs).toContain("/de/agenda/zeit/heute/");
+    expect(locs).toContain("/de/agenda/aktivitaet/zeit/heute/");
+    expect(locs).not.toContain("/de/agenda/treffpunkt/zeit/heute/");
+    expect(locs).not.toContain("/de/agenda/zeit/wochenende/");
+    expect(locs.some((loc) => loc.endsWith("/2/"))).toBe(false);
+  });
+
+  it("omits the agenda hub when the seven-day window has no hits", () => {
+    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    expect(
+      agendaLocs(
+        [activity("later", "2026-09-08T18:00:00+02:00")],
+        "/",
+        null,
+        buildInstant,
+      ),
+    ).toEqual([]);
+  });
+
+  it("is wired into SEO with one frozen build instant for every mount", () => {
+    const previous = process.env.CHREISPLUS_BUILD_TIME;
+    process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
+    try {
+      const sitemap = buildSeoFiles({
+        entities: [activity("today", "2026-09-01T18:00:00+02:00")],
+        base: "/",
+        site: null,
+        kategorien: [],
+        quartiere: [],
+      }).get("sitemap.xml")!;
+
+      expect(sitemap).toContain("<loc>/de/liste/zeit/heute/</loc>");
+      expect(sitemap).toContain("<loc>/de/karte/zeit/heute/</loc>");
+      expect(sitemap).toContain("<loc>/de/agenda/</loc>");
+      expect(sitemap).toContain("<loc>/de/agenda/aktivitaet/zeit/heute/</loc>");
+      expect(sitemap).not.toMatch(/\/de\/agenda\/.*\/2\/<\/loc>/);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.CHREISPLUS_BUILD_TIME;
+      } else {
+        process.env.CHREISPLUS_BUILD_TIME = previous;
+      }
+    }
   });
 });

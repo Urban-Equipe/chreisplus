@@ -529,4 +529,20 @@ describe("listLocs simple facets", () => {
     expect(locs).not.toContain("/de/liste/kategorie/food+meet/");
     expect(locs).not.toContain("/de/liste/kategorie/food/quartier/testquartier/");
   });
+
+  it("includes only non-empty simple zeit facets on page one", () => {
+    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const today = entity({
+      id: "ak_today",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T18:00:00+02:00",
+    });
+    const locs = listLocs([today], "/", null, [], [], buildInstant);
+
+    expect(locs).toContain("/de/liste/zeit/heute/");
+    expect(locs).toContain("/de/liste/aktivitaet/zeit/heute/");
+    expect(locs).not.toContain("/de/liste/treffpunkt/zeit/heute/");
+    expect(locs).not.toContain("/de/liste/zeit/wochenende/");
+    expect(locs.some((loc) => loc.endsWith("/2/"))).toBe(false);
+  });
 });

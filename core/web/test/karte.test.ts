@@ -166,6 +166,21 @@ describe("karteLocs", () => {
     expect(locs).toContain("/de/karte/treffpunkt/quartier/testquartier/");
     expect(locs.some((l) => /\/de\/karte\/.*\/2\/$/.test(l))).toBe(false);
   });
+
+  it("includes only non-empty simple zeit facets", () => {
+    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const today = ent({
+      id: "ak_today",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T18:00:00+02:00",
+    });
+    const locs = karteLocs([today], "/", null, [], [], buildInstant);
+
+    expect(locs).toContain("/de/karte/zeit/heute/");
+    expect(locs).toContain("/de/karte/aktivitaet/zeit/heute/");
+    expect(locs).not.toContain("/de/karte/ressource/zeit/heute/");
+    expect(locs).not.toContain("/de/karte/zeit/wochenende/");
+  });
 });
 
 describe("staticMapFilterPaths", () => {
