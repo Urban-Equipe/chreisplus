@@ -7,17 +7,19 @@ import { parseSiteOrigin } from "../lib/detail/site";
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { applyFilter } from "../lib/filter/apply";
 import { filterHeading, filterMetaDescription, filterPageTitle } from "../lib/filter/heading";
-import { toggleKategorie, withPage, withQuartier, withTyp } from "../lib/filter/hrefs";
+import { toggleKategorie, withPage, withQuartier, withTyp, withZeit } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
+import { toggleAgendaHref, toggleKarteHref } from "../lib/karte/paths";
 import { cardModel } from "../lib/liste/card";
 import { LIST_HEADING, LIST_TYPES, PAGE_SIZE } from "../lib/liste/constants";
 import { buildListJsonLd } from "../lib/liste/jsonld";
 import { paginate } from "../lib/liste/paginate";
 import { sortByTitelDe } from "../lib/liste/sort";
-import { toggleKarteHref } from "../lib/karte/paths";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
+import { resolveBuildInstant } from "../lib/zeit/build-instant";
+import type { ZeitFacette } from "../lib/zeit/windows";
 import "../styles/liste.css";
 
 interface Props {
@@ -27,11 +29,13 @@ interface Props {
 const { state } = Astro.props;
 const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
 const entities = loadEntities(instanceDir);
+const byId = indexById(entities);
 const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
-const filtered = applyFilter(entities, state, indexById(entities));
+const buildInstant = resolveBuildInstant();
+const filtered = applyFilter(entities, state, byId, { mount: "liste", buildInstant });
 const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, state.page);
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
@@ -48,6 +52,11 @@ const jsonLd = buildListJsonLd({
   site,
 });
 const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
+const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
+  { value: "heute", label: "Heute" },
+  { value: "wochenende", label: "Dieses Wochenende" },
+  { value: "woche", label: "Diese Woche" },
+];
 ---
 
 <!doctype html>
@@ -58,11 +67,15 @@ const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
   <body>
     <main>
       <h1>{heading}</h1>
-      <p><a href={toggleKarteHref(state, base)}>Karte</a></p>
+      <nav aria-label="Ansicht">
+        <span aria-current="page">Liste</span>
+        <a href={toggleKarteHref(state, base)}>Karte</a>
+        <a href={toggleAgendaHref(state, base)}>Agenda</a>
+      </nav>
       <nav aria-label="Filter">
         <p>
           {
-            state.kategorien.length > 0 || state.quartier !== null ? (
+            state.kategorien.length > 0 || state.quartier !== null || state.zeit !== null ? (
               state.typ === null ? (
                 <span aria-current="page">Alle</span>
               ) : (
@@ -108,6 +121,18 @@ const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
                 </a>
               ),
             )
+          }
+        </p>
+        <p>
+          {
+            ZEIT_LABELS.map(({ value, label }) => (
+              <a
+                href={filterPagePath(withZeit(state, state.zeit === value ? null : value), base)}
+                aria-pressed={state.zeit === value ? "true" : "false"}
+              >
+                {label}
+              </a>
+            ))
           }
         </p>
       </nav>

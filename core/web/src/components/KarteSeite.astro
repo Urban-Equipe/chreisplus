@@ -8,17 +8,19 @@ import { parseSiteOrigin } from "../lib/detail/site";
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { applyFilter } from "../lib/filter/apply";
 import { filterHeading } from "../lib/filter/heading";
-import { toggleKategorie, withQuartier, withTyp } from "../lib/filter/hrefs";
+import { toggleKategorie, withQuartier, withTyp, withZeit } from "../lib/filter/hrefs";
 import type { FilterState } from "../lib/filter/state";
 import { buildMapFeatures } from "../lib/karte/features";
 import { karteMetaDescription, kartePageTitle } from "../lib/karte/heading";
-import { karteFilterPath, toggleListeHref } from "../lib/karte/paths";
+import { karteFilterPath, toggleAgendaHref, toggleListeHref } from "../lib/karte/paths";
 import { cardModel } from "../lib/liste/card";
 import { LIST_HEADING, LIST_TYPES } from "../lib/liste/constants";
 import { buildListJsonLd } from "../lib/liste/jsonld";
 import { sortByTitelDe } from "../lib/liste/sort";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
+import { resolveBuildInstant } from "../lib/zeit/build-instant";
+import type { ZeitFacette } from "../lib/zeit/windows";
 import "../styles/liste.css";
 
 interface Props {
@@ -33,7 +35,10 @@ const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
-const filtered = sortByTitelDe(applyFilter(entities, state, byId));
+const buildInstant = resolveBuildInstant();
+const filtered = sortByTitelDe(
+  applyFilter(entities, state, byId, { mount: "karte", buildInstant }),
+);
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const heading = filterHeading(state, labelByKey, quartierNameBySlug);
@@ -51,6 +56,11 @@ const listJsonLd = buildListJsonLd({
 });
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
 const features = buildMapFeatures(filtered, byId, base);
+const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
+  { value: "heute", label: "Heute" },
+  { value: "wochenende", label: "Dieses Wochenende" },
+  { value: "woche", label: "Diese Woche" },
+];
 ---
 
 <!doctype html>
@@ -61,11 +71,15 @@ const features = buildMapFeatures(filtered, byId, base);
   <body>
     <main>
       <h1>{heading}</h1>
-      <p><a href={toggleListeHref(state, base)}>Liste</a></p>
+      <nav aria-label="Ansicht">
+        <a href={toggleListeHref(state, base)}>Liste</a>
+        <span aria-current="page">Karte</span>
+        <a href={toggleAgendaHref(state, base)}>Agenda</a>
+      </nav>
       <nav aria-label="Filter">
         <p>
           {
-            state.kategorien.length > 0 || state.quartier !== null ? (
+            state.kategorien.length > 0 || state.quartier !== null || state.zeit !== null ? (
               state.typ === null ? (
                 <span aria-current="page">Alle</span>
               ) : (
@@ -106,6 +120,18 @@ const features = buildMapFeatures(filtered, byId, base);
                 aria-pressed={state.quartier === q.slug ? "true" : "false"}
               >
                 {q.name}
+              </a>
+            ))
+          }
+        </p>
+        <p>
+          {
+            ZEIT_LABELS.map(({ value, label }) => (
+              <a
+                href={karteFilterPath(withZeit(state, state.zeit === value ? null : value), base)}
+                aria-pressed={state.zeit === value ? "true" : "false"}
+              >
+                {label}
               </a>
             ))
           }
