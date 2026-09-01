@@ -1,9 +1,11 @@
-import { rrulestr } from "rrule";
+import rrule from "rrule";
 
 import type { JoinedEntity } from "../types";
 import { intervalsOverlap } from "./overlap";
 import { parseInstant } from "./parse-instant";
 import type { TimeWindow } from "./windows";
+
+const { rrulestr } = rrule;
 
 export type Occurrence = {
   start: Date;
