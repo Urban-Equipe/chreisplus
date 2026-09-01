@@ -287,6 +287,8 @@ describe("buildSeoFiles", () => {
       entities: [park],
       base: "/",
       site: "https://chreisplus.test",
+      kategorien: [],
+      quartiere: [],
     });
     expect(files.has("sitemap.xml")).toBe(true);
     expect(files.has("robots.txt")).toBe(true);
@@ -309,7 +311,13 @@ describe("buildSeoFiles", () => {
   });
 
   it("uses path-absolute locs when site is null", () => {
-    const files = buildSeoFiles({ entities: [park], base: "/", site: null });
+    const files = buildSeoFiles({
+      entities: [park],
+      base: "/",
+      site: null,
+      kategorien: [],
+      quartiere: [],
+    });
     const sitemap = files.get("sitemap.xml")!;
     expect(sitemap).toContain("<loc>/de/treffpunkt/park/</loc>");
     expect(sitemap).toContain("<loc>/export/treffpunkte.geojson</loc>");
@@ -318,7 +326,13 @@ describe("buildSeoFiles", () => {
   });
 
   it("still includes diagnosis and three export locs when entities are empty", () => {
-    const files = buildSeoFiles({ entities: [], base: "/chreisplus/", site: null });
+    const files = buildSeoFiles({
+      entities: [],
+      base: "/chreisplus/",
+      site: null,
+      kategorien: [],
+      quartiere: [],
+    });
     const sitemap = files.get("sitemap.xml")!;
     expect(sitemap).toContain("<loc>/chreisplus/de/</loc>");
     expect(sitemap).toContain("<loc>/chreisplus/de/liste/</loc>");
@@ -334,6 +348,8 @@ describe("buildSeoFiles", () => {
       entities: [],
       base: "/x&y/",
       site: "https://ex.test",
+      kategorien: [],
+      quartiere: [],
     });
     const sitemap = files.get("sitemap.xml")!;
     expect(sitemap).toContain("&amp;");
@@ -347,6 +363,8 @@ describe("buildSeoFiles", () => {
       entities: [wissen, park, org, kurs, kueche],
       base: "/",
       site: null,
+      kategorien: [],
+      quartiere: [],
     });
     const locs = [...files.get("sitemap.xml")!.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs).toEqual([

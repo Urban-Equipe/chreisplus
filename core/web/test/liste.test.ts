@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { FilterState } from "../src/lib/filter/state";
 import type { JoinedEntity } from "../src/lib/types";
 import { cardModel } from "../src/lib/liste/card";
 import { LIST_HEADING, PAGE_SIZE, listMetaDescription, listPageTitle } from "../src/lib/liste/constants";
@@ -180,9 +181,15 @@ describe("list JSON-LD", () => {
       }),
     );
     const page2 = items.slice(20);
-    const ld = buildListJsonLd({
-      type: "treffpunkt",
+    const state: FilterState = {
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
       page: 2,
+    };
+    const ld = buildListJsonLd({
+      state,
+      heading: "Treffpunkte",
       totalItems: 21,
       items: page2,
       base: "/",
@@ -199,6 +206,26 @@ describe("list JSON-LD", () => {
     expect(main.itemListElement[0].position).toBe(21);
     expect(main.itemListElement[0].item["@id"]).toBe("/de/treffpunkt/park-21/");
   });
+
+  it("omits itemListElement when empty", () => {
+    const state: FilterState = {
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
+      page: 1,
+    };
+    const ld = buildListJsonLd({
+      state,
+      heading: "Treffpunkte",
+      totalItems: 0,
+      items: [],
+      base: "/",
+      site: null,
+    });
+    const main = ld.mainEntity as Record<string, unknown>;
+    expect(main.numberOfItems).toBe(0);
+    expect(main).not.toHaveProperty("itemListElement");
+  });
 });
 
 describe("listLocs", () => {
@@ -206,7 +233,7 @@ describe("listLocs", () => {
     const treffpunkte = Array.from({ length: 21 }, (_, i) =>
       entity({ id: `tp_${i}`, slug: `p${i}`, titel: { de: `P${i}` } }),
     );
-    const locs = listLocs(treffpunkte, "/", null);
+    const locs = listLocs(treffpunkte, "/", null, [], []);
     expect(locs[0]).toBe("/de/liste/");
     expect(locs).toContain("/de/liste/treffpunkt/");
     expect(locs).toContain("/de/liste/treffpunkt/2/");

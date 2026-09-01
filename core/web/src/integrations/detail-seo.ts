@@ -5,6 +5,7 @@ import type { AstroIntegration } from "astro";
 
 import { buildSeoFiles } from "../lib/detail/seo-files";
 import { parseSiteOrigin } from "../lib/detail/site";
+import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 
@@ -18,6 +19,8 @@ export function detailSeo(): AstroIntegration {
           entities: loadEntities(instanceDir),
           base: process.env.CHREISPLUS_BASE || "/",
           site: parseSiteOrigin(process.env.CHREISPLUS_SITE),
+          kategorien: loadKategorien(instanceDir),
+          quartiere: loadQuartiere(instanceDir),
         });
         const dist = fileURLToPath(dir);
         for (const [rel, body] of files) {

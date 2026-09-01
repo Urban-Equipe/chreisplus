@@ -37,8 +37,8 @@ const title = listPageTitle(typ, page);
 const description = listMetaDescription(typ, page);
 const canonical = canonicalUrl(listPagePath(typ, page, base), site);
 const jsonLd = buildListJsonLd({
-  type: typ,
-  page,
+  state: { typ, kategorien: [], quartier: null, page },
+  heading: LIST_HEADING[typ],
   totalItems: slice.totalItems,
   items: slice.items,
   base,

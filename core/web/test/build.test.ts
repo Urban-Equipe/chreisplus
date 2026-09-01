@@ -210,7 +210,10 @@ describe("astro build", () => {
     expect(sitemap).toContain("/de/aktivitaet/verein/</loc>");
     expect(sitemap).toContain("/de/ressource/kueche/</loc>");
     expect(sitemap).toContain("/export/treffpunkte.geojson</loc>");
-    expect(sitemap).not.toContain("quartier/testquartier");
+    expect(sitemap).toContain("/de/liste/quartier/testquartier/</loc>");
+    expect(sitemap).toContain("/de/liste/aktivitaet/quartier/testquartier/</loc>");
+    expect(sitemap).not.toContain("/de/liste/kategorie/food+meet/");
+    expect(sitemap).not.toContain("/de/liste/kategorie/food/quartier/");
     expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
 
     const robots = readFileSync(join(webRoot, "dist/robots.txt"), "utf8");

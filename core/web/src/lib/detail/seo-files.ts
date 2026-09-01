@@ -1,4 +1,5 @@
 import { exportHref } from "../export/build";
+import type { KategorieDef, QuartierDef } from "../export/load-config";
 import { listLocs } from "../liste/sitemap";
 import type { JoinedEntity } from "../types";
 import { slugOf } from "./accessors";
@@ -33,13 +34,15 @@ export function buildSeoFiles(input: {
   entities: JoinedEntity[];
   base: string;
   site: string | null;
+  kategorien: KategorieDef[];
+  quartiere: QuartierDef[];
 }): Map<string, string> {
-  const { entities, base, site } = input;
+  const { entities, base, site, kategorien, quartiere } = input;
   const prefix = basePrefix(base);
 
   const locs: string[] = [
     canonicalUrl(`${prefix}de/`, site),
-    ...listLocs(entities, base, site),
+    ...listLocs(entities, base, site, kategorien, quartiere),
     ...entityLocs(entities, base, site),
     canonicalUrl(exportHref(base, "export/treffpunkte.geojson"), site),
     canonicalUrl(exportHref(base, "export/aktivitaeten.ics"), site),

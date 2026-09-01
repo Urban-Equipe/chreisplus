@@ -8,6 +8,8 @@ import { parseFilterPath, serializeFilterPath } from "../src/lib/filter/parse";
 import { filterPagePath } from "../src/lib/filter/paths";
 import type { FilterState } from "../src/lib/filter/state";
 import { indexById } from "../src/lib/detail/related";
+import { buildListJsonLd } from "../src/lib/liste/jsonld";
+import { listLocs } from "../src/lib/liste/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
 
 const keys = new Set(["food", "make", "meet"]);
@@ -266,5 +268,66 @@ describe("enumerateFilterStates", () => {
       states.some((s) => s.typ === "treffpunkt" && s.kategorien.length === 0 && s.quartier === null),
     ).toBe(true);
     expect(states.every((s) => s.page === 1)).toBe(true);
+  });
+});
+
+describe("filter list JSON-LD", () => {
+  it("uses each entity's own type for @id on a mixed page", () => {
+    const woche = entity({
+      id: "ak_woche",
+      entitaet: "aktivitaet",
+      slug: "woche",
+      titel: { de: "Wöchentlich" },
+    });
+    const state: FilterState = {
+      typ: null,
+      kategorien: ["meet"],
+      quartier: null,
+      page: 1,
+    };
+    const ld = buildListJsonLd({
+      state,
+      heading: "Treffen",
+      totalItems: 1,
+      items: [woche],
+      base: "/",
+      site: null,
+    });
+    expect(ld["@id"]).toBe("/de/liste/kategorie/meet/");
+    expect(ld.name).toBe("Treffen");
+    const main = ld.mainEntity as {
+      itemListElement: { item: { "@id": string } }[];
+    };
+    expect(main.itemListElement[0].item["@id"]).toBe("/de/aktivitaet/woche/");
+  });
+});
+
+describe("listLocs simple facets", () => {
+  it("sitemap includes simple facets with hits only", () => {
+    const park = entity({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+      slug: "park",
+      kategorien: ["meet"],
+    });
+    const woche = entity({
+      id: "ak_woche",
+      entitaet: "aktivitaet",
+      slug: "woche",
+      quartier: "Testquartier",
+      kategorien: ["food", "meet"],
+    });
+    const kats = [
+      { key: "food", labelDe: "Essen" },
+      { key: "meet", labelDe: "Treffen" },
+    ];
+    const quarts = [{ name: "Testquartier", slug: "testquartier" }];
+    const locs = listLocs([park, woche], "/", null, kats, quarts);
+    expect(locs).toContain("/de/liste/kategorie/meet/");
+    expect(locs).toContain("/de/liste/kategorie/food/");
+    expect(locs).toContain("/de/liste/aktivitaet/quartier/testquartier/");
+    expect(locs).not.toContain("/de/liste/treffpunkt/quartier/testquartier/");
+    expect(locs).not.toContain("/de/liste/kategorie/food+meet/");
+    expect(locs).not.toContain("/de/liste/kategorie/food/quartier/testquartier/");
   });
 });
