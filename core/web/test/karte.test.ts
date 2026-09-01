@@ -4,6 +4,7 @@ import { buildMapFeatures } from "../src/lib/karte/features";
 import { kartePageTitle } from "../src/lib/karte/heading";
 import { staticMapFilterPaths } from "../src/lib/karte/enumerate";
 import { karteFilterPath, karteHubPath, toggleKarteHref, toggleListeHref } from "../src/lib/karte/paths";
+import { karteLocs } from "../src/lib/karte/sitemap";
 import { resolveMapPin } from "../src/lib/karte/resolve-pin";
 import type { JoinedEntity } from "../src/lib/types";
 
@@ -138,6 +139,31 @@ describe("karte paths", () => {
   it("titles mark the map view", () => {
     const labels = new Map([["food", "Essen"]]);
     expect(kartePageTitle(state, labels, new Map())).toBe("Treffpunkte – Essen – Karte");
+  });
+});
+
+describe("karteLocs", () => {
+  it("includes karte hub and simple facets, never page 2", () => {
+    const park = ent({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+      slug: "park",
+      lat: 47.38,
+      lon: 8.54,
+      kategorien: ["meet"],
+      quartier: "Testquartier",
+    });
+    const locs = karteLocs(
+      [park],
+      "/",
+      null,
+      [{ key: "meet", labelDe: "Treffen" }],
+      [{ name: "Testquartier", slug: "testquartier" }],
+    );
+    expect(locs[0]).toBe("/de/karte/");
+    expect(locs).toContain("/de/karte/treffpunkt/kategorie/meet/");
+    expect(locs).toContain("/de/karte/treffpunkt/quartier/testquartier/");
+    expect(locs.some((l) => /\/de\/karte\/.*\/2\/$/.test(l))).toBe(false);
   });
 });
 

@@ -373,6 +373,7 @@ describe("buildSeoFiles", () => {
       "/de/liste/treffpunkt/",
       "/de/liste/aktivitaet/",
       "/de/liste/ressource/",
+      "/de/karte/",
       "/de/aktivitaet/kurs/",
       "/de/ressource/kueche/",
       "/de/ressource/wissen/",
