@@ -23,3 +23,21 @@ nav[aria-label="Filter"] a,
 nav[aria-label="Filter"] span[aria-current="page"] {
   margin-right: 0.5rem;
 }
+
+nav[aria-label="Ansicht"] a,
+nav[aria-label="Ansicht"] span[aria-current="page"] {
+  margin-right: 0.5rem;
+}
+
+.agenda-stand {
+  margin-top: -0.5rem;
+}
+
+.agenda-day {
+  margin-top: 2rem;
+}
+
+.agenda-day ul {
+  list-style: none;
+  padding: 0;
+}
