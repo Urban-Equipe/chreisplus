@@ -318,17 +318,18 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(meetListe).toContain('aria-label="Filter"');
     expect(meetListe).toContain("<h1>Treffpunkte – Treffen</h1>");
 
-    const foodEmpty = readFileSync(
-      join(webRoot, "dist/de/liste/treffpunkt/kategorie/food/index.html"),
-      "utf8",
-    );
-    expect(foodEmpty).toContain("Keine Einträge.");
-
-    const treffQuartier = readFileSync(
-      join(webRoot, "dist/de/liste/treffpunkt/quartier/testquartier/index.html"),
-      "utf8",
-    );
-    expect(treffQuartier).toContain("Keine Einträge.");
+    expect(
+      existsSync(join(webRoot, "dist/de/liste/treffpunkt/kategorie/food/index.html")),
+    ).toBe(false);
+    expect(
+      existsSync(join(webRoot, "dist/de/liste/treffpunkt/quartier/testquartier/index.html")),
+    ).toBe(false);
+    expect(
+      existsSync(join(webRoot, "dist/de/karte/treffpunkt/kategorie/food/index.html")),
+    ).toBe(false);
+    expect(
+      existsSync(join(webRoot, "dist/de/karte/treffpunkt/quartier/testquartier/index.html")),
+    ).toBe(false);
 
     const mixedQ = readFileSync(
       join(webRoot, "dist/de/liste/quartier/testquartier/index.html"),
@@ -427,6 +428,9 @@ describe("astro build", { timeout: 60_000 }, () => {
     expect(sitemap).toContain("/de/karte/</loc>");
     expect(sitemap).toContain("/de/karte/treffpunkt/</loc>");
     expect(sitemap).toContain("/de/karte/treffpunkt/kategorie/meet/</loc>");
+    expect(sitemap).not.toContain("/de/liste/treffpunkt/kategorie/food/");
+    expect(sitemap).not.toContain("/de/karte/treffpunkt/kategorie/food/");
+    expect(sitemap).not.toContain("/de/karte/treffpunkt/quartier/testquartier/");
     expect(sitemap).not.toContain("/de/karte/treffpunkt/2/");
     expect(sitemap).toContain("<loc>/de/agenda/zeit/heute/</loc>");
     expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
@@ -474,9 +478,8 @@ describe("astro build", { timeout: 60_000 }, () => {
       expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/1"))).toBe(false);
       expect(existsSync(join(webRoot, "dist/de/liste/treffpunkt/3"))).toBe(false);
 
-      const ak = readFileSync(join(webRoot, "dist/de/liste/aktivitaet/index.html"), "utf8");
-      expect(ak).toContain("Keine Einträge.");
-      assertNoClientJs(ak);
+      expect(existsSync(join(webRoot, "dist/de/liste/aktivitaet/index.html"))).toBe(false);
+      expect(existsSync(join(webRoot, "dist/de/liste/ressource/index.html"))).toBe(false);
       assertNoClientJs(readFileSync(join(webRoot, "dist/de/liste/index.html"), "utf8"));
 
       const sitemap = readFileSync(join(webRoot, "dist/sitemap.xml"), "utf8");
@@ -655,13 +658,24 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", { timeout: 120_000 }, () 
     }
 
     const katYml = readFileSync(join(beispiel as string, "kategorien.yml"), "utf8");
-    const firstKey = [...katYml.matchAll(/^([a-z0-9_-]+):/gm)][0]?.[1];
-    expect(firstKey).toBeTruthy();
+    const katKeys = [...katYml.matchAll(/^([a-z0-9_-]+):/gm)].map((m) => m[1]);
+    const usedKeys = new Set<string>();
+    for (const path of files) {
+      const doc = JSON.parse(readFileSync(path, "utf8")) as { kategorien?: string[] };
+      for (const key of doc.kategorien ?? []) {
+        usedKeys.add(key);
+      }
+    }
+    const hitKey = katKeys.find((key) => usedKeys.has(key));
+    expect(hitKey).toBeTruthy();
     expect(
-      existsSync(join(webRoot, "dist/de/liste/kategorie", firstKey as string, "index.html")),
+      existsSync(join(webRoot, "dist/de/liste/kategorie", hitKey as string, "index.html")),
     ).toBe(true);
+    expect(
+      existsSync(join(webRoot, "dist/de/liste/kategorie/food/index.html")),
+    ).toBe(false);
     const filtered = readFileSync(
-      join(webRoot, "dist/de/liste/kategorie", firstKey as string, "index.html"),
+      join(webRoot, "dist/de/liste/kategorie", hitKey as string, "index.html"),
       "utf8",
     );
     for (const m of filtered.matchAll(/href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g)) {
