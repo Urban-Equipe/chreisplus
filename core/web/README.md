@@ -1,4 +1,4 @@
-# chreisplus web (Block 2.2 / 2.3)
+# chreisplus web (through Block 2.6)
 
 Static Astro app. An instance is a directory of canonical JSON, the same object as `chreisplus run --instance PATH`.
 
@@ -18,12 +18,19 @@ Routes:
 - List hub: `/de/liste/` (the diagnosis **Seiten** link points here)
 - Type lists: `/de/liste/<typ>/` (page 1); further pages `/de/liste/<typ>/2/`
 - Filters (static HTML, no client JS): `/de/liste/<typ>/kategorie/<keys>/`, `/de/liste/quartier/<slug>/`, combinations in that order; mixed streams omit `<typ>`. Keys are `kategorien.yml` keys joined with `+` (sorted). Page 1 unnumbered.
+- Map hub: `/de/karte/`
+- Map filters use the same suffixes as lists, for example `/de/karte/<typ>/kategorie/<keys>/` and `/de/karte/quartier/<slug>/`. Map routes are never paginated and therefore have no page-number suffix.
+- List and map pages link to each other with the **Liste** / **Karte** toggle.
 - Details: `/de/treffpunkt/<slug>/`, `/de/aktivitaet/<slug>/`, `/de/ressource/<slug>/` (stored `slug`, trailing slash)
 - Exports: `/export/…` (no `/de/`, no trailing slash)
 
 `CHREISPLUS_SITE` is an optional origin used for canonical/OG/JSON-LD/sitemap absolute URLs when set.
 
 `npm run dev` serves pages. `sitemap.xml`, `robots.txt`, and `export/` appear after `npm run build`. Use `npm run preview` after a build to click the Diagnose export links.
+
+The map runtime and basemap are self-hosted. Source assets live in `public/karte/`; builds copy them to `dist/karte/`. No third-party map script, style, font, or tile endpoint is required at runtime.
+
+Follow-ups outside Block 2.6 are client-side filter updates without navigation, map embeds on list/detail pages, and completing GZ-dependent geodata.
 
 ## Deployment
 

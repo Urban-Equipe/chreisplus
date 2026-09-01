@@ -1,11 +1,14 @@
 import { execFileSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,6 +55,74 @@ function assertNoClientJs(html: string) {
   expect(html).not.toMatch(/<script[^>]*\ssrc=/i);
   for (const m of html.matchAll(/<script\b([^>]*)>/gi)) {
     expect(m[1]).toMatch(/type=["']application\/ld\+json["']/);
+  }
+}
+
+type MapFeature = {
+  properties: {
+    id: string;
+    href: string;
+  };
+};
+
+function mapFeatures(html: string): MapFeature[] {
+  const match = html.match(/\bdata-features="([^"]*)"/);
+  expect(match).toBeTruthy();
+  const json = match![1]
+    .replaceAll("&#34;", '"')
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+  return (JSON.parse(json) as { features: MapFeature[] }).features;
+}
+
+function writeJson(path: string, value: Record<string, unknown>): void {
+  mkdirSync(join(path, ".."), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function writeMapFixture(destDir: string, mode: "pins" | "empty" | "invalid-resource"): void {
+  cpSync(join(mini, "kategorien.yml"), join(destDir, "kategorien.yml"));
+  cpSync(join(mini, "geo"), join(destDir, "geo"), { recursive: true });
+  writeJson(join(destDir, "state", "last_seen.json"), {});
+
+  if (mode !== "invalid-resource") {
+    writeJson(join(destDir, "data", "aktivitaeten", "src-a", "ak_eigen.json"), {
+      external_id: "src-a:eigen",
+      first_seen: "2026-08-28T12:00:00+02:00",
+      id: "ak_eigen",
+      kategorien: ["meet"],
+      lizenz: "cc0",
+      manuell_bearbeitet: false,
+      slug: "eigen",
+      source: "src-a",
+      source_url: "https://example.org/eigen",
+      start: "2026-09-01T18:00:00+02:00",
+      titel: { de: "Eigener Ort" },
+      weblokalisierung: "https://example.org/eigen",
+      ...(mode === "pins" ? { lat: 47.39, lon: 8.55, treffpunkt_id: null } : {}),
+    });
+  }
+
+  if (mode !== "empty") {
+    writeJson(join(destDir, "data", "ressourcen", "src-a", "rs_eigen.json"), {
+      external_id: "src-a:ressource-eigen",
+      first_seen: "2026-08-28T12:00:00+02:00",
+      id: "rs_eigen",
+      kategorien: ["meet"],
+      lizenz: "cc0",
+      manuell_bearbeitet: false,
+      ressourcenart: "raeume",
+      slug: "ressource-eigen",
+      source: "src-a",
+      source_url: "https://example.org/ressource-eigen",
+      titel: { de: "Ressource mit eigenem Ort" },
+      treffpunkt_id: null,
+      zugang: "mietbar",
+      ...(mode === "pins" ? { lat: 47.4, lon: 8.56 } : {}),
+    });
   }
 }
 
@@ -119,6 +190,8 @@ describe("astro build", () => {
     const karteHub = readFileSync(join(webRoot, "dist/de/karte/index.html"), "utf8");
     expect(karteHub).toContain("<h1>Karte</h1>");
     expect(karteHub).toContain('href="/de/karte/treffpunkt/"');
+    expect(karteHub).toContain('href="/de/karte/aktivitaet/"');
+    expect(karteHub).toContain('href="/de/karte/ressource/"');
     expect(karteHub).toContain('href="/de/liste/"');
     expect(jsonLd(karteHub)["@type"]).toBe("CollectionPage");
     expect(jsonLd(karteHub)).not.toHaveProperty("mainEntity");
@@ -132,6 +205,12 @@ describe("astro build", () => {
     expect(treffKarte).not.toContain("https://unpkg.com");
     expect(treffKarte).not.toContain("fonts.googleapis.com");
     expect(treffKarte).not.toContain("maptiler");
+    expect(treffKarte).not.toContain("client:");
+    expect(treffKarte).toMatch(/<script[^>]+src="\/_astro\/[^"]+\.js"/);
+    expect(treffKarte).not.toMatch(/<script[^>]+src="https?:\/\//);
+    const treffFeatures = mapFeatures(treffKarte);
+    expect(treffFeatures.map((feature) => feature.properties.id)).toContain("tp_park");
+    expect(treffFeatures.map((feature) => feature.properties.id)).not.toContain("ak_kurs");
     const treffKarteLd = jsonLd(treffKarte);
     expect(treffKarteLd["@id"]).toBe("/de/karte/treffpunkt/");
     expect((treffKarteLd.mainEntity as { numberOfItems: number }).numberOfItems).toBe(1);
@@ -284,7 +363,12 @@ describe("astro build", () => {
     expect(sitemap).not.toContain("/de/liste/treffpunkt/quartier/testquartier/");
     expect(sitemap).not.toContain("/de/liste/kategorie/food+meet/");
     expect(sitemap).not.toContain("/de/liste/kategorie/food/quartier/");
+    expect(sitemap).toContain("/de/karte/</loc>");
+    expect(sitemap).toContain("/de/karte/treffpunkt/kategorie/meet/</loc>");
+    expect(sitemap).not.toContain("/de/karte/treffpunkt/2/");
     expect(statSync(join(webRoot, "dist/sitemap.xml")).isFile()).toBe(true);
+    expect(statSync(join(webRoot, "dist/karte/basemap.pmtiles")).isFile()).toBe(true);
+    expect(statSync(join(webRoot, "dist/karte/basemap-style.json")).isFile()).toBe(true);
 
     const robots = readFileSync(join(webRoot, "dist/robots.txt"), "utf8");
     expect(robots).toContain("Allow: /");
@@ -345,6 +429,49 @@ describe("astro build", () => {
       expect(meet2).toContain("kategorie/meet");
       expect(sitemap).not.toContain("/de/liste/treffpunkt/kategorie/meet/2/");
       expect(sitemap).not.toContain("/de/liste/treffpunkt/quartier/testquartier/</loc>");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("pins Aktivität and Ressource with their own coordinates", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-pins-"));
+    try {
+      writeMapFixture(dir, "pins");
+      build(dir);
+      const aktivitaet = readFileSync(
+        join(webRoot, "dist/de/karte/aktivitaet/index.html"),
+        "utf8",
+      );
+      const ressource = readFileSync(
+        join(webRoot, "dist/de/karte/ressource/index.html"),
+        "utf8",
+      );
+      expect(mapFeatures(aktivitaet).map((feature) => feature.properties.id)).toContain("ak_eigen");
+      expect(mapFeatures(ressource).map((feature) => feature.properties.id)).toContain("rs_eigen");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("explains when matching entries have no map location", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-empty-"));
+    try {
+      writeMapFixture(dir, "empty");
+      build(dir);
+      const html = readFileSync(join(webRoot, "dist/de/karte/aktivitaet/index.html"), "utf8");
+      expect(html).toContain("Keine Einträge mit Ort.");
+      expect(mapFeatures(html)).toHaveLength(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("fails when a Ressource has neither Treffpunkt nor own coordinates", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-invalid-resource-"));
+    try {
+      writeMapFixture(dir, "invalid-resource");
+      expect(() => build(dir)).toThrow(/Schema ressource violated/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -476,6 +603,14 @@ describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
     );
     for (const m of filtered.matchAll(/href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g)) {
       const parts = m[1].split("/").filter(Boolean);
+      expect(existsSync(join(webRoot, "dist", ...parts, "index.html"))).toBe(true);
+    }
+
+    const mapHtml = readFileSync(join(webRoot, "dist/de/karte/treffpunkt/index.html"), "utf8");
+    expect(mapHtml.length).toBeGreaterThan(0);
+    for (const feature of mapFeatures(mapHtml)) {
+      expect(feature.properties.href).toMatch(/^\/de\/treffpunkt\/[^/]+\/$/);
+      const parts = feature.properties.href.split("/").filter(Boolean);
       expect(existsSync(join(webRoot, "dist", ...parts, "index.html"))).toBe(true);
     }
   });
