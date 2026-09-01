@@ -1,6 +1,12 @@
 import { LIST_HEADING } from "../liste/constants";
 import type { FilterState } from "./state";
 
+const ZEIT_HEADING = {
+  heute: "Heute",
+  wochenende: "Dieses Wochenende",
+  woche: "Diese Woche",
+} as const;
+
 function categoryPhrase(keys: string[], labelByKey: Map<string, string>): string {
   const labels = keys.map((key) => labelByKey.get(key) ?? key);
   if (labels.length === 0) {
@@ -24,23 +30,29 @@ export function filterHeading(
   const cats = categoryPhrase(state.kategorien, labelByKey);
   const place =
     state.quartier === null ? "" : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
+  let heading: string;
   if (state.typ !== null) {
-    let out = LIST_HEADING[state.typ];
+    heading = LIST_HEADING[state.typ];
     if (cats.length > 0) {
-      out = `${out} – ${cats}`;
+      heading = `${heading} – ${cats}`;
     }
     if (place.length > 0) {
-      out = `${out} in ${place}`;
+      heading = `${heading} in ${place}`;
     }
-    return out;
+  } else if (cats.length > 0 && place.length > 0) {
+    heading = `${cats} in ${place}`;
+  } else if (cats.length > 0) {
+    heading = cats;
+  } else if (state.zeit === null) {
+    heading = `In ${place}`;
+  } else {
+    heading = "";
   }
-  if (cats.length > 0 && place.length > 0) {
-    return `${cats} in ${place}`;
+  if (state.zeit !== null) {
+    heading =
+      heading.length === 0 ? ZEIT_HEADING[state.zeit] : `${heading} – ${ZEIT_HEADING[state.zeit]}`;
   }
-  if (cats.length > 0) {
-    return cats;
-  }
-  return `In ${place}`;
+  return heading;
 }
 
 export function filterPageTitle(
@@ -53,6 +65,14 @@ export function filterPageTitle(
     return heading;
   }
   return `${heading} – Seite ${state.page}`;
+}
+
+export function agendaPageTitle(
+  state: FilterState,
+  labelByKey: Map<string, string>,
+  quartierNameBySlug: Map<string, string>,
+): string {
+  return `${filterHeading(state, labelByKey, quartierNameBySlug)} – Agenda`;
 }
 
 function withPageSuffix(sentence: string, page: number): string {

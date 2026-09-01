@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { staticAgendaFilterPaths } from "../src/lib/agenda/enumerate";
 import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
 import { enumerateFilterStates } from "../src/lib/filter/enumerate";
-import { filterHeading, filterMetaDescription, filterPageTitle } from "../src/lib/filter/heading";
-import { toggleKategorie, withPage, withQuartier, withTyp } from "../src/lib/filter/hrefs";
+import {
+  agendaPageTitle,
+  filterHeading,
+  filterMetaDescription,
+  filterPageTitle,
+} from "../src/lib/filter/heading";
+import { toggleKategorie, withPage, withQuartier, withTyp, withZeit } from "../src/lib/filter/hrefs";
 import { parseFilterPath, serializeFilterPath } from "../src/lib/filter/parse";
 import { filterPagePath } from "../src/lib/filter/paths";
 import type { FilterState } from "../src/lib/filter/state";
@@ -314,6 +320,29 @@ describe("filter headings", () => {
       ),
     ).toBe("Liste in Testquartier.");
   });
+
+  it("adds zeit labels and a consistent agenda title suffix", () => {
+    const state: FilterState = {
+      typ: "aktivitaet",
+      kategorien: ["meet"],
+      quartier: null,
+      zeit: "wochenende",
+      page: 1,
+    };
+    expect(filterHeading(state, labels, names)).toBe(
+      "Aktivitäten – Treffen – Dieses Wochenende",
+    );
+    expect(agendaPageTitle(state, labels, names)).toBe(
+      "Aktivitäten – Treffen – Dieses Wochenende – Agenda",
+    );
+    expect(
+      filterHeading(
+        { typ: null, kategorien: [], quartier: null, zeit: "heute", page: 1 },
+        labels,
+        names,
+      ),
+    ).toBe("Heute");
+  });
 });
 
 describe("filter href helpers and paths", () => {
@@ -351,6 +380,12 @@ describe("filter href helpers and paths", () => {
     expect(withQuartier({ ...base, quartier: "testquartier" }, "testquartier").quartier).toBe(
       "testquartier",
     );
+    expect(withZeit(base, "heute")).toEqual({ ...base, zeit: "heute", page: 1 });
+    expect(withZeit({ ...base, zeit: "woche" }, null)).toEqual({
+      ...base,
+      zeit: null,
+      page: 1,
+    });
     expect(withPage(base, 3).page).toBe(3);
     expect(filterPagePath(base, "/")).toBe("/de/liste/treffpunkt/kategorie/meet/2/");
     expect(
@@ -372,12 +407,65 @@ describe("enumerateFilterStates", () => {
   it("omits mixed with no facets and includes empty typed pages", () => {
     const states = enumerateFilterStates(["food"], ["testquartier"]);
     expect(
-      states.some((s) => s.typ === null && s.kategorien.length === 0 && s.quartier === null),
+      states.some(
+        (s) =>
+          s.typ === null &&
+          s.kategorien.length === 0 &&
+          s.quartier === null &&
+          s.zeit === null,
+      ),
     ).toBe(false);
     expect(
       states.some((s) => s.typ === "treffpunkt" && s.kategorien.length === 0 && s.quartier === null),
     ).toBe(true);
     expect(states.every((s) => s.page === 1)).toBe(true);
+  });
+
+  it("multiplies every canonical combination by all zeit facets and round-trips them", () => {
+    const states = enumerateFilterStates(["food"], ["testquartier"]);
+    expect(states).toHaveLength(63);
+    for (const zeit of [null, "heute", "wochenende", "woche"] as const) {
+      const matching = states.filter((state) => state.zeit === zeit);
+      expect(matching).toHaveLength(zeit === null ? 15 : 16);
+      for (const state of matching) {
+        roundTrip(state);
+      }
+    }
+    expect(
+      states.some(
+        (state) =>
+          state.typ === null &&
+          state.kategorien.length === 0 &&
+          state.quartier === null &&
+          state.zeit === "heute",
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("staticAgendaFilterPaths", () => {
+  it("emits every enumerated state on page 1", () => {
+    const activity = entity({
+      id: "ak_agenda",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T18:00:00+02:00",
+      kategorien: ["meet"],
+    });
+    const previous = process.env.CHREISPLUS_BUILD_TIME;
+    process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
+    try {
+      const paths = staticAgendaFilterPaths([activity], ["meet"], []);
+      expect(paths).toHaveLength(31);
+      expect(paths.some((path) => path.params.pfad === "zeit/heute")).toBe(true);
+      expect(paths.some((path) => path.params.pfad === "aktivitaet/zeit/heute")).toBe(true);
+      expect(paths.every((path) => !/(^|\/)\d+$/.test(path.params.pfad))).toBe(true);
+    } finally {
+      if (previous === undefined) {
+        delete process.env.CHREISPLUS_BUILD_TIME;
+      } else {
+        process.env.CHREISPLUS_BUILD_TIME = previous;
+      }
+    }
   });
 });
 
