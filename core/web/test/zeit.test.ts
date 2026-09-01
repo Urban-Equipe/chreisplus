@@ -38,9 +38,19 @@ describe("resolveBuildInstant", () => {
     expect(d.toISOString()).toBe("2026-09-01T08:30:00.000Z");
   });
 
-  it("falls back to now() when unset", () => {
+  it("falls back to now() in dev when unset", () => {
     const fixed = new Date("2026-09-01T12:00:00Z");
     expect(resolveBuildInstant({}, () => fixed).toISOString()).toBe(fixed.toISOString());
+  });
+
+  it("throws in production when neither env nor build-meta.json is available", () => {
+    expect(() => resolveBuildInstant({ NODE_ENV: "production" })).toThrow(/buildInstant unavailable/);
+  });
+
+  it("throws when CHREISPLUS_REQUIRE_BUILD_INSTANT=1 and meta is missing", () => {
+    expect(() =>
+      resolveBuildInstant({ CHREISPLUS_REQUIRE_BUILD_INSTANT: "1", CHREISPLUS_INSTANCE: "/nonexistent" }),
+    ).toThrow(/buildInstant unavailable/);
   });
 
   it("reuses the same instant for consecutive default calls when unset", () => {
