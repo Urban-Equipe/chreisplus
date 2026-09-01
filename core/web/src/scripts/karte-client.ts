@@ -83,20 +83,6 @@ export function mountKarte(opts: {
     });
 
     map.addLayer({
-      id: "cluster-count",
-      type: "symbol",
-      source: "pins",
-      filter: ["has", "point_count"],
-      layout: {
-        "text-field": ["get", "point_count_abbreviated"],
-        "text-size": 12,
-      },
-      paint: {
-        "text-color": "#ffffff",
-      },
-    });
-
-    map.addLayer({
       id: "unclustered-point",
       type: "circle",
       source: "pins",

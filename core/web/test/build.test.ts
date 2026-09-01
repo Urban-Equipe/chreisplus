@@ -144,7 +144,8 @@ function writeMapFixture(destDir: string, mode: "pins" | "empty" | "invalid-reso
   }
 }
 
-describe("astro build", () => {
+describe("astro build", { timeout: 60_000 }, () => {
+  // Each case runs a full Astro build; allow headroom on slower CI runners.
   it("writes /de/ diagnosis HTML for the mini-instance", () => {
     buildWithGermanSeriesFixture();
     const html = readFileSync(join(webRoot, "dist", "de", "index.html"), "utf8");
@@ -193,6 +194,7 @@ describe("astro build", () => {
 
     const hub = readFileSync(join(webRoot, "dist/de/liste/index.html"), "utf8");
     expect(hub).toContain("<h1>Liste</h1>");
+    expect(hub).toContain('href="/de/karte/"');
     expect(hub).toContain('href="/de/liste/treffpunkt/"');
     expect(hub).toContain('href="/de/liste/aktivitaet/"');
     expect(hub).toContain('href="/de/liste/ressource/"');
@@ -423,6 +425,7 @@ describe("astro build", () => {
     expect(sitemap).not.toContain("/de/liste/kategorie/food+meet/");
     expect(sitemap).not.toContain("/de/liste/kategorie/food/quartier/");
     expect(sitemap).toContain("/de/karte/</loc>");
+    expect(sitemap).toContain("/de/karte/treffpunkt/</loc>");
     expect(sitemap).toContain("/de/karte/treffpunkt/kategorie/meet/</loc>");
     expect(sitemap).not.toContain("/de/karte/treffpunkt/2/");
     expect(sitemap).toContain("<loc>/de/agenda/zeit/heute/</loc>");
@@ -560,7 +563,7 @@ describe("astro build", () => {
 
 const beispiel = process.env.CHREISPLUS_BEISPIEL_BUILD;
 
-describe.skipIf(!beispiel)("beispiel-stadt diagnosis", () => {
+describe.skipIf(!beispiel)("beispiel-stadt diagnosis", { timeout: 120_000 }, () => {
   it("matches glob inventory and the last run-report", () => {
     build(beispiel as string);
     const html = readFileSync(join(webRoot, "dist", "de", "index.html"), "utf8");

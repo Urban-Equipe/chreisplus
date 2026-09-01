@@ -184,6 +184,7 @@ describe("karteLocs", () => {
       [{ name: "Testquartier", slug: "testquartier" }],
     );
     expect(locs[0]).toBe("/de/karte/");
+    expect(locs).toContain("/de/karte/treffpunkt/");
     expect(locs).toContain("/de/karte/treffpunkt/kategorie/meet/");
     expect(locs).toContain("/de/karte/treffpunkt/quartier/testquartier/");
     expect(locs.some((l) => /\/de\/karte\/.*\/2\/$/.test(l))).toBe(false);

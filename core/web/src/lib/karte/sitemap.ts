@@ -20,6 +20,20 @@ export function karteLocs(
   const locs: string[] = [canonicalUrl(karteHubPath(base), site)];
   const byId = indexById(entities);
 
+  for (const typ of LIST_TYPES) {
+    const state: FilterState = {
+      typ,
+      kategorien: [],
+      quartier: null,
+      zeit: null,
+      page: 1,
+    };
+    const hits = applyFilter(entities, state, byId);
+    if (hits.length > 0) {
+      locs.push(canonicalUrl(karteFilterPath(state, base), site));
+    }
+  }
+
   const typs: (ListType | null)[] = [...LIST_TYPES, null];
   for (const kat of kategorien) {
     for (const typ of typs) {
