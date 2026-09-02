@@ -88,7 +88,11 @@ def write_quelle(instance: Path, name: str, content: str) -> None:
 def tree_bytes(root: Path) -> dict[str, bytes]:
     if not root.exists():
         return {}
-    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+    return {
+        str(p.relative_to(root)): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
 
 
 def source_by_id(report: dict, source_id: str) -> dict:
@@ -107,11 +111,15 @@ def test_force_run_creates_files(tmp_path: Path):
     assert src["new"] >= 1
     assert list((instance / "data" / "treffpunkte").rglob("*.json"))
     assert (instance / "data" / "organisationen" / "orte.json").is_file()
-    org = json.loads((instance / "data" / "organisationen" / "orte.json").read_text(encoding="utf-8"))
+    org = json.loads(
+        (instance / "data" / "organisationen" / "orte.json").read_text(encoding="utf-8")
+    )
     assert org["id"] == "og_orte"
     assert org["slug"] == "orte"
     assert org["external_id"] == "orte:orte"
-    runs = json.loads((instance / "state" / "source_runs.json").read_text(encoding="utf-8"))
+    runs = json.loads(
+        (instance / "state" / "source_runs.json").read_text(encoding="utf-8")
+    )
     assert runs["orte"] == NOW.isoformat()
     last_seen = load_last_seen(instance)
     assert any(k.startswith("orte:") for k in last_seen)
@@ -131,7 +139,9 @@ def test_dry_run_does_not_change_bytes(tmp_path: Path):
     assert before_data
     assert before_state
 
-    code, report = run(instance, fixtures_dir=FIXTURES, force=True, dry_run=True, now=NOW)
+    code, report = run(
+        instance, fixtures_dir=FIXTURES, force=True, dry_run=True, now=NOW
+    )
 
     assert code == 0
     assert source_by_id(report, "orte")["status"] == "ok"
@@ -143,7 +153,9 @@ def test_dry_run_on_empty_instance_writes_nothing(tmp_path: Path):
     instance = seed_instance(tmp_path / "inst")
     write_quelle(instance, "orte.yml", ORTE_YML)
 
-    code, report = run(instance, fixtures_dir=FIXTURES, force=True, dry_run=True, now=NOW)
+    code, report = run(
+        instance, fixtures_dir=FIXTURES, force=True, dry_run=True, now=NOW
+    )
 
     assert code == 0
     assert source_by_id(report, "orte")["status"] == "ok"
@@ -161,11 +173,19 @@ def test_manuell_source_failed_with_alert(tmp_path: Path):
     assert code == 1
     src = source_by_id(report, "crawl-src")
     assert src["status"] == "failed"
-    assert any(a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"])
-    assert not (instance / "state" / "source_runs.json").exists() or "crawl-src" not in json.loads(
+    assert any(
+        a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"]
+    )
+    assert not (
+        instance / "state" / "source_runs.json"
+    ).exists() or "crawl-src" not in json.loads(
         (instance / "state" / "source_runs.json").read_text(encoding="utf-8")
     )
-    assert not list((instance / "data").rglob("*.json")) if (instance / "data").exists() else True
+    assert (
+        not list((instance / "data").rglob("*.json"))
+        if (instance / "data").exists()
+        else True
+    )
 
 
 def test_empty_payload_after_prior_data_zero_records_alert_no_delete(tmp_path: Path):
@@ -177,7 +197,9 @@ def test_empty_payload_after_prior_data_zero_records_alert_no_delete(tmp_path: P
     write_quelle(instance, "orte.yml", ORTE_YML)
 
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)
-    before = sorted(p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json"))
+    before = sorted(
+        p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
+    )
     assert before
 
     payload.write_text("[]\n", encoding="utf-8")
@@ -187,8 +209,12 @@ def test_empty_payload_after_prior_data_zero_records_alert_no_delete(tmp_path: P
     src = source_by_id(report, "orte")
     assert src["status"] == "ok"
     assert src["removed"] == 0
-    assert any(a["kind"] == "zero_records" and a["severity"] == "alert" for a in src["alerts"])
-    after = sorted(p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json"))
+    assert any(
+        a["kind"] == "zero_records" and a["severity"] == "alert" for a in src["alerts"]
+    )
+    after = sorted(
+        p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
+    )
     assert after == before
 
 
@@ -201,7 +227,9 @@ def test_all_blank_ids_after_prior_data_does_not_delete(tmp_path: Path):
     write_quelle(instance, "orte.yml", ORTE_YML)
 
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)
-    before = sorted(p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json"))
+    before = sorted(
+        p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
+    )
     assert before
 
     payload.write_text('[{"id": "", "title": "No Id"}]\n', encoding="utf-8")
@@ -212,8 +240,12 @@ def test_all_blank_ids_after_prior_data_does_not_delete(tmp_path: Path):
     assert src["status"] == "ok"
     assert src["removed"] == 0
     assert any(e.get("message") == "missing external id" for e in src["errors"])
-    assert any(a["kind"] == "zero_records" and a["severity"] == "alert" for a in src["alerts"])
-    after = sorted(p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json"))
+    assert any(
+        a["kind"] == "zero_records" and a["severity"] == "alert" for a in src["alerts"]
+    )
+    after = sorted(
+        p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
+    )
     assert after == before
 
 
@@ -229,7 +261,9 @@ def test_zero_records_first_run_is_warn(tmp_path: Path):
     assert code == 0
     src = source_by_id(report, "orte")
     assert src["status"] == "ok"
-    assert any(a["kind"] == "zero_records" and a["severity"] == "warn" for a in src["alerts"])
+    assert any(
+        a["kind"] == "zero_records" and a["severity"] == "warn" for a in src["alerts"]
+    )
     assert (instance / "state" / "source_runs.json").is_file()
 
 
@@ -243,7 +277,11 @@ def test_inactive_skipped(tmp_path: Path):
     src = source_by_id(report, "ruhend")
     assert src["status"] == "skipped"
     assert src["skip_reason"] == "inactive"
-    assert not list((instance / "data").rglob("*.json")) if (instance / "data").exists() else True
+    assert (
+        not list((instance / "data").rglob("*.json"))
+        if (instance / "data").exists()
+        else True
+    )
 
 
 def test_not_due_skipped_without_force(tmp_path: Path):
@@ -289,7 +327,9 @@ def test_adapter_error_leaves_files_and_skips_source_runs(tmp_path: Path):
     instance = seed_instance(tmp_path / "inst")
     write_quelle(instance, "orte.yml", ORTE_YML)
     run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
-    write_quelle(instance, "orte.yml", ORTE_YML.replace("adapter: rest", "adapter: manuell"))
+    write_quelle(
+        instance, "orte.yml", ORTE_YML.replace("adapter: rest", "adapter: manuell")
+    )
     before = tree_bytes(instance / "data")
     runs_before = (instance / "state" / "source_runs.json").read_bytes()
     last_seen_before = (instance / "state" / "last_seen.json").read_bytes()
@@ -299,7 +339,9 @@ def test_adapter_error_leaves_files_and_skips_source_runs(tmp_path: Path):
 
     src = source_by_id(report, "orte")
     assert src["status"] == "failed"
-    assert any(a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"])
+    assert any(
+        a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"]
+    )
     assert tree_bytes(instance / "data") == before
     assert (instance / "state" / "source_runs.json").read_bytes() == runs_before
     assert (instance / "state" / "last_seen.json").read_bytes() == last_seen_before
@@ -375,7 +417,9 @@ def test_organisation_source_two_records_fails_and_writes_nothing(tmp_path: Path
 
     src = source_by_id(report, "verein")
     assert src["status"] == "failed"
-    assert any(a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"])
+    assert any(
+        a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"]
+    )
     assert not org_path.exists()
     assert not (instance / "state" / "source_runs.json").exists()
     assert code == 1

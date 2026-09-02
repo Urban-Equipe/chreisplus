@@ -25,7 +25,9 @@ def test_post_sends_form_body_and_user_agent():
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        cfg = HttpConfig(user_agent="chreisplus-test/0.1", rate_limit_seconds=0, max_retries=0)
+        cfg = HttpConfig(
+            user_agent="chreisplus-test/0.1", rate_limit_seconds=0, max_retries=0
+        )
         from urllib.robotparser import RobotFileParser
 
         rp = RobotFileParser()

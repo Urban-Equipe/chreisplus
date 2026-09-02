@@ -5,7 +5,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from chreisplus.adapters.http import HttpConfig, load_http_config
@@ -13,7 +13,13 @@ from chreisplus.adapters.registry import fetch
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
 from chreisplus.register.models import Source
-from chreisplus.report import alert, build_report, dumps_report, exit_code, source_report
+from chreisplus.report import (
+    alert,
+    build_report,
+    dumps_report,
+    exit_code,
+    source_report,
+)
 from chreisplus.store.canonical import (
     delete_missing,
     load_index,
@@ -56,7 +62,7 @@ def run(
 ) -> tuple[int, dict]:
     started = time.perf_counter()
     if now is None:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
     now_iso = now.isoformat()
     http_config = load_http_config(instance_dir)
 
@@ -64,7 +70,7 @@ def run(
     for path in sorted(instance_dir.glob("quellen/*.yml")):
         try:
             source = load_quelle_file(path)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             entries.append(
                 source_report(
                     id=path.stem,
@@ -110,14 +116,16 @@ def _run_source(
         return source_report(id=source.id, status="skipped", skip_reason="inactive")
 
     if not force:
-        last_success = _parse_last_success(load_source_runs(instance_dir).get(source.id))
+        last_success = _parse_last_success(
+            load_source_runs(instance_dir).get(source.id)
+        )
         if not is_due(source.frequenz, last_success, now):
             return source_report(id=source.id, status="skipped", skip_reason="not due")
 
     had_files = _had_entity_files(instance_dir, source)
     try:
         raw = _fetch_with_timeout(source, fixtures_dir, http)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return source_report(
             id=source.id,
             status="failed",
@@ -164,7 +172,7 @@ def _run_source(
         observed.add(upsert_key(source.id, raw_id))
         try:
             result = transform_record(rec, source, instance_dir, now_iso=now_iso)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             errors.append(
                 {
                     "external_id": upsert_key(source.id, raw_id),
@@ -361,7 +369,5 @@ def _delete_missing(
     if dry_run:
         return sum(1 for key in index if key not in observed_keys)
     return len(
-        delete_missing(
-            instance_dir, entitaet, source_id, observed_keys, index=index
-        )
+        delete_missing(instance_dir, entitaet, source_id, observed_keys, index=index)
     )

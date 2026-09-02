@@ -12,6 +12,6 @@ def test_multi_sparten_union():
 
 
 def test_unknown_falls_back_to_defaults():
-    assert apply_kategorien_mapping("Unbekannt", {"Spiel": ["spielen"]}, ["treffen"]) == [
-        "treffen"
-    ]
+    assert apply_kategorien_mapping(
+        "Unbekannt", {"Spiel": ["spielen"]}, ["treffen"]
+    ) == ["treffen"]

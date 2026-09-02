@@ -143,7 +143,7 @@ def _ajax_payload(body: bytes) -> dict[str, Any]:
     if not isinstance(payload, dict) or payload.get("status") != 200:
         raise ValueError("crawl wordpress_ajax status is not 200")
     if not isinstance(payload.get("content"), str):
-        raise ValueError("crawl wordpress_ajax content is not a string")
+        raise TypeError("crawl wordpress_ajax content is not a string")
     return payload
 
 
@@ -178,7 +178,9 @@ def _rel_next(html: bytes, page_url: str) -> str | None:
     return None
 
 
-def _extract_page(html: bytes, source: Source, *, page_url: str) -> list[dict[str, Any]]:
+def _extract_page(
+    html: bytes, source: Source, *, page_url: str
+) -> list[dict[str, Any]]:
     tree = HTMLParser(html)
     rows: list[dict[str, Any]] = []
     try:

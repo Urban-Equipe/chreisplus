@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
-
 _GZ_PATH_SEGMENT = re.compile(r"(?:^|/)(gz-[a-z0-9]+(?:-[a-z0-9]+)*)(?:/|$)")
 
 

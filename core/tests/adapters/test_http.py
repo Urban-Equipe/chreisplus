@@ -2,6 +2,7 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Thread
+from typing import ClassVar
 from urllib.error import HTTPError
 
 import pytest
@@ -24,7 +25,7 @@ def _serve(handler):
 class _BodyHandler(BaseHTTPRequestHandler):
     body = b"ok"
     status = 200
-    hits: list[str] = []
+    hits: ClassVar[list[str]] = []
 
     def do_GET(self) -> None:
         type(self).hits.append(self.path)
@@ -46,7 +47,9 @@ def test_load_http_config_defaults(tmp_path: Path):
 
 
 def test_load_http_config_reads_yml_and_rejects_unknown(tmp_path: Path):
-    (tmp_path / "http.yml").write_text("user_agent: bot/9\ntimeout_s: 5\n", encoding="utf-8")
+    (tmp_path / "http.yml").write_text(
+        "user_agent: bot/9\ntimeout_s: 5\n", encoding="utf-8"
+    )
     cfg = load_http_config(tmp_path)
     assert cfg.user_agent == "bot/9"
     assert cfg.timeout_s == 5
@@ -83,20 +86,15 @@ def test_robots_disallow_raises():
                 return
             super().do_GET()
 
-    with _serve(H) as origin:
-        with pytest.raises(PermissionError, match="robots"):
-            get(f"{origin}/secret", HttpConfig(rate_limit_seconds=0))
+    with _serve(H) as origin, pytest.raises(PermissionError, match="robots"):
+        get(f"{origin}/secret", HttpConfig(rate_limit_seconds=0))
 
 
 def test_robots_equal_length_allow_wins_over_disallow():
     class H(_BodyHandler):
         def do_GET(self) -> None:
             if self.path == "/robots.txt":
-                body = (
-                    b"User-agent: *\n"
-                    b"Disallow: /foo\n"
-                    b"Allow: /foo\n"
-                )
+                body = b"User-agent: *\nDisallow: /foo\nAllow: /foo\n"
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -191,7 +189,10 @@ def test_retry_429_then_ok():
             super().do_GET()
 
     with _serve(H) as origin:
-        assert get(f"{origin}/x", HttpConfig(rate_limit_seconds=0, sleep=lambda s: None)) == b"ok"
+        assert (
+            get(f"{origin}/x", HttpConfig(rate_limit_seconds=0, sleep=lambda s: None))
+            == b"ok"
+        )
     assert n["i"] == 2
 
 

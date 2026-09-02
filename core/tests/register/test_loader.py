@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from chreisplus.register.loader import load_register, load_quelle_file
+from chreisplus.register.loader import load_quelle_file, load_register
 from chreisplus.transform.validate import validate_quelle
 
 MIN = """

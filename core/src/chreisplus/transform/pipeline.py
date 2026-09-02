@@ -48,7 +48,9 @@ def transform_record(
     elif doc.get("kategorien") is None and defaults is not None:
         doc["kategorien"] = defaults
 
-    if any(key in raw for key in ("termine_html", "nextdate2", "nextdate", "karte_datum")):
+    if any(
+        key in raw for key in ("termine_html", "nextdate2", "nextdate", "karte_datum")
+    ):
         try:
             termine = apply_termine(
                 termine_html=raw.get("termine_html"),

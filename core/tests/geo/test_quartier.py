@@ -6,7 +6,10 @@ POLYGONS = (
     Path(__file__).resolve().parents[2] / "beispiel-stadt" / "geo" / "quartiere.geojson"
 )
 ZURICH = (
-    Path(__file__).resolve().parents[3] / "instance-zuerich" / "geo" / "quartiere.geojson"
+    Path(__file__).resolve().parents[3]
+    / "instance-zuerich"
+    / "geo"
+    / "quartiere.geojson"
 )
 
 

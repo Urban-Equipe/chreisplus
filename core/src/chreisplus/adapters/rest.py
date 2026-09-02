@@ -17,5 +17,5 @@ def fetch(
     raw = read_payload(source, fixtures_dir, http)
     data = json.loads(raw)
     if not isinstance(data, list):
-        raise ValueError("REST payload must be a JSON array")
+        raise TypeError("REST payload must be a JSON array")
     return [item for item in data if isinstance(item, dict)]

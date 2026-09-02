@@ -9,31 +9,31 @@ FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 
 def _src(**kwargs) -> Source:
-    base = dict(
-        id="prog",
-        name="Prog",
-        organisation={"name": "Org", "website": "https://example.org"},
-        adapter="crawl",
-        url="file:programm.html",
-        frequenz="woechentlich",
-        entitaet="aktivitaet",
-        external_id_path="url",
-        mapping={"titel": "title"},
-        kategorien_mapping=None,
-        defaults=None,
-        lizenz="cc0",
-        bildrechte="keine",
-        aktiv=True,
-        item_selector="article.grid-item",
-        selectors={
+    base = {
+        "id": "prog",
+        "name": "Prog",
+        "organisation": {"name": "Org", "website": "https://example.org"},
+        "adapter": "crawl",
+        "url": "file:programm.html",
+        "frequenz": "woechentlich",
+        "entitaet": "aktivitaet",
+        "external_id_path": "url",
+        "mapping": {"titel": "title"},
+        "kategorien_mapping": None,
+        "defaults": None,
+        "lizenz": "cc0",
+        "bildrechte": "keine",
+        "aktiv": True,
+        "item_selector": "article.grid-item",
+        "selectors": {
             "title": "h2",
             "url": "a::attr(href)",
             "start": "time::attr(datetime)",
             "missing": ".nope",
         },
-        pagination=None,
-    )
-    base.update(kwargs)
+        "pagination": None,
+        **kwargs,
+    }
     return Source(**base)
 
 
