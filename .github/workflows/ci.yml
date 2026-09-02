@@ -12,9 +12,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --project core
-      - run: uv run --project core ruff check
+      - run: uv run ruff check
         working-directory: core
-      - run: uv run --project core ruff format --check
+      - run: uv run ruff format --check
         working-directory: core
       - run: uv run --project core pytest -v
       - run: uv run --project core chreisplus run --instance core/beispiel-stadt --force
