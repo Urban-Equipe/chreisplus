@@ -67,10 +67,7 @@ async function fetchSsr(origin: string, pathname: string): Promise<Response> {
   return fetch(`${origin}${pathname}`);
 }
 
-describe("SSR parity (prerender vs on-demand)", {
-  timeout: 120_000,
-  hookTimeout: 120_000,
-}, () => {
+describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
   let origin = "";
   let closeServer: (() => Promise<void>) | null = null;
   const savedInstance = process.env.CHREISPLUS_INSTANCE;
@@ -89,7 +86,7 @@ describe("SSR parity (prerender vs on-demand)", {
     const server = await startHandlerServer(handler);
     origin = server.origin;
     closeServer = server.close;
-  });
+  }, 120_000);
 
   afterAll(async () => {
     await closeServer?.();

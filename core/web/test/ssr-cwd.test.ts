@@ -56,10 +56,7 @@ async function startHandlerServer(
   };
 }
 
-describe("SSR handler foreign cwd", {
-  timeout: 120_000,
-  hookTimeout: 120_000,
-}, () => {
+describe("SSR handler foreign cwd", { timeout: 120_000 }, () => {
   let origin = "";
   let closeServer: (() => Promise<void>) | null = null;
   const savedCwd = cwd();
@@ -85,7 +82,7 @@ describe("SSR handler foreign cwd", {
     const server = await startHandlerServer(handler);
     origin = server.origin;
     closeServer = server.close;
-  });
+  }, 120_000);
 
   afterAll(async () => {
     await closeServer?.();
