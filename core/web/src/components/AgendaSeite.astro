@@ -1,6 +1,4 @@
 ---
-import DetailHead from "./DetailHead.astro";
-import SiteSuche from "./SiteSuche.astro";
 import { agendaFilterPath } from "../lib/agenda/paths";
 import { slugOf, titelDe } from "../lib/detail/accessors";
 import { canonicalUrl, entityPath } from "../lib/detail/paths";
@@ -9,7 +7,12 @@ import { parseSiteOrigin } from "../lib/detail/site";
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { applyFilter } from "../lib/filter/apply";
 import { agendaPageTitle, filterHeading } from "../lib/filter/heading";
-import { toggleKategorie, withQuartier, withTyp, withZeit } from "../lib/filter/hrefs";
+import {
+  toggleKategorie,
+  withQuartier,
+  withTyp,
+  withZeit,
+} from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
 import { toggleKarteHref } from "../lib/karte/paths";
@@ -21,6 +24,8 @@ import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import { agendaRows } from "../lib/zeit/rows";
 import { formatAgendaPageStand } from "../lib/zeit/stand";
 import { windowFor, type ZeitFacette } from "../lib/zeit/windows";
+import DetailHead from "./DetailHead.astro";
+import SiteSuche from "./SiteSuche.astro";
 import "../styles/liste.css";
 
 interface Props {
@@ -28,7 +33,10 @@ interface Props {
 }
 
 const { state } = Astro.props;
-const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
 const entities = loadEntities(instanceDir);
 const byId = indexById(entities);
 const kategorien = loadKategorien(instanceDir);
@@ -36,22 +44,27 @@ const quartiere = loadQuartiere(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const buildInstant = resolveBuildInstant();
-const filtered = applyFilter(entities, state, byId, { mount: "agenda", buildInstant });
+const filtered = applyFilter(entities, state, byId, {
+  mount: "agenda",
+  buildInstant,
+});
 const window = windowFor({ zeit: state.zeit, mount: "agenda", buildInstant });
 if (window === null) {
   throw new Error("Agenda requires a time window");
 }
 const rows = agendaRows(filtered, window);
-const dayGroups = [...rows.reduce((groups, row) => {
-  const group = groups.get(row.dayKey);
-  if (group === undefined) {
-    groups.set(row.dayKey, [row]);
-  } else {
-    group.push(row);
-  }
-  return groups;
-}, new Map<string, typeof rows>())];
-const seenEntities = new Set<typeof entities[number]>();
+const dayGroups = [
+  ...rows.reduce((groups, row) => {
+    const group = groups.get(row.dayKey);
+    if (group === undefined) {
+      groups.set(row.dayKey, [row]);
+    } else {
+      group.push(row);
+    }
+    return groups;
+  }, new Map<string, typeof rows>()),
+];
+const seenEntities = new Set<(typeof entities)[number]>();
 const uniqueEntities = rows.flatMap((row) => {
   if (seenEntities.has(row.entity)) {
     return [];
@@ -65,8 +78,12 @@ const hasFilters =
   state.kategorien.length > 0 ||
   state.quartier !== null ||
   state.zeit !== null;
-const heading = hasFilters ? filterHeading(state, labelByKey, quartierNameBySlug) : "Agenda";
-const title = hasFilters ? agendaPageTitle(state, labelByKey, quartierNameBySlug) : "Agenda";
+const heading = hasFilters
+  ? filterHeading(state, labelByKey, quartierNameBySlug)
+  : "Agenda";
+const title = hasFilters
+  ? agendaPageTitle(state, labelByKey, quartierNameBySlug)
+  : "Agenda";
 const description = `${heading}: Aktivitäten und Termine im gewählten Zeitraum.`;
 const stand = formatAgendaPageStand(buildInstant);
 const base = import.meta.env.BASE_URL;
@@ -107,13 +124,21 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
 <!doctype html>
 <html lang="de">
   <head>
-    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} noindex={noindex} />
+    <DetailHead
+      title={title}
+      description={description}
+      canonical={canonical}
+      jsonLd={jsonLd}
+      noindex={noindex}
+    />
   </head>
   <body>
     <main>
       <SiteSuche base={base} />
       <h1>{heading}</h1>
-      <p class="agenda-stand"><time datetime={stand.datetime}>{stand.visible}</time></p>
+      <p class="agenda-stand">
+        <time datetime={stand.datetime}>{stand.visible}</time>
+      </p>
       <nav aria-label="Ansicht">
         <a href={filterPagePath({ ...state, page: 1 }, base)}>Liste</a>
         <a href={toggleKarteHref(state, base)}>Karte</a>
@@ -121,64 +146,53 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
       </nav>
       <nav aria-label="Filter">
         <p>
-          {
-            state.typ === null ? (
+          {state.typ === null ? (
               <span aria-current="page">Alle</span>
             ) : (
               <a href={agendaFilterPath(withTyp(state, null), base)}>Alle</a>
-            )
-          }
-          {
-            LIST_TYPES.map((typ) =>
+            )}
+          {LIST_TYPES.map((typ) =>
               state.typ === typ ? (
                 <span aria-current="page">{LIST_HEADING[typ]}</span>
               ) : (
                 <a href={agendaFilterPath(withTyp(state, typ), base)}>{LIST_HEADING[typ]}</a>
               ),
-            )
-          }
+            )}
         </p>
         <p>
-          {
-            kategorien.map((kat) => (
+          {kategorien.map((kat) => (
               <a
                 href={agendaFilterPath(toggleKategorie(state, kat.key), base)}
-                aria-pressed={state.kategorien.includes(kat.key) ? "true" : "false"}
+                aria-current={state.kategorien.includes(kat.key) ? "true" : undefined}
               >
                 {kat.labelDe}
               </a>
-            ))
-          }
+            ))}
         </p>
         <p>
-          {
-            quartiere.map((q) => (
+          {quartiere.map((q) => (
               <a
                 href={agendaFilterPath(
                   withQuartier(state, state.quartier === q.slug ? null : q.slug),
                   base,
                 )}
-                aria-pressed={state.quartier === q.slug ? "true" : "false"}
+                aria-current={state.quartier === q.slug ? "true" : undefined}
               >
                 {q.name}
               </a>
-            ))
-          }
+            ))}
         </p>
         <p>
-          {
-            ZEIT_LABELS.map(({ value, label }) =>
+          {ZEIT_LABELS.map(({ value, label }) =>
               state.zeit === value ? (
                 <span aria-current="page">{label}</span>
               ) : (
                 <a href={agendaFilterPath(withZeit(state, value), base)}>{label}</a>
               ),
-            )
-          }
+            )}
         </p>
       </nav>
-      {
-        rows.length === 0 ? (
+      {rows.length === 0 ? (
           <p>Keine Einträge.</p>
         ) : (
           dayGroups.map(([dayKey, dayRows]) => (
@@ -210,8 +224,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
               </ul>
             </section>
           ))
-        )
-      }
+        )}
     </main>
   </body>
 </html>

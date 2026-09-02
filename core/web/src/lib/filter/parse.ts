@@ -26,7 +26,10 @@ export function serializeFilterPath(state: FilterState): string[] {
     segs.push(state.typ);
   }
   if (state.kategorien.length > 0) {
-    segs.push("kategorie", [...state.kategorien].sort((a, b) => a.localeCompare(b)).join("+"));
+    segs.push(
+      "kategorie",
+      [...state.kategorien].sort((a, b) => a.localeCompare(b)).join("+"),
+    );
   }
   if (state.quartier !== null) {
     segs.push("quartier", state.quartier);
@@ -111,7 +114,12 @@ export function parseFilterPath(
   if (i !== segments.length) {
     return null;
   }
-  if (typ === null && kategorien.length === 0 && quartier === null && zeit === null) {
+  if (
+    typ === null &&
+    kategorien.length === 0 &&
+    quartier === null &&
+    zeit === null
+  ) {
     return null;
   }
   return { typ, kategorien, quartier, zeit, page };

@@ -8,7 +8,10 @@ const zurichFormatter = new Intl.DateTimeFormat("de-CH", {
   hour12: false,
 });
 
-export function formatAgendaPageStand(instant: Date): { visible: string; datetime: string } {
+export function formatAgendaPageStand(instant: Date): {
+  visible: string;
+  datetime: string;
+} {
   const parts = zurichFormatter.formatToParts(instant);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? "";

@@ -1,16 +1,16 @@
-import { indexById } from "../detail/related";
 import { canonicalUrl } from "../detail/paths";
+import { indexById } from "../detail/related";
 import type { KategorieDef, QuartierDef } from "../export/load-config";
 import { applyFilter } from "../filter/apply";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
 import type { JoinedEntity } from "../types";
-import { LIST_TYPES, PAGE_SIZE, type ListType } from "./constants";
+import { resolveBuildInstant } from "../zeit/build-instant";
+import type { ZeitFacette } from "../zeit/windows";
+import { LIST_TYPES, type ListType, PAGE_SIZE } from "./constants";
 import { paginate } from "./paginate";
 import { listHubPath, listPagePath } from "./paths";
 import { sortByTitelDe } from "./sort";
-import { resolveBuildInstant } from "../zeit/build-instant";
-import type { ZeitFacette } from "../zeit/windows";
 
 export function listLocs(
   entities: JoinedEntity[],
@@ -73,7 +73,10 @@ export function listLocs(
         zeit,
         page: 1,
       };
-      const hits = applyFilter(entities, state, byId, { mount: "liste", buildInstant });
+      const hits = applyFilter(entities, state, byId, {
+        mount: "liste",
+        buildInstant,
+      });
       if (hits.length === 0) {
         continue;
       }

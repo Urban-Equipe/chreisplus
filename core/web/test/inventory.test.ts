@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
 import { buildInventory, loadRunReport } from "../src/lib/inventory";
 import { loadEntities } from "../src/lib/load-entities";
 
-const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+const mini = fileURLToPath(
+  new URL("./fixtures/mini-instance", import.meta.url),
+);
 
 describe("buildInventory", () => {
   it("matches glob counts on the mini-instance", () => {

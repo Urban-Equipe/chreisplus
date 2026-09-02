@@ -1,6 +1,9 @@
 import { canonicalUrl } from "../detail/paths";
 
-export function buildSucheJsonLd(base: string, site: string | null): Record<string, unknown> {
+export function buildSucheJsonLd(
+  base: string,
+  site: string | null,
+): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "WebPage",

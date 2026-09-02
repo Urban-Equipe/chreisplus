@@ -1,6 +1,6 @@
 ---
-import { exportHref, exportManifest } from "../../lib/export/build";
 import SiteSuche from "../../components/SiteSuche.astro";
+import { exportHref, exportManifest } from "../../lib/export/build";
 import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
 import { buildInventory, loadRunReport } from "../../lib/inventory";
 import { karteHubPath } from "../../lib/karte/paths";
@@ -9,7 +9,10 @@ import { loadEntities } from "../../lib/load-entities";
 import { resolveInstanceDir } from "../../lib/paths";
 import "../../styles/diagnose.css";
 
-const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
 const entities = loadEntities(instanceDir);
 const inventory = buildInventory(entities);
 const report = loadRunReport(instanceDir);
@@ -22,7 +25,12 @@ const geojsonLinks = exportLinks.filter((l) => l.group === "geojson");
 const kalenderLinks = exportLinks.filter((l) => l.group === "kalender");
 const lizenzLinks = exportLinks.filter((l) => l.group === "lizenz");
 
-const entityOrder = ["treffpunkt", "aktivitaet", "ressource", "organisation"] as const;
+const entityOrder = [
+  "treffpunkt",
+  "aktivitaet",
+  "ressource",
+  "organisation",
+] as const;
 const entityLabel: Record<(typeof entityOrder)[number], string> = {
   treffpunkt: "Treffpunkt",
   aktivitaet: "Aktivität",
@@ -35,8 +43,8 @@ const sources = Object.keys(inventory.bySource).sort();
 <!doctype html>
 <html lang="de">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Diagnose</title>
   </head>
   <body>
@@ -46,7 +54,9 @@ const sources = Object.keys(inventory.bySource).sort();
       <section aria-labelledby="bestand">
         <h2 id="bestand">Bestand</h2>
         <table>
-          <caption>Einträge je Entität</caption>
+          <caption>
+            Einträge je Entität
+          </caption>
           <thead>
             <tr>
               <th scope="col">Entität</th>
@@ -54,18 +64,18 @@ const sources = Object.keys(inventory.bySource).sort();
             </tr>
           </thead>
           <tbody>
-            {
-              entityOrder.map((key) => (
+            {entityOrder.map((key) => (
                 <tr>
                   <td>{entityLabel[key]}</td>
                   <td>{inventory.byEntitaet[key]}</td>
                 </tr>
-              ))
-            }
+              ))}
           </tbody>
         </table>
         <table>
-          <caption>Einträge je Quelle</caption>
+          <caption>
+            Einträge je Quelle
+          </caption>
           <thead>
             <tr>
               <th scope="col">Quelle</th>
@@ -73,26 +83,23 @@ const sources = Object.keys(inventory.bySource).sort();
             </tr>
           </thead>
           <tbody>
-            {
-              sources.map((source) => (
+            {sources.map((source) => (
                 <tr>
                   <td>{source}</td>
                   <td>{inventory.bySource[source]}</td>
                 </tr>
-              ))
-            }
+              ))}
           </tbody>
         </table>
         <p>
-          last_seen gesetzt: {inventory.lastSeenSet} von {inventory.total} (fehlend: {
-            inventory.lastSeenMissing
-          })
+          last_seen gesetzt: {inventory.lastSeenSet} von
+          {inventory.total}
+          (fehlend: {inventory.lastSeenMissing})
         </p>
       </section>
       <section aria-labelledby="letzter-lauf">
         <h2 id="letzter-lauf">Letzter Pipeline-Lauf</h2>
-        {
-          report === null ? (
+        {report === null ? (
             <p>Keine Datei state/run-report.json vorhanden.</p>
           ) : (
             <table>
@@ -130,40 +137,33 @@ const sources = Object.keys(inventory.bySource).sort();
                 </tr>
               </tbody>
             </table>
-          )
-        }
+          )}
       </section>
       <section aria-labelledby="exporte">
         <h2 id="exporte">Exporte</h2>
         <p>GeoJSON</p>
         <ul>
-          {
-            geojsonLinks.map((link) => (
+          {geojsonLinks.map((link) => (
               <li>
                 <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
               </li>
-            ))
-          }
+            ))}
         </ul>
         <p>Kalender</p>
         <ul>
-          {
-            kalenderLinks.map((link) => (
+          {kalenderLinks.map((link) => (
               <li>
                 <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
               </li>
-            ))
-          }
+            ))}
         </ul>
         <p>Lizenz</p>
         <ul>
-          {
-            lizenzLinks.map((link) => (
+          {lizenzLinks.map((link) => (
               <li>
                 <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
               </li>
-            ))
-          }
+            ))}
         </ul>
       </section>
       <section aria-labelledby="seiten">

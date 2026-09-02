@@ -15,17 +15,27 @@ function validator(entitaet: EntityType) {
     return cached;
   }
   const schemasDir = requireSchemasDir();
-  const schema = JSON.parse(readFileSync(join(schemasDir, `${entitaet}.json`), "utf8"));
+  const schema = JSON.parse(
+    readFileSync(join(schemasDir, `${entitaet}.json`), "utf8"),
+  );
   const fn = ajv.compile(schema);
   validators.set(entitaet, fn);
   return fn;
 }
 
-export function validateEntity(doc: Record<string, unknown>, entitaet: EntityType, path = ""): void {
+export function validateEntity(
+  doc: Record<string, unknown>,
+  entitaet: EntityType,
+  path = "",
+): void {
   const fn = validator(entitaet);
   if (!fn(doc)) {
-    const details = (fn.errors ?? []).map((e) => `${e.instancePath} ${e.message}`).join("; ");
-    throw new Error(`Schema ${entitaet} violated${path ? ` in ${path}` : ""}: ${details}`);
+    const details = (fn.errors ?? [])
+      .map((e) => `${e.instancePath} ${e.message}`)
+      .join("; ");
+    throw new Error(
+      `Schema ${entitaet} violated${path ? ` in ${path}` : ""}: ${details}`,
+    );
   }
   if (entitaet === "ressource") {
     const tid = doc.treffpunkt_id;

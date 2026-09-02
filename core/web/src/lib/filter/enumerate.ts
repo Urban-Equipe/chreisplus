@@ -1,5 +1,5 @@
 import { indexById } from "../detail/related";
-import { LIST_TYPES, PAGE_SIZE, type ListType } from "../liste/constants";
+import { LIST_TYPES, type ListType, PAGE_SIZE } from "../liste/constants";
 import { paginate } from "../liste/paginate";
 import { sortByTitelDe } from "../liste/sort";
 import type { JoinedEntity } from "../types";
@@ -21,7 +21,10 @@ function categorySubsets(keys: string[]): string[][] {
   return out;
 }
 
-export function enumerateFilterStates(keys: string[], quartierSlugs: string[]): FilterState[] {
+export function enumerateFilterStates(
+  keys: string[],
+  quartierSlugs: string[],
+): FilterState[] {
   const typs: (ListType | null)[] = [null, ...LIST_TYPES];
   const kats = categorySubsets(keys);
   const quartiers: (string | null)[] = [null, ...quartierSlugs];
@@ -54,7 +57,11 @@ export function staticFilterPathsWithHits(
   mount: FilterMount,
 ): { params: { pfad: string } }[] {
   const byId = indexById(entities);
-  const buildInstant = resolveBuildInstant(process.env, () => new Date(), "build");
+  const buildInstant = resolveBuildInstant(
+    process.env,
+    () => new Date(),
+    "build",
+  );
   const paths: { params: { pfad: string } }[] = [];
   const seen = new Set<string>();
   for (const state of enumerateFilterStates(keys, quartierSlugs)) {

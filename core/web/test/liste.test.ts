@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import type { FilterState } from "../src/lib/filter/state";
-import type { JoinedEntity } from "../src/lib/types";
 import { cardModel } from "../src/lib/liste/card";
-import { LIST_HEADING, PAGE_SIZE, listMetaDescription, listPageTitle } from "../src/lib/liste/constants";
+import {
+  LIST_HEADING,
+  listMetaDescription,
+  listPageTitle,
+  PAGE_SIZE,
+} from "../src/lib/liste/constants";
 import { buildHubJsonLd, buildListJsonLd } from "../src/lib/liste/jsonld";
 import { paginate } from "../src/lib/liste/paginate";
 import { listHubPath, listPagePath, parseSeite } from "../src/lib/liste/paths";
 import { listLocs } from "../src/lib/liste/sitemap";
 import { sortByTitelDe } from "../src/lib/liste/sort";
+import type { JoinedEntity } from "../src/lib/types";
 
-function entity(over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">): JoinedEntity {
+function entity(
+  over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">,
+): JoinedEntity {
   return {
     external_id: "x",
     source: "src-a",
@@ -114,7 +121,9 @@ describe("list paths", () => {
     expect(listHubPath("/")).toBe("/de/liste/");
     expect(listPagePath("treffpunkt", 1, "/")).toBe("/de/liste/treffpunkt/");
     expect(listPagePath("treffpunkt", 2, "/")).toBe("/de/liste/treffpunkt/2/");
-    expect(listPagePath("aktivitaet", 1, "/app/")).toBe("/app/de/liste/aktivitaet/");
+    expect(listPagePath("aktivitaet", 1, "/app/")).toBe(
+      "/app/de/liste/aktivitaet/",
+    );
     expect(parseSeite("2")).toBe(2);
     expect(parseSeite("1")).toBeNull();
     expect(parseSeite("0")).toBeNull();
@@ -127,7 +136,9 @@ describe("list copy", () => {
     expect(listPageTitle("treffpunkt", 1)).toBe("Treffpunkte");
     expect(listPageTitle("treffpunkt", 2)).toBe("Treffpunkte – Seite 2");
     expect(listMetaDescription("treffpunkt", 1)).toBe("Liste der Treffpunkte.");
-    expect(listMetaDescription("aktivitaet", 2)).toBe("Liste der Aktivitäten, Seite 2.");
+    expect(listMetaDescription("aktivitaet", 2)).toBe(
+      "Liste der Aktivitäten, Seite 2.",
+    );
     expect(LIST_HEADING.ressource).toBe("Ressourcen");
   });
 });
@@ -140,7 +151,11 @@ describe("cardModel", () => {
     expect(parkCard.typeLabel).toBe("Treffpunkt");
     expect(parkCard.href).toBe("/de/treffpunkt/park/");
     expect(parkCard.categories).toEqual([
-      { key: "meet", label: "Treffen", href: "/de/liste/treffpunkt/kategorie/meet/" },
+      {
+        key: "meet",
+        label: "Treffen",
+        href: "/de/liste/treffpunkt/kategorie/meet/",
+      },
     ]);
 
     const onMeet = cardModel(park, all, labels, "/", {
@@ -151,7 +166,11 @@ describe("cardModel", () => {
       page: 1,
     });
     expect(onMeet.categories[0]?.href).toBeNull();
-    expect(parkCard.place).toEqual({ kind: "address", adresse: "Teststrasse 1", quartier: null });
+    expect(parkCard.place).toEqual({
+      kind: "address",
+      adresse: "Teststrasse 1",
+      quartier: null,
+    });
     expect(parkCard.quelleText).toBe("example.org");
     expect(JSON.stringify(parkCard)).not.toContain("47.38");
     expect(parkCard.times).toEqual([]);
@@ -184,7 +203,11 @@ describe("cardModel", () => {
     });
     expect(cardModel(rogue, [rogue], labels, "/").categories).toEqual([
       { key: "nonesuch", label: "nonesuch", href: null },
-      { key: "meet", label: "Treffen", href: "/de/liste/treffpunkt/kategorie/meet/" },
+      {
+        key: "meet",
+        label: "Treffen",
+        href: "/de/liste/treffpunkt/kategorie/meet/",
+      },
     ]);
     expect(
       cardModel(rogue, [rogue], labels, "/", {

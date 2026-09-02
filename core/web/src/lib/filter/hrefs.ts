@@ -17,11 +17,17 @@ export function toggleKategorie(state: FilterState, key: string): FilterState {
   return resetPage({ ...state, kategorien });
 }
 
-export function withQuartier(state: FilterState, slug: string | null): FilterState {
+export function withQuartier(
+  state: FilterState,
+  slug: string | null,
+): FilterState {
   return resetPage({ ...state, quartier: slug });
 }
 
-export function withZeit(state: FilterState, zeit: ZeitFacette | null): FilterState {
+export function withZeit(
+  state: FilterState,
+  zeit: ZeitFacette | null,
+): FilterState {
   return resetPage({ ...state, zeit });
 }
 

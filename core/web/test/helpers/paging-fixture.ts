@@ -2,7 +2,10 @@ import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const miniRoot = join(dirname(fileURLToPath(import.meta.url)), "../fixtures/mini-instance");
+const miniRoot = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../fixtures/mini-instance",
+);
 
 /** Writes a temp instance with 21 Treffpunkte for list paging tests. */
 export function writePagingFixture(destDir: string): void {
@@ -33,6 +36,9 @@ export function writePagingFixture(destDir: string): void {
       source_url: `https://example.org/${slug}`,
       titel: { de: `Park ${pad}` },
     };
-    writeFileSync(join(treffDir, `tp_park-${pad}.json`), `${JSON.stringify(doc, null, 2)}\n`);
+    writeFileSync(
+      join(treffDir, `tp_park-${pad}.json`),
+      `${JSON.stringify(doc, null, 2)}\n`,
+    );
   }
 }

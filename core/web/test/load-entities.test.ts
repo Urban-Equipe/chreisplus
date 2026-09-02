@@ -1,22 +1,32 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { chdir, cwd } from "node:process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { chdir, cwd } from "node:process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { loadEntities, resetEntityCache } from "../src/lib/load-entities";
-import { requireSchemasDir, resetSchemasDirCache, resolveInstanceDir } from "../src/lib/paths";
+import {
+  requireSchemasDir,
+  resetSchemasDirCache,
+  resolveInstanceDir,
+} from "../src/lib/paths";
 
-const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+const mini = fileURLToPath(
+  new URL("./fixtures/mini-instance", import.meta.url),
+);
 
 describe("resolveInstanceDir", () => {
   it("throws when the variable is missing", () => {
-    expect(() => resolveInstanceDir(undefined, "/tmp")).toThrow(/CHREISPLUS_INSTANCE/);
+    expect(() => resolveInstanceDir(undefined, "/tmp")).toThrow(
+      /CHREISPLUS_INSTANCE/,
+    );
   });
 
   it("resolves a relative path against cwd", () => {
-    expect(resolveInstanceDir("fixtures/mini-instance", join(dirname(mini), ".."))).toBe(mini);
+    expect(
+      resolveInstanceDir("fixtures/mini-instance", join(dirname(mini), "..")),
+    ).toBe(mini);
   });
 });
 

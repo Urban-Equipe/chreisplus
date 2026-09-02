@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
 import type { EntityType, JoinedEntity } from "./types";
@@ -45,7 +45,9 @@ function parseJsonFile(path: string): unknown {
     return JSON.parse(readFileSync(path, "utf8"));
   } catch (err) {
     if (err instanceof SyntaxError) {
-      throw new Error(`Invalid JSON in ${path}: ${err.message}`, { cause: err });
+      throw new Error(`Invalid JSON in ${path}: ${err.message}`, {
+        cause: err,
+      });
     }
     throw err;
   }

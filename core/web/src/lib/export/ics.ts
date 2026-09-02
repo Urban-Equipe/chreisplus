@@ -53,12 +53,22 @@ function foldLine(line: string): string {
 }
 
 function escapeText(value: string): string {
-  return value.replaceAll("\\", "\\\\").replaceAll("\r\n", "\n").replaceAll("\n", "\\n").replaceAll(";", "\\;").replaceAll(",", "\\,");
+  return value
+    .replaceAll("\\", "\\\\")
+    .replaceAll("\r\n", "\n")
+    .replaceAll("\n", "\\n")
+    .replaceAll(";", "\\;")
+    .replaceAll(",", "\\,");
 }
 
 function titelDe(entity: JoinedEntity): string {
   const titel = entity.titel;
-  if (titel !== null && typeof titel === "object" && "de" in titel && typeof titel.de === "string") {
+  if (
+    titel !== null &&
+    typeof titel === "object" &&
+    "de" in titel &&
+    typeof titel.de === "string"
+  ) {
     return titel.de;
   }
   return "";
@@ -82,7 +92,8 @@ function zurichWall(iso: string): string | null {
     second: "2-digit",
     hourCycle: "h23",
   }).formatToParts(date);
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
   const hour = get("hour") === "24" ? "00" : get("hour");
   return `${get("year")}${get("month")}${get("day")}T${hour}${get("minute")}${get("second")}`;
 }
@@ -92,7 +103,10 @@ function utcStamp(iso: string): string {
   if (Number.isNaN(date.getTime())) {
     return "19700101T000000Z";
   }
-  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  return date
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z");
 }
 
 function vevent(entity: JoinedEntity): string[] | null {
@@ -133,7 +147,10 @@ function vevent(entity: JoinedEntity): string[] | null {
   return lines;
 }
 
-export function buildCalendarIcs(events: JoinedEntity[], calName: string): string {
+export function buildCalendarIcs(
+  events: JoinedEntity[],
+  calName: string,
+): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",

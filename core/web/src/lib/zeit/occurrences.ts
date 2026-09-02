@@ -25,7 +25,10 @@ export type Occurrence = {
   ende: Date | null;
 };
 
-export function occurrences(entity: JoinedEntity, window: TimeWindow): Occurrence[] {
+export function occurrences(
+  entity: JoinedEntity,
+  window: TimeWindow,
+): Occurrence[] {
   if (entity.entitaet !== "aktivitaet") {
     return [];
   }
@@ -52,7 +55,9 @@ export function occurrences(entity: JoinedEntity, window: TimeWindow): Occurrenc
     // `between` matches occurrence *starts* only, so reach back by the duration to keep
     // multi-day and overnight series that merely overlap the window (spec §3.6).
     const floatingLowerBound = new Date(
-      floatingFromInstant(window.start).getTime() - (duration ?? 0) - DST_SLACK_MS,
+      floatingFromInstant(window.start).getTime() -
+        (duration ?? 0) -
+        DST_SLACK_MS,
     );
 
     return rrulestr(rule, { dtstart: floatingFromInstant(start) })
@@ -61,10 +66,15 @@ export function occurrences(entity: JoinedEntity, window: TimeWindow): Occurrenc
         const occurrenceStart = instantFromFloating(floating);
         return {
           start: occurrenceStart,
-          ende: duration === null ? null : new Date(occurrenceStart.getTime() + duration),
+          ende:
+            duration === null
+              ? null
+              : new Date(occurrenceStart.getTime() + duration),
         };
       })
-      .filter((occurrence) => intervalsOverlap(occurrence.start, occurrence.ende, window));
+      .filter((occurrence) =>
+        intervalsOverlap(occurrence.start, occurrence.ende, window),
+      );
   } catch {
     return [];
   }

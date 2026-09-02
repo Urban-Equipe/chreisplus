@@ -17,8 +17,13 @@ function kategorienOf(entity: JoinedEntity): string[] {
     : [];
 }
 
-export function exportManifest(kategorien: KategorieDef[], quartiere: QuartierDef[]): ExportLink[] {
-  const links: ExportLink[] = [{ relPath: "export/treffpunkte.geojson", group: "geojson" }];
+export function exportManifest(
+  kategorien: KategorieDef[],
+  quartiere: QuartierDef[],
+): ExportLink[] {
+  const links: ExportLink[] = [
+    { relPath: "export/treffpunkte.geojson", group: "geojson" },
+  ];
   links.push({ relPath: "export/aktivitaeten.ics", group: "kalender" });
   for (const q of quartiere) {
     links.push({ relPath: `export/quartier/${q.slug}.ics`, group: "kalender" });
@@ -44,14 +49,20 @@ export function buildExports(input: {
   const aktivitaeten = entities.filter(isAktivitaet);
   const files = new Map<string, string>();
   files.set("export/treffpunkte.geojson", buildTreffpunkteGeojson(entities));
-  files.set("export/aktivitaeten.ics", buildCalendarIcs(aktivitaeten, "Aktivitäten"));
+  files.set(
+    "export/aktivitaeten.ics",
+    buildCalendarIcs(aktivitaeten, "Aktivitäten"),
+  );
   for (const q of quartiere) {
     const slice = aktivitaeten.filter((e) => e.quartier === q.name);
     files.set(`export/quartier/${q.slug}.ics`, buildCalendarIcs(slice, q.name));
   }
   for (const k of kategorien) {
     const slice = aktivitaeten.filter((e) => kategorienOf(e).includes(k.key));
-    files.set(`export/kategorie/${k.key}.ics`, buildCalendarIcs(slice, k.labelDe));
+    files.set(
+      `export/kategorie/${k.key}.ics`,
+      buildCalendarIcs(slice, k.labelDe),
+    );
   }
   files.set("export/lizenz.txt", buildLizenzTxt());
   return files;

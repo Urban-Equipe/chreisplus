@@ -8,14 +8,20 @@ interface Props {
   initialBounds?: [[number, number], [number, number]];
 }
 
-const { featuresJson, styleUrl, containerId = "chreisplus-karte", initialBounds } = Astro.props;
+const {
+  featuresJson,
+  styleUrl,
+  containerId = "chreisplus-karte",
+  initialBounds,
+} = Astro.props;
 ---
 
 <div class="karte-wrap" data-karte-wrap>
   <p class="karte-js-hinweis">
-    Die interaktive Karte benötigt JavaScript. Die Liste darunter bleibt vollständig nutzbar.
+    Die interaktive Karte benötigt JavaScript. Die Liste darunter bleibt
+    vollständig nutzbar.
   </p>
-  <div
+  <section
     id={containerId}
     class="karte-canvas"
     data-karte
@@ -23,27 +29,31 @@ const { featuresJson, styleUrl, containerId = "chreisplus-karte", initialBounds 
     data-features={featuresJson}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
     aria-label="Interaktive Karte"
-  >
-  </div>
-  <p class="karte-attribution">Kartenhintergrund: Platzhalter-Testdaten (ersetzen)</p>
+  ></section>
+  <p class="karte-attribution">
+    Kartenhintergrund: Platzhalter-Testdaten (ersetzen)
+  </p>
 </div>
 
 <script>
-  import type { FeatureCollection } from "geojson";
-  import { mountKarte } from "../scripts/karte-client";
+import type { FeatureCollection } from "geojson";
+import { mountKarte } from "../scripts/karte-client";
 
-  for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
-    if (element.dataset.karteMounted === "true") continue;
+for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
+  if (element.dataset.karteMounted === "true") continue;
 
-    const features = JSON.parse(
-      element.dataset.features ?? '{"type":"FeatureCollection","features":[]}',
-    ) as FeatureCollection;
-    const styleUrl = element.dataset.styleUrl ?? "";
-    const initialBounds = element.dataset.initialBounds
-      ? (JSON.parse(element.dataset.initialBounds) as [[number, number], [number, number]])
-      : undefined;
-    mountKarte({ container: element, features, styleUrl, initialBounds });
-    element.dataset.karteMounted = "true";
-    element.closest("[data-karte-wrap]")?.classList.add("karte-ist-aktiv");
-  }
+  const features = JSON.parse(
+    element.dataset.features ?? '{"type":"FeatureCollection","features":[]}',
+  ) as FeatureCollection;
+  const styleUrl = element.dataset.styleUrl ?? "";
+  const initialBounds = element.dataset.initialBounds
+    ? (JSON.parse(element.dataset.initialBounds) as [
+        [number, number],
+        [number, number],
+      ])
+    : undefined;
+  mountKarte({ container: element, features, styleUrl, initialBounds });
+  element.dataset.karteMounted = "true";
+  element.closest("[data-karte-wrap]")?.classList.add("karte-ist-aktiv");
+}
 </script>

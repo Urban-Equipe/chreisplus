@@ -1,6 +1,6 @@
 import { agendaFilterPath } from "../agenda/paths";
-import { filterPagePath } from "../filter/paths";
 import { serializeFilterPath } from "../filter/parse";
+import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
 
 function prefix(base: string): string {

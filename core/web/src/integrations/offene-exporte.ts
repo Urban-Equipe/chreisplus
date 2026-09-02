@@ -13,7 +13,10 @@ export function offeneExporte(): AstroIntegration {
     name: "chreisplus-offene-exporte",
     hooks: {
       "astro:build:done": ({ dir }) => {
-        const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+        const instanceDir = resolveInstanceDir(
+          process.env.CHREISPLUS_INSTANCE,
+          process.cwd(),
+        );
         const files = buildExports({
           entities: loadEntities(instanceDir),
           kategorien: loadKategorien(instanceDir),

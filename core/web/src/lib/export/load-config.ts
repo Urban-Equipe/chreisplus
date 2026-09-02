@@ -42,19 +42,27 @@ function loadKategorienUncached(instanceDir: string): KategorieDef[] {
   const out: KategorieDef[] = [];
   for (const key of Object.keys(raw as object).sort()) {
     if (!KEY_RE.test(key)) {
-      throw new Error(`Category key '${key}' is not URL-safe [a-z0-9_-]+ in ${path}`);
+      throw new Error(
+        `Category key '${key}' is not URL-safe [a-z0-9_-]+ in ${path}`,
+      );
     }
     const entry = (raw as Record<string, unknown>)[key];
     if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
-      throw new Error(`kategorien.yml entry '${key}' must be an object in ${path}`);
+      throw new Error(
+        `kategorien.yml entry '${key}' must be an object in ${path}`,
+      );
     }
     const label = (entry as { label?: unknown }).label;
     if (label === null || typeof label !== "object" || Array.isArray(label)) {
-      throw new Error(`kategorien.yml entry '${key}' needs label.de in ${path}`);
+      throw new Error(
+        `kategorien.yml entry '${key}' needs label.de in ${path}`,
+      );
     }
     const de = (label as { de?: unknown }).de;
     if (typeof de !== "string" || de.length === 0) {
-      throw new Error(`kategorien.yml entry '${key}' needs label.de in ${path}`);
+      throw new Error(
+        `kategorien.yml entry '${key}' needs label.de in ${path}`,
+      );
     }
     out.push({ key, labelDe: de });
   }
@@ -78,7 +86,9 @@ function loadQuartiereUncached(instanceDir: string): QuartierDef[] {
   const out: QuartierDef[] = [];
   for (const feature of parsed.features) {
     if (feature === null || typeof feature !== "object") {
-      throw new Error(`quartiere.geojson feature missing properties.name in ${path}`);
+      throw new Error(
+        `quartiere.geojson feature missing properties.name in ${path}`,
+      );
     }
     const props = (feature as { properties?: unknown }).properties;
     const name =
@@ -86,15 +96,21 @@ function loadQuartiereUncached(instanceDir: string): QuartierDef[] {
         ? (props as { name?: unknown }).name
         : undefined;
     if (typeof name !== "string" || name.length === 0) {
-      throw new Error(`quartiere.geojson feature missing properties.name in ${path}`);
+      throw new Error(
+        `quartiere.geojson feature missing properties.name in ${path}`,
+      );
     }
     const slug = slugifyQuartier(name);
     if (!slug) {
-      throw new Error(`quartiere.geojson name '${name}' slugs empty in ${path}`);
+      throw new Error(
+        `quartiere.geojson name '${name}' slugs empty in ${path}`,
+      );
     }
     const prev = seen.get(slug);
     if (prev) {
-      throw new Error(`quartier slug '${slug}' collides ('${prev}' and '${name}') in ${path}`);
+      throw new Error(
+        `quartier slug '${slug}' collides ('${prev}' and '${name}') in ${path}`,
+      );
     }
     seen.set(slug, name);
     out.push({ name, slug });
@@ -153,5 +169,10 @@ export function loadQuartierBounds(instanceDir: string): MapBounds | undefined {
     if (geometry === null || typeof geometry !== "object") continue;
     visit((geometry as { coordinates?: unknown }).coordinates);
   }
-  return Number.isFinite(minLon) ? [[minLon, minLat], [maxLon, maxLat]] : undefined;
+  return Number.isFinite(minLon)
+    ? [
+        [minLon, minLat],
+        [maxLon, maxLat],
+      ]
+    : undefined;
 }

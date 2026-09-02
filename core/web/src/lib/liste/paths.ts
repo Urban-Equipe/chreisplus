@@ -8,7 +8,11 @@ export function listHubPath(base: string): string {
   return `${prefix(base)}de/liste/`;
 }
 
-export function listPagePath(type: ListType, page: number, base: string): string {
+export function listPagePath(
+  type: ListType,
+  page: number,
+  base: string,
+): string {
   const hub = listHubPath(base);
   if (page < 2) {
     return `${hub}${type}/`;

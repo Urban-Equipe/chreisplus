@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import { buildInventory, loadRunReport } from "../src/lib/inventory";
 import { loadEntities } from "../src/lib/load-entities";
 
-const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+const mini = fileURLToPath(
+  new URL("./fixtures/mini-instance", import.meta.url),
+);
 
 describe("diagnosis data for the page", () => {
   it("exposes Bestand and last-run numbers the template must print", () => {

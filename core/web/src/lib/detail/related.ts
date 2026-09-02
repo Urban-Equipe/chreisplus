@@ -1,5 +1,5 @@
-import { slugOf } from "./accessors";
 import type { JoinedEntity } from "../types";
+import { slugOf } from "./accessors";
 
 export function indexById(entities: JoinedEntity[]): Map<string, JoinedEntity> {
   return new Map(entities.map((entity) => [entity.id, entity]));

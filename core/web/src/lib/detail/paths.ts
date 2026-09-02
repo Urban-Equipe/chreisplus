@@ -1,9 +1,13 @@
-import { slugOf } from "./accessors";
 import type { JoinedEntity } from "../types";
+import { slugOf } from "./accessors";
 
 export type RoutedType = "treffpunkt" | "aktivitaet" | "ressource";
 
-export function entityPath(type: RoutedType, slug: string, base: string): string {
+export function entityPath(
+  type: RoutedType,
+  slug: string,
+  base: string,
+): string {
   const prefix = base.endsWith("/") ? base : `${base}/`;
   return `${prefix}de/${type}/${slug}/`;
 }
@@ -18,7 +22,10 @@ export function canonicalUrl(path: string, site: string | null): string {
 export function staticPathsFor(
   type: RoutedType,
   entities: JoinedEntity[],
-): { params: { slug: string }; props: { entity: JoinedEntity; entities: JoinedEntity[] } }[] {
+): {
+  params: { slug: string };
+  props: { entity: JoinedEntity; entities: JoinedEntity[] };
+}[] {
   return entities
     .filter((e) => e.entitaet === type)
     .map((entity) => ({

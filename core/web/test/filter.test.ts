@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
 
 import { staticAgendaFilterPaths } from "../src/lib/agenda/enumerate";
+import { indexById } from "../src/lib/detail/related";
 import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
 import {
   enumerateFilterStates,
@@ -15,11 +16,16 @@ import {
   filterMetaDescription,
   filterPageTitle,
 } from "../src/lib/filter/heading";
-import { toggleKategorie, withPage, withQuartier, withTyp, withZeit } from "../src/lib/filter/hrefs";
+import {
+  toggleKategorie,
+  withPage,
+  withQuartier,
+  withTyp,
+  withZeit,
+} from "../src/lib/filter/hrefs";
 import { parseFilterPath, serializeFilterPath } from "../src/lib/filter/parse";
 import { filterPagePath } from "../src/lib/filter/paths";
 import type { FilterState } from "../src/lib/filter/state";
-import { indexById } from "../src/lib/detail/related";
 import { buildListJsonLd } from "../src/lib/liste/jsonld";
 import { listLocs } from "../src/lib/liste/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
@@ -34,10 +40,34 @@ function roundTrip(state: FilterState): void {
 
 describe("parseFilterPath / serializeFilterPath", () => {
   it("round-trips type, paging, sorted keys, mixed quartier, and full combo", () => {
-    roundTrip({ typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 1 });
-    roundTrip({ typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 2 });
-    roundTrip({ typ: null, kategorien: ["food", "meet"], quartier: null, zeit: null, page: 1 });
-    roundTrip({ typ: null, kategorien: [], quartier: "testquartier", zeit: null, page: 1 });
+    roundTrip({
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
+      zeit: null,
+      page: 1,
+    });
+    roundTrip({
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
+      zeit: null,
+      page: 2,
+    });
+    roundTrip({
+      typ: null,
+      kategorien: ["food", "meet"],
+      quartier: null,
+      zeit: null,
+      page: 1,
+    });
+    roundTrip({
+      typ: null,
+      kategorien: [],
+      quartier: "testquartier",
+      zeit: null,
+      page: 1,
+    });
     roundTrip({
       typ: "aktivitaet",
       kategorien: ["food", "meet"],
@@ -48,7 +78,13 @@ describe("parseFilterPath / serializeFilterPath", () => {
   });
 
   it("round-trips zeit facets and zeit-only paths", () => {
-    roundTrip({ typ: null, kategorien: [], quartier: null, zeit: "heute", page: 1 });
+    roundTrip({
+      typ: null,
+      kategorien: [],
+      quartier: null,
+      zeit: "heute",
+      page: 1,
+    });
     roundTrip({
       typ: "aktivitaet",
       kategorien: ["food"],
@@ -60,11 +96,15 @@ describe("parseFilterPath / serializeFilterPath", () => {
 
   it("rejects unknown zeit tokens and zeit after seite", () => {
     expect(parseFilterPath(["zeit", "morgen"], keys, slugs)).toBeNull();
-    expect(parseFilterPath(["aktivitaet", "2", "zeit", "heute"], keys, slugs)).toBeNull();
+    expect(
+      parseFilterPath(["aktivitaet", "2", "zeit", "heute"], keys, slugs),
+    ).toBeNull();
   });
 
   it("parses zeit before seite", () => {
-    expect(parseFilterPath(["aktivitaet", "zeit", "wochenende", "2"], keys, slugs)).toEqual({
+    expect(
+      parseFilterPath(["aktivitaet", "zeit", "wochenende", "2"], keys, slugs),
+    ).toEqual({
       typ: "aktivitaet",
       kategorien: [],
       quartier: null,
@@ -80,7 +120,9 @@ describe("parseFilterPath / serializeFilterPath", () => {
     expect(parseFilterPath(["treffpunkt", "02"], keys, slugs)).toBeNull();
     expect(parseFilterPath([], keys, slugs)).toBeNull();
     expect(parseFilterPath(["quartier"], keys, slugs)).toBeNull();
-    expect(parseFilterPath(["kategorie", "food", "treffpunkt"], keys, slugs)).toBeNull();
+    expect(
+      parseFilterPath(["kategorie", "food", "treffpunkt"], keys, slugs),
+    ).toBeNull();
   });
 
   it("treats trailing 2 after quartier keyword as slug, then optional page", () => {
@@ -110,7 +152,9 @@ describe("parseFilterPath / serializeFilterPath", () => {
   });
 });
 
-function entity(over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">): JoinedEntity {
+function entity(
+  over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">,
+): JoinedEntity {
   return {
     external_id: "x",
     source: "src-a",
@@ -165,21 +209,49 @@ describe("applyFilter", () => {
 
     const meetOrFood = applyFilter(
       all,
-      { typ: null, kategorien: ["food", "meet"], quartier: null, zeit: null, page: 1 },
+      {
+        typ: null,
+        kategorien: ["food", "meet"],
+        quartier: null,
+        zeit: null,
+        page: 1,
+      },
       byId,
     );
-    expect(meetOrFood.map((e) => e.id).sort()).toEqual(["ak_child", "ak_own", "tp_park", "tp_q"]);
+    expect(meetOrFood.map((e) => e.id).sort()).toEqual([
+      "ak_child",
+      "ak_own",
+      "tp_park",
+      "tp_q",
+    ]);
 
     const q = applyFilter(
       all,
-      { typ: null, kategorien: [], quartier: "testquartier", zeit: null, page: 1 },
+      {
+        typ: null,
+        kategorien: [],
+        quartier: "testquartier",
+        zeit: null,
+        page: 1,
+      },
       byId,
     );
-    expect(q.map((e) => e.id).sort()).toEqual(["ak_child", "ak_own", "rs_kueche", "tp_q"]);
+    expect(q.map((e) => e.id).sort()).toEqual([
+      "ak_child",
+      "ak_own",
+      "rs_kueche",
+      "tp_q",
+    ]);
 
     const typed = applyFilter(
       all,
-      { typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 1 },
+      {
+        typ: "treffpunkt",
+        kategorien: [],
+        quartier: null,
+        zeit: null,
+        page: 1,
+      },
       byId,
     );
     expect(typed.map((e) => e.id).sort()).toEqual(["tp_park", "tp_q"]);
@@ -197,7 +269,13 @@ describe("applyFilter", () => {
     expect(foodOnly.map((e) => e.id)).not.toContain("rs_kueche");
     const noQ = applyFilter(
       all,
-      { typ: "treffpunkt", kategorien: [], quartier: "testquartier", zeit: null, page: 1 },
+      {
+        typ: "treffpunkt",
+        kategorien: [],
+        quartier: "testquartier",
+        zeit: null,
+        page: 1,
+      },
       byId,
     );
     expect(noQ.map((e) => e.id)).toEqual(["tp_q"]);
@@ -270,7 +348,13 @@ describe("filter headings", () => {
     );
     expect(
       filterHeading(
-        { typ: null, kategorien: [], quartier: "testquartier", zeit: null, page: 1 },
+        {
+          typ: null,
+          kategorien: [],
+          quartier: "testquartier",
+          zeit: null,
+          page: 1,
+        },
         labels,
         names,
       ),
@@ -290,7 +374,13 @@ describe("filter headings", () => {
     ).toBe("Treffpunkte – Essen und Treffen in Testquartier");
     expect(
       filterHeading(
-        { typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 2 },
+        {
+          typ: "treffpunkt",
+          kategorien: [],
+          quartier: null,
+          zeit: null,
+          page: 2,
+        },
         labels,
         names,
       ),
@@ -300,7 +390,13 @@ describe("filter headings", () => {
   it("builds meta descriptions", () => {
     expect(
       filterMetaDescription(
-        { typ: "treffpunkt", kategorien: ["food"], quartier: null, zeit: null, page: 1 },
+        {
+          typ: "treffpunkt",
+          kategorien: ["food"],
+          quartier: null,
+          zeit: null,
+          page: 1,
+        },
         labels,
         names,
       ),
@@ -320,7 +416,13 @@ describe("filter headings", () => {
     ).toBe("Liste der Treffpunkte, Essen in Testquartier, Seite 2.");
     expect(
       filterMetaDescription(
-        { typ: null, kategorien: [], quartier: "testquartier", zeit: null, page: 1 },
+        {
+          typ: null,
+          kategorien: [],
+          quartier: "testquartier",
+          zeit: null,
+          page: 1,
+        },
         labels,
         names,
       ),
@@ -350,21 +452,39 @@ describe("filter headings", () => {
     ).toBe("Heute");
     expect(
       filterHeading(
-        { typ: null, kategorien: [], quartier: "testquartier", zeit: "heute", page: 1 },
+        {
+          typ: null,
+          kategorien: [],
+          quartier: "testquartier",
+          zeit: "heute",
+          page: 1,
+        },
         labels,
         names,
       ),
     ).toBe("In Testquartier – Heute");
     expect(
       filterMetaDescription(
-        { typ: null, kategorien: [], quartier: "testquartier", zeit: "heute", page: 1 },
+        {
+          typ: null,
+          kategorien: [],
+          quartier: "testquartier",
+          zeit: "heute",
+          page: 1,
+        },
         labels,
         names,
       ),
     ).toBe("Liste in Testquartier, heute.");
     expect(
       filterMetaDescription(
-        { typ: "aktivitaet", kategorien: ["meet"], quartier: null, zeit: "wochenende", page: 1 },
+        {
+          typ: "aktivitaet",
+          kategorien: ["meet"],
+          quartier: null,
+          zeit: "wochenende",
+          page: 1,
+        },
         labels,
         names,
       ),
@@ -378,7 +498,13 @@ describe("filter headings", () => {
     ).toBe("Liste, heute.");
     expect(
       filterMetaDescription(
-        { typ: null, kategorien: [], quartier: "testquartier", zeit: "woche", page: 2 },
+        {
+          typ: null,
+          kategorien: [],
+          quartier: "testquartier",
+          zeit: "woche",
+          page: 2,
+        },
         labels,
         names,
       ),
@@ -418,20 +544,33 @@ describe("filter href helpers and paths", () => {
       page: 1,
     });
     expect(withQuartier(base, "testquartier").quartier).toBe("testquartier");
-    expect(withQuartier({ ...base, quartier: "testquartier" }, "testquartier").quartier).toBe(
-      "testquartier",
-    );
-    expect(withZeit(base, "heute")).toEqual({ ...base, zeit: "heute", page: 1 });
+    expect(
+      withQuartier({ ...base, quartier: "testquartier" }, "testquartier")
+        .quartier,
+    ).toBe("testquartier");
+    expect(withZeit(base, "heute")).toEqual({
+      ...base,
+      zeit: "heute",
+      page: 1,
+    });
     expect(withZeit({ ...base, zeit: "woche" }, null)).toEqual({
       ...base,
       zeit: null,
       page: 1,
     });
     expect(withPage(base, 3).page).toBe(3);
-    expect(filterPagePath(base, "/")).toBe("/de/liste/treffpunkt/kategorie/meet/2/");
+    expect(filterPagePath(base, "/")).toBe(
+      "/de/liste/treffpunkt/kategorie/meet/2/",
+    );
     expect(
       filterPagePath(
-        { typ: "treffpunkt", kategorien: [], quartier: null, zeit: null, page: 1 },
+        {
+          typ: "treffpunkt",
+          kategorien: [],
+          quartier: null,
+          zeit: null,
+          page: 1,
+        },
         "/",
       ),
     ).toBe("/de/liste/treffpunkt/");
@@ -457,7 +596,12 @@ describe("enumerateFilterStates", () => {
       ),
     ).toBe(false);
     expect(
-      states.some((s) => s.typ === "treffpunkt" && s.kategorien.length === 0 && s.quartier === null),
+      states.some(
+        (s) =>
+          s.typ === "treffpunkt" &&
+          s.kategorien.length === 0 &&
+          s.quartier === null,
+      ),
     ).toBe(true);
     expect(states.every((s) => s.page === 1)).toBe(true);
   });
@@ -486,8 +630,17 @@ describe("enumerateFilterStates", () => {
 
 describe("staticFilterPathsWithHits", () => {
   it("skips zero-hit states but keeps hit states and pagination", () => {
-    const park = entity({ id: "tp_park", entitaet: "treffpunkt", kategorien: ["meet"] });
-    const paths = staticFilterPathsWithHits([park], ["food", "meet"], ["testquartier"], "liste");
+    const park = entity({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+      kategorien: ["meet"],
+    });
+    const paths = staticFilterPathsWithHits(
+      [park],
+      ["food", "meet"],
+      ["testquartier"],
+      "liste",
+    );
     const pfads = paths.map((p) => p.params.pfad);
     expect(pfads).toContain("treffpunkt/kategorie/meet");
     expect(pfads).not.toContain("treffpunkt/kategorie/food");
@@ -504,9 +657,12 @@ describe("staticFilterPathsWithHits", () => {
     const previous = process.env.CHREISPLUS_BUILD_TIME;
     process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
     try {
-      const pfads = staticFilterPathsWithHits([activity], ["meet"], [], "agenda").map(
-        (p) => p.params.pfad,
-      );
+      const pfads = staticFilterPathsWithHits(
+        [activity],
+        ["meet"],
+        [],
+        "agenda",
+      ).map((p) => p.params.pfad);
       expect(pfads).toContain("treffpunkt");
       expect(pfads).toContain("ressource");
       expect(pfads).toContain("aktivitaet");
@@ -534,9 +690,15 @@ describe("staticAgendaFilterPaths", () => {
     try {
       const paths = staticAgendaFilterPaths([activity], ["meet"], []);
       expect(paths.length).toBeLessThan(31);
-      expect(paths.some((path) => path.params.pfad === "zeit/heute")).toBe(true);
-      expect(paths.some((path) => path.params.pfad === "aktivitaet/zeit/heute")).toBe(true);
-      expect(paths.every((path) => !/(^|\/)\d+$/.test(path.params.pfad))).toBe(true);
+      expect(paths.some((path) => path.params.pfad === "zeit/heute")).toBe(
+        true,
+      );
+      expect(
+        paths.some((path) => path.params.pfad === "aktivitaet/zeit/heute"),
+      ).toBe(true);
+      expect(paths.every((path) => !/(^|\/)\d+$/.test(path.params.pfad))).toBe(
+        true,
+      );
     } finally {
       if (previous === undefined) {
         delete process.env.CHREISPLUS_BUILD_TIME;
@@ -605,7 +767,9 @@ describe("listLocs simple facets", () => {
     expect(locs).toContain("/de/liste/aktivitaet/quartier/testquartier/");
     expect(locs).not.toContain("/de/liste/treffpunkt/quartier/testquartier/");
     expect(locs).not.toContain("/de/liste/kategorie/food+meet/");
-    expect(locs).not.toContain("/de/liste/kategorie/food/quartier/testquartier/");
+    expect(locs).not.toContain(
+      "/de/liste/kategorie/food/quartier/testquartier/",
+    );
   });
 
   it("includes only non-empty simple zeit facets on page one", () => {
@@ -629,11 +793,17 @@ const webRoot = fileURLToPath(new URL("..", import.meta.url));
 
 describe("zero-hit noindex", () => {
   it("DetailHead and filter pages emit noindex when filtered is empty", () => {
-    const head = readFileSync(join(webRoot, "src/components/DetailHead.astro"), "utf8");
+    const head = readFileSync(
+      join(webRoot, "src/components/DetailHead.astro"),
+      "utf8",
+    );
     expect(head).toContain('content="noindex"');
     expect(head).toContain("noindex?: boolean");
     for (const component of ["ListeSeite", "KarteSeite", "AgendaSeite"]) {
-      const src = readFileSync(join(webRoot, `src/components/${component}.astro`), "utf8");
+      const src = readFileSync(
+        join(webRoot, `src/components/${component}.astro`),
+        "utf8",
+      );
       expect(src).toContain("const noindex = filtered.length === 0");
       expect(src).toContain("noindex={noindex}");
     }

@@ -1,12 +1,21 @@
-import { beschreibungDe, slugOf, stringField, titelDe } from "../detail/accessors";
-import { capBeschreibung, formatWallClock, quelleLinkText } from "../detail/format";
+import {
+  beschreibungDe,
+  slugOf,
+  stringField,
+  titelDe,
+} from "../detail/accessors";
+import {
+  capBeschreibung,
+  formatWallClock,
+  quelleLinkText,
+} from "../detail/format";
 import { entityPath } from "../detail/paths";
 import { indexById, resolveRef } from "../detail/related";
-import type { JoinedEntity } from "../types";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
-import { TYPE_LABEL, type ListType } from "./constants";
+import type { JoinedEntity } from "../types";
+import { type ListType, TYPE_LABEL } from "./constants";
 
 export type PlaceView =
   | { kind: "treffpunkt"; href: string; label: string }
@@ -115,10 +124,15 @@ export function cardModel(
   const rawBeschreibung = beschreibungDe(entity);
   const sourceUrl = stringField(entity, "source_url");
   const raw = entity.kategorien;
-  const keys = Array.isArray(raw) ? raw.filter((k): k is string => typeof k === "string") : [];
+  const keys = Array.isArray(raw)
+    ? raw.filter((k): k is string => typeof k === "string")
+    : [];
   const categories: CardCategory[] = keys.map((key) => {
     const label = labelByKey.get(key) ?? key;
-    if (!labelByKey.has(key) || (filter !== null && filter.kategorien.includes(key))) {
+    if (
+      !labelByKey.has(key) ||
+      (filter !== null && filter.kategorien.includes(key))
+    ) {
       return { key, label, href: null };
     }
     if (filter !== null) {
@@ -139,7 +153,8 @@ export function cardModel(
     typeLabel: TYPE_LABEL[type],
     title: titelDe(entity),
     href: entityPath(type, slugOf(entity), base),
-    beschreibung: rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
+    beschreibung:
+      rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
     categories,
     quelleHref: sourceUrl,
     quelleText: sourceUrl === null ? null : quelleLinkText(sourceUrl),
