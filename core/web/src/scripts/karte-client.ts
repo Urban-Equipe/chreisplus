@@ -23,7 +23,7 @@ function styleWithLocalPmtiles(styleUrl: string) {
     next: StyleSpecification,
   ): StyleSpecification => {
     const source = next.sources.basemap;
-    if (!source || source.type !== "vector") return next;
+    if (source?.type !== "vector") return next;
 
     return {
       ...next,
@@ -141,7 +141,7 @@ export function mountKarte(opts: {
     const feature = event.features?.find(
       (candidate) => candidate.geometry.type === "Point",
     );
-    if (!feature || feature.geometry.type !== "Point") return;
+    if (feature?.geometry.type !== "Point") return;
 
     const entries = popupEntries(event.features);
     if (entries.length === 0) return;

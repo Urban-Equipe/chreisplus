@@ -129,10 +129,7 @@ export function cardModel(
     : [];
   const categories: CardCategory[] = keys.map((key) => {
     const label = labelByKey.get(key) ?? key;
-    if (
-      !labelByKey.has(key) ||
-      (filter !== null && filter.kategorien.includes(key))
-    ) {
+    if (!labelByKey.has(key) || filter?.kategorien.includes(key)) {
       return { key, label, href: null };
     }
     if (filter !== null) {
