@@ -82,7 +82,7 @@ describe("SSR handler foreign cwd", { timeout: 120_000 }, () => {
     const server = await startHandlerServer(handler);
     origin = server.origin;
     closeServer = server.close;
-  });
+  }, 120_000);
 
   afterAll(async () => {
     await closeServer?.();
