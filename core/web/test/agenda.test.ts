@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-
-import type { FilterState } from "../src/lib/filter/state";
 import { agendaFilterPath, agendaHubPath } from "../src/lib/agenda/paths";
 import { agendaLocs } from "../src/lib/agenda/sitemap";
 import { buildSeoFiles } from "../src/lib/detail/seo-files";
+import type { FilterState } from "../src/lib/filter/state";
 import {
   toggleAgendaHref,
   toggleKarteHref,

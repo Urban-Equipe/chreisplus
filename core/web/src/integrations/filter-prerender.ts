@@ -13,7 +13,9 @@ import { requireSchemasDir, resolveInstanceDir } from "../lib/paths";
 
 const webRoot = fileURLToPath(new URL("../..", import.meta.url));
 
-function enumerateHitPaths(instanceDir: string): { mount: string; pfad: string }[] {
+function enumerateHitPaths(
+  instanceDir: string,
+): { mount: string; pfad: string }[] {
   const keys = loadKategorien(instanceDir).map((k) => k.key);
   const slugs = loadQuartiere(instanceDir).map((q) => q.slug);
   const entities = loadEntities(instanceDir);
@@ -22,14 +24,18 @@ function enumerateHitPaths(instanceDir: string): { mount: string; pfad: string }
       mount: "liste",
       pfad,
     })),
-    ...staticMapFilterPaths(entities, keys, slugs).map(({ params: { pfad } }) => ({
-      mount: "karte",
-      pfad,
-    })),
-    ...staticAgendaFilterPaths(entities, keys, slugs).map(({ params: { pfad } }) => ({
-      mount: "agenda",
-      pfad,
-    })),
+    ...staticMapFilterPaths(entities, keys, slugs).map(
+      ({ params: { pfad } }) => ({
+        mount: "karte",
+        pfad,
+      }),
+    ),
+    ...staticAgendaFilterPaths(entities, keys, slugs).map(
+      ({ params: { pfad } }) => ({
+        mount: "agenda",
+        pfad,
+      }),
+    ),
   ];
 }
 
@@ -38,9 +44,14 @@ export function filterPrerender(): AstroIntegration {
     name: "chreisplus-filter-prerender",
     hooks: {
       "astro:build:done": ({ logger }) => {
-        const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+        const instanceDir = resolveInstanceDir(
+          process.env.CHREISPLUS_INSTANCE,
+          process.cwd(),
+        );
         const distDir = join(webRoot, "dist");
-        cpSync(requireSchemasDir(), join(distDir, "schemas"), { recursive: true });
+        cpSync(requireSchemasDir(), join(distDir, "schemas"), {
+          recursive: true,
+        });
         const manifestPath = join(distDir, "filter-prerender-paths.json");
         writeFileSync(
           manifestPath,

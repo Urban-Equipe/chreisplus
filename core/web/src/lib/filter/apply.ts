@@ -4,7 +4,7 @@ import { slugifyQuartier } from "../export/slug";
 import type { JoinedEntity } from "../types";
 import { resolveBuildInstant } from "../zeit/build-instant";
 import { occurrences } from "../zeit/occurrences";
-import { windowFor, type BrowseMount } from "../zeit/windows";
+import { type BrowseMount, windowFor } from "../zeit/windows";
 import type { FilterState } from "./state";
 
 export type ApplyFilterOptions = {

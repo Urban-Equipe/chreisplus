@@ -23,7 +23,9 @@ function buildInstantFromMeta(instanceDir: string): Date | null {
   if (!existsSync(metaPath)) {
     return null;
   }
-  const doc = JSON.parse(readFileSync(metaPath, "utf8")) as { buildInstant?: string };
+  const doc = JSON.parse(readFileSync(metaPath, "utf8")) as {
+    buildInstant?: string;
+  };
   const value = doc.buildInstant;
   if (value === undefined || value === "") {
     return null;
@@ -91,7 +93,8 @@ function resolveBuildInstantForRuntime(
   }
 
   const requireFrozen =
-    env.NODE_ENV === "production" || env.CHREISPLUS_REQUIRE_BUILD_INSTANT === "1";
+    env.NODE_ENV === "production" ||
+    env.CHREISPLUS_REQUIRE_BUILD_INSTANT === "1";
   if (requireFrozen) {
     throw new Error(
       "buildInstant unavailable in production: set CHREISPLUS_BUILD_TIME or ship state/build-meta.json with the instance",

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from chreisplus.adapters import crawl, ics, jsonld, manuell, rest, rss
 from chreisplus.adapters.http import HttpConfig

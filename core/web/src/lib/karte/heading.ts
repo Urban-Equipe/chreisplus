@@ -14,6 +14,10 @@ export function karteMetaDescription(
   labelByKey: Map<string, string>,
   quartierNameBySlug: Map<string, string>,
 ): string {
-  const desc = filterMetaDescription({ ...state, page: 1 }, labelByKey, quartierNameBySlug);
+  const desc = filterMetaDescription(
+    { ...state, page: 1 },
+    labelByKey,
+    quartierNameBySlug,
+  );
   return desc.replace(/Liste/g, "Karte");
 }

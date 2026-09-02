@@ -1,6 +1,6 @@
 import { slugOf } from "../detail/accessors";
 import type { JoinedEntity } from "../types";
-import { occurrences, type Occurrence } from "./occurrences";
+import { type Occurrence, occurrences } from "./occurrences";
 import { intervalsOverlap } from "./overlap";
 import type { TimeWindow } from "./windows";
 
@@ -21,7 +21,10 @@ function dayKey(instant: Date): string {
   return ZURICH_DAY.format(instant);
 }
 
-export function agendaRows(entities: JoinedEntity[], window: TimeWindow): AgendaRow[] {
+export function agendaRows(
+  entities: JoinedEntity[],
+  window: TimeWindow,
+): AgendaRow[] {
   const drafts: {
     entity: JoinedEntity;
     occurrence: Occurrence;
@@ -40,7 +43,8 @@ export function agendaRows(entities: JoinedEntity[], window: TimeWindow): Agenda
   }
 
   drafts.sort((a, b) => {
-    const startDiff = a.occurrence.start.getTime() - b.occurrence.start.getTime();
+    const startDiff =
+      a.occurrence.start.getTime() - b.occurrence.start.getTime();
     if (startDiff !== 0) {
       return startDiff;
     }

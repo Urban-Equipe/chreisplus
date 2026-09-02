@@ -3,7 +3,12 @@ import { GEOJSON_LICENSE } from "./constants";
 
 function titelDe(entity: JoinedEntity): string {
   const titel = entity.titel;
-  if (titel !== null && typeof titel === "object" && "de" in titel && typeof titel.de === "string") {
+  if (
+    titel !== null &&
+    typeof titel === "object" &&
+    "de" in titel &&
+    typeof titel.de === "string"
+  ) {
     return titel.de;
   }
   return "";
@@ -15,7 +20,12 @@ function finiteNumber(value: unknown): value is number {
 
 export function buildTreffpunkteGeojson(entities: JoinedEntity[]): string {
   const features = entities
-    .filter((e) => e.entitaet === "treffpunkt" && finiteNumber(e.lat) && finiteNumber(e.lon))
+    .filter(
+      (e) =>
+        e.entitaet === "treffpunkt" &&
+        finiteNumber(e.lat) &&
+        finiteNumber(e.lon),
+    )
     .map((e) => ({
       type: "Feature" as const,
       id: e.id,

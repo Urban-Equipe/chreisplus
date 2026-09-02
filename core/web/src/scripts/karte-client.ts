@@ -1,6 +1,6 @@
 import type { FeatureCollection } from "geojson";
-import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { popupEntries } from "../lib/karte/popup";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -18,9 +18,12 @@ function styleWithLocalPmtiles(styleUrl: string) {
   const absoluteStyleUrl = new URL(styleUrl, window.location.href);
   const archiveUrl = new URL("basemap.fixture.pmtiles", absoluteStyleUrl);
 
-  return (_previous: StyleSpecification | undefined, next: StyleSpecification): StyleSpecification => {
+  return (
+    _previous: StyleSpecification | undefined,
+    next: StyleSpecification,
+  ): StyleSpecification => {
     const source = next.sources.basemap;
-    if (!source || source.type !== "vector") return next;
+    if (source?.type !== "vector") return next;
 
     return {
       ...next,
@@ -75,7 +78,15 @@ export function mountKarte(opts: {
       source: "pins",
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": ["step", ["get", "point_count"], "#6b91a7", 10, "#41758f", 40, "#24566f"],
+        "circle-color": [
+          "step",
+          ["get", "point_count"],
+          "#6b91a7",
+          10,
+          "#41758f",
+          40,
+          "#24566f",
+        ],
         "circle-radius": ["step", ["get", "point_count"], 18, 10, 24, 40, 30],
         "circle-stroke-color": "#ffffff",
         "circle-stroke-width": 2,
@@ -99,7 +110,8 @@ export function mountKarte(opts: {
     for (const feature of opts.features.features) {
       if (feature.geometry?.type === "Point") {
         const [lon, lat] = feature.geometry.coordinates;
-        if (typeof lon === "number" && typeof lat === "number") bounds.extend([lon, lat]);
+        if (typeof lon === "number" && typeof lat === "number")
+          bounds.extend([lon, lat]);
       }
     }
     if (!bounds.isEmpty()) {
@@ -110,18 +122,26 @@ export function mountKarte(opts: {
   });
 
   map.on("click", "clusters", async (event) => {
-    const feature = map.queryRenderedFeatures(event.point, { layers: ["clusters"] })[0];
+    const feature = map.queryRenderedFeatures(event.point, {
+      layers: ["clusters"],
+    })[0];
     const clusterId = feature?.properties?.cluster_id;
-    if (typeof clusterId !== "number" || feature.geometry.type !== "Point") return;
+    if (typeof clusterId !== "number" || feature.geometry.type !== "Point")
+      return;
 
     const source = map.getSource("pins") as GeoJSONSource;
     const zoom = await source.getClusterExpansionZoom(clusterId);
-    map.easeTo({ center: feature.geometry.coordinates as [number, number], zoom });
+    map.easeTo({
+      center: feature.geometry.coordinates as [number, number],
+      zoom,
+    });
   });
 
   map.on("click", "unclustered-point", (event) => {
-    const feature = event.features?.find((candidate) => candidate.geometry.type === "Point");
-    if (!feature || feature.geometry.type !== "Point") return;
+    const feature = event.features?.find(
+      (candidate) => candidate.geometry.type === "Point",
+    );
+    if (feature?.geometry.type !== "Point") return;
 
     const entries = popupEntries(event.features);
     if (entries.length === 0) return;

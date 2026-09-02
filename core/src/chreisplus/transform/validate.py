@@ -19,7 +19,9 @@ def _load_schema(name: str) -> dict[str, Any]:
     return json.loads((SCHEMAS_DIR / name).read_text(encoding="utf-8"))
 
 
-def validate_entity(doc: dict[str, Any], entitaet: str, allowed_kategorien: set[str]) -> list[str]:
+def validate_entity(
+    doc: dict[str, Any], entitaet: str, allowed_kategorien: set[str]
+) -> list[str]:
     schema = _load_schema(_ENTITY_FILES[entitaet])
     validator = jsonschema.Draft202012Validator(schema)
     errors = [e.message for e in validator.iter_errors(doc)]
@@ -31,7 +33,9 @@ def validate_entity(doc: dict[str, Any], entitaet: str, allowed_kategorien: set[
             and doc.get("organisation_id") is None
             and doc.get("weblokalisierung") is None
         ):
-            errors.append("treffpunkt_id, organisation_id, or weblokalisierung must be set")
+            errors.append(
+                "treffpunkt_id, organisation_id, or weblokalisierung must be set"
+            )
     if entitaet == "ressource":
         tid = doc.get("treffpunkt_id")
         lat, lon = doc.get("lat"), doc.get("lon")

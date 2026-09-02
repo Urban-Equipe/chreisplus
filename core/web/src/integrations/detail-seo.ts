@@ -14,7 +14,10 @@ export function detailSeo(): AstroIntegration {
     name: "chreisplus-detail-seo",
     hooks: {
       "astro:build:done": ({ dir }) => {
-        const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+        const instanceDir = resolveInstanceDir(
+          process.env.CHREISPLUS_INSTANCE,
+          process.cwd(),
+        );
         const files = buildSeoFiles({
           entities: loadEntities(instanceDir),
           base: process.env.CHREISPLUS_BASE || "/",

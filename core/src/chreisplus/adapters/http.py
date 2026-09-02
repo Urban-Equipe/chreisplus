@@ -11,7 +11,9 @@ from urllib.robotparser import RobotFileParser
 
 import yaml
 
-_KNOWN_KEYS = frozenset({"user_agent", "timeout_s", "rate_limit_seconds", "max_retries"})
+_KNOWN_KEYS = frozenset(
+    {"user_agent", "timeout_s", "rate_limit_seconds", "max_retries"}
+)
 
 
 @dataclass
@@ -34,7 +36,7 @@ def load_http_config(instance_dir: Path) -> HttpConfig:
     if raw is None:
         return HttpConfig()
     if not isinstance(raw, dict):
-        raise ValueError(f"{path}: expected mapping, got {type(raw).__name__}")
+        raise TypeError(f"{path}: expected mapping, got {type(raw).__name__}")
     unknown = set(raw) - _KNOWN_KEYS
     if unknown:
         raise ValueError(f"unknown http.yml keys: {sorted(unknown)}")
@@ -90,7 +92,9 @@ def _robots_entry_for(parser: RobotFileParser, user_agent: str):
     return entry
 
 
-def _longest_robots_rule_allows(parser: RobotFileParser, user_agent: str, url: str) -> bool:
+def _longest_robots_rule_allows(
+    parser: RobotFileParser, user_agent: str, url: str
+) -> bool:
     entry = _robots_entry_for(parser, user_agent)
     if entry is None:
         return True
@@ -103,7 +107,9 @@ def _longest_robots_rule_allows(parser: RobotFileParser, user_agent: str, url: s
         path = "/"
 
     matches = (rule for rule in entry.rulelines if path.startswith(rule.path))
-    longest = max(matches, key=lambda rule: (len(rule.path), rule.allowance), default=None)
+    longest = max(
+        matches, key=lambda rule: (len(rule.path), rule.allowance), default=None
+    )
     return True if longest is None else longest.allowance
 
 
@@ -128,7 +134,9 @@ def _http_get(url: str, cfg: HttpConfig) -> bytes:
             if i == attempts - 1:
                 raise
             wait = cfg.rate_limit_seconds
-            retry_after = exc.headers.get("Retry-After") if exc.headers is not None else None
+            retry_after = (
+                exc.headers.get("Retry-After") if exc.headers is not None else None
+            )
             if retry_after is not None and retry_after.strip().isdigit():
                 wait = int(retry_after)
             cfg.sleep(wait)
@@ -166,7 +174,9 @@ def _http_post(url: str, data: dict[str, str], cfg: HttpConfig) -> bytes:
             if i == attempts - 1:
                 raise
             wait = cfg.rate_limit_seconds
-            retry_after = exc.headers.get("Retry-After") if exc.headers is not None else None
+            retry_after = (
+                exc.headers.get("Retry-After") if exc.headers is not None else None
+            )
             if retry_after is not None and retry_after.strip().isdigit():
                 wait = int(retry_after)
             cfg.sleep(wait)

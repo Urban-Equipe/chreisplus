@@ -48,7 +48,10 @@ export function requireSchemasDir(): string {
   );
 }
 
-export function resolveInstanceDir(raw: string | undefined, cwd: string): string {
+export function resolveInstanceDir(
+  raw: string | undefined,
+  cwd: string,
+): string {
   if (raw === undefined || raw.trim() === "") {
     throw new Error("CHREISPLUS_INSTANCE is not set");
   }

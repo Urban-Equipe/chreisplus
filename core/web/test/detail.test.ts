@@ -10,8 +10,15 @@ import {
   quelleLinkText,
 } from "../src/lib/detail/format";
 import { buildJsonLd, serializeJsonLd } from "../src/lib/detail/jsonld";
-import { canonicalUrl, entityPath, staticPathsFor } from "../src/lib/detail/paths";
-import { relatedAktivitaeten, relatedRessourcen } from "../src/lib/detail/related";
+import {
+  canonicalUrl,
+  entityPath,
+  staticPathsFor,
+} from "../src/lib/detail/paths";
+import {
+  relatedAktivitaeten,
+  relatedRessourcen,
+} from "../src/lib/detail/related";
 import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import { parseSiteOrigin } from "../src/lib/detail/site";
 import type { JoinedEntity } from "../src/lib/types";
@@ -105,7 +112,16 @@ const wissen = entity({
   ressourcenart: "wissen",
 });
 
-const allEntities = [park, org, woche, kurs, verein, kueche, noLocation, wissen];
+const allEntities = [
+  park,
+  org,
+  woche,
+  kurs,
+  verein,
+  kueche,
+  noLocation,
+  wissen,
+];
 
 describe("accessors", () => {
   it("reads titel.de and slug", () => {
@@ -134,7 +150,10 @@ describe("capBeschreibung", () => {
     const capped = capBeschreibung(full);
     expect(capped.endsWith("😀")).toBe(true);
     expect(capped).not.toContain("XYZ");
-    expect([...new Intl.Segmenter("de", { granularity: "grapheme" }).segment(capped)].length).toBe(160);
+    expect(
+      [...new Intl.Segmenter("de", { granularity: "grapheme" }).segment(capped)]
+        .length,
+    ).toBe(160);
   });
 });
 
@@ -142,7 +161,9 @@ describe("quelleLinkText", () => {
   it("uses hostname and falls back on invalid URLs", () => {
     expect(quelleLinkText("https://example.org/park")).toBe("example.org");
     expect(quelleLinkText("not a url")).toBe("not a url");
-    expect(quelleLinkText("mailto:info@example.org")).toBe("mailto:info@example.org");
+    expect(quelleLinkText("mailto:info@example.org")).toBe(
+      "mailto:info@example.org",
+    );
   });
 });
 
@@ -155,7 +176,9 @@ describe("formatStandVisible", () => {
 
 describe("formatWallClock", () => {
   it("formats start as de-CH wall clock", () => {
-    expect(formatWallClock("2026-09-01T18:00:00+02:00")).toBe("01.09.2026 18:00");
+    expect(formatWallClock("2026-09-01T18:00:00+02:00")).toBe(
+      "01.09.2026 18:00",
+    );
   });
 
   it("formats date-only ISO as DD.MM.YYYY", () => {
@@ -171,9 +194,15 @@ describe("parseSiteOrigin", () => {
   it("accepts an origin and rejects a path", () => {
     expect(parseSiteOrigin(undefined)).toBeNull();
     expect(parseSiteOrigin("")).toBeNull();
-    expect(parseSiteOrigin("https://chreisplus.test")).toBe("https://chreisplus.test");
-    expect(parseSiteOrigin("https://chreisplus.test/")).toBe("https://chreisplus.test");
-    expect(() => parseSiteOrigin("https://chreisplus.test/de")).toThrow(/CHREISPLUS_SITE/);
+    expect(parseSiteOrigin("https://chreisplus.test")).toBe(
+      "https://chreisplus.test",
+    );
+    expect(parseSiteOrigin("https://chreisplus.test/")).toBe(
+      "https://chreisplus.test",
+    );
+    expect(() => parseSiteOrigin("https://chreisplus.test/de")).toThrow(
+      /CHREISPLUS_SITE/,
+    );
     expect(() => parseSiteOrigin("not-a-url")).toThrow(/CHREISPLUS_SITE/);
   });
 });
@@ -181,11 +210,15 @@ describe("parseSiteOrigin", () => {
 describe("entityPath and canonicalUrl", () => {
   it("namespaces by type and keeps a trailing slash", () => {
     expect(entityPath("treffpunkt", "park", "/")).toBe("/de/treffpunkt/park/");
-    expect(entityPath("aktivitaet", "kurs", "/chreisplus/")).toBe("/chreisplus/de/aktivitaet/kurs/");
-    expect(canonicalUrl("/de/treffpunkt/park/", "https://chreisplus.test")).toBe(
-      "https://chreisplus.test/de/treffpunkt/park/",
+    expect(entityPath("aktivitaet", "kurs", "/chreisplus/")).toBe(
+      "/chreisplus/de/aktivitaet/kurs/",
     );
-    expect(canonicalUrl("/de/treffpunkt/park/", null)).toBe("/de/treffpunkt/park/");
+    expect(
+      canonicalUrl("/de/treffpunkt/park/", "https://chreisplus.test"),
+    ).toBe("https://chreisplus.test/de/treffpunkt/park/");
+    expect(canonicalUrl("/de/treffpunkt/park/", null)).toBe(
+      "/de/treffpunkt/park/",
+    );
   });
 });
 
@@ -221,7 +254,10 @@ describe("related lookups", () => {
 describe("buildJsonLd", () => {
   const base = "/";
   const site = null;
-  const parkCanonical = canonicalUrl(entityPath("treffpunkt", "park", base), site);
+  const parkCanonical = canonicalUrl(
+    entityPath("treffpunkt", "park", base),
+    site,
+  );
 
   it("builds Place JSON-LD for a Treffpunkt without description", () => {
     const ld = buildJsonLd({ entity: park, entities: allEntities, base, site });
@@ -232,7 +268,12 @@ describe("buildJsonLd", () => {
   });
 
   it("prefers Treffpunkt @id for Aktivität location", () => {
-    const ld = buildJsonLd({ entity: woche, entities: allEntities, base, site });
+    const ld = buildJsonLd({
+      entity: woche,
+      entities: allEntities,
+      base,
+      site,
+    });
     const location = ld.location as Record<string, unknown>;
     expect(location["@id"]).toBe(parkCanonical);
   });
@@ -244,7 +285,12 @@ describe("buildJsonLd", () => {
   });
 
   it("falls back to Organisation name for location and organizer", () => {
-    const ld = buildJsonLd({ entity: verein, entities: allEntities, base, site });
+    const ld = buildJsonLd({
+      entity: verein,
+      entities: allEntities,
+      base,
+      site,
+    });
     const location = ld.location as Record<string, unknown>;
     const organizer = ld.organizer as Record<string, unknown>;
     expect(location.name).toBe("Quelle A");
@@ -253,18 +299,33 @@ describe("buildJsonLd", () => {
   });
 
   it("omits location when none of the four inputs resolve", () => {
-    const ld = buildJsonLd({ entity: noLocation, entities: allEntities, base, site });
+    const ld = buildJsonLd({
+      entity: noLocation,
+      entities: allEntities,
+      base,
+      site,
+    });
     expect("location" in ld).toBe(false);
   });
 
   it("links Ressource containedInPlace to Treffpunkt canonical", () => {
-    const ld = buildJsonLd({ entity: kueche, entities: allEntities, base, site });
+    const ld = buildJsonLd({
+      entity: kueche,
+      entities: allEntities,
+      base,
+      site,
+    });
     const contained = ld.containedInPlace as Record<string, unknown>;
     expect(contained["@id"]).toBe(parkCanonical);
   });
 
   it("types wissen Ressourcen as Place", () => {
-    const ld = buildJsonLd({ entity: wissen, entities: allEntities, base, site });
+    const ld = buildJsonLd({
+      entity: wissen,
+      entities: allEntities,
+      base,
+      site,
+    });
     expect(ld["@type"]).toBe("Place");
   });
 
@@ -296,13 +357,23 @@ describe("buildSeoFiles", () => {
     const sitemap = files.get("sitemap.xml")!;
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/</loc>");
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/liste/</loc>");
-    expect(sitemap).toContain("<loc>https://chreisplus.test/de/liste/treffpunkt/</loc>");
+    expect(sitemap).toContain(
+      "<loc>https://chreisplus.test/de/liste/treffpunkt/</loc>",
+    );
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/suche/</loc>");
     expect(sitemap).not.toContain("?q=");
-    expect(sitemap).toContain("<loc>https://chreisplus.test/de/treffpunkt/park/</loc>");
-    expect(sitemap).toContain("<loc>https://chreisplus.test/export/treffpunkte.geojson</loc>");
-    expect(sitemap).toContain("<loc>https://chreisplus.test/export/aktivitaeten.ics</loc>");
-    expect(sitemap).toContain("<loc>https://chreisplus.test/export/lizenz.txt</loc>");
+    expect(sitemap).toContain(
+      "<loc>https://chreisplus.test/de/treffpunkt/park/</loc>",
+    );
+    expect(sitemap).toContain(
+      "<loc>https://chreisplus.test/export/treffpunkte.geojson</loc>",
+    );
+    expect(sitemap).toContain(
+      "<loc>https://chreisplus.test/export/aktivitaeten.ics</loc>",
+    );
+    expect(sitemap).toContain(
+      "<loc>https://chreisplus.test/export/lizenz.txt</loc>",
+    );
     expect(sitemap).not.toContain("quartier/testquartier");
     expect(sitemap).not.toMatch(/export\/treffpunkte\.geojson\/</);
 
@@ -338,11 +409,15 @@ describe("buildSeoFiles", () => {
     const sitemap = files.get("sitemap.xml")!;
     expect(sitemap).toContain("<loc>/chreisplus/de/</loc>");
     expect(sitemap).toContain("<loc>/chreisplus/de/liste/</loc>");
-    expect(sitemap).toContain("<loc>/chreisplus/export/treffpunkte.geojson</loc>");
+    expect(sitemap).toContain(
+      "<loc>/chreisplus/export/treffpunkte.geojson</loc>",
+    );
     expect(sitemap).toContain("<loc>/chreisplus/export/aktivitaeten.ics</loc>");
     expect(sitemap).toContain("<loc>/chreisplus/export/lizenz.txt</loc>");
     expect(sitemap).not.toMatch(/\/de\/treffpunkt\/[^/]+\//);
-    expect(files.get("robots.txt")).toContain("Sitemap: /chreisplus/sitemap.xml");
+    expect(files.get("robots.txt")).toContain(
+      "Sitemap: /chreisplus/sitemap.xml",
+    );
   });
 
   it("XML-escapes & in sitemap loc values", () => {
@@ -359,7 +434,6 @@ describe("buildSeoFiles", () => {
     expect(sitemap).not.toContain("<loc>https://ex.test/x&y/de/</loc>");
   });
 
-
   it("sorts entity locs by type then slug and omits organisations", () => {
     const files = buildSeoFiles({
       entities: [wissen, park, org, kurs, kueche],
@@ -369,7 +443,9 @@ describe("buildSeoFiles", () => {
       quartiere: [],
       buildInstant: new Date("2026-09-01T10:00:00+02:00"),
     });
-    const locs = [...files.get("sitemap.xml")!.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    const locs = [
+      ...files.get("sitemap.xml")!.matchAll(/<loc>([^<]+)<\/loc>/g),
+    ].map((m) => m[1]);
     expect(locs).toEqual([
       "/de/",
       "/de/liste/",

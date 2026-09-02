@@ -3,10 +3,13 @@ import { canonicalUrl, entityPath } from "../detail/paths";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
 import type { JoinedEntity } from "../types";
-import { PAGE_SIZE, type ListType } from "./constants";
+import { type ListType, PAGE_SIZE } from "./constants";
 import { listHubPath } from "./paths";
 
-export function buildHubJsonLd(base: string, site: string | null): Record<string, unknown> {
+export function buildHubJsonLd(
+  base: string,
+  site: string | null,
+): Record<string, unknown> {
   const id = canonicalUrl(listHubPath(base), site);
   return {
     "@context": "https://schema.org",

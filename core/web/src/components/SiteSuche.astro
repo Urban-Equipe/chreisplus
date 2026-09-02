@@ -11,6 +11,7 @@ const { base, value = "", formId = "site-suche-form" } = Astro.props;
 const action = `${base}de/suche/`;
 ---
 
+<!-- biome-ignore lint/a11y/useSemanticElements: Keep the broadly supported search landmark on the form. -->
 <form id={formId} class="site-suche" method="get" action={action} role="search">
   <label for="site-suche">Suche</label>
   <input
@@ -20,6 +21,6 @@ const action = `${base}de/suche/`;
     value={value}
     autocomplete="off"
     enterkeyhint="search"
-  />
+  >
   <button type="submit">Suchen</button>
 </form>

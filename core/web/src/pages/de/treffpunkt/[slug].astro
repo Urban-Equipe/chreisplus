@@ -2,11 +2,27 @@
 import DetailHead from "../../../components/DetailHead.astro";
 import EintragsKarte from "../../../components/EintragsKarte.astro";
 import SiteSuche from "../../../components/SiteSuche.astro";
-import { beschreibungDe, slugOf, stringField, titelDe } from "../../../lib/detail/accessors";
-import { capBeschreibung, formatStandVisible, quelleLinkText } from "../../../lib/detail/format";
+import {
+  beschreibungDe,
+  slugOf,
+  stringField,
+  titelDe,
+} from "../../../lib/detail/accessors";
+import {
+  capBeschreibung,
+  formatStandVisible,
+  quelleLinkText,
+} from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
-import { canonicalUrl, entityPath, staticPathsFor } from "../../../lib/detail/paths";
-import { relatedAktivitaeten, relatedRessourcen } from "../../../lib/detail/related";
+import {
+  canonicalUrl,
+  entityPath,
+  staticPathsFor,
+} from "../../../lib/detail/paths";
+import {
+  relatedAktivitaeten,
+  relatedRessourcen,
+} from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { loadKategorien } from "../../../lib/export/load-config";
 import { cardModel } from "../../../lib/liste/card";
@@ -17,20 +33,32 @@ import "../../../styles/diagnose.css";
 import "../../../styles/liste.css";
 
 export function getStaticPaths() {
-  const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+  const instanceDir = resolveInstanceDir(
+    process.env.CHREISPLUS_INSTANCE,
+    process.cwd(),
+  );
   return staticPathsFor("treffpunkt", loadEntities(instanceDir));
 }
 
 const { entity, entities } = Astro.props;
-const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
-const labelByKey = new Map(loadKategorien(instanceDir).map((k) => [k.key, k.labelDe]));
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const labelByKey = new Map(
+  loadKategorien(instanceDir).map((k) => [k.key, k.labelDe]),
+);
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = titelDe(entity);
 const rawBeschreibung = beschreibungDe(entity);
-const capped = rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
+const capped =
+  rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
 const description = capped ?? title;
-const canonical = canonicalUrl(entityPath("treffpunkt", slugOf(entity), base), site);
+const canonical = canonicalUrl(
+  entityPath("treffpunkt", slugOf(entity), base),
+  site,
+);
 const jsonLd = buildJsonLd({ entity, entities, base, site });
 const sourceUrl = stringField(entity, "source_url");
 const adresse = stringField(entity, "adresse");
@@ -42,8 +70,13 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
 <!doctype html>
 <html lang="de">
   <head>
-    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
-    <meta data-pagefind-meta="entitaet[content]" content="treffpunkt" />
+    <DetailHead
+      title={title}
+      description={description}
+      canonical={canonical}
+      jsonLd={jsonLd}
+    />
+    <meta data-pagefind-meta="entitaet[content]" content="treffpunkt">
   </head>
   <body>
     <main>
@@ -53,31 +86,26 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
         {capped !== null && <p>{capped}</p>}
         {adresse !== null && <p>{adresse}</p>}
         {quartier !== null && <p>{quartier}</p>}
-        {
-          sourceUrl !== null && (
+        {sourceUrl !== null && (
             <p>
               Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
             </p>
-          )
-        }
+          )}
         <p>
-          {
-            entity.last_seen ? (
+          {entity.last_seen ? (
               <>
                 Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
               </>
             ) : (
               "Stand unbekannt"
-            )
-          }
+            )}
         </p>
         <p>
-          <a href="#">Stimmt etwas nicht?</a>
+          <span>Stimmt etwas nicht?</span>
           Das Formular ist noch nicht verfügbar.
         </p>
       </div>
-      {
-        aktivitaeten.length > 0 && (
+      {aktivitaeten.length > 0 && (
           <section>
             <h2>Aktivitäten</h2>
             <ul>
@@ -86,10 +114,8 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
               ))}
             </ul>
           </section>
-        )
-      }
-      {
-        ressourcen.length > 0 && (
+        )}
+      {ressourcen.length > 0 && (
           <section>
             <h2>Ressourcen</h2>
             <ul>
@@ -98,8 +124,7 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
               ))}
             </ul>
           </section>
-        )
-      }
+        )}
     </main>
   </body>
 </html>

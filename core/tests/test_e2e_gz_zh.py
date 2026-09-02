@@ -97,9 +97,7 @@ def build_instance(tmp_path: Path) -> tuple[Path, Path]:
         instance / "geo" / "quartiere.geojson",
     )
     shutil.copytree(FIXTURES, fixtures)
-    (instance / "quellen" / "gz-zh.yml").write_text(
-        AKTIVITAET_QUELLE, encoding="utf-8"
-    )
+    (instance / "quellen" / "gz-zh.yml").write_text(AKTIVITAET_QUELLE, encoding="utf-8")
     (instance / "quellen" / "gz-zh-standorte.yml").write_text(
         TREFFPUNKT_QUELLE, encoding="utf-8"
     )

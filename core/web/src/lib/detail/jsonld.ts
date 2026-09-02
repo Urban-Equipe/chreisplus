@@ -1,7 +1,7 @@
+import type { JoinedEntity } from "../types";
 import { slugOf, stringField, titelDe } from "./accessors";
 import { canonicalUrl, entityPath, type RoutedType } from "./paths";
 import { indexById, resolveRef } from "./related";
-import type { JoinedEntity } from "../types";
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);

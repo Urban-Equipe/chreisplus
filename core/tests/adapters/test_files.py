@@ -4,6 +4,7 @@ from io import BytesIO
 from pathlib import Path
 from threading import Thread
 from time import sleep
+from typing import Self
 from urllib.error import HTTPError
 
 import pytest
@@ -95,7 +96,9 @@ def test_file_url_reads_bytes_from_fixtures_dir(tmp_path: Path):
 
 def test_http_url_returns_response_body():
     with _serve(_OkHandler) as origin:
-        body = read_payload(_source(f"{origin}/kalender.ics"), Path("/unused"), _NO_RATE)
+        body = read_payload(
+            _source(f"{origin}/kalender.ics"), Path("/unused"), _NO_RATE
+        )
         assert body == _ICS
 
 
@@ -106,7 +109,7 @@ def test_https_url_is_fetched(monkeypatch: pytest.MonkeyPatch):
         def read(self) -> bytes:
             return _ICS
 
-        def __enter__(self) -> "_Resp":
+        def __enter__(self) -> Self:
             return self
 
         def __exit__(self, *args: object) -> None:
@@ -137,13 +140,12 @@ def test_http_error_status_raises():
 
 
 def test_http_fetch_times_out():
-    with _serve(_SlowHandler) as origin:
-        with pytest.raises(TimeoutError):
-            read_payload(
-                _source(f"{origin}/slow.ics"),
-                Path("/unused"),
-                HttpConfig(timeout_s=0.2, rate_limit_seconds=0),
-            )
+    with _serve(_SlowHandler) as origin, pytest.raises(TimeoutError):
+        read_payload(
+            _source(f"{origin}/slow.ics"),
+            Path("/unused"),
+            HttpConfig(timeout_s=0.2, rate_limit_seconds=0),
+        )
 
 
 def test_unsupported_url_scheme_raises():

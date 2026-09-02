@@ -23,7 +23,7 @@ def _normalize_hour_24(raw: bytes) -> bytes:
 
     def repl(match: re.Match[bytes]) -> bytes:
         prefix, ymd, minute, second = match.groups()
-        nxt = datetime.strptime(ymd.decode(), "%Y%m%d") + timedelta(days=1)
+        nxt = datetime.strptime(ymd.decode(), "%Y%m%d") + timedelta(days=1)  # noqa: DTZ007
         return prefix + f"{nxt:%Y%m%d}T00{minute.decode()}{second.decode()}".encode()
 
     return _HOUR24.sub(repl, raw)

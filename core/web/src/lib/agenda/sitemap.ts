@@ -35,7 +35,10 @@ export function agendaLocs(
 
   for (const typ of LIST_TYPES) {
     const state = { ...defaultState, typ };
-    const hits = applyFilter(entities, state, byId, { mount: "agenda", buildInstant });
+    const hits = applyFilter(entities, state, byId, {
+      mount: "agenda",
+      buildInstant,
+    });
     if (hits.length > 0) {
       locs.push(canonicalUrl(agendaFilterPath(state, base), site));
     }
@@ -50,7 +53,10 @@ export function agendaLocs(
         zeit,
         page: 1,
       };
-      const hits = applyFilter(entities, state, byId, { mount: "agenda", buildInstant });
+      const hits = applyFilter(entities, state, byId, {
+        mount: "agenda",
+        buildInstant,
+      });
       if (hits.length > 0) {
         locs.push(canonicalUrl(agendaFilterPath(state, base), site));
       }

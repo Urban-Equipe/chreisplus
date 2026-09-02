@@ -4,8 +4,8 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -17,11 +17,15 @@ import { expect } from "vitest";
 
 export const webRoot = fileURLToPath(new URL("../..", import.meta.url));
 export const clientDist = join(webRoot, "dist", "client");
-export const mini = fileURLToPath(new URL("../fixtures/mini-instance", import.meta.url));
+export const mini = fileURLToPath(
+  new URL("../fixtures/mini-instance", import.meta.url),
+);
 export const germanSeries = fileURLToPath(
   new URL("../fixtures/german-series/ak_deutsche_reihe.json", import.meta.url),
 );
-export const invalid = fileURLToPath(new URL("../fixtures/invalid-instance", import.meta.url));
+export const invalid = fileURLToPath(
+  new URL("../fixtures/invalid-instance", import.meta.url),
+);
 export const colliding = fileURLToPath(
   new URL("../fixtures/colliding-slugs-instance", import.meta.url),
 );
@@ -30,7 +34,9 @@ export const colliding = fileURLToPath(
 export const BUILD_TEST_TIMEOUT = 60_000;
 
 export function jsonLd(html: string): Record<string, unknown> {
-  const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  const match = html.match(
+    /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+  );
   expect(match).toBeTruthy();
   return JSON.parse(match![1]) as Record<string, unknown>;
 }
@@ -130,7 +136,10 @@ function writeJson(path: string, value: Record<string, unknown>): void {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-export function writeMapFixture(destDir: string, mode: "pins" | "empty" | "invalid-resource"): void {
+export function writeMapFixture(
+  destDir: string,
+  mode: "pins" | "empty" | "invalid-resource",
+): void {
   cpSync(join(mini, "kategorien.yml"), join(destDir, "kategorien.yml"));
   cpSync(join(mini, "geo"), join(destDir, "geo"), { recursive: true });
   writeJson(join(destDir, "state", "last_seen.json"), {});
@@ -149,7 +158,9 @@ export function writeMapFixture(destDir: string, mode: "pins" | "empty" | "inval
       start: "2026-09-01T18:00:00+02:00",
       titel: { de: "Eigener Ort" },
       weblokalisierung: "https://example.org/eigen",
-      ...(mode === "pins" ? { lat: 47.39, lon: 8.55, treffpunkt_id: null } : {}),
+      ...(mode === "pins"
+        ? { lat: 47.39, lon: 8.55, treffpunkt_id: null }
+        : {}),
     });
   }
 

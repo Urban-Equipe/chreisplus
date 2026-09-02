@@ -66,7 +66,11 @@ def write_quelle(instance: Path, name: str, content: str) -> None:
 def tree_bytes(root: Path) -> dict[str, bytes]:
     if not root.exists():
         return {}
-    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+    return {
+        str(p.relative_to(root)): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
 
 
 def test_cli_force_run_creates_files(tmp_path: Path):
@@ -81,7 +85,9 @@ def test_cli_force_run_creates_files(tmp_path: Path):
     assert (instance / "state" / "run-report.json").is_file()
 
 
-def test_cli_dry_run_prints_json_and_writes_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_cli_dry_run_prints_json_and_writes_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     instance = seed_instance(tmp_path / "inst")
     write_quelle(instance, "orte.yml", ORTE_YML)
 
@@ -96,7 +102,9 @@ def test_cli_dry_run_prints_json_and_writes_nothing(tmp_path: Path, capsys: pyte
     assert not (instance / "state").exists()
 
 
-def test_cli_dry_run_after_run_preserves_bytes(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_cli_dry_run_after_run_preserves_bytes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     instance = seed_instance(tmp_path / "inst")
     write_quelle(instance, "orte.yml", ORTE_YML)
     with pytest.raises(SystemExit):

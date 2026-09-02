@@ -1,4 +1,8 @@
-export type EntityType = "treffpunkt" | "aktivitaet" | "ressource" | "organisation";
+export type EntityType =
+  | "treffpunkt"
+  | "aktivitaet"
+  | "ressource"
+  | "organisation";
 
 export type JoinedEntity = Record<string, unknown> & {
   id: string;

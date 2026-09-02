@@ -14,11 +14,16 @@ import { resolveBuildInstant } from "../../../lib/zeit/build-instant";
 
 export const prerender = false;
 
-const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
 const allowedKeys = new Set(loadKategorien(instanceDir).map((k) => k.key));
 const quartierSlugs = new Set(loadQuartiere(instanceDir).map((q) => q.slug));
 const raw = Astro.params.pfad;
-const segments = Array.isArray(raw) ? raw : (raw ?? "").split("/").filter((s) => s.length > 0);
+const segments = Array.isArray(raw)
+  ? raw
+  : (raw ?? "").split("/").filter((s) => s.length > 0);
 const state = parseFilterPath(segments, allowedKeys, quartierSlugs);
 if (state === null) {
   return new Response(null, { status: 404, statusText: "Not Found" });
@@ -27,7 +32,10 @@ if (state === null) {
 const entities = loadEntities(instanceDir);
 const byId = indexById(entities);
 const buildInstant = resolveBuildInstant();
-const filtered = applyFilter(entities, state, byId, { mount: "liste", buildInstant });
+const filtered = applyFilter(entities, state, byId, {
+  mount: "liste",
+  buildInstant,
+});
 const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, state.page);
 if (state.page > slice.totalPages) {
   return new Response(null, { status: 404, statusText: "Not Found" });

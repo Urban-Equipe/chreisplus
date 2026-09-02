@@ -64,7 +64,11 @@ def copy_fixtures(tmp_path: Path) -> Path:
 def tree_bytes(root: Path) -> dict[str, bytes]:
     if not root.exists():
         return {}
-    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+    return {
+        str(p.relative_to(root)): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
 
 
 def source_by_id(report: dict, source_id: str) -> dict | None:
@@ -88,7 +92,9 @@ def first_seen_by_path(data: Path) -> dict[Path, str]:
 
 def test_force_run_writes_all_entity_types(tmp_path: Path):
     instance = copy_instance(tmp_path)
-    code, report = run(instance, fixtures_dir=FIXTURES, force=True, dry_run=False, now=NOW)
+    code, report = run(
+        instance, fixtures_dir=FIXTURES, force=True, dry_run=False, now=NOW
+    )
 
     assert code == 0
     data = instance / "data"
@@ -130,7 +136,9 @@ def test_cli_force_run_writes_expected_tree(tmp_path: Path):
     assert any((data / "aktivitaeten").rglob("*.json"))
     assert any((data / "ressourcen").rglob("*.json"))
     assert any((data / "organisationen").glob("*.json"))
-    report = json.loads((instance / "state" / "run-report.json").read_text(encoding="utf-8"))
+    report = json.loads(
+        (instance / "state" / "run-report.json").read_text(encoding="utf-8")
+    )
     assert OK_ADAPTERS <= ok_adapters(report)
 
 
@@ -180,7 +188,9 @@ def test_manuell_bearbeitet_file_unchanged_when_fixture_changes(tmp_path: Path):
     fixtures = copy_fixtures(tmp_path)
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)
 
-    path = instance / "data" / "treffpunkte" / "orte" / "tp_spielplatz-test-6aa8090a.json"
+    path = (
+        instance / "data" / "treffpunkte" / "orte" / "tp_spielplatz-test-6aa8090a.json"
+    )
     assert path.is_file()
     doc = json.loads(path.read_text(encoding="utf-8"))
     doc["manuell_bearbeitet"] = True
@@ -216,8 +226,13 @@ def test_manuell_adapter_keeps_existing_files_and_alerts(tmp_path: Path):
     src = source_by_id(report, "crawl-src")
     assert src is not None
     assert src["status"] == "failed"
-    assert any(a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"])
-    assert any(a["kind"] == "source_failed" and a["severity"] == "alert" for a in report["alerts"])
+    assert any(
+        a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"]
+    )
+    assert any(
+        a["kind"] == "source_failed" and a["severity"] == "alert"
+        for a in report["alerts"]
+    )
     assert tree_bytes(instance / "data") == before
     assert code == 1
 
@@ -230,11 +245,15 @@ def test_inside_point_gets_quartier_outside_still_written(tmp_path: Path):
         json.loads(p.read_text(encoding="utf-8"))
         for p in (instance / "data" / "treffpunkte" / "orte").glob("*.json")
     ]
-    assert any(d.get("quartier") == "Testquartier" and d.get("kreis") == 1 for d in docs)
+    assert any(
+        d.get("quartier") == "Testquartier" and d.get("kreis") == 1 for d in docs
+    )
     outside = [d for d in docs if d.get("ausserhalb_perimeter") is True]
     assert outside
     for doc in outside:
-        assert (instance / "data" / "treffpunkte" / "orte" / f"{doc['id']}.json").is_file()
+        assert (
+            instance / "data" / "treffpunkte" / "orte" / f"{doc['id']}.json"
+        ).is_file()
 
 
 def test_dry_run_reports_removed_without_writing(tmp_path: Path):
@@ -253,7 +272,9 @@ def test_dry_run_reports_removed_without_writing(tmp_path: Path):
         encoding="utf-8",
     )
 
-    code, report = run(instance, fixtures_dir=fixtures, force=True, dry_run=True, now=LATER)
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, dry_run=True, now=LATER
+    )
 
     assert code == 0
     assert report["removed"]
@@ -268,7 +289,9 @@ def test_empty_rest_payload_zero_records_alert_no_delete(tmp_path: Path):
     instance = copy_instance(tmp_path)
     fixtures = copy_fixtures(tmp_path)
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)
-    before = sorted(p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json"))
+    before = sorted(
+        p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
+    )
     assert before
 
     (fixtures / "treffpunkte.json").write_text("[]\n", encoding="utf-8")
@@ -279,9 +302,16 @@ def test_empty_rest_payload_zero_records_alert_no_delete(tmp_path: Path):
     assert src is not None
     assert src["status"] == "ok"
     assert src["removed"] == 0
-    assert any(a["kind"] == "zero_records" and a["severity"] == "alert" for a in src["alerts"])
-    assert any(a["kind"] == "zero_records" and a["severity"] == "alert" for a in report["alerts"])
-    after = sorted(p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json"))
+    assert any(
+        a["kind"] == "zero_records" and a["severity"] == "alert" for a in src["alerts"]
+    )
+    assert any(
+        a["kind"] == "zero_records" and a["severity"] == "alert"
+        for a in report["alerts"]
+    )
+    after = sorted(
+        p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
+    )
     assert after == before
 
 

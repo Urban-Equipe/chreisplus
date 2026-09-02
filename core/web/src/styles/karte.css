@@ -23,7 +23,9 @@
 
 .karte-canvas .maplibregl-popup-content {
   padding: 0.75rem 1rem;
-  font: 0.9rem/1.4 system-ui, sans-serif;
+  font:
+    0.9rem / 1.4 system-ui,
+    sans-serif;
 }
 
 .karte-canvas .maplibregl-popup-content a {

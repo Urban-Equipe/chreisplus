@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from chreisplus.adapters.http import HttpConfig
 import chreisplus.adapters.http as http_mod
+from chreisplus.adapters.http import HttpConfig
 from chreisplus.register.models import Source
 
 FETCH_TIMEOUT_S = 30

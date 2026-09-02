@@ -5,11 +5,13 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 uv.lock
+!core/uv.lock
 core/.venv/
 state/run-report.json
 **/state/run-report.json
 !core/web/test/**/state/run-report.json
 .DS_Store
+.worktrees/
 
 node_modules/
 .cursor/

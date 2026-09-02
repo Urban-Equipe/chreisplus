@@ -12,6 +12,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --project core
+      - run: uv run ruff check
+        working-directory: core
+      - run: uv run ruff format --check
+        working-directory: core
       - run: uv run --project core pytest -v
       - run: uv run --project core chreisplus run --instance core/beispiel-stadt --force
       - uses: actions/setup-node@v4
@@ -20,6 +24,8 @@ jobs:
           cache: npm
           cache-dependency-path: core/web/package-lock.json
       - run: npm ci
+        working-directory: core/web
+      - run: npm run lint
         working-directory: core/web
       - run: npm test
         working-directory: core/web

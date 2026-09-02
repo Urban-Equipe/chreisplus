@@ -1,16 +1,18 @@
 import { execFileSync } from "node:child_process";
-import { chdir, cwd } from "node:process";
-import { createServer, type Server } from "node:http";
 import { existsSync, mkdtempSync } from "node:fs";
+import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { chdir, cwd } from "node:process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const serverEntry = join(webRoot, "dist", "server", "entry.mjs");
 const schemasDist = join(webRoot, "dist", "schemas");
-const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+const mini = fileURLToPath(
+  new URL("./fixtures/mini-instance", import.meta.url),
+);
 const EMPTY_PATH = "/de/liste/treffpunkt/kategorie/food/";
 
 function build(instance: string): void {
@@ -27,9 +29,14 @@ function build(instance: string): void {
   });
 }
 
-type Handler = (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => void;
+type Handler = (
+  req: import("node:http").IncomingMessage,
+  res: import("node:http").ServerResponse,
+) => void;
 
-async function startHandlerServer(handler: Handler): Promise<{ origin: string; close: () => Promise<void> }> {
+async function startHandlerServer(
+  handler: Handler,
+): Promise<{ origin: string; close: () => Promise<void> }> {
   const server: Server = createServer(handler);
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -69,7 +76,9 @@ describe("SSR handler foreign cwd", { timeout: 120_000 }, () => {
     process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:30:00+02:00";
     process.env.CHREISPLUS_SCHEMAS = schemasDist;
     process.env.ASTRO_NODE_AUTOSTART = "disabled";
-    const { handler } = (await import(pathToFileURL(serverEntry).href)) as { handler: Handler };
+    const { handler } = (await import(pathToFileURL(serverEntry).href)) as {
+      handler: Handler;
+    };
     const server = await startHandlerServer(handler);
     origin = server.origin;
     closeServer = server.close;

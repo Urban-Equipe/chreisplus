@@ -12,7 +12,9 @@ export type MapPin = {
 };
 
 function isRoutedType(value: string): value is RoutedType {
-  return value === "treffpunkt" || value === "aktivitaet" || value === "ressource";
+  return (
+    value === "treffpunkt" || value === "aktivitaet" || value === "ressource"
+  );
 }
 
 function isFiniteNumber(value: unknown): value is number {

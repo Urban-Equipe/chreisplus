@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { createServer, type Server } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -9,7 +9,9 @@ const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const clientDist = join(webRoot, "dist", "client");
 const serverEntry = join(webRoot, "dist", "server", "entry.mjs");
 const schemasDist = join(webRoot, "dist", "schemas");
-const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
+const mini = fileURLToPath(
+  new URL("./fixtures/mini-instance", import.meta.url),
+);
 
 /** Hit filter (meet), zero-hit filter (food), invalid grammar (unknown zeit). */
 const HIT_PATH = "/de/liste/treffpunkt/kategorie/meet/";
@@ -34,9 +36,14 @@ function build(instance: string): void {
   });
 }
 
-type Handler = (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => void;
+type Handler = (
+  req: import("node:http").IncomingMessage,
+  res: import("node:http").ServerResponse,
+) => void;
 
-async function startHandlerServer(handler: Handler): Promise<{ origin: string; close: () => Promise<void> }> {
+async function startHandlerServer(
+  handler: Handler,
+): Promise<{ origin: string; close: () => Promise<void> }> {
   const server: Server = createServer(handler);
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -73,7 +80,9 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
     process.env.CHREISPLUS_INSTANCE = mini;
     process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:30:00+02:00";
     process.env.ASTRO_NODE_AUTOSTART = "disabled";
-    const { handler } = (await import(pathToFileURL(serverEntry).href)) as { handler: Handler };
+    const { handler } = (await import(pathToFileURL(serverEntry).href)) as {
+      handler: Handler;
+    };
     const server = await startHandlerServer(handler);
     origin = server.origin;
     closeServer = server.close;
@@ -99,7 +108,10 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
   });
 
   it("serves prerendered hit filter HTML identical to SSR", async () => {
-    const diskPath = join(clientDist, "de/liste/treffpunkt/kategorie/meet/index.html");
+    const diskPath = join(
+      clientDist,
+      "de/liste/treffpunkt/kategorie/meet/index.html",
+    );
     expect(existsSync(diskPath)).toBe(true);
     const diskHtml = readFileSync(diskPath, "utf8");
 
@@ -112,7 +124,10 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
   });
 
   it("returns 200 with Keine Einträge and noindex for zero-hit valid filter", async () => {
-    const diskPath = join(clientDist, "de/liste/treffpunkt/kategorie/food/index.html");
+    const diskPath = join(
+      clientDist,
+      "de/liste/treffpunkt/kategorie/food/index.html",
+    );
     expect(existsSync(diskPath)).toBe(false);
 
     const response = await fetchSsr(origin, EMPTY_PATH);
@@ -141,7 +156,10 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
   });
 
   it("returns 404 for liste page 2 on zero-hit filters", async () => {
-    const response = await fetchSsr(origin, "/de/liste/treffpunkt/kategorie/food/2/");
+    const response = await fetchSsr(
+      origin,
+      "/de/liste/treffpunkt/kategorie/food/2/",
+    );
     expect(response.status).toBe(404);
   });
 });

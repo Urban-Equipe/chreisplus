@@ -4,17 +4,29 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { buildExports, exportHref, exportManifest } from "../src/lib/export/build";
-import { LICENSE_SCOPE, buildLizenzTxt } from "../src/lib/export/constants";
+import {
+  buildExports,
+  exportHref,
+  exportManifest,
+} from "../src/lib/export/build";
+import { buildLizenzTxt, LICENSE_SCOPE } from "../src/lib/export/constants";
 import { buildTreffpunkteGeojson } from "../src/lib/export/geojson";
 import { buildCalendarIcs } from "../src/lib/export/ics";
-import { loadKategorien, loadQuartierBounds, loadQuartiere } from "../src/lib/export/load-config";
-import { loadEntities } from "../src/lib/load-entities";
+import {
+  loadKategorien,
+  loadQuartierBounds,
+  loadQuartiere,
+} from "../src/lib/export/load-config";
 import { slugifyQuartier } from "../src/lib/export/slug";
+import { loadEntities } from "../src/lib/load-entities";
 import type { JoinedEntity } from "../src/lib/types";
 
-const mini = fileURLToPath(new URL("./fixtures/mini-instance", import.meta.url));
-const dataLicense = fileURLToPath(new URL("../../../DATA-LICENSE.md", import.meta.url));
+const mini = fileURLToPath(
+  new URL("./fixtures/mini-instance", import.meta.url),
+);
+const dataLicense = fileURLToPath(
+  new URL("../../../DATA-LICENSE.md", import.meta.url),
+);
 
 describe("slugifyQuartier", () => {
   it("lowercases Testquartier", () => {
@@ -53,7 +65,9 @@ describe("loadKategorien", () => {
 
 describe("loadQuartiere", () => {
   it("slugs Testquartier", () => {
-    expect(loadQuartiere(mini)).toEqual([{ name: "Testquartier", slug: "testquartier" }]);
+    expect(loadQuartiere(mini)).toEqual([
+      { name: "Testquartier", slug: "testquartier" },
+    ]);
   });
 
   it("loads the combined geometry bounds", () => {
@@ -71,8 +85,16 @@ describe("loadQuartiere", () => {
       JSON.stringify({
         type: "FeatureCollection",
         features: [
-          { type: "Feature", properties: { name: "Seefeld" }, geometry: { type: "Point", coordinates: [0, 0] } },
-          { type: "Feature", properties: { name: "seefeld" }, geometry: { type: "Point", coordinates: [1, 1] } },
+          {
+            type: "Feature",
+            properties: { name: "Seefeld" },
+            geometry: { type: "Point", coordinates: [0, 0] },
+          },
+          {
+            type: "Feature",
+            properties: { name: "seefeld" },
+            geometry: { type: "Point", coordinates: [1, 1] },
+          },
         ],
       }),
       "utf8",
@@ -220,7 +242,10 @@ describe("buildCalendarIcs", () => {
       id: "ak_z",
       start: "2026-09-01T16:00:00Z",
     };
-    const ics = buildCalendarIcs([naive, dateOnly, withZ, oneOff, weekly], "Aktivitäten");
+    const ics = buildCalendarIcs(
+      [naive, dateOnly, withZ, oneOff, weekly],
+      "Aktivitäten",
+    );
     expect(ics).not.toContain("ak_naive@chreisplus");
     expect(ics).not.toContain("ak_date@chreisplus");
     expect(ics).toContain("UID:ak_z@chreisplus");
@@ -248,9 +273,9 @@ describe("buildCalendarIcs", () => {
     };
 
     const withDisplay = buildCalendarIcs([display], "Aktivitäten");
-    const displayEvent = withDisplay.split("BEGIN:VEVENT").find((block) =>
-      block.includes("UID:ak_gz@chreisplus"),
-    );
+    const displayEvent = withDisplay
+      .split("BEGIN:VEVENT")
+      .find((block) => block.includes("UID:ak_gz@chreisplus"));
     expect(displayEvent).toBeDefined();
     expect(displayEvent).not.toContain("RRULE:");
     expect(withDisplay).not.toContain("RRULE:montags");
@@ -273,7 +298,9 @@ describe("buildExports", () => {
     });
     expect(files.get("export/lizenz.txt")).toContain("Chreis+");
     const geo = JSON.parse(files.get("export/treffpunkte.geojson") ?? "{}");
-    expect(geo.features.every((f: { id: string }) => String(f.id).startsWith("tp_"))).toBe(true);
+    expect(
+      geo.features.every((f: { id: string }) => String(f.id).startsWith("tp_")),
+    ).toBe(true);
 
     const all = files.get("export/aktivitaeten.ics") ?? "";
     expect(all).toContain("ak_kurs@chreisplus");
@@ -297,14 +324,20 @@ describe("buildExports", () => {
 
 describe("exportManifest", () => {
   it("lists stable paths without a trailing slash", () => {
-    const paths = exportManifest(loadKategorien(mini), loadQuartiere(mini)).map((x) => x.relPath);
+    const paths = exportManifest(loadKategorien(mini), loadQuartiere(mini)).map(
+      (x) => x.relPath,
+    );
     expect(paths[0]).toBe("export/treffpunkte.geojson");
     expect(paths).toContain("export/aktivitaeten.ics");
     expect(paths).toContain("export/quartier/testquartier.ics");
     expect(paths).toContain("export/kategorie/make.ics");
     expect(paths.at(-1)).toBe("export/lizenz.txt");
-    expect(exportHref("/", "export/aktivitaeten.ics")).toBe("/export/aktivitaeten.ics");
-    expect(exportHref("/chreisplus/", "export/aktivitaeten.ics")).toBe("/chreisplus/export/aktivitaeten.ics");
+    expect(exportHref("/", "export/aktivitaeten.ics")).toBe(
+      "/export/aktivitaeten.ics",
+    );
+    expect(exportHref("/chreisplus/", "export/aktivitaeten.ics")).toBe(
+      "/chreisplus/export/aktivitaeten.ics",
+    );
   });
 
   it("stays in lockstep with buildExports keys on the mini-instance", () => {
@@ -317,7 +350,9 @@ describe("exportManifest", () => {
         quartiere,
       }).keys(),
     );
-    const listed = new Set(exportManifest(kategorien, quartiere).map((l) => l.relPath));
+    const listed = new Set(
+      exportManifest(kategorien, quartiere).map((l) => l.relPath),
+    );
     expect(built).toEqual(listed);
   });
 });

@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
-
+import { staticMapFilterPaths } from "../src/lib/karte/enumerate";
 import { buildMapFeatures } from "../src/lib/karte/features";
 import { kartePageTitle } from "../src/lib/karte/heading";
-import { staticMapFilterPaths } from "../src/lib/karte/enumerate";
-import { karteFilterPath, karteHubPath, toggleKarteHref, toggleListeHref } from "../src/lib/karte/paths";
-import { karteLocs } from "../src/lib/karte/sitemap";
-import { resolveMapPin } from "../src/lib/karte/resolve-pin";
+import {
+  karteFilterPath,
+  karteHubPath,
+  toggleKarteHref,
+  toggleListeHref,
+} from "../src/lib/karte/paths";
 import { popupEntries } from "../src/lib/karte/popup";
+import { resolveMapPin } from "../src/lib/karte/resolve-pin";
+import { karteLocs } from "../src/lib/karte/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
 
 function ent(partial: Record<string, unknown>): JoinedEntity {
@@ -46,7 +50,11 @@ describe("resolveMapPin", () => {
       byId,
       "/",
     );
-    expect(pin).toMatchObject({ lat: 47.4, lon: 8.5, href: "/de/aktivitaet/own/" });
+    expect(pin).toMatchObject({
+      lat: 47.4,
+      lon: 8.5,
+      href: "/de/aktivitaet/own/",
+    });
   });
 
   it("inherits treffpunkt coordinates", () => {
@@ -62,7 +70,11 @@ describe("resolveMapPin", () => {
       byId,
       "/",
     );
-    expect(pin).toMatchObject({ lat: 47.38, lon: 8.54, href: "/de/aktivitaet/woche/" });
+    expect(pin).toMatchObject({
+      lat: 47.38,
+      lon: 8.54,
+      href: "/de/aktivitaet/woche/",
+    });
   });
 
   it("returns null for web-only aktivitaet", () => {
@@ -155,13 +167,21 @@ describe("karte paths", () => {
   };
   it("hub and filter paths use de/karte and ignore page", () => {
     expect(karteHubPath("/")).toBe("/de/karte/");
-    expect(karteFilterPath(state, "/")).toBe("/de/karte/treffpunkt/kategorie/food/");
-    expect(toggleListeHref(state, "/")).toBe("/de/liste/treffpunkt/kategorie/food/");
-    expect(toggleKarteHref(state, "/")).toBe("/de/karte/treffpunkt/kategorie/food/");
+    expect(karteFilterPath(state, "/")).toBe(
+      "/de/karte/treffpunkt/kategorie/food/",
+    );
+    expect(toggleListeHref(state, "/")).toBe(
+      "/de/liste/treffpunkt/kategorie/food/",
+    );
+    expect(toggleKarteHref(state, "/")).toBe(
+      "/de/karte/treffpunkt/kategorie/food/",
+    );
   });
   it("titles mark the map view", () => {
     const labels = new Map([["food", "Essen"]]);
-    expect(kartePageTitle(state, labels, new Map())).toBe("Treffpunkte – Essen – Karte");
+    expect(kartePageTitle(state, labels, new Map())).toBe(
+      "Treffpunkte – Essen – Karte",
+    );
   });
 });
 

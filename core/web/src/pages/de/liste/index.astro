@@ -2,8 +2,8 @@
 import DetailHead from "../../../components/DetailHead.astro";
 import { agendaHubPath } from "../../../lib/agenda/paths";
 import { canonicalUrl } from "../../../lib/detail/paths";
-import { karteHubPath } from "../../../lib/karte/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
+import { karteHubPath } from "../../../lib/karte/paths";
 import { LIST_HEADING, LIST_TYPES } from "../../../lib/liste/constants";
 import { buildHubJsonLd } from "../../../lib/liste/jsonld";
 import { listHubPath, listPagePath } from "../../../lib/liste/paths";
@@ -20,7 +20,12 @@ const jsonLd = buildHubJsonLd(base, site);
 <!doctype html>
 <html lang="de">
   <head>
-    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
+    <DetailHead
+      title={title}
+      description={description}
+      canonical={canonical}
+      jsonLd={jsonLd}
+    />
   </head>
   <body>
     <main>
@@ -30,13 +35,11 @@ const jsonLd = buildHubJsonLd(base, site);
         <a href={agendaHubPath(base)}>Agenda</a>
       </p>
       <ul>
-        {
-          LIST_TYPES.map((typ) => (
+        {LIST_TYPES.map((typ) => (
             <li>
               <a href={listPagePath(typ, 1, base)}>{LIST_HEADING[typ]}</a>
             </li>
-          ))
-        }
+          ))}
       </ul>
     </main>
   </body>

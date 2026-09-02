@@ -2,10 +2,24 @@
 import DetailHead from "../../../components/DetailHead.astro";
 import EintragsKarte from "../../../components/EintragsKarte.astro";
 import SiteSuche from "../../../components/SiteSuche.astro";
-import { beschreibungDe, slugOf, stringField, titelDe } from "../../../lib/detail/accessors";
-import { capBeschreibung, formatStandVisible, formatWallClock, quelleLinkText } from "../../../lib/detail/format";
+import {
+  beschreibungDe,
+  slugOf,
+  stringField,
+  titelDe,
+} from "../../../lib/detail/accessors";
+import {
+  capBeschreibung,
+  formatStandVisible,
+  formatWallClock,
+  quelleLinkText,
+} from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
-import { canonicalUrl, entityPath, staticPathsFor } from "../../../lib/detail/paths";
+import {
+  canonicalUrl,
+  entityPath,
+  staticPathsFor,
+} from "../../../lib/detail/paths";
 import { indexById, resolveRef } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { loadKategorien } from "../../../lib/export/load-config";
@@ -17,25 +31,40 @@ import "../../../styles/diagnose.css";
 import "../../../styles/liste.css";
 
 export function getStaticPaths() {
-  const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
+  const instanceDir = resolveInstanceDir(
+    process.env.CHREISPLUS_INSTANCE,
+    process.cwd(),
+  );
   return staticPathsFor("aktivitaet", loadEntities(instanceDir));
 }
 
 const { entity, entities } = Astro.props;
-const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
-const labelByKey = new Map(loadKategorien(instanceDir).map((k) => [k.key, k.labelDe]));
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const labelByKey = new Map(
+  loadKategorien(instanceDir).map((k) => [k.key, k.labelDe]),
+);
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = titelDe(entity);
 const rawBeschreibung = beschreibungDe(entity);
-const capped = rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
+const capped =
+  rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
 const description = capped ?? title;
-const canonical = canonicalUrl(entityPath("aktivitaet", slugOf(entity), base), site);
+const canonical = canonicalUrl(
+  entityPath("aktivitaet", slugOf(entity), base),
+  site,
+);
 const jsonLd = buildJsonLd({ entity, entities, base, site });
 const sourceUrl = stringField(entity, "source_url");
 const byId = indexById(entities);
 const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
-const treffpunktOk = treffpunkt !== null && treffpunkt.entitaet === "treffpunkt" ? treffpunkt : null;
+const treffpunktOk =
+  treffpunkt !== null && treffpunkt.entitaet === "treffpunkt"
+    ? treffpunkt
+    : null;
 const org = resolveRef(entity.organisation_id, byId);
 const orgName = org !== null ? stringField(org, "name") : null;
 const orgWebsite = org !== null ? stringField(org, "website") : null;
@@ -72,39 +101,37 @@ if (treffpunktOk !== null) {
 <!doctype html>
 <html lang="de">
   <head>
-    <DetailHead title={title} description={description} canonical={canonical} jsonLd={jsonLd} />
-    <meta data-pagefind-meta="entitaet[content]" content="aktivitaet" />
+    <DetailHead
+      title={title}
+      description={description}
+      canonical={canonical}
+      jsonLd={jsonLd}
+    />
+    <meta data-pagefind-meta="entitaet[content]" content="aktivitaet">
   </head>
   <body>
     <main>
       <SiteSuche base={base} />
       <div data-pagefind-body>
-      <h1>{title}</h1>
-      {capped !== null && <p>{capped}</p>}
-      {
-        place?.kind === "treffpunkt" && (
+        <h1>{title}</h1>
+        {capped !== null && <p>{capped}</p>}
+        {place?.kind === "treffpunkt" && (
           <p>
             <a href={place.href}>{place.label}</a>
           </p>
-        )
-      }
-      {
-        place?.kind === "address" && (
+        )}
+        {place?.kind === "address" && (
           <p>
             {[place.adresse, place.quartier].filter(Boolean).join(", ")}
           </p>
-        )
-      }
-      {
-        place?.kind === "web" && (
+        )}
+        {place?.kind === "web" && (
           <p>
             <a href={place.url}>{place.url}</a>
           </p>
-        )
-      }
-      {place?.kind === "org" && <p>{place.name}</p>}
-      {
-        showTime && (
+        )}
+        {place?.kind === "org" && <p>{place.name}</p>}
+        {showTime && (
           <p>
             {start !== null && <time datetime={start}>{formatWallClock(start)}</time>}
             {ende !== null && (
@@ -115,10 +142,8 @@ if (treffpunktOk !== null) {
             )}
             {wiederholung !== null && <span>{wiederholung}</span>}
           </p>
-        )
-      }
-      {
-        orgName !== null && (
+        )}
+        {orgName !== null && (
           <p>
             {orgName}
             {orgWebsite !== null && (
@@ -128,33 +153,27 @@ if (treffpunktOk !== null) {
               </>
             )}
           </p>
-        )
-      }
-      {
-        sourceUrl !== null && (
+        )}
+        {sourceUrl !== null && (
           <p>
             Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
           </p>
-        )
-      }
-      <p>
-        {
-          entity.last_seen ? (
+        )}
+        <p>
+          {entity.last_seen ? (
             <>
               Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
             </>
           ) : (
             "Stand unbekannt"
-          )
-        }
-      </p>
-      <p>
-        <a href="#">Stimmt etwas nicht?</a>
-        Das Formular ist noch nicht verfügbar.
-      </p>
+          )}
+        </p>
+        <p>
+          <span>Stimmt etwas nicht?</span>
+          Das Formular ist noch nicht verfügbar.
+        </p>
       </div>
-      {
-        treffpunktOk !== null && (
+      {treffpunktOk !== null && (
           <section>
             <h2>Treffpunkt</h2>
             <ul>
@@ -163,8 +182,7 @@ if (treffpunktOk !== null) {
               ))}
             </ul>
           </section>
-        )
-      }
+        )}
     </main>
   </body>
 </html>

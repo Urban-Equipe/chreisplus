@@ -112,7 +112,7 @@ def _parse_rows(termine_html: str | None) -> tuple[list[_Termin], int]:
         if weekday not in _WEEKDAYS or match is None:
             continue
         try:
-            date = datetime.strptime(cells[1].strip(), "%d.%m.%Y")
+            date = datetime.strptime(cells[1].strip(), "%d.%m.%Y")  # noqa: DTZ007
         except ValueError:
             continue
         termine.append(
@@ -141,7 +141,7 @@ def _parse_fallback(value: str | None) -> datetime | None:
     except ValueError:
         for format_ in ("%d.%m.%Y %H:%M", "%d.%m.%Y, %H:%M"):
             try:
-                return _as_zurich(datetime.strptime(candidate, format_))
+                return _as_zurich(datetime.strptime(candidate, format_))  # noqa: DTZ007
             except ValueError:
                 continue
         return None
@@ -156,7 +156,7 @@ def _parse_karte_datum(value: str | None) -> tuple[str, str | None] | None:
     if date_match is None:
         return None
     try:
-        date = datetime(
+        date = datetime(  # noqa: DTZ001
             int(date_match.group("year")),
             int(date_match.group("month")),
             int(date_match.group("day")),
@@ -175,6 +175,6 @@ def _parse_karte_datum(value: str | None) -> tuple[str, str | None] | None:
 
 
 def _combine(date: datetime, clock: str) -> str:
-    time = datetime.strptime(clock, "%H:%M").time()
+    time = datetime.strptime(clock, "%H:%M").time()  # noqa: DTZ007
     naive = datetime.combine(date.date(), time)
     return _as_zurich(naive).isoformat(timespec="seconds")

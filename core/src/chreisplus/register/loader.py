@@ -11,7 +11,7 @@ from chreisplus.transform.validate import validate_quelle
 def load_quelle_file(path: Path) -> Source:
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
-        raise ValueError(f"{path}: expected mapping, got {type(raw).__name__}")
+        raise TypeError(f"{path}: expected mapping, got {type(raw).__name__}")
     errors = validate_quelle(raw)
     if errors:
         raise ValueError(f"{path}: {'; '.join(errors)}")

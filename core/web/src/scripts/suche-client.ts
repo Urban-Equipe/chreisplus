@@ -24,13 +24,16 @@ let pagefindPromise: Promise<PagefindModule> | null = null;
 
 function pagefindScriptUrl(base: string): string {
   const root = base.endsWith("/") ? base : `${base}/`;
-  return new URL("pagefind/pagefind.js", `${window.location.origin}${root}`).href;
+  return new URL("pagefind/pagefind.js", `${window.location.origin}${root}`)
+    .href;
 }
 
 function loadPagefind(base: string): Promise<PagefindModule> {
   if (!pagefindPromise) {
     const url = pagefindScriptUrl(base);
-    pagefindPromise = import(/* @vite-ignore */ url).then((mod) => mod as PagefindModule);
+    pagefindPromise = import(/* @vite-ignore */ url).then(
+      (mod) => mod as PagefindModule,
+    );
   }
   return pagefindPromise;
 }
@@ -118,7 +121,9 @@ export function mountSuche(opts: {
     if (generation !== searchGeneration) return;
     const { results } = await pf.search(q);
     if (generation !== searchGeneration) return;
-    const hits = await Promise.all(results.map(async (result) => result.data()));
+    const hits = await Promise.all(
+      results.map(async (result) => result.data()),
+    );
     if (generation !== searchGeneration) return;
     renderResults(opts.results, opts.noneEl, opts.emptyEl, hits, q);
   }

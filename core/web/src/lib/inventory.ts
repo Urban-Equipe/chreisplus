@@ -60,7 +60,9 @@ export function loadRunReport(instanceDir: string): RunReport | null {
     parsed = JSON.parse(readFileSync(path, "utf8"));
   } catch (err) {
     if (err instanceof SyntaxError) {
-      throw new Error(`Invalid JSON in ${path}: ${err.message}`, { cause: err });
+      throw new Error(`Invalid JSON in ${path}: ${err.message}`, {
+        cause: err,
+      });
     }
     throw err;
   }

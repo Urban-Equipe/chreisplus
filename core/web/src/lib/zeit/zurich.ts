@@ -46,7 +46,15 @@ export function getZurichParts(instant: Date): ZurichParts {
 export function floatingFromInstant(instant: Date): Date {
   const { year, month, day, hour, minute, second } = getZurichParts(instant);
   return new Date(
-    Date.UTC(year, month - 1, day, hour, minute, second, instant.getUTCMilliseconds()),
+    Date.UTC(
+      year,
+      month - 1,
+      day,
+      hour,
+      minute,
+      second,
+      instant.getUTCMilliseconds(),
+    ),
   );
 }
 

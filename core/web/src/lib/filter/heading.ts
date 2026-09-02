@@ -14,7 +14,10 @@ const ZEIT_DESCRIPTION = {
   woche: "diese Woche",
 } as const;
 
-function categoryPhrase(keys: string[], labelByKey: Map<string, string>): string {
+function categoryPhrase(
+  keys: string[],
+  labelByKey: Map<string, string>,
+): string {
   const labels = keys.map((key) => labelByKey.get(key) ?? key);
   if (labels.length === 0) {
     return "";
@@ -36,7 +39,9 @@ export function filterHeading(
 ): string {
   const cats = categoryPhrase(state.kategorien, labelByKey);
   const place =
-    state.quartier === null ? "" : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
+    state.quartier === null
+      ? ""
+      : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
   let heading: string;
   if (state.typ !== null) {
     heading = LIST_HEADING[state.typ];
@@ -57,7 +62,9 @@ export function filterHeading(
   }
   if (state.zeit !== null) {
     heading =
-      heading.length === 0 ? ZEIT_HEADING[state.zeit] : `${heading} – ${ZEIT_HEADING[state.zeit]}`;
+      heading.length === 0
+        ? ZEIT_HEADING[state.zeit]
+        : `${heading} – ${ZEIT_HEADING[state.zeit]}`;
   }
   return heading;
 }
@@ -96,7 +103,9 @@ export function filterMetaDescription(
 ): string {
   const cats = categoryPhrase(state.kategorien, labelByKey);
   const place =
-    state.quartier === null ? "" : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
+    state.quartier === null
+      ? ""
+      : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
   let core: string;
   if (state.typ !== null) {
     core = `Liste der ${LIST_HEADING[state.typ]}`;

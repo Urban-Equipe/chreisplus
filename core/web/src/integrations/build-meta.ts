@@ -10,8 +10,15 @@ export function buildMeta(): AstroIntegration {
     name: "chreisplus-build-meta",
     hooks: {
       "astro:build:done": () => {
-        const instanceDir = resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
-        const buildInstant = resolveBuildInstant(process.env, () => new Date(), "build");
+        const instanceDir = resolveInstanceDir(
+          process.env.CHREISPLUS_INSTANCE,
+          process.cwd(),
+        );
+        const buildInstant = resolveBuildInstant(
+          process.env,
+          () => new Date(),
+          "build",
+        );
         const stateDir = join(instanceDir, "state");
         mkdirSync(stateDir, { recursive: true });
         writeFileSync(

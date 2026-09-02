@@ -1,5 +1,6 @@
-from chreisplus.transform.termine import TerminError, apply_termine
 import pytest
+
+from chreisplus.transform.termine import TerminError, apply_termine
 
 TABLE_ONE = (
     "<table><tr><td>Mo.</td><td>31.08.2026</td><td>10:15–11:15 Uhr</td></tr></table>"

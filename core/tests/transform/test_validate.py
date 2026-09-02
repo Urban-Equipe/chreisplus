@@ -180,12 +180,16 @@ def _base_rs(**kwargs):
 
 
 def test_ressource_with_treffpunkt_ok():
-    assert validate_entity(_base_rs(treffpunkt_id="tp_park"), "ressource", ALLOWED) == []
+    assert (
+        validate_entity(_base_rs(treffpunkt_id="tp_park"), "ressource", ALLOWED) == []
+    )
 
 
 def test_ressource_with_own_coords_ok():
     assert (
-        validate_entity(_base_rs(treffpunkt_id=None, lat=47.38, lon=8.54), "ressource", ALLOWED)
+        validate_entity(
+            _base_rs(treffpunkt_id=None, lat=47.38, lon=8.54), "ressource", ALLOWED
+        )
         == []
     )
 

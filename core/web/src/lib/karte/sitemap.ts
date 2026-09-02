@@ -76,7 +76,10 @@ export function karteLocs(
         zeit,
         page: 1,
       };
-      const hits = applyFilter(entities, state, byId, { mount: "karte", buildInstant });
+      const hits = applyFilter(entities, state, byId, {
+        mount: "karte",
+        buildInstant,
+      });
       if (hits.length === 0) {
         continue;
       }

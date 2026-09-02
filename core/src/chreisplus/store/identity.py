@@ -29,6 +29,9 @@ def assign_id_and_slug(
     upsert_key: str,
     mapping_slug: str | None,
 ) -> tuple[str, str]:
-    slug = mapping_slug or f"{slugify(titel_de)}-{hashlib.sha256(upsert_key.encode()).hexdigest()[:8]}"
+    slug = (
+        mapping_slug
+        or f"{slugify(titel_de)}-{hashlib.sha256(upsert_key.encode()).hexdigest()[:8]}"
+    )
     prefix = PREFIX[entitaet]
     return f"{prefix}_{slug}", slug

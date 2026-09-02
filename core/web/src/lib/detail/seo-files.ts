@@ -9,7 +9,11 @@ import { resolveBuildInstant } from "../zeit/build-instant";
 import { slugOf } from "./accessors";
 import { canonicalUrl, entityPath, type RoutedType } from "./paths";
 
-const ROUTED_TYPES = new Set<RoutedType>(["treffpunkt", "aktivitaet", "ressource"]);
+const ROUTED_TYPES = new Set<RoutedType>([
+  "treffpunkt",
+  "aktivitaet",
+  "ressource",
+]);
 
 function escapeXml(value: string): string {
   return value
@@ -23,14 +27,20 @@ function basePrefix(base: string): string {
   return base.endsWith("/") ? base : `${base}/`;
 }
 
-function entityLocs(entities: JoinedEntity[], base: string, site: string | null): string[] {
+function entityLocs(
+  entities: JoinedEntity[],
+  base: string,
+  site: string | null,
+): string[] {
   return entities
     .filter((e) => ROUTED_TYPES.has(e.entitaet as RoutedType))
     .map((e) => ({
       type: e.entitaet as RoutedType,
       slug: slugOf(e),
     }))
-    .sort((a, b) => a.type.localeCompare(b.type) || a.slug.localeCompare(b.slug))
+    .sort(
+      (a, b) => a.type.localeCompare(b.type) || a.slug.localeCompare(b.slug),
+    )
     .map(({ type, slug }) => canonicalUrl(entityPath(type, slug, base), site));
 }
 
@@ -67,7 +77,13 @@ export function buildSeoFiles(input: {
   ].join("\n");
 
   const sitemapUrl = canonicalUrl(`${prefix}sitemap.xml`, site);
-  const robots = ["User-agent: *", "Allow: /", "", `Sitemap: ${sitemapUrl}`, ""].join("\n");
+  const robots = [
+    "User-agent: *",
+    "Allow: /",
+    "",
+    `Sitemap: ${sitemapUrl}`,
+    "",
+  ].join("\n");
 
   return new Map([
     ["sitemap.xml", sitemap],

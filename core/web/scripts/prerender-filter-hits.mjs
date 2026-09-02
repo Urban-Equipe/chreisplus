@@ -1,5 +1,5 @@
-import { createServer } from "node:http";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -32,14 +32,18 @@ async function main() {
   const serverDir = join(webRoot, "dist", "server");
 
   process.env.ASTRO_NODE_AUTOSTART = "disabled";
-  const { handler } = await import(pathToFileURL(join(serverDir, "entry.mjs")).href);
+  const { handler } = await import(
+    pathToFileURL(join(serverDir, "entry.mjs")).href
+  );
 
   await withEphemeralServer(handler, async (origin) => {
     for (const { mount, pfad } of paths) {
       const pathname = `${base}de/${mount}/${pfad}/`.replace(/\/{2,}/g, "/");
       const response = await fetch(`${origin}${pathname}`);
       if (!response.ok) {
-        throw new Error(`Failed to prerender ${pathname}: HTTP ${response.status}`);
+        throw new Error(
+          `Failed to prerender ${pathname}: HTTP ${response.status}`,
+        );
       }
       const html = await response.text();
       const outPath = join(clientRoot, "de", mount, pfad, "index.html");

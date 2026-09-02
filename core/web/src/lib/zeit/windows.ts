@@ -46,12 +46,18 @@ export function windowFor(args: {
       return null;
     }
 
-    return windowFromMidnights(today, addDaysYmd(today.year, today.month, today.day, 7));
+    return windowFromMidnights(
+      today,
+      addDaysYmd(today.year, today.month, today.day, 7),
+    );
   }
 
   switch (zeit) {
     case "heute":
-      return windowFromMidnights(today, addDaysYmd(today.year, today.month, today.day, 1));
+      return windowFromMidnights(
+        today,
+        addDaysYmd(today.year, today.month, today.day, 1),
+      );
 
     case "wochenende": {
       const isoDow = WEEKDAY_INDEX[today.weekday];
@@ -60,13 +66,24 @@ export function windowFor(args: {
           ? addDaysYmd(today.year, today.month, today.day, 6 - isoDow)
           : addDaysYmd(today.year, today.month, today.day, -(isoDow - 6));
 
-      return windowFromMidnights(saturday, addDaysYmd(saturday.year, saturday.month, saturday.day, 2));
+      return windowFromMidnights(
+        saturday,
+        addDaysYmd(saturday.year, saturday.month, saturday.day, 2),
+      );
     }
 
     case "woche": {
       const isoDow = WEEKDAY_INDEX[today.weekday];
-      const monday = addDaysYmd(today.year, today.month, today.day, -(isoDow - 1));
-      return windowFromMidnights(monday, addDaysYmd(monday.year, monday.month, monday.day, 7));
+      const monday = addDaysYmd(
+        today.year,
+        today.month,
+        today.day,
+        -(isoDow - 1),
+      );
+      return windowFromMidnights(
+        monday,
+        addDaysYmd(monday.year, monday.month, monday.day, 7),
+      );
     }
   }
 }

@@ -2,14 +2,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { writePagingFixture } from "./helpers/paging-fixture";
 import {
   assertNoClientJs,
+  BUILD_TEST_TIMEOUT,
   build,
   clientDist,
   jsonLd,
-  BUILD_TEST_TIMEOUT,
 } from "./helpers/build-harness";
+import { writePagingFixture } from "./helpers/paging-fixture";
 
 describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
   it("pages treffpunkte at 20 and stays usable without JS", () => {
@@ -17,7 +17,10 @@ describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
     try {
       writePagingFixture(dir);
       build(dir);
-      const page1 = readFileSync(join(clientDist, "de/liste/treffpunkt/index.html"), "utf8");
+      const page1 = readFileSync(
+        join(clientDist, "de/liste/treffpunkt/index.html"),
+        "utf8",
+      );
       expect(page1).toContain("Seite 1 von 2");
       expect(page1).toContain('rel="next"');
       expect(page1).toContain('href="/de/liste/treffpunkt/2/"');
@@ -25,7 +28,10 @@ describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect((page1.match(/<article/g) ?? []).length).toBe(20);
       assertNoClientJs(page1);
 
-      const page2 = readFileSync(join(clientDist, "de/liste/treffpunkt/2/index.html"), "utf8");
+      const page2 = readFileSync(
+        join(clientDist, "de/liste/treffpunkt/2/index.html"),
+        "utf8",
+      );
       expect(page2).toContain("Park 21");
       expect(page2).toContain("Seite 2 von 2");
       expect(page2).toContain('rel="prev"');
@@ -55,13 +61,19 @@ describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(aktivitaetListe).toContain('content="noindex"');
       expect(ressourceListe).toContain("Keine Einträge.");
       expect(ressourceListe).toContain('content="noindex"');
-      assertNoClientJs(readFileSync(join(clientDist, "de/liste/index.html"), "utf8"));
+      assertNoClientJs(
+        readFileSync(join(clientDist, "de/liste/index.html"), "utf8"),
+      );
 
       const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
       expect(sitemap).toContain("/de/liste/treffpunkt/2/</loc>");
       expect(sitemap).not.toContain("/de/liste/treffpunkt/1/");
 
-      expect(existsSync(join(clientDist, "de/liste/treffpunkt/kategorie/meet/2/index.html"))).toBe(true);
+      expect(
+        existsSync(
+          join(clientDist, "de/liste/treffpunkt/kategorie/meet/2/index.html"),
+        ),
+      ).toBe(true);
       const meet2 = readFileSync(
         join(clientDist, "de/liste/treffpunkt/kategorie/meet/2/index.html"),
         "utf8",
@@ -69,7 +81,9 @@ describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect((meet2.match(/<article/g) ?? []).length).toBe(1);
       expect(meet2).toContain("kategorie/meet");
       expect(sitemap).not.toContain("/de/liste/treffpunkt/kategorie/meet/2/");
-      expect(sitemap).not.toContain("/de/liste/treffpunkt/quartier/testquartier/</loc>");
+      expect(sitemap).not.toContain(
+        "/de/liste/treffpunkt/quartier/testquartier/</loc>",
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

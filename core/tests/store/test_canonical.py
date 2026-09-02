@@ -85,7 +85,9 @@ def test_manuell_not_overwritten(tmp_path: Path, sample_doc: dict):
     path = entity_path(tmp_path, "treffpunkt", "s", sample_doc["id"])
     existing = json.loads(path.read_text(encoding="utf-8"))
     existing["manuell_bearbeitet"] = True
-    path.write_text(json.dumps(existing, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(existing, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
 
     result = upsert(
         tmp_path,
@@ -125,7 +127,9 @@ def test_load_entities_joins_last_seen(tmp_path: Path, sample_doc: dict):
     assert entities[0]["external_id"] == sample_doc["external_id"]
     assert entities[0]["last_seen"] == "2026-08-28T12:00:00+02:00"
     on_disk = json.loads(
-        entity_path(tmp_path, "treffpunkt", "s", sample_doc["id"]).read_text(encoding="utf-8")
+        entity_path(tmp_path, "treffpunkt", "s", sample_doc["id"]).read_text(
+            encoding="utf-8"
+        )
     )
     assert "last_seen" not in on_disk
 

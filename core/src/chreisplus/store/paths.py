@@ -10,7 +10,9 @@ FOLDER = {
 }
 
 
-def entity_path(instance_dir: Path, entitaet: str, source_id: str, entity_id: str) -> Path:
+def entity_path(
+    instance_dir: Path, entitaet: str, source_id: str, entity_id: str
+) -> Path:
     folder = FOLDER[entitaet]
     if entitaet == "organisation":
         return instance_dir / "data" / folder / f"{source_id}.json"

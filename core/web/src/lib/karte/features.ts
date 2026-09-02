@@ -16,14 +16,17 @@ declare namespace GeoJSON {
     properties: P;
   }
 
-  interface FeatureCollection<G extends Geometry = Geometry, P = GeoJsonProperties> {
+  interface FeatureCollection<
+    G extends Geometry = Geometry,
+    P = GeoJsonProperties,
+  > {
     type: "FeatureCollection";
     features: Array<Feature<G, P>>;
   }
 }
 
-import { resolveMapPin } from "./resolve-pin";
 import type { JoinedEntity } from "../types";
+import { resolveMapPin } from "./resolve-pin";
 
 function compareEntities(a: JoinedEntity, b: JoinedEntity): number {
   const byEntitaet = String(a.entitaet).localeCompare(String(b.entitaet));

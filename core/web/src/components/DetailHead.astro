@@ -12,13 +12,17 @@ interface Props {
 const { title, description, canonical, jsonLd, noindex = false } = Astro.props;
 ---
 
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<meta name="description" content={description} />
+<meta name="description" content={description}>
 {noindex && <meta name="robots" content="noindex" />}
-<meta property="og:title" content={title} />
-<meta property="og:url" content={canonical} />
-<meta property="og:type" content="website" />
-<link rel="canonical" href={canonical} />
-<script type="application/ld+json" is:inline set:html={serializeJsonLd(jsonLd)} />
+<meta property="og:title" content={title}>
+<meta property="og:url" content={canonical}>
+<meta property="og:type" content="website">
+<link rel="canonical" href={canonical}>
+<script
+  type="application/ld+json"
+  is:inline
+  set:html={serializeJsonLd(jsonLd)}
+/>

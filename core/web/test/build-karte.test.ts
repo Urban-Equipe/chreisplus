@@ -3,11 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  BUILD_TEST_TIMEOUT,
   build,
   clientDist,
   mapFeatures,
   writeMapFixture,
-  BUILD_TEST_TIMEOUT,
 } from "./helpers/build-harness";
 
 describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
@@ -24,8 +24,12 @@ describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
         join(clientDist, "de/karte/ressource/index.html"),
         "utf8",
       );
-      expect(mapFeatures(aktivitaet).map((feature) => feature.properties.id)).toContain("ak_eigen");
-      expect(mapFeatures(ressource).map((feature) => feature.properties.id)).toContain("rs_eigen");
+      expect(
+        mapFeatures(aktivitaet).map((feature) => feature.properties.id),
+      ).toContain("ak_eigen");
+      expect(
+        mapFeatures(ressource).map((feature) => feature.properties.id),
+      ).toContain("rs_eigen");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -36,7 +40,10 @@ describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
     try {
       writeMapFixture(dir, "empty");
       build(dir);
-      const html = readFileSync(join(clientDist, "de/karte/aktivitaet/index.html"), "utf8");
+      const html = readFileSync(
+        join(clientDist, "de/karte/aktivitaet/index.html"),
+        "utf8",
+      );
       expect(html).toContain("Keine Einträge mit Ort.");
       expect(mapFeatures(html)).toHaveLength(0);
     } finally {

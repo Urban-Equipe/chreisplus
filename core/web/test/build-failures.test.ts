@@ -4,12 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  BUILD_TEST_TIMEOUT,
   build,
   colliding,
   invalid,
   webRoot,
   writeMapFixture,
-  BUILD_TEST_TIMEOUT,
 } from "./helpers/build-harness";
 
 describe("astro build failures", { timeout: BUILD_TEST_TIMEOUT }, () => {
@@ -32,7 +32,10 @@ describe("astro build failures", { timeout: BUILD_TEST_TIMEOUT }, () => {
   });
 
   it("fails when CHREISPLUS_INSTANCE is unset", () => {
-    const env: NodeJS.ProcessEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" };
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      ASTRO_TELEMETRY_DISABLED: "1",
+    };
     delete env.CHREISPLUS_INSTANCE;
     expect(() =>
       execFileSync("npx", ["astro", "build"], {
