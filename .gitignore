@@ -10,6 +10,7 @@ state/run-report.json
 **/state/run-report.json
 !core/web/test/**/state/run-report.json
 .DS_Store
+.worktrees/
 
 node_modules/
 .cursor/
