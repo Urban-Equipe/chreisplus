@@ -45,7 +45,10 @@ test("reduced motion keeps static arrow rotation without transitions", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(new URL("/de/liste/", baseUrl).toString());
-  const summary = page.locator(".site-header__group").first().locator("summary");
+  const summary = page
+    .locator(".site-header__group")
+    .first()
+    .locator("summary");
 
   const closed = await summary.evaluate((element) => {
     const styles = getComputedStyle(element, "::after");

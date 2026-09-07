@@ -103,7 +103,9 @@ export function resolveCardImage({
   context = "card",
 }: ResolveCardImageArgs): CardImage {
   const noImage =
-    context === "detail" ? ({ kind: "none" } as const) : ({ kind: "tint" } as const);
+    context === "detail"
+      ? ({ kind: "none" } as const)
+      : ({ kind: "tint" } as const);
 
   if (typeKey === "ressource") {
     return noImage;

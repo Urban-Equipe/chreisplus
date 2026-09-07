@@ -23,7 +23,8 @@ function entity(
   };
 }
 
-const SEASON_HEX = /#(?:F1471D|305C13|F9A70D|FBC707|33BBB4|F89A83|F799D1|6A7D98|A884C1|EC008C|2E3192|771014)/i;
+const SEASON_HEX =
+  /#(?:F1471D|305C13|F9A70D|FBC707|33BBB4|F89A83|F799D1|6A7D98|A884C1|EC008C|2E3192|771014)/i;
 
 function assertCategoryIconSvg(relativePath: string): void {
   const svg = readFileSync(relativePath, "utf8");

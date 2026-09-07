@@ -1,8 +1,5 @@
 ---
-import {
-  optionalThemeAssetUrl,
-  serializeCssUrl,
-} from "../lib/theme/asset-url";
+import { optionalThemeAssetUrl, serializeCssUrl } from "../lib/theme/asset-url";
 import { isLocalImageSrc } from "../lib/theme/resolve-image";
 import type { EntityTypeKey, ThemeAssets } from "../lib/theme/types";
 
@@ -30,8 +27,7 @@ const accent =
 ---
 
 <span class="logo-mark" style={`--logo-accent:${accent}`}>
-  {
-    wordmarkUrl && maskUrl ? (
+  {wordmarkUrl && maskUrl ? (
       <>
         <img class="logo-mark__wordmark" src={wordmarkUrl} alt="" />
         <span
@@ -44,6 +40,5 @@ const accent =
       <img src={fullLogoUrl} alt="" />
     ) : (
       <span class="logo-mark__text">chreisplus</span>
-    )
-  }
+    )}
 </span>

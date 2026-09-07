@@ -1,6 +1,42 @@
-# chreisplus web (through Block 2.8)
+# chreisplus web (through Block 2.9)
 
 Static Astro app. An instance is a directory of canonical JSON, the same object as `chreisplus run --instance PATH`.
+
+### Reference layout components (Block 2.9)
+
+English Astro component names replace the earlier German filenames:
+
+| Component | Role |
+|---|---|
+| `Header.astro` | Site header, navigation, search disclosure |
+| `LogoMark.astro` | Layered logo with dynamic accent circle |
+| `CategoryIconChip.astro` | Round category icon on card media |
+| `EntryCard.astro` | List/agenda card (replaces `EintragsKarte.astro`) |
+
+**`Header` `activeType` contract.** List, map, agenda, and detail pages pass a single
+filter or entity type (`aktivitaet`, `ressource`, `treffpunkt`) or `null` for mixed
+hubs, search, and diagnosis. `LogoMark` tints the accent circle from
+`--color-type-<typ>` when set; `null` uses brand blue (`--color-brand-logo`). Opening
+a menu column does not change the logo colour.
+
+**Logo layer assets** (instance `theme.yml`, served via `themeAssetUrl`):
+
+- `logo-full.png` — static fallback when mask layers are missing
+- `logo-wordmark.png` — wordmark and black mark (unchanged)
+- `logo-accent-mask.png` — alpha mask for the circle; filled with the active accent
+
+When both wordmark and mask resolve, `LogoMark` renders the layered mark; otherwise
+it falls back to `logo-full.png`, then to the text label `chreisplus`.
+
+**Category icon chips.** `CardModel.categoryIcons` carries up to three entries in data
+order. Each icon URL is resolved through `themeAssetUrl` and must stay same-origin.
+`CategoryIconChip` paints icons with a CSS mask (`--category-icon-mask`); missing
+icons show a neutral SVG mark instead of a broken `<img>`.
+
+**Card grid contract.** `.eintrags-liste` uses three columns from 64rem, two columns
+from 40–64rem, and one column below 40rem. Each card has a 3:2 media window
+(`object-fit: cover`); the image cascade ends in a type-coloured tint fallback for all
+three entity types on cards (detail pages keep their existing rules).
 
 ```bash
 uv run --project core chreisplus run --instance core/beispiel-stadt --force

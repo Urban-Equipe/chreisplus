@@ -205,7 +205,9 @@ function parseAssets(raw: unknown): ThemeFile["assets"] {
     logo_wordmark:
       typeof doc.logo_wordmark === "string" ? doc.logo_wordmark : undefined,
     logo_accent_mask:
-      typeof doc.logo_accent_mask === "string" ? doc.logo_accent_mask : undefined,
+      typeof doc.logo_accent_mask === "string"
+        ? doc.logo_accent_mask
+        : undefined,
     fonts,
     icons: parseStringRecord(doc.icons),
     fallbacks: parseStringRecord(doc.fallbacks),

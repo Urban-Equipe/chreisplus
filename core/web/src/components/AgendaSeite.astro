@@ -139,8 +139,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
   <body>
     <main class="page-shell page-shell--wide">
       <Header base={base} activeType={state.typ} />
-      {
-        state.typ ? (
+      {state.typ ? (
           <h1
             class="liste-page-heading"
             style={`--page-type: var(--color-type-${state.typ}); --page-type-text: var(--color-type-${state.typ}-text)`}
@@ -149,8 +148,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
           </h1>
         ) : (
           <h1>{heading}</h1>
-        )
-      }
+        )}
       <p class="agenda-stand">
         <time datetime={stand.datetime}>{stand.visible}</time>
       </p>
