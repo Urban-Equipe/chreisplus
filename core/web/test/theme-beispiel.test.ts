@@ -4,7 +4,6 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -57,18 +56,6 @@ describe("beispiel-stadt theme", () => {
   }, () => {
     const buildDir = mkdtempSync(join(tmpdir(), "cp-theme-build-"));
     cpSync(dir, buildDir, { recursive: true });
-    const themePath = join(buildDir, "theme.yml");
-    writeFileSync(
-      themePath,
-      readFileSync(themePath, "utf8").replace(
-        "logo: theme/assets/logo-full.png",
-        "logo: theme/assets/site-logo.png",
-      ),
-    );
-    cpSync(
-      join(buildDir, "theme/assets/logo-full.png"),
-      join(buildDir, "theme/assets/site-logo.png"),
-    );
 
     try {
       build(buildDir);
@@ -89,8 +76,11 @@ describe("beispiel-stadt theme", () => {
       expect(html).toContain("--color-type-aktivitaet-marker-text:");
       expect(html).toContain("theme-assets/fonts/roboto-regular.woff2");
       expect(html).toContain("theme-assets/fonts/roboto-black.woff2");
-      expect(html).toContain('src="/theme-assets/site-logo.png"');
+      expect(html).toContain('src="/theme-assets/logo-wordmark.png"');
+      expect(html).toContain('class="logo-mark__accent"');
+      expect(html).toContain("/theme-assets/logo-accent-mask.png");
       expect(html).not.toContain("fonts.googleapis");
+      expect(html).not.toMatch(/src="https:\/\//);
 
       for (const page of [
         "404.html",

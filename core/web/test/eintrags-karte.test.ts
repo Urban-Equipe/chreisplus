@@ -181,6 +181,20 @@ describe("CategoryIconChip", () => {
     expect(chip).not.toContain("<button");
     expect(chip).not.toContain("<a ");
   });
+
+  it("hides the accessible label visually without display:none", () => {
+    const chip = readFileSync(
+      join(webRoot, "src/components/CategoryIconChip.astro"),
+      "utf8",
+    );
+    const style = /<style>([\s\S]*?)<\/style>/.exec(chip)?.[1] ?? "";
+
+    expect(style).toContain(".visually-hidden");
+    expect(style).toContain("clip-path: inset(50%)");
+    expect(style).toContain("position: absolute");
+    expect(style).not.toContain("display: none");
+    expect(style).not.toContain("display:none");
+  });
 });
 
 describe("category icon assets", () => {
