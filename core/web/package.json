@@ -7,6 +7,7 @@
     "lint:fix": "biome check --write .",
     "test": "vitest run",
     "test:apca": "vitest run test/theme-apca.test.ts",
+    "test:a11y": "playwright test test/a11y/axe.spec.ts",
     "typecheck": "tsc --noEmit",
     "dev": "astro dev",
     "build": "CHREISPLUS_BUILDING=1 astro build && pagefind --site dist/client --glob 'de/{treffpunkt,aktivitaet,ressource}/**/index.html'",
@@ -15,7 +16,9 @@
     "preview:node": "node ./dist/server/entry.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@biomejs/biome": "^2.5.11",
+    "@playwright/test": "^1.63.0",
     "@types/apca-w3": "^0.1.3",
     "@types/node": "^26.4.0",
     "@types/nodemailer": "^8.0.1",

@@ -18,17 +18,14 @@ describe("EintragsKarte theming", () => {
     expect(component).toContain('class="marker-link"');
   });
 
-  it("uses adaptive marker fill and text variables", () => {
+  it("uses a contrast-safe marker tint and ink text", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
 
-    expect(css).toContain(
-      "background: var(--marker-bg, var(--color-type-aktivitaet-marker));",
+    expect(css).toMatch(
+      /\.marker-link\s*\{[^}]*background:\s*color-mix\([^}]*var\(--marker-bg,[^}]*var\(--color-paper,[^}]*color:\s*var\(--color-ink,/s,
     );
     expect(css).toContain(
-      "color: var(--marker-text, var(--color-type-aktivitaet-marker-text));",
-    );
-    expect(css).not.toMatch(
-      /\.marker-link\s*\{[^}]*color:\s*var\(--color-ink\)/s,
+      "border: 1px solid var(--marker-bg, var(--color-type-aktivitaet-marker));",
     );
   });
 

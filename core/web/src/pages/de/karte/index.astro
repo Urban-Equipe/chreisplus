@@ -49,7 +49,7 @@ const stateFor = (typ: FilterState["typ"]): FilterState => ({
         <a href={listHubPath(base)}>Liste</a>
         <a href={agendaHubPath(base)}>Agenda</a>
       </p>
-      <ul>
+      <ul class="hub-links">
         {LIST_TYPES.map((typ) => (
             <li>
               <a href={karteFilterPath(stateFor(typ), base)}>{LIST_HEADING[typ]}</a>

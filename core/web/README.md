@@ -12,6 +12,25 @@ CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
 
 `CHREISPLUS_INSTANCE` is required. There is no default. Relative paths resolve against the current working directory (`core/web`).
 
+### Accessibility checks
+
+Install Chromium once, build the example instance, and start the Node preview:
+
+```bash
+npx playwright install chromium
+CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
+CHREISPLUS_INSTANCE=../beispiel-stadt npm run preview:node -- --host 127.0.0.1 --port 4321
+```
+
+Then run the axe inventory in another terminal:
+
+```bash
+cd core/web
+A11Y_BASE_URL=http://127.0.0.1:4321 npm run test:a11y
+```
+
+The inventory fails on every axe violation tagged for WCAG 2 A/AA, 2.1 A/AA, or 2.2 AA.
+
 Routes:
 
 - Diagnosis: `/de/`

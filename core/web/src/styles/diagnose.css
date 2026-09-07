@@ -16,6 +16,12 @@ section + section {
   padding-block-start: 1rem;
 }
 
+section li > a {
+  align-items: center;
+  display: inline-flex;
+  min-height: 1.5rem;
+}
+
 table {
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;

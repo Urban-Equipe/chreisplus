@@ -36,7 +36,7 @@ const jsonLd = buildHubJsonLd(base, site);
         <a href={karteHubPath(base)}>Karte</a>
         <a href={agendaHubPath(base)}>Agenda</a>
       </p>
-      <ul>
+      <ul class="hub-links">
         {LIST_TYPES.map((typ) => (
             <li>
               <a href={listPagePath(typ, 1, base)}>{LIST_HEADING[typ]}</a>

@@ -9,6 +9,13 @@ body {
   max-width: 48rem;
 }
 
+.hub-links > li > a,
+.eintrags-karte li > a {
+  align-items: center;
+  display: inline-flex;
+  min-height: 1.5rem;
+}
+
 article {
   margin: 1rem 0;
   padding-bottom: 0.75rem;
@@ -48,8 +55,14 @@ article {
 }
 
 .marker-link {
-  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
-  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  background: color-mix(
+    in srgb,
+    var(--marker-bg, var(--color-type-aktivitaet-marker)) 28%,
+    var(--color-paper, #fff)
+  );
+  border: 1px solid var(--marker-bg, var(--color-type-aktivitaet-marker));
+  color: var(--color-ink, #231f20);
+  font-weight: 900;
   text-decoration: none;
   padding: 0.1em 0.25em;
 }
@@ -91,7 +104,9 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 
 nav[aria-label="Filter"] a,
 nav[aria-label="Filter"] span[aria-current="page"] {
+  display: inline-block;
   margin-right: 0.5rem;
+  min-height: 1.5rem;
 }
 
 nav[aria-label="Ansicht"] a,
