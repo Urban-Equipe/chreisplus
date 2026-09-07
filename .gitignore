@@ -24,3 +24,7 @@ core/beispiel-stadt/data/**/*.json
 core/beispiel-stadt/state/*.json
 instance-zuerich/data/**/*.json
 instance-zuerich/state/*.json
+
+# local SDD working notes
+.superpowers/sdd/task-9-report.md
+.superpowers/sdd/final-fix-report.md

@@ -65,7 +65,8 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
 
     const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
     expect(sitemap).toContain("<loc>/de/quelle-melden/</loc>");
-    expect(sitemap).toContain("<loc>/de/meldung/danke/</loc>");
-    expect(sitemap).toContain("<loc>/de/meldung/fehler/</loc>");
+    // danke/fehler are noindex and must not be listed
+    expect(sitemap).not.toContain("<loc>/de/meldung/danke/</loc>");
+    expect(sitemap).not.toContain("<loc>/de/meldung/fehler/</loc>");
   });
 });

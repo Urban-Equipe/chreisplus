@@ -383,8 +383,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(sitemap).toContain("/de/aktivitaet/verein/</loc>");
     expect(sitemap).toContain("/de/ressource/kueche/</loc>");
     expect(sitemap).toContain("/de/quelle-melden/</loc>");
-    expect(sitemap).toContain("/de/meldung/danke/</loc>");
-    expect(sitemap).toContain("/de/meldung/fehler/</loc>");
+    // noindex confirmation pages stay out of the sitemap
+    expect(sitemap).not.toContain("/de/meldung/danke/");
+    expect(sitemap).not.toContain("/de/meldung/fehler/");
     expect(sitemap).toContain("/export/treffpunkte.geojson</loc>");
     expect(sitemap).toContain("/de/liste/quartier/testquartier/</loc>");
     expect(sitemap).toContain(
