@@ -164,8 +164,8 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
         featuresJson={JSON.stringify(features)}
         styleUrl={`${base}karte/basemap-style.json`}
         initialBounds={initialBounds}
-        pinColor={theme.types.treffpunkt.fill}
-        pinStrokeColor={theme.neutrals.ink}
+        pinColor={theme.types.treffpunkt.markerFill}
+        pinStrokeColor={theme.types.treffpunkt.markerText}
       />
       {filtered.length === 0 ? (
           <p>Keine Einträge.</p>

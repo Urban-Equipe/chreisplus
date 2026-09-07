@@ -60,9 +60,15 @@ def test_treffpunkt_and_aktivitaet_accept_optional_bilder():
         assert validate_entity(doc, entity_type, ALLOWED) == []
 
 
-def test_bilder_reject_unknown_fields_and_invalid_herkunft():
+def test_bilder_reject_invalid_herkunft():
     for entity_type, doc in (("treffpunkt", _base_tp()), ("aktivitaet", _base_ak())):
-        doc["bilder"] = [{"bild_herkunft": "scraped", "unexpected": True}]
+        doc["bilder"] = [{"bild_herkunft": "scraped"}]
+        assert validate_entity(doc, entity_type, ALLOWED)
+
+
+def test_bilder_reject_unknown_fields():
+    for entity_type, doc in (("treffpunkt", _base_tp()), ("aktivitaet", _base_ak())):
+        doc["bilder"] = [{"bild_herkunft": "erlaubnis", "unexpected": True}]
         assert validate_entity(doc, entity_type, ALLOWED)
 
 

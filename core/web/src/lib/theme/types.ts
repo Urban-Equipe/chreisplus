@@ -59,34 +59,49 @@ export type ThemeFile = {
 const INK = "#231F20";
 const PAPER = "#FFFFFF";
 
-export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> = {
-  source: "fallback",
-  activeSeason: "herbst",
-  neutrals: { ink: INK, paper: PAPER, muted: "#A7A5A6" },
-  types: {
-    aktivitaet: {
-      fill: INK,
-      textOnPaper: INK,
-      markerFill: INK,
-      markerText: PAPER,
+function deepFreeze<T>(value: T): T {
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+  for (const nested of Object.values(value)) {
+    deepFreeze(nested);
+  }
+  return Object.freeze(value);
+}
+
+/**
+ * Deep-frozen so every fallback snapshot must copy nested objects instead of
+ * sharing (and mutating) this template.
+ */
+export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> =
+  deepFreeze({
+    source: "fallback",
+    activeSeason: "herbst",
+    neutrals: { ink: INK, paper: PAPER, muted: "#A7A5A6" },
+    types: {
+      aktivitaet: {
+        fill: INK,
+        textOnPaper: INK,
+        markerFill: INK,
+        markerText: PAPER,
+      },
+      ressource: {
+        fill: INK,
+        textOnPaper: INK,
+        markerFill: INK,
+        markerText: PAPER,
+      },
+      treffpunkt: {
+        fill: INK,
+        textOnPaper: INK,
+        markerFill: INK,
+        markerText: PAPER,
+      },
     },
-    ressource: {
-      fill: INK,
-      textOnPaper: INK,
-      markerFill: INK,
-      markerText: PAPER,
+    assets: {
+      logo: null,
+      fonts: { regular: null, black: null },
+      icons: {},
+      fallbacks: {},
     },
-    treffpunkt: {
-      fill: INK,
-      textOnPaper: INK,
-      markerFill: INK,
-      markerText: PAPER,
-    },
-  },
-  assets: {
-    logo: null,
-    fonts: { regular: null, black: null },
-    icons: {},
-    fallbacks: {},
-  },
-};
+  });

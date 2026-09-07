@@ -17,10 +17,10 @@ describe("resolveMapPinColors", () => {
     });
   });
 
-  it("uses hardcoded fallbacks when theme tokens are missing", () => {
+  it("keeps a monochrome pin visible with an ink fill on a paper stroke", () => {
     expect(resolveMapPinColors()).toEqual({
-      fill: "#24566f",
-      stroke: "#231F20",
+      fill: "#231F20",
+      stroke: "#FFFFFF",
     });
   });
 });

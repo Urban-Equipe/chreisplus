@@ -60,7 +60,20 @@ function fallbackSnapshot(instanceDir: string): ThemeSnapshot {
       paper,
     );
   }
-  return { ...MONOCHROME_FALLBACK, types, instanceDir };
+  const { assets } = MONOCHROME_FALLBACK;
+  return {
+    source: MONOCHROME_FALLBACK.source,
+    activeSeason: MONOCHROME_FALLBACK.activeSeason,
+    neutrals: { ...MONOCHROME_FALLBACK.neutrals },
+    types,
+    assets: {
+      logo: assets.logo,
+      fonts: { ...assets.fonts },
+      icons: { ...assets.icons },
+      fallbacks: { ...assets.fallbacks },
+    },
+    instanceDir,
+  };
 }
 
 function validateThemeFile(raw: unknown): ThemeFile | null {

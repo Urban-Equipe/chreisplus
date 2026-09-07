@@ -52,8 +52,8 @@ export function mountKarte(opts: {
   const { fill: pinFill, stroke: pinStroke } = resolveMapPinColors(
     opts.container.dataset.pinColor,
     opts.container.dataset.pinStrokeColor,
-    rootStyle.getPropertyValue("--color-type-treffpunkt"),
-    rootStyle.getPropertyValue("--color-ink"),
+    rootStyle.getPropertyValue("--color-type-treffpunkt-marker"),
+    rootStyle.getPropertyValue("--color-type-treffpunkt-marker-text"),
   );
 
   const map = new maplibregl.Map({

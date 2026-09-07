@@ -130,8 +130,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(treffKarte).toContain("<h1>Treffpunkte</h1>");
     expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
     expect(treffKarte).toContain('data-style-url="/karte/basemap-style.json"');
+    // Monochrome fallback theme: ink pin, paper stroke so it stays visible.
     expect(treffKarte).toContain('data-pin-color="#231F20"');
-    expect(treffKarte).toContain('data-pin-stroke-color="#231F20"');
+    expect(treffKarte).toContain('data-pin-stroke-color="#FFFFFF"');
     expect(treffKarte).toContain("data-initial-bounds=");
     expect(treffKarte).toContain(
       "Kartenhintergrund: Platzhalter-Testdaten (ersetzen)",
