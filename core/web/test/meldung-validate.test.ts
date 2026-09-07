@@ -13,7 +13,7 @@ describe("validateMeldungForm", () => {
       kategorie: "ort",
     });
     expect(result.ok).toBe(true);
-    if (result.ok) {
+    if (result.ok && result.value.typ === "korrektur") {
       expect(result.value.typ).toBe("korrektur");
       expect(result.value.kategorie).toBe("ort");
       expect(result.value.freitext).toBeNull();

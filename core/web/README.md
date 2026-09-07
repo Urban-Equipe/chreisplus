@@ -28,6 +28,24 @@ Routes:
 
 `CHREISPLUS_SITE` is an optional origin used for canonical/OG/JSON-LD/sitemap absolute URLs when set.
 
+### Meldungs-Relay
+
+`POST /de/meldung/senden` läuft im Node-SSR-Prozess und benötigt folgende
+Server-Umgebungsvariablen:
+
+- `PB_API_TOKEN` — PocketBase-Token für Schreibzugriffe auf Meldungen
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` — SMTP-Verbindung
+- `SMTP_FROM` — Absenderadresse der Moderationsmail
+- `MODERATION_EMAIL` — Empfängeradresse der Moderationsmail
+- `MELDUNG_RATE_LIMIT_SALT` — geheimer Salt für gehashte IP-Adressen; in
+  Produktion zwingend erforderlich
+
+Optional sind `PB_URL` (Standard `http://127.0.0.1:8090`) und `PB_COLLECTION`
+(Standard `meldungen`). Die Admin-URL in Moderationsmails verwendet
+`CHREISPLUS_SITE`; ohne diese Variable wird der Origin des POST-Requests
+verwendet. Sämtliche Variablen sind ausschließlich serverseitig zu setzen und
+dürfen nicht als `PUBLIC_*` an den Browser ausgeliefert werden.
+
 `CHREISPLUS_BUILD_TIME` optionally freezes the agenda clock to an ISO instant, for example
 `CHREISPLUS_BUILD_TIME=2026-09-01T10:30:00+02:00 npm run build`. Production must rebuild at
 least daily for `zeit/heute` and the other precomputed time filters to stay correct. The visible
