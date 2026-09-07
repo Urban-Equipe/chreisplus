@@ -66,9 +66,9 @@ export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> = {
   activeSeason: "herbst",
   neutrals: { ink: INK, paper: "#FFFFFF", muted: "#A7A5A6" },
   types: {
-    aktivitaet: { fill: INK, textOnPaper: INK },
-    ressource: { fill: INK, textOnPaper: INK },
-    treffpunkt: { fill: INK, textOnPaper: INK },
+    aktivitaet: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: INK },
+    ressource: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: INK },
+    treffpunkt: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: INK },
   },
   assets: {
     logo: null,
