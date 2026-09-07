@@ -233,7 +233,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(heuteKarte).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
 
     for (const rel of [
-      "src/components/EintragsKarte.astro",
+      "src/components/EntryCard.astro",
       "src/components/ListeSeite.astro",
       "src/components/AgendaSeite.astro",
       "src/pages/de/liste/index.astro",

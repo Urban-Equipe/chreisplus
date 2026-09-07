@@ -29,7 +29,7 @@ describe("remaining themed surfaces", () => {
     const list = source("src/styles/liste.css");
     const markup = [
       "src/components/SiteSuche.astro",
-      "src/components/EintragsKarte.astro",
+      "src/components/EntryCard.astro",
       "src/components/ListeSeite.astro",
       "src/components/AgendaSeite.astro",
     ]

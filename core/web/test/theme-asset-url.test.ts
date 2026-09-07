@@ -39,7 +39,7 @@ describe("theme asset consumers", () => {
   it("share the single mapping helper instead of local basename logic", () => {
     for (const path of [
       "src/components/ThemeStyles.astro",
-      "src/components/SiteKopf.astro",
+      "src/components/Header.astro",
       "src/lib/liste/card.ts",
     ]) {
       const src = readFileSync(join(webRoot, path), "utf8");

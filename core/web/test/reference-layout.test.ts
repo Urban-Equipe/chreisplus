@@ -24,8 +24,48 @@ describe("reference layout", () => {
 
     const sources = astroSources();
     expect(sources).not.toMatch(/SiteKopf|EintragsKarte/);
+
     expect(read("components/ListeSeite.astro")).toContain(
       "<Header base={base} activeType={state.typ}",
     );
+    expect(read("components/KarteSeite.astro")).toContain(
+      "<Header base={base} activeType={state.typ}",
+    );
+    expect(read("components/AgendaSeite.astro")).toContain(
+      "<Header base={base} activeType={state.typ}",
+    );
+
+    expect(read("pages/de/aktivitaet/[slug].astro")).toContain(
+      '<Header base={base} activeType="aktivitaet"',
+    );
+    expect(read("pages/de/ressource/[slug].astro")).toContain(
+      '<Header base={base} activeType="ressource"',
+    );
+    expect(read("pages/de/treffpunkt/[slug].astro")).toContain(
+      '<Header base={base} activeType="treffpunkt"',
+    );
+
+    expect(read("pages/de/index.astro")).toContain(
+      "<Header base={base} activeType={null}",
+    );
+    expect(read("pages/de/karte/index.astro")).toContain(
+      "<Header base={base} activeType={null}",
+    );
+    expect(read("pages/de/liste/index.astro")).toContain(
+      "<Header base={base} activeType={null}",
+    );
+    expect(read("pages/de/quelle-melden/index.astro")).toContain(
+      "<Header base={base} activeType={null}",
+    );
+    expect(read("pages/de/meldung/danke.astro")).toContain(
+      "<Header base={base} activeType={null}",
+    );
+    expect(read("pages/de/meldung/fehler.astro")).toContain(
+      "<Header base={base} activeType={null}",
+    );
+
+    const suche = read("pages/de/suche/index.astro");
+    expect(suche).toContain("<Header base={base} activeType={null}");
+    expect(suche).toContain('searchFormId="suche-hauptform"');
   });
 });
