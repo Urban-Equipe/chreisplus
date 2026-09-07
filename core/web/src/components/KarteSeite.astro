@@ -33,10 +33,10 @@ import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import type { ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
-import EintragsKarte from "./EintragsKarte.astro";
+import EntryCard from "./EntryCard.astro";
+import Header from "./Header.astro";
 import Karte from "./Karte.astro";
 import SiteFuss from "./SiteFuss.astro";
-import SiteKopf from "./SiteKopf.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
 import "../styles/theme.css";
@@ -102,7 +102,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   </head>
   <body>
     <main>
-      <SiteKopf base={base} />
+      <Header base={base} activeType={state.typ} />
       <h1>{heading}</h1>
       <nav aria-label="Ansicht">
         <a href={toggleListeHref(state, base)}>Liste</a>
@@ -174,7 +174,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
             {features.features.length === 0 && <p>Keine Einträge mit Ort.</p>}
             <ul class="eintrags-liste">
               {filtered.map((entity) => (
-                <EintragsKarte
+                <EntryCard
                   model={cardModel(entity, entities, labelByKey, base, state, themeAssets)}
                   heading="h2"
                 />

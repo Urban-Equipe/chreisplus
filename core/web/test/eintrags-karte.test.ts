@@ -7,7 +7,7 @@ import { webRoot } from "./helpers/build-harness";
 describe("EintragsKarte theming", () => {
   it("renders a type badge, optional image, and marker source link", () => {
     const component = readFileSync(
-      join(webRoot, "src/components/EintragsKarte.astro"),
+      join(webRoot, "src/components/EntryCard.astro"),
       "utf8",
     );
 
@@ -49,7 +49,7 @@ describe("EintragsKarte theming", () => {
 
   it("passes both marker vars and the type text token per entity type", () => {
     const component = readFileSync(
-      join(webRoot, "src/components/EintragsKarte.astro"),
+      join(webRoot, "src/components/EntryCard.astro"),
       "utf8",
     );
 

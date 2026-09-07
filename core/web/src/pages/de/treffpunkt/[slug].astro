@@ -1,9 +1,9 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
-import EintragsKarte from "../../../components/EintragsKarte.astro";
+import EntryCard from "../../../components/EntryCard.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
-import SiteKopf from "../../../components/SiteKopf.astro";
+import Header from "../../../components/Header.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import {
   beschreibungDe,
@@ -102,7 +102,7 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
   </head>
   <body>
     <main>
-      <SiteKopf base={base} />
+      <Header base={base} activeType="treffpunkt" />
       <div class="detail-hero" style={detailStyles} data-pagefind-body>
         {detailModel.image.kind === "url" && (
           <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
@@ -142,7 +142,7 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
             <h2>Aktivitäten</h2>
             <ul class="eintrags-liste">
               {aktivitaeten.map((item) => (
-                <EintragsKarte
+                <EntryCard
                   model={cardModel(item, entities, labelByKey, base, null, themeAssets)}
                   heading="h3"
                 />
@@ -155,7 +155,7 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
             <h2>Ressourcen</h2>
             <ul class="eintrags-liste">
               {ressourcen.map((item) => (
-                <EintragsKarte
+                <EntryCard
                   model={cardModel(item, entities, labelByKey, base, null, themeAssets)}
                   heading="h3"
                 />

@@ -25,8 +25,8 @@ import { agendaRows } from "../lib/zeit/rows";
 import { formatAgendaPageStand } from "../lib/zeit/stand";
 import { windowFor, type ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
+import Header from "./Header.astro";
 import SiteFuss from "./SiteFuss.astro";
-import SiteKopf from "./SiteKopf.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
 import "../styles/theme.css";
@@ -138,7 +138,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
   </head>
   <body>
     <main>
-      <SiteKopf base={base} />
+      <Header base={base} activeType={state.typ} />
       <h1>{heading}</h1>
       <p class="agenda-stand">
         <time datetime={stand.datetime}>{stand.visible}</time>

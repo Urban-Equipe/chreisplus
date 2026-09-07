@@ -1,6 +1,6 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
-import SiteKopf from "../../../components/SiteKopf.astro";
+import Header from "../../../components/Header.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { agendaHubPath } from "../../../lib/agenda/paths";
 import { canonicalUrl } from "../../../lib/detail/paths";
@@ -33,7 +33,7 @@ const jsonLd = buildHubJsonLd(base, site);
   </head>
   <body>
     <main>
-      <SiteKopf base={base} />
+      <Header base={base} activeType={null} />
       <h1>Liste</h1>
       <p>
         <a href={karteHubPath(base)}>Karte</a>

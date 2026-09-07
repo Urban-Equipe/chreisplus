@@ -6,15 +6,17 @@ import type { FilterState } from "../lib/filter/state";
 import { resolveInstanceDir } from "../lib/paths";
 import { optionalThemeAssetUrl } from "../lib/theme/asset-url";
 import { loadTheme } from "../lib/theme/load-theme";
+import type { EntityTypeKey } from "../lib/theme/types";
 import SiteSuche from "./SiteSuche.astro";
 import "../styles/kopf.css";
 
 interface Props {
   base: string;
+  activeType?: EntityTypeKey | null;
   searchFormId?: string;
 }
 
-const { base, searchFormId } = Astro.props;
+const { base, activeType: _activeType, searchFormId } = Astro.props;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),

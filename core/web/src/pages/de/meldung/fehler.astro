@@ -1,7 +1,7 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
-import SiteKopf from "../../../components/SiteKopf.astro";
+import Header from "../../../components/Header.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
@@ -34,7 +34,7 @@ const jsonLd = {
   </head>
   <body>
     <main>
-      <SiteKopf base={base} />
+      <Header base={base} activeType={null} />
       <h1>Meldung nicht gesendet</h1>
       <p>
         Die Meldung konnte nicht gesendet werden. Bitte prüfe deine Angaben und

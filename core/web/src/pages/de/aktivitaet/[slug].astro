@@ -1,9 +1,9 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
-import EintragsKarte from "../../../components/EintragsKarte.astro";
+import EntryCard from "../../../components/EntryCard.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
-import SiteKopf from "../../../components/SiteKopf.astro";
+import Header from "../../../components/Header.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import {
   beschreibungDe,
@@ -133,7 +133,7 @@ if (treffpunktOk !== null) {
   </head>
   <body>
     <main>
-      <SiteKopf base={base} />
+      <Header base={base} activeType="aktivitaet" />
       <div class="detail-hero" style={detailStyles} data-pagefind-body>
         {detailModel.image.kind === "url" && (
           <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
@@ -210,7 +210,7 @@ if (treffpunktOk !== null) {
             <h2>Treffpunkt</h2>
             <ul class="eintrags-liste">
               {sortByTitelDe([treffpunktOk]).map((item) => (
-                <EintragsKarte
+                <EntryCard
                   model={cardModel(item, entities, labelByKey, base, null, themeAssets)}
                   heading="h3"
                 />

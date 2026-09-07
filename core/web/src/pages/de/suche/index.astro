@@ -1,7 +1,7 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
-import SiteKopf from "../../../components/SiteKopf.astro";
+import Header from "../../../components/Header.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
@@ -28,7 +28,7 @@ const jsonLd = buildSucheJsonLd(base, site);
   </head>
   <body>
     <main>
-      <SiteKopf base={base} searchFormId="suche-hauptform" />
+      <Header base={base} activeType={null} searchFormId="suche-hauptform" />
       <h1>Suche</h1>
       <p class="suche-js-hinweis" id="suche-js-hinweis">
         Die Suchergebnisse benötigen JavaScript. Sie können weiterhin über

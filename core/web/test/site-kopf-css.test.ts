@@ -7,7 +7,7 @@ import { webRoot } from "./helpers/build-harness";
 describe("SiteKopf and card-list markup", () => {
   it("uses native details state without a stale is-open class", () => {
     const component = readFileSync(
-      join(webRoot, "src/components/SiteKopf.astro"),
+      join(webRoot, "src/components/Header.astro"),
       "utf8",
     );
 
