@@ -148,6 +148,29 @@ describe("capBeschreibung", () => {
     expect(capBeschreibung("a".repeat(160))).toBe("a".repeat(160));
   });
 
+  it("hard-cuts when the only whitespace is early before a long token", () => {
+    const full = `Kurs https://example.org/${"x".repeat(200)}`;
+    const capped = capBeschreibung(full);
+
+    expect(graphemeCount(full)).toBeGreaterThan(160);
+    expect(capped.endsWith("…")).toBe(true);
+    expect(graphemeCount(capped)).toBe(160);
+    expect(capped.startsWith("Kurs https://")).toBe(true);
+    expect(capped).not.toBe("Kurs …");
+    expect(capped).toBe(`${full.slice(0, 159)}…`);
+  });
+
+  it("does not break at non-breaking space", () => {
+    const nbsp = "\u00A0";
+    const full = `${"a".repeat(100)}${nbsp}${"b".repeat(100)}`;
+    const capped = capBeschreibung(full);
+
+    expect(graphemeCount(full)).toBeGreaterThan(160);
+    expect(capped.endsWith("…")).toBe(true);
+    expect(graphemeCount(capped)).toBe(160);
+    expect(capped).toBe(`${"a".repeat(100)}${nbsp}${"b".repeat(58)}…`);
+  });
+
   it("truncates German sentences at the last whitespace before the limit", () => {
     const full =
       `${"Im Quartierzentrum gibt es jeden Dienstag ein offenes Treffen für alle Nachbarinnen und Nachbarn. ".repeat(3)}` +

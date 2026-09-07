@@ -4,6 +4,18 @@ export const BESCHREIBUNG_MAX = 160;
 
 const ELLIPSIS = "…";
 
+/** Breakable whitespace only — NBSP and other `\s` chars are not word boundaries. */
+function isBreakableWhitespace(cluster: string): boolean {
+  return (
+    cluster === " " ||
+    cluster === "\t" ||
+    cluster === "\n" ||
+    cluster === "\r" ||
+    cluster === "\f" ||
+    cluster === "\v"
+  );
+}
+
 function graphemeClusters(text: string): string[] {
   const segmenter = new Intl.Segmenter("de", { granularity: "grapheme" });
   return [...segmenter.segment(text)].map((part) => part.segment);
@@ -16,20 +28,24 @@ export function capBeschreibung(text: string): string {
   }
 
   const contentLimit = BESCHREIBUNG_MAX - 1;
-  let cutAt = contentLimit;
+  const minBoundary = Math.ceil(contentLimit / 2);
+  let cutAt = -1;
 
-  for (let index = contentLimit - 1; index > 0; index -= 1) {
-    if (/\s/u.test(clusters[index] ?? "")) {
+  for (let index = contentLimit - 1; index >= minBoundary; index -= 1) {
+    if (isBreakableWhitespace(clusters[index] ?? "")) {
       cutAt = index;
       break;
     }
   }
 
-  while (cutAt > 0 && /\s/u.test(clusters[cutAt - 1] ?? "")) {
-    cutAt -= 1;
+  if (cutAt >= minBoundary) {
+    while (cutAt > 0 && isBreakableWhitespace(clusters[cutAt - 1] ?? "")) {
+      cutAt -= 1;
+    }
+    return `${clusters.slice(0, cutAt).join("")}${ELLIPSIS}`;
   }
 
-  return `${clusters.slice(0, cutAt).join("")}${ELLIPSIS}`;
+  return `${clusters.slice(0, contentLimit).join("")}${ELLIPSIS}`;
 }
 
 export function quelleLinkText(sourceUrl: string): string {

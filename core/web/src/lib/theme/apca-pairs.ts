@@ -48,7 +48,7 @@ export function assertSeasonPairs(input: SeasonPairsInput): void {
   );
 
   for (const typeKey of ENTITY_TYPE_KEYS) {
-    const { markerFill, markerText, textOnPaper } = input.types[typeKey];
+    const { fill, markerFill, markerText, textOnPaper } = input.types[typeKey];
 
     // Rendered by .marker-link: background --marker-bg, color --marker-text.
     assertPair(
@@ -60,6 +60,13 @@ export function assertSeasonPairs(input: SeasonPairsInput): void {
       `${typeKey} markerText/markerFill`,
       contrastRatio(markerText, markerFill),
       TEXT_MIN_RATIO,
+    );
+
+    // Tint-card icon chips: 2px ring uses --marker-text against the raw type fill.
+    assertRatio(
+      `${typeKey} chip boundary/markerText-fill`,
+      contrastRatio(markerText, fill),
+      FOCUS_MIN_RATIO,
     );
 
     // Rendered by detail heroes and readable type text tokens.

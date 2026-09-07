@@ -68,7 +68,7 @@ describe("EintragsKarte theming", () => {
     expect(rule).not.toContain("28%");
   });
 
-  it("outlines icon chips on tint cards with the marker-text token", () => {
+  it("outlines icon chips on tint cards with the marker-text token (WCAG 1.4.11 gated in assertSeasonPairs)", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
     const rule =
       /\.entry-card__chips\s+\.category-icon-chip\s*\{([^}]*)\}/.exec(

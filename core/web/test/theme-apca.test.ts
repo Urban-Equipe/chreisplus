@@ -8,6 +8,7 @@ import {
   buildTypeColors,
   ensureMarkerPair,
   ensureTextOnPaper,
+  FOCUS_MIN_RATIO,
 } from "../src/lib/theme/hex";
 import { ENTITY_TYPE_KEYS, SEASON_KEYS } from "../src/lib/theme/types";
 
@@ -112,6 +113,25 @@ describe("assertSeasonPairs", () => {
       }),
     ).toThrow(/aktivitaet focus outline\/paper/);
   });
+
+  it("fails when chip boundary contrast misses WCAG 1.4.11 on tint fill", () => {
+    expect(() =>
+      assertSeasonPairs({
+        neutrals: { ink: INK, paper: PAPER, muted: "#A7A5A6" },
+        types: {
+          aktivitaet: buildTypeColors("#305C13", INK, PAPER),
+          ressource: buildTypeColors("#305C13", INK, PAPER),
+          // Paper ring on pastel yellow passes markerFill but fails raw tint fill.
+          treffpunkt: {
+            fill: "#FBC707",
+            textOnPaper: INK,
+            markerFill: INK,
+            markerText: PAPER,
+          },
+        },
+      }),
+    ).toThrow(/treffpunkt chip boundary\/markerText-fill/);
+  });
 });
 
 const CANONICAL_THEME = {
@@ -177,6 +197,10 @@ describe("assertAllSeasonsApca", () => {
           contrastRatio(colors.textOnPaper, paper),
           label,
         ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastRatio(colors.markerText, colors.fill),
+          `${label} chip boundary`,
+        ).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
       }
     }
   });

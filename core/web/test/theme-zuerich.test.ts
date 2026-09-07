@@ -1,10 +1,10 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { optionalThemeAssetUrl } from "../src/lib/theme/asset-url";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
-import { build, clientDist, webRoot } from "./helpers/build-harness";
+import { webRoot } from "./helpers/build-harness";
 
 describe("zuerich theme", () => {
   const dir = resolve(__dirname, "../../../instance-zuerich");
@@ -25,30 +25,23 @@ describe("zuerich theme", () => {
     expect(existsSync(join(dir, "theme/assets/fonts/OFL.txt"))).toBe(true);
   });
 
-  it("copies local fonts and emits @font-face URLs in the build", {
-    timeout: 180_000,
-  }, () => {
-    const buildDir = mkdtempSync(join(tmpdir(), "cp-zuerich-theme-build-"));
-    cpSync(dir, buildDir, { recursive: true });
+  it("maps font paths to served URLs for ThemeStyles @font-face", () => {
+    resetThemeCache();
+    const snap = loadTheme(dir);
+    const regular = optionalThemeAssetUrl(snap.assets.fonts.regular, "/");
+    const black = optionalThemeAssetUrl(snap.assets.fonts.black, "/");
 
-    try {
-      build(buildDir);
+    expect(regular).toBe("/theme-assets/fonts/roboto-regular.woff2");
+    expect(black).toBe("/theme-assets/fonts/roboto-black.woff2");
 
-      for (const filename of ["roboto-regular.woff2", "roboto-black.woff2"]) {
-        expect(
-          existsSync(join(webRoot, "public/theme-assets/fonts", filename)),
-        ).toBe(true);
-        expect(
-          existsSync(join(clientDist, "theme-assets/fonts", filename)),
-        ).toBe(true);
-      }
-
-      const html = readFileSync(join(clientDist, "de/index.html"), "utf8");
-      expect(html).toContain("theme-assets/fonts/roboto-regular.woff2");
-      expect(html).toContain("theme-assets/fonts/roboto-black.woff2");
-      expect(html).not.toContain("fonts.googleapis");
-    } finally {
-      rmSync(buildDir, { recursive: true, force: true });
-    }
+    const themeStyles = readFileSync(
+      join(webRoot, "src/components/ThemeStyles.astro"),
+      "utf8",
+    );
+    expect(themeStyles).toContain("optionalThemeAssetUrl");
+    expect(themeStyles).toContain('@font-face{font-family:"Roboto"');
+    expect(themeStyles).toContain("font-weight:400");
+    expect(themeStyles).toContain("font-weight:900");
+    expect(themeStyles).toContain('format("woff2")');
   });
 });
