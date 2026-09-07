@@ -1,0 +1,42 @@
+active_season: herbst
+
+neutrals:
+  ink: "#231F20"
+  paper: "#FFFFFF"
+  muted: "#A7A5A6"
+
+seasons:
+  fruehling:
+    types:
+      aktivitaet: "#FBC707"
+      ressource: "#33BBB4"
+      treffpunkt: "#F89A83"
+  sommer:
+    types:
+      aktivitaet: "#F799D1"
+      ressource: "#6A7D98"
+      treffpunkt: "#A884C1"
+  herbst:
+    types:
+      aktivitaet: "#F1471D"
+      ressource: "#305C13"
+      treffpunkt: "#F9A70D"
+  winter:
+    types:
+      aktivitaet: "#EC008C"
+      ressource: "#2E3192"
+      treffpunkt: "#771014"
+
+assets:
+  logo: theme/assets/logo.svg
+  fonts:
+    regular: theme/assets/fonts/roboto-regular.woff2
+    black: theme/assets/fonts/roboto-black.woff2
+  icons:
+    food: theme/assets/icons/food.svg
+    make: theme/assets/icons/make.svg
+    meet: theme/assets/icons/meet.svg
+  fallbacks:
+    food: theme/assets/fallbacks/food.svg
+    make: theme/assets/fallbacks/make.svg
+    meet: theme/assets/fallbacks/meet.svg

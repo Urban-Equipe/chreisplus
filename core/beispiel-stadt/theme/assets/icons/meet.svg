@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="title">
+  <title id="title">Treffen</title>
+  <circle cx="24" cy="24" r="20" fill="#FFFFFF" stroke="#231F20" stroke-width="3"/>
+  <circle cx="18" cy="19" r="5" fill="none" stroke="#231F20" stroke-width="3"/>
+  <circle cx="31" cy="19" r="5" fill="none" stroke="#231F20" stroke-width="3"/>
+  <path d="M9 35c1-7 5-10 9-10s8 3 9 10m-3-7c2-2 4-3 7-3 4 0 7 3 8 10" fill="none" stroke="#231F20" stroke-width="3" stroke-linecap="round"/>
+</svg>

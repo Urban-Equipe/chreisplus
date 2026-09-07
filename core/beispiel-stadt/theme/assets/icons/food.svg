@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="title">
+  <title id="title">Essen</title>
+  <circle cx="24" cy="24" r="20" fill="#FFFFFF" stroke="#231F20" stroke-width="3"/>
+  <path d="M16 11v12m6-12v12m-6-5h6m-3 5v14M31 11v26m0-26c6 4 6 13 0 16" fill="none" stroke="#231F20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

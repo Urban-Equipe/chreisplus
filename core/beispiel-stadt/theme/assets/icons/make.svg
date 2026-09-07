@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="title">
+  <title id="title">Machen</title>
+  <circle cx="24" cy="24" r="20" fill="#FFFFFF" stroke="#231F20" stroke-width="3"/>
+  <path d="m15 33 15-15m-11-4 4 4m7-5 5 5-5 5-5-5 5-5ZM14 34l5-1-4-4-1 5Z" fill="none" stroke="#231F20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
