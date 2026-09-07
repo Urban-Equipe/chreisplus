@@ -67,5 +67,7 @@ describe("themeToCssVars", () => {
     expect(css).toContain("--color-ink:");
     expect(css).toContain("--color-type-aktivitaet:");
     expect(css).toContain("--color-type-aktivitaet-text:");
+    expect(css).toContain("--color-type-aktivitaet-marker:");
+    expect(css).toContain("--color-type-aktivitaet-marker-text:");
   });
 });

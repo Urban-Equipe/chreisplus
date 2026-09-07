@@ -24,6 +24,8 @@ export type ThemeNeutrals = {
 export type ThemeTypeColors = {
   fill: string;
   textOnPaper: string;
+  markerFill: string;
+  markerText: string;
 };
 
 export type ThemeAssets = {

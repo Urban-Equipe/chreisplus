@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse } from "yaml";
 
-import { isHexColor } from "./hex";
+import { buildTypeColors, isHexColor } from "./hex";
 import {
   ENTITY_TYPE_KEYS,
   MONOCHROME_FALLBACK,
@@ -51,7 +51,12 @@ function loadThemeUncached(instanceDir: string): ThemeSnapshot {
 }
 
 function fallbackSnapshot(instanceDir: string): ThemeSnapshot {
-  return { ...MONOCHROME_FALLBACK, instanceDir };
+  const { ink, paper } = MONOCHROME_FALLBACK.neutrals;
+  const types = {} as ThemeSnapshot["types"];
+  for (const typeKey of ENTITY_TYPE_KEYS) {
+    types[typeKey] = buildTypeColors(MONOCHROME_FALLBACK.types[typeKey].fill, ink, paper);
+  }
+  return { ...MONOCHROME_FALLBACK, types, instanceDir };
 }
 
 function validateThemeFile(raw: unknown): ThemeFile | null {
@@ -180,11 +185,11 @@ function parseStringRecord(raw: unknown): Record<string, string> | undefined {
 }
 
 function buildSnapshot(instanceDir: string, theme: ThemeFile): ThemeSnapshot {
+  const { ink, paper } = theme.neutrals;
   const activeTypes = theme.seasons[theme.active_season].types;
   const types = {} as ThemeSnapshot["types"];
   for (const typeKey of ENTITY_TYPE_KEYS) {
-    const fill = activeTypes[typeKey];
-    types[typeKey] = { fill, textOnPaper: fill };
+    types[typeKey] = buildTypeColors(activeTypes[typeKey], ink, paper);
   }
   return {
     source: "instance",
