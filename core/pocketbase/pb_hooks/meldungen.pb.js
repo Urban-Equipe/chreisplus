@@ -9,8 +9,10 @@ onRecordCreate((e) => {
 }, "meldungen");
 
 onRecordUpdate((e) => {
-  // Keep this literal duplicate in sync with
+  // DRIFT GUARD: this logic is a deliberate JSVM duplicate of
   // core/web/src/lib/meldung/kontakt.ts::shouldClearKontakt.
+  // Contract: clear kontakt only when status is exactly "erledigt" or
+  // "abgelehnt". Keep in sync with test/meldung-hook-parity.test.ts.
   const status = e.record.getString("status");
   const shouldClearKontakt =
     status === "erledigt" || status === "abgelehnt";
@@ -46,8 +48,10 @@ onRecordAfterUpdateSuccess((e) => {
       record.getString("status") !== "abgelehnt",
   );
 
-  // Keep this literal duplicate in sync with
+  // DRIFT GUARD: this logic is a deliberate JSVM duplicate of
   // core/web/src/lib/meldung/priority.ts::shouldPrioritize.
+  // Contract: priorisiert when activeNichtMehr.length >= 3 (threshold 3).
+  // Keep in sync with test/meldung-hook-parity.test.ts.
   const shouldPrioritize = activeNichtMehr.length >= 3;
   const activeIds = new Set(activeNichtMehr.map((record) => record.id));
 

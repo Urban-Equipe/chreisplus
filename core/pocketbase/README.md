@@ -87,6 +87,24 @@ To smoke the hooks, create three `korrektur` records with the same
 `status` or `kategorie` in Admin recalculates `priorisiert` for that entry.
 Changing `status` to `erledigt` or `abgelehnt` clears `kontakt`.
 
+## Operator workflow (confirmed corrections)
+
+There is no auto-apply from PocketBase into canonical JSON. After a moderator
+reviews a Meldung in Admin:
+
+1. Set `status` to `bestaetigt` or `abgelehnt`.
+2. If the report is confirmed: hand-edit the canonical JSON file under the
+   instance `data/` tree (for example
+   `data/treffpunkte/<quelle>/<slug>.json`), set `manuell_bearbeitet: true`,
+   then rebuild and publish the site as usual so the pipeline will not overwrite
+   the correction on the next run.
+3. Set `status` to `erledigt` for a completed correction, or leave it at
+   `abgelehnt` for a rejection.
+
+When `status` becomes `erledigt` or `abgelehnt`, the update hook clears
+`kontakt` automatically. No separate manual step is required for the contact
+email.
+
 ## Docker Compose
 
 The compose file uses the pinned `ghcr.io/muchobien/pocketbase:0.40.2` image:
