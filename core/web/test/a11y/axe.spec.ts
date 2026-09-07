@@ -8,7 +8,11 @@ const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 for (const path of a11yPaths()) {
   test(`${path} has no axe violations`, async ({ page }) => {
-    await page.goto(new URL(path, baseUrl).toString());
+    const response = await page.goto(new URL(path, baseUrl).toString());
+    expect(
+      response && response.status() < 400,
+      `${path} returned HTTP ${response?.status() ?? "no response"}`,
+    ).toBe(true);
 
     const results = await new AxeBuilder({ page }).withTags(tags).analyze();
 
