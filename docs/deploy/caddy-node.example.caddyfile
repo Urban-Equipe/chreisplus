@@ -8,8 +8,17 @@
 	root * /var/www/chreisplus/current/dist/client
 
 	# PocketBase is mounted at /pb/; handle_path strips /pb before proxying.
+	# PocketBase does not know about the subpath, so root-absolute redirects
+	# (e.g. Location: /_/) must be rewritten back under /pb/ or Admin
+	# login/logout and trailing-slash flows leave the mount.
+	redir /pb /pb/ 308
+	redir /pb/_ /pb/_/ 308
 	handle_path /pb/* {
-		reverse_proxy localhost:8090
+		reverse_proxy localhost:8090 {
+			header_up Host {host}
+			header_up X-Forwarded-Proto {scheme}
+			header_down Location ^/ /pb/
+		}
 	}
 
 	# Form submissions always reach the Astro Node relay.

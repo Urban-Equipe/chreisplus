@@ -39,6 +39,12 @@ Rewrite. Eine ungestrippte Variante wird nicht parallel unterstützt.
 Lokal verifiziert mit einem Node-Strip-Proxy und PocketBase v0.40.2
 (`/pb/_/`, Admin-Assets und `/pb/api/health`: HTTP 200).
 
+PocketBase kennt den Subpfad nicht und setzt bei Redirects oft
+wurzelabsolute `Location`-Header (`/_/`, `/api/...`). Die Beispiel-Caddyfile
+schreibt diese mit `header_down Location ^/ /pb/` zurück unter `/pb/` und
+leitet `/pb` bzw. `/pb/_` per `redir` auf die Slash-Varianten um — sonst
+landen Login/Logout und Trailing-Slash-Flows auf der öffentlichen Site.
+
 Formulare senden an `/de/meldung/senden/`. Dieser Pfad wird unabhängig von
 statischen Dateien an den Astro-Node-Prozess weitergereicht. Der Relay schreibt
 serverseitig nach PocketBase und verschickt über Infomaniak SMTP eine Nachricht
