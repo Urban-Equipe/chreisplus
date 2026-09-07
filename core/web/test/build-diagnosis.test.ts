@@ -284,7 +284,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     );
     expect(mixedQ).toContain("<h1>In Testquartier</h1>");
     expect(mixedQ).toContain("Wöchentlich");
-    expect(mixedQ).not.toContain("<p>Treffpunkt</p>");
+    expect(mixedQ).not.toMatch(
+      /class="eintrags-karte__badge"[^>]*>[^<]*(?:<[^>]+>[^<]*)?<span>Treffpunkt<\/span>/,
+    );
     expect(mixedQ).not.toContain("Vereinsanlass");
 
     expect(hub).not.toContain('aria-label="Filter"');
@@ -344,8 +346,12 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(parkHtml).not.toContain("XYZPARK");
     expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
     expect(parkHtml).toContain('href="/de/ressource/kueche/"');
-    expect(parkHtml).toContain("<p>Aktivität</p>");
-    expect(parkHtml).toContain("<p>Ressource</p>");
+    expect(parkHtml).toMatch(
+      /class="eintrags-karte__badge"[^>]*>[^<]*(?:<[^>]+>[^<]*)?<span>Aktivität<\/span>/,
+    );
+    expect(parkHtml).toMatch(
+      /class="eintrags-karte__badge"[^>]*>[^<]*(?:<[^>]+>[^<]*)?<span>Ressource<\/span>/,
+    );
     expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/food/"');
     expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
     const ressourcenBlock = parkHtml.slice(

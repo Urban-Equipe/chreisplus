@@ -4,6 +4,7 @@ import EintragsKarte from "../../../components/EintragsKarte.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import SiteKopf from "../../../components/SiteKopf.astro";
+import ThemeStyles from "../../../components/ThemeStyles.astro";
 import {
   beschreibungDe,
   slugOf,
@@ -29,8 +30,10 @@ import { cardModel } from "../../../lib/liste/card";
 import { sortByTitelDe } from "../../../lib/liste/sort";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
+import { loadTheme } from "../../../lib/theme/load-theme";
 import "../../../styles/diagnose.css";
 import "../../../styles/liste.css";
+import "../../../styles/theme.css";
 
 export function getStaticPaths() {
   const instanceDir = resolveInstanceDir(
@@ -51,6 +54,20 @@ const labelByKey = new Map(
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = titelDe(entity);
+const themeAssets = loadTheme(instanceDir).assets;
+const detailModel = cardModel(
+  entity,
+  entities,
+  labelByKey,
+  base,
+  null,
+  themeAssets,
+);
+const detailStyles = [
+  "--card-type: var(--color-type-aktivitaet)",
+  "--marker-bg: var(--color-type-aktivitaet-marker)",
+  "--marker-text: var(--color-type-aktivitaet-marker-text)",
+].join(";");
 const rawBeschreibung = beschreibungDe(entity);
 const capped =
   rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
@@ -110,12 +127,19 @@ if (treffpunktOk !== null) {
       canonical={canonical}
       jsonLd={jsonLd}
     />
+    <ThemeStyles />
     <meta data-pagefind-meta="entitaet[content]" content="aktivitaet">
   </head>
   <body>
     <main>
       <SiteKopf base={base} />
-      <div data-pagefind-body>
+      <div class="detail-hero" style={detailStyles} data-pagefind-body>
+        {detailModel.image.kind === "url" && (
+          <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
+        )}
+        {detailModel.image.kind === "tint" && (
+          <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
+        )}
         <h1>{title}</h1>
         {capped !== null && <p>{capped}</p>}
         {place?.kind === "treffpunkt" && (
@@ -159,7 +183,7 @@ if (treffpunktOk !== null) {
         )}
         {sourceUrl !== null && (
           <p>
-            Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
+            Quelle: <a class="marker-link" href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
           </p>
         )}
         <p>
@@ -183,9 +207,12 @@ if (treffpunktOk !== null) {
       {treffpunktOk !== null && (
           <section>
             <h2>Treffpunkt</h2>
-            <ul>
+            <ul class="eintrags-liste">
               {sortByTitelDe([treffpunktOk]).map((item) => (
-                <EintragsKarte model={cardModel(item, entities, labelByKey, base)} heading="h3" />
+                <EintragsKarte
+                  model={cardModel(item, entities, labelByKey, base, null, themeAssets)}
+                  heading="h3"
+                />
               ))}
             </ul>
           </section>

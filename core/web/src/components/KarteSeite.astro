@@ -29,6 +29,7 @@ import { buildListJsonLd } from "../lib/liste/jsonld";
 import { sortByTitelDe } from "../lib/liste/sort";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
+import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import type { ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
@@ -36,7 +37,9 @@ import EintragsKarte from "./EintragsKarte.astro";
 import Karte from "./Karte.astro";
 import SiteFuss from "./SiteFuss.astro";
 import SiteKopf from "./SiteKopf.astro";
+import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
+import "../styles/theme.css";
 
 interface Props {
   state: FilterState;
@@ -48,6 +51,7 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const entities = loadEntities(instanceDir);
+const themeAssets = loadTheme(instanceDir).assets;
 const byId = indexById(entities);
 const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
@@ -93,6 +97,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
       jsonLd={jsonLd}
       noindex={noindex}
     />
+    <ThemeStyles />
   </head>
   <body>
     <main>
@@ -164,10 +169,10 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
         ) : (
           <>
             {features.features.length === 0 && <p>Keine Einträge mit Ort.</p>}
-            <ul>
+            <ul class="eintrags-liste">
               {filtered.map((entity) => (
                 <EintragsKarte
-                  model={cardModel(entity, entities, labelByKey, base, state)}
+                  model={cardModel(entity, entities, labelByKey, base, state, themeAssets)}
                   heading="h2"
                 />
               ))}

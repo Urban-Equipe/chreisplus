@@ -8,11 +8,32 @@ interface Props {
 
 const { model, heading: Heading } = Astro.props;
 const showTime = model.times.length > 0 || model.wiederholung !== null;
+const typeStyles = [
+  `--card-type: var(--color-type-${model.typeKey})`,
+  `--marker-bg: var(--color-type-${model.typeKey}-marker)`,
+  `--marker-text: var(--color-type-${model.typeKey}-marker-text)`,
+].join(";");
 ---
 
 <li>
-  <article>
-    <p>{model.typeLabel}</p>
+  <article class="eintrags-karte" style={typeStyles}>
+    {model.image.kind === "url" && (
+      <img
+        class="eintrags-karte__bild"
+        src={model.image.src}
+        alt={model.image.alt}
+        loading="lazy"
+      />
+    )}
+    {model.image.kind === "tint" && (
+      <div class="eintrags-karte__bild eintrags-karte__bild--tint" aria-hidden="true"></div>
+    )}
+    <p class="eintrags-karte__badge">
+      {model.iconSrc !== null && (
+        <img src={model.iconSrc} alt="" width="24" height="24" aria-hidden="true" />
+      )}
+      <span>{model.typeLabel}</span>
+    </p>
     <Heading>
       <a href={model.href}>{model.title}</a>
     </Heading>
@@ -56,7 +77,7 @@ const showTime = model.times.length > 0 || model.wiederholung !== null;
       )}
     {model.quelleHref !== null && model.quelleText !== null && (
         <p>
-          Quelle: <a href={model.quelleHref}>{model.quelleText}</a>
+          Quelle: <a class="marker-link" href={model.quelleHref}>{model.quelleText}</a>
         </p>
       )}
   </article>

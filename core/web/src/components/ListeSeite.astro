@@ -26,6 +26,7 @@ import { paginate } from "../lib/liste/paginate";
 import { sortByTitelDe } from "../lib/liste/sort";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
+import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import type { ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
@@ -46,6 +47,7 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const entities = loadEntities(instanceDir);
+const themeAssets = loadTheme(instanceDir).assets;
 const byId = indexById(entities);
 const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
@@ -165,7 +167,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
           <ul class="eintrags-liste">
             {slice.items.map((entity) => (
               <EintragsKarte
-                model={cardModel(entity, entities, labelByKey, base, state)}
+                model={cardModel(entity, entities, labelByKey, base, state, themeAssets)}
                 heading="h2"
               />
             ))}

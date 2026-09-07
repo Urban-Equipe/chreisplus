@@ -14,6 +14,56 @@ article {
   padding-bottom: 0.75rem;
 }
 
+.eintrags-karte {
+  --card-type: var(--color-type-aktivitaet);
+  border-block-end: 1px solid var(--card-type);
+}
+
+.eintrags-karte__bild,
+.detail-hero__bild {
+  display: block;
+  width: 100%;
+  max-height: 20rem;
+  object-fit: cover;
+}
+
+.eintrags-karte__bild--tint,
+.detail-hero__bild--tint {
+  min-height: 8rem;
+  background: var(--card-type);
+}
+
+.eintrags-karte__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--card-type);
+  padding: 0.2rem 0.4rem;
+}
+
+.eintrags-karte__badge img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.marker-link {
+  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
+  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  text-decoration: none;
+  padding: 0.1em 0.25em;
+}
+
+.marker-link:hover,
+.marker-link:focus-visible {
+  text-decoration: underline;
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.detail-hero {
+  --card-type: var(--color-type-aktivitaet);
+}
+
 nav[aria-label="Blättern"] a,
 nav[aria-label="Blättern"] span[aria-current="page"] {
   margin-right: 0.5rem;

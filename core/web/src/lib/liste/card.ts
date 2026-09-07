@@ -14,6 +14,12 @@ import { indexById, resolveRef } from "../detail/related";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
+import {
+  type Bild,
+  type CardImage,
+  resolveCardImage,
+} from "../theme/resolve-image";
+import type { EntityTypeKey } from "../theme/types";
 import type { JoinedEntity } from "../types";
 import { type ListType, TYPE_LABEL } from "./constants";
 
@@ -26,9 +32,12 @@ export type PlaceView =
 export type CardCategory = { key: string; label: string; href: string | null };
 
 export type CardModel = {
+  typeKey: EntityTypeKey;
   typeLabel: string;
   title: string;
   href: string;
+  image: CardImage;
+  iconSrc: string | null;
   beschreibung: string | null;
   categories: CardCategory[];
   quelleHref: string | null;
@@ -37,6 +46,33 @@ export type CardModel = {
   times: { iso: string; visible: string }[];
   wiederholung: string | null;
 };
+
+export type CardThemeAssets = {
+  icons: Readonly<Record<string, string>>;
+  fallbacks: Readonly<Record<string, string>>;
+};
+
+const EMPTY_THEME_ASSETS: CardThemeAssets = {
+  icons: {},
+  fallbacks: {},
+};
+
+function bilderOf(entity: JoinedEntity | null): readonly Bild[] | null {
+  if (entity === null || !Array.isArray(entity.bilder)) {
+    return null;
+  }
+  return entity.bilder.filter(
+    (bild): bild is Bild =>
+      bild !== null && typeof bild === "object" && !Array.isArray(bild),
+  );
+}
+
+function themeAssetUrl(path: string, base: string): string {
+  const prefix = "theme/assets/";
+  return path.startsWith(prefix)
+    ? `${base}theme-assets/${path.slice(prefix.length)}`
+    : path;
+}
 
 function resolveTreffpunkt(
   entity: JoinedEntity,
@@ -118,6 +154,7 @@ export function cardModel(
   labelByKey: Map<string, string>,
   base: string,
   filter: FilterState | null = null,
+  themeAssets: CardThemeAssets = EMPTY_THEME_ASSETS,
 ): CardModel {
   const type = entity.entitaet as ListType;
   const byId = indexById(entities);
@@ -127,6 +164,27 @@ export function cardModel(
   const keys = Array.isArray(raw)
     ? raw.filter((k): k is string => typeof k === "string")
     : [];
+  const primaryKategorie = keys[0] ?? null;
+  const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
+  const treffpunktEntity =
+    treffpunkt?.entitaet === "treffpunkt" ? treffpunkt : null;
+  const resolvedImage = resolveCardImage({
+    typeKey: type,
+    bilder: bilderOf(entity),
+    treffpunktBilder: bilderOf(treffpunktEntity),
+    primaryKategorie,
+    fallbacks: themeAssets.fallbacks,
+    alt: titelDe(entity),
+  });
+  const image =
+    resolvedImage.kind === "url"
+      ? {
+          ...resolvedImage,
+          src: themeAssetUrl(resolvedImage.src, base),
+        }
+      : resolvedImage;
+  const iconPath =
+    primaryKategorie === null ? undefined : themeAssets.icons[primaryKategorie];
   const categories: CardCategory[] = keys.map((key) => {
     const label = labelByKey.get(key) ?? key;
     if (!labelByKey.has(key) || filter?.kategorien.includes(key)) {
@@ -147,9 +205,12 @@ export function cardModel(
   });
 
   return {
+    typeKey: type,
     typeLabel: TYPE_LABEL[type],
     title: titelDe(entity),
     href: entityPath(type, slugOf(entity), base),
+    image,
+    iconSrc: iconPath === undefined ? null : themeAssetUrl(iconPath, base),
     beschreibung:
       rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
     categories,

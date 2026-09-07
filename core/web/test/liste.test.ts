@@ -37,6 +37,7 @@ const park = entity({
   lat: 47.38,
   lon: 8.54,
   kategorien: ["meet"],
+  bilder: [{ bild_url: "/park.webp", bild_herkunft: "eigen" }],
   source_url: "https://example.org/park",
 });
 
@@ -191,6 +192,44 @@ describe("cardModel", () => {
       href: "/de/treffpunkt/park/",
       label: "Park",
     });
+  });
+
+  it("adds themed type, image, and icon fields", () => {
+    const labels = new Map([["meet", "Treffen"]]);
+    const all = [park, woche, kueche];
+    const assets = {
+      icons: { meet: "theme/assets/icons/meet.svg" },
+      fallbacks: { meet: "theme/assets/fallbacks/meet.svg" },
+    };
+
+    const parkCard = cardModel(park, all, labels, "/", null, assets);
+    expect(parkCard.typeKey).toBe("treffpunkt");
+    expect(parkCard.image).toEqual({
+      kind: "url",
+      src: "/park.webp",
+      alt: "Park",
+    });
+    expect(parkCard.iconSrc).toBe("/theme-assets/icons/meet.svg");
+
+    const activityCard = cardModel(
+      woche,
+      all,
+      labels,
+      "/portal/",
+      null,
+      assets,
+    );
+    expect(activityCard.typeKey).toBe("aktivitaet");
+    expect(activityCard.image).toEqual({
+      kind: "url",
+      src: "/park.webp",
+      alt: "Wöchentlich",
+    });
+    expect(activityCard.iconSrc).toBeNull();
+
+    const resourceCard = cardModel(kueche, all, labels, "/", null, assets);
+    expect(resourceCard.typeKey).toBe("ressource");
+    expect(resourceCard.image).toEqual({ kind: "none" });
   });
 
   it("does not link category keys absent from kategorien.yml", () => {
