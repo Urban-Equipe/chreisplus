@@ -8,7 +8,6 @@ export function resolveMapPinColors(
   cssInk?: string,
 ): { fill: string; stroke: string } {
   const fill = pinColor?.trim() || cssTreffpunkt?.trim() || FALLBACK_PIN;
-  const stroke =
-    pinStrokeColor?.trim() || cssInk?.trim() || FALLBACK_INK;
+  const stroke = pinStrokeColor?.trim() || cssInk?.trim() || FALLBACK_INK;
   return { fill, stroke };
 }

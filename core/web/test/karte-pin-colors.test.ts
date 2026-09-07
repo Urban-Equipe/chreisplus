@@ -9,7 +9,9 @@ describe("resolveMapPinColors", () => {
   });
 
   it("falls back to CSS vars when data attributes are absent", () => {
-    expect(resolveMapPinColors(undefined, undefined, "#F9A70D", "#231F20")).toEqual({
+    expect(
+      resolveMapPinColors(undefined, undefined, "#F9A70D", "#231F20"),
+    ).toEqual({
       fill: "#F9A70D",
       stroke: "#231F20",
     });
