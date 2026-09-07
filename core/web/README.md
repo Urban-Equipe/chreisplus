@@ -30,7 +30,7 @@ Routes:
 
 ### Meldungs-Relay
 
-`POST /de/meldung/senden` läuft im Node-SSR-Prozess und benötigt folgende
+`POST /de/meldung/senden/` läuft im Node-SSR-Prozess und benötigt folgende
 Server-Umgebungsvariablen:
 
 - `PB_API_TOKEN` — PocketBase-Token für Schreibzugriffe auf Meldungen

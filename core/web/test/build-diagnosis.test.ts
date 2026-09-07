@@ -298,9 +298,15 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(parkHtml).toContain("28.08.2026");
     expect(parkHtml).toContain("Stimmt etwas nicht?");
     expect(parkHtml).not.toContain('href="#"');
-    expect(parkHtml).toContain("Das Formular ist noch nicht verfügbar.");
+    expect(parkHtml).not.toContain("Das Formular ist noch nicht verfügbar.");
     expect(parkHtml).toContain('role="search"');
-    expect((parkHtml.match(/<form/g) ?? []).length).toBe(1);
+    expect(parkHtml).toContain(
+      '<form class="meldung-form" method="post" action="/de/meldung/senden/">',
+    );
+    expect(parkHtml).toContain('name="kategorie" value="nicht_mehr"');
+    expect(parkHtml).toContain('name="kategorie" value="zeit"');
+    expect(parkHtml).toContain('href="/de/quelle-melden/"');
+    expect((parkHtml.match(/<form/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(parkHtml).toContain("a".repeat(160));
     expect(parkHtml).not.toContain("XYZPARK");
     expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
@@ -370,6 +376,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(sitemap).toContain("/de/aktivitaet/woche/</loc>");
     expect(sitemap).toContain("/de/aktivitaet/verein/</loc>");
     expect(sitemap).toContain("/de/ressource/kueche/</loc>");
+    expect(sitemap).toContain("/de/quelle-melden/</loc>");
+    expect(sitemap).toContain("/de/meldung/danke/</loc>");
+    expect(sitemap).toContain("/de/meldung/fehler/</loc>");
     expect(sitemap).toContain("/export/treffpunkte.geojson</loc>");
     expect(sitemap).toContain("/de/liste/quartier/testquartier/</loc>");
     expect(sitemap).toContain(
@@ -394,6 +403,15 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(sitemap).toContain("/de/suche/</loc>");
     expect(sitemap).not.toContain("?q=");
     expect(existsSync(join(clientDist, "de/suche/index.html"))).toBe(true);
+    expect(existsSync(join(clientDist, "de/quelle-melden/index.html"))).toBe(
+      true,
+    );
+    expect(existsSync(join(clientDist, "de/meldung/danke/index.html"))).toBe(
+      true,
+    );
+    expect(existsSync(join(clientDist, "de/meldung/fehler/index.html"))).toBe(
+      true,
+    );
     expect(existsSync(join(clientDist, "pagefind/pagefind.js"))).toBe(true);
 
     const sucheHtml = readFileSync(

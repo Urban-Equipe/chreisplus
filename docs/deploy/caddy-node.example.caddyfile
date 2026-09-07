@@ -7,6 +7,17 @@
 
 	root * /var/www/chreisplus/current/dist/client
 
+	# PocketBase is mounted at /pb/; handle_path strips /pb before proxying.
+	handle_path /pb/* {
+		reverse_proxy localhost:8090
+	}
+
+	# Form submissions always reach the Astro Node relay.
+	@meldung_relay path /de/meldung/senden /de/meldung/senden/
+	handle @meldung_relay {
+		reverse_proxy localhost:4321
+	}
+
 	@filter_mounts path /de/liste/* /de/karte/* /de/agenda/*
 	handle @filter_mounts {
 		@static file {path} {path}/index.html
@@ -38,6 +49,16 @@
 #   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
 #   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/dist/schemas
 #   Environment=CHREISPLUS_BUILD_TIME=2026-09-01T08:30:00.000Z
+#   Environment=PB_URL=http://127.0.0.1:8090
+#   Environment=PB_API_TOKEN=replace-with-superuser-token
+#   Environment=PB_COLLECTION=meldungen
+#   Environment=SMTP_HOST=mail.infomaniak.com
+#   Environment=SMTP_PORT=587
+#   Environment=SMTP_USER=replace-me
+#   Environment=SMTP_PASS=replace-me
+#   Environment=SMTP_FROM=meldungen@example.org
+#   Environment=MODERATION_EMAIL=moderation@example.org
+#   Environment=MELDUNG_RATE_LIMIT_SALT=replace-with-random-secret
 #   ExecStart=/usr/bin/node /var/www/chreisplus/current/dist/server/entry.mjs
 #
 # Deploy bundle must include dist/ (with dist/schemas/ from build), instance snapshot,
