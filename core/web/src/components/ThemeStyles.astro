@@ -28,5 +28,5 @@ const fontFaces = [
 ].join("");
 ---
 
-<style set:html={vars}></style>
-{fontFaces && <style set:html={fontFaces}></style>}
+<style is:global set:html={vars}></style>
+{fontFaces && <style is:global set:html={fontFaces}></style>}
