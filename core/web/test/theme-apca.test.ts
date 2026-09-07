@@ -22,6 +22,13 @@ describe("ensureTextOnPaper", () => {
 });
 
 describe("ensureMarkerPair", () => {
+  it("uses paper text on ink fill for monochrome", () => {
+    const { markerFill, markerText } = ensureMarkerPair(INK, INK, PAPER);
+    expect(markerFill).toBe(INK);
+    expect(markerText).toBe(PAPER);
+    expect(absLc(markerText, markerFill)).toBeGreaterThanOrEqual(60);
+  });
+
   it("keeps brand fill when paper wins on mid-luma orange", () => {
     const { markerFill, markerText } = ensureMarkerPair("#F1471D", INK, PAPER);
     expect(markerFill).toBe("#F1471D");

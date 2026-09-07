@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { themeToCssVars } from "../src/lib/theme/css-vars";
+import { absLc } from "../src/lib/theme/apca-pairs";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
+import { ENTITY_TYPE_KEYS } from "../src/lib/theme/types";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -25,6 +27,12 @@ describe("loadTheme", () => {
     expect(snap.source).toBe("fallback");
     expect(snap.neutrals.ink).toBe("#231F20");
     expect(snap.types.aktivitaet.fill).toBe("#231F20");
+    for (const typeKey of ENTITY_TYPE_KEYS) {
+      const { markerFill, markerText } = snap.types[typeKey];
+      expect(markerFill).toBe("#231F20");
+      expect(markerText).toBe("#FFFFFF");
+      expect(absLc(markerText, markerFill)).toBeGreaterThanOrEqual(60);
+    }
   });
 
   it("loads active_season type fills from theme.yml", () => {

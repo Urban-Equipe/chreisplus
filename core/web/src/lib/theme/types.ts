@@ -60,15 +60,16 @@ export type ThemeFile = {
 };
 
 const INK = "#231F20";
+const PAPER = "#FFFFFF";
 
 export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> = {
   source: "fallback",
   activeSeason: "herbst",
-  neutrals: { ink: INK, paper: "#FFFFFF", muted: "#A7A5A6" },
+  neutrals: { ink: INK, paper: PAPER, muted: "#A7A5A6" },
   types: {
-    aktivitaet: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: INK },
-    ressource: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: INK },
-    treffpunkt: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: INK },
+    aktivitaet: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: PAPER },
+    ressource: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: PAPER },
+    treffpunkt: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: PAPER },
   },
   assets: {
     logo: null,
