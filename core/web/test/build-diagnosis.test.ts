@@ -14,9 +14,9 @@ import {
 } from "./helpers/build-harness";
 
 function expectSiteKopf(html: string): void {
-  expect(html).toContain('class="site-kopf"');
+  expect(html).toContain('class="site-header"');
   expect(html).toMatch(
-    /<a[^>]*class="site-kopf__logo"[^>]*>\s*Chreisplus\s*<\/a>/,
+    /<a[^>]*class="site-header__logo"[^>]*>[\s\S]*?chreisplus[\s\S]*?<\/a>/,
   );
   expect(html).not.toContain('src="/theme-assets/');
   expect(html).toContain('aria-label="Portalnavigation"');

@@ -1,5 +1,9 @@
 ---
-import { optionalThemeAssetUrl } from "../lib/theme/asset-url";
+import {
+  optionalThemeAssetUrl,
+  serializeCssUrl,
+} from "../lib/theme/asset-url";
+import { isLocalImageSrc } from "../lib/theme/resolve-image";
 import type { EntityTypeKey, ThemeAssets } from "../lib/theme/types";
 
 interface Props {
@@ -10,9 +14,14 @@ interface Props {
 
 const { base, activeType, assets } = Astro.props;
 
-const wordmarkUrl = optionalThemeAssetUrl(assets.logoWordmark, base);
-const maskUrl = optionalThemeAssetUrl(assets.logoAccentMask, base);
-const fullLogoUrl = optionalThemeAssetUrl(assets.logo, base);
+function safeThemeAssetUrl(path: string | null | undefined): string | null {
+  const url = optionalThemeAssetUrl(path, base);
+  return url && isLocalImageSrc(url) ? url : null;
+}
+
+const wordmarkUrl = safeThemeAssetUrl(assets.logoWordmark);
+const maskUrl = safeThemeAssetUrl(assets.logoAccentMask);
+const fullLogoUrl = safeThemeAssetUrl(assets.logo);
 
 const accent =
   activeType === null
@@ -27,7 +36,7 @@ const accent =
         <img class="logo-mark__wordmark" src={wordmarkUrl} alt="" />
         <span
           class="logo-mark__accent"
-          style={`--logo-mask:url("${maskUrl}")`}
+          style={`--logo-mask:url("${serializeCssUrl(maskUrl)}")`}
           aria-hidden="true"
         />
       </>

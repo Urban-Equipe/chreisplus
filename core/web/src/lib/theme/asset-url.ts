@@ -22,3 +22,8 @@ export function optionalThemeAssetUrl(
   }
   return themeAssetUrl(path, base);
 }
+
+/** Escape `"` and `\` for safe embedding inside a CSS `url("…")` value. */
+export function serializeCssUrl(url: string): string {
+  return url.replace(/["\\]/g, (char) => `\\${char}`);
+}

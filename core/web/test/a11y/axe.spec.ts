@@ -20,6 +20,53 @@ test("desktop menu disclosures are independent and closed links stay hidden", as
   await expect(groups.nth(2).locator("a").first()).not.toBeFocused();
 });
 
+test("portal navigation landmark stays in the accessibility tree", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(new URL("/de/liste/", baseUrl).toString());
+  await expect(
+    page.getByRole("navigation", { name: "Portalnavigation" }),
+  ).toBeVisible();
+});
+
+test("dedicated search page shows the search field on arrival", async ({
+  page,
+}) => {
+  await page.goto(new URL("/de/suche/", baseUrl).toString());
+  const searchDetails = page.locator("details.header-search");
+  await expect(searchDetails).toHaveAttribute("open", "");
+  await expect(page.locator("#site-suche")).toBeVisible();
+});
+
+test("reduced motion keeps static arrow rotation without transitions", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(new URL("/de/liste/", baseUrl).toString());
+  const summary = page.locator(".site-header__group").first().locator("summary");
+
+  const closed = await summary.evaluate((element) => {
+    const styles = getComputedStyle(element, "::after");
+    return {
+      transform: styles.transform,
+      transitionDuration: styles.transitionDuration,
+    };
+  });
+  expect(closed.transitionDuration).toBe("0s");
+  await summary.click();
+  const open = await summary.evaluate((element) => {
+    const styles = getComputedStyle(element, "::after");
+    return {
+      transform: styles.transform,
+      transitionDuration: styles.transitionDuration,
+    };
+  });
+  expect(open.transitionDuration).toBe("0s");
+  expect(open.transform).not.toBe(closed.transform);
+});
+
 for (const path of a11yPaths()) {
   test(`${path} has no axe violations`, async ({ page }) => {
     const response = await page.goto(new URL(path, baseUrl).toString());
