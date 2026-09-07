@@ -71,6 +71,23 @@
     "lon": {"type": ["number", "null"]},
     "ausserhalb_perimeter": {"type": ["boolean", "null"]},
     "quartier": {"type": ["string", "null"]},
-    "kreis": {"type": ["integer", "null"]}
+    "kreis": {"type": ["integer", "null"]},
+    "bilder": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bild_herkunft"],
+        "properties": {
+          "bild_url": {"type": ["string", "null"]},
+          "bild_quelle_url": {"type": ["string", "null"]},
+          "bild_herkunft": {
+            "type": "string",
+            "enum": ["eigen", "open_data", "erlaubnis", "quelle", "fallback"]
+          },
+          "bild_urheber": {"type": ["string", "null"]}
+        }
+      }
+    }
   }
 }
