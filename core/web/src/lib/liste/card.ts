@@ -18,6 +18,7 @@ import { themeAssetUrl } from "../theme/asset-url";
 import {
   type Bild,
   type CardImage,
+  isLocalImageSrc,
   resolveCardImage,
 } from "../theme/resolve-image";
 import type { EntityTypeKey } from "../theme/types";
@@ -207,13 +208,14 @@ export function cardModel(
   const categoryIcons: CardCategoryIcon[] = keys.slice(0, 3).map((key) => {
     const label = labelByKey.get(key) ?? key;
     const configuredIcon = themeAssets.icons[key];
+    if (configuredIcon === undefined) {
+      return { key, label, src: null };
+    }
+    const url = themeAssetUrl(configuredIcon, base);
     return {
       key,
       label,
-      src:
-        configuredIcon === undefined
-          ? null
-          : themeAssetUrl(configuredIcon, base),
+      src: isLocalImageSrc(url) ? url : null,
     };
   });
 

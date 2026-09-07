@@ -3,7 +3,9 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { cardModel } from "../src/lib/liste/card";
+import { serializeCssUrl } from "../src/lib/theme/asset-url";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
+import { isLocalImageSrc } from "../src/lib/theme/resolve-image";
 import type { JoinedEntity } from "../src/lib/types";
 import { webRoot } from "./helpers/build-harness";
 
@@ -162,6 +164,28 @@ describe("cardModel categoryIcons", () => {
       "/portal/theme-assets/icons/essen.svg",
     );
   });
+
+  it("returns null src for off-origin configured icon URLs", () => {
+    const evilAssets = {
+      icons: {
+        essen: "https://evil.example/icon.svg",
+        machen: "//cdn.example/machen.svg",
+      },
+      fallbacks: {},
+    };
+    const mixed = entity({
+      id: "ak_evil",
+      kategorien: ["essen", "machen"],
+    });
+    const model = cardModel(mixed, [mixed], labels, "/", null, evilAssets);
+
+    expect(model.categoryIcons).toEqual([
+      { key: "essen", label: "Essen", src: null },
+      { key: "machen", label: "Machen", src: null },
+    ]);
+    expect(isLocalImageSrc("https://evil.example/icon.svg")).toBe(false);
+    expect(isLocalImageSrc("//cdn.example/machen.svg")).toBe(false);
+  });
 });
 
 describe("CategoryIconChip", () => {
@@ -170,16 +194,50 @@ describe("CategoryIconChip", () => {
       join(webRoot, "src/components/CategoryIconChip.astro"),
       "utf8",
     );
+    const imgTag = "<" + "img";
 
     expect(chip).toContain('class="category-icon-chip"');
     expect(chip).toContain("title={icon.label}");
-    expect(chip).toContain('alt=""');
     expect(chip).toContain('class="visually-hidden"');
     expect(chip).toContain("{icon.label}");
     expect(chip).toContain('aria-hidden="true"');
     expect(chip).toContain("M12 3v18M3 12h18M6 6l12 12M18 6 6 18");
     expect(chip).not.toContain("<button");
     expect(chip).not.toContain("<a ");
+    expect(chip.includes(imgTag)).toBe(false);
+  });
+
+  it("tints configured icons via currentColor mask, not an external image tag", () => {
+    const chip = readFileSync(
+      join(webRoot, "src/components/CategoryIconChip.astro"),
+      "utf8",
+    );
+    const imgTag = "<" + "img";
+
+    expect(chip).toContain("serializeCssUrl(icon.src)");
+    expect(chip).toContain(
+      '--category-icon-mask:url("${serializeCssUrl(icon.src)}")',
+    );
+    expect(chip).toContain("background-color: currentColor");
+    expect(chip).toContain("mask-image: var(--category-icon-mask)");
+    expect(chip).toContain("-webkit-mask-image: var(--category-icon-mask)");
+    expect(chip.includes(imgTag)).toBe(false);
+    expect(serializeCssUrl('/theme-assets/x"mask\\test.svg')).toBe(
+      '/theme-assets/x\\"mask\\\\test.svg',
+    );
+  });
+
+  it("gives the fallback SVG intrinsic currentColor stroke semantics", () => {
+    const chip = readFileSync(
+      join(webRoot, "src/components/CategoryIconChip.astro"),
+      "utf8",
+    );
+
+    expect(chip).toContain('fill="none"');
+    expect(chip).toContain('stroke="currentColor"');
+    expect(chip).toContain('stroke-linecap="round"');
+    expect(chip).toContain('stroke-linejoin="round"');
+    expect(chip).toContain('stroke-width="2"');
   });
 
   it("hides the accessible label visually without display:none", () => {
