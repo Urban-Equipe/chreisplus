@@ -36,6 +36,8 @@ also `/pb`, bevor die Anfrage PocketBase erreicht. Das passt zu den in
 `core/pocketbase/README.md` dokumentierten direkten PocketBase-Pfaden `/_/` und
 `/api/...` und zur PocketBase-Empfehlung für Subpath-Reverse-Proxies mit
 Rewrite. Eine ungestrippte Variante wird nicht parallel unterstützt.
+Lokal verifiziert mit einem Node-Strip-Proxy und PocketBase v0.40.2
+(`/pb/_/`, Admin-Assets und `/pb/api/health`: HTTP 200).
 
 Formulare senden an `/de/meldung/senden/`. Dieser Pfad wird unabhängig von
 statischen Dateien an den Astro-Node-Prozess weitergereicht. Der Relay schreibt

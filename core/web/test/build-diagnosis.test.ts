@@ -303,9 +303,15 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(parkHtml).toContain(
       '<form class="meldung-form" method="post" action="/de/meldung/senden/">',
     );
-    expect(parkHtml).toContain('name="kategorie" value="nicht_mehr"');
-    expect(parkHtml).toContain('name="kategorie" value="zeit"');
-    expect(parkHtml).toContain('href="/de/quelle-melden/"');
+    expect(parkHtml).toMatch(
+      /<input[^>]*type="radio"[^>]*name="kategorie"[^>]*value="nicht_mehr"[^>]*>/,
+    );
+    expect(parkHtml).toMatch(
+      /<input[^>]*type="radio"[^>]*name="kategorie"[^>]*value="zeit"[^>]*>/,
+    );
+    expect(parkHtml).toMatch(
+      /<footer[\s\S]*href="\/de\/quelle-melden\/"[\s\S]*<\/footer>/,
+    );
     expect((parkHtml.match(/<form/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(parkHtml).toContain("a".repeat(160));
     expect(parkHtml).not.toContain("XYZPARK");
