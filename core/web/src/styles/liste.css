@@ -88,7 +88,9 @@ body {
 .entry-card__chips .category-icon-chip {
   align-items: center;
   background: var(--marker-bg, var(--color-type-aktivitaet-marker));
+  border: 2px solid var(--marker-text, var(--color-type-aktivitaet-marker-text));
   border-radius: 50%;
+  box-sizing: border-box;
   color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
   display: inline-flex;
   width: 44px;

@@ -2,13 +2,34 @@ const ISO_PREFIX = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/;
 
 export const BESCHREIBUNG_MAX = 160;
 
-export function capBeschreibung(text: string): string {
+const ELLIPSIS = "…";
+
+function graphemeClusters(text: string): string[] {
   const segmenter = new Intl.Segmenter("de", { granularity: "grapheme" });
-  const clusters = [...segmenter.segment(text)].map((part) => part.segment);
+  return [...segmenter.segment(text)].map((part) => part.segment);
+}
+
+export function capBeschreibung(text: string): string {
+  const clusters = graphemeClusters(text);
   if (clusters.length <= BESCHREIBUNG_MAX) {
     return text;
   }
-  return clusters.slice(0, BESCHREIBUNG_MAX).join("");
+
+  const contentLimit = BESCHREIBUNG_MAX - 1;
+  let cutAt = contentLimit;
+
+  for (let index = contentLimit - 1; index > 0; index -= 1) {
+    if (/\s/u.test(clusters[index] ?? "")) {
+      cutAt = index;
+      break;
+    }
+  }
+
+  while (cutAt > 0 && /\s/u.test(clusters[cutAt - 1] ?? "")) {
+    cutAt -= 1;
+  }
+
+  return `${clusters.slice(0, cutAt).join("")}${ELLIPSIS}`;
 }
 
 export function quelleLinkText(sourceUrl: string): string {

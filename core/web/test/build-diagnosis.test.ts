@@ -224,7 +224,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(treffListe).toContain("Treffpunkt");
     expect(treffListe).toContain("Treffen");
     expect(treffListe).toContain("Teststrasse 1");
-    expect(treffListe).toContain("a".repeat(160));
+    expect(treffListe).toContain(`${"a".repeat(159)}…`);
     expect(treffListe).not.toContain("XYZPARK");
     expect(treffListe).toContain(">example.org</a>");
     expect(treffListe).not.toContain("fonts.googleapis.com");
@@ -403,7 +403,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       /<footer[\s\S]*href="\/de\/quelle-melden\/"[\s\S]*<\/footer>/,
     );
     expect((parkHtml.match(/<form/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(parkHtml).toContain("a".repeat(160));
+    expect(parkHtml).toContain(`${"a".repeat(159)}…`);
     expect(parkHtml).not.toContain("XYZPARK");
     expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
     expect(parkHtml).toContain('href="/de/ressource/kueche/"');

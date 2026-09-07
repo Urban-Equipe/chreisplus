@@ -191,7 +191,7 @@ describe("reference layout", () => {
       /\.entry-card__chips\s*\{[^}]*inset:\s*0\.75rem\s+auto\s+auto\s+0\.75rem;/s,
     );
     expect(css).toMatch(
-      /\.entry-card__chips\s+\.category-icon-chip\s*\{[^}]*background:\s*var\(--marker-bg(?:,\s*var\(--color-type-aktivitaet-marker\))?[^)]*\);[^}]*color:\s*var\(--marker-text(?:,\s*var\(--color-type-aktivitaet-marker-text\))?[^)]*\);[^}]*width:\s*44px;[^}]*height:\s*44px;/s,
+      /\.entry-card__chips\s+\.category-icon-chip\s*\{[^}]*background:\s*var\(--marker-bg(?:,\s*var\(--color-type-aktivitaet-marker\))?[^)]*\);[^}]*border:\s*2px\s+solid\s+var\(--marker-text(?:,\s*var\(--color-type-aktivitaet-marker-text\))?[^)]*\);[^}]*box-sizing:\s*border-box;[^}]*color:\s*var\(--marker-text(?:,\s*var\(--color-type-aktivitaet-marker-text\))?[^)]*\);[^}]*width:\s*44px;[^}]*height:\s*44px;/s,
     );
   });
 

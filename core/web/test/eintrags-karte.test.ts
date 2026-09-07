@@ -68,6 +68,25 @@ describe("EintragsKarte theming", () => {
     expect(rule).not.toContain("28%");
   });
 
+  it("outlines icon chips on tint cards with the marker-text token", () => {
+    const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
+    const rule =
+      /\.entry-card__chips\s+\.category-icon-chip\s*\{([^}]*)\}/.exec(
+        css,
+      )?.[1] ?? "";
+
+    expect(rule).toContain(
+      "background: var(--marker-bg, var(--color-type-aktivitaet-marker));",
+    );
+    expect(rule).toContain(
+      "border: 2px solid var(--marker-text, var(--color-type-aktivitaet-marker-text));",
+    );
+    expect(rule).toContain("box-sizing: border-box;");
+    expect(rule).toContain(
+      "color: var(--marker-text, var(--color-type-aktivitaet-marker-text));",
+    );
+  });
+
   it("keeps the non-colour hover and focus cue on marker links", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
     const rule =
