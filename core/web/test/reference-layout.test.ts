@@ -10,6 +10,72 @@ function read(relativePath: string): string {
   return readFileSync(join(webRoot, "src", relativePath), "utf8");
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Pairs emitted markup classes with the CSS selector that styles them. */
+function expectShellContract(options: {
+  css: string;
+  selector: string;
+  emit: string;
+  pages: string[];
+}): void {
+  const { css, selector, emit, pages } = options;
+  expect(css).toMatch(
+    new RegExp(
+      `${escapeRegExp(selector)}\\s*\\{[^}]*max-inline-size:\\s*min\\(`,
+    ),
+  );
+  for (const page of pages) {
+    const source = read(page);
+    expect(source, page).toContain(emit);
+    expect(source, page).not.toContain('class="detail-prose"');
+  }
+}
+
+const DIAGNOSE_CSS_IMPORTERS = [
+  {
+    path: "pages/de/index.astro",
+    mainShell: 'class="page-shell page-shell--diagnose"',
+  },
+  {
+    path: "pages/de/quelle-melden/index.astro",
+    mainShell: 'class="page-shell page-shell--diagnose"',
+  },
+  {
+    path: "pages/de/meldung/danke.astro",
+    mainShell: 'class="page-shell page-shell--diagnose"',
+  },
+  {
+    path: "pages/de/meldung/fehler.astro",
+    mainShell: 'class="page-shell page-shell--diagnose"',
+  },
+  {
+    path: "pages/404.astro",
+    mainShell: 'class="page-shell page-shell--diagnose"',
+  },
+  {
+    path: "pages/de/aktivitaet/[slug].astro",
+    mainShell: 'class="page-shell page-shell--wide"',
+  },
+  {
+    path: "pages/de/ressource/[slug].astro",
+    mainShell: 'class="page-shell page-shell--wide"',
+  },
+  {
+    path: "pages/de/treffpunkt/[slug].astro",
+    mainShell: 'class="page-shell page-shell--wide"',
+  },
+] as const;
+
+function diagnoseCssImporterPaths(): string[] {
+  return globSync("src/**/*.astro", { cwd: webRoot })
+    .filter((path) => read(path.replace(/^src\//, "")).includes("diagnose.css"))
+    .map((path) => path.replace(/^src\//, ""))
+    .sort();
+}
+
 function astroSources(): string {
   return globSync("src/**/*.astro", { cwd: webRoot })
     .map((path) => readFileSync(join(webRoot, path), "utf8"))
@@ -176,34 +242,61 @@ describe("reference layout", () => {
     const diagnoseCss = read("styles/diagnose.css");
 
     expect(listeCss).toContain("--content-max-inline: 90rem");
-    expect(listeCss).toContain(".page-shell--wide");
-    expect(listeCss).toContain(".page-shell--detail-prose");
     expect(listeCss).toMatch(/body\s*\{[^}]*margin-block:\s*1\.5rem;/s);
     expect(listeCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
-    expect(diagnoseCss).toContain(".page-shell--diagnose");
     expect(diagnoseCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
 
-    for (const page of [
-      "components/ListeSeite.astro",
-      "components/KarteSeite.astro",
-      "components/AgendaSeite.astro",
-    ]) {
-      expect(read(page)).toContain('class="page-shell page-shell--wide"');
-    }
+    expectShellContract({
+      css: listeCss,
+      selector: ".page-shell--wide",
+      emit: 'class="page-shell page-shell--wide"',
+      pages: [
+        "components/ListeSeite.astro",
+        "components/KarteSeite.astro",
+        "components/AgendaSeite.astro",
+      ],
+    });
+
+    expectShellContract({
+      css: listeCss,
+      selector: ".page-shell--detail-prose",
+      emit: 'class="page-shell page-shell--detail-prose"',
+      pages: [
+        "pages/de/treffpunkt/[slug].astro",
+        "pages/de/aktivitaet/[slug].astro",
+        "pages/de/ressource/[slug].astro",
+      ],
+    });
 
     for (const page of [
       "pages/de/treffpunkt/[slug].astro",
       "pages/de/aktivitaet/[slug].astro",
       "pages/de/ressource/[slug].astro",
     ]) {
-      const source = read(page);
-      expect(source).toContain('class="page-shell page-shell--wide"');
-      expect(source).toContain('class="detail-prose"');
-      expect(source).toContain('"detail"');
+      expect(read(page)).toContain('"detail"');
     }
 
-    expect(read("pages/de/index.astro")).toContain(
-      'class="page-shell page-shell--diagnose"',
+    expectShellContract({
+      css: diagnoseCss,
+      selector: ".page-shell--diagnose",
+      emit: 'class="page-shell page-shell--diagnose"',
+      pages: DIAGNOSE_CSS_IMPORTERS.filter((entry) =>
+        entry.mainShell.includes("page-shell--diagnose"),
+      ).map((entry) => entry.path),
+    });
+  });
+
+  it("enumerates every diagnose.css consumer and its main shell contract", () => {
+    expect(diagnoseCssImporterPaths()).toEqual(
+      DIAGNOSE_CSS_IMPORTERS.map((entry) => entry.path).sort(),
     );
+
+    for (const { path, mainShell } of DIAGNOSE_CSS_IMPORTERS) {
+      const source = read(path);
+      expect(source, path).toContain('styles/diagnose.css');
+      expect(source, path).toMatch(
+        new RegExp(`<main\\s+${escapeRegExp(mainShell)}`),
+      );
+    }
   });
 });

@@ -65,7 +65,6 @@ const detailModel = cardModel(
 );
 const detailStyles = [
   "--card-type: var(--color-type-ressource)",
-  "--card-type-text: var(--color-type-ressource-text)",
   "--marker-bg: var(--color-type-ressource-marker)",
   "--marker-text: var(--color-type-ressource-marker-text)",
 ].join(";");
@@ -103,46 +102,46 @@ const treffpunktOk =
   <body>
     <main class="page-shell page-shell--wide">
       <Header base={base} activeType="ressource" />
-      <div class="detail-prose">
-      <div class="detail-hero" style={detailStyles} data-pagefind-body>
-        {detailModel.image.kind === "url" && (
-          <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
-        )}
-        {detailModel.image.kind === "tint" && (
-          <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
-        )}
-        <h1>{title}</h1>
-        {capped !== null && <p>{capped}</p>}
-        {treffpunktOk !== null && (
+      <div class="page-shell page-shell--detail-prose">
+        <div class="detail-hero" style={detailStyles} data-pagefind-body>
+          {detailModel.image.kind === "url" && (
+            <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
+          )}
+          {detailModel.image.kind === "tint" && (
+            <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
+          )}
+          <h1>{title}</h1>
+          {capped !== null && <p>{capped}</p>}
+          {treffpunktOk !== null && (
             <p>
               <a href={entityPath("treffpunkt", slugOf(treffpunktOk), base)}>
                 {titelDe(treffpunktOk)}
               </a>
             </p>
           )}
-        {sourceUrl !== null && (
+          {sourceUrl !== null && (
             <p>
               Quelle: <a class="marker-link" href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
             </p>
           )}
-        <p>
-          {entity.last_seen ? (
+          <p>
+            {entity.last_seen ? (
               <>
                 Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
               </>
             ) : (
               "Stand unbekannt"
             )}
-        </p>
-      </div>
-      <KorrekturhinweisForm
-        base={base}
-        eintragId={entity.id}
-        titel={title}
-        sourceLabel={entity.source}
-        sourceUrl={sourceUrl}
-        standVisible={standVisible}
-      />
+          </p>
+        </div>
+        <KorrekturhinweisForm
+          base={base}
+          eintragId={entity.id}
+          titel={title}
+          sourceLabel={entity.source}
+          sourceUrl={sourceUrl}
+          standVisible={standVisible}
+        />
       </div>
       {treffpunktOk !== null && (
           <section>

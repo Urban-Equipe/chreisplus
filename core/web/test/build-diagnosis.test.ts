@@ -49,6 +49,14 @@ function expectTypedPageHeading(
   );
 }
 
+function expectDiagnoseShell(html: string): void {
+  expect(html).toMatch(/<main class="page-shell page-shell--diagnose">/);
+}
+
+function expectDetailProseShell(html: string): void {
+  expect(html).toMatch(/<div class="page-shell page-shell--detail-prose">/);
+}
+
 function expectEntryCardInSection(
   html: string,
   sectionHeading: string,
@@ -84,6 +92,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     buildWithGermanSeriesFixture();
     const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
     expectSiteKopf(html);
+    expectDiagnoseShell(html);
     expect(html).toContain('lang="de"');
     expect(html).toContain("Einträge je Entität");
     expect(html).toMatch(/Treffpunkt[\s\S]*?>1</);
@@ -370,6 +379,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
     expectSiteKopf(parkHtml);
+    expectDetailProseShell(parkHtml);
     expect(parkHtml).toContain('lang="de"');
     expect(parkHtml).toContain("<h1>Park</h1>");
     expect(parkHtml).toContain("https://example.org/park");
@@ -560,5 +570,16 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     const notFound = readFileSync(join(clientDist, "404.html"), "utf8");
     expect(notFound).toContain('lang="de"');
     expect(notFound).toContain('href="/de/"');
+    expectDiagnoseShell(notFound);
+
+    expectDiagnoseShell(
+      readFileSync(join(clientDist, "de/quelle-melden/index.html"), "utf8"),
+    );
+    expectDiagnoseShell(
+      readFileSync(join(clientDist, "de/meldung/danke/index.html"), "utf8"),
+    );
+    expectDiagnoseShell(
+      readFileSync(join(clientDist, "de/meldung/fehler/index.html"), "utf8"),
+    );
   });
 });
