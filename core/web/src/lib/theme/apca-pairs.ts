@@ -1,6 +1,11 @@
-import { APCAcontrast, sRGBtoY } from "apca-w3";
-
-import { buildTypeColors, parseRgb } from "./hex";
+import { absLc, contrastRatio } from "./contrast";
+import {
+  buildTypeColors,
+  FOCUS_MIN_RATIO,
+  MARKER_PAIR_MIN_LC,
+  TEXT_MIN_RATIO,
+  TEXT_ON_PAPER_MIN_LC,
+} from "./hex";
 import {
   ENTITY_TYPE_KEYS,
   type EntityTypeKey,
@@ -11,15 +16,6 @@ import {
 } from "./types";
 
 const INK_PAPER_MIN = 75;
-const MARKER_PAIR_MIN = 60;
-const TEXT_ON_PAPER_MIN = 45;
-
-export function absLc(textHex: string, bgHex: string): number {
-  const textY = sRGBtoY(parseRgb(textHex));
-  const bgY = sRGBtoY(parseRgb(bgHex));
-  const lc = APCAcontrast(textY, bgY);
-  return Math.abs(Number(lc));
-}
 
 export type SeasonPairsInput = {
   neutrals: ThemeNeutrals;
@@ -32,21 +28,50 @@ function assertPair(name: string, lc: number, min: number): void {
   }
 }
 
+function assertRatio(name: string, ratio: number, min: number): void {
+  if (ratio < min) {
+    throw new Error(
+      `WCAG contrast "${name}" failed: ${ratio.toFixed(2)}:1 < ${min}:1`,
+    );
+  }
+}
+
 export function assertSeasonPairs(input: SeasonPairsInput): void {
   const { ink, paper } = input.neutrals;
   assertPair("ink/paper", absLc(ink, paper), INK_PAPER_MIN);
 
   for (const typeKey of ENTITY_TYPE_KEYS) {
     const { markerFill, markerText, textOnPaper } = input.types[typeKey];
+
+    // Rendered by .marker-link: background --marker-bg, color --marker-text.
     assertPair(
       `${typeKey} markerText/markerFill`,
       absLc(markerText, markerFill),
-      MARKER_PAIR_MIN,
+      MARKER_PAIR_MIN_LC,
     );
+    assertRatio(
+      `${typeKey} markerText/markerFill`,
+      contrastRatio(markerText, markerFill),
+      TEXT_MIN_RATIO,
+    );
+
+    // Rendered by .eintrags-karte__badge / .detail-hero as --card-type-text.
     assertPair(
       `${typeKey} textOnPaper/paper`,
       absLc(textOnPaper, paper),
-      TEXT_ON_PAPER_MIN,
+      TEXT_ON_PAPER_MIN_LC,
+    );
+    assertRatio(
+      `${typeKey} textOnPaper/paper`,
+      contrastRatio(textOnPaper, paper),
+      TEXT_MIN_RATIO,
+    );
+
+    // Rendered as --focus-color outline against paper — WCAG 2.2 SC 1.4.11.
+    assertRatio(
+      `${typeKey} focus outline/paper`,
+      contrastRatio(textOnPaper, paper),
+      FOCUS_MIN_RATIO,
     );
   }
 }

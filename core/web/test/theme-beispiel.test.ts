@@ -88,6 +88,8 @@ describe("beispiel-stadt theme", () => {
       for (const page of [
         "404.html",
         "de/suche/index.html",
+        "de/liste/index.html",
+        "de/karte/index.html",
         "de/agenda/index.html",
         "de/quelle-melden/index.html",
         "de/meldung/danke/index.html",
@@ -95,6 +97,7 @@ describe("beispiel-stadt theme", () => {
       ]) {
         const themedHtml = readFileSync(join(clientDist, page), "utf8");
         expect(themedHtml, page).toContain("--color-type-aktivitaet:#F1471D");
+        expect(themedHtml, page).toContain("--focus-color:");
       }
 
       const component = readFileSync(

@@ -42,7 +42,7 @@
 
 .site-suche input[type="search"]:focus-visible,
 .site-suche button:focus-visible {
-  outline: 3px solid var(--color-type-aktivitaet, #ffd84d);
+  outline: 3px solid var(--focus-color, #231f20);
   outline-offset: 2px;
   position: relative;
   z-index: 1;

@@ -58,7 +58,7 @@
 .meldung-form textarea:focus-visible,
 .meldung-form input:focus-visible,
 .meldung-form button:focus-visible {
-  outline: 3px solid var(--color-type-aktivitaet, #ffd84d);
+  outline: 3px solid var(--focus-color, #231f20);
   outline-offset: 2px;
 }
 

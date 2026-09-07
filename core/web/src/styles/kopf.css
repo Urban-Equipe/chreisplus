@@ -83,6 +83,11 @@
   background: color-mix(in srgb, var(--color-muted, #a7a5a6) 28%, transparent);
 }
 
+.site-kopf__blaetter a:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
 @media (min-width: 48rem) {
   .site-kopf__leiste {
     grid-template-columns: minmax(12rem, 18rem) minmax(20rem, 1fr);

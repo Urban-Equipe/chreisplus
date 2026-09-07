@@ -23,6 +23,7 @@ article {
 
 .eintrags-karte {
   --card-type: var(--color-type-aktivitaet);
+  --card-type-text: var(--color-type-aktivitaet-text);
   border-block-end: 1px solid var(--card-type);
 }
 
@@ -46,6 +47,7 @@ article {
   gap: 0.35rem;
   border: 1px solid var(--card-type);
   border-radius: 0 0.75rem 0.75rem 0.75rem;
+  color: var(--card-type-text, var(--color-ink, #231f20));
   padding: 0.2rem 0.4rem;
 }
 
@@ -55,13 +57,9 @@ article {
 }
 
 .marker-link {
-  background: color-mix(
-    in srgb,
-    var(--marker-bg, var(--color-type-aktivitaet-marker)) 28%,
-    var(--color-paper, #fff)
-  );
+  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
   border: 1px solid var(--marker-bg, var(--color-type-aktivitaet-marker));
-  color: var(--color-ink, #231f20);
+  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
   font-weight: 900;
   text-decoration: none;
   padding: 0.1em 0.25em;
@@ -70,7 +68,7 @@ article {
 .marker-link:hover,
 .marker-link:focus-visible {
   text-decoration: underline;
-  outline: 2px solid var(--color-ink, #231f20);
+  outline: 2px solid var(--focus-color, #231f20);
   outline-offset: 2px;
 }
 
@@ -95,6 +93,7 @@ article {
 
 .detail-hero {
   --card-type: var(--color-type-aktivitaet);
+  --card-type-text: var(--color-type-aktivitaet-text);
 }
 
 nav[aria-label="Blättern"] a,

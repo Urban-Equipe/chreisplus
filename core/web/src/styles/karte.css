@@ -46,7 +46,7 @@
 
 .karte-canvas .maplibregl-popup-close-button:focus-visible,
 .karte-canvas .maplibregl-popup-content a:focus-visible {
-  outline: 3px solid var(--color-type-aktivitaet, #ffd84d);
+  outline: 3px solid var(--focus-color, #231f20);
   outline-offset: 2px;
 }
 

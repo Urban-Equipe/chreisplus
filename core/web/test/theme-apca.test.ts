@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  absLc,
   assertAllSeasonsApca,
   assertSeasonPairs,
 } from "../src/lib/theme/apca-pairs";
+import { absLc, contrastRatio } from "../src/lib/theme/contrast";
 import {
   buildTypeColors,
   ensureMarkerPair,
@@ -14,10 +14,25 @@ import { ENTITY_TYPE_KEYS, SEASON_KEYS } from "../src/lib/theme/types";
 const INK = "#231F20";
 const PAPER = "#FFFFFF";
 
+describe("contrastRatio", () => {
+  it("matches known WCAG reference values", () => {
+    // #767676 is the canonical grey that just clears 4.5:1 on white.
+    expect(contrastRatio("#767676", PAPER)).toBeCloseTo(4.54, 1);
+    expect(contrastRatio("#000000", PAPER)).toBeCloseTo(21, 5);
+    expect(contrastRatio(PAPER, PAPER)).toBeCloseTo(1, 5);
+    expect(contrastRatio(INK, PAPER)).toBeGreaterThan(15);
+  });
+
+  it("is symmetric", () => {
+    expect(contrastRatio(INK, PAPER)).toBeCloseTo(contrastRatio(PAPER, INK), 9);
+  });
+});
+
 describe("ensureTextOnPaper", () => {
   it("darkens pastel yellow until usable on white", () => {
     const text = ensureTextOnPaper("#FBC707", PAPER, INK);
     expect(absLc(text, PAPER)).toBeGreaterThanOrEqual(45);
+    expect(contrastRatio(text, PAPER)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -27,19 +42,26 @@ describe("ensureMarkerPair", () => {
     expect(markerFill).toBe(INK);
     expect(markerText).toBe(PAPER);
     expect(absLc(markerText, markerFill)).toBeGreaterThanOrEqual(60);
+    expect(contrastRatio(markerText, markerFill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("keeps brand fill when paper wins on mid-luma orange", () => {
+  it("darkens mid-luma orange until paper text also clears WCAG 1.4.3", () => {
+    // #F1471D itself only reaches 3.71:1 against white, so the rendered
+    // marker fill has to move even though APCA alone would accept it.
+    expect(contrastRatio(PAPER, "#F1471D")).toBeLessThan(4.5);
+
     const { markerFill, markerText } = ensureMarkerPair("#F1471D", INK, PAPER);
-    expect(markerFill).toBe("#F1471D");
+    expect(markerFill).not.toBe("#F1471D");
     expect(markerText).toBe(PAPER);
     expect(absLc(markerText, markerFill)).toBeGreaterThanOrEqual(60);
+    expect(contrastRatio(markerText, markerFill)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("derives markerFill for mid-luma teal when neither text hits 60 on brand fill", () => {
     const { markerFill, markerText } = ensureMarkerPair("#33BBB4", INK, PAPER);
     expect(markerFill).not.toBe("#33BBB4");
     expect(absLc(markerText, markerFill)).toBeGreaterThanOrEqual(60);
+    expect(contrastRatio(markerText, markerFill)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -72,6 +94,23 @@ describe("assertSeasonPairs", () => {
         },
       }),
     ).toThrow(/markerText\/markerFill/);
+  });
+
+  it("fails when the focus outline colour misses WCAG 1.4.11 on paper", () => {
+    expect(() =>
+      assertSeasonPairs({
+        neutrals: { ink: INK, paper: PAPER, muted: "#A7A5A6" },
+        types: {
+          // Pale yellow: 1.57:1 on white, far below the 3:1 focus threshold.
+          aktivitaet: {
+            ...buildTypeColors("#FBC707", INK, PAPER),
+            textOnPaper: "#FBC707",
+          },
+          ressource: buildTypeColors("#305C13", INK, PAPER),
+          treffpunkt: buildTypeColors("#F9A70D", INK, PAPER),
+        },
+      }),
+    ).toThrow(/textOnPaper\/paper/);
   });
 });
 
@@ -119,13 +158,36 @@ describe("assertAllSeasonsApca", () => {
     for (const season of SEASON_KEYS) {
       const fills = CANONICAL_THEME.seasons[season].types;
       for (const typeKey of ENTITY_TYPE_KEYS) {
+        const label = `${season}/${typeKey}`;
         const fill = fills[typeKey];
         const colors = buildTypeColors(fill, ink, paper);
-        expect(absLc(colors.textOnPaper, paper)).toBeGreaterThanOrEqual(45);
+
+        expect(absLc(colors.textOnPaper, paper), label).toBeGreaterThanOrEqual(
+          45,
+        );
         expect(
           absLc(colors.markerText, colors.markerFill),
+          label,
         ).toBeGreaterThanOrEqual(60);
+        expect(
+          contrastRatio(colors.markerText, colors.markerFill),
+          label,
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastRatio(colors.textOnPaper, paper),
+          label,
+        ).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+
+  it("keeps the derived focus outline colour above WCAG 1.4.11 in all seasons", () => {
+    const { ink, paper } = CANONICAL_THEME.neutrals;
+    for (const season of SEASON_KEYS) {
+      const fills = CANONICAL_THEME.seasons[season].types;
+      // --focus-color is emitted from the Aktivität textOnPaper token.
+      const focus = buildTypeColors(fills.aktivitaet, ink, paper).textOnPaper;
+      expect(contrastRatio(focus, paper), season).toBeGreaterThanOrEqual(3);
     }
   });
 });

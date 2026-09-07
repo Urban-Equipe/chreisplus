@@ -1,4 +1,4 @@
-import { absLc } from "./apca-pairs";
+import { absLc, contrastRatio, mixToward, parseRgb } from "./contrast";
 
 const HEX = /^#([0-9A-Fa-f]{6})$/;
 
@@ -6,37 +6,22 @@ export function isHexColor(v: unknown): v is string {
   return typeof v === "string" && HEX.test(v);
 }
 
-export function parseRgb(hex: string): [number, number, number] {
-  const h = hex.slice(1);
-  return [
-    parseInt(h.slice(0, 2), 16),
-    parseInt(h.slice(2, 4), 16),
-    parseInt(h.slice(4, 6), 16),
-  ];
-}
+export const TEXT_ON_PAPER_MIN_LC = 45;
+export const TEXT_MIN_RATIO = 4.5;
+export const MARKER_PAIR_MIN_LC = 60;
+export const FOCUS_MIN_RATIO = 3;
 
-export function toHex(r: number, g: number, b: number): string {
-  const c = (n: number) =>
-    Math.max(0, Math.min(255, Math.round(n)))
-      .toString(16)
-      .padStart(2, "0");
-  return `#${c(r)}${c(g)}${c(b)}`.toUpperCase();
-}
-
-export function mixToward(from: string, toward: string, t: number): string {
-  const a = parseRgb(from);
-  const b = parseRgb(toward);
-  return toHex(
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t,
-  );
-}
-
-const TEXT_ON_PAPER_MIN = 45;
-const MARKER_PAIR_MIN = 60;
+const TEXT_MIX_STEPS = 24;
 const MARKER_MIX_STEPS = 40;
 const MIX_STEP = 0.08;
+
+/** Body/badge text on paper: APCA readability plus WCAG 1.4.3 ratio. */
+function textOnPaperOk(candidate: string, paper: string): boolean {
+  return (
+    absLc(candidate, paper) >= TEXT_ON_PAPER_MIN_LC &&
+    contrastRatio(candidate, paper) >= TEXT_MIN_RATIO
+  );
+}
 
 export function ensureTextOnPaper(
   fill: string,
@@ -46,15 +31,23 @@ export function ensureTextOnPaper(
   let candidate = fill;
   for (
     let step = 0;
-    step < 24 && absLc(candidate, paper) < TEXT_ON_PAPER_MIN;
+    step < TEXT_MIX_STEPS && !textOnPaperOk(candidate, paper);
     step++
   ) {
     candidate = mixToward(candidate, ink, MIX_STEP);
   }
-  if (absLc(candidate, paper) < TEXT_ON_PAPER_MIN) {
+  if (!textOnPaperOk(candidate, paper)) {
     return ink;
   }
   return candidate;
+}
+
+/** Marker text on marker fill: APCA plus WCAG 1.4.3 ratio. */
+function markerPairOk(text: string, bg: string): boolean {
+  return (
+    absLc(text, bg) >= MARKER_PAIR_MIN_LC &&
+    contrastRatio(text, bg) >= TEXT_MIN_RATIO
+  );
 }
 
 export function pickMarkerText(
@@ -62,11 +55,16 @@ export function pickMarkerText(
   ink: string,
   paper: string,
 ): string {
+  const inkOk = markerPairOk(ink, fill);
+  const paperOk = markerPairOk(paper, fill);
+  if (inkOk !== paperOk) {
+    return inkOk ? ink : paper;
+  }
   return absLc(ink, fill) >= absLc(paper, fill) ? ink : paper;
 }
 
-function markerMaxLc(bg: string, ink: string, paper: string): number {
-  return Math.max(absLc(ink, bg), absLc(paper, bg));
+function markerFillOk(bg: string, ink: string, paper: string): boolean {
+  return markerPairOk(ink, bg) || markerPairOk(paper, bg);
 }
 
 function mixUntilMarkerPair(
@@ -78,13 +76,12 @@ function mixUntilMarkerPair(
   let candidate = fill;
   for (
     let step = 0;
-    step < MARKER_MIX_STEPS &&
-    markerMaxLc(candidate, ink, paper) < MARKER_PAIR_MIN;
+    step < MARKER_MIX_STEPS && !markerFillOk(candidate, ink, paper);
     step++
   ) {
     candidate = mixToward(candidate, toward, MIX_STEP);
   }
-  if (markerMaxLc(candidate, ink, paper) < MARKER_PAIR_MIN) {
+  if (!markerFillOk(candidate, ink, paper)) {
     return null;
   }
   return {
@@ -104,7 +101,7 @@ export function ensureMarkerPair(
   ink: string,
   paper: string,
 ): { markerFill: string; markerText: string } {
-  if (markerMaxLc(fill, ink, paper) >= MARKER_PAIR_MIN) {
+  if (markerFillOk(fill, ink, paper)) {
     return { markerFill: fill, markerText: pickMarkerText(fill, ink, paper) };
   }
 

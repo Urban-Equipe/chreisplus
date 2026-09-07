@@ -46,6 +46,29 @@ describe("remaining themed surfaces", () => {
     expect(markup).not.toContain("badge-eigenschaft");
   });
 
+  it("draws every focus ring from the derived --focus-color token", () => {
+    const sheets = [
+      "src/styles/suche.css",
+      "src/styles/meldung.css",
+      "src/styles/karte.css",
+      "src/styles/liste.css",
+      "src/styles/kopf.css",
+    ];
+
+    for (const path of sheets) {
+      const css = source(path);
+      for (const [, rule] of css.matchAll(/outline:\s*([^;]+);/g)) {
+        expect(rule, path).toContain("var(--focus-color");
+      }
+    }
+  });
+
+  it("emits --focus-color so focus rings survive a season change", () => {
+    expect(source("src/lib/theme/css-vars.ts")).toContain(
+      "--focus-color:${types.aktivitaet.textOnPaper}",
+    );
+  });
+
   it("keeps search as a JS-free GET form with styled inner structure", () => {
     const component = source("src/components/SiteSuche.astro");
 

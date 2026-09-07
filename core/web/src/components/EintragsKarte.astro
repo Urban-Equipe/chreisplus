@@ -10,6 +10,7 @@ const { model, heading: Heading } = Astro.props;
 const showTime = model.times.length > 0 || model.wiederholung !== null;
 const typeStyles = [
   `--card-type: var(--color-type-${model.typeKey})`,
+  `--card-type-text: var(--color-type-${model.typeKey}-text)`,
   `--marker-bg: var(--color-type-${model.typeKey}-marker)`,
   `--marker-text: var(--color-type-${model.typeKey}-marker-text)`,
 ].join(";");
