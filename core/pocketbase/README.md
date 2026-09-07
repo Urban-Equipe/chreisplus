@@ -1,1 +1,102 @@
-Block 3 — PocketBase. Not started.
+# PocketBase for Meldungen
+
+This directory contains the `meldungen` collection migration and moderation
+hooks for Block 3. PocketBase is pinned to **v0.40.2**.
+
+The `einzelerfassung` value is reserved in the schema, but its public UI is
+deferred.
+
+## Download and run locally
+
+Download the official binary for your platform:
+
+- macOS arm64:
+  <https://github.com/pocketbase/pocketbase/releases/download/v0.40.2/pocketbase_0.40.2_darwin_arm64.zip>
+- Linux amd64:
+  <https://github.com/pocketbase/pocketbase/releases/download/v0.40.2/pocketbase_0.40.2_linux_amd64.zip>
+- Other platforms:
+  <https://github.com/pocketbase/pocketbase/releases/tag/v0.40.2>
+
+From this directory, extract or copy the binary as `./pocketbase`, then run:
+
+```sh
+./pocketbase serve --http=127.0.0.1:8090 --dir=pb_data --hooksDir=pb_hooks --migrationsDir=pb_migrations
+```
+
+The migration creates `meldungen` with admin-only rules, including
+`createRule: null`; the public API cannot create or read records. The relay
+must authenticate as a superuser.
+
+PocketBase boolean fields are always non-null and default to `false`.
+`priorisiert` therefore deliberately does not use PocketBase's `required`
+option: for a boolean, that option means “must be true” and would reject the
+required initial value `false`. The `status` default is applied by the create
+hook because select fields do not support custom schema defaults.
+
+## Superuser and relay token
+
+Create or update a local superuser:
+
+```sh
+./pocketbase superuser upsert admin@example.test 'replace-with-a-long-password' --dir=pb_data
+```
+
+Open <http://127.0.0.1:8090/_/>, then:
+
+1. Open `Collections` → `_superusers`.
+2. Select the relay superuser and choose `Impersonate`.
+3. Choose a suitably long custom duration and copy the generated static token.
+4. Store it only in the relay environment:
+
+```sh
+export PB_API_TOKEN='paste-generated-superuser-token'
+```
+
+PocketBase calls this an API key pattern, but the value is a non-renewable
+superuser impersonation token. It bypasses all collection rules, so never
+expose it to browser code or commit it.
+
+## Local API smoke
+
+With PocketBase running and `PB_API_TOKEN` set:
+
+```sh
+curl -fsS \
+  -H "Authorization: $PB_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "typ": "quelle",
+    "quelle_url": "https://example.org/source",
+    "eingegangen_am": "2026-09-07T13:00:00.000Z"
+  }' \
+  http://127.0.0.1:8090/api/collections/meldungen/records
+```
+
+Confirm in the Admin UI that `status` is `eingereicht` and `priorisiert` is
+false. Then verify anonymous creation is blocked (HTTP 403):
+
+```sh
+curl -i \
+  -H "Content-Type: application/json" \
+  -d '{"typ":"quelle","quelle_url":"https://example.org/blocked","eingegangen_am":"2026-09-07T13:00:00.000Z"}' \
+  http://127.0.0.1:8090/api/collections/meldungen/records
+```
+
+To smoke the hooks, create three `korrektur` records with the same
+`eintrag_id`, `kategorie: "nicht_mehr"`, and non-rejected status. Changing
+`status` or `kategorie` in Admin recalculates `priorisiert` for that entry.
+Changing `status` to `erledigt` or `abgelehnt` clears `kontakt`.
+
+## Docker Compose
+
+The compose file uses the pinned `ghcr.io/muchobien/pocketbase:0.40.2` image:
+
+```sh
+docker compose up -d
+docker compose logs -f pocketbase
+docker compose exec pocketbase \
+  pocketbase superuser upsert admin@example.test 'replace-with-a-long-password' \
+  --dir=/pb_data
+```
+
+`pb_data/` is a local runtime directory and is intentionally gitignored.
