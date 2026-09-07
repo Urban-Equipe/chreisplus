@@ -33,6 +33,44 @@ function expectSiteKopf(html: string): void {
   expect(html).toContain('role="search"');
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function expectTypedPageHeading(
+  html: string,
+  label: string,
+  typeKey: "aktivitaet" | "ressource" | "treffpunkt",
+): void {
+  expect(html).toMatch(
+    new RegExp(
+      `<h1 class="liste-page-heading" style="--page-type: var\\(--color-type-${typeKey}\\); --page-type-text: var\\(--color-type-${typeKey}-text\\)"[^>]*>\\s*${escapeRegExp(label)}\\s*</h1>`,
+    ),
+  );
+}
+
+function expectEntryCardInSection(
+  html: string,
+  sectionHeading: string,
+  card: { title: string; href: string },
+): void {
+  const start = html.indexOf(`<h2>${sectionHeading}</h2>`);
+  expect(start).toBeGreaterThanOrEqual(0);
+  const block = html.slice(start);
+  const nextSection = block.indexOf("<h2>", 4);
+  const section = nextSection >= 0 ? block.slice(0, nextSection) : block;
+
+  expect(section).toContain('class="entry-card"');
+  expect(section).toContain('class="entry-card__media"');
+  expect(section).toContain('class="entry-card__chips"');
+  expect(section).not.toContain("eintrags-karte__badge");
+  expect(section).toMatch(
+    new RegExp(
+      `class="entry-card"[^>]*>[\\s\\S]*?href="${escapeRegExp(card.href)}"[\\s\\S]*?>${escapeRegExp(card.title)}</a>`,
+    ),
+  );
+}
+
 describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
   it("writes /de/ diagnosis HTML for the mini-instance", () => {
     buildWithGermanSeriesFixture();
@@ -127,7 +165,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
     expectSiteKopf(treffKarte);
-    expect(treffKarte).toContain("<h1>Treffpunkte</h1>");
+    expectTypedPageHeading(treffKarte, "Treffpunkte", "treffpunkt");
     expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
     expect(treffKarte).toContain('data-style-url="/karte/basemap-style.json"');
     // Monochrome fallback theme: ink pin, paper stroke so it stays visible.
@@ -163,7 +201,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
     expectSiteKopf(treffListe);
-    expect(treffListe).toContain("<h1>Treffpunkte</h1>");
+    expectTypedPageHeading(treffListe, "Treffpunkte", "treffpunkt");
     expect(treffListe).toContain('href="/de/karte/treffpunkt/"');
     expect(treffListe).toContain('href="/de/treffpunkt/park/"');
     expect(treffListe).toContain("Treffpunkt");
@@ -252,7 +290,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     );
     expect(meetListe).toContain('href="/de/treffpunkt/park/"');
     expect(meetListe).toContain('aria-label="Filter"');
-    expect(meetListe).toContain("<h1>Treffpunkte – Treffen</h1>");
+    expectTypedPageHeading(meetListe, "Treffpunkte – Treffen", "treffpunkt");
 
     expect(
       existsSync(
@@ -286,11 +324,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
     expect(mixedQ).toContain("<h1>In Testquartier</h1>");
+    expect(mixedQ).not.toContain('class="liste-page-heading"');
     expect(mixedQ).toContain("Wöchentlich");
-    expect(mixedQ).not.toMatch(
-      /class="eintrags-karte__badge"[^>]*>[^<]*(?:<[^>]+>[^<]*)?<span>Treffpunkt<\/span>/,
-    );
     expect(mixedQ).not.toContain("Vereinsanlass");
+    expect(mixedQ).not.toContain("eintrags-karte__badge");
+    expect(mixedQ).toMatch(
+      /class="entry-card"[^>]*>[\s\S]*?href="\/de\/aktivitaet\/woche\/"[\s\S]*?>Wöchentlich<\/a>/,
+    );
 
     expect(hub).not.toContain('aria-label="Filter"');
 
@@ -349,12 +389,14 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(parkHtml).not.toContain("XYZPARK");
     expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
     expect(parkHtml).toContain('href="/de/ressource/kueche/"');
-    expect(parkHtml).toMatch(
-      /class="eintrags-karte__badge"[^>]*>[^<]*(?:<[^>]+>[^<]*)?<span>Aktivität<\/span>/,
-    );
-    expect(parkHtml).toMatch(
-      /class="eintrags-karte__badge"[^>]*>[^<]*(?:<[^>]+>[^<]*)?<span>Ressource<\/span>/,
-    );
+    expectEntryCardInSection(parkHtml, "Aktivitäten", {
+      title: "Wöchentlich",
+      href: "/de/aktivitaet/woche/",
+    });
+    expectEntryCardInSection(parkHtml, "Ressourcen", {
+      title: "Küche",
+      href: "/de/ressource/kueche/",
+    });
     expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/food/"');
     expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
     const ressourcenBlock = parkHtml.slice(

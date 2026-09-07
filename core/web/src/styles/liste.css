@@ -4,9 +4,15 @@ html {
   background: var(--color-paper, #fff);
 }
 
+:root {
+  --content-max-inline: 90rem;
+}
+
 body {
-  margin: 1.5rem;
-  max-width: 48rem;
+  box-sizing: border-box;
+  margin-inline: auto;
+  max-inline-size: min(var(--content-max-inline), 100% - 2rem);
+  padding-inline: clamp(1rem, 3vw, 1.5rem);
 }
 
 .hub-links > li > a,
@@ -104,9 +110,10 @@ body {
 
 .liste-page-heading {
   --page-type: var(--color-type-aktivitaet);
+  --page-type-text: var(--color-type-aktivitaet-text);
   align-items: center;
   border-bottom: 4px solid var(--page-type);
-  color: var(--page-type);
+  color: var(--page-type-text);
   display: inline-flex;
   font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
   font-weight: 900;
@@ -120,7 +127,7 @@ body {
 .liste-page-heading::after {
   border-left: 0.45em solid transparent;
   border-right: 0.45em solid transparent;
-  border-top: 0.55em solid var(--page-type);
+  border-top: 0.55em solid var(--page-type-text);
   content: "";
   flex-shrink: 0;
   height: 0;

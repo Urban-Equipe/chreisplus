@@ -132,20 +132,46 @@ describe("reference layout", () => {
 
     expect(css).toContain(".liste-page-heading");
     expect(css).toMatch(/\.liste-page-heading\s*\{[^}]*--page-type:/s);
+    expect(css).toMatch(/\.liste-page-heading\s*\{[^}]*--page-type-text:/s);
     expect(css).toMatch(
       /\.liste-page-heading\s*\{[^}]*border-bottom:\s*4px\s+solid\s+var\(--page-type\);/s,
     );
-    expect(css).toMatch(/\.liste-page-heading::after/s);
+    expect(css).toMatch(
+      /\.liste-page-heading\s*\{[^}]*color:\s*var\(--page-type-text\);/s,
+    );
+    expect(css).not.toMatch(
+      /\.liste-page-heading\s*\{[^}]*color:\s*var\(--page-type\);/s,
+    );
+    expect(css).toMatch(
+      /\.liste-page-heading::after\s*\{[^}]*border-top:[^;]*var\(--page-type-text\);/s,
+    );
+    expect(css).not.toMatch(
+      /\.liste-page-heading::after\s*\{[^}]*var\(--page-type\);/s,
+    );
 
     for (const page of ["components/ListeSeite.astro", "components/KarteSeite.astro", "components/AgendaSeite.astro"]) {
       const source = read(page);
       expect(source).toContain('class="liste-page-heading"');
       expect(source).toContain("state.typ");
       expect(source).toContain("--page-type: var(--color-type-${state.typ})");
+      expect(source).toContain(
+        "--page-type-text: var(--color-type-${state.typ}-text)",
+      );
     }
 
     expect(read("pages/de/liste/index.astro")).toContain("<h1>Liste</h1>");
     expect(read("pages/de/karte/index.astro")).toContain("<h1>Karte</h1>");
     expect(read("pages/de/liste/index.astro")).not.toContain("liste-page-heading");
+  });
+
+  it("uses a wide centered content shell without the old 48rem cap", () => {
+    const css = read("styles/liste.css");
+
+    expect(css).toContain("--content-max-inline: 90rem");
+    expect(css).toMatch(
+      /body\s*\{[^}]*max-inline-size:\s*min\(var\(--content-max-inline\),\s*100%\s*-\s*2rem\);/s,
+    );
+    expect(css).toMatch(/body\s*\{[^}]*padding-inline:\s*clamp\(/s);
+    expect(css).not.toContain("max-width: 48rem");
   });
 });

@@ -105,7 +105,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
         state.typ ? (
           <h1
             class="liste-page-heading"
-            style={`--page-type: var(--color-type-${state.typ})`}
+            style={`--page-type: var(--color-type-${state.typ}); --page-type-text: var(--color-type-${state.typ}-text)`}
           >
             {heading}
           </h1>
