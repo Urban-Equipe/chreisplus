@@ -30,6 +30,7 @@ import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import type { ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
 import EintragsKarte from "./EintragsKarte.astro";
+import SiteFuss from "./SiteFuss.astro";
 import SiteSuche from "./SiteSuche.astro";
 import "../styles/liste.css";
 
@@ -186,6 +187,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
             )}
           </nav>
         )}
+      <SiteFuss base={base} />
     </main>
   </body>
 </html>

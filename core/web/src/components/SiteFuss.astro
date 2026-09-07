@@ -1,0 +1,13 @@
+---
+import "../styles/meldung.css";
+
+interface Props {
+  base: string;
+}
+
+const { base } = Astro.props;
+---
+
+<footer class="site-fuss">
+  <a href={`${base}de/quelle-melden/`}>Fehlende Quelle melden?</a>
+</footer>

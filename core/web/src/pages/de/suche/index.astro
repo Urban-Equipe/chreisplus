@@ -1,5 +1,6 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
+import SiteFuss from "../../../components/SiteFuss.astro";
 import SiteSuche from "../../../components/SiteSuche.astro";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
@@ -38,6 +39,7 @@ const jsonLd = buildSucheJsonLd(base, site);
       <p class="suche-leer" id="suche-leer" hidden>Suchbegriff eingeben.</p>
       <p class="suche-keine" id="suche-keine" hidden></p>
       <ul class="suche-treffer" id="suche-ergebnisse" aria-live="polite"></ul>
+      <SiteFuss base={base} />
     </main>
     <script>
     import { mountSuche } from "../../../scripts/suche-client";

@@ -1,6 +1,8 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
 import EintragsKarte from "../../../components/EintragsKarte.astro";
+import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
+import SiteFuss from "../../../components/SiteFuss.astro";
 import SiteSuche from "../../../components/SiteSuche.astro";
 import {
   beschreibungDe,
@@ -61,6 +63,7 @@ const canonical = canonicalUrl(
 );
 const jsonLd = buildJsonLd({ entity, entities, base, site });
 const sourceUrl = stringField(entity, "source_url");
+const standVisible = formatStandVisible(entity.last_seen ?? null);
 const adresse = stringField(entity, "adresse");
 const quartier = stringField(entity, "quartier");
 const aktivitaeten = sortByTitelDe(relatedAktivitaeten(entity.id, entities));
@@ -100,11 +103,15 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
               "Stand unbekannt"
             )}
         </p>
-        <p>
-          <span>Stimmt etwas nicht?</span>
-          Das Formular ist noch nicht verfügbar.
-        </p>
       </div>
+      <KorrekturhinweisForm
+        base={base}
+        eintragId={entity.id}
+        titel={title}
+        sourceLabel={entity.source}
+        sourceUrl={sourceUrl}
+        standVisible={standVisible}
+      />
       {aktivitaeten.length > 0 && (
           <section>
             <h2>Aktivitäten</h2>
@@ -125,6 +132,7 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
             </ul>
           </section>
         )}
+      <SiteFuss base={base} />
     </main>
   </body>
 </html>

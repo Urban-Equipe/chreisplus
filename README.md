@@ -18,10 +18,66 @@ Kein GitHub Pages, kein Netlify, kein Cloudflare Pages, kein Vercel.
 | 404 | Caddy `handle_errors` auf die gebaute 404-Seite |
 | HTTPS / HSTS | Caddy, automatisch via ACME |
 | Sicherheits-Header | CSP und übrige Header in der **Caddyfile**, nicht als `<meta>` im HTML |
-| PocketBase | hinter derselben Caddy-Instanz, **gleiche Herkunft** wie die Website — kein CORS, kein fremder Host |
+| PocketBase | `/pb/` hinter derselben Caddy-Instanz, **gleiche Herkunft** wie die Website — kein CORS, kein fremder Host |
+| Meldungs-Relay | `POST /de/meldung/senden/` geht immer an den bestehenden Node-SSR-Prozess |
 | Veröffentlichung | CI legt das Build-Artefakt ab und schaltet **atomar** um (Symlink-Wechsel) |
 
 Es gibt keinen GitHub-Pages-Workflow und keine andere Managed-Hosting-Pipeline in diesem Repo. Auslieferung läuft über den eigenen Server (Caddy).
+
+### PocketBase und Meldungs-Relay
+
+PocketBase läuft lokal auf `127.0.0.1:8090`; Installation, Migrationen,
+Superuser und Token sind in
+[`core/pocketbase/README.md`](core/pocketbase/README.md) beschrieben. Öffentlich
+ist die Admin-Oberfläche unter `/pb/_/` und die API unter `/pb/api/` erreichbar.
+
+Die Caddy-Konfiguration verwendet bewusst `handle_path /pb/*`: Caddy entfernt
+also `/pb`, bevor die Anfrage PocketBase erreicht. Das passt zu den in
+`core/pocketbase/README.md` dokumentierten direkten PocketBase-Pfaden `/_/` und
+`/api/...` und zur PocketBase-Empfehlung für Subpath-Reverse-Proxies mit
+Rewrite. Eine ungestrippte Variante wird nicht parallel unterstützt.
+Lokal verifiziert mit einem Node-Strip-Proxy und PocketBase v0.40.2
+(`/pb/_/`, Admin-Assets und `/pb/api/health`: HTTP 200).
+
+PocketBase kennt den Subpfad nicht und setzt bei Redirects oft
+wurzelabsolute `Location`-Header (`/_/`, `/api/...`). Die Beispiel-Caddyfile
+schreibt diese mit `header_down Location ^/ /pb/` zurück unter `/pb/` und
+leitet `/pb` bzw. `/pb/_` per `redir` auf die Slash-Varianten um — sonst
+landen Login/Logout und Trailing-Slash-Flows auf der öffentlichen Site.
+
+Formulare senden an `/de/meldung/senden/`. Dieser Pfad wird unabhängig von
+statischen Dateien an den Astro-Node-Prozess weitergereicht. Der Relay schreibt
+serverseitig nach PocketBase und verschickt über Infomaniak SMTP eine Nachricht
+an `MODERATION_EMAIL`. Die Moderations-Mail enthält bewusst keine
+Kontaktadresse, sondern nur `Kontakt: vorhanden` bzw. `keine`; die Adresse steht
+im PocketBase-Admin.
+
+Die Rate-Limit-Kennung stammt aus `X-Forwarded-For`. Caddy **überschreibt**
+diesen Header für den Relay (`header_up X-Forwarded-For {remote_host}`), damit
+Clients ihn nicht fälschen können; der Relay wertet den letzten Eintrag aus,
+also genau den von Caddy gesetzten. Ohne diese Zeile in der Caddyfile ist das
+Rate-Limit umgehbar.
+
+Der Relay prüft seine Konfiguration beim ersten Request und bricht mit einem
+Fehler ab, wenn eine Pflichtvariable fehlt oder `SMTP_PORT` keine gültige
+Portnummer ist — lieber lautes Scheitern als stille Fehl-Zustellungen.
+
+Für den Node-Prozess sind folgende Variablen zu setzen:
+
+- Plattform: `CHREISPLUS_SITE`, `CHREISPLUS_INSTANCE`,
+  `CHREISPLUS_SCHEMAS` sowie `CHREISPLUS_BUILD_TIME` oder
+  `{instance}/state/build-meta.json`
+- PocketBase: `PB_API_TOKEN`; optional `PB_URL`
+  (Standard `http://127.0.0.1:8090`) und `PB_COLLECTION`
+  (Standard `meldungen`)
+- SMTP: `SMTP_HOST=mail.infomaniak.com`, `SMTP_PORT=587`, `SMTP_USER`,
+  `SMTP_PASS`, `SMTP_FROM`, `MODERATION_EMAIL`
+- Missbrauchsschutz: `MELDUNG_RATE_LIMIT_SALT` (geheimer Zufallswert)
+
+Alle Zugangsdaten bleiben serverseitig und dürfen weder committed noch als
+`PUBLIC_*` ausgeliefert werden. Die CSP braucht keine zusätzlichen
+Drittanbieter: `/pb/` und der Relay sind same-origin; `form-action 'self'`
+erlaubt das Formularziel.
 
 ### Node-SSR für Filter-URLs
 

@@ -471,6 +471,7 @@ describe("buildSeoFiles", () => {
       "/de/agenda/aktivitaet/zeit/woche/",
       "/de/agenda/zeit/woche/",
       "/de/suche/",
+      "/de/quelle-melden/",
       "/de/aktivitaet/kurs/",
       "/de/ressource/kueche/",
       "/de/ressource/wissen/",

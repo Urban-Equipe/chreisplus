@@ -1,0 +1,45 @@
+.meldung-form {
+  margin-block: 1.5rem;
+}
+
+.meldung-form fieldset {
+  margin-block: 1rem;
+}
+
+.meldung-optionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.meldung-optionen label {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+}
+
+.meldung-form textarea,
+.meldung-form input[type="email"],
+.meldung-form input[type="url"] {
+  box-sizing: border-box;
+  display: block;
+  margin-block: 0.25rem 1rem;
+  max-width: 32rem;
+  width: 100%;
+}
+
+.meldung-hp {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.site-fuss {
+  border-block-start: 1px solid currentColor;
+  margin-block-start: 2rem;
+  padding-block-start: 1rem;
+}

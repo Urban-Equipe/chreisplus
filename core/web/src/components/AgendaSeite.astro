@@ -25,6 +25,7 @@ import { agendaRows } from "../lib/zeit/rows";
 import { formatAgendaPageStand } from "../lib/zeit/stand";
 import { windowFor, type ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
+import SiteFuss from "./SiteFuss.astro";
 import SiteSuche from "./SiteSuche.astro";
 import "../styles/liste.css";
 
@@ -225,6 +226,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
             </section>
           ))
         )}
+      <SiteFuss base={base} />
     </main>
   </body>
 </html>

@@ -1,0 +1,47 @@
+---
+import DetailHead from "../../../components/DetailHead.astro";
+import SiteFuss from "../../../components/SiteFuss.astro";
+import SiteSuche from "../../../components/SiteSuche.astro";
+import { canonicalUrl } from "../../../lib/detail/paths";
+import { parseSiteOrigin } from "../../../lib/detail/site";
+import "../../../styles/diagnose.css";
+
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const canonical = canonicalUrl(`${base}de/meldung/fehler/`, site);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": canonical,
+  url: canonical,
+  name: "Meldung nicht gesendet",
+};
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead
+      title="Meldung nicht gesendet"
+      description="Die Meldung konnte nicht gesendet werden."
+      canonical={canonical}
+      jsonLd={jsonLd}
+      noindex
+    />
+  </head>
+  <body>
+    <main>
+      <SiteSuche base={base} />
+      <h1>Meldung nicht gesendet</h1>
+      <p>
+        Die Meldung konnte nicht gesendet werden. Bitte prüfe deine Angaben und
+        versuche es erneut.
+      </p>
+      <p>
+        <a href={`${base}de/`}>Zur Startseite</a>
+        <a href={`${base}de/liste/`}>Zur Liste</a>
+      </p>
+      <SiteFuss base={base} />
+    </main>
+  </body>
+</html>
