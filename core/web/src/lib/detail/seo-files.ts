@@ -3,6 +3,7 @@ import { exportHref } from "../export/build";
 import type { KategorieDef, QuartierDef } from "../export/load-config";
 import { karteLocs } from "../karte/sitemap";
 import { listLocs } from "../liste/sitemap";
+import { meldungLocs } from "../meldung/sitemap";
 import { sucheLocs } from "../suche/sitemap";
 import type { JoinedEntity } from "../types";
 import { resolveBuildInstant } from "../zeit/build-instant";
@@ -62,6 +63,7 @@ export function buildSeoFiles(input: {
     ...karteLocs(entities, base, site, kategorien, quartiere, buildInstant),
     ...agendaLocs(entities, base, site, buildInstant),
     ...sucheLocs(base, site),
+    ...meldungLocs(base, site),
     ...entityLocs(entities, base, site),
     canonicalUrl(exportHref(base, "export/treffpunkte.geojson"), site),
     canonicalUrl(exportHref(base, "export/aktivitaeten.ics"), site),

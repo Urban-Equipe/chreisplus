@@ -1,0 +1,71 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import {
+  BUILD_TEST_TIMEOUT,
+  build,
+  clientDist,
+  mini,
+} from "./helpers/build-harness";
+
+describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
+  it("builds correction, source, and result pages with shared chrome", () => {
+    build(mini);
+
+    for (const [type, slug, id, title, sourceUrl] of [
+      ["treffpunkt", "park", "tp_park", "Park", "https://example.org/park"],
+      [
+        "aktivitaet",
+        "woche",
+        "ak_woche",
+        "Wöchentlich",
+        "https://example.org/woche",
+      ],
+      [
+        "ressource",
+        "kueche",
+        "rs_kueche",
+        "Küche",
+        "https://example.org/kueche",
+      ],
+    ]) {
+      const html = readFileSync(
+        join(clientDist, "de", type, slug, "index.html"),
+        "utf8",
+      );
+      expect(html).toContain('method="post"');
+      expect(html).toContain('action="/de/meldung/senden/"');
+      expect(html).toContain('name="typ" value="korrektur"');
+      expect(html).toContain(`name="eintrag_id" value="${id}"`);
+      expect(html).toContain(`name="eintrag_titel" value="${title}"`);
+      expect(html).toContain(sourceUrl);
+      expect(html).toContain('name="kategorie"');
+      expect(html).toContain('name="firma"');
+      expect(html).not.toContain("Das Formular ist noch nicht verfügbar.");
+      expect(html).toContain('href="/de/quelle-melden/"');
+    }
+
+    const quellePath = join(clientDist, "de", "quelle-melden", "index.html");
+    expect(existsSync(quellePath)).toBe(true);
+    const quelle = readFileSync(quellePath, "utf8");
+    expect(quelle).toContain('role="search"');
+    expect(quelle).toContain('method="post"');
+    expect(quelle).toContain('action="/de/meldung/senden/"');
+    expect(quelle).toContain('name="typ" value="quelle"');
+    expect(quelle).toContain('name="quelle_url"');
+    expect(quelle).toContain('name="firma"');
+    expect(quelle).toContain('href="/de/quelle-melden/"');
+
+    for (const page of ["danke", "fehler"]) {
+      expect(
+        existsSync(join(clientDist, "de", "meldung", page, "index.html")),
+      ).toBe(true);
+    }
+
+    const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
+    expect(sitemap).toContain("<loc>/de/quelle-melden/</loc>");
+    expect(sitemap).toContain("<loc>/de/meldung/danke/</loc>");
+    expect(sitemap).toContain("<loc>/de/meldung/fehler/</loc>");
+  });
+});

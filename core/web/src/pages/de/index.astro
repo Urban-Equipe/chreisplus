@@ -1,4 +1,5 @@
 ---
+import SiteFuss from "../../components/SiteFuss.astro";
 import SiteSuche from "../../components/SiteSuche.astro";
 import { exportHref, exportManifest } from "../../lib/export/build";
 import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
@@ -171,6 +172,7 @@ const sources = Object.keys(inventory.bySource).sort();
         <a href={listHubPath(base)}>Liste</a>
         <a href={karteHubPath(base)}>Karte</a>
       </section>
+      <SiteFuss base={base} />
     </main>
   </body>
 </html>

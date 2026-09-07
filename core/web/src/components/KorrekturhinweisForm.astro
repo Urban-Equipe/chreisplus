@@ -1,0 +1,77 @@
+---
+import "../styles/meldung.css";
+
+interface Props {
+  base: string;
+  eintragId: string;
+  titel: string;
+  sourceLabel: string;
+  sourceUrl: string | null;
+  standVisible: string;
+}
+
+const { base, eintragId, titel, sourceLabel, sourceUrl, standVisible } =
+  Astro.props;
+const sourceSnapshot =
+  sourceUrl === null ? sourceLabel : `${sourceLabel} ${sourceUrl}`;
+const options = [
+  { value: "nicht_mehr", label: "Gibt es nicht mehr" },
+  { value: "zeit", label: "Zeit stimmt nicht" },
+  { value: "ort", label: "Ort stimmt nicht" },
+  { value: "kategorie", label: "Kategorie stimmt nicht" },
+  { value: "unvollstaendig", label: "Angaben fehlen" },
+  { value: "anderes", label: "Etwas anderes" },
+];
+---
+
+<section aria-labelledby={`korrektur-${eintragId}`}>
+  <h2 id={`korrektur-${eintragId}`}>Stimmt etwas nicht?</h2>
+  <p>
+    Gemeldeter Eintrag: <strong>{titel}</strong>, Quelle:
+    {sourceUrl === null ? sourceLabel : <a href={sourceUrl}>{sourceLabel}</a>},
+    Stand: {standVisible}.
+  </p>
+  <p>
+    Wir prüfen die Meldung. Wenn du eine E-Mail angibst, können wir bei Bedarf
+    nachfragen.
+  </p>
+  <form class="meldung-form" method="post" action={`${base}de/meldung/senden/`}>
+    <input type="hidden" name="typ" value="korrektur">
+    <input type="hidden" name="eintrag_id" value={eintragId}>
+    <input type="hidden" name="eintrag_titel" value={titel}>
+    <input type="hidden" name="eintrag_source" value={sourceSnapshot}>
+    <input type="hidden" name="eintrag_stand" value={standVisible}>
+
+    <fieldset>
+      <legend>Was stimmt nicht?</legend>
+      <div class="meldung-optionen">
+        {options.map(({ value, label }) => (
+          <label>
+            <input type="radio" name="kategorie" value={value} required>
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    <label for={`freitext-${eintragId}`}>Ergänzung (optional)</label>
+    <textarea id={`freitext-${eintragId}`} name="freitext" rows="5"></textarea>
+
+    <label for={`kontakt-${eintragId}`}>E-Mail (optional)</label>
+    <input id={`kontakt-${eintragId}`} name="kontakt" type="email">
+    <p>Nur für Rückfragen zu dieser Meldung.</p>
+
+    <div class="meldung-hp" aria-hidden="true">
+      <label for={`firma-${eintragId}`}>Firma</label>
+      <input
+        id={`firma-${eintragId}`}
+        name="firma"
+        type="text"
+        tabindex="-1"
+        autocomplete="off"
+      >
+    </div>
+
+    <button type="submit">Absenden</button>
+  </form>
+</section>

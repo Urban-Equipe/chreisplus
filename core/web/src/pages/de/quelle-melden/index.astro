@@ -1,0 +1,77 @@
+---
+import DetailHead from "../../../components/DetailHead.astro";
+import SiteFuss from "../../../components/SiteFuss.astro";
+import SiteSuche from "../../../components/SiteSuche.astro";
+import { canonicalUrl } from "../../../lib/detail/paths";
+import { parseSiteOrigin } from "../../../lib/detail/site";
+import "../../../styles/diagnose.css";
+import "../../../styles/meldung.css";
+
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const canonical = canonicalUrl(`${base}de/quelle-melden/`, site);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": canonical,
+  url: canonical,
+  name: "Fehlende Quelle melden",
+};
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead
+      title="Fehlende Quelle melden"
+      description="Eine fehlende öffentliche Quelle für Chreisplus melden."
+      canonical={canonical}
+      jsonLd={jsonLd}
+    />
+  </head>
+  <body>
+    <main>
+      <SiteSuche base={base} />
+      <h1>Fehlende Quelle melden</h1>
+      <p>
+        Kennst du eine öffentliche Website mit Treffpunkten, Aktivitäten oder
+        Ressourcen, die fehlt?
+      </p>
+      <p>
+        Wir prüfen die Meldung. Wenn du eine E-Mail angibst, können wir bei
+        Bedarf nachfragen.
+      </p>
+      <form
+        class="meldung-form"
+        method="post"
+        action={`${base}de/meldung/senden/`}
+      >
+        <input type="hidden" name="typ" value="quelle">
+
+        <label for="quelle-url">Website</label>
+        <input id="quelle-url" name="quelle_url" type="url" required>
+
+        <label for="quelle-freitext">Ergänzung (optional)</label>
+        <textarea id="quelle-freitext" name="freitext" rows="5"></textarea>
+
+        <label for="quelle-kontakt">E-Mail (optional)</label>
+        <input id="quelle-kontakt" name="kontakt" type="email">
+        <p>Nur für Rückfragen zu dieser Meldung.</p>
+
+        <div class="meldung-hp" aria-hidden="true">
+          <label for="quelle-firma">Firma</label>
+          <input
+            id="quelle-firma"
+            name="firma"
+            type="text"
+            tabindex="-1"
+            autocomplete="off"
+          >
+        </div>
+
+        <button type="submit">Absenden</button>
+      </form>
+      <SiteFuss base={base} />
+    </main>
+  </body>
+</html>
