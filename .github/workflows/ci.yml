@@ -44,10 +44,17 @@ jobs:
         working-directory: core/web
       - run: |
           set -euo pipefail
-          CHREISPLUS_INSTANCE="${{ github.workspace }}/core/beispiel-stadt" \
-            npm run preview:node -- --host 127.0.0.1 --port 4321 &
+          setsid --wait env \
+            CHREISPLUS_INSTANCE="${{ github.workspace }}/core/beispiel-stadt" \
+            HOST=127.0.0.1 \
+            PORT=4321 \
+            npm run preview:node &
           preview_pid=$!
-          trap 'kill "$preview_pid"' EXIT
+          cleanup() {
+            kill -TERM -- "-$preview_pid" 2> /dev/null || true
+            wait "$preview_pid" 2> /dev/null || true
+          }
+          trap cleanup EXIT
 
           for _ in {1..30}; do
             if curl --fail --silent http://127.0.0.1:4321/de/ > /dev/null; then

@@ -156,24 +156,34 @@ describe("resolveCardImage", () => {
 });
 
 describe("isLocalImageSrc", () => {
-  it("accepts relative and root-relative paths", () => {
-    expect(isLocalImageSrc("/park.webp")).toBe(true);
-    expect(isLocalImageSrc("bilder/park.webp")).toBe(true);
-    expect(isLocalImageSrc("theme/assets/fallbacks/food.svg")).toBe(true);
+  it.each([
+    "/images/x.webp",
+    "images/x.webp",
+    "./images/x.webp",
+    "../images/x.webp",
+    "theme/assets/fallbacks/food.svg",
+  ])("accepts local path %j", (src) => {
+    expect(isLocalImageSrc(src)).toBe(true);
   });
 
-  it("rejects anything that could reach a foreign host or inline payload", () => {
-    for (const src of [
-      "https://cdn.example.com/x.webp",
-      "http://cdn.example.com/x.webp",
-      "//cdn.example.com/x.webp",
-      "data:image/webp;base64,AAAA",
-      "javascript:alert(1)",
-      "",
-      null,
-      undefined,
-    ]) {
-      expect(isLocalImageSrc(src), String(src)).toBe(false);
-    }
+  it.each([
+    " https://cdn.example.com/x.webp",
+    "https://cdn.example.com/x.webp ",
+    "ht\ttps://cdn.example.com/x.webp",
+    "https:\n//cdn.example.com/x.webp",
+    "https:\r//cdn.example.com/x.webp",
+    "https:\f//cdn.example.com/x.webp",
+    "https:\0//cdn.example.com/x.webp",
+    "//cdn.example.com/x.webp",
+    "HTTP://cdn.example.com/x.webp",
+    "data:image/webp;base64,AAAA",
+    "javascript:alert(1)",
+    "",
+  ])("rejects non-local or browser-normalized source %j", (src) => {
+    expect(isLocalImageSrc(src)).toBe(false);
+  });
+
+  it.each([null, undefined, 42, {}])("rejects non-string source %j", (src) => {
+    expect(isLocalImageSrc(src)).toBe(false);
   });
 });

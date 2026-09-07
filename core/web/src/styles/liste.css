@@ -1,5 +1,5 @@
 html {
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-sans, system-ui, sans-serif);
   color: var(--color-ink, #231f20);
   background: var(--color-paper, #fff);
 }

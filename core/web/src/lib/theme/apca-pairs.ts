@@ -40,6 +40,13 @@ export function assertSeasonPairs(input: SeasonPairsInput): void {
   const { ink, paper } = input.neutrals;
   assertPair("ink/paper", absLc(ink, paper), INK_PAPER_MIN);
 
+  // themeToCssVars emits this one token as --focus-color for every surface.
+  assertRatio(
+    "aktivitaet focus outline/paper",
+    contrastRatio(input.types.aktivitaet.textOnPaper, paper),
+    FOCUS_MIN_RATIO,
+  );
+
   for (const typeKey of ENTITY_TYPE_KEYS) {
     const { markerFill, markerText, textOnPaper } = input.types[typeKey];
 
@@ -65,13 +72,6 @@ export function assertSeasonPairs(input: SeasonPairsInput): void {
       `${typeKey} textOnPaper/paper`,
       contrastRatio(textOnPaper, paper),
       TEXT_MIN_RATIO,
-    );
-
-    // Rendered as --focus-color outline against paper — WCAG 2.2 SC 1.4.11.
-    assertRatio(
-      `${typeKey} focus outline/paper`,
-      contrastRatio(textOnPaper, paper),
-      FOCUS_MIN_RATIO,
     );
   }
 }

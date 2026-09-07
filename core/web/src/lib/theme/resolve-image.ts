@@ -18,15 +18,32 @@ export type ResolveCardImageArgs = {
   alt: string;
 };
 
-/** Any URL scheme (`https:`, `data:`) or protocol-relative `//host` authority. */
-const NON_LOCAL_SRC = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+const URI_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const LOCAL_PATH =
+  /^(?:\/(?!\/)|[a-z0-9._~!$&'()*+,;=@% -])[a-z0-9._~!$&'()*+,;=:@%/ -]*$/i;
+
+function hasUnsafeAsciiWhitespaceOrControl(src: string): boolean {
+  for (let index = 0; index < src.length; index++) {
+    const code = src.charCodeAt(index);
+    const isEdge = index === 0 || index === src.length - 1;
+    if (code <= 31 || code === 127 || (isEdge && code === 32)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * Acceptance rule «no resource is loaded from a foreign host»: only
  * relative and root-relative paths may become an `<img src>`.
  */
 export function isLocalImageSrc(src: unknown): src is string {
-  return typeof src === "string" && src.length > 0 && !NON_LOCAL_SRC.test(src);
+  return (
+    typeof src === "string" &&
+    !hasUnsafeAsciiWhitespaceOrControl(src) &&
+    !URI_SCHEME.test(src) &&
+    LOCAL_PATH.test(src)
+  );
 }
 
 export function resolveCardImage({

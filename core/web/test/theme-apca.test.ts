@@ -110,7 +110,7 @@ describe("assertSeasonPairs", () => {
           treffpunkt: buildTypeColors("#F9A70D", INK, PAPER),
         },
       }),
-    ).toThrow(/textOnPaper\/paper/);
+    ).toThrow(/aktivitaet focus outline\/paper/);
   });
 });
 
