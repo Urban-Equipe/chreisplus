@@ -1,5 +1,6 @@
 ---
 import type { CardModel } from "../lib/liste/card";
+import CategoryIconChip from "./CategoryIconChip.astro";
 
 interface Props {
   model: CardModel;
@@ -17,69 +18,73 @@ const typeStyles = [
 ---
 
 <li>
-  <article class="eintrags-karte" style={typeStyles}>
-    {model.image.kind === "url" && (
-      <img
-        class="eintrags-karte__bild"
-        src={model.image.src}
-        alt={model.image.alt}
-        loading="lazy"
-      />
-    )}
-    {model.image.kind === "tint" && (
-      <div class="eintrags-karte__bild eintrags-karte__bild--tint" aria-hidden="true"></div>
-    )}
-    <p class="eintrags-karte__badge">
-      {model.iconSrc !== null && (
-        <img src={model.iconSrc} alt="" width="24" height="24" aria-hidden="true" />
+  <article class="entry-card" style={typeStyles}>
+    <div class="entry-card__media">
+      {model.image.kind === "url" && (
+        <img
+          src={model.image.src}
+          alt={model.image.alt}
+          loading="lazy"
+          width="600"
+          height="400"
+        />
       )}
-      <span>{model.typeLabel}</span>
-    </p>
-    <Heading>
-      <a href={model.href}>{model.title}</a>
-    </Heading>
-    {model.beschreibung !== null && <p>{model.beschreibung}</p>}
-    {model.categories.length > 0 && (
-        <ul>
-          {model.categories.map((cat) => (
-            <li>{cat.href !== null ? <a href={cat.href}>{cat.label}</a> : cat.label}</li>
-          ))}
-        </ul>
+      {model.image.kind === "tint" && (
+        <div class="entry-card__tint" aria-hidden="true"></div>
       )}
-    {model.place?.kind === "treffpunkt" && (
-        <p>
-          <a href={model.place.href}>{model.place.label}</a>
-        </p>
-      )}
-    {model.place?.kind === "address" && (
-        <p>{[model.place.adresse, model.place.quartier].filter(Boolean).join(", ")}</p>
-      )}
-    {model.place?.kind === "web" && (
-        <p>
-          <a href={model.place.url}>{model.place.url}</a>
-        </p>
-      )}
-    {model.place?.kind === "org" && <p>{model.place.name}</p>}
-    {showTime && (
-        <p>
-          {model.times.map((t, i) => (
-            <>
-              {i > 0 ? " " : null}
-              <time datetime={t.iso}>{t.visible}</time>
-            </>
-          ))}
-          {model.wiederholung !== null && (
-            <>
-              {model.times.length > 0 ? " " : null}
-              <span>{model.wiederholung}</span>
-            </>
-          )}
-        </p>
-      )}
-    {model.quelleHref !== null && model.quelleText !== null && (
-        <p>
-          Quelle: <a class="marker-link" href={model.quelleHref}>{model.quelleText}</a>
-        </p>
-      )}
+      <ul class="entry-card__chips" aria-label="Kategorien">
+        {model.categoryIcons.map((icon) => (
+          <li><CategoryIconChip icon={icon} /></li>
+        ))}
+      </ul>
+    </div>
+    <div class="entry-card__body">
+      <Heading>
+        <a href={model.href}>{model.title}</a>
+      </Heading>
+      {model.beschreibung !== null && <p>{model.beschreibung}</p>}
+      {model.categories.length > 0 && (
+          <ul>
+            {model.categories.map((cat) => (
+              <li>{cat.href !== null ? <a href={cat.href}>{cat.label}</a> : cat.label}</li>
+            ))}
+          </ul>
+        )}
+      {model.place?.kind === "treffpunkt" && (
+          <p>
+            <a href={model.place.href}>{model.place.label}</a>
+          </p>
+        )}
+      {model.place?.kind === "address" && (
+          <p>{[model.place.adresse, model.place.quartier].filter(Boolean).join(", ")}</p>
+        )}
+      {model.place?.kind === "web" && (
+          <p>
+            <a href={model.place.url}>{model.place.url}</a>
+          </p>
+        )}
+      {model.place?.kind === "org" && <p>{model.place.name}</p>}
+      {showTime && (
+          <p>
+            {model.times.map((t, i) => (
+              <>
+                {i > 0 ? " " : null}
+                <time datetime={t.iso}>{t.visible}</time>
+              </>
+            ))}
+            {model.wiederholung !== null && (
+              <>
+                {model.times.length > 0 ? " " : null}
+                <span>{model.wiederholung}</span>
+              </>
+            )}
+          </p>
+        )}
+      {model.quelleHref !== null && model.quelleText !== null && (
+          <p>
+            Quelle: <a class="marker-link" href={model.quelleHref}>{model.quelleText}</a>
+          </p>
+        )}
+    </div>
   </article>
 </li>

@@ -229,7 +229,7 @@ describe("cardModel", () => {
 
     const resourceCard = cardModel(kueche, all, labels, "/", null, assets);
     expect(resourceCard.typeKey).toBe("ressource");
-    expect(resourceCard.image).toEqual({ kind: "none" });
+    expect(resourceCard.image).toEqual({ kind: "tint" });
   });
 
   it("does not link category keys absent from kategorien.yml", () => {

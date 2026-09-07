@@ -1,6 +1,7 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { resolveCardImage } from "../src/lib/theme/resolve-image";
 import { webRoot } from "./helpers/build-harness";
 
 const components = join(webRoot, "src/components");
@@ -68,5 +69,83 @@ describe("reference layout", () => {
     const suche = read("pages/de/suche/index.astro");
     expect(suche).toContain("<Header base={base} activeType={null}");
     expect(suche).toContain('searchFormId="suche-hauptform"');
+  });
+
+  it("uses a 3/2/1 CSS grid without stretch or masonry", () => {
+    const css = read("styles/liste.css");
+
+    expect(css).toMatch(
+      /\.eintrags-liste\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);[^}]*align-items:\s*start;/s,
+    );
+    expect(css).toMatch(
+      /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*\.eintrags-liste\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
+    );
+    expect(css).toMatch(
+      /@media\s*\(max-width:\s*39\.999rem\)\s*\{[^}]*\.eintrags-liste\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s,
+    );
+    expect(css).not.toContain("column-count");
+    expect(css).not.toMatch(/(?<!-)columns\s*:/);
+    expect(css).not.toMatch(/align-items:\s*stretch/);
+  });
+
+  it("locks card media to a 3:2 cover crop", () => {
+    const css = read("styles/liste.css");
+
+    expect(css).toMatch(
+      /\.entry-card__media\s*\{[^}]*aspect-ratio:\s*3\s*\/\s*2;[^}]*overflow:\s*hidden;/s,
+    );
+    expect(css).toMatch(
+      /\.entry-card__media\s*>\s*img,\s*\.entry-card__tint\s*\{[^}]*object-fit:\s*cover;/s,
+    );
+  });
+
+  it("ends every entity type in a typfarbene tint fallback", () => {
+    for (const typeKey of ["aktivitaet", "ressource", "treffpunkt"] as const) {
+      expect(
+        resolveCardImage({
+          typeKey,
+          bilder: null,
+          treffpunktBilder: null,
+          primaryKategorie: null,
+          fallbacks: {},
+          alt: "Test",
+        }),
+      ).toEqual({ kind: "tint" });
+    }
+  });
+
+  it("overlays icon chips with gated marker tokens at 44×44", () => {
+    const css = read("styles/liste.css");
+    const component = read("components/EntryCard.astro");
+
+    expect(component).toContain('class="entry-card__chips"');
+    expect(css).toMatch(
+      /\.entry-card__chips\s*\{[^}]*inset:\s*0\.75rem\s+auto\s+auto\s+0\.75rem;/s,
+    );
+    expect(css).toMatch(
+      /\.entry-card__chips\s+\.category-icon-chip\s*\{[^}]*background:\s*var\(--marker-bg\);[^}]*color:\s*var\(--marker-text\);[^}]*width:\s*44px;[^}]*height:\s*44px;/s,
+    );
+  });
+
+  it("styles single-type list, map and agenda headings but keeps mixed hubs neutral", () => {
+    const css = read("styles/liste.css");
+
+    expect(css).toContain(".liste-page-heading");
+    expect(css).toMatch(/\.liste-page-heading\s*\{[^}]*--page-type:/s);
+    expect(css).toMatch(
+      /\.liste-page-heading\s*\{[^}]*border-bottom:\s*4px\s+solid\s+var\(--page-type\);/s,
+    );
+    expect(css).toMatch(/\.liste-page-heading::after/s);
+
+    for (const page of ["components/ListeSeite.astro", "components/KarteSeite.astro", "components/AgendaSeite.astro"]) {
+      const source = read(page);
+      expect(source).toContain('class="liste-page-heading"');
+      expect(source).toContain("state.typ");
+      expect(source).toContain("--page-type: var(--color-type-${state.typ})");
+    }
+
+    expect(read("pages/de/liste/index.astro")).toContain("<h1>Liste</h1>");
+    expect(read("pages/de/karte/index.astro")).toContain("<h1>Karte</h1>");
+    expect(read("pages/de/liste/index.astro")).not.toContain("liste-page-heading");
   });
 });

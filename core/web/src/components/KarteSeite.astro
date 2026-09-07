@@ -103,7 +103,18 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   <body>
     <main>
       <Header base={base} activeType={state.typ} />
-      <h1>{heading}</h1>
+      {
+        state.typ ? (
+          <h1
+            class="liste-page-heading"
+            style={`--page-type: var(--color-type-${state.typ})`}
+          >
+            {heading}
+          </h1>
+        ) : (
+          <h1>{heading}</h1>
+        )
+      }
       <nav aria-label="Ansicht">
         <a href={toggleListeHref(state, base)}>Liste</a>
         <span aria-current="page">Karte</span>

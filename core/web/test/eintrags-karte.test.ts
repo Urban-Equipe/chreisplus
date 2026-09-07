@@ -33,16 +33,19 @@ function assertCategoryIconSvg(relativePath: string): void {
 }
 
 describe("EintragsKarte theming", () => {
-  it("renders a type badge, optional image, and marker source link", () => {
+  it("renders media, category icon chips, and marker source link", () => {
     const component = readFileSync(
       join(webRoot, "src/components/EntryCard.astro"),
       "utf8",
     );
 
-    expect(component).toContain('class="eintrags-karte"');
-    expect(component).toContain('class="eintrags-karte__badge"');
-    expect(component).toContain("model.iconSrc");
-    expect(component).toContain('class="eintrags-karte__bild"');
+    expect(component).toContain('class="entry-card"');
+    expect(component).toContain('class="entry-card__media"');
+    expect(component).toContain('class="entry-card__body"');
+    expect(component).toContain("<CategoryIconChip");
+    expect(component).toContain("model.categoryIcons");
+    expect(component).not.toContain("eintrags-karte__badge");
+    expect(component).not.toContain("model.iconSrc");
     expect(component).toContain('class="marker-link"');
   });
 

@@ -99,7 +99,7 @@ export function resolveCardImage({
   alt,
 }: ResolveCardImageArgs): CardImage {
   if (typeKey === "ressource") {
-    return { kind: "none" };
+    return { kind: "tint" };
   }
 
   const ownUrl = bilder?.[0]?.bild_url;
@@ -108,7 +108,7 @@ export function resolveCardImage({
   }
 
   if (typeKey === "treffpunkt") {
-    return { kind: "none" };
+    return { kind: "tint" };
   }
 
   const treffpunktUrl = treffpunktBilder?.[0]?.bild_url;

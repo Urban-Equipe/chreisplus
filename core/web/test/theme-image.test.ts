@@ -20,7 +20,20 @@ describe("resolveCardImage", () => {
         fallbacks,
         alt: "Werkstatt",
       }),
-    ).toEqual({ kind: "none" });
+    ).toEqual({ kind: "tint" });
+  });
+
+  it("tints a Ressource without any image in the cascade", () => {
+    expect(
+      resolveCardImage({
+        typeKey: "ressource",
+        bilder: null,
+        treffpunktBilder: null,
+        primaryKategorie: null,
+        fallbacks: {},
+        alt: "Raum",
+      }),
+    ).toEqual({ kind: "tint" });
   });
 
   it("uses only a Treffpunkt's own first image", () => {
@@ -41,7 +54,7 @@ describe("resolveCardImage", () => {
         fallbacks,
         alt: "Quartiertreff",
       }),
-    ).toEqual({ kind: "none" });
+    ).toEqual({ kind: "tint" });
   });
 
   it("prefers an Aktivität's own first image", () => {
@@ -135,7 +148,7 @@ describe("resolveCardImage", () => {
         fallbacks,
         alt: "Quartiertreff",
       }),
-    ).toEqual({ kind: "none" });
+    ).toEqual({ kind: "tint" });
   });
 
   it("uses a tint when an Aktivität has no image in the cascade", () => {
