@@ -31,7 +31,7 @@ import type { ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
 import EintragsKarte from "./EintragsKarte.astro";
 import SiteFuss from "./SiteFuss.astro";
-import SiteSuche from "./SiteSuche.astro";
+import SiteKopf from "./SiteKopf.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
 import "../styles/theme.css";
@@ -98,7 +98,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   </head>
   <body>
     <main>
-      <SiteSuche base={base} />
+      <SiteKopf base={base} />
       <h1>{heading}</h1>
       <nav aria-label="Ansicht">
         <span aria-current="page">Liste</span>

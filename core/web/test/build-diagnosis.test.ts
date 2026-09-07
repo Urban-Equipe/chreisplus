@@ -13,10 +13,28 @@ import {
   webRoot,
 } from "./helpers/build-harness";
 
+function expectSiteKopf(html: string): void {
+  expect(html).toContain('class="site-kopf"');
+  expect(html).toContain('src="/theme-assets/logo.svg"');
+  expect(html).toContain('aria-label="Portalnavigation"');
+  expect(html).toContain('href="/de/liste/treffpunkt/"');
+  expect(html).toContain('href="/de/liste/aktivitaet/"');
+  expect(html).toContain('href="/de/liste/ressource/"');
+  expect(html).toContain('href="/de/liste/treffpunkt/kategorie/meet/"');
+  expect(html).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
+  expect(html).toMatch(/räume<\/a>[\s\S]*wissen<\/a>[\s\S]*unterstützung<\/a>/);
+  expect(
+    html.match(/href="\/de\/liste\/ressource\/"/g)?.length,
+  ).toBeGreaterThanOrEqual(4);
+  expect(html).not.toContain("ressourcenart");
+  expect(html).toContain('role="search"');
+}
+
 describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
   it("writes /de/ diagnosis HTML for the mini-instance", () => {
     buildWithGermanSeriesFixture();
     const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
+    expectSiteKopf(html);
     expect(html).toContain('lang="de"');
     expect(html).toContain("Einträge je Entität");
     expect(html).toMatch(/Treffpunkt[\s\S]*?>1</);
@@ -69,6 +87,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(existsSync(join(clientDist, "de/liste/treffpunkt/1"))).toBe(false);
 
     const hub = readFileSync(join(clientDist, "de/liste/index.html"), "utf8");
+    expectSiteKopf(hub);
     expect(hub).toContain("<h1>Liste</h1>");
     expect(hub).toContain('href="/de/karte/"');
     expect(hub).toContain('href="/de/liste/treffpunkt/"');
@@ -91,6 +110,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/karte/index.html"),
       "utf8",
     );
+    expectSiteKopf(karteHub);
     expect(karteHub).toContain("<h1>Karte</h1>");
     expect(karteHub).toContain('href="/de/karte/treffpunkt/"');
     expect(karteHub).toContain('href="/de/karte/aktivitaet/"');
@@ -103,6 +123,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/karte/treffpunkt/index.html"),
       "utf8",
     );
+    expectSiteKopf(treffKarte);
     expect(treffKarte).toContain("<h1>Treffpunkte</h1>");
     expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
     expect(treffKarte).toContain('data-style-url="/karte/basemap-style.json"');
@@ -135,6 +156,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/liste/treffpunkt/index.html"),
       "utf8",
     );
+    expectSiteKopf(treffListe);
     expect(treffListe).toContain("<h1>Treffpunkte</h1>");
     expect(treffListe).toContain('href="/de/karte/treffpunkt/"');
     expect(treffListe).toContain('href="/de/treffpunkt/park/"');
@@ -169,6 +191,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     const agendaPath = join(clientDist, "de/agenda/index.html");
     expect(existsSync(agendaPath)).toBe(true);
     const agenda = readFileSync(agendaPath, "utf8");
+    expectSiteKopf(agenda);
     expect(agenda).toContain("Stand: 01.09.2026, 10:30");
     expect(agenda).toMatch(/<time datetime="2026-09-01T08:30:00\.000Z"/);
     expect(agenda).toContain(">Wöchentlich</a>");
@@ -290,6 +313,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/treffpunkt/park/index.html"),
       "utf8",
     );
+    expectSiteKopf(parkHtml);
     expect(parkHtml).toContain('lang="de"');
     expect(parkHtml).toContain("<h1>Park</h1>");
     expect(parkHtml).toContain("https://example.org/park");
@@ -343,6 +367,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/aktivitaet/woche/index.html"),
       "utf8",
     );
+    expectSiteKopf(wocheHtml);
     expect(wocheHtml).toContain("02.09.2026 18:00");
     expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");
     expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
@@ -425,6 +450,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/suche/index.html"),
       "utf8",
     );
+    expectSiteKopf(sucheHtml);
     expect(sucheHtml).toContain("JavaScript");
     expect(sucheHtml).toContain('method="get"');
     expect(sucheHtml).toContain('action="/de/suche/"');

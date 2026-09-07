@@ -1,5 +1,6 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
+import SiteKopf from "../../../components/SiteKopf.astro";
 import { agendaHubPath } from "../../../lib/agenda/paths";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
@@ -42,6 +43,7 @@ const stateFor = (typ: FilterState["typ"]): FilterState => ({
   </head>
   <body>
     <main>
+      <SiteKopf base={base} />
       <h1>Karte</h1>
       <p>
         <a href={listHubPath(base)}>Liste</a>

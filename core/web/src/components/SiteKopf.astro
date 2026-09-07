@@ -1,0 +1,95 @@
+---
+import { loadKategorien } from "../lib/export/load-config";
+import { toggleKategorie } from "../lib/filter/hrefs";
+import { filterPagePath } from "../lib/filter/paths";
+import type { FilterState } from "../lib/filter/state";
+import { resolveInstanceDir } from "../lib/paths";
+import SiteSuche from "./SiteSuche.astro";
+import "../styles/kopf.css";
+
+interface Props {
+  base: string;
+  searchFormId?: string;
+}
+
+const { base, searchFormId } = Astro.props;
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const kategorien = loadKategorien(instanceDir);
+type PortalType = "treffpunkt" | "aktivitaet" | "ressource";
+
+function typeState(typ: PortalType): FilterState {
+  return {
+    typ,
+    kategorien: [],
+    quartier: null,
+    zeit: null,
+    page: 1,
+  };
+}
+
+function typeHref(typ: PortalType): string {
+  return filterPagePath(typeState(typ), base);
+}
+
+function categoryHref(typ: "treffpunkt" | "aktivitaet", key: string): string {
+  return filterPagePath(toggleKategorie(typeState(typ), key), base);
+}
+
+const ressourcenHref = typeHref("ressource");
+---
+
+<header class="site-kopf">
+  <div class="site-kopf__leiste">
+    <a
+      class="site-kopf__logo"
+      href={`${base}de/`}
+      aria-label="Chreisplus Startseite"
+    >
+      <img src={`${base}theme-assets/logo.svg`} alt="Chreisplus">
+    </a>
+    <SiteSuche base={base} formId={searchFormId} />
+  </div>
+
+  <nav class="site-kopf__portal" aria-label="Portalnavigation">
+    <details class="site-kopf__gruppe is-open" name="site-kopf-nav" open>
+      <summary>Treffpunkte</summary>
+      <ul class="site-kopf__blaetter">
+        <li><a href={typeHref("treffpunkt")}>Alle Treffpunkte</a></li>
+        {kategorien.map((kategorie) => (
+          <li>
+            <a href={categoryHref("treffpunkt", kategorie.key)}>
+              {kategorie.labelDe}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+
+    <details class="site-kopf__gruppe" name="site-kopf-nav">
+      <summary>Aktivitäten</summary>
+      <ul class="site-kopf__blaetter">
+        <li><a href={typeHref("aktivitaet")}>Alle Aktivitäten</a></li>
+        {kategorien.map((kategorie) => (
+          <li>
+            <a href={categoryHref("aktivitaet", kategorie.key)}>
+              {kategorie.labelDe}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+
+    <details class="site-kopf__gruppe" name="site-kopf-nav">
+      <summary>Ressourcen</summary>
+      <ul class="site-kopf__blaetter">
+        <li><a href={ressourcenHref}>Alle Ressourcen</a></li>
+        <li><a href={ressourcenHref}>räume</a></li>
+        <li><a href={ressourcenHref}>wissen</a></li>
+        <li><a href={ressourcenHref}>unterstützung</a></li>
+      </ul>
+    </details>
+  </nav>
+</header>

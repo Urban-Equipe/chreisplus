@@ -3,7 +3,7 @@ import DetailHead from "../../../components/DetailHead.astro";
 import EintragsKarte from "../../../components/EintragsKarte.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
-import SiteSuche from "../../../components/SiteSuche.astro";
+import SiteKopf from "../../../components/SiteKopf.astro";
 import {
   beschreibungDe,
   slugOf,
@@ -83,7 +83,7 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
   </head>
   <body>
     <main>
-      <SiteSuche base={base} />
+      <SiteKopf base={base} />
       <div data-pagefind-body>
         <h1>{title}</h1>
         {capped !== null && <p>{capped}</p>}

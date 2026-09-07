@@ -35,7 +35,7 @@ import DetailHead from "./DetailHead.astro";
 import EintragsKarte from "./EintragsKarte.astro";
 import Karte from "./Karte.astro";
 import SiteFuss from "./SiteFuss.astro";
-import SiteSuche from "./SiteSuche.astro";
+import SiteKopf from "./SiteKopf.astro";
 import "../styles/liste.css";
 
 interface Props {
@@ -96,7 +96,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   </head>
   <body>
     <main>
-      <SiteSuche base={base} />
+      <SiteKopf base={base} />
       <h1>{heading}</h1>
       <nav aria-label="Ansicht">
         <a href={toggleListeHref(state, base)}>Liste</a>

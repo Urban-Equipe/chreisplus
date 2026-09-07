@@ -26,7 +26,7 @@ import { formatAgendaPageStand } from "../lib/zeit/stand";
 import { windowFor, type ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
 import SiteFuss from "./SiteFuss.astro";
-import SiteSuche from "./SiteSuche.astro";
+import SiteKopf from "./SiteKopf.astro";
 import "../styles/liste.css";
 
 interface Props {
@@ -135,7 +135,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
   </head>
   <body>
     <main>
-      <SiteSuche base={base} />
+      <SiteKopf base={base} />
       <h1>{heading}</h1>
       <p class="agenda-stand">
         <time datetime={stand.datetime}>{stand.visible}</time>

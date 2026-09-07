@@ -37,6 +37,15 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   margin-top: 2rem;
 }
 
+@media (max-width: 47.999rem) {
+  main > ul {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    list-style: none;
+    padding-inline: 0;
+  }
+}
+
 .agenda-day ul {
   list-style: none;
   padding: 0;
