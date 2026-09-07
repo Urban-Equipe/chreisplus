@@ -354,20 +354,35 @@ describe("detail hero image context", () => {
 
     const imagelessPark = entity({ bilder: undefined });
     expect(
-      cardModel(imagelessPark, allEntities, labels, "/", null, undefined, "detail")
-        .image,
+      cardModel(
+        imagelessPark,
+        allEntities,
+        labels,
+        "/",
+        null,
+        undefined,
+        "detail",
+      ).image,
     ).toEqual({ kind: "none" });
   });
 
   it("still tints card surfaces for the same entities", () => {
     expect(
-      cardModel(kueche, allEntities, labels, "/", null, undefined, "card").image,
+      cardModel(kueche, allEntities, labels, "/", null, undefined, "card")
+        .image,
     ).toEqual({ kind: "tint" });
 
     const imagelessPark = entity({ bilder: undefined });
     expect(
-      cardModel(imagelessPark, allEntities, labels, "/", null, undefined, "card")
-        .image,
+      cardModel(
+        imagelessPark,
+        allEntities,
+        labels,
+        "/",
+        null,
+        undefined,
+        "card",
+      ).image,
     ).toEqual({ kind: "tint" });
   });
 });

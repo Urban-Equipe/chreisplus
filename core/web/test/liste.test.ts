@@ -252,8 +252,15 @@ describe("cardModel", () => {
         .image,
     ).toEqual({ kind: "tint" });
     expect(
-      cardModel(imagelessTreffpunkt, all, labels, "/", null, undefined, "detail")
-        .image,
+      cardModel(
+        imagelessTreffpunkt,
+        all,
+        labels,
+        "/",
+        null,
+        undefined,
+        "detail",
+      ).image,
     ).toEqual({ kind: "none" });
   });
 

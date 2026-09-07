@@ -197,7 +197,9 @@ describe("reference layout", () => {
 
   it("wraps long card body copy without overflow", () => {
     const css = read("styles/liste.css");
-    expect(css).toMatch(/\.entry-card__body\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
+    expect(css).toMatch(
+      /\.entry-card__body\s*\{[^}]*overflow-wrap:\s*anywhere;/s,
+    );
   });
 
   it("styles single-type list, map and agenda headings but keeps mixed hubs neutral", () => {
@@ -222,7 +224,11 @@ describe("reference layout", () => {
       /\.liste-page-heading::after\s*\{[^}]*var\(--page-type\);/s,
     );
 
-    for (const page of ["components/ListeSeite.astro", "components/KarteSeite.astro", "components/AgendaSeite.astro"]) {
+    for (const page of [
+      "components/ListeSeite.astro",
+      "components/KarteSeite.astro",
+      "components/AgendaSeite.astro",
+    ]) {
       const source = read(page);
       expect(source).toContain('class="liste-page-heading"');
       expect(source).toContain("state.typ");
@@ -234,7 +240,9 @@ describe("reference layout", () => {
 
     expect(read("pages/de/liste/index.astro")).toContain("<h1>Liste</h1>");
     expect(read("pages/de/karte/index.astro")).toContain("<h1>Karte</h1>");
-    expect(read("pages/de/liste/index.astro")).not.toContain("liste-page-heading");
+    expect(read("pages/de/liste/index.astro")).not.toContain(
+      "liste-page-heading",
+    );
   });
 
   it("uses explicit page shells without competing body max widths", () => {
@@ -293,7 +301,7 @@ describe("reference layout", () => {
 
     for (const { path, mainShell } of DIAGNOSE_CSS_IMPORTERS) {
       const source = read(path);
-      expect(source, path).toContain('styles/diagnose.css');
+      expect(source, path).toContain("styles/diagnose.css");
       expect(source, path).toMatch(
         new RegExp(`<main\\s+${escapeRegExp(mainShell)}`),
       );

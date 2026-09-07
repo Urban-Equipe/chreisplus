@@ -24,10 +24,10 @@ describe("SiteKopf and card-list markup", () => {
     const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
 
     expect(css).toContain("--group-color: var(--color-type-aktivitaet)");
-    expect(css).toContain("--group-text-color: var(--color-type-aktivitaet-text)");
-    expect(css).toMatch(
-      /border-block-end: 4px solid var\(--group-color\)/,
+    expect(css).toContain(
+      "--group-text-color: var(--color-type-aktivitaet-text)",
     );
+    expect(css).toMatch(/border-block-end: 4px solid var\(--group-color\)/);
     expect(css).toMatch(/color: var\(--group-text-color\)/);
     expect(css).toMatch(
       /border-block-end: 2px solid var\(--group-text-color\)/,
@@ -35,9 +35,7 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toMatch(
       /color-mix\(in srgb, var\(--group-color\) 32%, transparent\)/,
     );
-    expect(css).not.toMatch(
-      /summary[\s\S]*color:\s*var\(--group-color\)/,
-    );
+    expect(css).not.toMatch(/summary[\s\S]*color:\s*var\(--group-color\)/);
   });
 
   it("keeps portal navigation as a real desktop grid landmark", () => {
