@@ -66,6 +66,17 @@ const EMPTY_THEME_ASSETS: CardThemeAssets = {
   fallbacks: {},
 };
 
+function resolveConfiguredIconSrc(
+  configuredPath: string | undefined,
+  base: string,
+): string | null {
+  if (configuredPath === undefined) {
+    return null;
+  }
+  const url = themeAssetUrl(configuredPath, base);
+  return isLocalImageSrc(url) ? url : null;
+}
+
 function bilderOf(entity: JoinedEntity | null): readonly Bild[] | null {
   if (entity === null || !Array.isArray(entity.bilder)) {
     return null;
@@ -207,15 +218,10 @@ export function cardModel(
   });
   const categoryIcons: CardCategoryIcon[] = keys.slice(0, 3).map((key) => {
     const label = labelByKey.get(key) ?? key;
-    const configuredIcon = themeAssets.icons[key];
-    if (configuredIcon === undefined) {
-      return { key, label, src: null };
-    }
-    const url = themeAssetUrl(configuredIcon, base);
     return {
       key,
       label,
-      src: isLocalImageSrc(url) ? url : null,
+      src: resolveConfiguredIconSrc(themeAssets.icons[key], base),
     };
   });
 
@@ -225,7 +231,7 @@ export function cardModel(
     title: titelDe(entity),
     href: entityPath(type, slugOf(entity), base),
     image,
-    iconSrc: iconPath === undefined ? null : themeAssetUrl(iconPath, base),
+    iconSrc: resolveConfiguredIconSrc(iconPath, base),
     beschreibung:
       rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
     categories,
