@@ -13,7 +13,7 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#eef1f3"
+        "background-color": "#fafafa"
       }
     },
     {
@@ -23,8 +23,8 @@
       "source-layer": "test_fixture_1pmtiles",
       "filter": ["==", ["geometry-type"], "Polygon"],
       "paint": {
-        "fill-color": "#e3e7e4",
-        "fill-outline-color": "#c9d0ce"
+        "fill-color": "#f0f0f0",
+        "fill-outline-color": "#d4d2d3"
       }
     },
     {
@@ -44,7 +44,7 @@
       "source-layer": "test_fixture_1pmtiles",
       "filter": ["==", ["geometry-type"], "LineString"],
       "paint": {
-        "line-color": "#a8b0b5",
+        "line-color": "#a7a5a6",
         "line-width": 1
       }
     }

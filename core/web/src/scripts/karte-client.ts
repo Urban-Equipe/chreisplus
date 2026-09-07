@@ -2,6 +2,7 @@ import type { FeatureCollection } from "geojson";
 import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
 import * as maplibregl from "maplibre-gl";
 import { Protocol } from "pmtiles";
+import { resolveMapPinColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -47,6 +48,14 @@ export function mountKarte(opts: {
 }): maplibregl.Map {
   registerPmtilesProtocol();
 
+  const rootStyle = getComputedStyle(document.documentElement);
+  const { fill: pinFill, stroke: pinStroke } = resolveMapPinColors(
+    opts.container.dataset.pinColor,
+    opts.container.dataset.pinStrokeColor,
+    rootStyle.getPropertyValue("--color-type-treffpunkt"),
+    rootStyle.getPropertyValue("--color-ink"),
+  );
+
   const map = new maplibregl.Map({
     container: opts.container,
     style: { version: 8, sources: {}, layers: [] },
@@ -78,17 +87,9 @@ export function mountKarte(opts: {
       source: "pins",
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": [
-          "step",
-          ["get", "point_count"],
-          "#6b91a7",
-          10,
-          "#41758f",
-          40,
-          "#24566f",
-        ],
+        "circle-color": pinFill,
         "circle-radius": ["step", ["get", "point_count"], 18, 10, 24, 40, 30],
-        "circle-stroke-color": "#ffffff",
+        "circle-stroke-color": pinStroke,
         "circle-stroke-width": 2,
       },
     });
@@ -99,10 +100,10 @@ export function mountKarte(opts: {
       source: "pins",
       filter: ["!", ["has", "point_count"]],
       paint: {
-        "circle-color": "#24566f",
+        "circle-color": pinFill,
         "circle-radius": 7,
         "circle-stroke-width": 2,
-        "circle-stroke-color": "#ffffff",
+        "circle-stroke-color": pinStroke,
       },
     });
 
