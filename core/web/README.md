@@ -19,7 +19,7 @@ Install Chromium once, build the example instance, and start the Node preview:
 ```bash
 npx playwright install chromium
 CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
-CHREISPLUS_INSTANCE=../beispiel-stadt npm run preview:node -- --host 127.0.0.1 --port 4321
+HOST=127.0.0.1 PORT=4321 CHREISPLUS_INSTANCE=../beispiel-stadt npm run preview:node
 ```
 
 Then run the axe inventory in another terminal:

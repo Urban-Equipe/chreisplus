@@ -94,9 +94,7 @@ describe("beispiel-stadt theme", () => {
         "de/meldung/fehler/index.html",
       ]) {
         const themedHtml = readFileSync(join(clientDist, page), "utf8");
-        expect(themedHtml, page).toContain(
-          "--color-type-aktivitaet:#F1471D",
-        );
+        expect(themedHtml, page).toContain("--color-type-aktivitaet:#F1471D");
       }
 
       const component = readFileSync(
