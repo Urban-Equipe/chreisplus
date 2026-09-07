@@ -31,6 +31,12 @@ describe("beispiel-stadt theme", () => {
     expect(snap.types.aktivitaet.fill).toBe("#F1471D");
     expect(snap.types.ressource.fill).toBe("#305C13");
     expect(snap.types.treffpunkt.fill).toBe("#F9A70D");
+    expect(snap.brand.logoAccent).toBe("#48BDE8");
+    expect(snap.assets.logo).toBe("theme/assets/logo-full.png");
+    expect(snap.assets.logoWordmark).toBe("theme/assets/logo-wordmark.png");
+    expect(snap.assets.logoAccentMask).toBe(
+      "theme/assets/logo-accent-mask.png",
+    );
     expect(snap.assets.fonts.regular).toContain("roboto-regular.woff2");
     expect(snap.assets.fonts.black).toContain("roboto-black.woff2");
     expect(Object.keys(snap.assets.icons).sort()).toEqual([
@@ -55,13 +61,13 @@ describe("beispiel-stadt theme", () => {
     writeFileSync(
       themePath,
       readFileSync(themePath, "utf8").replace(
-        "logo: theme/assets/logo.svg",
-        "logo: theme/assets/site-logo.svg",
+        "logo: theme/assets/logo-full.png",
+        "logo: theme/assets/site-logo.png",
       ),
     );
     cpSync(
-      join(buildDir, "theme/assets/logo.svg"),
-      join(buildDir, "theme/assets/site-logo.svg"),
+      join(buildDir, "theme/assets/logo-full.png"),
+      join(buildDir, "theme/assets/site-logo.png"),
     );
 
     try {
@@ -78,11 +84,12 @@ describe("beispiel-stadt theme", () => {
 
       const html = readFileSync(join(clientDist, "de/index.html"), "utf8");
       expect(html).toContain("--color-type-aktivitaet:#F1471D");
+      expect(html).toContain("--color-brand-logo:#48BDE8");
       expect(html).toContain("--color-type-aktivitaet-marker:");
       expect(html).toContain("--color-type-aktivitaet-marker-text:");
       expect(html).toContain("theme-assets/fonts/roboto-regular.woff2");
       expect(html).toContain("theme-assets/fonts/roboto-black.woff2");
-      expect(html).toContain('src="/theme-assets/site-logo.svg"');
+      expect(html).toContain('src="/theme-assets/site-logo.png"');
       expect(html).not.toContain("fonts.googleapis");
 
       for (const page of [

@@ -2,11 +2,12 @@ import type { ThemeSnapshot } from "./types";
 import { ENTITY_TYPE_KEYS } from "./types";
 
 export function themeToCssVars(snapshot: ThemeSnapshot): string {
-  const { neutrals, types } = snapshot;
+  const { brand, neutrals, types } = snapshot;
   const parts = [
     `--color-ink:${neutrals.ink}`,
     `--color-paper:${neutrals.paper}`,
     `--color-muted:${neutrals.muted}`,
+    `--color-brand-logo:${brand.logoAccent}`,
   ];
   for (const typeKey of ENTITY_TYPE_KEYS) {
     const { fill, textOnPaper, markerFill, markerText } = types[typeKey];

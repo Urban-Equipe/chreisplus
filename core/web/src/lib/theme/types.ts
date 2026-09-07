@@ -28,16 +28,23 @@ export type ThemeTypeColors = {
   markerText: string;
 };
 
+export type ThemeBrand = {
+  logoAccent: string;
+};
+
 export type ThemeAssets = {
   logo: string | null;
+  logoWordmark: string | null;
+  logoAccentMask: string | null;
   fonts: { regular: string | null; black: string | null };
-  icons: Record<string, string>;
-  fallbacks: Record<string, string>;
+  icons: Readonly<Record<string, string>>;
+  fallbacks: Readonly<Record<string, string>>;
 };
 
 export type ThemeSnapshot = {
   source: "instance" | "fallback";
   activeSeason: SeasonKey;
+  brand: ThemeBrand;
   neutrals: ThemeNeutrals;
   types: Record<EntityTypeKey, ThemeTypeColors>;
   assets: ThemeAssets;
@@ -46,10 +53,13 @@ export type ThemeSnapshot = {
 
 export type ThemeFile = {
   active_season: SeasonKey;
+  brand?: { logo_accent?: string };
   neutrals: ThemeNeutrals;
   seasons: Record<SeasonKey, { types: Record<EntityTypeKey, string> }>;
   assets?: {
     logo?: string;
+    logo_wordmark?: string;
+    logo_accent_mask?: string;
     fonts?: { regular?: string; black?: string };
     icons?: Record<string, string>;
     fallbacks?: Record<string, string>;
@@ -58,6 +68,7 @@ export type ThemeFile = {
 
 const INK = "#231F20";
 const PAPER = "#FFFFFF";
+export const DEFAULT_LOGO_ACCENT = "#48BDE8";
 
 function deepFreeze<T>(value: T): T {
   if (value === null || typeof value !== "object") {
@@ -77,6 +88,7 @@ export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> =
   deepFreeze({
     source: "fallback",
     activeSeason: "herbst",
+    brand: { logoAccent: DEFAULT_LOGO_ACCENT },
     neutrals: { ink: INK, paper: PAPER, muted: "#A7A5A6" },
     types: {
       aktivitaet: {
@@ -100,6 +112,8 @@ export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> =
     },
     assets: {
       logo: null,
+      logoWordmark: null,
+      logoAccentMask: null,
       fonts: { regular: null, black: null },
       icons: {},
       fallbacks: {},

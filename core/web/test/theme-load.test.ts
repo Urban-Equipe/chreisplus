@@ -25,6 +25,10 @@ describe("loadTheme", () => {
   it("returns monochrome fallback when theme.yml missing", () => {
     const snap = loadTheme(tmpInstance(null));
     expect(snap.source).toBe("fallback");
+    expect(snap.brand.logoAccent).toBe("#48BDE8");
+    expect(snap.assets.logo).toBeNull();
+    expect(snap.assets.logoWordmark).toBeNull();
+    expect(snap.assets.logoAccentMask).toBeNull();
     expect(snap.neutrals.ink).toBe("#231F20");
     expect(snap.types.aktivitaet.fill).toBe("#231F20");
     for (const typeKey of ENTITY_TYPE_KEYS) {
@@ -48,8 +52,12 @@ seasons:
     types: { aktivitaet: "#F1471D", ressource: "#305C13", treffpunkt: "#F9A70D" }
   winter:
     types: { aktivitaet: "#EC008C", ressource: "#2E3192", treffpunkt: "#771014" }
+brand:
+  logo_accent: "#48BDE8"
 assets:
-  logo: theme/assets/logo.svg
+  logo: theme/assets/logo-full.png
+  logo_wordmark: theme/assets/logo-wordmark.png
+  logo_accent_mask: theme/assets/logo-accent-mask.png
   fonts: { regular: theme/assets/fonts/roboto-regular.woff2, black: theme/assets/fonts/roboto-black.woff2 }
   icons: {}
   fallbacks: {}
@@ -60,6 +68,62 @@ assets:
     expect(snap.types.aktivitaet.fill).toBe("#F1471D");
     expect(snap.types.ressource.fill).toBe("#305C13");
     expect(snap.types.treffpunkt.fill).toBe("#F9A70D");
+    expect(snap.brand.logoAccent).toBe("#48BDE8");
+    expect(snap.assets.logo).toBe("theme/assets/logo-full.png");
+    expect(snap.assets.logoWordmark).toBe("theme/assets/logo-wordmark.png");
+    expect(snap.assets.logoAccentMask).toBe(
+      "theme/assets/logo-accent-mask.png",
+    );
+  });
+
+  it("defaults brand logo accent when brand section is missing", () => {
+    const yml = `
+active_season: herbst
+neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
+seasons:
+  fruehling:
+    types: { aktivitaet: "#FBC707", ressource: "#33BBB4", treffpunkt: "#F89A83" }
+  sommer:
+    types: { aktivitaet: "#F799D1", ressource: "#6A7D98", treffpunkt: "#A884C1" }
+  herbst:
+    types: { aktivitaet: "#F1471D", ressource: "#305C13", treffpunkt: "#F9A70D" }
+  winter:
+    types: { aktivitaet: "#EC008C", ressource: "#2E3192", treffpunkt: "#771014" }
+assets:
+  logo: theme/assets/logo-full.png
+  logo_wordmark: theme/assets/logo-wordmark.png
+  logo_accent_mask: theme/assets/logo-accent-mask.png
+  icons: {}
+  fallbacks: {}
+`;
+    const snap = loadTheme(tmpInstance(yml));
+    expect(snap.source).toBe("instance");
+    expect(snap.brand.logoAccent).toBe("#48BDE8");
+  });
+
+  it("falls back on invalid brand logo_accent hex", () => {
+    const yml = `
+active_season: herbst
+neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
+brand:
+  logo_accent: "not-a-hex"
+seasons:
+  fruehling:
+    types: { aktivitaet: "#FBC707", ressource: "#33BBB4", treffpunkt: "#F89A83" }
+  sommer:
+    types: { aktivitaet: "#F799D1", ressource: "#6A7D98", treffpunkt: "#A884C1" }
+  herbst:
+    types: { aktivitaet: "#F1471D", ressource: "#305C13", treffpunkt: "#F9A70D" }
+  winter:
+    types: { aktivitaet: "#EC008C", ressource: "#2E3192", treffpunkt: "#771014" }
+assets:
+  icons: {}
+  fallbacks: {}
+`;
+    const snap = loadTheme(tmpInstance(yml));
+    expect(snap.source).toBe("fallback");
+    expect(snap.brand.logoAccent).toBe(MONOCHROME_FALLBACK.brand.logoAccent);
+    expect(snap.assets.logo).toBeNull();
   });
 
   it("gives each fallback snapshot its own nested objects", () => {
@@ -71,8 +135,10 @@ assets:
     expect(first.assets.icons).not.toBe(second.assets.icons);
     expect(first.neutrals).not.toBe(second.neutrals);
 
-    first.assets.icons.food = "theme/assets/icons/food.svg";
-    first.assets.fallbacks.food = "theme/assets/fallbacks/food.svg";
+    const firstIcons = first.assets.icons as Record<string, string>;
+    const firstFallbacks = first.assets.fallbacks as Record<string, string>;
+    firstIcons.food = "theme/assets/icons/food.svg";
+    firstFallbacks.food = "theme/assets/fallbacks/food.svg";
     first.assets.fonts.regular = "theme/assets/fonts/roboto-regular.woff2";
     first.neutrals.muted = "#000000";
 
@@ -106,6 +172,7 @@ describe("themeToCssVars", () => {
     const snap = loadTheme(tmpInstance(null));
     const css = themeToCssVars(snap);
     expect(css).toContain("--color-ink:");
+    expect(css).toContain("--color-brand-logo:#48BDE8");
     expect(css).toContain("--color-type-aktivitaet:");
     expect(css).toContain("--color-type-aktivitaet-text:");
     expect(css).toContain("--color-type-aktivitaet-marker:");

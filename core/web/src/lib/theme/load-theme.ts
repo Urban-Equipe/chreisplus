@@ -4,6 +4,7 @@ import { parse } from "yaml";
 
 import { buildTypeColors, isHexColor } from "./hex";
 import {
+  DEFAULT_LOGO_ACCENT,
   ENTITY_TYPE_KEYS,
   type EntityTypeKey,
   MONOCHROME_FALLBACK,
@@ -60,14 +61,17 @@ function fallbackSnapshot(instanceDir: string): ThemeSnapshot {
       paper,
     );
   }
-  const { assets } = MONOCHROME_FALLBACK;
+  const { assets, brand } = MONOCHROME_FALLBACK;
   return {
     source: MONOCHROME_FALLBACK.source,
     activeSeason: MONOCHROME_FALLBACK.activeSeason,
+    brand: { ...brand },
     neutrals: { ...MONOCHROME_FALLBACK.neutrals },
     types,
     assets: {
       logo: assets.logo,
+      logoWordmark: assets.logoWordmark,
+      logoAccentMask: assets.logoAccentMask,
       fonts: { ...assets.fonts },
       icons: { ...assets.icons },
       fallbacks: { ...assets.fallbacks },
@@ -97,12 +101,36 @@ function validateThemeFile(raw: unknown): ThemeFile | null {
     return null;
   }
 
+  const brand = parseBrand(doc.brand);
+  if (brand === null) {
+    return null;
+  }
+
   return {
     active_season: activeSeason,
+    brand,
     neutrals,
     seasons,
     assets: parseAssets(doc.assets),
   };
+}
+
+function parseBrand(raw: unknown): ThemeFile["brand"] | null {
+  if (raw === undefined) {
+    return undefined;
+  }
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const doc = raw as Record<string, unknown>;
+  const logoAccent = doc.logo_accent;
+  if (logoAccent === undefined) {
+    return {};
+  }
+  if (!isHexColor(logoAccent)) {
+    return null;
+  }
+  return { logo_accent: logoAccent };
 }
 
 function isSeasonKey(v: string): v is SeasonKey {
@@ -174,6 +202,10 @@ function parseAssets(raw: unknown): ThemeFile["assets"] {
   }
   return {
     logo: typeof doc.logo === "string" ? doc.logo : undefined,
+    logo_wordmark:
+      typeof doc.logo_wordmark === "string" ? doc.logo_wordmark : undefined,
+    logo_accent_mask:
+      typeof doc.logo_accent_mask === "string" ? doc.logo_accent_mask : undefined,
     fonts,
     icons: parseStringRecord(doc.icons),
     fallbacks: parseStringRecord(doc.fallbacks),
@@ -203,6 +235,9 @@ function buildSnapshot(instanceDir: string, theme: ThemeFile): ThemeSnapshot {
   return {
     source: "instance",
     activeSeason: theme.active_season,
+    brand: {
+      logoAccent: theme.brand?.logo_accent ?? DEFAULT_LOGO_ACCENT,
+    },
     neutrals: theme.neutrals,
     types,
     assets: normalizeAssets(theme.assets),
@@ -213,6 +248,8 @@ function buildSnapshot(instanceDir: string, theme: ThemeFile): ThemeSnapshot {
 function normalizeAssets(raw: ThemeFile["assets"]): ThemeAssets {
   return {
     logo: raw?.logo ?? null,
+    logoWordmark: raw?.logo_wordmark ?? null,
+    logoAccentMask: raw?.logo_accent_mask ?? null,
     fonts: {
       regular: raw?.fonts?.regular ?? null,
       black: raw?.fonts?.black ?? null,
