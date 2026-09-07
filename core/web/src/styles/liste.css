@@ -38,7 +38,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 }
 
 @media (max-width: 47.999rem) {
-  main > ul {
+  .eintrags-liste {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     list-style: none;

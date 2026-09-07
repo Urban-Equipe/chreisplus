@@ -4,6 +4,7 @@ import { toggleKategorie } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
 import { resolveInstanceDir } from "../lib/paths";
+import { loadTheme } from "../lib/theme/load-theme";
 import SiteSuche from "./SiteSuche.astro";
 import "../styles/kopf.css";
 
@@ -18,6 +19,14 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const kategorien = loadKategorien(instanceDir);
+const logoPath = loadTheme(instanceDir).assets.logo;
+const themeAssetsPrefix = "theme/assets/";
+const logoRelativePath = logoPath?.startsWith(themeAssetsPrefix)
+  ? logoPath.slice(themeAssetsPrefix.length)
+  : logoPath?.split("/").pop();
+const logoUrl = logoRelativePath
+  ? `${base}theme-assets/${logoRelativePath}`
+  : null;
 type PortalType = "treffpunkt" | "aktivitaet" | "ressource";
 
 function typeState(typ: PortalType): FilterState {
@@ -48,13 +57,17 @@ const ressourcenHref = typeHref("ressource");
       href={`${base}de/`}
       aria-label="Chreisplus Startseite"
     >
-      <img src={`${base}theme-assets/logo.svg`} alt="Chreisplus">
+      {logoUrl ? (
+        <img src={logoUrl} alt="Chreisplus">
+      ) : (
+        "Chreisplus"
+      )}
     </a>
     <SiteSuche base={base} formId={searchFormId} />
   </div>
 
   <nav class="site-kopf__portal" aria-label="Portalnavigation">
-    <details class="site-kopf__gruppe is-open" name="site-kopf-nav" open>
+    <details class="site-kopf__gruppe" name="site-kopf-nav" open>
       <summary>Treffpunkte</summary>
       <ul class="site-kopf__blaetter">
         <li><a href={typeHref("treffpunkt")}>Alle Treffpunkte</a></li>

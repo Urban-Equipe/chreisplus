@@ -1,4 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -38,16 +46,28 @@ describe("beispiel-stadt theme", () => {
     expect(() => assertSeasonPairs(snap)).not.toThrow();
   });
 
-  it(
-    "copies local fonts and renders global theme variables",
-    { timeout: BUILD_TEST_TIMEOUT },
-    () => {
-      build(dir);
+  it("copies local fonts and renders global theme variables", {
+    timeout: BUILD_TEST_TIMEOUT,
+  }, () => {
+    const buildDir = mkdtempSync(join(tmpdir(), "cp-theme-build-"));
+    cpSync(dir, buildDir, { recursive: true });
+    const themePath = join(buildDir, "theme.yml");
+    writeFileSync(
+      themePath,
+      readFileSync(themePath, "utf8").replace(
+        "logo: theme/assets/logo.svg",
+        "logo: theme/assets/site-logo.svg",
+      ),
+    );
+    cpSync(
+      join(buildDir, "theme/assets/logo.svg"),
+      join(buildDir, "theme/assets/site-logo.svg"),
+    );
 
-      for (const filename of [
-        "roboto-regular.woff2",
-        "roboto-black.woff2",
-      ]) {
+    try {
+      build(buildDir);
+
+      for (const filename of ["roboto-regular.woff2", "roboto-black.woff2"]) {
         expect(
           existsSync(join(webRoot, "public/theme-assets/fonts", filename)),
         ).toBe(true);
@@ -62,6 +82,7 @@ describe("beispiel-stadt theme", () => {
       expect(html).toContain("--color-type-aktivitaet-marker-text:");
       expect(html).toContain("theme-assets/fonts/roboto-regular.woff2");
       expect(html).toContain("theme-assets/fonts/roboto-black.woff2");
+      expect(html).toContain('src="/theme-assets/site-logo.svg"');
       expect(html).not.toContain("fonts.googleapis");
 
       const component = readFileSync(
@@ -69,6 +90,8 @@ describe("beispiel-stadt theme", () => {
         "utf8",
       );
       expect(component.match(/<style is:global/g)).toHaveLength(2);
-    },
-  );
+    } finally {
+      rmSync(buildDir, { recursive: true, force: true });
+    }
+  });
 });

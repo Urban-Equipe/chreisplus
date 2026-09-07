@@ -162,7 +162,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
       {slice.items.length === 0 ? (
           <p>Keine Einträge.</p>
         ) : (
-          <ul>
+          <ul class="eintrags-liste">
             {slice.items.map((entity) => (
               <EintragsKarte
                 model={cardModel(entity, entities, labelByKey, base, state)}

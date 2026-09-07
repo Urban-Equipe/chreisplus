@@ -15,7 +15,10 @@ import {
 
 function expectSiteKopf(html: string): void {
   expect(html).toContain('class="site-kopf"');
-  expect(html).toContain('src="/theme-assets/logo.svg"');
+  expect(html).toMatch(
+    /<a[^>]*class="site-kopf__logo"[^>]*>\s*Chreisplus\s*<\/a>/,
+  );
+  expect(html).not.toContain('src="/theme-assets/');
   expect(html).toContain('aria-label="Portalnavigation"');
   expect(html).toContain('href="/de/liste/treffpunkt/"');
   expect(html).toContain('href="/de/liste/aktivitaet/"');
