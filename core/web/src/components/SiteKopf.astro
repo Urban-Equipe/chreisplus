@@ -4,6 +4,7 @@ import { toggleKategorie } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
 import { resolveInstanceDir } from "../lib/paths";
+import { optionalThemeAssetUrl } from "../lib/theme/asset-url";
 import { loadTheme } from "../lib/theme/load-theme";
 import SiteSuche from "./SiteSuche.astro";
 import "../styles/kopf.css";
@@ -19,14 +20,7 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const kategorien = loadKategorien(instanceDir);
-const logoPath = loadTheme(instanceDir).assets.logo;
-const themeAssetsPrefix = "theme/assets/";
-const logoRelativePath = logoPath?.startsWith(themeAssetsPrefix)
-  ? logoPath.slice(themeAssetsPrefix.length)
-  : logoPath?.split("/").pop();
-const logoUrl = logoRelativePath
-  ? `${base}theme-assets/${logoRelativePath}`
-  : null;
+const logoUrl = optionalThemeAssetUrl(loadTheme(instanceDir).assets.logo, base);
 type PortalType = "treffpunkt" | "aktivitaet" | "ressource";
 
 function typeState(typ: PortalType): FilterState {

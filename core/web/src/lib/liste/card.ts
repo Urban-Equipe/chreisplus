@@ -14,6 +14,7 @@ import { indexById, resolveRef } from "../detail/related";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
+import { themeAssetUrl } from "../theme/asset-url";
 import {
   type Bild,
   type CardImage,
@@ -65,13 +66,6 @@ function bilderOf(entity: JoinedEntity | null): readonly Bild[] | null {
     (bild): bild is Bild =>
       bild !== null && typeof bild === "object" && !Array.isArray(bild),
   );
-}
-
-function themeAssetUrl(path: string, base: string): string {
-  const prefix = "theme/assets/";
-  return path.startsWith(prefix)
-    ? `${base}theme-assets/${path.slice(prefix.length)}`
-    : path;
 }
 
 function resolveTreffpunkt(

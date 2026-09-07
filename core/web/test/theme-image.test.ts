@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveCardImage } from "../src/lib/theme/resolve-image";
+import {
+  isLocalImageSrc,
+  resolveCardImage,
+} from "../src/lib/theme/resolve-image";
 
 const fallbacks = {
   food: "theme/assets/fallbacks/food.webp",
@@ -76,9 +79,63 @@ describe("resolveCardImage", () => {
       }),
     ).toEqual({
       kind: "url",
+      // Generic category artwork says nothing about this entry — decorative.
       src: "theme/assets/fallbacks/food.webp",
-      alt: "Gemeinsam kochen",
+      alt: "",
     });
+  });
+
+  it("skips a foreign Aktivität image and continues the cascade", () => {
+    expect(
+      resolveCardImage({
+        typeKey: "aktivitaet",
+        bilder: [{ bild_url: "https://cdn.example.com/activity.webp" }],
+        treffpunktBilder: [{ bild_url: "/place.webp" }],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Gemeinsam kochen",
+      }),
+    ).toEqual({ kind: "url", src: "/place.webp", alt: "Gemeinsam kochen" });
+
+    expect(
+      resolveCardImage({
+        typeKey: "aktivitaet",
+        bilder: [{ bild_url: "http://cdn.example.com/activity.webp" }],
+        treffpunktBilder: [{ bild_url: "//cdn.example.com/place.webp" }],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Gemeinsam kochen",
+      }),
+    ).toEqual({
+      kind: "url",
+      src: "theme/assets/fallbacks/food.webp",
+      alt: "",
+    });
+  });
+
+  it("tints rather than embedding a foreign image when nothing local remains", () => {
+    expect(
+      resolveCardImage({
+        typeKey: "aktivitaet",
+        bilder: [{ bild_url: "https://cdn.example.com/activity.webp" }],
+        treffpunktBilder: [{ bild_url: "data:image/webp;base64,AAAA" }],
+        primaryKategorie: "unknown",
+        fallbacks,
+        alt: "Gemeinsam kochen",
+      }),
+    ).toEqual({ kind: "tint" });
+  });
+
+  it("never embeds a foreign Treffpunkt image", () => {
+    expect(
+      resolveCardImage({
+        typeKey: "treffpunkt",
+        bilder: [{ bild_url: "https://cdn.example.com/place.webp" }],
+        primaryKategorie: "meet",
+        fallbacks,
+        alt: "Quartiertreff",
+      }),
+    ).toEqual({ kind: "none" });
   });
 
   it("uses a tint when an Aktivität has no image in the cascade", () => {
@@ -95,5 +152,28 @@ describe("resolveCardImage", () => {
         alt: "Gemeinsam kochen",
       }),
     ).toEqual({ kind: "tint" });
+  });
+});
+
+describe("isLocalImageSrc", () => {
+  it("accepts relative and root-relative paths", () => {
+    expect(isLocalImageSrc("/park.webp")).toBe(true);
+    expect(isLocalImageSrc("bilder/park.webp")).toBe(true);
+    expect(isLocalImageSrc("theme/assets/fallbacks/food.svg")).toBe(true);
+  });
+
+  it("rejects anything that could reach a foreign host or inline payload", () => {
+    for (const src of [
+      "https://cdn.example.com/x.webp",
+      "http://cdn.example.com/x.webp",
+      "//cdn.example.com/x.webp",
+      "data:image/webp;base64,AAAA",
+      "javascript:alert(1)",
+      "",
+      null,
+      undefined,
+    ]) {
+      expect(isLocalImageSrc(src), String(src)).toBe(false);
+    }
   });
 });

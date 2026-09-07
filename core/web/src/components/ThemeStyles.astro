@@ -1,5 +1,6 @@
 ---
 import { resolveInstanceDir } from "../lib/paths";
+import { optionalThemeAssetUrl } from "../lib/theme/asset-url";
 import { themeToCssVars } from "../lib/theme/css-vars";
 import { loadTheme } from "../lib/theme/load-theme";
 
@@ -11,13 +12,8 @@ const theme = loadTheme(instanceDir);
 const vars = themeToCssVars(theme);
 const base = import.meta.env.BASE_URL;
 
-function fontUrl(path: string | null): string | null {
-  const filename = path?.split("/").pop();
-  return filename ? `${base}theme-assets/fonts/${filename}` : null;
-}
-
-const regular = fontUrl(theme.assets.fonts.regular);
-const black = fontUrl(theme.assets.fonts.black);
+const regular = optionalThemeAssetUrl(theme.assets.fonts.regular, base);
+const black = optionalThemeAssetUrl(theme.assets.fonts.black, base);
 const fontFaces = [
   regular
     ? `@font-face{font-family:"Roboto";font-style:normal;font-weight:400;font-display:swap;src:url(${JSON.stringify(regular)}) format("woff2");}`

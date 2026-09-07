@@ -18,6 +18,17 @@ export type ResolveCardImageArgs = {
   alt: string;
 };
 
+/** Any URL scheme (`https:`, `data:`) or protocol-relative `//host` authority. */
+const NON_LOCAL_SRC = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+
+/**
+ * Acceptance rule «no resource is loaded from a foreign host»: only
+ * relative and root-relative paths may become an `<img src>`.
+ */
+export function isLocalImageSrc(src: unknown): src is string {
+  return typeof src === "string" && src.length > 0 && !NON_LOCAL_SRC.test(src);
+}
+
 export function resolveCardImage({
   typeKey,
   bilder,
@@ -31,7 +42,7 @@ export function resolveCardImage({
   }
 
   const ownUrl = bilder?.[0]?.bild_url;
-  if (ownUrl) {
+  if (isLocalImageSrc(ownUrl)) {
     return { kind: "url", src: ownUrl, alt };
   }
 
@@ -40,7 +51,7 @@ export function resolveCardImage({
   }
 
   const treffpunktUrl = treffpunktBilder?.[0]?.bild_url;
-  if (treffpunktUrl) {
+  if (isLocalImageSrc(treffpunktUrl)) {
     return { kind: "url", src: treffpunktUrl, alt };
   }
 
@@ -48,8 +59,9 @@ export function resolveCardImage({
     primaryKategorie === null || primaryKategorie === undefined
       ? undefined
       : fallbacks[primaryKategorie];
-  if (fallbackUrl) {
-    return { kind: "url", src: fallbackUrl, alt };
+  if (isLocalImageSrc(fallbackUrl)) {
+    // Generic per-category artwork carries no entity information — decorative.
+    return { kind: "url", src: fallbackUrl, alt: "" };
   }
 
   return { kind: "tint" };
