@@ -1,5 +1,5 @@
-import { ENTITY_TYPE_KEYS } from "./types";
 import type { ThemeSnapshot } from "./types";
+import { ENTITY_TYPE_KEYS } from "./types";
 
 export function themeToCssVars(snapshot: ThemeSnapshot): string {
   const { neutrals, types } = snapshot;

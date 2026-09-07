@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildTypeColors,
-  ensureMarkerPair,
-  ensureTextOnPaper,
-} from "../src/lib/theme/hex";
-import {
   absLc,
   assertAllSeasonsApca,
   assertSeasonPairs,
 } from "../src/lib/theme/apca-pairs";
+import {
+  buildTypeColors,
+  ensureMarkerPair,
+  ensureTextOnPaper,
+} from "../src/lib/theme/hex";
 import { ENTITY_TYPE_KEYS, SEASON_KEYS } from "../src/lib/theme/types";
 
 const INK = "#231F20";
@@ -122,7 +122,9 @@ describe("assertAllSeasonsApca", () => {
         const fill = fills[typeKey];
         const colors = buildTypeColors(fill, ink, paper);
         expect(absLc(colors.textOnPaper, paper)).toBeGreaterThanOrEqual(45);
-        expect(absLc(colors.markerText, colors.markerFill)).toBeGreaterThanOrEqual(60);
+        expect(
+          absLc(colors.markerText, colors.markerFill),
+        ).toBeGreaterThanOrEqual(60);
       }
     }
   });

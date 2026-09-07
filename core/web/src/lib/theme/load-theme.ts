@@ -5,9 +5,9 @@ import { parse } from "yaml";
 import { buildTypeColors, isHexColor } from "./hex";
 import {
   ENTITY_TYPE_KEYS,
+  type EntityTypeKey,
   MONOCHROME_FALLBACK,
   SEASON_KEYS,
-  type EntityTypeKey,
   type SeasonKey,
   type ThemeAssets,
   type ThemeFile,
@@ -54,7 +54,11 @@ function fallbackSnapshot(instanceDir: string): ThemeSnapshot {
   const { ink, paper } = MONOCHROME_FALLBACK.neutrals;
   const types = {} as ThemeSnapshot["types"];
   for (const typeKey of ENTITY_TYPE_KEYS) {
-    types[typeKey] = buildTypeColors(MONOCHROME_FALLBACK.types[typeKey].fill, ink, paper);
+    types[typeKey] = buildTypeColors(
+      MONOCHROME_FALLBACK.types[typeKey].fill,
+      ink,
+      paper,
+    );
   }
   return { ...MONOCHROME_FALLBACK, types, instanceDir };
 }
@@ -92,26 +96,18 @@ function isSeasonKey(v: string): v is SeasonKey {
   return (SEASON_KEYS as readonly string[]).includes(v);
 }
 
-function parseNeutrals(
-  raw: unknown,
-): ThemeFile["neutrals"] | null {
+function parseNeutrals(raw: unknown): ThemeFile["neutrals"] | null {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     return null;
   }
   const n = raw as Record<string, unknown>;
-  if (
-    !isHexColor(n.ink) ||
-    !isHexColor(n.paper) ||
-    !isHexColor(n.muted)
-  ) {
+  if (!isHexColor(n.ink) || !isHexColor(n.paper) || !isHexColor(n.muted)) {
     return null;
   }
   return { ink: n.ink, paper: n.paper, muted: n.muted };
 }
 
-function parseSeasons(
-  raw: unknown,
-): ThemeFile["seasons"] | null {
+function parseSeasons(raw: unknown): ThemeFile["seasons"] | null {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     return null;
   }

@@ -2,9 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-
-import { themeToCssVars } from "../src/lib/theme/css-vars";
 import { absLc } from "../src/lib/theme/apca-pairs";
+import { themeToCssVars } from "../src/lib/theme/css-vars";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
 import { ENTITY_TYPE_KEYS } from "../src/lib/theme/types";
 
@@ -17,7 +16,8 @@ afterEach(() => {
 function tmpInstance(themeYml: string | null): string {
   const dir = mkdtempSync(join(tmpdir(), "cp-theme-"));
   dirs.push(dir);
-  if (themeYml !== null) writeFileSync(join(dir, "theme.yml"), themeYml, "utf8");
+  if (themeYml !== null)
+    writeFileSync(join(dir, "theme.yml"), themeYml, "utf8");
   return dir;
 }
 
@@ -63,7 +63,11 @@ assets:
   });
 
   it("falls back on invalid active_season", () => {
-    const snap = loadTheme(tmpInstance("active_season: banana\nneutrals: { ink: \"#231F20\", paper: \"#FFFFFF\", muted: \"#A7A5A6\" }\nseasons: {}\n"));
+    const snap = loadTheme(
+      tmpInstance(
+        'active_season: banana\nneutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }\nseasons: {}\n',
+      ),
+    );
     expect(snap.source).toBe("fallback");
   });
 });

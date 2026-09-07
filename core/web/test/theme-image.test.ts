@@ -86,7 +86,10 @@ describe("resolveCardImage", () => {
       resolveCardImage({
         typeKey: "aktivitaet",
         bilder: [{ bild_url: null }, { bild_url: "/ignored.webp" }],
-        treffpunktBilder: [{ bild_url: null }, { bild_url: "/ignored-place.webp" }],
+        treffpunktBilder: [
+          { bild_url: null },
+          { bild_url: "/ignored-place.webp" },
+        ],
         primaryKategorie: "unknown",
         fallbacks,
         alt: "Gemeinsam kochen",

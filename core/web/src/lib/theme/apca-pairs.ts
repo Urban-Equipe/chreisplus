@@ -3,8 +3,8 @@ import { APCAcontrast, sRGBtoY } from "apca-w3";
 import { buildTypeColors, parseRgb } from "./hex";
 import {
   ENTITY_TYPE_KEYS,
-  SEASON_KEYS,
   type EntityTypeKey,
+  SEASON_KEYS,
   type SeasonKey,
   type ThemeNeutrals,
   type ThemeTypeColors,

@@ -44,7 +44,11 @@ export function ensureTextOnPaper(
   ink: string,
 ): string {
   let candidate = fill;
-  for (let step = 0; step < 24 && absLc(candidate, paper) < TEXT_ON_PAPER_MIN; step++) {
+  for (
+    let step = 0;
+    step < 24 && absLc(candidate, paper) < TEXT_ON_PAPER_MIN;
+    step++
+  ) {
     candidate = mixToward(candidate, ink, MIX_STEP);
   }
   if (absLc(candidate, paper) < TEXT_ON_PAPER_MIN) {
@@ -53,7 +57,11 @@ export function ensureTextOnPaper(
   return candidate;
 }
 
-export function pickMarkerText(fill: string, ink: string, paper: string): string {
+export function pickMarkerText(
+  fill: string,
+  ink: string,
+  paper: string,
+): string {
   return absLc(ink, fill) >= absLc(paper, fill) ? ink : paper;
 }
 
@@ -68,13 +76,21 @@ function mixUntilMarkerPair(
   paper: string,
 ): { markerFill: string; markerText: string } | null {
   let candidate = fill;
-  for (let step = 0; step < MARKER_MIX_STEPS && markerMaxLc(candidate, ink, paper) < MARKER_PAIR_MIN; step++) {
+  for (
+    let step = 0;
+    step < MARKER_MIX_STEPS &&
+    markerMaxLc(candidate, ink, paper) < MARKER_PAIR_MIN;
+    step++
+  ) {
     candidate = mixToward(candidate, toward, MIX_STEP);
   }
   if (markerMaxLc(candidate, ink, paper) < MARKER_PAIR_MIN) {
     return null;
   }
-  return { markerFill: candidate, markerText: pickMarkerText(candidate, ink, paper) };
+  return {
+    markerFill: candidate,
+    markerText: pickMarkerText(candidate, ink, paper),
+  };
 }
 
 function rgbDist(a: string, b: string): number {
@@ -96,7 +112,8 @@ export function ensureMarkerPair(
   const towardPaper = mixUntilMarkerPair(fill, paper, ink, paper);
 
   if (towardInk && towardPaper) {
-    return rgbDist(towardInk.markerFill, fill) <= rgbDist(towardPaper.markerFill, fill)
+    return rgbDist(towardInk.markerFill, fill) <=
+      rgbDist(towardPaper.markerFill, fill)
       ? towardInk
       : towardPaper;
   }
@@ -114,7 +131,12 @@ export function buildTypeColors(
   fill: string,
   ink: string,
   paper: string,
-): { fill: string; textOnPaper: string; markerFill: string; markerText: string } {
+): {
+  fill: string;
+  textOnPaper: string;
+  markerFill: string;
+  markerText: string;
+} {
   const { markerFill, markerText } = ensureMarkerPair(fill, ink, paper);
   return {
     fill,

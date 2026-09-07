@@ -47,10 +47,7 @@ export type ThemeSnapshot = {
 export type ThemeFile = {
   active_season: SeasonKey;
   neutrals: ThemeNeutrals;
-  seasons: Record<
-    SeasonKey,
-    { types: Record<EntityTypeKey, string> }
-  >;
+  seasons: Record<SeasonKey, { types: Record<EntityTypeKey, string> }>;
   assets?: {
     logo?: string;
     fonts?: { regular?: string; black?: string };
@@ -67,9 +64,24 @@ export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> = {
   activeSeason: "herbst",
   neutrals: { ink: INK, paper: PAPER, muted: "#A7A5A6" },
   types: {
-    aktivitaet: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: PAPER },
-    ressource: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: PAPER },
-    treffpunkt: { fill: INK, textOnPaper: INK, markerFill: INK, markerText: PAPER },
+    aktivitaet: {
+      fill: INK,
+      textOnPaper: INK,
+      markerFill: INK,
+      markerText: PAPER,
+    },
+    ressource: {
+      fill: INK,
+      textOnPaper: INK,
+      markerFill: INK,
+      markerText: PAPER,
+    },
+    treffpunkt: {
+      fill: INK,
+      textOnPaper: INK,
+      markerFill: INK,
+      markerText: PAPER,
+    },
   },
   assets: {
     logo: null,
