@@ -1,0 +1,22 @@
+---
+import type { CardCategoryIcon } from "../lib/liste/card";
+
+interface Props {
+  icon: CardCategoryIcon;
+}
+
+const { icon } = Astro.props;
+---
+
+<span class="category-icon-chip" title={icon.label}>
+  {
+    icon.src ? (
+      <img src={icon.src} alt="" width="24" height="24" />
+    ) : (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18" />
+      </svg>
+    )
+  }
+  <span class="visually-hidden">{icon.label}</span>
+</span>

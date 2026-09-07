@@ -19,6 +19,7 @@ describe("reference layout", () => {
   it("uses English Astro component filenames and activeType wiring", () => {
     expect(existsSync(join(components, "Header.astro"))).toBe(true);
     expect(existsSync(join(components, "EntryCard.astro"))).toBe(true);
+    expect(existsSync(join(components, "CategoryIconChip.astro"))).toBe(true);
     expect(existsSync(join(components, "SiteKopf.astro"))).toBe(false);
     expect(existsSync(join(components, "EintragsKarte.astro"))).toBe(false);
 

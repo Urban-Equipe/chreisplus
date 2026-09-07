@@ -32,6 +32,12 @@ export type PlaceView =
 
 export type CardCategory = { key: string; label: string; href: string | null };
 
+export type CardCategoryIcon = {
+  key: string;
+  label: string;
+  src: string | null;
+};
+
 export type CardModel = {
   typeKey: EntityTypeKey;
   typeLabel: string;
@@ -41,6 +47,7 @@ export type CardModel = {
   iconSrc: string | null;
   beschreibung: string | null;
   categories: CardCategory[];
+  categoryIcons: CardCategoryIcon[];
   quelleHref: string | null;
   quelleText: string | null;
   place: PlaceView | null;
@@ -197,6 +204,18 @@ export function cardModel(
       ),
     };
   });
+  const categoryIcons: CardCategoryIcon[] = keys.slice(0, 3).map((key) => {
+    const label = labelByKey.get(key) ?? key;
+    const configuredIcon = themeAssets.icons[key];
+    return {
+      key,
+      label,
+      src:
+        configuredIcon === undefined
+          ? null
+          : themeAssetUrl(configuredIcon, base),
+    };
+  });
 
   return {
     typeKey: type,
@@ -208,6 +227,7 @@ export function cardModel(
     beschreibung:
       rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
     categories,
+    categoryIcons,
     quelleHref: sourceUrl,
     quelleText: sourceUrl === null ? null : quelleLinkText(sourceUrl),
     place: placeFor(entity, byId, base),

@@ -1,8 +1,34 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { cardModel } from "../src/lib/liste/card";
+import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
+import type { JoinedEntity } from "../src/lib/types";
 import { webRoot } from "./helpers/build-harness";
+
+function entity(
+  over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">,
+): JoinedEntity {
+  return {
+    external_id: "x",
+    source: "src-a",
+    last_seen: null,
+    entitaet: "aktivitaet",
+    slug: "s",
+    titel: { de: "T" },
+    ...over,
+  };
+}
+
+const SEASON_HEX = /#(?:F1471D|305C13|F9A70D|FBC707|33BBB4|F89A83|F799D1|6A7D98|A884C1|EC008C|2E3192|771014)/i;
+
+function assertCategoryIconSvg(relativePath: string): void {
+  const svg = readFileSync(relativePath, "utf8");
+  expect(svg).toContain('viewBox="0 0 24 24"');
+  expect(svg).toContain("currentColor");
+  expect(svg).not.toMatch(SEASON_HEX);
+}
 
 describe("EintragsKarte theming", () => {
   it("renders a type badge, optional image, and marker source link", () => {
@@ -73,6 +99,132 @@ describe("EintragsKarte theming", () => {
       expect(page).toContain('class="detail-hero"');
       expect(page).toContain('class="marker-link"');
       expect(page).toContain("<ThemeStyles />");
+    }
+  });
+});
+
+describe("cardModel categoryIcons", () => {
+  const labels = new Map([
+    ["essen", "Essen"],
+    ["machen", "Machen"],
+    ["lernen", "Lernen"],
+    ["spielen", "Spielen"],
+    ["treffen", "Treffen"],
+  ]);
+  const assets = {
+    icons: {
+      essen: "theme/assets/icons/essen.svg",
+      machen: "theme/assets/icons/machen.svg",
+      lernen: "theme/assets/icons/lernen.svg",
+      spielen: "theme/assets/icons/spielen.svg",
+      treffen: "theme/assets/icons/treffen.svg",
+    },
+    fallbacks: {},
+  };
+
+  it("exposes the first three category icons with themed URLs", () => {
+    const multi = entity({
+      id: "ak_multi",
+      kategorien: ["essen", "machen", "lernen", "spielen"],
+    });
+    const model = cardModel(multi, [multi], labels, "/", null, assets);
+
+    expect(model.categoryIcons).toEqual([
+      { key: "essen", label: "Essen", src: "/theme-assets/icons/essen.svg" },
+      { key: "machen", label: "Machen", src: "/theme-assets/icons/machen.svg" },
+      { key: "lernen", label: "Lernen", src: "/theme-assets/icons/lernen.svg" },
+    ]);
+    expect(model.categories).toHaveLength(4);
+  });
+
+  it("returns null src when no icon is configured for a category key", () => {
+    const partialAssets = {
+      icons: { essen: "theme/assets/icons/essen.svg" },
+      fallbacks: {},
+    };
+    const mixed = entity({
+      id: "ak_mixed",
+      kategorien: ["essen", "spielen"],
+    });
+    const model = cardModel(mixed, [mixed], labels, "/", null, partialAssets);
+
+    expect(model.categoryIcons).toEqual([
+      { key: "essen", label: "Essen", src: "/theme-assets/icons/essen.svg" },
+      { key: "spielen", label: "Spielen", src: null },
+    ]);
+  });
+
+  it("prefixes themed icon URLs with the site base", () => {
+    const one = entity({ id: "ak_one", kategorien: ["essen"] });
+    const model = cardModel(one, [one], labels, "/portal/", null, assets);
+
+    expect(model.categoryIcons[0]?.src).toBe(
+      "/portal/theme-assets/icons/essen.svg",
+    );
+  });
+});
+
+describe("CategoryIconChip", () => {
+  it("renders accessible non-interactive chips with a neutral fallback mark", () => {
+    const chip = readFileSync(
+      join(webRoot, "src/components/CategoryIconChip.astro"),
+      "utf8",
+    );
+
+    expect(chip).toContain('class="category-icon-chip"');
+    expect(chip).toContain("title={icon.label}");
+    expect(chip).toContain('alt=""');
+    expect(chip).toContain('class="visually-hidden"');
+    expect(chip).toContain("{icon.label}");
+    expect(chip).toContain('aria-hidden="true"');
+    expect(chip).toContain("M12 3v18M3 12h18M6 6l12 12M18 6 6 18");
+    expect(chip).not.toContain("<button");
+    expect(chip).not.toContain("<a ");
+  });
+});
+
+describe("category icon assets", () => {
+  it("maps every instance category key explicitly in theme.yml", () => {
+    resetThemeCache();
+    const zuerich = loadTheme(resolve(__dirname, "../../../instance-zuerich"));
+    expect(Object.keys(zuerich.assets.icons).sort()).toEqual([
+      "essen",
+      "lernen",
+      "machen",
+      "spielen",
+      "treffen",
+    ]);
+
+    resetThemeCache();
+    const beispiel = loadTheme(resolve(__dirname, "../../beispiel-stadt"));
+    expect(Object.keys(beispiel.assets.icons).sort()).toEqual([
+      "food",
+      "make",
+      "meet",
+    ]);
+  });
+
+  it("ships monochrome 24×24 currentColor SVGs without seasonal fills", () => {
+    const zuerichIcons = join(
+      resolve(__dirname, "../../../instance-zuerich"),
+      "theme/assets/icons",
+    );
+    for (const name of [
+      "essen.svg",
+      "machen.svg",
+      "lernen.svg",
+      "spielen.svg",
+      "treffen.svg",
+    ]) {
+      assertCategoryIconSvg(join(zuerichIcons, name));
+    }
+
+    const beispielIcons = join(
+      resolve(__dirname, "../../beispiel-stadt"),
+      "theme/assets/icons",
+    );
+    for (const name of ["food.svg", "make.svg", "meet.svg"]) {
+      assertCategoryIconSvg(join(beispielIcons, name));
     }
   });
 });
