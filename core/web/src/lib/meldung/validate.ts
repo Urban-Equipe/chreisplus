@@ -13,6 +13,18 @@ const KATEGORIEN = new Set<KorrekturKategorie>([
   "anderes",
 ]);
 
+/**
+ * Every field below is attacker controlled. The caps keep payloads small
+ * enough for PocketBase storage and moderation mail; they mirror the `max`
+ * values in core/pocketbase/pb_migrations/1788786721_meldungen.js.
+ */
+export const MAX_LENGTHS = {
+  freitext: 2000,
+  context: 500,
+  quelle_url: 2000,
+  kontakt: 254,
+} as const;
+
 function trimOrNull(raw: string | undefined): string | null {
   if (raw === undefined) return null;
   const t = raw.trim();
@@ -37,10 +49,16 @@ export function validateMeldungForm(
 ): { ok: true; value: ValidatedMeldung } | { ok: false; error: string } {
   const typ = fields.typ?.trim();
   const kontaktRaw = trimOrNull(fields.kontakt);
-  if (kontaktRaw !== null && !isEmail(kontaktRaw)) {
+  if (
+    kontaktRaw !== null &&
+    (kontaktRaw.length > MAX_LENGTHS.kontakt || !isEmail(kontaktRaw))
+  ) {
     return { ok: false, error: "kontakt" };
   }
   const freitext = trimOrNull(fields.freitext);
+  if (freitext !== null && freitext.length > MAX_LENGTHS.freitext) {
+    return { ok: false, error: "freitext_zu_lang" };
+  }
 
   if (typ === "korrektur") {
     const eintrag_id = fields.eintrag_id?.trim() ?? "";
@@ -52,6 +70,13 @@ export function validateMeldungForm(
       | undefined;
     if (!eintrag_id || !eintrag_titel || !eintrag_source || !eintrag_stand) {
       return { ok: false, error: "korrektur_context" };
+    }
+    if (
+      [eintrag_id, eintrag_titel, eintrag_source, eintrag_stand].some(
+        (value) => value.length > MAX_LENGTHS.context,
+      )
+    ) {
+      return { ok: false, error: "korrektur_context_zu_lang" };
     }
     if (!kategorie || !KATEGORIEN.has(kategorie)) {
       return { ok: false, error: "kategorie" };
@@ -73,7 +98,7 @@ export function validateMeldungForm(
 
   if (typ === "quelle") {
     const quelle_url = fields.quelle_url?.trim() ?? "";
-    if (!isHttpUrl(quelle_url)) {
+    if (quelle_url.length > MAX_LENGTHS.quelle_url || !isHttpUrl(quelle_url)) {
       return { ok: false, error: "quelle_url" };
     }
     return {

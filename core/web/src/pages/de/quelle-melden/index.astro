@@ -52,7 +52,12 @@ const jsonLd = {
         <input id="quelle-url" name="quelle_url" type="url" required>
 
         <label for="quelle-freitext">Ergänzung (optional)</label>
-        <textarea id="quelle-freitext" name="freitext" rows="5"></textarea>
+        <textarea
+          id="quelle-freitext"
+          name="freitext"
+          rows="5"
+          maxlength="2000"
+        ></textarea>
 
         <label for="quelle-kontakt">E-Mail (optional)</label>
         <input id="quelle-kontakt" name="kontakt" type="email">

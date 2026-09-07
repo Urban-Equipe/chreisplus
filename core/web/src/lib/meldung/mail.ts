@@ -12,10 +12,7 @@ export type SmtpConfig = {
 };
 
 export type MailSender = {
-  sendModerationNotify(input: {
-    subject: string;
-    text: string;
-  }): Promise<void>;
+  sendModerationNotify(input: { subject: string; text: string }): Promise<void>;
 };
 
 type MailTransport = {
@@ -36,6 +33,14 @@ function formatOptionalField(label: string, value: string | null): string {
   return `${label}: ${value}`;
 }
 
+/**
+ * The moderation mail must not carry the reporter's address: moderators read
+ * it in the PocketBase admin, where deletion on erledigt/abgelehnt applies.
+ */
+function formatKontakt(kontakt: string | null): string {
+  return `Kontakt: ${kontakt === null ? "keine" : "vorhanden"}`;
+}
+
 export function moderationMailBody(
   meldung: ValidatedMeldung,
   adminUrl: string,
@@ -51,7 +56,7 @@ export function moderationMailBody(
           `Stand: ${meldung.eintrag_stand}`,
           `Kategorie: ${meldung.kategorie}`,
           formatOptionalField("Ergänzung", meldung.freitext),
-          formatOptionalField("Kontakt", meldung.kontakt),
+          formatKontakt(meldung.kontakt),
           "",
           `Admin: ${adminUrl}`,
         ]
@@ -59,12 +64,24 @@ export function moderationMailBody(
           `Typ: ${meldung.typ}`,
           `Quellen-URL: ${meldung.quelle_url}`,
           formatOptionalField("Ergänzung", meldung.freitext),
-          formatOptionalField("Kontakt", meldung.kontakt),
+          formatKontakt(meldung.kontakt),
           "",
           `Admin: ${adminUrl}`,
         ];
 
   return { subject, text: lines.join("\n") };
+}
+
+export function smtpTransportOptions(config: SmtpConfig) {
+  return {
+    host: config.host,
+    port: config.port,
+    // Submission port 587 starts plaintext and upgrades via STARTTLS;
+    // requireTLS refuses to send if the upgrade is unavailable.
+    secure: config.port === 465,
+    requireTLS: true,
+    auth: { user: config.user, pass: config.pass },
+  };
 }
 
 export function createSmtpMailSender(
@@ -74,12 +91,7 @@ export function createSmtpMailSender(
   const transportFactory =
     options.transportFactory ??
     ((smtpConfig: SmtpConfig) =>
-      nodemailer.createTransport({
-        host: smtpConfig.host,
-        port: smtpConfig.port,
-        secure: false,
-        auth: { user: smtpConfig.user, pass: smtpConfig.pass },
-      }));
+      nodemailer.createTransport(smtpTransportOptions(smtpConfig)));
 
   const transport = transportFactory(config);
 

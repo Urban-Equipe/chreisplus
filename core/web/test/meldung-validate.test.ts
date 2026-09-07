@@ -54,6 +54,41 @@ describe("validateMeldungForm", () => {
     expect(validateMeldungForm({ typ: "einzelerfassung" }).ok).toBe(false);
   });
 
+  it("rejects oversized freitext, context and URL", () => {
+    expect(
+      validateMeldungForm({
+        typ: "quelle",
+        quelle_url: "https://example.org/x",
+        freitext: "x".repeat(2001),
+      }).ok,
+    ).toBe(false);
+    expect(
+      validateMeldungForm({
+        typ: "quelle",
+        quelle_url: "https://example.org/x",
+        freitext: "x".repeat(2000),
+      }).ok,
+    ).toBe(true);
+
+    expect(
+      validateMeldungForm({
+        typ: "korrektur",
+        eintrag_id: "tp_park",
+        eintrag_titel: "P".repeat(501),
+        eintrag_source: "src-a",
+        eintrag_stand: "28.08.2026",
+        kategorie: "ort",
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      validateMeldungForm({
+        typ: "quelle",
+        quelle_url: `https://example.org/${"x".repeat(2000)}`,
+      }).ok,
+    ).toBe(false);
+  });
+
   it("rejects invalid email", () => {
     const result = validateMeldungForm({
       typ: "quelle",

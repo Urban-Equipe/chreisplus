@@ -57,14 +57,20 @@ export async function handleMeldungSubmit(
   });
 
   if (meldung.typ === "korrektur" && meldung.kategorie === "nicht_mehr") {
-    const matching = await deps.pb.listNichtMehrNonAbgelehnt(
-      meldung.eintrag_id,
-    );
-    const matchingIds = [
-      ...new Set([...matching.map(({ id }) => id), created.id]),
-    ];
-    if (shouldPrioritize(matchingIds.length)) {
-      await deps.pb.setPriorisiert(matchingIds, true);
+    try {
+      const matching = await deps.pb.listNichtMehrNonAbgelehnt(
+        meldung.eintrag_id,
+      );
+      const matchingIds = [
+        ...new Set([...matching.map(({ id }) => id), created.id]),
+      ];
+      if (shouldPrioritize(matchingIds.length)) {
+        await deps.pb.setPriorisiert(matchingIds, true);
+      }
+    } catch (error) {
+      // Same contract as the moderation mail below: the Meldung is durable and
+      // the PocketBase hook re-derives priorisiert on the next status change.
+      console.error("Failed to prioritize nicht_mehr Meldungen", error);
     }
   }
 

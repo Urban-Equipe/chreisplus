@@ -162,6 +162,30 @@ describe("handleMeldungSubmit", () => {
     );
   });
 
+  it("still mails and accepts when the priority step fails", async () => {
+    const priorityError = new Error("PocketBase unavailable");
+    const deps = createSubmitDeps();
+    deps.pb.listNichtMehrNonAbgelehnt.mockRejectedValue(priorityError);
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const result = await handleMeldungSubmit(
+      { fields: validNichtMehrFields(), ip: "192.0.2.10", base: "" },
+      deps,
+    );
+
+    expect(result).toEqual(DANKE);
+    expect(deps.pb.create).toHaveBeenCalledOnce();
+    expect(deps.pb.setPriorisiert).not.toHaveBeenCalled();
+    expect(deps.mail.sendModerationNotify).toHaveBeenCalledOnce();
+    expect(consoleError).toHaveBeenCalledWith(
+      "Failed to prioritize nicht_mehr Meldungen",
+      priorityError,
+    );
+    consoleError.mockRestore();
+  });
+
   it("accepts a stored report when best-effort mail delivery fails", async () => {
     const sendError = new Error("SMTP unavailable");
     const deps = createSubmitDeps({

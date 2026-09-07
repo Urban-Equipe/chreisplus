@@ -55,7 +55,12 @@ const options = [
     </fieldset>
 
     <label for={`freitext-${eintragId}`}>Ergänzung (optional)</label>
-    <textarea id={`freitext-${eintragId}`} name="freitext" rows="5"></textarea>
+    <textarea
+      id={`freitext-${eintragId}`}
+      name="freitext"
+      rows="5"
+      maxlength="2000"
+    ></textarea>
 
     <label for={`kontakt-${eintragId}`}>E-Mail (optional)</label>
     <input id={`kontakt-${eintragId}`} name="kontakt" type="email">

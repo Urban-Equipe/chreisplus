@@ -19,18 +19,22 @@ migrate(
         {
           name: "eintrag_id",
           type: "text",
+          max: 500,
         },
         {
           name: "eintrag_titel",
           type: "text",
+          max: 500,
         },
         {
           name: "eintrag_source",
           type: "text",
+          max: 500,
         },
         {
           name: "eintrag_stand",
           type: "text",
+          max: 500,
         },
         {
           name: "kategorie",
@@ -48,6 +52,7 @@ migrate(
         {
           name: "freitext",
           type: "text",
+          max: 2000,
         },
         {
           name: "quelle_url",

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createSmtpMailSender,
   moderationMailBody,
+  smtpTransportOptions,
 } from "../src/lib/meldung/mail";
 
 describe("moderationMailBody", () => {
@@ -19,6 +20,61 @@ describe("moderationMailBody", () => {
     expect(subject).toMatch(/quelle/i);
     expect(text).toContain("https://example.org/x");
     expect(text).toContain("https://atlas.example/pb/_/");
+  });
+
+  it("reports kontakt presence without leaking the address", () => {
+    const withKontakt = moderationMailBody(
+      {
+        typ: "quelle",
+        quelle_url: "https://example.org/x",
+        freitext: null,
+        kontakt: "person@example.org",
+      },
+      "https://atlas.example/pb/_/",
+    );
+    expect(withKontakt.text).toContain("Kontakt: vorhanden");
+    expect(withKontakt.text).not.toContain("person@example.org");
+
+    const withoutKontakt = moderationMailBody(
+      {
+        typ: "korrektur",
+        eintrag_id: "entry-17",
+        eintrag_titel: "Treffpunkt",
+        eintrag_source: "source.yml",
+        eintrag_stand: "2026-09-07",
+        kategorie: "nicht_mehr",
+        freitext: null,
+        kontakt: null,
+      },
+      "https://atlas.example/pb/_/",
+    );
+    expect(withoutKontakt.text).toContain("Kontakt: keine");
+  });
+});
+
+describe("smtpTransportOptions", () => {
+  const base = {
+    host: "mail.infomaniak.com",
+    user: "smtp-user",
+    pass: "smtp-pass",
+    from: "noreply@example.org",
+    moderationEmail: "mod@example.org",
+  };
+
+  it("requires STARTTLS on the submission port", () => {
+    expect(smtpTransportOptions({ ...base, port: 587 })).toEqual({
+      host: base.host,
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth: { user: base.user, pass: base.pass },
+    });
+  });
+
+  it("uses implicit TLS on port 465", () => {
+    const options = smtpTransportOptions({ ...base, port: 465 });
+    expect(options.secure).toBe(true);
+    expect(options.requireTLS).toBe(true);
   });
 });
 
