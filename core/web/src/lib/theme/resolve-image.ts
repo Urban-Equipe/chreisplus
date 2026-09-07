@@ -18,9 +18,7 @@ export type ResolveCardImageArgs = {
   alt: string;
 };
 
-const URI_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
-const LOCAL_PATH =
-  /^(?:\/(?!\/)|[a-z0-9._~!$&'()*+,;=@% -])[a-z0-9._~!$&'()*+,;=:@%/ -]*$/i;
+const URI_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 
 function hasUnsafeAsciiWhitespaceOrControl(src: string): boolean {
   for (let index = 0; index < src.length; index++) {
@@ -33,16 +31,62 @@ function hasUnsafeAsciiWhitespaceOrControl(src: string): boolean {
   return false;
 }
 
+function splitLocalImageRef(src: string): {
+  path: string;
+  query: string | undefined;
+  fragment: string | undefined;
+} {
+  const hashIndex = src.indexOf("#");
+  const withoutFragment = hashIndex >= 0 ? src.slice(0, hashIndex) : src;
+  const fragment = hashIndex >= 0 ? src.slice(hashIndex + 1) : undefined;
+
+  const queryIndex = withoutFragment.indexOf("?");
+  const path =
+    queryIndex >= 0 ? withoutFragment.slice(0, queryIndex) : withoutFragment;
+  const query =
+    queryIndex >= 0 ? withoutFragment.slice(queryIndex + 1) : undefined;
+
+  return { path, query, fragment };
+}
+
+function isValidLocalPath(path: string): boolean {
+  if (path.length === 0 || path.includes("\\")) {
+    return false;
+  }
+
+  if (path.startsWith("/")) {
+    return !path.startsWith("//");
+  }
+
+  return true;
+}
+
+function isValidLocalSuffix(suffix: string | undefined): boolean {
+  return suffix === undefined || !suffix.includes("\\");
+}
+
 /**
  * Acceptance rule «no resource is loaded from a foreign host»: only
  * relative and root-relative paths may become an `<img src>`.
  */
 export function isLocalImageSrc(src: unknown): src is string {
+  if (typeof src !== "string" || src.length === 0) {
+    return false;
+  }
+  if (
+    hasUnsafeAsciiWhitespaceOrControl(src) ||
+    src.includes("\\") ||
+    URI_SCHEME.test(src) ||
+    src.startsWith("//")
+  ) {
+    return false;
+  }
+
+  const { path, query, fragment } = splitLocalImageRef(src);
   return (
-    typeof src === "string" &&
-    !hasUnsafeAsciiWhitespaceOrControl(src) &&
-    !URI_SCHEME.test(src) &&
-    LOCAL_PATH.test(src)
+    isValidLocalPath(path) &&
+    isValidLocalSuffix(query) &&
+    isValidLocalSuffix(fragment)
   );
 }
 

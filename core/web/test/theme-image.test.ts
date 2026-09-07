@@ -157,29 +157,42 @@ describe("resolveCardImage", () => {
 
 describe("isLocalImageSrc", () => {
   it.each([
-    "/images/x.webp",
-    "images/x.webp",
-    "./images/x.webp",
-    "../images/x.webp",
-    "theme/assets/fallbacks/food.svg",
-  ])("accepts local path %j", (src) => {
+    ["/images/x.webp", "root-relative ASCII path"],
+    ["images/x.webp", "relative ASCII path"],
+    ["./images/x.webp", "dot-relative path"],
+    ["../images/x.webp", "parent-relative path"],
+    ["theme/assets/fallbacks/food.svg", "nested relative path"],
+    ["/bilder/grünfläche.webp", "Unicode in root-relative path"],
+    ["bilder/Café.webp", "Unicode in relative path"],
+    ["/bilder/gr%C3%BCnfl%C3%A4che.webp", "percent-encoded Unicode path"],
+    ["/bilder/my image.webp", "space inside filename"],
+    ["/bilder/x.webp?v=2", "query string"],
+    ["/bilder/x.webp#a", "fragment"],
+    ["/bilder/x.webp?v=2#a", "query and fragment"],
+    ["./bilder/Café.webp?size=large", "Unicode path with query"],
+  ])("accepts local path %s (%s)", (src) => {
     expect(isLocalImageSrc(src)).toBe(true);
   });
 
   it.each([
-    " https://cdn.example.com/x.webp",
-    "https://cdn.example.com/x.webp ",
-    "ht\ttps://cdn.example.com/x.webp",
-    "https:\n//cdn.example.com/x.webp",
-    "https:\r//cdn.example.com/x.webp",
-    "https:\f//cdn.example.com/x.webp",
-    "https:\0//cdn.example.com/x.webp",
-    "//cdn.example.com/x.webp",
-    "HTTP://cdn.example.com/x.webp",
-    "data:image/webp;base64,AAAA",
-    "javascript:alert(1)",
-    "",
-  ])("rejects non-local or browser-normalized source %j", (src) => {
+    [" https://cdn.example.com/x.webp", "leading whitespace"],
+    ["https://cdn.example.com/x.webp ", "trailing whitespace"],
+    ["   ", "trim-only whitespace"],
+    ["ht\ttps://cdn.example.com/x.webp", "control char in scheme"],
+    ["https:\n//cdn.example.com/x.webp", "LF in scheme"],
+    ["https:\r//cdn.example.com/x.webp", "CR in scheme"],
+    ["https:\f//cdn.example.com/x.webp", "form feed in scheme"],
+    ["https:\0//cdn.example.com/x.webp", "NUL in scheme"],
+    ["//cdn.example.com/x.webp", "scheme-relative URL"],
+    ["HTTP://cdn.example.com/x.webp", "http scheme"],
+    ["https://cdn.example.com/x.webp", "https scheme"],
+    ["data:image/webp;base64,AAAA", "data URL"],
+    ["javascript:alert(1)", "javascript scheme"],
+    ["\\\\server\\share\\x.webp", "UNC network path"],
+    ["\\images\\x.webp", "backslash path"],
+    ["file:///etc/passwd", "file scheme"],
+    ["", "empty string"],
+  ])("rejects non-local or unsafe source %s (%s)", (src) => {
     expect(isLocalImageSrc(src)).toBe(false);
   });
 
