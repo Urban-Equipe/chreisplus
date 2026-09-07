@@ -18,6 +18,7 @@ import { themeAssetUrl } from "../theme/asset-url";
 import {
   type Bild,
   type CardImage,
+  type ImageResolutionContext,
   isLocalImageSrc,
   resolveCardImage,
 } from "../theme/resolve-image";
@@ -45,7 +46,6 @@ export type CardModel = {
   title: string;
   href: string;
   image: CardImage;
-  iconSrc: string | null;
   beschreibung: string | null;
   categories: CardCategory[];
   categoryIcons: CardCategoryIcon[];
@@ -168,6 +168,7 @@ export function cardModel(
   base: string,
   filter: FilterState | null = null,
   themeAssets: CardThemeAssets = EMPTY_THEME_ASSETS,
+  imageContext: ImageResolutionContext = "card",
 ): CardModel {
   const type = entity.entitaet as ListType;
   const byId = indexById(entities);
@@ -188,6 +189,7 @@ export function cardModel(
     primaryKategorie,
     fallbacks: themeAssets.fallbacks,
     alt: titelDe(entity),
+    context: imageContext,
   });
   const image =
     resolvedImage.kind === "url"
@@ -196,8 +198,6 @@ export function cardModel(
           src: themeAssetUrl(resolvedImage.src, base),
         }
       : resolvedImage;
-  const iconPath =
-    primaryKategorie === null ? undefined : themeAssets.icons[primaryKategorie];
   const categories: CardCategory[] = keys.map((key) => {
     const label = labelByKey.get(key) ?? key;
     if (!labelByKey.has(key) || filter?.kategorien.includes(key)) {
@@ -231,7 +231,6 @@ export function cardModel(
     title: titelDe(entity),
     href: entityPath(type, slugOf(entity), base),
     image,
-    iconSrc: resolveConfiguredIconSrc(iconPath, base),
     beschreibung:
       rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
     categories,

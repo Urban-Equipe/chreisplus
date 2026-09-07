@@ -61,6 +61,7 @@ const detailModel = cardModel(
   base,
   null,
   themeAssets,
+  "detail",
 );
 const detailStyles = [
   "--card-type: var(--color-type-ressource)",
@@ -100,8 +101,9 @@ const treffpunktOk =
     <meta data-pagefind-meta="entitaet[content]" content="ressource">
   </head>
   <body>
-    <main>
+    <main class="page-shell page-shell--wide">
       <Header base={base} activeType="ressource" />
+      <div class="detail-prose">
       <div class="detail-hero" style={detailStyles} data-pagefind-body>
         {detailModel.image.kind === "url" && (
           <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
@@ -141,6 +143,7 @@ const treffpunktOk =
         sourceUrl={sourceUrl}
         standVisible={standVisible}
       />
+      </div>
       {treffpunktOk !== null && (
           <section>
             <h2>Treffpunkt</h2>

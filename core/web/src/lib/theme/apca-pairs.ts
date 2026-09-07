@@ -62,7 +62,7 @@ export function assertSeasonPairs(input: SeasonPairsInput): void {
       TEXT_MIN_RATIO,
     );
 
-    // Rendered by .eintrags-karte__badge / .detail-hero as --card-type-text.
+    // Rendered by detail heroes and readable type text tokens.
     assertPair(
       `${typeKey} textOnPaper/paper`,
       absLc(textOnPaper, paper),

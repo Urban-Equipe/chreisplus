@@ -168,6 +168,60 @@ describe("resolveCardImage", () => {
   });
 });
 
+describe("resolveCardImage detail context", () => {
+  it("keeps detail heroes absent for Ressource and image-less Treffpunkt", () => {
+    expect(
+      resolveCardImage({
+        typeKey: "ressource",
+        bilder: null,
+        treffpunktBilder: null,
+        primaryKategorie: null,
+        fallbacks: {},
+        alt: "Raum",
+        context: "detail",
+      }),
+    ).toEqual({ kind: "none" });
+
+    expect(
+      resolveCardImage({
+        typeKey: "treffpunkt",
+        bilder: null,
+        primaryKategorie: "meet",
+        fallbacks: {},
+        alt: "Quartiertreff",
+        context: "detail",
+      }),
+    ).toEqual({ kind: "none" });
+  });
+
+  it("still tints detail Aktivität heroes when the cascade is empty", () => {
+    expect(
+      resolveCardImage({
+        typeKey: "aktivitaet",
+        bilder: null,
+        treffpunktBilder: null,
+        primaryKategorie: null,
+        fallbacks: {},
+        alt: "Gemeinsam kochen",
+        context: "detail",
+      }),
+    ).toEqual({ kind: "tint" });
+  });
+
+  it("still resolves detail hero URLs when a local image exists", () => {
+    expect(
+      resolveCardImage({
+        typeKey: "treffpunkt",
+        bilder: [{ bild_url: "/place.webp" }],
+        primaryKategorie: "meet",
+        fallbacks: {},
+        alt: "Quartiertreff",
+        context: "detail",
+      }),
+    ).toEqual({ kind: "url", src: "/place.webp", alt: "Quartiertreff" });
+  });
+});
+
 describe("isLocalImageSrc", () => {
   it.each([
     ["/images/x.webp", "root-relative ASCII path"],

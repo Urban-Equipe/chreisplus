@@ -11,7 +11,6 @@ const { model, heading: Heading } = Astro.props;
 const showTime = model.times.length > 0 || model.wiederholung !== null;
 const typeStyles = [
   `--card-type: var(--color-type-${model.typeKey})`,
-  `--card-type-text: var(--color-type-${model.typeKey}-text)`,
   `--marker-bg: var(--color-type-${model.typeKey}-marker)`,
   `--marker-text: var(--color-type-${model.typeKey}-marker-text)`,
 ].join(";");
@@ -32,11 +31,13 @@ const typeStyles = [
       {model.image.kind === "tint" && (
         <div class="entry-card__tint" aria-hidden="true"></div>
       )}
-      <ul class="entry-card__chips" aria-label="Kategorien">
-        {model.categoryIcons.map((icon) => (
-          <li><CategoryIconChip icon={icon} /></li>
-        ))}
-      </ul>
+      {model.categoryIcons.length > 0 && (
+        <ul class="entry-card__chips" aria-label="Kategorien">
+          {model.categoryIcons.map((icon) => (
+            <li><CategoryIconChip icon={icon} /></li>
+          ))}
+        </ul>
+      )}
     </div>
     <div class="entry-card__body">
       <Heading>

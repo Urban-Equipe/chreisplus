@@ -44,8 +44,8 @@ describe("EintragsKarte theming", () => {
     expect(component).toContain('class="entry-card__body"');
     expect(component).toContain("<CategoryIconChip");
     expect(component).toContain("model.categoryIcons");
+    expect(component).toContain("model.categoryIcons.length > 0");
     expect(component).not.toContain("eintrags-karte__badge");
-    expect(component).not.toContain("model.iconSrc");
     expect(component).toContain('class="marker-link"');
   });
 
@@ -86,7 +86,6 @@ describe("EintragsKarte theming", () => {
 
     for (const token of [
       "--card-type: var(--color-type-${model.typeKey})",
-      "--card-type-text: var(--color-type-${model.typeKey}-text)",
       "--marker-bg: var(--color-type-${model.typeKey}-marker)",
       "--marker-text: var(--color-type-${model.typeKey}-marker-text)",
     ]) {
@@ -186,12 +185,11 @@ describe("cardModel categoryIcons", () => {
       { key: "essen", label: "Essen", src: null },
       { key: "machen", label: "Machen", src: null },
     ]);
-    expect(model.iconSrc).toBeNull();
     expect(isLocalImageSrc("https://evil.example/icon.svg")).toBe(false);
     expect(isLocalImageSrc("//cdn.example/machen.svg")).toBe(false);
   });
 
-  it("gates iconSrc and categoryIcons with the same local URL rule", () => {
+  it("gates categoryIcons with the local URL rule", () => {
     const unsafeAssets = {
       icons: {
         essen: "https://evil.example/icon.svg",
@@ -213,13 +211,11 @@ describe("cardModel categoryIcons", () => {
       unsafeAssets,
     );
 
-    expect(unsafeModel.iconSrc).toBeNull();
     expect(unsafeModel.categoryIcons[0]?.src).toBeNull();
 
     const safe = entity({ id: "ak_safe", kategorien: ["essen"] });
     const safeModel = cardModel(safe, [safe], labels, "/portal/", null, assets);
 
-    expect(safeModel.iconSrc).toBe("/portal/theme-assets/icons/essen.svg");
     expect(safeModel.categoryIcons[0]?.src).toBe(
       "/portal/theme-assets/icons/essen.svg",
     );

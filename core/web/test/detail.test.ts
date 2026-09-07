@@ -21,6 +21,7 @@ import {
 } from "../src/lib/detail/related";
 import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import { parseSiteOrigin } from "../src/lib/detail/site";
+import { cardModel } from "../src/lib/liste/card";
 import type { JoinedEntity } from "../src/lib/types";
 
 function entity(over: Partial<JoinedEntity> = {}): JoinedEntity {
@@ -339,6 +340,35 @@ describe("buildJsonLd", () => {
     const serialized = serializeJsonLd(ld);
     expect(serialized).toContain("\\u003c");
     expect(serialized).not.toContain("</script>");
+  });
+});
+
+describe("detail hero image context", () => {
+  const labels = new Map<string, string>();
+
+  it("leaves Ressource and image-less Treffpunkt detail heroes absent", () => {
+    expect(
+      cardModel(kueche, allEntities, labels, "/", null, undefined, "detail")
+        .image,
+    ).toEqual({ kind: "none" });
+
+    const imagelessPark = entity({ bilder: undefined });
+    expect(
+      cardModel(imagelessPark, allEntities, labels, "/", null, undefined, "detail")
+        .image,
+    ).toEqual({ kind: "none" });
+  });
+
+  it("still tints card surfaces for the same entities", () => {
+    expect(
+      cardModel(kueche, allEntities, labels, "/", null, undefined, "card").image,
+    ).toEqual({ kind: "tint" });
+
+    const imagelessPark = entity({ bilder: undefined });
+    expect(
+      cardModel(imagelessPark, allEntities, labels, "/", null, undefined, "card")
+        .image,
+    ).toEqual({ kind: "tint" });
   });
 });
 

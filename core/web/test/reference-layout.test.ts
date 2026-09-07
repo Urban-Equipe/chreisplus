@@ -95,11 +95,12 @@ describe("reference layout", () => {
       /\.entry-card__media\s*\{[^}]*aspect-ratio:\s*3\s*\/\s*2;[^}]*overflow:\s*hidden;/s,
     );
     expect(css).toMatch(
-      /\.entry-card__media\s*>\s*img,\s*\.entry-card__tint\s*\{[^}]*object-fit:\s*cover;/s,
+      /\.entry-card__media\s*>\s*img\s*\{[^}]*object-fit:\s*cover;/s,
     );
+    expect(css).not.toMatch(/\.entry-card__tint\s*\{[^}]*object-fit:/s);
   });
 
-  it("ends every entity type in a typfarbene tint fallback", () => {
+  it("ends every card-context entity type in a typfarbene tint fallback", () => {
     for (const typeKey of ["aktivitaet", "ressource", "treffpunkt"] as const) {
       expect(
         resolveCardImage({
@@ -109,6 +110,7 @@ describe("reference layout", () => {
           primaryKategorie: null,
           fallbacks: {},
           alt: "Test",
+          context: "card",
         }),
       ).toEqual({ kind: "tint" });
     }
@@ -123,8 +125,13 @@ describe("reference layout", () => {
       /\.entry-card__chips\s*\{[^}]*inset:\s*0\.75rem\s+auto\s+auto\s+0\.75rem;/s,
     );
     expect(css).toMatch(
-      /\.entry-card__chips\s+\.category-icon-chip\s*\{[^}]*background:\s*var\(--marker-bg\);[^}]*color:\s*var\(--marker-text\);[^}]*width:\s*44px;[^}]*height:\s*44px;/s,
+      /\.entry-card__chips\s+\.category-icon-chip\s*\{[^}]*background:\s*var\(--marker-bg(?:,\s*var\(--color-type-aktivitaet-marker\))?[^)]*\);[^}]*color:\s*var\(--marker-text(?:,\s*var\(--color-type-aktivitaet-marker-text\))?[^)]*\);[^}]*width:\s*44px;[^}]*height:\s*44px;/s,
     );
+  });
+
+  it("wraps long card body copy without overflow", () => {
+    const css = read("styles/liste.css");
+    expect(css).toMatch(/\.entry-card__body\s*\{[^}]*overflow-wrap:\s*anywhere;/s);
   });
 
   it("styles single-type list, map and agenda headings but keeps mixed hubs neutral", () => {
@@ -164,14 +171,39 @@ describe("reference layout", () => {
     expect(read("pages/de/liste/index.astro")).not.toContain("liste-page-heading");
   });
 
-  it("uses a wide centered content shell without the old 48rem cap", () => {
-    const css = read("styles/liste.css");
+  it("uses explicit page shells without competing body max widths", () => {
+    const listeCss = read("styles/liste.css");
+    const diagnoseCss = read("styles/diagnose.css");
 
-    expect(css).toContain("--content-max-inline: 90rem");
-    expect(css).toMatch(
-      /body\s*\{[^}]*max-inline-size:\s*min\(var\(--content-max-inline\),\s*100%\s*-\s*2rem\);/s,
+    expect(listeCss).toContain("--content-max-inline: 90rem");
+    expect(listeCss).toContain(".page-shell--wide");
+    expect(listeCss).toContain(".page-shell--detail-prose");
+    expect(listeCss).toMatch(/body\s*\{[^}]*margin-block:\s*1\.5rem;/s);
+    expect(listeCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
+    expect(diagnoseCss).toContain(".page-shell--diagnose");
+    expect(diagnoseCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
+
+    for (const page of [
+      "components/ListeSeite.astro",
+      "components/KarteSeite.astro",
+      "components/AgendaSeite.astro",
+    ]) {
+      expect(read(page)).toContain('class="page-shell page-shell--wide"');
+    }
+
+    for (const page of [
+      "pages/de/treffpunkt/[slug].astro",
+      "pages/de/aktivitaet/[slug].astro",
+      "pages/de/ressource/[slug].astro",
+    ]) {
+      const source = read(page);
+      expect(source).toContain('class="page-shell page-shell--wide"');
+      expect(source).toContain('class="detail-prose"');
+      expect(source).toContain('"detail"');
+    }
+
+    expect(read("pages/de/index.astro")).toContain(
+      'class="page-shell page-shell--diagnose"',
     );
-    expect(css).toMatch(/body\s*\{[^}]*padding-inline:\s*clamp\(/s);
-    expect(css).not.toContain("max-width: 48rem");
   });
 });

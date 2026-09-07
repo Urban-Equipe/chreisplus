@@ -9,6 +9,8 @@ export type CardImage =
   | { kind: "tint" }
   | { kind: "none" };
 
+export type ImageResolutionContext = "card" | "detail";
+
 export type ResolveCardImageArgs = {
   typeKey: EntityTypeKey;
   bilder?: readonly Bild[] | null;
@@ -16,6 +18,7 @@ export type ResolveCardImageArgs = {
   primaryKategorie?: string | null;
   fallbacks?: Readonly<Record<string, string>>;
   alt: string;
+  context?: ImageResolutionContext;
 };
 
 const URI_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
@@ -97,9 +100,13 @@ export function resolveCardImage({
   primaryKategorie,
   fallbacks = {},
   alt,
+  context = "card",
 }: ResolveCardImageArgs): CardImage {
+  const noImage =
+    context === "detail" ? ({ kind: "none" } as const) : ({ kind: "tint" } as const);
+
   if (typeKey === "ressource") {
-    return { kind: "tint" };
+    return noImage;
   }
 
   const ownUrl = bilder?.[0]?.bild_url;
@@ -108,7 +115,7 @@ export function resolveCardImage({
   }
 
   if (typeKey === "treffpunkt") {
-    return { kind: "tint" };
+    return noImage;
   }
 
   const treffpunktUrl = treffpunktBilder?.[0]?.bild_url;

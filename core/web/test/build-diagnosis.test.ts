@@ -52,7 +52,7 @@ function expectTypedPageHeading(
 function expectEntryCardInSection(
   html: string,
   sectionHeading: string,
-  card: { title: string; href: string },
+  card: { title: string; href: string; expectChipMask?: boolean },
 ): void {
   const start = html.indexOf(`<h2>${sectionHeading}</h2>`);
   expect(start).toBeGreaterThanOrEqual(0);
@@ -60,15 +60,23 @@ function expectEntryCardInSection(
   const nextSection = block.indexOf("<h2>", 4);
   const section = nextSection >= 0 ? block.slice(0, nextSection) : block;
 
-  expect(section).toContain('class="entry-card"');
-  expect(section).toContain('class="entry-card__media"');
-  expect(section).toContain('class="entry-card__chips"');
-  expect(section).not.toContain("eintrags-karte__badge");
-  expect(section).toMatch(
-    new RegExp(
-      `class="entry-card"[^>]*>[\\s\\S]*?href="${escapeRegExp(card.href)}"[\\s\\S]*?>${escapeRegExp(card.title)}</a>`,
-    ),
+  const articlePattern = new RegExp(
+    `<article class="entry-card"[^>]*>[\\s\\S]*?<a href="${escapeRegExp(card.href)}"[^>]*>${escapeRegExp(card.title)}</a>[\\s\\S]*?</article>`,
   );
+  const articleMatch = section.match(articlePattern);
+  expect(articleMatch).not.toBeNull();
+  const article = articleMatch![0];
+
+  expect(article).toContain('class="entry-card__media"');
+  expect(article).not.toContain("eintrags-karte__badge");
+  if (card.expectChipMask) {
+    expect(article).toContain('class="entry-card__chips"');
+    expect(article).toMatch(
+      /category-icon-chip|mask-image|--category-icon-mask/,
+    );
+  } else {
+    expect(article).not.toContain('class="entry-card__chips"');
+  }
 }
 
 describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
@@ -392,11 +400,22 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expectEntryCardInSection(parkHtml, "Aktivitäten", {
       title: "Wöchentlich",
       href: "/de/aktivitaet/woche/",
+      expectChipMask: true,
     });
     expectEntryCardInSection(parkHtml, "Ressourcen", {
       title: "Küche",
       href: "/de/ressource/kueche/",
+      expectChipMask: false,
     });
+    expect(parkHtml).not.toContain("detail-hero__bild--tint");
+    expect(parkHtml).not.toMatch(/class="detail-hero__bild"/);
+
+    const kuecheHtml = readFileSync(
+      join(clientDist, "de/ressource/kueche/index.html"),
+      "utf8",
+    );
+    expect(kuecheHtml).not.toContain("detail-hero__bild--tint");
+    expect(kuecheHtml).not.toMatch(/class="detail-hero__bild"/);
     expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/food/"');
     expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
     const ressourcenBlock = parkHtml.slice(

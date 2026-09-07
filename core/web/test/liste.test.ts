@@ -209,7 +209,7 @@ describe("cardModel", () => {
       src: "/park.webp",
       alt: "Park",
     });
-    expect(parkCard.iconSrc).toBe("/theme-assets/icons/meet.svg");
+    expect(parkCard.categoryIcons[0]?.src).toBe("/theme-assets/icons/meet.svg");
 
     const activityCard = cardModel(
       woche,
@@ -225,11 +225,36 @@ describe("cardModel", () => {
       src: "/park.webp",
       alt: "Wöchentlich",
     });
-    expect(activityCard.iconSrc).toBeNull();
+    expect(activityCard.categoryIcons).toEqual([]);
 
     const resourceCard = cardModel(kueche, all, labels, "/", null, assets);
     expect(resourceCard.typeKey).toBe("ressource");
     expect(resourceCard.image).toEqual({ kind: "tint" });
+  });
+
+  it("uses card tint for cards but preserves detail none for Ressource and image-less Treffpunkt", () => {
+    const labels = new Map<string, string>();
+    const imagelessTreffpunkt = entity({
+      id: "tp_plain",
+      slug: "plain",
+      titel: { de: "Plain" },
+    });
+    const all = [imagelessTreffpunkt, kueche];
+
+    expect(
+      cardModel(kueche, all, labels, "/", null, undefined, "card").image,
+    ).toEqual({ kind: "tint" });
+    expect(
+      cardModel(kueche, all, labels, "/", null, undefined, "detail").image,
+    ).toEqual({ kind: "none" });
+    expect(
+      cardModel(imagelessTreffpunkt, all, labels, "/", null, undefined, "card")
+        .image,
+    ).toEqual({ kind: "tint" });
+    expect(
+      cardModel(imagelessTreffpunkt, all, labels, "/", null, undefined, "detail")
+        .image,
+    ).toEqual({ kind: "none" });
   });
 
   it("does not link category keys absent from kategorien.yml", () => {

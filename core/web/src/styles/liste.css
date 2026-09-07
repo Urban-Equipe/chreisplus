@@ -6,13 +6,26 @@ html {
 
 :root {
   --content-max-inline: 90rem;
+  --detail-prose-max-inline: 48rem;
 }
 
 body {
   box-sizing: border-box;
+  margin-block: 1.5rem;
+}
+
+.page-shell {
+  box-sizing: border-box;
   margin-inline: auto;
-  max-inline-size: min(var(--content-max-inline), 100% - 2rem);
   padding-inline: clamp(1rem, 3vw, 1.5rem);
+}
+
+.page-shell--wide {
+  max-inline-size: min(var(--content-max-inline), 100% - 2rem);
+}
+
+.page-shell--detail-prose {
+  max-inline-size: min(var(--detail-prose-max-inline), 100%);
 }
 
 .hub-links > li > a,
@@ -34,7 +47,6 @@ body {
 
 .entry-card {
   --card-type: var(--color-type-aktivitaet);
-  --card-type-text: var(--color-type-aktivitaet-text);
   display: grid;
   gap: 0.75rem;
 }
@@ -45,11 +57,15 @@ body {
   overflow: hidden;
 }
 
-.entry-card__media > img,
-.entry-card__tint {
+.entry-card__media > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.entry-card__tint {
+  width: 100%;
+  height: 100%;
 }
 
 .entry-card__tint {
@@ -74,9 +90,9 @@ body {
 
 .entry-card__chips .category-icon-chip {
   align-items: center;
-  background: var(--marker-bg);
+  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
   border-radius: 50%;
-  color: var(--marker-text);
+  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
   display: inline-flex;
   width: 44px;
   height: 44px;
@@ -86,6 +102,7 @@ body {
 .entry-card__body {
   display: grid;
   gap: 0.35rem;
+  overflow-wrap: anywhere;
 }
 
 .entry-card__body :is(h2, h3) {
@@ -183,7 +200,6 @@ body {
 
 .detail-hero {
   --card-type: var(--color-type-aktivitaet);
-  --card-type-text: var(--color-type-aktivitaet-text);
 }
 
 nav[aria-label="Blättern"] a,
