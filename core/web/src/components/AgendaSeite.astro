@@ -27,7 +27,9 @@ import { windowFor, type ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
 import SiteFuss from "./SiteFuss.astro";
 import SiteKopf from "./SiteKopf.astro";
+import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
+import "../styles/theme.css";
 
 interface Props {
   state: FilterState;
@@ -132,6 +134,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
       jsonLd={jsonLd}
       noindex={noindex}
     />
+    <ThemeStyles />
   </head>
   <body>
     <main>

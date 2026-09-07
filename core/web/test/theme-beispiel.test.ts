@@ -85,6 +85,20 @@ describe("beispiel-stadt theme", () => {
       expect(html).toContain('src="/theme-assets/site-logo.svg"');
       expect(html).not.toContain("fonts.googleapis");
 
+      for (const page of [
+        "404.html",
+        "de/suche/index.html",
+        "de/agenda/index.html",
+        "de/quelle-melden/index.html",
+        "de/meldung/danke/index.html",
+        "de/meldung/fehler/index.html",
+      ]) {
+        const themedHtml = readFileSync(join(clientDist, page), "utf8");
+        expect(themedHtml, page).toContain(
+          "--color-type-aktivitaet:#F1471D",
+        );
+      }
+
       const component = readFileSync(
         join(webRoot, "src/components/ThemeStyles.astro"),
         "utf8",

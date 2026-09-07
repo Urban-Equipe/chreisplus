@@ -2,10 +2,12 @@
 import DetailHead from "../../../components/DetailHead.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import SiteKopf from "../../../components/SiteKopf.astro";
+import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { buildSucheJsonLd } from "../../../lib/suche/jsonld";
 import "../../../styles/suche.css";
+import "../../../styles/theme.css";
 
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
@@ -22,6 +24,7 @@ const jsonLd = buildSucheJsonLd(base, site);
       canonical={canonical}
       jsonLd={jsonLd}
     />
+    <ThemeStyles />
   </head>
   <body>
     <main>
