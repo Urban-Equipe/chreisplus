@@ -4,9 +4,9 @@ import { toggleKategorie } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
 import { resolveInstanceDir } from "../lib/paths";
-import { optionalThemeAssetUrl } from "../lib/theme/asset-url";
 import { loadTheme } from "../lib/theme/load-theme";
 import type { EntityTypeKey } from "../lib/theme/types";
+import LogoMark from "./LogoMark.astro";
 import SiteSuche from "./SiteSuche.astro";
 import "../styles/kopf.css";
 
@@ -16,13 +16,13 @@ interface Props {
   searchFormId?: string;
 }
 
-const { base, activeType: _activeType, searchFormId } = Astro.props;
+const { base, activeType = null, searchFormId } = Astro.props;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
 );
 const kategorien = loadKategorien(instanceDir);
-const logoUrl = optionalThemeAssetUrl(loadTheme(instanceDir).assets.logo, base);
+const theme = loadTheme(instanceDir);
 type PortalType = "treffpunkt" | "aktivitaet" | "ressource";
 
 function typeState(typ: PortalType): FilterState {
@@ -46,40 +46,19 @@ function categoryHref(typ: "treffpunkt" | "aktivitaet", key: string): string {
 const ressourcenHref = typeHref("ressource");
 ---
 
-<header class="site-kopf">
-  <div class="site-kopf__leiste">
-    <a
-      class="site-kopf__logo"
-      href={`${base}de/`}
-      aria-label="Chreisplus Startseite"
-    >
-      {logoUrl ? (
-        <img src={logoUrl} alt="Chreisplus">
-      ) : (
-        "Chreisplus"
-      )}
-    </a>
-    <SiteSuche base={base} formId={searchFormId} />
-  </div>
+<header class="site-header">
+  <a
+    class="site-header__logo"
+    href={`${base}de/`}
+    aria-label="Chreisplus Startseite"
+  >
+    <LogoMark base={base} activeType={activeType} assets={theme.assets} />
+  </a>
 
-  <nav class="site-kopf__portal" aria-label="Portalnavigation">
-    <details class="site-kopf__gruppe" name="site-kopf-nav" open>
-      <summary>Treffpunkte</summary>
-      <ul class="site-kopf__blaetter">
-        <li><a href={typeHref("treffpunkt")}>Alle Treffpunkte</a></li>
-        {kategorien.map((kategorie) => (
-          <li>
-            <a href={categoryHref("treffpunkt", kategorie.key)}>
-              {kategorie.labelDe}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </details>
-
-    <details class="site-kopf__gruppe" name="site-kopf-nav">
+  <nav class="site-header__nav" aria-label="Portalnavigation">
+    <details class="site-header__group site-header__group--aktivitaet">
       <summary>Aktivitäten</summary>
-      <ul class="site-kopf__blaetter">
+      <ul class="site-header__links">
         <li><a href={typeHref("aktivitaet")}>Alle Aktivitäten</a></li>
         {kategorien.map((kategorie) => (
           <li>
@@ -91,14 +70,51 @@ const ressourcenHref = typeHref("ressource");
       </ul>
     </details>
 
-    <details class="site-kopf__gruppe" name="site-kopf-nav">
+    <details class="site-header__group site-header__group--ressource">
       <summary>Ressourcen</summary>
-      <ul class="site-kopf__blaetter">
+      <ul class="site-header__links">
         <li><a href={ressourcenHref}>Alle Ressourcen</a></li>
         <li><a href={ressourcenHref}>räume</a></li>
         <li><a href={ressourcenHref}>wissen</a></li>
         <li><a href={ressourcenHref}>unterstützung</a></li>
       </ul>
     </details>
+
+    <details class="site-header__group site-header__group--treffpunkt">
+      <summary>Treffpunkte</summary>
+      <ul class="site-header__links">
+        <li><a href={typeHref("treffpunkt")}>Alle Treffpunkte</a></li>
+        {kategorien.map((kategorie) => (
+          <li>
+            <a href={categoryHref("treffpunkt", kategorie.key)}>
+              {kategorie.labelDe}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
   </nav>
+
+  <details class="header-search">
+    <summary class="header-search__toggle">
+      <span class="header-search__label">Suche</span>
+      <svg
+        class="header-search__icon"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
+        <path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+    </summary>
+    <div class="header-search__panel">
+      <SiteSuche base={base} formId={searchFormId} />
+      <a class="header-search__page-link" href={`${base}de/suche/`}>
+        Zur Suchseite
+      </a>
+    </div>
+  </details>
 </header>

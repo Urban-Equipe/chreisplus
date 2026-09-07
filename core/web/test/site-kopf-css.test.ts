@@ -10,11 +10,14 @@ describe("SiteKopf and card-list markup", () => {
       join(webRoot, "src/components/Header.astro"),
       "utf8",
     );
+    const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
 
     expect(component).not.toContain("is-open");
-    expect(component).toContain(
-      '<details class="site-kopf__gruppe" name="site-kopf-nav" open>',
-    );
+    expect(component).not.toContain('name="site-kopf-nav"');
+    expect(component).toContain("site-header__group");
+    expect(css).toContain(".site-header");
+    expect(css).not.toMatch(/\.site-header__group:hover/);
+    expect(css).not.toMatch(/\.site-header__group:focus-within/);
   });
 
   it("scopes the mobile single-column layout to the entry card list", () => {

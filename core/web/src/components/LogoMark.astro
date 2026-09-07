@@ -1,0 +1,40 @@
+---
+import { optionalThemeAssetUrl } from "../lib/theme/asset-url";
+import type { EntityTypeKey, ThemeAssets } from "../lib/theme/types";
+
+interface Props {
+  base: string;
+  activeType: EntityTypeKey | null;
+  assets: ThemeAssets;
+}
+
+const { base, activeType, assets } = Astro.props;
+
+const wordmarkUrl = optionalThemeAssetUrl(assets.logoWordmark, base);
+const maskUrl = optionalThemeAssetUrl(assets.logoAccentMask, base);
+const fullLogoUrl = optionalThemeAssetUrl(assets.logo, base);
+
+const accent =
+  activeType === null
+    ? "var(--color-brand-logo)"
+    : `var(--color-type-${activeType})`;
+---
+
+<span class="logo-mark" style={`--logo-accent:${accent}`}>
+  {
+    wordmarkUrl && maskUrl ? (
+      <>
+        <img class="logo-mark__wordmark" src={wordmarkUrl} alt="" />
+        <span
+          class="logo-mark__accent"
+          style={`--logo-mask:url("${maskUrl}")`}
+          aria-hidden="true"
+        />
+      </>
+    ) : fullLogoUrl ? (
+      <img src={fullLogoUrl} alt="" />
+    ) : (
+      <span class="logo-mark__text">chreisplus</span>
+    )
+  }
+</span>
