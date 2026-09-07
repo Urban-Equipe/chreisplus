@@ -42,7 +42,19 @@ Lokal verifiziert mit einem Node-Strip-Proxy und PocketBase v0.40.2
 Formulare senden an `/de/meldung/senden/`. Dieser Pfad wird unabhängig von
 statischen Dateien an den Astro-Node-Prozess weitergereicht. Der Relay schreibt
 serverseitig nach PocketBase und verschickt über Infomaniak SMTP eine Nachricht
-an `MODERATION_EMAIL`.
+an `MODERATION_EMAIL`. Die Moderations-Mail enthält bewusst keine
+Kontaktadresse, sondern nur `Kontakt: vorhanden` bzw. `keine`; die Adresse steht
+im PocketBase-Admin.
+
+Die Rate-Limit-Kennung stammt aus `X-Forwarded-For`. Caddy **überschreibt**
+diesen Header für den Relay (`header_up X-Forwarded-For {remote_host}`), damit
+Clients ihn nicht fälschen können; der Relay wertet den letzten Eintrag aus,
+also genau den von Caddy gesetzten. Ohne diese Zeile in der Caddyfile ist das
+Rate-Limit umgehbar.
+
+Der Relay prüft seine Konfiguration beim ersten Request und bricht mit einem
+Fehler ab, wenn eine Pflichtvariable fehlt oder `SMTP_PORT` keine gültige
+Portnummer ist — lieber lautes Scheitern als stille Fehl-Zustellungen.
 
 Für den Node-Prozess sind folgende Variablen zu setzen:
 

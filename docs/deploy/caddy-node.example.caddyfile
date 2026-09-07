@@ -13,9 +13,13 @@
 	}
 
 	# Form submissions always reach the Astro Node relay.
+	# header_up overwrites (not appends) X-Forwarded-For, so a client supplied
+	# header cannot spoof the IP the relay rate-limits on.
 	@meldung_relay path /de/meldung/senden /de/meldung/senden/
 	handle @meldung_relay {
-		reverse_proxy localhost:4321
+		reverse_proxy localhost:4321 {
+			header_up X-Forwarded-For {remote_host}
+		}
 	}
 
 	@filter_mounts path /de/liste/* /de/karte/* /de/agenda/*
