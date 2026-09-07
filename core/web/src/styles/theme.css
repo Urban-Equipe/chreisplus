@@ -19,6 +19,16 @@ h3 {
   font-weight: 900;
 }
 
+.hl1 {
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.hl2 {
+  font-weight: 900;
+  text-transform: lowercase;
+}
+
 a {
   color: inherit;
   text-decoration-thickness: 0.12em;

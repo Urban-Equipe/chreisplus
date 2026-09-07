@@ -1,7 +1,7 @@
 html {
   font-family: system-ui, sans-serif;
-  color: #111;
-  background: #fff;
+  color: var(--color-ink, #231f20);
+  background: var(--color-paper, #fff);
 }
 
 body {
@@ -9,14 +9,46 @@ body {
   max-width: 48rem;
 }
 
+section + section {
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  margin-block-start: 2rem;
+  padding-block-start: 1rem;
+}
+
 table {
   border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
   margin: 0.75rem 0 1.5rem;
+  width: 100%;
+}
+
+caption {
+  font-weight: 900;
+  padding-block-end: 0.35rem;
+  text-align: start;
 }
 
 th,
 td {
-  border: 1px solid #111;
-  padding: 0.35rem 0.6rem;
+  border: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 36%, transparent);
+  padding: 0.5rem 0.65rem;
   text-align: left;
+}
+
+th {
+  background: color-mix(
+    in srgb,
+    var(--color-muted, #a7a5a6) 28%,
+    var(--color-paper, #fff)
+  );
+}
+
+tbody tr:nth-child(even) {
+  background: color-mix(
+    in srgb,
+    var(--color-muted, #a7a5a6) 12%,
+    var(--color-paper, #fff)
+  );
 }

@@ -6,9 +6,14 @@
   width: 100%;
   min-height: 28rem;
   overflow: hidden;
-  border: 1px solid #c9d0d4;
-  border-radius: 0.5rem;
-  background: #eef1f3;
+  border: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
+  border-radius: 0 1rem 1rem 1rem;
+  background: color-mix(
+    in srgb,
+    var(--color-muted, #a7a5a6) 30%,
+    var(--color-paper, #fff)
+  );
 }
 
 .karte-ist-aktiv .karte-js-hinweis {
@@ -17,20 +22,32 @@
 
 .karte-attribution {
   margin-block: 0.4rem 0;
-  color: #4a5358;
+  color: color-mix(
+    in srgb,
+    var(--color-ink, #231f20) 72%,
+    var(--color-paper, #fff)
+  );
   font-size: 0.75rem;
 }
 
 .karte-canvas .maplibregl-popup-content {
+  background: var(--color-paper, #fff);
+  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  color: var(--color-ink, #231f20);
   padding: 0.75rem 1rem;
-  font:
-    0.9rem / 1.4 system-ui,
-    sans-serif;
+  font: 0.9rem / 1.4 var(--font-sans, system-ui, sans-serif);
 }
 
 .karte-canvas .maplibregl-popup-content a {
-  color: #174f6b;
-  font-weight: 600;
+  color: var(--color-ink, #231f20);
+  font-weight: 900;
+  text-underline-offset: 0.16em;
+}
+
+.karte-canvas .maplibregl-popup-close-button:focus-visible,
+.karte-canvas .maplibregl-popup-content a:focus-visible {
+  outline: 3px solid var(--color-type-aktivitaet, #ffd84d);
+  outline-offset: 2px;
 }
 
 @media (max-width: 40rem) {

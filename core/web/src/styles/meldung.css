@@ -3,7 +3,15 @@
 }
 
 .meldung-form fieldset {
+  border: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 36%, transparent);
   margin-block: 1rem;
+  padding: 1rem;
+}
+
+.meldung-form legend {
+  font-weight: 900;
+  padding-inline: 0.35rem;
 }
 
 .meldung-optionen {
@@ -13,19 +21,57 @@
 }
 
 .meldung-optionen label {
-  border: 1px solid currentColor;
+  background: var(--color-paper, #fff);
+  border: 1px solid var(--color-ink, #231f20);
   border-radius: 999px;
+  color: var(--color-ink, #231f20);
+  cursor: pointer;
   padding: 0.35rem 0.7rem;
+}
+
+.meldung-optionen label:has(input:checked) {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
 }
 
 .meldung-form textarea,
 .meldung-form input[type="email"],
 .meldung-form input[type="url"] {
+  background: var(--color-paper, #fff);
+  border: 1px solid var(--color-ink, #231f20);
+  border-radius: 0 0.75rem 0.75rem 0.75rem;
   box-sizing: border-box;
+  color: var(--color-ink, #231f20);
   display: block;
+  font: inherit;
   margin-block: 0.25rem 1rem;
   max-width: 32rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.75rem;
   width: 100%;
+}
+
+.meldung-form textarea {
+  resize: vertical;
+}
+
+.meldung-form textarea:focus-visible,
+.meldung-form input:focus-visible,
+.meldung-form button:focus-visible {
+  outline: 3px solid var(--color-type-aktivitaet, #ffd84d);
+  outline-offset: 2px;
+}
+
+.meldung-form button {
+  background: var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  color: var(--color-paper, #fff);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 900;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
 }
 
 .meldung-hp {
@@ -39,7 +85,8 @@
 }
 
 .site-fuss {
-  border-block-start: 1px solid currentColor;
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 24%, transparent);
   margin-block-start: 2rem;
   padding-block-start: 1rem;
 }
