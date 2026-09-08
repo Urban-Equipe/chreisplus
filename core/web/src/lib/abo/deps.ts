@@ -4,6 +4,7 @@ import { resolveInstanceDir } from "../paths";
 import { aboScopeHeading, parseAboFilter } from "./canonical-filter";
 import { readAboEnv } from "./env";
 import { createAboMailSender } from "./mail";
+import type { ManageDeps } from "./manage";
 import { createAboClient } from "./pocketbase";
 import {
   type ConfirmDeps,
@@ -18,6 +19,7 @@ const rateLimit = createMemoryRateLimit({
 
 let cachedSubscribeDeps: SubscribeDeps | null = null;
 let cachedConfirmDeps: ConfirmDeps | null = null;
+let cachedManageDeps: ManageDeps | null = null;
 
 function instanceDir(): string {
   return resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
@@ -93,8 +95,31 @@ export function confirmDeps(): ConfirmDeps {
   return cachedConfirmDeps;
 }
 
+export function manageDeps(): ManageDeps {
+  if (cachedManageDeps === null) {
+    const env = readEnv();
+    const scope = scopeResolver();
+    cachedManageDeps = {
+      pb: createAboClient({
+        baseUrl: env.pb.baseUrl,
+        collection: "abos",
+        apiToken: env.pb.createToken,
+      }),
+      mail: createAboMailSender(env.smtp),
+      keys: env.keys,
+      now: () => new Date(),
+      publicOrigin: env.publicOrigin,
+      smtpFrom: env.smtp.from,
+      resolveScope: scope.resolveScope,
+      cadenceLabel,
+    };
+  }
+  return cachedManageDeps;
+}
+
 /** Resets cached route dependencies (tests only). */
 export function resetAboRouteDepsForTests(): void {
   cachedSubscribeDeps = null;
   cachedConfirmDeps = null;
+  cachedManageDeps = null;
 }

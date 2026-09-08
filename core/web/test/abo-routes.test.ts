@@ -4,6 +4,13 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it, vi } from "vitest";
 import {
+  changeFrequency,
+  deleteAbo,
+  inspectManagedAbo,
+  inspectUnsubscribe,
+  startEmailReplacement,
+} from "../src/lib/abo/manage";
+import {
   confirmAbo,
   handleSubscribe,
   inspectConfirmation,
@@ -13,16 +20,29 @@ import {
   logAnmeldenFailure,
 } from "../src/pages/de/abo/anmelden";
 import {
+  type BeendenView,
+  resolveBeendenView,
+} from "../src/pages/de/abo/beenden.handlers";
+import {
   type BestaetigenView,
   resolveBestaetigenView,
 } from "../src/pages/de/abo/bestaetigen.handlers";
+import {
+  resolveVerwaltenView,
+  type VerwaltenView,
+} from "../src/pages/de/abo/verwalten.handlers";
 
-const BESTAETIGEN_ASTRO = join(
+const pagesDir = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
-  "src/pages/de/abo/bestaetigen.astro",
+  "src/pages/de/abo",
 );
-const bestaetigenSource = readFileSync(BESTAETIGEN_ASTRO, "utf8");
+const bestaetigenSource = readFileSync(
+  join(pagesDir, "bestaetigen.astro"),
+  "utf8",
+);
+const verwaltenSource = readFileSync(join(pagesDir, "verwalten.astro"), "utf8");
+const beendenSource = readFileSync(join(pagesDir, "beenden.astro"), "utf8");
 
 vi.mock("../src/lib/abo/subscribe", async (importOriginal) => {
   const actual =
@@ -32,6 +52,18 @@ vi.mock("../src/lib/abo/subscribe", async (importOriginal) => {
     handleSubscribe: vi.fn(),
     inspectConfirmation: vi.fn(),
     confirmAbo: vi.fn(),
+  };
+});
+
+vi.mock("../src/lib/abo/manage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/lib/abo/manage")>();
+  return {
+    ...actual,
+    inspectManagedAbo: vi.fn(),
+    changeFrequency: vi.fn(),
+    startEmailReplacement: vi.fn(),
+    inspectUnsubscribe: vi.fn(),
+    deleteAbo: vi.fn(),
   };
 });
 
@@ -147,5 +179,171 @@ describe("abo routes", () => {
       cadence: "wöchentlich",
     } satisfies BestaetigenView);
     expect(confirmAbo).toHaveBeenCalledWith("tok", expect.any(Object));
+  });
+
+  it("verwalten.astro branches on Astro.request.method and renders markup", () => {
+    expect(verwaltenSource).toMatch(
+      /Astro\.request\.method\s*===\s*["']POST["']/,
+    );
+    expect(verwaltenSource).toMatch(/resolveVerwaltenView/);
+    expect(verwaltenSource).toMatch(/view\.state\s*===\s*["']manage["']/);
+    expect(verwaltenSource).toMatch(/view\.state\s*===\s*["']collision["']/);
+    expect(verwaltenSource).not.toMatch(
+      /export\s+async\s+function\s+(GET|POST)\s*\(/,
+    );
+  });
+
+  it("GET verwalten inspects without mutating", async () => {
+    vi.mocked(inspectManagedAbo).mockResolvedValue({
+      kind: "valid",
+      scope: "Aktivitäten – Essen",
+      cadence: "wöchentlich",
+      email: "person@example.org",
+      token: "tok",
+      unsubscribeToken: "unsub",
+    });
+
+    const view = await resolveVerwaltenView(
+      new Request("https://stadt.example.org/de/abo/verwalten/?token=tok", {
+        method: "GET",
+      }),
+      new URL("https://stadt.example.org/de/abo/verwalten/?token=tok"),
+      {
+        inspectManagedAbo,
+        changeFrequency,
+        startEmailReplacement,
+        manageDeps: {} as never,
+        publicOrigin: "https://stadt.example.org",
+      },
+    );
+
+    expect(view).toEqual({
+      state: "manage",
+      scope: "Aktivitäten – Essen",
+      cadence: "wöchentlich",
+      email: "person@example.org",
+      token: "tok",
+      unsubscribeUrl: "https://stadt.example.org/de/abo/beenden/?token=unsub",
+    } satisfies VerwaltenView);
+    expect(changeFrequency).not.toHaveBeenCalled();
+    expect(startEmailReplacement).not.toHaveBeenCalled();
+  });
+
+  it("POST verwalten frequency updates via view resolver", async () => {
+    vi.mocked(changeFrequency).mockResolvedValue({
+      kind: "updated",
+      scope: "Aktivitäten – Essen",
+      cadence: "monatlich",
+      email: "person@example.org",
+    });
+    vi.mocked(inspectManagedAbo).mockResolvedValue({
+      kind: "valid",
+      scope: "Aktivitäten – Essen",
+      cadence: "monatlich",
+      email: "person@example.org",
+      token: "tok",
+      unsubscribeToken: "unsub",
+    });
+
+    const form = new FormData();
+    form.set("token", "tok");
+    form.set("action", "frequency");
+    form.set("frequenz", "monatlich");
+
+    const view = await resolveVerwaltenView(
+      new Request("https://stadt.example.org/de/abo/verwalten/", {
+        method: "POST",
+        body: form,
+      }),
+      new URL("https://stadt.example.org/de/abo/verwalten/"),
+      {
+        inspectManagedAbo,
+        changeFrequency,
+        startEmailReplacement,
+        manageDeps: {} as never,
+        publicOrigin: "https://stadt.example.org",
+      },
+    );
+
+    expect(view.state).toBe("updated");
+    expect(changeFrequency).toHaveBeenCalledWith(
+      "tok",
+      "monatlich",
+      expect.any(Object),
+    );
+  });
+
+  it("beenden.astro branches on method and renders markup", () => {
+    expect(beendenSource).toMatch(
+      /Astro\.request\.method\s*===\s*["']POST["']/,
+    );
+    expect(beendenSource).toMatch(/resolveBeendenView/);
+    expect(beendenSource).toMatch(/view\.state\s*===\s*["']confirm["']/);
+    expect(beendenSource).toMatch(/view\.state\s*===\s*["']deleted["']/);
+    expect(beendenSource).not.toMatch(
+      /export\s+async\s+function\s+(GET|POST)\s*\(/,
+    );
+  });
+
+  it("GET beenden inspects without deleting", async () => {
+    vi.mocked(inspectUnsubscribe).mockResolvedValue({
+      kind: "valid",
+      scope: "Aktivitäten – Essen",
+      cadence: "wöchentlich",
+      token: "tok",
+    });
+
+    const view = await resolveBeendenView(
+      new Request("https://stadt.example.org/de/abo/beenden/?token=tok", {
+        method: "GET",
+      }),
+      new URL("https://stadt.example.org/de/abo/beenden/?token=tok"),
+      {
+        inspectUnsubscribe,
+        deleteAbo,
+        manageDeps: {} as never,
+      },
+    );
+
+    expect(view).toEqual({
+      state: "confirm",
+      scope: "Aktivitäten – Essen",
+      cadence: "wöchentlich",
+      token: "tok",
+    } satisfies BeendenView);
+    expect(deleteAbo).not.toHaveBeenCalled();
+  });
+
+  it("POST beenden deletes via view resolver", async () => {
+    vi.mocked(inspectUnsubscribe).mockResolvedValue({
+      kind: "valid",
+      scope: "Aktivitäten – Essen",
+      cadence: "wöchentlich",
+      token: "tok",
+    });
+    vi.mocked(deleteAbo).mockResolvedValue({ kind: "deleted" });
+
+    const form = new FormData();
+    form.set("token", "tok");
+
+    const view = await resolveBeendenView(
+      new Request("https://stadt.example.org/de/abo/beenden/", {
+        method: "POST",
+        body: form,
+      }),
+      new URL("https://stadt.example.org/de/abo/beenden/"),
+      {
+        inspectUnsubscribe,
+        deleteAbo,
+        manageDeps: {} as never,
+      },
+    );
+
+    expect(view).toEqual({
+      state: "deleted",
+      scope: "Aktivitäten – Essen",
+      cadence: "wöchentlich",
+    } satisfies BeendenView);
+    expect(deleteAbo).toHaveBeenCalledWith("tok", expect.any(Object));
   });
 });
