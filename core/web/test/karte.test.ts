@@ -19,6 +19,7 @@ function ent(partial: Record<string, unknown>): JoinedEntity {
     external_id: "x",
     source: "s",
     last_seen: null,
+    first_seen: "2026-08-28T12:00:00+02:00",
     entitaet: "treffpunkt",
     slug: "x",
     titel: { de: "X" },

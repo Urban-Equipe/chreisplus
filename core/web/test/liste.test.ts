@@ -22,6 +22,7 @@ function entity(
     external_id: "x",
     source: "src-a",
     last_seen: null,
+    first_seen: "2026-08-28T12:00:00+02:00",
     entitaet: "treffpunkt",
     slug: "s",
     titel: { de: "T" },

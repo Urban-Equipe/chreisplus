@@ -43,10 +43,13 @@ export function serializeFilterPath(state: FilterState): string[] {
   return segs;
 }
 
+export type ParseFilterOptions = { allowRoot?: boolean };
+
 export function parseFilterPath(
   segments: string[],
   allowedKeys: Set<string>,
   quartierSlugs: Set<string>,
+  options: ParseFilterOptions = {},
 ): FilterState | null {
   let i = 0;
   let typ: ListType | null = null;
@@ -120,7 +123,7 @@ export function parseFilterPath(
     quartier === null &&
     zeit === null
   ) {
-    return null;
+    return options.allowRoot ? { typ, kategorien, quartier, zeit, page } : null;
   }
   return { typ, kategorien, quartier, zeit, page };
 }
