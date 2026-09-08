@@ -18,6 +18,7 @@
 - Primary values win over enrichment values.
 - Invalid coordinate pairs become `lat: null` and `lon: null` together and produce a visible record alert.
 - A required enrichment fetch or zero-row extraction failure aborts the source before any upsert.
+- `enrichments[].required` and `geo.required` are aggregate guards, not per-record flags: no usable join key, zero primary matches, or a batch that resolves zero coordinates aborts the source before any upsert; partial misses stay non-fatal and there is no match-ratio threshold.
 - Canonical Aktivitäten must not receive copied Treffpunkt geo fields.
 - Do not stage or commit `.superpowers/`, `graphify-out/`, test results, generated instance data/state, caches, or unrelated handovers.
 

@@ -239,6 +239,22 @@ def _extract_page(
     return rows
 
 
+def _join_key(value: Any) -> str | None:
+    if value is None:
+        return None
+    return str(value).strip() or None
+
+
+def _any_match(
+    records: list[dict[str, Any]],
+    enrichment: CrawlEnrichment,
+    index: dict[str, list[dict[str, Any]]],
+) -> bool:
+    return any(
+        _join_key(record.get(enrichment.primary_key)) in index for record in records
+    )
+
+
 def _apply_enrichment(
     records: list[dict[str, Any]],
     enrichment: CrawlEnrichment,
@@ -260,14 +276,18 @@ def _apply_enrichment(
 
     index: dict[str, list[dict[str, Any]]] = {}
     for enrichment_row in enrichment_rows:
-        key = enrichment_row.get(enrichment.enrichment_key)
+        key = _join_key(enrichment_row.get(enrichment.enrichment_key))
         if key is not None:
-            index.setdefault(str(key), []).append(enrichment_row)
+            index.setdefault(key, []).append(enrichment_row)
+    if enrichment.required and not index:
+        raise ValueError("required enrichment extracted zero usable join keys")
+    if enrichment.required and records and not _any_match(records, enrichment, index):
+        raise ValueError("required enrichment matched zero primary records")
 
     issues: list[RecordIssue] = []
     for record in records:
-        key = record.get(enrichment.primary_key)
-        matches = index.get(str(key), []) if key is not None else []
+        key = _join_key(record.get(enrichment.primary_key))
+        matches = index.get(key, []) if key is not None else []
         raw_external_id = get_by_dotted_path(record, external_id_path)
         external_id = None
         if raw_external_id is not None:

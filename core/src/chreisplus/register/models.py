@@ -5,6 +5,14 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class CrawlEnrichment:
+    """Declarative join against a second crawl page.
+
+    ``required`` is an aggregate guard, not a per-record flag: it fails the
+    whole source before any upsert when the enrichment page yields no rows, no
+    usable join key at all, or matches no primary record. Individual unmatched
+    or ambiguous records stay non-fatal warnings.
+    """
+
     url: str
     item_selector: str
     selectors: dict[str, str]
@@ -24,6 +32,16 @@ class GeoBounds:
 
 @dataclass(frozen=True)
 class GeoConfig:
+    """Source coordinate policy.
+
+    ``required`` is an aggregate guard, not a per-record flag: a non-empty
+    batch that resolves zero coordinates while at least one record stays
+    unresolved fails the source before any upsert or state write. A mix of
+    resolved and unresolved records stays ok with warnings and geo counts,
+    and ``required: false`` writes a fully unresolved batch with null
+    coordinates.
+    """
+
     required: bool
     bounds: GeoBounds
 

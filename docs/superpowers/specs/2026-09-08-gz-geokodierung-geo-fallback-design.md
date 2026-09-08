@@ -183,6 +183,15 @@ Canonical-Dateien bleiben dadurch unverändert. Ein temporärer Ausfall oder
 Markup-Bruch der GZ-Karte darf nicht alle gespeicherten Koordinaten auf `null`
 setzen.
 
+Derselbe Totalausfall liegt vor, wenn die Ergänzungsseite zwar Zeilen liefert,
+aber keine einzige davon einen nutzbaren Join-Key trägt, oder wenn der exakte
+Join keinen einzigen Primärdatensatz trifft. Beides ist ein Markup- oder
+Vertragsbruch der Ergänzungsseite und kein Datensatzproblem, deshalb schlägt
+auch hier die gesamte Source vor jedem Upsert fehl. `required` ist damit eine
+Aggregatprüfung und kein Pflichtflag einzelner Datensätze. Einzelne nicht
+getroffene oder mehrdeutige Datensätze bleiben nicht-fatal (§5.2), und es gibt
+bewusst keine Trefferquoten-Schwelle: nur der Totalausfall ist fatal.
+
 ### 5.2 Nicht-fatale Datensatzprobleme
 
 Folgende Fälle schreiben den Primärdatensatz weiter, aber ohne Geo:
@@ -206,7 +215,25 @@ Für Sources mit `geo` enthält der Source-Report zusätzlich:
 Der Live-Abnahmewert ist 17/0. Diese Zahl darf nicht durch erfundene,
 manuell geratene oder unplausible Koordinaten erreicht werden.
 
-### 5.3 Bestehende Store-Semantik
+### 5.3 Aggregatsemantik von `geo.required`
+
+`geo.required` ist ebenfalls kein Pflichtflag einzelner Datensätze, sondern
+eine Aggregatprüfung pro Source-Lauf:
+
+- `true` und Totalausfall: Enthält ein nicht leerer Batch nach der
+  Transformation mindestens einen ungelösten Datensatz, aber keinen einzigen
+  gelösten, schlägt die Source fehl, bevor irgendein Upsert oder eine
+  State-Änderung passiert. Bestehende Canonical-Koordinaten bleiben erhalten.
+- `true` und Teilerfolg: Der Lauf bleibt `ok`. Ungelöste Datensätze werden mit
+  Null-Geo, Warnung und Geo-Zählern geschrieben (§5.2).
+- `false`: unverändert permissiv. Auch ein vollständig ungelöster Batch wird
+  mit Null-Geo geschrieben.
+
+Damit die Prüfung vor dem ersten Schreibvorgang greifen kann, transformiert
+der Runner den ganzen Batch genau einmal in einen Puffer und schreibt erst
+danach. Es gibt auch hier keine Trefferquoten-Schwelle.
+
+### 5.4 Bestehende Store-Semantik
 
 `manuell_bearbeitet: true`, `first_seen`, `last_seen`, Dry-Run,
 idempotente Upserts und Löschungen behalten ihre vorhandene Semantik. Ein
@@ -247,6 +274,12 @@ Die Umsetzung erfolgt testgetrieben.
 - Primärwerte gewinnen vor Ergänzungswerten.
 - Fehlende und doppelte Join-Keys erzeugen unterscheidbare Issues.
 - Ein fataler Ergänzungsabruf verhindert alle Upserts.
+- Ergänzungszeilen ohne nutzbaren Join-Key und ein Join ohne einen einzigen
+  Primärtreffer verhindern bei `required: true` ebenfalls alle Upserts und
+  lassen Daten und State byte-identisch.
+- `geo.required: true` ohne einen einzigen gelösten Datensatz schlägt vor
+  jedem Schreibvorgang fehl; ein gemischtes Ergebnis bleibt `ok` mit Zählern;
+  `geo.required: false` schreibt einen vollständig ungelösten Batch weiterhin.
 - Geo-Aufbereitung konvertiert numerische Strings und verwirft unvollständige,
   nicht-finite, WGS84-ungültige und Zürich-implausible Paare.
 - Gültige Koordinaten durchlaufen den bestehenden `assign_quartier` und
@@ -302,8 +335,10 @@ blind gelöscht noch gestaged oder committed.
 5. Fehlende, mehrdeutige oder implausible Einzelwerte schreiben Null-Geo und
    einen sichtbaren datensatzbezogenen Report-Hinweis; Geschwister schreiben
    weiter.
-6. Ein kompletter Ergänzungsabruf-Ausfall verändert keine bestehenden
-   Canonical-Daten.
+6. Ein kompletter Ergänzungs- oder Geo-Ausfall verändert keine bestehenden
+   Canonical-Daten: fehlgeschlagener Abruf, unbrauchbare Join-Keys, ein Join
+   ohne Treffer und ein bei `geo.required: true` vollständig ungelöster Batch
+   brechen die Source vor jedem Upsert ab.
 7. Offline-Fixtures beweisen Idempotenz und identische Dry-Run-Bewertung.
 8. Filter und Karte funktionieren weiterhin über ihre Treffpunkt-Fallbacks.
 9. Quartier-ICS löst das effektive Quartier zur Exportzeit auf; eigene

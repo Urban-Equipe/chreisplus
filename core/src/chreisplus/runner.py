@@ -41,6 +41,7 @@ from chreisplus.transform.validate import validate_entity
 ADAPTER_TIMEOUT_S = 30
 SOURCE_RUNS_PATH = Path("state") / "source_runs.json"
 RUN_REPORT_PATH = Path("state") / "run-report.json"
+GEO_REQUIRED_UNRESOLVED = "geo required: source resolved no usable coordinates"
 
 
 def load_source_runs(instance_dir: Path) -> dict[str, str]:
@@ -184,6 +185,7 @@ def _run_source(
     last_seen_keys: list[str] = []
     entity_index = load_index(instance_dir, source.entitaet, source.id)
     seen_outcomes = {"new", "changed", "skipped_manual", "unchanged"}
+    documents: list[dict] = []
 
     for rec in batch.records:
         raw_id = _usable_external_id(rec, source)
@@ -229,6 +231,18 @@ def _run_source(
             resolved = _finite_geo(document)
             geo["resolved"] += int(resolved)
             geo["unresolved"] += int(not resolved)
+        documents.append(document)
+
+    if _geo_required_without_resolution(source, geo):
+        return source_report(
+            id=source.id,
+            status="failed",
+            errors=[*errors, {"message": GEO_REQUIRED_UNRESOLVED}],
+            alerts=[*alerts, alert("source_failed", "alert")],
+            geo=geo,
+        )
+
+    for document in documents:
         outcome = _upsert(
             instance_dir,
             document,
@@ -351,6 +365,20 @@ def _is_specific_geo_enrichment_issue(
         "enrichment_ambiguous",
         "enrichment_conflict",
     } and _is_geo_only_enrichment_issue(issue, source)
+
+
+def _geo_required_without_resolution(
+    source: Source,
+    geo: dict[str, int] | None,
+) -> bool:
+    """Aggregate guard: a batch that resolves nothing at all is a source failure.
+
+    Individual unresolved records stay non-fatal as long as at least one
+    sibling resolved, so only a total loss of coordinates aborts the source.
+    """
+    if source.geo is None or not source.geo.required or geo is None:
+        return False
+    return geo["resolved"] == 0 and geo["unresolved"] > 0
 
 
 def _finite_geo(document: dict) -> bool:

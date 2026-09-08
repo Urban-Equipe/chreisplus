@@ -72,11 +72,22 @@ def _enriched_src(
     )
 
 
+SIBLING_ARTICLE = (
+    "<article class='grid-item' data-link='https://example.org/gz-z/'>"
+    "<h2>GZ Z</h2><span class='address'>Z-Strasse 9</span></article>"
+)
+SIBLING_MARKER = (
+    "<div class='marker' data-link='https://example.org/gz-z/' "
+    "data-lat='47.41' data-lon='8.51'></div>"
+)
+
+
 def _write_enrichment_pages(
     tmp_path: Path,
     *,
     primary_identity: str | None = None,
     primary_lat: str | None = None,
+    matched_sibling: bool = False,
     map_rows: str,
 ) -> None:
     identity = (
@@ -87,10 +98,14 @@ def _write_enrichment_pages(
         "<article class='grid-item' data-link='https://example.org/gz-a/'"
         f"{identity}>"
         "<h2>GZ A</h2><span class='address'>A-Strasse 1</span>"
-        f"{lat}</article>",
+        f"{lat}</article>"
+        f"{SIBLING_ARTICLE if matched_sibling else ''}",
         encoding="utf-8",
     )
-    (tmp_path / "map.html").write_text(map_rows, encoding="utf-8")
+    (tmp_path / "map.html").write_text(
+        map_rows + (SIBLING_MARKER if matched_sibling else ""),
+        encoding="utf-8",
+    )
 
 
 def test_exact_enrichment_join_fills_configured_fields(tmp_path: Path):
@@ -119,6 +134,7 @@ def test_exact_enrichment_join_fills_configured_fields(tmp_path: Path):
 def test_exact_enrichment_join_reports_missing_match(tmp_path: Path):
     _write_enrichment_pages(
         tmp_path,
+        matched_sibling=True,
         map_rows=(
             "<div class='marker' data-link='https://example.org/gz-b/' "
             "data-lat='47.40' data-lon='8.50'></div>"
@@ -139,6 +155,7 @@ def test_enrichment_issue_uses_external_identity_instead_of_join_key(tmp_path: P
     _write_enrichment_pages(
         tmp_path,
         primary_identity="entity-a",
+        matched_sibling=True,
         map_rows=(
             "<div class='marker' data-link='https://example.org/gz-b/' "
             "data-lat='47.40' data-lon='8.50'></div>"
@@ -158,6 +175,7 @@ def test_enrichment_issue_without_external_identity_does_not_use_join_key(
 ):
     _write_enrichment_pages(
         tmp_path,
+        matched_sibling=True,
         map_rows=(
             "<div class='marker' data-link='https://example.org/gz-b/' "
             "data-lat='47.40' data-lon='8.50'></div>"
@@ -213,6 +231,57 @@ def test_required_enrichment_rejects_zero_selected_rows(tmp_path: Path):
 
     with pytest.raises(ValueError, match="required enrichment extracted zero records"):
         fetch_batch(_enriched_src(), tmp_path)
+
+
+def test_required_enrichment_rejects_rows_without_usable_join_key(tmp_path: Path):
+    _write_enrichment_pages(
+        tmp_path,
+        map_rows="<div class='marker' data-lat='47.40' data-lon='8.50'></div>",
+    )
+
+    with pytest.raises(
+        ValueError, match="required enrichment extracted zero usable join keys"
+    ):
+        fetch_batch(_enriched_src(), tmp_path)
+
+
+def test_required_enrichment_rejects_zero_primary_matches(tmp_path: Path):
+    _write_enrichment_pages(
+        tmp_path,
+        map_rows=(
+            "<div class='marker' data-link='https://example.org/gz-b/' "
+            "data-lat='47.40' data-lon='8.50'></div>"
+        ),
+    )
+
+    with pytest.raises(
+        ValueError, match="required enrichment matched zero primary records"
+    ):
+        fetch_batch(_enriched_src(), tmp_path)
+
+
+def test_required_enrichment_tolerates_partial_join_miss(tmp_path: Path):
+    _write_enrichment_pages(tmp_path, matched_sibling=True, map_rows="")
+
+    batch = fetch_batch(_enriched_src(), tmp_path)
+
+    assert [record["lat"] for record in batch.records] == [None, "47.41"]
+    assert [issue.kind for issue in batch.issues] == ["enrichment_missing"]
+
+
+def test_optional_enrichment_tolerates_zero_primary_matches(tmp_path: Path):
+    _write_enrichment_pages(
+        tmp_path,
+        map_rows=(
+            "<div class='marker' data-link='https://example.org/gz-b/' "
+            "data-lat='47.40' data-lon='8.50'></div>"
+        ),
+    )
+
+    batch = fetch_batch(_enriched_src(required=False), tmp_path)
+
+    assert batch.records[0]["lat"] is None
+    assert [issue.kind for issue in batch.issues] == ["enrichment_missing"]
 
 
 def test_extracts_two_items_from_fixture():

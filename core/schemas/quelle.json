@@ -91,7 +91,10 @@
             "uniqueItems": true,
             "items": {"type": "string", "minLength": 1}
           },
-          "required": {"type": "boolean"}
+          "required": {
+            "type": "boolean",
+            "description": "Aggregate guard, not a per-record flag. true fails the whole source before any upsert when the enrichment page yields no rows, no usable join key at all, or matches no primary record. Individual unmatched or ambiguous records stay non-fatal warnings; there is no match-ratio threshold."
+          }
         }
       }
     },
@@ -99,8 +102,12 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["required", "bounds"],
+      "description": "Source-level coordinate preparation. Runs after mapping and before assign_quartier.",
       "properties": {
-        "required": {"type": "boolean"},
+        "required": {
+          "type": "boolean",
+          "description": "Aggregate guard, not a per-record flag. true fails the whole source before any upsert or state write when a non-empty batch resolves zero coordinates while at least one record stays unresolved. A mix of resolved and unresolved records stays ok with warnings and geo counts. false writes a fully unresolved batch with null coordinates."
+        },
         "bounds": {
           "type": "object",
           "additionalProperties": false,
