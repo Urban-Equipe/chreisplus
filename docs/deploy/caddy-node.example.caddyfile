@@ -31,6 +31,15 @@
 		}
 	}
 
+	# Mail-Abo endpoints always reach the Astro Node relay.
+	# Same trusted client-IP boundary as the Meldungs relay.
+	@abo_routes path /de/abo/*
+	handle @abo_routes {
+		reverse_proxy localhost:4321 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
 	@filter_mounts path /de/liste/* /de/karte/* /de/agenda/*
 	handle @filter_mounts {
 		@static file {path} {path}/index.html
@@ -72,8 +81,43 @@
 #   Environment=SMTP_FROM=meldungen@example.org
 #   Environment=MODERATION_EMAIL=moderation@example.org
 #   Environment=MELDUNG_RATE_LIMIT_SALT=replace-with-random-secret
+#   Environment=ABO_HMAC_CURRENT_KID=k2
+#   Environment=ABO_HMAC_CURRENT_SECRET=replace-with-32-byte-secret
+#   Environment=ABO_RATE_LIMIT_SALT=replace-with-random-secret
+#   Environment=ABO_BOUNCE_LOCAL=bounce
+#   Environment=ABO_BOUNCE_DOMAIN=bounce.example.org
+#   Environment=IMAP_HOST=mail.infomaniak.com
+#   Environment=IMAP_PORT=993
+#   Environment=IMAP_USER=replace-me
+#   Environment=IMAP_PASS=replace-me
+#   Environment=IMAP_TLS=true
 #   ExecStart=/usr/bin/node /var/www/chreisplus/current/dist/server/entry.mjs
 #
 # Deploy bundle must include dist/ (with dist/schemas/ from build), instance snapshot,
 # and state/build-meta.json (or set CHREISPLUS_BUILD_TIME).
 # Atomic symlink switch: update dist + instance, reload Node, then retire old tree.
+#
+# Daily Abo batch (systemd oneshot or cron — run only after the atomic snapshot is live):
+#   WorkingDirectory=/var/www/chreisplus/current/core/web
+#   Environment=NODE_ENV=production
+#   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
+#   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/dist/schemas
+#   Environment=CHREISPLUS_BUILD_TIME=2026-09-01T08:30:00.000Z
+#   Environment=CHREISPLUS_SITE=https://example.org
+#   Environment=PB_API_TOKEN=replace-with-superuser-token
+#   Environment=SMTP_HOST=mail.infomaniak.com
+#   Environment=SMTP_PORT=587
+#   Environment=SMTP_USER=replace-me
+#   Environment=SMTP_PASS=replace-me
+#   Environment=SMTP_FROM=noreply@example.org
+#   Environment=ABO_HMAC_CURRENT_KID=k2
+#   Environment=ABO_HMAC_CURRENT_SECRET=replace-with-32-byte-secret
+#   Environment=ABO_RATE_LIMIT_SALT=replace-with-random-secret
+#   Environment=ABO_BOUNCE_LOCAL=bounce
+#   Environment=ABO_BOUNCE_DOMAIN=bounce.example.org
+#   Environment=IMAP_HOST=mail.infomaniak.com
+#   Environment=IMAP_PORT=993
+#   Environment=IMAP_USER=replace-me
+#   Environment=IMAP_PASS=replace-me
+#   Environment=IMAP_TLS=true
+#   ExecStart=/usr/bin/npm run abo:batch

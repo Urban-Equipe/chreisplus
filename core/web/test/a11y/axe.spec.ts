@@ -1,11 +1,37 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { a11yPaths } from "./inventory";
 
 const baseUrl = process.env.A11Y_BASE_URL ?? "http://127.0.0.1:4321";
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const MIN_TOUCH_PX = 44;
+
+async function hasVisibleFocusOutline(locator: Locator): Promise<boolean> {
+  return locator.evaluate((element) => {
+    const styles = getComputedStyle(element);
+    const width = Number.parseFloat(styles.outlineWidth);
+    return (
+      styles.outlineStyle !== "none" && Number.isFinite(width) && width > 0
+    );
+  });
+}
+
+async function tabUntilFocused(
+  page: Page,
+  locator: Locator,
+  maxTabs = 40,
+): Promise<void> {
+  for (let step = 0; step < maxTabs; step += 1) {
+    if (
+      await locator.evaluate((element) => element === document.activeElement)
+    ) {
+      return;
+    }
+    await page.keyboard.press("Tab");
+  }
+  await expect(locator).toBeFocused();
+}
 
 function hexToRgb(hex: string): string | null {
   const normalized = hex.trim().replace("#", "");
@@ -163,6 +189,56 @@ test("reduced motion keeps static arrow rotation without transitions", async ({
   expect(open.transitionDuration).toBe("0s");
   expect(open.transform).not.toBe(closed.transform);
 });
+
+test("Mail-Abo panel disclosure supports keyboard focus through form controls", async ({
+  page,
+}) => {
+  await page.goto(
+    new URL("/de/liste/aktivitaet/kategorie/food/", baseUrl).toString(),
+  );
+  const details = page.locator(".abo-panel__details");
+  if ((await details.count()) === 0) {
+    test.skip(true, "route has no Mail-Abo panel");
+  }
+
+  const summary = details.locator("summary");
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(details).toHaveAttribute("open", "");
+
+  const email = details.locator('input[type="email"]');
+  const weekly = details.locator('input[value="woechentlich"]');
+  const monthly = details.locator('input[value="monatlich"]');
+  const submit = details.locator('button[type="submit"]');
+
+  await tabUntilFocused(page, email);
+  expect(await hasVisibleFocusOutline(email)).toBe(true);
+
+  await page.keyboard.press("Tab");
+  await expect(weekly).toBeFocused();
+  expect(await hasVisibleFocusOutline(weekly)).toBe(true);
+
+  await page.keyboard.press("Tab");
+  await expect(monthly).toBeFocused();
+  expect(await hasVisibleFocusOutline(monthly)).toBe(true);
+
+  await page.keyboard.press("Tab");
+  await expect(submit).toBeFocused();
+  expect(await hasVisibleFocusOutline(submit)).toBe(true);
+});
+
+for (const path of a11yPaths().filter((entry) => entry.includes("/de/abo/"))) {
+  test(`${path} keeps visible focus on primary action links`, async ({
+    page,
+  }) => {
+    await page.goto(new URL(path, baseUrl).toString());
+    const homeLink = page.getByRole("link", { name: "Zur Startseite" });
+    await expect(homeLink).toBeVisible();
+    await homeLink.focus();
+    await expect(homeLink).toBeFocused();
+    expect(await hasVisibleFocusOutline(homeLink)).toBe(true);
+  });
+}
 
 for (const path of a11yPaths()) {
   test(`${path} has no axe violations`, async ({ page }) => {

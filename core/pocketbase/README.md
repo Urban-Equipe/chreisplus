@@ -150,6 +150,48 @@ curl -fsS -X DELETE \
   http://127.0.0.1:8090/api/collections/abos/records/ABO_ID
 ```
 
+## Abo datetime-filter smoke (PocketBase 0.40.2)
+
+The batch client formats datetimes for PocketBase list filters with a **space**
+separator, not RFC3339 `T`. PocketBase 0.40.2 stores UTC with trailing `Z`.
+Use the same shape in manual filter smoke:
+
+```sh
+# Pending cleanup window (unconfirmed, created before cutoff)
+curl -fsS -G \
+  -H "Authorization: $PB_API_TOKEN" \
+  --data-urlencode 'filter=bestaetigt_am = null && created < "2026-09-01 07:00:00.000Z"' \
+  --data-urlencode 'sort=created,id' \
+  http://127.0.0.1:8090/api/collections/abos/records
+
+# Due confirmed Abos (naechster_lauf_am at or before now)
+curl -fsS -G \
+  -H "Authorization: $PB_API_TOKEN" \
+  --data-urlencode 'filter=bestaetigt_am != null && naechster_lauf_am <= "2026-09-08 07:00:00.000Z"' \
+  --data-urlencode 'sort=naechster_lauf_am,id' \
+  http://127.0.0.1:8090/api/collections/abos/records
+```
+
+Filters with `T` separators or zone offsets are rejected by the typed client.
+Replace the cutoff instants with values appropriate to your disposable test data.
+
+## DSN mailbox (Infomaniak)
+
+Infomaniak reports final delivery failures as e-mails to a dedicated mailbox —
+there is no bounce webhook. Configure:
+
+- a **TLS IMAP** account (`IMAP_TLS=true` in production) reachable at
+  `IMAP_HOST` / `IMAP_PORT`
+- **UIDPLUS** support (Infomaniak provides this; the batch refuses to mutate
+  the mailbox without it)
+- a catch-all or dedicated address on `ABO_BOUNCE_DOMAIN` matching
+  `ABO_BOUNCE_LOCAL@ABO_BOUNCE_DOMAIN` for signed envelope return paths
+- a `Quarantine` folder for unparseable DSN bodies (messages are moved, not
+  copied into PocketBase)
+
+Processed final DSNs are deleted from `INBOX`. Unconfirmed Abos older than
+seven days are removed by the daily batch, not by a separate daemon.
+
 To smoke the hooks, create three `korrektur` records with the same
 `eintrag_id`, `kategorie: "nicht_mehr"`, and non-rejected status. Changing
 `status` or `kategorie` in Admin recalculates `priorisiert` for that entry.

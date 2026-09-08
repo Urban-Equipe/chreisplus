@@ -74,6 +74,10 @@ A11Y_BASE_URL=http://127.0.0.1:4321 npm run test:a11y
 ```
 
 The inventory fails on every axe violation tagged for WCAG 2 A/AA, 2.1 A/AA, or 2.2 AA.
+A separate keyboard pass opens the Mail-Abo `<details>` disclosure on the filtered
+list route, tabs through E-Mail, Frequenz-Radios, and submit, and checks
+`:focus-visible` outlines. Tokenless Abo management routes stay in the inventory
+without signed query parameters.
 
 Routes:
 
@@ -81,12 +85,14 @@ Routes:
 - List hub: `/de/liste/` (the diagnosis **Seiten** link points here)
 - Type lists: `/de/liste/<typ>/` (page 1); further pages `/de/liste/<typ>/2/`
 - Filters (static HTML, no client JS): `/de/liste/<typ>/kategorie/<keys>/`, `/de/liste/quartier/<slug>/`, combinations in that order; mixed streams omit `<typ>`. Keys are `kategorien.yml` keys joined with `+` (sorted). Page 1 unnumbered.
+- **Mail-Abo panel (filtered scope):** `/de/liste/aktivitaet/kategorie/food/` — includes the closing `<details>` form; valid token states are covered in unit tests, not the live inventory
 - Map hub: `/de/karte/`
 - Map filters use the same suffixes as lists, for example `/de/karte/<typ>/kategorie/<keys>/` and `/de/karte/quartier/<slug>/`. Map routes are never paginated and therefore have no page-number suffix.
 - List and map pages link to each other with the **Liste** / **Karte** toggle.
 - Agenda: `/de/agenda/` shows the next seven days. Filtered agenda URLs use the same suffixes, plus the `zeit` tokens `/zeit/heute/`, `/zeit/wochenende/`, and `/zeit/woche/`; agenda routes are never paginated.
 - Details: `/de/treffpunkt/<slug>/`, `/de/aktivitaet/<slug>/`, `/de/ressource/<slug>/` (stored `slug`, trailing slash)
 - Search: `/de/suche/` (optional `?q=`). The Pagefind index is built at `npm run build` from detail pages only. `npm run dev` does not run Pagefind — use `npm run build` and `npm run preview` to test search. Self-hosted assets live under `/pagefind/`.
+- **Mail-Abo tokenless states (no real tokens in inventory):** `/de/abo/bestaetigen/`, `/de/abo/verwalten/`, `/de/abo/beenden/`, `/de/abo/hinweis/` — invalid/expired privacy-neutral SSR without query tokens
 - Exports: `/export/…` (no `/de/`, no trailing slash)
 
 `CHREISPLUS_SITE` is an optional origin used for canonical/OG/JSON-LD/sitemap absolute URLs when set.
@@ -108,6 +114,61 @@ Optional sind `PB_URL` (Standard `http://127.0.0.1:8090`) und `PB_COLLECTION`
 `CHREISPLUS_SITE`; ohne diese Variable wird der Origin des POST-Requests
 verwendet. Sämtliche Variablen sind ausschließlich serverseitig zu setzen und
 dürfen nicht als `PUBLIC_*` an den Browser ausgeliefert werden.
+
+### Mail-Abo (Block 4)
+
+Public routes under `/de/abo/*` run in the same Node SSR process as Meldungen.
+They require the shared PocketBase/SMTP variables above plus:
+
+- `ABO_HMAC_CURRENT_KID`, `ABO_HMAC_CURRENT_SECRET` — sign confirmation,
+  management, unsubscribe, and bounce-envelope tokens (min. 32 bytes)
+- optional `ABO_HMAC_PREVIOUS_KID`, `ABO_HMAC_PREVIOUS_SECRET` — accept links
+  signed with the previous key during rotation; remove both after retirement
+- `ABO_RATE_LIMIT_SALT` — hashed IP salt for `POST /de/abo/anmelden/` (required
+  in production)
+- `ABO_BOUNCE_LOCAL`, `ABO_BOUNCE_DOMAIN` — envelope return address for digest
+  delivery (`local@domain`); operate a dedicated TLS mailbox with catch-all on
+  that domain for DSN correlation
+- `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASS`, `IMAP_TLS` — poll the DSN
+  mailbox; production requires `IMAP_TLS=true` and Infomaniak **UIDPLUS** for
+  atomic delete/quarantine
+
+`CHREISPLUS_SITE` is required in production for signed links and digest URLs.
+`CHREISPLUS_BASE` sets Astro `base` at build time (`import.meta.env.BASE_URL` in
+SSR pages); the batch command reads the same value via `readBasePath`. Keep both
+aligned with Caddy path prefixes.
+
+#### Daily batch command
+
+After the data pipeline and an atomic site snapshot are live:
+
+```bash
+cd core/web
+CHREISPLUS_INSTANCE=/path/to/instance \
+CHREISPLUS_BUILD_TIME=2026-09-08T07:00:00.000Z \
+NODE_ENV=production \
+npm run abo:batch
+```
+
+Production also needs `CHREISPLUS_SCHEMAS` (or `dist/schemas/` from the build)
+and the Abo env vars listed above. The command resolves `buildInstant` from
+`CHREISPLUS_BUILD_TIME` first, then `{instance}/state/build-meta.json`; runtime
+must not fall back to wall clock.
+
+Run order: **data build → atomic web build/deploy snapshot → `npm run abo:batch`**.
+Weekly and monthly subscriptions still execute in this daily pass.
+
+The batch deletes pending rows older than seven days, polls IMAP for final DSNs
+(moving unparseable mail to `Quarantine`), evaluates due confirmed Abos with a
+transactional lease, sends non-empty digests over SMTP (STARTTLS on port 587 via
+`smtpTransportOptions`), and advances state only after SMTP acceptance. SMTP
+failure leaves comparison boundaries unchanged for retry on the next run. SMTP
+cannot guarantee exactly-once delivery — a crash after acceptance may produce at
+most one duplicate (`atLeastOnceRisk` in the JSON summary on stdout).
+
+Process exit: `0` on success, `1` on misconfiguration (`env_invalid`,
+`build_instant_unavailable`, `dataset_load_failed`, …) or a failed batch summary.
+Stdout is one JSON line; secrets never appear in logs or CLI output.
 
 `CHREISPLUS_BUILD_TIME` optionally freezes the agenda clock to an ISO instant, for example
 `CHREISPLUS_BUILD_TIME=2026-09-01T10:30:00+02:00 npm run build`. Production must rebuild at

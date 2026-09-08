@@ -20,6 +20,7 @@ Kein GitHub Pages, kein Netlify, kein Cloudflare Pages, kein Vercel.
 | Sicherheits-Header | CSP und übrige Header in der **Caddyfile**, nicht als `<meta>` im HTML |
 | PocketBase | `/pb/` hinter derselben Caddy-Instanz, **gleiche Herkunft** wie die Website — kein CORS, kein fremder Host |
 | Meldungs-Relay | `POST /de/meldung/senden/` geht immer an den bestehenden Node-SSR-Prozess |
+| Mail-Abo-Relay | `POST /de/abo/*` und alle Abo-Verwaltungsseiten gehen immer an denselben Node-SSR-Prozess |
 | Veröffentlichung | CI legt das Build-Artefakt ab und schaltet **atomar** um (Symlink-Wechsel) |
 
 Es gibt keinen GitHub-Pages-Workflow und keine andere Managed-Hosting-Pipeline in diesem Repo. Auslieferung läuft über den eigenen Server (Caddy).
@@ -78,6 +79,88 @@ Alle Zugangsdaten bleiben serverseitig und dürfen weder committed noch als
 `PUBLIC_*` ausgeliefert werden. Die CSP braucht keine zusätzlichen
 Drittanbieter: `/pb/` und der Relay sind same-origin; `form-action 'self'`
 erlaubt das Formularziel.
+
+### Mail-Abo-Relay und täglicher Batch
+
+Alle Pfade unter `/de/abo/*` werden wie das Meldungs-Relay **vor** der
+statischen Auslieferung an den Astro-Node-Prozess proxied. Caddy setzt
+`header_up X-Forwarded-For {remote_host}` — dieselbe vertrauenswürdige
+Client-IP-Grenze wie bei `POST /de/meldung/senden/`. Der Relay prüft
+Honeypot und Rate-Limit serverseitig; Antworten verraten nie, ob eine
+Adresse schon existiert.
+
+Der Node-Prozess und der Batch-Befehl teilen sich SMTP-, PocketBase- und
+Abo-Konfiguration. Keine Variable verwendet `PUBLIC_*`.
+
+**Pflichtvariablen (Relay und Batch):**
+
+- Plattform: `CHREISPLUS_SITE` (Produktion: HTTPS-Origin für Links),
+  `CHREISPLUS_INSTANCE`, `CHREISPLUS_SCHEMAS` sowie `CHREISPLUS_BUILD_TIME`
+  oder `{instance}/state/build-meta.json`
+- PocketBase: `PB_API_TOKEN`; optional `PB_URL` (Standard `http://127.0.0.1:8090`)
+- SMTP: `SMTP_HOST=mail.infomaniak.com`, `SMTP_PORT=587`, `SMTP_USER`,
+  `SMTP_PASS`, `SMTP_FROM`
+- HMAC: `ABO_HMAC_CURRENT_KID`, `ABO_HMAC_CURRENT_SECRET` (mindestens 32 Byte)
+- Missbrauchsschutz: `ABO_RATE_LIMIT_SALT` (Produktion zwingend)
+- Bounce-Umschlag: `ABO_BOUNCE_LOCAL`, `ABO_BOUNCE_DOMAIN` (nur Hostname,
+  kein Schema/Pfad) — zusammen ergeben sie die Return-Path-Adresse für
+  Digest-Zustellungen; betreiben Sie ein **eigenes TLS-Postfach** mit
+  Catch-all auf dieser Domain
+- DSN-IMAP: `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASS`, `IMAP_TLS=true`
+  (Produktion). Infomaniak liefert finale Zustellfehler als E-Mails in ein
+  Postfach; der Batch benötigt **IMAP UIDPLUS**, um verarbeitete Meldungen zu
+  löschen und unparsebare in `Quarantine` zu verschieben
+
+**Optionale Rotation:**
+
+- `ABO_HMAC_PREVIOUS_KID`, `ABO_HMAC_PREVIOUS_SECRET` — akzeptiert noch
+  gültige Links der vorherigen Schlüsselgeneration; neue Tokens werden nur
+  mit dem aktuellen Paar ausgestellt. Beide Werte müssen gesetzt sein oder
+  fehlen. Nach geplanter Rotation: vorheriges Paar entfernen — verbleibende
+  Links dieser Generation verfallen; Betroffene können dasselbe Abo-Formular
+  erneut absenden und erhalten privat einen frischen Verwaltungslink.
+
+**`CHREISPLUS_BASE` und `BASE_URL`:** Astro liest `CHREISPLUS_BASE` beim
+Build (`astro.config.ts`); zur Laufzeit entspricht das
+`import.meta.env.BASE_URL` in SSR-Seiten und Formular-Actions. Der Batch
+normalisiert dieselbe Basis über `readBasePath(CHREISPLUS_BASE)`. Relay,
+signierte Links und Digest-URLs müssen dieselbe Basis verwenden — in
+Produktion typischerweise `/`, bei Subpath-Deploys überall identisch setzen.
+
+**Täglicher Ablauf (wöchentliche/monatliche Abos laufen trotzdem täglich):**
+
+```text
+Daten-Build (Pipeline) → atomarer Web-Build/Deploy-Snapshot → npm run abo:batch
+```
+
+1. Pipeline schreibt kanonische JSON-Daten und `state/build-meta.json`.
+2. `npm run build` im `core/web`-Artefakt; atomarer Symlink-Wechsel aktiviert
+   `dist/` **und** den Node-Prozess mit gleichem `CHREISPLUS_BUILD_TIME` /
+   Meta-Instant.
+3. Erst danach `npm run abo:batch` (WorkingDirectory `core/web`, siehe
+   Beispiel-Caddyfile): pending cleanup → IMAP-DSN → fällige Abos → SMTP.
+
+Der Batch löscht unbestätigte Zeilen älter als **sieben Tage**, verarbeitet
+finale RFC-3464-Hard-Bounces aus dem DSN-Postfach (Soft/Delayed ignoriert),
+bewertet `first_seen` gegen `letzte_pruefung_am` und `buildInstant`, und
+versendet nur nicht-leere Digests. **SMTP-Fehler** lassen Prüfgrenze und
+`naechster_lauf_am` unverändert — der nächste Tageslauf wiederholt. **SMTP-
+Annahme** setzt Grenze, `letzter_versand_am` und nächsten Termin. Pro Abo
+gilt ein transaktionaler **Versand-Lease** (`versand_lease_token` /
+`versand_lease_bis`); parallele Worker überspringen belegte Zeilen.
+
+**Kein Exactly-once:** Nach SMTP-Annahme kann ein Prozessabsturz vor dem
+PocketBase-Update zu **höchstens einer Duplikat-Mail** führen
+(`atLeastOnceRisk` im JSON-Summary). Es gibt keinen Exactly-once-Anspruch.
+
+Exit-Codes: `0` bei Erfolg, `1` bei globaler Fehlkonfiguration
+(`env_invalid`, `build_instant_unavailable`, `dataset_load_failed`, …) oder
+Batch-Fehler — siehe `core/web/README.md`.
+
+Details zu PocketBase-Feldern, Datetime-Filtern und lokalem API-Smoke:
+[`core/pocketbase/README.md`](core/pocketbase/README.md). Web-Build,
+Preview und Accessibility-Inventar:
+[`core/web/README.md`](core/web/README.md).
 
 ### Node-SSR für Filter-URLs
 
