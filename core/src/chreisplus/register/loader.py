@@ -4,8 +4,39 @@ from pathlib import Path
 
 import yaml
 
-from chreisplus.register.models import Source
+from chreisplus.register.models import CrawlEnrichment, GeoBounds, GeoConfig, Source
 from chreisplus.transform.validate import validate_quelle
+
+
+def _load_enrichments(raw: dict) -> tuple[CrawlEnrichment, ...]:
+    return tuple(
+        CrawlEnrichment(
+            url=item["url"],
+            item_selector=item["item_selector"],
+            selectors=dict(item["selectors"]),
+            primary_key=item["join"]["primary"],
+            enrichment_key=item["join"]["enrichment"],
+            fields=tuple(item["fields"]),
+            required=item["required"],
+        )
+        for item in raw.get("enrichments", [])
+    )
+
+
+def _load_geo(raw: dict) -> GeoConfig | None:
+    value = raw.get("geo")
+    if value is None:
+        return None
+    bounds = value["bounds"]
+    if (
+        bounds["min_lat"] >= bounds["max_lat"]
+        or bounds["min_lon"] >= bounds["max_lon"]
+    ):
+        raise ValueError("geo bounds are inverted")
+    return GeoConfig(
+        required=value["required"],
+        bounds=GeoBounds(**bounds),
+    )
 
 
 def load_quelle_file(path: Path) -> Source:
@@ -33,6 +64,8 @@ def load_quelle_file(path: Path) -> Source:
         item_selector=raw.get("item_selector"),
         selectors=raw.get("selectors"),
         pagination=raw.get("pagination"),
+        enrichments=_load_enrichments(raw),
+        geo=_load_geo(raw),
     )
 
 

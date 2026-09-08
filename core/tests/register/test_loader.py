@@ -1,5 +1,8 @@
 from pathlib import Path
 
+import pytest
+import yaml
+
 from chreisplus.register.loader import load_quelle_file, load_register
 from chreisplus.transform.validate import validate_quelle
 
@@ -61,6 +64,82 @@ lizenz: cc0
 bildrechte: keine
 aktiv: true
 """
+
+ENRICHED_CRAWL = CRAWL + """
+enrichments:
+  - url: file:standorte-map.html
+    item_selector: "#map .marker[data-lat][data-lng]"
+    selectors:
+      url: a::attr(href)
+      lat: ::attr(data-lat)
+      lon: ::attr(data-lng)
+    join:
+      primary: url
+      enrichment: url
+    fields: [lat, lon]
+    required: true
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+"""
+
+
+def test_loads_crawl_enrichment_and_geo(tmp_path: Path):
+    path = tmp_path / "source.yml"
+    path.write_text(ENRICHED_CRAWL, encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.enrichments[0].primary_key == "url"
+    assert source.enrichments[0].fields == ("lat", "lon")
+    assert source.enrichments[0].required is True
+    assert source.geo is not None
+    assert source.geo.bounds.min_lat == 47.30
+
+
+def _enriched_crawl_raw() -> dict:
+    return yaml.safe_load(ENRICHED_CRAWL)
+
+
+def test_crawl_enrichment_fields_must_not_be_empty():
+    raw = _enriched_crawl_raw()
+    raw["enrichments"][0]["fields"] = []
+    assert validate_quelle(raw)
+
+
+@pytest.mark.parametrize("join_key", ["primary", "enrichment"])
+def test_crawl_enrichment_requires_both_join_keys(join_key: str):
+    raw = _enriched_crawl_raw()
+    del raw["enrichments"][0]["join"][join_key]
+    assert validate_quelle(raw)
+
+
+def test_crawl_enrichment_required_must_be_boolean():
+    raw = _enriched_crawl_raw()
+    raw["enrichments"][0]["required"] = "true"
+    assert validate_quelle(raw)
+
+
+def test_non_crawl_source_rejects_enrichments():
+    raw = yaml.safe_load(MIN)
+    raw["enrichments"] = _enriched_crawl_raw()["enrichments"]
+    assert validate_quelle(raw)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("min_lat: 47.30", "min_lat: 47.45"),
+        ("min_lon: 8.44", "min_lon: 8.63"),
+    ],
+)
+def test_geo_bounds_must_not_be_inverted(tmp_path: Path, old: str, new: str):
+    path = tmp_path / "source.yml"
+    path.write_text(ENRICHED_CRAWL.replace(old, new), encoding="utf-8")
+    with pytest.raises(ValueError, match="^geo bounds are inverted$"):
+        load_quelle_file(path)
 
 
 def test_load_crawl_quelle_copies_selector_fields(tmp_path: Path):
