@@ -1,7 +1,15 @@
+import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { resetAboRouteDepsForTests } from "../src/lib/abo/deps";
+import {
+  expectAboConfirmForm,
+  expectAboDeleteForm,
+  expectAboManageForms,
+} from "./helpers/abo-html";
+import { signAboSsrToken, startAboPbMock } from "./helpers/abo-ssr-fixture";
 import {
   assertNoClientJs,
   buildWithGermanSeriesFixture,
@@ -38,8 +46,12 @@ async function startHandlerServer(
   };
 }
 
-async function fetchHtml(origin: string, pathname: string): Promise<string> {
-  const response = await fetch(`${origin}${pathname}`);
+async function fetchHtml(
+  origin: string,
+  pathname: string,
+  init?: RequestInit,
+): Promise<string> {
+  const response = await fetch(`${origin}${pathname}`, init);
   expect(response.status).toBe(200);
   return response.text();
 }
@@ -67,14 +79,28 @@ const ABO_TEST_ENV: Record<string, string> = {
 describe("Abo management pages (rendered)", { timeout: 120_000 }, () => {
   let origin = "";
   let closeServer: (() => Promise<void>) | null = null;
+  let closePbMock: (() => Promise<void>) | null = null;
   const savedEnv = { ...process.env };
+  let confirmToken = "";
+  let manageToken = "";
+  let unsubscribeToken = "";
 
   beforeAll(async () => {
+    rmSync(join(webRoot, "dist"), { recursive: true, force: true });
     buildWithGermanSeriesFixture();
+    const pbMock = await startAboPbMock();
+    closePbMock = pbMock.close;
     Object.assign(process.env, ABO_TEST_ENV);
+    process.env.PB_URL = pbMock.origin;
     process.env.CHREISPLUS_INSTANCE = mini;
     process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:30:00+02:00";
     process.env.ASTRO_NODE_AUTOSTART = "disabled";
+    resetAboRouteDepsForTests();
+
+    confirmToken = signAboSsrToken("confirm");
+    manageToken = signAboSsrToken("manage");
+    unsubscribeToken = signAboSsrToken("unsubscribe");
+
     const { handler } = (await import(pathToFileURL(serverEntry).href)) as {
       handler: Handler;
     };
@@ -85,7 +111,9 @@ describe("Abo management pages (rendered)", { timeout: 120_000 }, () => {
 
   afterAll(async () => {
     await closeServer?.();
+    await closePbMock?.();
     process.env = savedEnv;
+    resetAboRouteDepsForTests();
   });
 
   it("hinweis renders guidance without mutation forms or client scripts", async () => {
@@ -109,6 +137,16 @@ describe("Abo management pages (rendered)", { timeout: 120_000 }, () => {
     assertNoClientJs(html);
   });
 
+  it("valid bestaetigen GET renders confirm POST interstitial via SSR", async () => {
+    const html = await fetchHtml(
+      origin,
+      `/de/abo/bestaetigen/?token=${encodeURIComponent(confirmToken)}`,
+    );
+    expectAboConfirmForm(html, confirmToken);
+    expect(html).toContain("Scope:");
+    expect(html).toContain("Intervall:");
+  });
+
   it("tokenless verwalten GET shows invalid interstitial without management controls", async () => {
     const html = await fetchHtml(origin, "/de/abo/verwalten/");
     expect(html).toContain("<h1>Verwaltung nicht möglich</h1>");
@@ -118,6 +156,16 @@ describe("Abo management pages (rendered)", { timeout: 120_000 }, () => {
     assertNoClientJs(html);
   });
 
+  it("valid verwalten GET renders management POST forms via SSR", async () => {
+    const html = await fetchHtml(
+      origin,
+      `/de/abo/verwalten/?token=${encodeURIComponent(manageToken)}`,
+    );
+    expectAboManageForms(html, manageToken);
+    expect(html).toContain("person@example.org");
+    expect(html).toContain("/de/abo/beenden/?token=");
+  });
+
   it("tokenless beenden GET shows invalid interstitial without delete POST form", async () => {
     const html = await fetchHtml(origin, "/de/abo/beenden/");
     expect(html).toContain("<h1>Beendigung nicht möglich</h1>");
@@ -125,6 +173,16 @@ describe("Abo management pages (rendered)", { timeout: 120_000 }, () => {
       /<form[^>]*class="abo-form"[^>]*method="post"[^>]*>[\s\S]*Mail-Abo endgültig beenden/,
     );
     assertNoClientJs(html);
+  });
+
+  it("valid beenden GET renders delete POST interstitial via SSR", async () => {
+    const html = await fetchHtml(
+      origin,
+      `/de/abo/beenden/?token=${encodeURIComponent(unsubscribeToken)}`,
+    );
+    expectAboDeleteForm(html, unsubscribeToken);
+    expect(html).toContain("Scope:");
+    expect(html).toContain("Intervall:");
   });
 
   it("management pages ship abo.css primitives in rendered markup", async () => {

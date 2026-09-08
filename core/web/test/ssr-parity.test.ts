@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -75,6 +75,7 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
   const savedAutostart = process.env.ASTRO_NODE_AUTOSTART;
 
   beforeAll(async () => {
+    rmSync(join(webRoot, "dist"), { recursive: true, force: true });
     build(mini);
     expect(existsSync(schemasDist)).toBe(true);
     process.env.CHREISPLUS_INSTANCE = mini;

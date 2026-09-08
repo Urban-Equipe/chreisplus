@@ -40,6 +40,10 @@ describe.sequential("AboPanel integration", () => {
     expect(aboPanelIdSuffix("agenda", "/aktivitaet/kategorie/food/")).toBe(
       "agenda-aktivitaet-kategorie-food",
     );
+    // One panel per page: identical mount+filter reuse is not rendered twice.
+    expect(aboPanelIdSuffix("liste", "/aktivitaet/kategorie/food/")).toBe(
+      "liste-aktivitaet-kategorie-food",
+    );
   });
 
   it("places panel after map results and before SiteFuss on karte treffpunkt", () => {
@@ -112,12 +116,19 @@ describe.sequential("AboPanel integration", () => {
       "de/liste/treffpunkt/index.html",
       "de/liste/ressource/index.html",
       "de/liste/quartier/testquartier/index.html",
+      "de/liste/aktivitaet/kategorie/food+meet/index.html",
       "de/liste/treffpunkt/kategorie/food+meet/index.html",
       "de/liste/aktivitaet/kategorie/meet/quartier/testquartier/index.html",
       "de/karte/treffpunkt/index.html",
       "de/karte/ressource/index.html",
       "de/agenda/treffpunkt/index.html",
     ];
+
+    it("suppresses calendar on activity-only multi-category liste filter", () => {
+      expectNoCalendarLink(
+        readDist("de/liste/aktivitaet/kategorie/food+meet/index.html"),
+      );
+    });
 
     it.each(positive)("shows exact calendar on %s", (rel, href) => {
       expectCalendarLink(readDist(rel), href);
@@ -189,15 +200,18 @@ describe.sequential("AboPanel integration", () => {
   it("uses non-root base in form action when CHREISPLUS_BASE is set", {
     timeout: BUILD_TEST_TIMEOUT,
   }, () => {
-    rmSync(join(webRoot, "dist"), { recursive: true, force: true });
-    buildWithSanitizedEnv(mini, { CHREISPLUS_BASE: "/portal/" });
-    const html = readDist("de/liste/treffpunkt/kategorie/meet/index.html");
-    expectPresentedAboFields(
-      html,
-      aboPanelIdSuffix("liste", "/treffpunkt/kategorie/meet/"),
-      "/portal/de/abo/anmelden/",
-    );
-    buildWithGermanSeriesFixture();
+    try {
+      rmSync(join(webRoot, "dist"), { recursive: true, force: true });
+      buildWithSanitizedEnv(mini, { CHREISPLUS_BASE: "/portal/" });
+      const html = readDist("de/liste/treffpunkt/kategorie/meet/index.html");
+      expectPresentedAboFields(
+        html,
+        aboPanelIdSuffix("liste", "/treffpunkt/kategorie/meet/"),
+        "/portal/de/abo/anmelden/",
+      );
+    } finally {
+      buildWithGermanSeriesFixture();
+    }
   });
 
   it("places panel after results, pager, and before SiteFuss on liste page 1", {
