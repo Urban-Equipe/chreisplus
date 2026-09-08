@@ -30,11 +30,11 @@ describe("Abo interstitial resolver semantics", () => {
         method: "GET",
       }),
       new URL("https://stadt.example.org/de/abo/bestaetigen/?token=tok"),
-      {
+      () => ({
         inspectConfirmation,
         confirmAbo: vi.fn(),
         confirmDeps: {} as never,
-      },
+      }),
     );
 
     expect(view).toEqual({
@@ -43,5 +43,25 @@ describe("Abo interstitial resolver semantics", () => {
       cadence: "wöchentlich",
       token: "tok",
     });
+  });
+
+  it("GET bestaetigen without token skips runtime deps and stays invalid", async () => {
+    const depsFactory = vi.fn(() => ({
+      inspectConfirmation,
+      confirmAbo: vi.fn(),
+      confirmDeps: {} as never,
+    }));
+
+    const view = await resolveBestaetigenView(
+      new Request("https://stadt.example.org/de/abo/bestaetigen/", {
+        method: "GET",
+      }),
+      new URL("https://stadt.example.org/de/abo/bestaetigen/"),
+      depsFactory,
+    );
+
+    expect(view).toEqual({ state: "invalid" });
+    expect(depsFactory).not.toHaveBeenCalled();
+    expect(inspectConfirmation).not.toHaveBeenCalled();
   });
 });

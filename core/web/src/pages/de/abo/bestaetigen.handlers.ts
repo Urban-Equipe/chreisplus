@@ -16,11 +16,26 @@ export type BestaetigenRouteDeps = {
   confirmDeps: ConfirmDeps;
 };
 
+type BestaetigenRouteDepsSource =
+  | BestaetigenRouteDeps
+  | (() => BestaetigenRouteDeps);
+
+function resolveRouteDeps(
+  source: BestaetigenRouteDepsSource = defaultBestaetigenRouteDeps,
+): BestaetigenRouteDeps {
+  return typeof source === "function" ? source() : source;
+}
+
 export async function resolveBestaetigenView(
   request: Request,
   url: URL,
-  deps: BestaetigenRouteDeps,
+  depsSource: BestaetigenRouteDepsSource = defaultBestaetigenRouteDeps,
 ): Promise<BestaetigenView> {
+  if (request.method === "GET" && !(url.searchParams.get("token") ?? "").trim()) {
+    return { state: "invalid" };
+  }
+
+  const deps = resolveRouteDeps(depsSource);
   if (request.method === "POST") {
     const formData = await request.formData();
     const tokenEntry = formData.get("token");

@@ -143,11 +143,9 @@ describe("abo routes", () => {
     errorSpy.mockRestore();
   });
 
-  it("bestaetigen.astro branches on Astro.request.method and renders markup", () => {
-    expect(bestaetigenSource).toMatch(
-      /Astro\.request\.method\s*===\s*["']POST["']/,
-    );
+  it("bestaetigen.astro delegates to resolveBestaetigenView and renders markup", () => {
     expect(bestaetigenSource).toMatch(/resolveBestaetigenView/);
+    expect(bestaetigenSource).not.toMatch(/defaultBestaetigenRouteDeps/);
     expect(bestaetigenSource).toMatch(/view\.state\s*===\s*["']confirm["']/);
     expect(bestaetigenSource).toMatch(/view\.state\s*===\s*["']confirmed["']/);
     expect(bestaetigenSource).not.toMatch(

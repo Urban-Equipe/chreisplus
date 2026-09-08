@@ -53,6 +53,14 @@ export type VerwaltenRouteDeps = {
   publicOrigin: string;
 };
 
+type VerwaltenRouteDepsSource = VerwaltenRouteDeps | (() => VerwaltenRouteDeps);
+
+function resolveRouteDeps(
+  source: VerwaltenRouteDepsSource = defaultVerwaltenRouteDeps,
+): VerwaltenRouteDeps {
+  return typeof source === "function" ? source() : source;
+}
+
 function unsubscribeUrl(deps: ManageDeps, token: string): string {
   return aboAbsoluteUrl(
     deps.publicOrigin,
@@ -79,9 +87,13 @@ function manageContext(
 
 export async function resolveVerwaltenGetView(
   url: URL,
-  deps: VerwaltenRouteDeps,
+  depsSource: VerwaltenRouteDepsSource = defaultVerwaltenRouteDeps,
 ): Promise<VerwaltenView> {
   const token = url.searchParams.get("token") ?? "";
+  if (!token.trim()) {
+    return { state: "invalid" };
+  }
+  const deps = resolveRouteDeps(depsSource);
   const result = await deps.inspectManagedAbo(token, deps.manageDeps);
   if (result.kind === "invalid") {
     return { state: "invalid" };
@@ -95,8 +107,9 @@ export async function resolveVerwaltenGetView(
 
 export async function resolveVerwaltenPostView(
   request: Request,
-  deps: VerwaltenRouteDeps,
+  depsSource: VerwaltenRouteDepsSource = defaultVerwaltenRouteDeps,
 ): Promise<VerwaltenView> {
+  const deps = resolveRouteDeps(depsSource);
   const formData = await request.formData();
   const tokenEntry = formData.get("token");
   const token = typeof tokenEntry === "string" ? tokenEntry : "";

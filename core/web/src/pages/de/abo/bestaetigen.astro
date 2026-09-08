@@ -6,7 +6,6 @@ import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import {
-  defaultBestaetigenRouteDeps,
   resolveBestaetigenView,
 } from "./bestaetigen.handlers";
 import "../../../styles/abo.css";
@@ -17,11 +16,7 @@ export const prerender = false;
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const canonical = canonicalUrl(`${base}de/abo/bestaetigen/`, site);
-const routeDeps = defaultBestaetigenRouteDeps();
-const view =
-  Astro.request.method === "POST"
-    ? await resolveBestaetigenView(Astro.request, Astro.url, routeDeps)
-    : await resolveBestaetigenView(Astro.request, Astro.url, routeDeps);
+const view = await resolveBestaetigenView(Astro.request, Astro.url);
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebPage",
