@@ -1,9 +1,12 @@
-import type { SmtpConfig } from "./mail";
+import type { SmtpConnectionConfig } from "../mail/smtp";
 import type { PbConfig } from "./pocketbase";
 
 export type MeldungEnv = {
   pb: PbConfig;
-  smtp: SmtpConfig;
+  smtp: SmtpConnectionConfig & {
+    from: string;
+    moderationEmail: string;
+  };
   rateLimitSalt: string;
 };
 

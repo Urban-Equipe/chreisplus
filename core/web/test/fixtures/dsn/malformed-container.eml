@@ -1,0 +1,24 @@
+Return-Path: <MAILER-DAEMON@mail.example.org>
+Delivered-To: bounce@bounce.example.org
+From: Mail Delivery System <MAILER-DAEMON@mail.example.org>
+To: bounce@bounce.example.org
+Subject: Permanent Failure: 5.1.1 User unknown
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="dsn-bad-container"
+
+--dsn-bad-container
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Subject-only hints must never classify this report.
+
+--dsn-bad-container
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mail.example.org
+
+Final-Recipient: rfc822; bad@unknown.example
+Action: failed
+Status: 5.1.1
+
+--dsn-bad-container--

@@ -47,6 +47,7 @@ function activity(id: string, start: string) {
     external_id: id,
     source: "test",
     last_seen: null,
+    first_seen: "2026-08-28T12:00:00+02:00",
     entitaet: "aktivitaet" as const,
     slug: id,
     titel: { de: id },

@@ -30,6 +30,10 @@ describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(
         mapFeatures(ressource).map((feature) => feature.properties.id),
       ).toContain("rs_eigen");
+      expect(aktivitaet).toContain('class="abo-panel"');
+      expect(aktivitaet).toContain('class="site-fuss"');
+      expect(aktivitaet).toContain('href="/export/aktivitaeten.ics"');
+      expect(aktivitaet).toContain("In den Kalender");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -46,6 +50,8 @@ describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(html).toContain("Keine Einträge mit Ort.");
       expect(mapFeatures(html)).toHaveLength(0);
+      expect(html).toContain('class="abo-panel"');
+      expect(html).toContain('class="site-fuss"');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

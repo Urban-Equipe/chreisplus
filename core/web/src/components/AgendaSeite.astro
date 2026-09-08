@@ -24,6 +24,7 @@ import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import { agendaRows } from "../lib/zeit/rows";
 import { formatAgendaPageStand } from "../lib/zeit/stand";
 import { windowFor, type ZeitFacette } from "../lib/zeit/windows";
+import AboPanel from "./AboPanel.astro";
 import DetailHead from "./DetailHead.astro";
 import Header from "./Header.astro";
 import SiteFuss from "./SiteFuss.astro";
@@ -238,6 +239,14 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
             </section>
           ))
         )}
+      <AboPanel
+        state={state}
+        mount="agenda"
+        base={base}
+        labelByKey={labelByKey}
+        quartierNameBySlug={quartierNameBySlug}
+        empty={rows.length === 0}
+      />
       <SiteFuss base={base} />
     </main>
   </body>

@@ -322,4 +322,38 @@ describe("reference layout", () => {
       );
     }
   });
+
+  it("integrates AboPanel before SiteFuss on browse surfaces", () => {
+    const mounts: Record<string, string> = {
+      "components/ListeSeite.astro": 'mount="liste"',
+      "components/KarteSeite.astro": 'mount="karte"',
+      "components/AgendaSeite.astro": 'mount="agenda"',
+    };
+    for (const [page, mount] of Object.entries(mounts)) {
+      const source = read(page);
+      expect(source, page).toContain("AboPanel");
+      expect(source, page).toContain(mount);
+      expect(source.indexOf("<AboPanel")).toBeLessThan(
+        source.indexOf("<SiteFuss"),
+      );
+    }
+
+    expect(read("pages/de/liste/index.astro")).toContain("AboPanel");
+    expect(read("pages/de/karte/index.astro")).toContain("AboPanel");
+    expect(read("pages/de/liste/index.astro")).toContain("<SiteFuss");
+    expect(read("pages/de/karte/index.astro")).toContain("<SiteFuss");
+  });
+
+  it("styles abo forms with theme tokens and 44px-equivalent controls", () => {
+    const css = read("styles/abo.css");
+    expect(css).toContain("var(--color-ink");
+    expect(css).toContain("var(--color-paper");
+    expect(css).toContain("var(--color-muted");
+    expect(css).toContain("var(--focus-color");
+    expect(css).toMatch(/min-height:\s*2\.75rem/);
+    expect(css).toMatch(/\.abo-hp\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
+    expect(css).not.toMatch(
+      /@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)/,
+    );
+  });
 });

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -75,6 +75,7 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
   const savedAutostart = process.env.ASTRO_NODE_AUTOSTART;
 
   beforeAll(async () => {
+    rmSync(join(webRoot, "dist"), { recursive: true, force: true });
     build(mini);
     expect(existsSync(schemasDist)).toBe(true);
     process.env.CHREISPLUS_INSTANCE = mini;
@@ -121,6 +122,7 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
 
     expect(normalizeHtml(ssrHtml)).toBe(normalizeHtml(diskHtml));
     expect(ssrHtml).not.toContain('content="noindex"');
+    expect(ssrHtml).toContain('class="abo-panel"');
   });
 
   it("returns 200 with Keine Einträge and noindex for zero-hit valid filter", async () => {
@@ -135,6 +137,9 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
     const html = await response.text();
     expect(html).toContain("Keine Einträge.");
     expect(html).toContain('content="noindex"');
+    expect(html).toContain('class="abo-panel"');
+    expect(html).toContain('class="site-fuss"');
+    expect(html).toContain("Benachrichtige mich, wenn etwas dazukommt");
   });
 
   it("returns 404 for invalid filter grammar", async () => {

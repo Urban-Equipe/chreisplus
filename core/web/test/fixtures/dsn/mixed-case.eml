@@ -1,0 +1,33 @@
+Return-Path: <MAILER-DAEMON@mail.example.org>
+Delivered-To: bounce@bounce.example.org
+From: Mail Delivery System <MAILER-DAEMON@mail.example.org>
+To: bounce@bounce.example.org
+Subject: Undelivered Mail Returned to Sender
+MIME-Version: 1.0
+Content-Type: multipart/report; report-type=delivery-status; boundary="dsn-mixed"
+
+--dsn-mixed
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Final delivery failure notification.
+
+--dsn-mixed
+Content-Type: message/delivery-status
+
+reporting-mta: dns; mail.example.org
+
+final-recipient: rfc822; bad@unknown.example
+action: FAILED
+status: 5.2.2
+
+--dsn-mixed
+Content-Type: message/rfc822
+
+From: noreply@example.org
+To: bad@unknown.example
+Subject: Neu in: Aktivitäten
+
+Digest body omitted.
+
+--dsn-mixed--

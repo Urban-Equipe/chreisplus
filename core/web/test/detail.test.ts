@@ -30,6 +30,7 @@ function entity(over: Partial<JoinedEntity> = {}): JoinedEntity {
     external_id: "src-a:park-1",
     source: "src-a",
     last_seen: "2026-08-28T12:00:00+02:00",
+    first_seen: "2026-08-28T12:00:00+02:00",
     entitaet: "treffpunkt",
     slug: "park",
     titel: { de: "Park" },

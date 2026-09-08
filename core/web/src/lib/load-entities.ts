@@ -88,6 +88,10 @@ function loadEntitiesUncached(instanceDir: string): JoinedEntity[] {
       throw new Error(`missing external_id or source in ${path}`);
     }
     const last = lastSeen[externalId];
+    const firstSeen = disk.first_seen;
+    if (typeof firstSeen !== "string") {
+      throw new Error(`missing first_seen in ${path}`);
+    }
     entities.push({
       ...disk,
       id,
@@ -95,6 +99,7 @@ function loadEntitiesUncached(instanceDir: string): JoinedEntity[] {
       source,
       entitaet,
       last_seen: last === undefined ? null : last,
+      first_seen: firstSeen,
     });
   }
   return entities;

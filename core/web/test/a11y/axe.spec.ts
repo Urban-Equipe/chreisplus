@@ -1,11 +1,102 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { a11yPaths } from "./inventory";
 
 const baseUrl = process.env.A11Y_BASE_URL ?? "http://127.0.0.1:4321";
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const MIN_TOUCH_PX = 44;
+
+async function snapshotFocusStyles(locator: Locator): Promise<{
+  outlineWidth: string;
+  outlineStyle: string;
+  outlineColor: string;
+  boxShadow: string;
+}> {
+  return locator.evaluate((element) => {
+    const styles = getComputedStyle(element);
+    return {
+      outlineWidth: styles.outlineWidth,
+      outlineStyle: styles.outlineStyle,
+      outlineColor: styles.outlineColor,
+      boxShadow: styles.boxShadow,
+    };
+  });
+}
+
+function isTransparentColor(color: string): boolean {
+  return (
+    color === "transparent" ||
+    color === "rgba(0, 0, 0, 0)" ||
+    /,\s*0\)$/.test(color)
+  );
+}
+
+function isVisibleBoxShadow(shadow: string): boolean {
+  if (shadow === "none" || shadow.trim() === "") {
+    return false;
+  }
+  return !/^rgba?\([^)]*,\s*0(?:\.0+)?\s*\)/.test(shadow);
+}
+
+function focusIndicatorBecameVisible(
+  before: Awaited<ReturnType<typeof snapshotFocusStyles>>,
+  after: Awaited<ReturnType<typeof snapshotFocusStyles>>,
+): boolean {
+  const widthBefore = Number.parseFloat(before.outlineWidth) || 0;
+  const widthAfter = Number.parseFloat(after.outlineWidth) || 0;
+  const outlineDrawable = after.outlineStyle !== "none" && widthAfter > 0;
+  const outlineChanged =
+    outlineDrawable &&
+    (widthAfter > widthBefore ||
+      before.outlineStyle === "none" ||
+      (before.outlineColor !== after.outlineColor &&
+        !isTransparentColor(after.outlineColor)));
+
+  const shadowChanged =
+    isVisibleBoxShadow(after.boxShadow) &&
+    before.boxShadow !== after.boxShadow &&
+    isVisibleBoxShadow(after.boxShadow);
+
+  return outlineChanged || shadowChanged;
+}
+
+async function tabUntilFocused(
+  page: Page,
+  locator: Locator,
+  maxTabs = 60,
+): Promise<void> {
+  for (let step = 0; step < maxTabs; step += 1) {
+    if (
+      await locator.evaluate((element) => element === document.activeElement)
+    ) {
+      return;
+    }
+    await page.keyboard.press("Tab");
+  }
+  await expect(locator).toBeFocused();
+}
+
+async function expectKeyboardFocusVisible(
+  page: Page,
+  locator: Locator,
+): Promise<void> {
+  const before = await snapshotFocusStyles(locator);
+  await tabUntilFocused(page, locator);
+  const after = await snapshotFocusStyles(locator);
+  expect(focusIndicatorBecameVisible(before, after)).toBe(true);
+}
+
+async function expectTabFocusVisible(
+  page: Page,
+  locator: Locator,
+): Promise<void> {
+  const before = await snapshotFocusStyles(locator);
+  await page.keyboard.press("Tab");
+  await expect(locator).toBeFocused();
+  const after = await snapshotFocusStyles(locator);
+  expect(focusIndicatorBecameVisible(before, after)).toBe(true);
+}
 
 function hexToRgb(hex: string): string | null {
   const normalized = hex.trim().replace("#", "");
@@ -163,6 +254,68 @@ test("reduced motion keeps static arrow rotation without transitions", async ({
   expect(open.transitionDuration).toBe("0s");
   expect(open.transform).not.toBe(closed.transform);
 });
+
+const ABO_PANEL_ROUTE = "/de/liste/aktivitaet/kategorie/food/";
+const ABO_TOKENLESS_ROUTES = [
+  "/de/abo/hinweis/",
+  "/de/abo/bestaetigen/",
+  "/de/abo/verwalten/",
+  "/de/abo/beenden/",
+] as const;
+
+test("Mail-Abo panel disclosure supports keyboard focus through form controls", async ({
+  page,
+}) => {
+  await page.goto(new URL(ABO_PANEL_ROUTE, baseUrl).toString());
+  const details = page.locator(".abo-panel__details");
+  await expect(details).toHaveCount(1);
+
+  const summary = details.locator("summary");
+  await expectKeyboardFocusVisible(page, summary);
+  await page.keyboard.press("Enter");
+  await expect(details).toHaveAttribute("open", "");
+
+  const email = details.locator('input[type="email"]');
+  const weekly = details.locator('input[value="woechentlich"]');
+  const monthly = details.locator('input[value="monatlich"]');
+  const submit = details.locator('button[type="submit"]');
+
+  await expectTabFocusVisible(page, email);
+
+  const weeklyBefore = await snapshotFocusStyles(weekly);
+  await page.keyboard.press("Tab");
+  await expect(weekly).toBeFocused();
+  expect(
+    focusIndicatorBecameVisible(
+      weeklyBefore,
+      await snapshotFocusStyles(weekly),
+    ),
+  ).toBe(true);
+
+  await page.keyboard.press("ArrowRight");
+  await expect(monthly).toBeFocused();
+  await expect(monthly).toBeChecked();
+  await expect(weekly).not.toBeChecked();
+
+  const submitBefore = await snapshotFocusStyles(submit);
+  await page.keyboard.press("Tab");
+  await expect(submit).toBeFocused();
+  expect(
+    focusIndicatorBecameVisible(
+      submitBefore,
+      await snapshotFocusStyles(submit),
+    ),
+  ).toBe(true);
+});
+
+for (const path of ABO_TOKENLESS_ROUTES) {
+  test(`${path} exposes keyboard focus on Zur Startseite`, async ({ page }) => {
+    await page.goto(new URL(path, baseUrl).toString());
+    const homeLink = page.getByRole("link", { name: "Zur Startseite" });
+    await expect(homeLink).toBeVisible();
+    await expectKeyboardFocusVisible(page, homeLink);
+  });
+}
 
 for (const path of a11yPaths()) {
   test(`${path} has no axe violations`, async ({ page }) => {

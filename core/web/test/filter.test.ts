@@ -113,6 +113,17 @@ describe("parseFilterPath / serializeFilterPath", () => {
     });
   });
 
+  it("rejects empty root by default and accepts it with allowRoot", () => {
+    expect(parseFilterPath([], keys, slugs)).toBeNull();
+    expect(parseFilterPath([], keys, slugs, { allowRoot: true })).toEqual({
+      typ: null,
+      kategorien: [],
+      quartier: null,
+      zeit: null,
+      page: 1,
+    });
+  });
+
   it("rejects non-canonical and unknown paths", () => {
     expect(parseFilterPath(["kategorie", "meet+food"], keys, slugs)).toBeNull();
     expect(parseFilterPath(["kategorie", "nonesuch"], keys, slugs)).toBeNull();
@@ -159,6 +170,7 @@ function entity(
     external_id: "x",
     source: "src-a",
     last_seen: null,
+    first_seen: "2026-08-28T12:00:00+02:00",
     entitaet: "treffpunkt",
     slug: "s",
     titel: { de: "T" },

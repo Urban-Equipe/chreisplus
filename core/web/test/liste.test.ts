@@ -12,7 +12,7 @@ import { buildHubJsonLd, buildListJsonLd } from "../src/lib/liste/jsonld";
 import { paginate } from "../src/lib/liste/paginate";
 import { listHubPath, listPagePath, parseSeite } from "../src/lib/liste/paths";
 import { listLocs } from "../src/lib/liste/sitemap";
-import { sortByTitelDe } from "../src/lib/liste/sort";
+import { compareByTitelDe, sortByTitelDe } from "../src/lib/liste/sort";
 import type { JoinedEntity } from "../src/lib/types";
 
 function entity(
@@ -22,6 +22,7 @@ function entity(
     external_id: "x",
     source: "src-a",
     last_seen: null,
+    first_seen: "2026-08-28T12:00:00+02:00",
     entitaet: "treffpunkt",
     slug: "s",
     titel: { de: "T" },
@@ -90,6 +91,18 @@ describe("sortByTitelDe", () => {
     const c = entity({ id: "3", slug: "z", titel: { de: "Alpin" } });
     const sorted = sortByTitelDe([c, a, b]);
     expect(sorted.map((e) => e.id)).toEqual(["2", "3", "1"]);
+  });
+
+  it("delegates to compareByTitelDe for deterministic list ordering", () => {
+    const a = entity({ id: "1", slug: "b", titel: { de: "Älpler" } });
+    const b = entity({ id: "2", slug: "a", titel: { de: "Alpin" } });
+    const c = entity({ id: "3", slug: "z", titel: { de: "Alpin" } });
+    const unsorted = [c, a, b];
+    const fromSort = sortByTitelDe(unsorted);
+    const fromCompare = [...unsorted].sort(compareByTitelDe);
+    expect(fromSort.map((entry) => entry.id)).toEqual(
+      fromCompare.map((entry) => entry.id),
+    );
   });
 });
 

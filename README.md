@@ -20,6 +20,7 @@ Kein GitHub Pages, kein Netlify, kein Cloudflare Pages, kein Vercel.
 | Sicherheits-Header | CSP und übrige Header in der **Caddyfile**, nicht als `<meta>` im HTML |
 | PocketBase | `/pb/` hinter derselben Caddy-Instanz, **gleiche Herkunft** wie die Website — kein CORS, kein fremder Host |
 | Meldungs-Relay | `POST /de/meldung/senden/` geht immer an den bestehenden Node-SSR-Prozess |
+| Mail-Abo-Relay | `POST /de/abo/*` und alle Abo-Verwaltungsseiten gehen immer an denselben Node-SSR-Prozess |
 | Veröffentlichung | CI legt das Build-Artefakt ab und schaltet **atomar** um (Symlink-Wechsel) |
 
 Es gibt keinen GitHub-Pages-Workflow und keine andere Managed-Hosting-Pipeline in diesem Repo. Auslieferung läuft über den eigenen Server (Caddy).
@@ -79,17 +80,133 @@ Alle Zugangsdaten bleiben serverseitig und dürfen weder committed noch als
 Drittanbieter: `/pb/` und der Relay sind same-origin; `form-action 'self'`
 erlaubt das Formularziel.
 
+### Mail-Abo-Relay und täglicher Batch
+
+Alle Pfade unter `/de/abo/*` werden wie das Meldungs-Relay **vor** der
+statischen Auslieferung an den Astro-Node-Prozess proxied. Caddy setzt
+`header_up X-Forwarded-For {remote_host}` — dieselbe vertrauenswürdige
+Client-IP-Grenze wie bei `POST /de/meldung/senden/`. Der Relay prüft
+Honeypot und Rate-Limit serverseitig; Antworten verraten nie, ob eine
+Adresse schon existiert.
+
+**Release-Baum** — aktiv nur nach Symlink-Umschaltung (`current` → `releases/<stamp>/`):
+
+```text
+/srv/chreisplus-source/core/              # Checkout-Root (rsync-Quelle)
+/var/www/chreisplus/releases/<stamp>/     # gestaged, noch nicht live
+  instance/                               # aus current/ geseedet oder instance-seed/
+    data/  kategorien.yml  quellen/  geo/  state/build-meta.json
+  core/                                   # vollständiges core/ (Python + web/)
+    pyproject.toml  web/src/  web/dist/
+
+/var/www/chreisplus/current/              # Symlink auf releases/<stamp>/
+  instance/          core/web/dist/client/   # Caddy root
+  core/web/dist/server/entry.mjs            # Node SSR + Batch (tsx in dependencies)
+```
+
+**Gestaffeltes Deploy** (ausführbares Shell-Skript mit `set -euo pipefail` in
+[`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile),
+Abschnitt *Staged release procedure* — jeder Fehler stoppt vor `ln -sfn`):
+
+1. `SOURCE=/srv/chreisplus-source`, `STAGED=releases/$STAMP/` — **nicht** durch `current/` schreiben.
+2. `$STAGED/instance/` aus `$CURRENT/instance/` seeden (`if [ -L "$CURRENT" ]`); sonst
+   **vollständiger Instanz-Snapshot** in `instance-seed/` wenn historische Daten existieren:
+   `data/` mit Entity-JSON (`first_seen` erhalten), `kategorien.yml`, `quellen/`, `geo/`, `state/`.
+   Bei einer wirklich neuen Site: vollständiger Quell-/Config-Seed zum Bauen.
+   Die aktive Instanz unter `current/` wird **nie** in-place mutiert.
+3. `rm -f "$STAGED/instance/state/build-meta.json"` — veraltete Metadaten vor dem Build entfernen.
+4. `rsync -a "$SOURCE/core/" "$STAGED/core/"` — vollständige Build-/Runtime-Closure.
+5. Pipeline: `uv run --project "$STAGED/core" … --instance "$STAGED/instance"`.
+6. `cd "$STAGED/core/web"`: `npm ci` → `BUILD_STARTED_AT=…` → `npm run build` →
+   `node src/scripts/validate-build-meta.mjs` (nichtleeres JSON, endliches ISO-`buildInstant`,
+   nicht älter als Build-Start, Pfad `$STAGED/instance/state/build-meta.json`) →
+   `npm prune --omit=dev` → `test -x node_modules/.bin/tsx`
+   (`tsx` ist production dependency; kein `npm install` nach prune).
+7. `ln -sfn "$STAGED" "$CURRENT"` — einziger Aktivierungsschritt; danach SSR reload und Batch.
+
+Caddy `root` zeigt auf `/var/www/chreisplus/current/core/web/dist/client`.
+Node-SSR und Batch lesen `buildInstant` aus der **aktivierten**
+`instance/state/build-meta.json` (`CHREISPLUS_BUILD_TIME` nur als Override).
+
+Der Node-Prozess und der Batch-Befehl teilen sich SMTP-, PocketBase- und
+Abo-Konfiguration. Keine Variable verwendet `PUBLIC_*`.
+
+**Pflichtvariablen (Relay und Batch, exakte Namen aus `readAboEnv`):**
+
+- Plattform: `CHREISPLUS_SITE` (Produktion: HTTPS-Origin), `CHREISPLUS_INSTANCE`,
+  `CHREISPLUS_SCHEMAS`
+- PocketBase: `PB_API_TOKEN`; optional `PB_URL` (Standard `http://127.0.0.1:8090`)
+- SMTP: `SMTP_HOST=mail.infomaniak.com`, `SMTP_PORT=587`, `SMTP_USER`,
+  `SMTP_PASS`, `SMTP_FROM`
+- HMAC: `ABO_HMAC_CURRENT_KID`, `ABO_HMAC_CURRENT_SECRET` (mindestens 32 Byte)
+- Missbrauchsschutz: `ABO_RATE_LIMIT_SALT` (Produktion zwingend)
+- Bounce-Umschlag: `ABO_BOUNCE_LOCAL`, `ABO_BOUNCE_DOMAIN` — Return-Path für
+  Digests; eigenes TLS-Postfach mit Catch-all auf dieser Domain
+- DSN-IMAP: `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASS`, `IMAP_TLS=true`
+  (Produktion). Infomaniak liefert finale Zustellfehler als E-Mails
+
+**IMAP-Fähigkeiten (getrennt):**
+
+- **UIDPLUS** — UID-basiertes Löschen verarbeiteter finaler DSNs aus `INBOX`
+- **MOVE** (oder äquivalente Mailbox-Verschiebung) — unparsebare DSNs nach
+  `Quarantine` (Inhalt wird nicht nach PocketBase kopiert)
+
+**Optionale Rotation:**
+
+- `ABO_HMAC_PREVIOUS_KID`, `ABO_HMAC_PREVIOUS_SECRET` — akzeptiert noch
+  gültige Links der vorherigen Schlüsselgeneration; neue Tokens nur mit dem
+  aktuellen Paar. Nach Rotation vorheriges Paar entfernen.
+
+**`CHREISPLUS_BASE` und Caddy:** Astro liest `CHREISPLUS_BASE` beim Build;
+SSR nutzt `import.meta.env.BASE_URL`. Der Batch liest dieselbe Basis über
+`readBasePath(CHREISPLUS_BASE)`. Setzen Sie `Environment=CHREISPLUS_BASE=/`
+(oder `/portal/`) in **Node-SSR- und Batch-systemd** und passen Sie Caddy-Matcher
+an (`/de/abo/*` bzw. `/portal/de/abo/*`) — siehe
+[`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
+
+**Täglicher Ablauf** (wöchentliche/monatliche Abos laufen trotzdem täglich):
+
+```text
+Pipeline → gestaged build → Symlink-Aktivierung → npm run abo:batch
+```
+
+1. Staged release procedure: seed instance → rm stale build-meta → rsync `$SOURCE/core/` → pipeline → build → validate build-meta.
+2. `node src/scripts/validate-build-meta.mjs` auf `releases/$STAMP/instance/state/build-meta.json` vor `ln -sfn`.
+3. `ln -sfn` aktiviert `current/`; Node-SSR reload.
+4. `npm run abo:batch` unter `current/core/web` (siehe Beispiel-Caddyfile).
+
+Der Batch löscht unbestätigte Zeilen älter als **sieben Tage**, verarbeitet
+finale RFC-3464-Hard-Bounces, bewertet `first_seen` gegen `letzte_pruefung_am`
+und `buildInstant`, versendet nur nicht-leere Digests. **SMTP-Fehler** lassen
+Prüfgrenze und `naechster_lauf_am` unverändert — der nächste Tageslauf
+wiederholt. **SMTP-Annahme** setzt Grenze, `letzter_versand_am` und nächsten
+Termin. Pro Abo gilt ein transaktionaler **Versand-Lease**.
+
+**Kein Exactly-once:** Zustand wird erst nach SMTP-Annahme fortgeschrieben.
+Stürzt der Prozess danach vor dem PocketBase-Update ab, bleiben Grenzen
+unverändert — der nächste Lauf kann **dieselbe Digest-Mail erneut senden**.
+`atLeastOnceRisk` zählt SMTP-Erfolg mit anschliessendem `PersistenceError`
+**im selben Batch-Lauf**; es erfasst keine Prozessabstürze zwischen Läufen.
+
+Exit-Codes: `0` bei Erfolg, `1` bei globaler Fehlkonfiguration oder
+Batch-Fehler — siehe `core/web/README.md`.
+
+Details zu PocketBase-Feldern, Datetime-Filtern und lokalem API-Smoke:
+[`core/pocketbase/README.md`](core/pocketbase/README.md). Web-Build,
+Preview und Accessibility-Inventar:
+[`core/web/README.md`](core/web/README.md).
+
 ### Node-SSR für Filter-URLs
 
 Filter unter `/de/liste/*`, `/de/karte/*` und `/de/agenda/*` werden **hit-only** als statische HTML-Dateien gebaut; gültige Kombinationen ohne Treffer werden **on demand** per kleinem Node-Prozess (`@astrojs/node`, `npm run preview:node` im `core/web`-Artefakt) aus dem gleichen Instanz-Snapshot gerendert.
 
 | Komponente | Pfad / Befehl |
 |---|---|
-| Statisches `dist/` | Hubs, Details, Exporte, alle Filter mit ≥ 1 Treffer |
+| Statisches `dist/client/` | Hubs, Details, Exporte, alle Filter mit ≥ 1 Treffer |
 | Node-Einstieg | `core/web/dist/server/entry.mjs` (Port z. B. `4321`, localhost) |
 | Instanz-Daten | `CHREISPLUS_INSTANCE` → Verzeichnis mit `data/`, `kategorien.yml`, `geo/` |
-| JSON-Schemas | `dist/schemas/` (aus Build) oder `CHREISPLUS_SCHEMAS` — **Pflicht für SSR** |
-| Eingefrorene Uhr | `CHREISPLUS_BUILD_TIME` **oder** `{instance}/state/build-meta.json` — **Pflicht in Production-SSR**; Build nutzt Env oder aktuelle Uhr, liest Meta nicht |
+| JSON-Schemas | `core/web/dist/schemas/` (aus Build) oder `CHREISPLUS_SCHEMAS` — **Pflicht für SSR** |
+| Eingefrorene Uhr | `CHREISPLUS_BUILD_TIME` **oder** `{instance}/state/build-meta.json` — **Pflicht in Production-SSR**; aktivierte Snapshot-Meta, nicht veraltete systemd-Werte |
 
 **Caddy:** statische Dateien zuerst; für die drei Mount-Prefixe Datei-Treffer → `file_server`, sonst `reverse_proxy` zum Node-Prozess; `handle_errors` liefert `503.html` bei Proxy-Ausfall. Beispiel: [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
 

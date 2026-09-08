@@ -9,6 +9,7 @@ export type JoinedEntity = Record<string, unknown> & {
   external_id: string;
   source: string;
   last_seen: string | null;
+  first_seen: string;
   entitaet: EntityType;
 };
 

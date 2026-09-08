@@ -1,10 +1,10 @@
-# PocketBase for Meldungen
+# PocketBase for Meldungen and Abos
 
-This directory contains the `meldungen` collection migration and moderation
-hooks for Block 3. PocketBase is pinned to **v0.40.2**.
+This directory contains PocketBase migrations and hooks for Block 3
+`meldungen` and Block 4 `abos`. PocketBase is pinned to **v0.40.2**.
 
-The `einzelerfassung` value is reserved in the schema, but its public UI is
-deferred.
+The `einzelerfassung` value is reserved in the meldungen schema, but its
+public UI is deferred.
 
 ## Download and run locally
 
@@ -26,6 +26,40 @@ From this directory, extract or copy the binary as `./pocketbase`, then run:
 The migration creates `meldungen` with admin-only rules, including
 `createRule: null`; the public API cannot create or read records. The relay
 must authenticate as a superuser.
+
+The `abos` migration creates the admin-only subscription store for Block 4.
+Every API rule is `null`; browser code never calls PocketBase directly. The
+Astro relay and batch command use the same superuser token as Meldungen.
+
+`abos` fields:
+
+- identity: `email` (stored trimmed and lower-cased by the typed server client),
+  `filter_pfad`, `filter_version`, `frequenz`
+- lifecycle: `bestaetigt_am`, `letzte_pruefung_am`, `letzter_versand_am`,
+  `naechster_lauf_am`
+- rolling state: `hard_bounces`, `letzter_versand_schluessel`,
+  `letzter_hard_bounce_schluessel`, `versand_lease_token`, `versand_lease_bis`,
+  `ersetzt_abo_id`
+- timestamps: explicit system `created` and `updated` autodate fields (required
+  in PocketBase 0.40.2 JS migrations — they are not implicit)
+
+`filter_version` is locked to integer `1` in the schema (`min: 1`, `max: 1`).
+
+PocketBase number fields treat `required: true` as “must be non-zero”, so
+`hard_bounces` deliberately omits that option. The typed server client always
+sends `hard_bounces: 0` on create; zero is the required initial contract value.
+
+Indexes:
+
+- unique exact row: `(lower(email), filter_version, filter_pfad, frequenz)`
+- pending cleanup: `(bestaetigt_am, created)`
+- due scan: `(bestaetigt_am, naechster_lauf_am)`
+
+Digest workers acquire and release a short-lived lease through the custom
+superuser route `POST /api/chreisplus/abos/{id}/lease`. Acquire/release run
+inside `app.runInTransaction`; the handler stores the boolean response in an
+outer local because PocketBase 0.40.2 transactions return void. Stale leases
+recover when `versand_lease_bis` is missing, unparseable, or in the past.
 
 PocketBase boolean fields are always non-null and default to `false`.
 `priorisiert` therefore deliberately does not use PocketBase's `required`
@@ -81,6 +115,138 @@ curl -i \
   -d '{"typ":"quelle","quelle_url":"https://example.org/blocked","eingegangen_am":"2026-09-07T13:00:00.000Z"}' \
   http://127.0.0.1:8090/api/collections/meldungen/records
 ```
+
+With the same superuser token, create a pending Abo and confirm anonymous
+access is blocked:
+
+```sh
+curl -fsS \
+  -H "Authorization: $PB_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "subscriber@example.org",
+    "filter_pfad": "/aktivitaet/",
+    "filter_version": 1,
+    "frequenz": "woechentlich",
+    "hard_bounces": 0
+  }' \
+  http://127.0.0.1:8090/api/collections/abos/records
+
+curl -i \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "blocked@example.org",
+    "filter_pfad": "/",
+    "filter_version": 1,
+    "frequenz": "monatlich",
+    "hard_bounces": 0
+  }' \
+  http://127.0.0.1:8090/api/collections/abos/records
+```
+
+Delete the exact row by id only (replace `ABO_ID`):
+
+```sh
+curl -fsS -X DELETE \
+  -H "Authorization: $PB_API_TOKEN" \
+  http://127.0.0.1:8090/api/collections/abos/records/ABO_ID
+```
+
+## Abo datetime-filter smoke (PocketBase 0.40.2)
+
+The batch client formats datetimes for PocketBase list filters with a **space**
+separator, not RFC3339 `T`. PocketBase 0.40.2 stores UTC with trailing `Z`.
+Use the same shape in manual filter smoke:
+
+```sh
+# Pending cleanup window (unconfirmed, created before cutoff)
+curl -fsS -G \
+  -H "Authorization: $PB_API_TOKEN" \
+  --data-urlencode 'filter=bestaetigt_am = null && created < "2026-09-01 07:00:00.000Z"' \
+  --data-urlencode 'sort=created,id' \
+  http://127.0.0.1:8090/api/collections/abos/records
+
+# Due confirmed Abos (naechster_lauf_am at or before now)
+curl -fsS -G \
+  -H "Authorization: $PB_API_TOKEN" \
+  --data-urlencode 'filter=bestaetigt_am != null && naechster_lauf_am <= "2026-09-08 07:00:00.000Z"' \
+  --data-urlencode 'sort=naechster_lauf_am,id' \
+  http://127.0.0.1:8090/api/collections/abos/records
+```
+
+Filters with `T` separators or zone offsets are rejected by the typed client.
+Replace the cutoff instants with values appropriate to your disposable test data.
+
+Run the disposable integration smoke (requires the local `./pocketbase`
+binary; not part of `npm test`):
+
+```sh
+./scripts/pb-abos-smoke.sh
+```
+
+## Pre-release operator checks (Block 4 Abos)
+
+Run these against **disposable** infrastructure only — never against production
+PocketBase data or a live subscriber mailbox without an explicit maintenance plan.
+
+1. **PocketBase abos hooks** — `./scripts/pb-abos-smoke.sh` on a temp data dir
+   with PocketBase **v0.40.2**. Covers email normalization, pending/due filters,
+   confirm idempotency, lease acquire mutual exclusion (worker B denied while
+   worker A holds the lease), wrong-token renew/release denial, valid
+   renew/release/reacquire, stale lease recovery, bounce mismatch/increment/
+   duplicate/third-strike deletion, and grace reset.
+2. **IMAP UIDPLUS** — verify the production bounce mailbox advertises **UIDPLUS**
+   before enabling batch deletion. Without UIDPLUS the batch refuses to mutate
+   the mailbox.
+3. **IMAP MOVE** — confirm the provider can move malformed DSN bodies into the
+   configured alternate mailbox folder (Infomaniak **MOVE** or equivalent).
+4. **Bounce plus-addressing** — must be smoked before release on Infomaniak (or
+   the production provider): send a single outbound digest to a test Abo and
+   confirm the SMTP envelope return path accepts
+   `ABO_BOUNCE_LOCAL+<compact-tag>@ABO_BOUNCE_DOMAIN` within provider length
+   limits (see below).
+
+## DSN mailbox (Infomaniak)
+
+Infomaniak reports final delivery failures as e-mails to a dedicated mailbox —
+there is no bounce webhook. Configure:
+
+- a **TLS IMAP** account (`IMAP_TLS=true` in production) reachable at
+  `IMAP_HOST` / `IMAP_PORT`
+- **UIDPLUS** — required before the batch deletes processed final DSNs by UID
+  from `INBOX` (Infomaniak provides UIDPLUS)
+- **MOVE** (or an equivalent IMAP move operation) — unparseable DSN bodies go
+  to a `Quarantine` mailbox folder; content is not copied into PocketBase
+- a catch-all or dedicated address on `ABO_BOUNCE_DOMAIN` matching
+  `ABO_BOUNCE_LOCAL@ABO_BOUNCE_DOMAIN` for signed envelope return paths
+
+### Bounce local-part limits (`ABO_BOUNCE_LOCAL`)
+
+Digest batches embed a compact authenticated bounce tag in the SMTP envelope
+return path: `ABO_BOUNCE_LOCAL+<tag>@ABO_BOUNCE_DOMAIN`. The tag uses a fixed
+96-bit truncated HMAC and a 64-bit delivery correlation hash; wire length does
+not vary with Abo id beyond the 15-character PocketBase id already encoded in
+the tag.
+
+RFC 5321 limits enforced at composition time:
+
+- local part (before `@`): **64 octets** maximum
+- full reverse path / address: **254 octets** maximum
+
+With the current compact `b1.*` tag format, the worst-case tag occupies **57
+ASCII octets**, leaving **exactly six ASCII octets** for `ABO_BOUNCE_LOCAL`
+before the `+` separator (`bounce` fits exactly). The relay validates
+`ABO_BOUNCE_LOCAL` by **UTF-8 octet length**, not JavaScript string length, and
+rejects non-ASCII characters. At startup, `readAboEnv()` fail-closes when
+either the configured local/domain cannot fit a worst-case tag or
+`ABO_BOUNCE_LOCAL` exceeds the computed maximum.
+
+Infomaniak plus-addressing for the composed envelope return path must be smoked
+before release; keep the local part at six ASCII bytes unless the tag format
+changes. Do not reduce the bounce MAC below 96 bits to reclaim local-part space.
+
+Processed final DSNs are deleted from `INBOX` by UID. Unconfirmed Abos older than
+seven days are removed by the daily batch, not by a separate daemon.
 
 To smoke the hooks, create three `korrektur` records with the same
 `eintrag_id`, `kategorie: "nicht_mehr"`, and non-rejected status. Changing

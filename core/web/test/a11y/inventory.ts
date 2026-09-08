@@ -9,6 +9,13 @@ export function a11yPaths(base = "/"): string[] {
     `${b}de/liste/ressource/`,
     `${b}de/karte/`,
     `${b}de/agenda/`,
+    // Filtered list with Mail-Abo closing panel (no signed tokens)
+    `${b}de/liste/aktivitaet/kategorie/food/`,
+    // Mail-Abo tokenless invalid/privacy-neutral states
+    `${b}de/abo/hinweis/`,
+    `${b}de/abo/bestaetigen/`,
+    `${b}de/abo/verwalten/`,
+    `${b}de/abo/beenden/`,
     `${b}de/suche/`,
     `${b}de/treffpunkt/nullpunkt-d989c64a/`,
     `${b}de/aktivitaet/open-ping-pong-e9970ac1/`,

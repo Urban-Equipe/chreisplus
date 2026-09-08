@@ -84,6 +84,23 @@ describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(sitemap).not.toContain(
         "/de/liste/treffpunkt/quartier/testquartier/</loc>",
       );
+
+      const hub = readFileSync(join(clientDist, "de/liste/index.html"), "utf8");
+      expect(hub).toContain('class="abo-panel"');
+      expect(hub).toContain('class="site-fuss"');
+      expect(hub).toContain('value="/"');
+
+      expect(page1).toContain('class="abo-panel"');
+      expect(page1.indexOf('class="abo-panel"')).toBeGreaterThan(
+        page1.indexOf('class="eintrags-liste"'),
+      );
+      expect(page1.indexOf('class="abo-panel"')).toBeLessThan(
+        page1.indexOf('class="site-fuss"'),
+      );
+      expect(aktivitaetListe).toContain('class="abo-panel"');
+      expect(aktivitaetListe).toContain(
+        "Benachrichtige mich, wenn etwas dazukommt",
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

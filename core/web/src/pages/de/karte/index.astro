@@ -1,17 +1,29 @@
 ---
+import AboPanel from "../../../components/AboPanel.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import Header from "../../../components/Header.astro";
+import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { agendaHubPath } from "../../../lib/agenda/paths";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
+import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
 import type { FilterState } from "../../../lib/filter/state";
 import { karteFilterPath, karteHubPath } from "../../../lib/karte/paths";
 import { LIST_HEADING, LIST_TYPES } from "../../../lib/liste/constants";
 import { listHubPath } from "../../../lib/liste/paths";
+import { resolveInstanceDir } from "../../../lib/paths";
 import "../../../styles/liste.css";
 import "../../../styles/theme.css";
 
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
+const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = "Karte";
@@ -23,6 +35,13 @@ const jsonLd = {
   "@id": canonical,
   url: canonical,
   name: title,
+};
+const state: FilterState = {
+  typ: null,
+  kategorien: [],
+  quartier: null,
+  zeit: null,
+  page: 1,
 };
 const stateFor = (typ: FilterState["typ"]): FilterState => ({
   typ,
@@ -59,6 +78,15 @@ const stateFor = (typ: FilterState["typ"]): FilterState => ({
             </li>
           ))}
       </ul>
+      <AboPanel
+        state={state}
+        mount="karte"
+        base={base}
+        labelByKey={labelByKey}
+        quartierNameBySlug={quartierNameBySlug}
+        empty={false}
+      />
+      <SiteFuss base={base} />
     </main>
   </body>
 </html>
