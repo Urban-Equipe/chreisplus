@@ -12,6 +12,7 @@ from chreisplus.transform.validate import validate_entity, validate_quelle
 CORE = Path(__file__).resolve().parents[1]
 BEISPIEL = CORE / "beispiel-stadt"
 FIXTURES = CORE / "fixtures"
+ZUERICH = CORE.parent / "instance-zuerich"
 NOW = datetime(2026, 8, 31, 12, 0, tzinfo=timezone(timedelta(hours=2)))
 
 AKTIVITAET_QUELLE = """\
@@ -64,16 +65,36 @@ external_id: gz_slug
 item_selector: li.standort
 selectors:
   name: a.name
+  url: a::attr(href)
   gz_slug: ::attr(data-slug)
   address: .address
 mapping:
   titel: name
   slug: gz_slug
   adresse: address
+  lat: lat
+  lon: lon
 defaults:
   kategorien: [meet]
-  lat: null
-  lon: null
+enrichments:
+  - url: file:gz-zh-standorte-map.html
+    item_selector: "#map .marker[data-lat][data-lng]"
+    selectors:
+      url: a::attr(href)
+      lat: ::attr(data-lat)
+      lon: ::attr(data-lng)
+    join:
+      primary: url
+      enrichment: url
+    fields: [lat, lon]
+    required: true
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
 lizenz: cc0
 bildrechte: keine
 aktiv: true
@@ -93,7 +114,7 @@ def build_instance(tmp_path: Path) -> tuple[Path, Path]:
     (instance / "quellen").mkdir()
     shutil.copy2(BEISPIEL / "kategorien.yml", instance / "kategorien.yml")
     shutil.copy2(
-        BEISPIEL / "geo" / "quartiere.geojson",
+        ZUERICH / "geo" / "quartiere.geojson",
         instance / "geo" / "quartiere.geojson",
     )
     shutil.copytree(FIXTURES, fixtures)
@@ -129,6 +150,15 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
         json.loads(path.read_text(encoding="utf-8"))
         for path in (data / "aktivitaeten" / "gz-zh").glob("*.json")
     ]
+    src = next(item for item in report["sources"] if item["id"] == "gz-zh-standorte")
+    assert src["geo"] == {"resolved": 17, "unresolved": 0}
+    assert src["alerts"] == []
+    assert len(treffpunkte) == 17
+    assert all(isinstance(treffpunkt["lat"], float) for treffpunkt in treffpunkte)
+    assert all(
+        treffpunkt["quartier"] is not None and treffpunkt["kreis"] is not None
+        for treffpunkt in treffpunkte
+    )
     assert any(treffpunkt["id"] == "tp_gz-oerlikon" for treffpunkt in treffpunkte)
     assert aktivitaeten
     assert any(
