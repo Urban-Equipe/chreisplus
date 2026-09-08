@@ -249,6 +249,14 @@ async function processDueAbo(
     }
     ownsLease = true;
 
+    if (hasMissingNextDue(leased)) {
+      pushAboError(summary, {
+        aboId: leased.id,
+        class: "InvalidRecordError",
+      });
+      return;
+    }
+
     if (!isConfirmedDue(leased, now)) {
       summary.skippedLease += 1;
       return;
@@ -399,6 +407,9 @@ async function processDueAbo(
       return;
     }
 
+    // Post-SMTP / pre-state-patch window: a crash here retries the same Message-ID
+    // on the next build and may deliver duplicate digests; uncorrelated DSNs stay
+    // harmless because bounce tags bind to the compact delivery key for this send.
     try {
       await deps.pb.patch(leased.id, {
         letztePruefungAm: buildInstantIso,

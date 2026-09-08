@@ -7,6 +7,7 @@ export const BOUNCE_TAG_MAC_BYTES = 12;
 export const BOUNCE_TAG_DELIVERY_HASH_BYTES = 8;
 export const BOUNCE_TAG_MAX_LOCAL_OCTETS = 64;
 export const BOUNCE_TAG_MAX_ADDRESS_OCTETS = 254;
+export const BOUNCE_TAG_ISSUED_AT_MAX_SECONDS = 0xffff_ffff;
 
 export type SignBounceTagInput = {
   aboId: string;
@@ -27,18 +28,13 @@ export type VerifyBounceTagResult =
     }
   | {
       ok: false;
-      reason:
-        | "format"
-        | "key"
-        | "signature"
-        | "expired"
-        | "future"
-        | "purpose";
+      reason: "format" | "key" | "signature" | "expired" | "future";
     };
 
 const TAG_PREFIX = "b1.";
 const MAX_TAG_LENGTH = 128;
 const ABO_ID_PATTERN = /^[a-z0-9]{15}$/;
+const BOUNCE_MAC_DOMAIN = "chreisplus:abo:bounce:v1\0";
 
 function base64UrlEncode(buffer: Buffer): string {
   return buffer
@@ -87,16 +83,6 @@ export function compactDeliveryKey(
   );
 }
 
-function keySlotForId(keyRing: AboKeyRing, keyId: string): number | null {
-  if (keyRing.current.id === keyId) {
-    return 0;
-  }
-  if (keyRing.previous?.id === keyId) {
-    return 1;
-  }
-  return null;
-}
-
 function keyForSlot(keyRing: AboKeyRing, slot: number): string | null {
   if (slot === 0) {
     return keyRing.current.secret;
@@ -130,6 +116,7 @@ function bounceExpiryFromIssuedAt(issuedAtSeconds: number): Date {
 
 function signPayload(payload: Buffer, secret: string): Buffer {
   return createHmac("sha256", secret)
+    .update(BOUNCE_MAC_DOMAIN)
     .update(payload)
     .digest()
     .subarray(0, BOUNCE_TAG_MAC_BYTES);
@@ -140,10 +127,34 @@ function unixSeconds(value: Date): number | null {
     return null;
   }
   const seconds = Math.floor(value.getTime() / 1000);
-  if (!Number.isInteger(seconds) || seconds < 0) {
+  if (
+    !Number.isInteger(seconds) ||
+    seconds < 0 ||
+    seconds > BOUNCE_TAG_ISSUED_AT_MAX_SECONDS
+  ) {
     return null;
   }
   return seconds;
+}
+
+function worstCaseBounceTag(keyRing: Pick<AboKeyRing, "current">): string {
+  return signBounceTag(
+    {
+      aboId: "zzzzzzzzzzzzzzz",
+      issuedAt: new Date("2099-01-01T00:00:00.000Z"),
+      expiresAt: new Date("2099-01-15T00:00:00.000Z"),
+      deliveryKey: base64UrlEncode(
+        Buffer.alloc(BOUNCE_TAG_DELIVERY_HASH_BYTES, 0xff),
+      ),
+    },
+    keyRing,
+  );
+}
+
+/** Maximum ASCII octets for ABO_BOUNCE_LOCAL with the current compact tag wire format. */
+export function maxBounceLocalOctets(keyRing: AboKeyRing): number {
+  const tagOctets = Buffer.byteLength(worstCaseBounceTag(keyRing), "utf8");
+  return BOUNCE_TAG_MAX_LOCAL_OCTETS - 1 - tagOctets;
 }
 
 export function signBounceTag(
@@ -227,6 +238,9 @@ export function verifyBounceTag(
     }
 
     const issuedAtSeconds = payload.readUInt32BE(1);
+    if (issuedAtSeconds > BOUNCE_TAG_ISSUED_AT_MAX_SECONDS) {
+      return { ok: false, reason: "format" };
+    }
     const issuedAt = new Date(issuedAtSeconds * 1000);
     const expiresAt = bounceExpiryFromIssuedAt(issuedAtSeconds);
     if (!Number.isFinite(issuedAt.getTime())) {
@@ -289,16 +303,11 @@ export function assertBounceEnvelopeCapacity(
   domain: string,
   keyRing: AboKeyRing,
 ): void {
-  const worstTag = signBounceTag(
-    {
-      aboId: "zzzzzzzzzzzzzzz",
-      issuedAt: new Date("2099-01-01T00:00:00.000Z"),
-      expiresAt: new Date("2099-01-15T00:00:00.000Z"),
-      deliveryKey: base64UrlEncode(Buffer.alloc(BOUNCE_TAG_DELIVERY_HASH_BYTES, 0xff)),
-    },
-    keyRing,
+  const address = composeBounceEnvelopeAddress(
+    local,
+    domain,
+    worstCaseBounceTag(keyRing),
   );
-  const address = composeBounceEnvelopeAddress(local, domain, worstTag);
   if (address === null) {
     throw new Error(
       "ABO_BOUNCE_LOCAL/ABO_BOUNCE_DOMAIN cannot fit a worst-case bounce tag within RFC 5321 limits",

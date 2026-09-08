@@ -1,7 +1,7 @@
 import { parseSiteOrigin } from "../detail/site";
 
 import { readBasePath } from "./paths";
-import { assertBounceEnvelopeCapacity } from "./bounce-tag";
+import { assertBounceEnvelopeCapacity, maxBounceLocalOctets } from "./bounce-tag";
 import type { AboKeyRing } from "./token";
 
 export type AboPbConfig = {
@@ -149,7 +149,7 @@ function readPublicOrigin(
   return "http://127.0.0.1:4321";
 }
 
-function assertBounceLocalPart(raw: string): string {
+function assertBounceLocalPart(raw: string, keyRing: AboKeyRing): string {
   const local = raw.trim();
   if (local === "") {
     throw new Error("ABO_BOUNCE_LOCAL must not be empty");
@@ -161,6 +161,18 @@ function assertBounceLocalPart(raw: string): string {
   }
   if (!BOUNCE_LOCAL_PART.test(local)) {
     throw new Error("ABO_BOUNCE_LOCAL contains unsupported characters");
+  }
+  const localOctets = Buffer.byteLength(local, "utf8");
+  if (localOctets !== local.length) {
+    throw new Error(
+      "ABO_BOUNCE_LOCAL must be ASCII (one octet per character)",
+    );
+  }
+  const maxLocalOctets = maxBounceLocalOctets(keyRing);
+  if (localOctets > maxLocalOctets) {
+    throw new Error(
+      `ABO_BOUNCE_LOCAL must be at most ${maxLocalOctets} ASCII bytes with the current compact bounce tag format`,
+    );
   }
   if (local.includes(".") && BOUNCE_HOSTNAME.test(local.toLowerCase())) {
     throw new Error(
@@ -265,14 +277,17 @@ export function readAboEnv(
     throw new Error("IMAP_TLS must be true in production");
   }
 
-  const bounceLocal = assertBounceLocalPart(env.ABO_BOUNCE_LOCAL as string);
-  const bounceDomain = assertBounceDomain(env.ABO_BOUNCE_DOMAIN as string);
-  const bounceAddress = composeBounceAddress(bounceLocal, bounceDomain);
-
   const keys: AboKeyRing = {
     current,
     ...(previous ? { previous } : {}),
   };
+
+  const bounceLocal = assertBounceLocalPart(
+    env.ABO_BOUNCE_LOCAL as string,
+    keys,
+  );
+  const bounceDomain = assertBounceDomain(env.ABO_BOUNCE_DOMAIN as string);
+  const bounceAddress = composeBounceAddress(bounceLocal, bounceDomain);
   assertBounceEnvelopeCapacity(bounceLocal, bounceDomain, keys);
 
   return {

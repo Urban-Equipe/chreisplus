@@ -15,11 +15,16 @@ export type ImapMessage = {
   raw: Buffer;
 };
 
+export type FetchUnseenResult = {
+  messages: ImapMessage[];
+  totalUnseen: number;
+};
+
 export type ImapClient = {
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   supportsUidPlus(): Promise<boolean>;
-  fetchUnseen(mailbox: string): Promise<ImapMessage[]>;
+  fetchUnseen(mailbox: string, limit: number): Promise<FetchUnseenResult>;
   moveToQuarantine(
     mailbox: string,
     uids: number[],
@@ -71,20 +76,25 @@ function createImapFlowClient(config: AboImapConfig): ImapClient {
     async supportsUidPlus() {
       return flow.capabilities.has("UIDPLUS");
     },
-    async fetchUnseen(mailbox) {
+    async fetchUnseen(mailbox, limit) {
       const lock = await flow.getMailboxLock(mailbox);
       try {
+        const searchResult = await flow.search({ seen: false }, { uid: true });
+        const allUids = Array.isArray(searchResult) ? searchResult : [];
+        const selectedUids = allUids.slice(0, limit);
         const messages: ImapMessage[] = [];
-        for await (const message of flow.fetch(
-          { seen: false },
-          { uid: true, source: true },
-        )) {
-          if (message.uid === undefined || message.source === undefined) {
-            continue;
+        if (selectedUids.length > 0) {
+          for await (const message of flow.fetch(selectedUids, {
+            uid: true,
+            source: true,
+          })) {
+            if (message.uid === undefined || message.source === undefined) {
+              continue;
+            }
+            messages.push({ uid: message.uid, raw: message.source });
           }
-          messages.push({ uid: message.uid, raw: message.source });
         }
-        return messages;
+        return { messages, totalUnseen: allUids.length };
       } finally {
         lock.release();
       }
@@ -144,12 +154,13 @@ export async function pollBounceMailbox(
       throw new ImapUidPlusRequiredError();
     }
 
-    const fetched = await client.fetchUnseen(config.mailbox);
     const cap = options.maxMessages ?? DEFAULT_IMAP_POLL_CAP;
-    const messages =
-      fetched.length > cap ? fetched.slice(0, cap) : fetched;
+    const { messages, totalUnseen } = await client.fetchUnseen(
+      config.mailbox,
+      cap,
+    );
     summary.fetched = messages.length;
-    summary.truncated = Math.max(0, fetched.length - messages.length);
+    summary.truncated = Math.max(0, totalUnseen - messages.length);
 
     const deleteUids: number[] = [];
     const quarantineUids: number[] = [];

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export type TokenPurpose = "confirm" | "manage" | "unsubscribe" | "bounce";
+export type TokenPurpose = "confirm" | "manage" | "unsubscribe";
 
 export type AboSigningKey = {
   id: string;
@@ -17,7 +17,6 @@ export type SignAboTokenInput = {
   purpose: TokenPurpose;
   issuedAt: Date;
   expiresAt?: Date;
-  deliveryKey?: string;
 };
 
 export type VerifyTokenResult =
@@ -28,7 +27,6 @@ export type VerifyTokenResult =
         purpose: TokenPurpose;
         issuedAt: Date;
         expiresAt: Date | null;
-        deliveryKey: string | null;
       };
     }
   | {
@@ -52,7 +50,6 @@ const PURPOSE_TO_CODE = {
   confirm: "c",
   manage: "m",
   unsubscribe: "u",
-  bounce: "b",
 } as const satisfies Record<TokenPurpose, string>;
 
 const CODE_TO_PURPOSE = new Map<string, TokenPurpose>(
@@ -146,18 +143,12 @@ function unixSecondsToDate(seconds: number): Date | null {
   return Number.isFinite(date.getTime()) ? date : null;
 }
 
-function assertExactExpiry(
-  purpose: "confirm" | "bounce",
-  issuedAt: Date,
-  expiresAt: Date,
-): number {
+function assertExactConfirmExpiry(issuedAt: Date, expiresAt: Date): number {
   const issuedSeconds = toUnixSeconds("issuedAt", issuedAt);
   const expiresSeconds = toUnixSeconds("expiresAt", expiresAt);
-  const ttlSeconds =
-    (purpose === "confirm" ? ABO_CONFIRM_TTL_MS : ABO_BOUNCE_TTL_MS) / 1000;
-  if (expiresSeconds !== issuedSeconds + ttlSeconds) {
+  if (expiresSeconds !== issuedSeconds + ABO_CONFIRM_TTL_MS / 1000) {
     throw new Error(
-      `${purpose} tokens must expire exactly ${purpose === "confirm" ? ABO_CONFIRM_TTL_DAYS : ABO_BOUNCE_TTL_DAYS} days after issuedAt`,
+      `confirm tokens must expire exactly ${ABO_CONFIRM_TTL_DAYS} days after issuedAt`,
     );
   }
   return expiresSeconds;
@@ -167,10 +158,9 @@ function validatePurposeInvariants(
   purpose: TokenPurpose,
   issuedAt: Date,
   expiresAt: Date | null,
-  deliveryKey: string | null,
 ): VerifyTokenResult | null {
   if (purpose === "confirm") {
-    if (expiresAt === null || deliveryKey !== null) {
+    if (expiresAt === null) {
       return { ok: false, reason: "format" };
     }
     const issuedSeconds = Math.floor(issuedAt.getTime() / 1000);
@@ -181,19 +171,7 @@ function validatePurposeInvariants(
     return null;
   }
 
-  if (purpose === "bounce") {
-    if (expiresAt === null || deliveryKey === null) {
-      return { ok: false, reason: "format" };
-    }
-    const issuedSeconds = Math.floor(issuedAt.getTime() / 1000);
-    const expiresSeconds = Math.floor(expiresAt.getTime() / 1000);
-    if (expiresSeconds !== issuedSeconds + ABO_BOUNCE_TTL_MS / 1000) {
-      return { ok: false, reason: "format" };
-    }
-    return null;
-  }
-
-  if (expiresAt !== null || deliveryKey !== null) {
+  if (expiresAt !== null) {
     return { ok: false, reason: "format" };
   }
 
@@ -250,12 +228,8 @@ function parsePayload(raw: unknown): VerifyTokenResult {
     }
   }
 
-  let deliveryKey: string | null = null;
   if (payload.d !== undefined) {
-    if (typeof payload.d !== "string" || payload.d === "") {
-      return { ok: false, reason: "format" };
-    }
-    deliveryKey = payload.d;
+    return { ok: false, reason: "format" };
   }
 
   const purpose = CODE_TO_PURPOSE.get(payload.p) as TokenPurpose;
@@ -263,7 +237,6 @@ function parsePayload(raw: unknown): VerifyTokenResult {
     purpose,
     issuedAt,
     expiresAt,
-    deliveryKey,
   );
   if (invariantError !== null) {
     return invariantError;
@@ -276,7 +249,6 @@ function parsePayload(raw: unknown): VerifyTokenResult {
       purpose,
       issuedAt,
       expiresAt,
-      deliveryKey,
     },
   };
 }
@@ -309,29 +281,12 @@ export function signAboToken(
   };
 
   if (input.purpose === "confirm") {
-    if (input.deliveryKey !== undefined) {
-      throw new Error("confirm tokens must not include deliveryKey");
-    }
     if (input.expiresAt === undefined) {
       throw new Error("confirm tokens require expiresAt");
     }
-    payload.exp = assertExactExpiry("confirm", input.issuedAt, input.expiresAt);
-  } else if (input.purpose === "bounce") {
-    if (input.deliveryKey === undefined || input.deliveryKey === "") {
-      throw new Error("bounce tokens require deliveryKey");
-    }
-    if (input.expiresAt === undefined) {
-      throw new Error("bounce tokens require expiresAt");
-    }
-    payload.d = input.deliveryKey;
-    payload.exp = assertExactExpiry("bounce", input.issuedAt, input.expiresAt);
-  } else {
-    if (input.expiresAt !== undefined) {
-      throw new Error(`${input.purpose} tokens must not include expiresAt`);
-    }
-    if (input.deliveryKey !== undefined) {
-      throw new Error(`${input.purpose} tokens must not include deliveryKey`);
-    }
+    payload.exp = assertExactConfirmExpiry(input.issuedAt, input.expiresAt);
+  } else if (input.expiresAt !== undefined) {
+    throw new Error(`${input.purpose} tokens must not include expiresAt`);
   }
 
   const payloadPart = base64UrlEncode(JSON.stringify(payload));
