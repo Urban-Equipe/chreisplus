@@ -5,12 +5,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chreisplus.geo.quartier import assign_quartier
+from chreisplus.issues import RecordIssue
 from chreisplus.register.models import Source
 from chreisplus.store.identity import assign_id_and_slug, upsert_key
 from chreisplus.transform.kategorien import load_kategorien
 from chreisplus.transform.kategorien_map import apply_kategorien_mapping
 from chreisplus.transform.mapping import get_by_dotted_path, map_record
 from chreisplus.transform.normalize import normalize
+from chreisplus.transform.source_geo import prepare_source_geo
 from chreisplus.transform.termine import TerminError, apply_termine
 from chreisplus.transform.treffpunkt_ref import gz_slug_from_url, treffpunkt_id_from_url
 from chreisplus.transform.validate import validate_entity
@@ -23,13 +25,19 @@ class TransformError:
     message: str
 
 
+@dataclass(frozen=True)
+class TransformOutcome:
+    document: dict
+    issues: tuple[RecordIssue, ...]
+
+
 def transform_record(
     raw: dict,
     source: Source,
     instance_dir: Path,
     *,
     now_iso: str,
-) -> dict | TransformError:
+) -> TransformOutcome | TransformError:
     raw_external_id = get_by_dotted_path(raw, source.external_id_path)
     external_id: str | None = None
     if raw_external_id is not None:
@@ -86,6 +94,9 @@ def transform_record(
         doc["titel"] = re.sub(r",\s*GZ\s+\S+$", "", titel).strip()
 
     doc = normalize(doc)
+    issues: list[RecordIssue] = []
+    if source.geo is not None:
+        doc, issues = prepare_source_geo(doc, source.geo)
 
     quartier, kreis, ausserhalb = assign_quartier(
         doc.get("lat"),
@@ -132,4 +143,4 @@ def transform_record(
             fields=errors,
             message="; ".join(errors),
         )
-    return doc
+    return TransformOutcome(document=doc, issues=tuple(issues))
