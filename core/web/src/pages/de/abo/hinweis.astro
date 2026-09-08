@@ -1,0 +1,52 @@
+---
+import DetailHead from "../../../components/DetailHead.astro";
+import Header from "../../../components/Header.astro";
+import SiteFuss from "../../../components/SiteFuss.astro";
+import ThemeStyles from "../../../components/ThemeStyles.astro";
+import { canonicalUrl } from "../../../lib/detail/paths";
+import { parseSiteOrigin } from "../../../lib/detail/site";
+import "../../../styles/diagnose.css";
+import "../../../styles/theme.css";
+
+export const prerender = false;
+
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const canonical = canonicalUrl(`${base}de/abo/hinweis/`, site);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": canonical,
+  url: canonical,
+  name: "Mail-Abo",
+};
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead
+      title="Mail-Abo"
+      description="Hinweise zu Ihrer Mail-Abo-Anmeldung."
+      canonical={canonical}
+      jsonLd={jsonLd}
+      noindex
+    />
+    <ThemeStyles />
+  </head>
+  <body>
+    <main class="page-shell page-shell--diagnose">
+      <Header base={base} activeType={null} />
+      <h1>Mail-Abo</h1>
+      <p>
+        Falls die Adresse noch nicht bestätigt ist, erhalten Sie eine E-Mail mit
+        einem Bestätigungslink. Der Link ist sieben Tage gültig.
+      </p>
+      <p>
+        <a href={`${base}de/`}>Zur Startseite</a>
+        <a href={`${base}de/liste/`}>Zur Liste</a>
+      </p>
+      <SiteFuss base={base} />
+    </main>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+---
+import {
+  defaultBestaetigenRouteDeps,
+  handleBestaetigenGet,
+  handleBestaetigenPost,
+} from "./bestaetigen.handlers";
+
+export const prerender = false;
+
+const routeDeps = defaultBestaetigenRouteDeps();
+
+export async function GET({ request }) {
+  const html = await handleBestaetigenGet(new URL(request.url), routeDeps);
+  return new Response(html, {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
+export async function POST({ request }) {
+  const html = await handleBestaetigenPost(request, routeDeps);
+  return new Response(html, {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+---
+
+<!-- Semantic confirmation interstitial; visual polish in Task 10. -->
