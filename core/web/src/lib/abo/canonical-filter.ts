@@ -6,10 +6,15 @@ import type { BrowseMount } from "../zeit/windows";
 
 export const ABO_FILTER_VERSION = 1 as const;
 
-export function normalizeAboState(state: FilterState, mount: BrowseMount): FilterState {
+export function normalizeAboState(
+  state: FilterState,
+  mount: BrowseMount,
+): FilterState {
   return {
     typ: mount === "agenda" && state.typ === null ? "aktivitaet" : state.typ,
-    kategorien: [...new Set(state.kategorien)].sort((a, b) => a.localeCompare(b)),
+    kategorien: [...new Set(state.kategorien)].sort((a, b) =>
+      a.localeCompare(b),
+    ),
     quartier: state.quartier,
     zeit: null,
     page: 1,
@@ -31,11 +36,20 @@ export function parseAboFilter(
   allowedKeys: Set<string>,
   quartierSlugs: Set<string>,
 ): FilterState | null {
-  if (version !== ABO_FILTER_VERSION || !path.startsWith("/") || !path.endsWith("/")) return null;
+  if (
+    version !== ABO_FILTER_VERSION ||
+    !path.startsWith("/") ||
+    !path.endsWith("/")
+  )
+    return null;
   const segments = path === "/" ? [] : path.split("/").filter(Boolean);
-  const parsed = parseFilterPath(segments, allowedKeys, quartierSlugs, { allowRoot: true });
+  const parsed = parseFilterPath(segments, allowedKeys, quartierSlugs, {
+    allowRoot: true,
+  });
   if (parsed === null || parsed.page !== 1 || parsed.zeit !== null) return null;
-  return serializeAboFilter(parsed, "liste").filterPath === path ? parsed : null;
+  return serializeAboFilter(parsed, "liste").filterPath === path
+    ? parsed
+    : null;
 }
 
 export function aboScopeHeading(
@@ -46,9 +60,13 @@ export function aboScopeHeading(
   return filterHeading(state, labels, quartiers) || "Alle neuen Einträge";
 }
 
-export function exactCalendarHref(state: FilterState, base: string): string | null {
+export function exactCalendarHref(
+  state: FilterState,
+  base: string,
+): string | null {
   if (state.typ !== "aktivitaet" || state.quartier !== null) return null;
-  if (state.kategorien.length === 0) return exportHref(base, "export/aktivitaeten.ics");
+  if (state.kategorien.length === 0)
+    return exportHref(base, "export/aktivitaeten.ics");
   if (state.kategorien.length === 1) {
     return exportHref(base, `export/kategorie/${state.kategorien[0]}.ics`);
   }
