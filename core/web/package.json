@@ -13,7 +13,8 @@
     "build": "CHREISPLUS_BUILDING=1 astro build && pagefind --site dist/client --glob 'de/{treffpunkt,aktivitaet,ressource}/**/index.html'",
     "build:astro": "CHREISPLUS_BUILDING=1 astro build",
     "preview": "astro preview",
-    "preview:node": "node ./dist/server/entry.mjs"
+    "preview:node": "node ./dist/server/entry.mjs",
+    "abo:batch": "tsx src/scripts/abo-batch.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
@@ -39,6 +40,7 @@
     "nodemailer": "^10.0.1",
     "pmtiles": "^4.5.0",
     "rrule": "^2.8.1",
+    "tsx": "^4.23.13",
     "yaml": "^2.9.0"
   }
 }
