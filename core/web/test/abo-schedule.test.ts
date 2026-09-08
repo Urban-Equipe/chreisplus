@@ -5,7 +5,10 @@ import { nextDueAfter } from "../src/lib/abo/schedule";
 describe("nextDueAfter", () => {
   it("keeps weekly 07:00 Zurich across spring DST", () => {
     expect(
-      nextDueAfter(new Date("2027-03-26T12:00:00Z"), "woechentlich").toISOString(),
+      nextDueAfter(
+        new Date("2027-03-26T12:00:00Z"),
+        "woechentlich",
+      ).toISOString(),
     ).toBe("2027-03-29T05:00:00.000Z");
   });
 
@@ -17,7 +20,10 @@ describe("nextDueAfter", () => {
 
   it("always chooses a strictly future slot", () => {
     expect(
-      nextDueAfter(new Date("2026-09-07T05:00:00Z"), "woechentlich").toISOString(),
+      nextDueAfter(
+        new Date("2026-09-07T05:00:00Z"),
+        "woechentlich",
+      ).toISOString(),
     ).toBe("2026-09-14T05:00:00.000Z");
   });
 });

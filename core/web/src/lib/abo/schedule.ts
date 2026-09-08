@@ -41,8 +41,6 @@ export function nextDueAfter(now: Date, frequency: AboFrequenz): Date {
     ZURICH,
   );
   const due =
-    frequency === "woechentlich"
-      ? nextWeeklyDue(zoned)
-      : nextMonthlyDue(zoned);
+    frequency === "woechentlich" ? nextWeeklyDue(zoned) : nextMonthlyDue(zoned);
   return new Date(due.toInstant().epochMilliseconds);
 }
