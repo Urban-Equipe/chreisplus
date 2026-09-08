@@ -346,4 +346,38 @@ describe("createAboClient", () => {
       token: "lease-token",
     });
   });
+
+  it("applyHardBounce calls the transactional bounce endpoint", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ action: "incremented" }));
+    const client = createAboClient(CONFIG, fetchMock);
+
+    await expect(
+      client.applyHardBounce("abo-1", "2026-09-08T10:00:00.000Z"),
+    ).resolves.toEqual({ action: "incremented" });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://127.0.0.1:8090/api/chreisplus/abos/abo-1/bounce",
+    );
+    expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+      delivery_key: "2026-09-08T10:00:00.000Z",
+    });
+  });
+
+  it("resetGraceStreak calls the transactional bounce-reset endpoint", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ reset: true }));
+    const client = createAboClient(CONFIG, fetchMock);
+
+    await expect(
+      client.resetGraceStreak("abo-1", "2026-09-08T10:00:00.000Z"),
+    ).resolves.toEqual({ reset: true });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://127.0.0.1:8090/api/chreisplus/abos/abo-1/bounce-reset",
+    );
+    expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+      now: "2026-09-08T10:00:00.000Z",
+    });
+  });
 });

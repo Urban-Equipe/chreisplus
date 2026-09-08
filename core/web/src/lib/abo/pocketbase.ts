@@ -1,4 +1,6 @@
 import type {
+  AboBounceApplyResult,
+  AboBounceResetResult,
   AboConfirmInput,
   AboConfirmResult,
   AboCreate,
@@ -317,6 +319,40 @@ export function createAboClient(
         ),
       );
       return (await response.json()) as { released: boolean };
+    },
+
+    async applyHardBounce(
+      id: string,
+      deliveryKey: string,
+    ): Promise<AboBounceApplyResult> {
+      const response = await expectOk(
+        await fetchImpl(
+          `${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/bounce`,
+          {
+            method: "POST",
+            headers: jsonHeaders,
+            body: JSON.stringify({ delivery_key: deliveryKey }),
+          },
+        ),
+      );
+      return (await response.json()) as AboBounceApplyResult;
+    },
+
+    async resetGraceStreak(
+      id: string,
+      nowIso: string,
+    ): Promise<AboBounceResetResult> {
+      const response = await expectOk(
+        await fetchImpl(
+          `${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/bounce-reset`,
+          {
+            method: "POST",
+            headers: jsonHeaders,
+            body: JSON.stringify({ now: nowIso }),
+          },
+        ),
+      );
+      return (await response.json()) as AboBounceResetResult;
     },
   };
 }

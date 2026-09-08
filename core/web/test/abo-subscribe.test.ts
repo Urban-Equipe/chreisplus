@@ -102,6 +102,8 @@ function makeSubscribeDeps(
       listDue: vi.fn(),
       acquireLease: vi.fn(),
       releaseLease: vi.fn(),
+      applyHardBounce: vi.fn(),
+      resetGraceStreak: vi.fn(),
     },
     mail: {
       send: vi.fn().mockResolvedValue(undefined),
@@ -138,6 +140,8 @@ function makeConfirmDeps(overrides: Partial<ConfirmDeps> = {}): ConfirmDeps {
       listDue: vi.fn(),
       acquireLease: vi.fn(),
       releaseLease: vi.fn(),
+      applyHardBounce: vi.fn(),
+      resetGraceStreak: vi.fn(),
     },
     keys: KEYS,
     now: () => NOW,

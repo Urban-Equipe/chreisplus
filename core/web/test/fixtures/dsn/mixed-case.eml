@@ -2,25 +2,26 @@ Return-Path: <MAILER-DAEMON@mail.example.org>
 Delivered-To: bounce@bounce.example.org
 From: Mail Delivery System <MAILER-DAEMON@mail.example.org>
 To: bounce@bounce.example.org
-Subject: Permanent Failure: 5.1.1 User unknown
+Subject: Undelivered Mail Returned to Sender
 MIME-Version: 1.0
-Content-Type: multipart/report; report-type=delivery-status; boundary="dsn-malformed"
+Content-Type: multipart/report; report-type=delivery-status; boundary="dsn-mixed"
 
---dsn-malformed
+--dsn-mixed
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: 7bit
 
-Subject-only hints must never classify this report.
+Final delivery failure notification.
 
---dsn-malformed
+--dsn-mixed
 Content-Type: message/delivery-status
 
-Reporting-MTA: dns; mail.example.org
-Final-Recipient: rfc822; bad@unknown.example
-Action: failed
-Status: not-a-dsn-code
+reporting-mta: dns; mail.example.org
 
---dsn-malformed
+final-recipient: rfc822; bad@unknown.example
+action: FAILED
+status: 5.2.2
+
+--dsn-mixed
 Content-Type: message/rfc822
 
 From: noreply@example.org
@@ -29,4 +30,4 @@ Subject: Neu in: Aktivitäten
 
 Digest body omitted.
 
---dsn-malformed--
+--dsn-mixed--

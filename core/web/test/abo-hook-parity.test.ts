@@ -147,6 +147,58 @@ describe("abos.pb.js confirm hook source", () => {
   });
 });
 
+describe("abos.pb.js bounce hook source", () => {
+  it("registers superuser-authenticated bounce and reset routes", () => {
+    expect(hookSource).toMatch(
+      /routerAdd\(\s*["']POST["'],\s*["']\/api\/chreisplus\/abos\/\{id\}\/bounce["']/,
+    );
+    expect(hookSource).toMatch(
+      /routerAdd\(\s*["']POST["'],\s*["']\/api\/chreisplus\/abos\/\{id\}\/bounce-reset["']/,
+    );
+    expect(hookSource).toContain("requireSuperuserAuth");
+  });
+
+  it("uses app.runInTransaction for bounce apply and grace reset", () => {
+    expect(hookSource).toMatch(/function handleBounceAction/);
+    expect(hookSource).toMatch(/function handleBounceResetAction/);
+    expect(hookSource).toMatch(
+      /handleBounceAction[\s\S]*runInTransaction\s*\(/,
+    );
+    expect(hookSource).toMatch(
+      /handleBounceResetAction[\s\S]*runInTransaction\s*\(/,
+    );
+  });
+
+  it("compares delivery keys and deletes at the third hard bounce", () => {
+    expect(hookSource).toMatch(/letzter_versand_schluessel/);
+    expect(hookSource).toMatch(/letzter_hard_bounce_schluessel/);
+    expect(hookSource).toMatch(/nextCount\s*>=\s*3/);
+    expect(hookSource).toMatch(/action:\s*"deleted_abo"/);
+    expect(hookSource).toMatch(/action:\s*"duplicate"/);
+  });
+
+  it("returns only closed non-PII bounce outcomes", () => {
+    const bounceHandler = hookSource.match(
+      /function handleBounceAction[\s\S]*?^}/m,
+    )?.[0];
+    expect(bounceHandler).toBeDefined();
+    expect(bounceHandler).toContain("incremented");
+    expect(bounceHandler).toContain("rejected");
+    expect(bounceHandler).not.toContain("email");
+    expect(bounceHandler).not.toMatch(/return e\.json[\s\S]*delivery_key/);
+  });
+
+  it("rechecks grace boundary fields before resetting streak", () => {
+    const resetHandler = hookSource.match(
+      /function handleBounceResetAction[\s\S]*?^}/m,
+    )?.[0];
+    expect(resetHandler).toBeDefined();
+    expect(resetHandler).toContain("letzter_versand_am");
+    expect(resetHandler).toContain("BOUNCE_GRACE_MS");
+    expect(resetHandler).toContain("hard_bounces");
+  });
+});
+
 describe("1788868800_abos.js migration source", () => {
   it("creates admin-only abos with normalized exact indexes", () => {
     expect(migrationSource).toContain('name: "abos"');

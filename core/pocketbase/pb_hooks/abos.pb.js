@@ -130,6 +130,92 @@ function handleConfirmAction(app, id, body) {
   return result;
 }
 
+const BOUNCE_GRACE_MS = 4 * 24 * 60 * 60 * 1000;
+
+function handleBounceAction(app, id, body) {
+  let result = null;
+
+  app.runInTransaction((txApp) => {
+    const record = txApp.findRecordById("abos", id);
+    const deliveryKey = body.delivery_key;
+
+    if (!deliveryKey) {
+      throw new BadRequestError("Missing delivery_key.");
+    }
+
+    const currentDelivery = record.getString("letzter_versand_schluessel");
+    const lastHard = record.getString("letzter_hard_bounce_schluessel");
+
+    if (deliveryKey !== currentDelivery) {
+      result = { action: "rejected" };
+      return;
+    }
+
+    if (deliveryKey === lastHard) {
+      result = { action: "duplicate" };
+      return;
+    }
+
+    const nextCount = record.getInt("hard_bounces") + 1;
+    if (nextCount >= 3) {
+      txApp.delete(record);
+      result = { action: "deleted_abo" };
+      return;
+    }
+
+    record.set("hard_bounces", nextCount);
+    record.set("letzter_hard_bounce_schluessel", deliveryKey);
+    txApp.save(record);
+    result = { action: "incremented" };
+  });
+
+  return result;
+}
+
+function handleBounceResetAction(app, id, body) {
+  let result = null;
+
+  app.runInTransaction((txApp) => {
+    const record = txApp.findRecordById("abos", id);
+    const nowIso = body.now;
+    if (!nowIso) {
+      throw new BadRequestError("Missing now.");
+    }
+
+    const now = new Date(nowIso);
+    if (Number.isNaN(now.getTime())) {
+      throw new BadRequestError("Invalid now.");
+    }
+
+    const hardBounces = record.getInt("hard_bounces");
+    const letzterVersandAm = record.getString("letzter_versand_am");
+    const currentDelivery = record.getString("letzter_versand_schluessel");
+    const lastHard = record.getString("letzter_hard_bounce_schluessel");
+
+    if (hardBounces === 0 || !letzterVersandAm) {
+      result = { reset: false };
+      return;
+    }
+
+    const sendAge = now.getTime() - new Date(letzterVersandAm).getTime();
+    if (sendAge < BOUNCE_GRACE_MS) {
+      result = { reset: false };
+      return;
+    }
+
+    if (currentDelivery === lastHard) {
+      result = { reset: false };
+      return;
+    }
+
+    record.set("hard_bounces", 0);
+    txApp.save(record);
+    result = { reset: true };
+  });
+
+  return result;
+}
+
 routerAdd(
   "POST",
   "/api/chreisplus/abos/{id}/lease",
@@ -166,6 +252,38 @@ routerAdd(
 
     const id = e.request.pathValue("id");
     const result = handleConfirmAction(e.app, id, body);
+    return e.json(200, result);
+  },
+  $apis.requireSuperuserAuth(),
+);
+
+routerAdd(
+  "POST",
+  "/api/chreisplus/abos/{id}/bounce",
+  (e) => {
+    const body = new DynamicModel({
+      delivery_key: "",
+    });
+    e.bindBody(body);
+
+    const id = e.request.pathValue("id");
+    const result = handleBounceAction(e.app, id, body);
+    return e.json(200, result);
+  },
+  $apis.requireSuperuserAuth(),
+);
+
+routerAdd(
+  "POST",
+  "/api/chreisplus/abos/{id}/bounce-reset",
+  (e) => {
+    const body = new DynamicModel({
+      now: "",
+    });
+    e.bindBody(body);
+
+    const id = e.request.pathValue("id");
+    const result = handleBounceResetAction(e.app, id, body);
     return e.json(200, result);
   },
   $apis.requireSuperuserAuth(),

@@ -100,6 +100,8 @@ function makeManageDeps(overrides: Partial<ManageDeps> = {}): ManageDeps {
       listDue: vi.fn(),
       acquireLease: vi.fn(),
       releaseLease: vi.fn(),
+      applyHardBounce: vi.fn(),
+      resetGraceStreak: vi.fn(),
     },
     mail: {
       send: vi.fn().mockResolvedValue(undefined),

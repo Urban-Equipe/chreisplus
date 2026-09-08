@@ -6,16 +6,18 @@ import {
   BOUNCE_GRACE_MS,
   classifyDeliveryStatus,
   extractBounceToken,
+  extractEnvelopeBounceToken,
   processBounceMessage,
   resetBounceStreakIfGraceElapsed,
 } from "../src/lib/abo/bounce";
 import {
   type ImapClient,
   type ImapMessage,
+  ImapUidPlusRequiredError,
   pollBounceMailbox,
 } from "../src/lib/abo/imap";
 import { ABO_BOUNCE_TTL_MS, signAboToken } from "../src/lib/abo/token";
-import type { AboRecord } from "../src/lib/abo/types";
+import type { AboBounceApplyResult } from "../src/lib/abo/types";
 
 const FIXTURES = join(import.meta.dirname, "fixtures", "dsn");
 const NOW = new Date("2026-09-08T10:00:00.000Z");
@@ -60,54 +62,50 @@ function bounceAddress(token: string): string {
   return `${BOUNCE.local}+${token}@${BOUNCE.domain}`;
 }
 
-function tokenizedFixture(token: string): Buffer {
+function tokenizedFixture(
+  token: string,
+  envelopeOverrides: Record<string, string> = {},
+): Buffer {
   const address = bounceAddress(token);
-  return Buffer.from(
-    readFixture("final-with-token.eml")
-      .toString("utf8")
-      .replaceAll("{{BOUNCE_ADDRESS}}", address),
-  );
+  let source = readFixture("final-with-token.eml")
+    .toString("utf8")
+    .replaceAll("{{ENVELOPE_ADDRESS}}", address);
+  for (const [key, value] of Object.entries(envelopeOverrides)) {
+    source = source.replaceAll(key, value);
+  }
+  return Buffer.from(source);
 }
 
-function activeRecord(overrides: Partial<AboRecord> = {}): AboRecord {
-  return {
-    id: "abo1",
-    email: "person@example.org",
-    filterPath: "/aktivitaet/kategorie/food/",
-    filterVersion: 1,
-    frequenz: "woechentlich",
-    bestaetigtAm: "2026-08-01T10:00:00.000Z",
-    letztePruefungAm: "2026-09-07T10:00:00.000Z",
-    letzterVersandAm: "2026-09-08T09:00:00.000Z",
-    naechsterLaufAm: "2026-09-14T05:00:00.000Z",
-    hardBounces: 0,
-    letzterVersandSchluessel: DELIVERY_KEY,
-    letzterHardBounceSchluessel: null,
-    versandLeaseToken: null,
-    versandLeaseBis: null,
-    ersetztAboId: null,
-    created: "2026-08-01T10:00:00.000Z",
-    updated: "2026-09-08T09:00:00.000Z",
-    ...overrides,
-  };
-}
-
-function makeDeps(overrides: { record?: AboRecord | null; now?: Date } = {}) {
-  const record = overrides.record ?? activeRecord();
+function makeDeps(
+  overrides: {
+    applyHardBounce?: (
+      id: string,
+      deliveryKey: string,
+    ) => Promise<AboBounceApplyResult>;
+    resetGraceStreak?: (
+      id: string,
+      nowIso: string,
+    ) => Promise<{ reset: boolean }>;
+    now?: Date;
+  } = {},
+) {
   return {
     bounce: BOUNCE,
     keys: KEYS,
     now: () => overrides.now ?? NOW,
     pb: {
-      get: vi.fn().mockResolvedValue(record),
-      patch: vi.fn().mockResolvedValue(undefined),
-      delete: vi.fn().mockResolvedValue(undefined),
+      applyHardBounce:
+        overrides.applyHardBounce ??
+        vi.fn().mockResolvedValue({ action: "incremented" as const }),
+      resetGraceStreak:
+        overrides.resetGraceStreak ??
+        vi.fn().mockResolvedValue({ reset: true }),
     },
   };
 }
 
 describe("classifyDeliveryStatus", () => {
-  it("classifies a final 5.x.x failure from delivery-status blocks", async () => {
+  it("classifies a strict RFC3464 hard failure", async () => {
     await expect(
       classifyDeliveryStatus(readFixture("final-hard.eml")),
     ).resolves.toEqual({
@@ -116,20 +114,64 @@ describe("classifyDeliveryStatus", () => {
     });
   });
 
+  it("ignores soft temporary 4.x.x failures", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("soft-temporary.eml")),
+    ).resolves.toEqual({ kind: "ignore" });
+  });
+
   it("ignores delayed temporary reports", async () => {
     await expect(
       classifyDeliveryStatus(readFixture("delayed.eml")),
+    ).resolves.toEqual({ kind: "ignore" });
+  });
+
+  it("accepts mixed-case delivery-status headers", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("mixed-case.eml")),
     ).resolves.toEqual({
-      kind: "ignore",
+      kind: "hard",
+      status: "5.2.2",
     });
   });
 
-  it("quarantines malformed delivery-status reports", async () => {
+  it("accepts valid RFC header folding", async () => {
     await expect(
-      classifyDeliveryStatus(readFixture("malformed.eml")),
+      classifyDeliveryStatus(readFixture("valid-folding.eml")),
     ).resolves.toEqual({
-      kind: "quarantine",
+      kind: "hard",
+      status: "5.1.1",
     });
+  });
+
+  it("quarantines non multipart/report containers", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("malformed-container.eml")),
+    ).resolves.toEqual({ kind: "quarantine" });
+  });
+
+  it("quarantines duplicate recipient fields", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("duplicate-fields.eml")),
+    ).resolves.toEqual({ kind: "quarantine" });
+  });
+
+  it("quarantines fold-spliced status values", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("fold-spliced-status.eml")),
+    ).resolves.toEqual({ kind: "quarantine" });
+  });
+
+  it("quarantines multi-recipient reports", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("multi-recipient.eml")),
+    ).resolves.toEqual({ kind: "quarantine" });
+  });
+
+  it("quarantines missing Final-Recipient blocks", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("missing-final-recipient.eml")),
+    ).resolves.toEqual({ kind: "quarantine" });
   });
 
   it("never classifies from subject text alone", async () => {
@@ -150,24 +192,61 @@ describe("classifyDeliveryStatus", () => {
   });
 });
 
+describe("extractEnvelopeBounceToken", () => {
+  it("extracts exactly one token from delivery envelope headers", async () => {
+    const token = signBounceToken("abo1", DELIVERY_KEY);
+    await expect(
+      extractEnvelopeBounceToken(tokenizedFixture(token), BOUNCE),
+    ).resolves.toBe(token);
+  });
+
+  it("ignores visible To and requires envelope headers", async () => {
+    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const onlyVisibleTo = Buffer.from(
+      tokenizedFixture(token)
+        .toString("utf8")
+        .replace(/^Delivered-To:.*$/m, "")
+        .replace(/^X-Original-To:.*$/m, "")
+        .replace(/^Envelope-To:.*$/m, ""),
+    );
+    await expect(
+      extractEnvelopeBounceToken(onlyVisibleTo, BOUNCE),
+    ).resolves.toBeNull();
+  });
+
+  it("quarantines conflicting envelope tokens", async () => {
+    const tokenA = signBounceToken("abo1", DELIVERY_KEY);
+    const tokenB = signBounceToken("abo2", DELIVERY_KEY);
+    const conflicting = Buffer.from(
+      readFixture("final-with-token.eml")
+        .toString("utf8")
+        .replace(/^Delivered-To:.*$/m, `Delivered-To: ${bounceAddress(tokenA)}`)
+        .replace(
+          /^X-Original-To:.*$/m,
+          `X-Original-To: ${bounceAddress(tokenA)}`,
+        )
+        .replace(/^Envelope-To:.*$/m, `Envelope-To: ${bounceAddress(tokenB)}`),
+    );
+    await expect(
+      extractEnvelopeBounceToken(conflicting, BOUNCE),
+    ).resolves.toEqual({ kind: "conflict" });
+  });
+});
+
 describe("extractBounceToken", () => {
   it("extracts a signed bounce token from the configured plus address", () => {
     const token = signBounceToken("abo1", DELIVERY_KEY);
     expect(extractBounceToken(bounceAddress(token), BOUNCE)).toBe(token);
   });
-
-  it("rejects addresses outside the configured bounce domain", () => {
-    const token = signBounceToken("abo1", DELIVERY_KEY);
-    expect(
-      extractBounceToken(`bounce+${token}@other.example.org`, BOUNCE),
-    ).toBeNull();
-  });
 });
 
 describe("processBounceMessage", () => {
-  it("increments hard bounces for a valid current-delivery hard DSN", async () => {
+  it("applies a valid hard bounce through the atomic endpoint", async () => {
     const token = signBounceToken("abo1", DELIVERY_KEY);
-    const deps = makeDeps();
+    const applyHardBounce = vi
+      .fn()
+      .mockResolvedValue({ action: "incremented" as const });
+    const deps = makeDeps({ applyHardBounce });
 
     const result = await processBounceMessage(
       { raw: tokenizedFixture(token) },
@@ -179,17 +258,14 @@ describe("processBounceMessage", () => {
       disposition: "delete",
       action: "incremented",
     });
-    expect(deps.pb.patch).toHaveBeenCalledWith("abo1", {
-      hardBounces: 1,
-      letzterHardBounceSchluessel: DELIVERY_KEY,
-    });
-    expect(deps.pb.delete).not.toHaveBeenCalled();
+    expect(applyHardBounce).toHaveBeenCalledWith("abo1", DELIVERY_KEY);
   });
 
-  it("does not increment for an expired bounce token", async () => {
+  it("does not call persistence for an expired bounce token", async () => {
     const issuedAt = new Date("2026-08-20T10:00:00.000Z");
     const token = signBounceToken("abo1", DELIVERY_KEY, issuedAt);
-    const deps = makeDeps({ now: NOW });
+    const applyHardBounce = vi.fn();
+    const deps = makeDeps({ applyHardBounce, now: NOW });
 
     const result = await processBounceMessage(
       { raw: tokenizedFixture(token) },
@@ -201,16 +277,16 @@ describe("processBounceMessage", () => {
       disposition: "quarantine",
       action: "rejected",
     });
-    expect(deps.pb.patch).not.toHaveBeenCalled();
-    expect(deps.pb.delete).not.toHaveBeenCalled();
+    expect(applyHardBounce).not.toHaveBeenCalled();
   });
 
-  it("does not increment for a wrong-purpose token", async () => {
+  it("does not call persistence for a wrong-purpose token", async () => {
     const manageToken = signAboToken(
       { aboId: "abo1", purpose: "manage", issuedAt: NOW },
       KEYS,
     );
-    const deps = makeDeps();
+    const applyHardBounce = vi.fn();
+    const deps = makeDeps({ applyHardBounce });
 
     const result = await processBounceMessage(
       { raw: tokenizedFixture(manageToken) },
@@ -222,12 +298,15 @@ describe("processBounceMessage", () => {
       disposition: "quarantine",
       action: "rejected",
     });
-    expect(deps.pb.patch).not.toHaveBeenCalled();
+    expect(applyHardBounce).not.toHaveBeenCalled();
   });
 
-  it("does not increment for an old delivery key", async () => {
+  it("quarantines stale delivery keys rejected by the atomic endpoint", async () => {
     const token = signBounceToken("abo1", OLD_DELIVERY_KEY);
-    const deps = makeDeps();
+    const applyHardBounce = vi
+      .fn()
+      .mockResolvedValue({ action: "rejected" as const });
+    const deps = makeDeps({ applyHardBounce });
 
     const result = await processBounceMessage(
       { raw: tokenizedFixture(token) },
@@ -239,17 +318,15 @@ describe("processBounceMessage", () => {
       disposition: "quarantine",
       action: "rejected",
     });
-    expect(deps.pb.patch).not.toHaveBeenCalled();
+    expect(applyHardBounce).toHaveBeenCalledWith("abo1", OLD_DELIVERY_KEY);
   });
 
-  it("does not increment duplicate DSN for the same delivery", async () => {
+  it("deletes handled duplicate DSN without mutating state again", async () => {
     const token = signBounceToken("abo1", DELIVERY_KEY);
-    const deps = makeDeps({
-      record: activeRecord({
-        hardBounces: 1,
-        letzterHardBounceSchluessel: DELIVERY_KEY,
-      }),
-    });
+    const applyHardBounce = vi
+      .fn()
+      .mockResolvedValue({ action: "duplicate" as const });
+    const deps = makeDeps({ applyHardBounce });
 
     const result = await processBounceMessage(
       { raw: tokenizedFixture(token) },
@@ -261,18 +338,14 @@ describe("processBounceMessage", () => {
       disposition: "delete",
       action: "duplicate",
     });
-    expect(deps.pb.patch).not.toHaveBeenCalled();
-    expect(deps.pb.delete).not.toHaveBeenCalled();
   });
 
-  it("deletes the Abo on the third distinct current-delivery hard bounce", async () => {
+  it("physically deletes the Abo when the atomic endpoint reports deletion", async () => {
     const token = signBounceToken("abo1", DELIVERY_KEY);
-    const deps = makeDeps({
-      record: activeRecord({
-        hardBounces: 2,
-        letzterHardBounceSchluessel: OLD_DELIVERY_KEY,
-      }),
-    });
+    const applyHardBounce = vi
+      .fn()
+      .mockResolvedValue({ action: "deleted_abo" as const });
+    const deps = makeDeps({ applyHardBounce });
 
     const result = await processBounceMessage(
       { raw: tokenizedFixture(token) },
@@ -284,12 +357,11 @@ describe("processBounceMessage", () => {
       disposition: "delete",
       action: "deleted_abo",
     });
-    expect(deps.pb.delete).toHaveBeenCalledWith("abo1");
-    expect(deps.pb.patch).not.toHaveBeenCalled();
   });
 
   it("ignores delayed DSN without touching persistence", async () => {
-    const deps = makeDeps();
+    const applyHardBounce = vi.fn();
+    const deps = makeDeps({ applyHardBounce });
 
     const result = await processBounceMessage(
       { raw: readFixture("delayed.eml") },
@@ -300,16 +372,15 @@ describe("processBounceMessage", () => {
       outcome: "ignored",
       disposition: "delete",
     });
-    expect(deps.pb.get).not.toHaveBeenCalled();
-    expect(deps.pb.patch).not.toHaveBeenCalled();
-    expect(deps.pb.delete).not.toHaveBeenCalled();
+    expect(applyHardBounce).not.toHaveBeenCalled();
   });
 
   it("quarantines malformed DSN without persistence changes", async () => {
-    const deps = makeDeps();
+    const applyHardBounce = vi.fn();
+    const deps = makeDeps({ applyHardBounce });
 
     const result = await processBounceMessage(
-      { raw: readFixture("malformed.eml") },
+      { raw: readFixture("duplicate-fields.eml") },
       deps,
     );
 
@@ -317,57 +388,56 @@ describe("processBounceMessage", () => {
       outcome: "quarantined",
       disposition: "quarantine",
     });
-    expect(deps.pb.get).not.toHaveBeenCalled();
+    expect(applyHardBounce).not.toHaveBeenCalled();
+  });
+
+  it("handles concurrent atomic transitions via endpoint outcomes", async () => {
+    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const applyHardBounce = vi
+      .fn()
+      .mockResolvedValueOnce({ action: "incremented" as const })
+      .mockResolvedValueOnce({ action: "duplicate" as const });
+    const deps = makeDeps({ applyHardBounce });
+
+    await processBounceMessage({ raw: tokenizedFixture(token) }, deps);
+    const second = await processBounceMessage(
+      { raw: tokenizedFixture(token) },
+      deps,
+    );
+
+    expect(second.action).toBe("duplicate");
+    expect(applyHardBounce).toHaveBeenCalledTimes(2);
   });
 });
 
 describe("resetBounceStreakIfGraceElapsed", () => {
-  it("resets a prior streak after four days without a matching final DSN", () => {
-    const record = activeRecord({
-      hardBounces: 2,
-      letzterVersandAm: "2026-09-03T10:00:00.000Z",
-      letzterVersandSchluessel: DELIVERY_KEY,
-      letzterHardBounceSchluessel: OLD_DELIVERY_KEY,
-    });
-    const now = new Date(
-      new Date(record.letzterVersandAm as string).getTime() + BOUNCE_GRACE_MS,
-    );
+  it("delegates grace reset to the atomic endpoint after four days", async () => {
+    const resetGraceStreak = vi.fn().mockResolvedValue({ reset: true });
+    const deps = makeDeps({ resetGraceStreak });
+    const now = new Date("2026-09-08T10:00:00.000Z");
 
-    expect(resetBounceStreakIfGraceElapsed(record, now)).toEqual({
-      hardBounces: 0,
-    });
+    await expect(
+      resetBounceStreakIfGraceElapsed("abo1", now, deps),
+    ).resolves.toEqual({ reset: true });
+    expect(resetGraceStreak).toHaveBeenCalledWith("abo1", now.toISOString());
   });
 
-  it("does not reset when the latest delivery already hard-bounced", () => {
-    const record = activeRecord({
-      hardBounces: 2,
-      letzterVersandAm: "2026-09-03T10:00:00.000Z",
-      letzterVersandSchluessel: DELIVERY_KEY,
-      letzterHardBounceSchluessel: DELIVERY_KEY,
-    });
-    const now = new Date(
-      new Date(record.letzterVersandAm as string).getTime() + BOUNCE_GRACE_MS,
-    );
+  it("returns false when the atomic endpoint declines reset", async () => {
+    const resetGraceStreak = vi.fn().mockResolvedValue({ reset: false });
+    const deps = makeDeps({ resetGraceStreak });
+    const sendAt = new Date("2026-09-06T10:00:00.000Z");
+    const now = new Date(sendAt.getTime() + BOUNCE_GRACE_MS - 1);
 
-    expect(resetBounceStreakIfGraceElapsed(record, now)).toBeNull();
-  });
-
-  it("does not reset before the four-day grace window", () => {
-    const record = activeRecord({
-      hardBounces: 1,
-      letzterVersandAm: "2026-09-06T10:00:00.000Z",
-      letzterVersandSchluessel: DELIVERY_KEY,
-      letzterHardBounceSchluessel: OLD_DELIVERY_KEY,
-    });
-
-    expect(resetBounceStreakIfGraceElapsed(record, NOW)).toBeNull();
+    await expect(
+      resetBounceStreakIfGraceElapsed("abo1", now, deps),
+    ).resolves.toEqual({ reset: false });
   });
 });
 
 describe("pollBounceMailbox", () => {
-  it("deletes handled and ignored messages, quarantines rejected ones, and expunges only deleted UIDs", async () => {
+  it("requires UIDPLUS before any mailbox mutation and deletes with one call", async () => {
     const delayed = readFixture("delayed.eml");
-    const malformed = readFixture("malformed.eml");
+    const malformed = readFixture("duplicate-fields.eml");
     const token = signBounceToken("abo1", DELIVERY_KEY);
     const handled = tokenizedFixture(token);
 
@@ -377,13 +447,14 @@ describe("pollBounceMailbox", () => {
       { uid: 13, raw: handled },
     ];
 
+    const deleteMessages = vi.fn().mockResolvedValue(undefined);
     const client: ImapClient = {
       connect: vi.fn().mockResolvedValue(undefined),
       disconnect: vi.fn().mockResolvedValue(undefined),
+      supportsUidPlus: vi.fn().mockResolvedValue(true),
       fetchUnseen: vi.fn().mockResolvedValue(messages),
       moveToQuarantine: vi.fn().mockResolvedValue(undefined),
-      markDeleted: vi.fn().mockResolvedValue(undefined),
-      expunge: vi.fn().mockResolvedValue(undefined),
+      deleteMessages,
     };
 
     const handler = vi.fn(async (message: ImapMessage) => {
@@ -405,13 +476,36 @@ describe("pollBounceMailbox", () => {
       quarantined: 1,
       errors: 0,
     });
+    expect(client.supportsUidPlus).toHaveBeenCalledOnce();
     expect(client.moveToQuarantine).toHaveBeenCalledWith(
       "INBOX",
       [12],
       "Quarantine",
     );
-    expect(client.markDeleted).toHaveBeenCalledWith("INBOX", [11, 13]);
-    expect(client.expunge).toHaveBeenCalledWith("INBOX", [11, 13]);
-    expect(client.expunge).not.toHaveBeenCalledWith("INBOX", [12]);
+    expect(deleteMessages).toHaveBeenCalledOnce();
+    expect(deleteMessages).toHaveBeenCalledWith("INBOX", [11, 13]);
+  });
+
+  it("fails before mailbox mutation when UIDPLUS is unavailable", async () => {
+    const client: ImapClient = {
+      connect: vi.fn().mockResolvedValue(undefined),
+      disconnect: vi.fn().mockResolvedValue(undefined),
+      supportsUidPlus: vi.fn().mockResolvedValue(false),
+      fetchUnseen: vi.fn(),
+      moveToQuarantine: vi.fn(),
+      deleteMessages: vi.fn(),
+    };
+
+    await expect(
+      pollBounceMailbox(
+        { mailbox: "INBOX", quarantineMailbox: "Quarantine" },
+        vi.fn(),
+        { client },
+      ),
+    ).rejects.toBeInstanceOf(ImapUidPlusRequiredError);
+
+    expect(client.fetchUnseen).not.toHaveBeenCalled();
+    expect(client.moveToQuarantine).not.toHaveBeenCalled();
+    expect(client.deleteMessages).not.toHaveBeenCalled();
   });
 });

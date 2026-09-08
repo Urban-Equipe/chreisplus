@@ -3,7 +3,7 @@ import { type ParsedMail, simpleParser } from "mailparser";
 import type { AboBounceConfig } from "./env";
 import type { AboKeyRing } from "./token";
 import { verifyAboToken } from "./token";
-import type { AboPatch, AboRecord } from "./types";
+import type { AboBounceApplyResult, AboBounceResetResult } from "./types";
 
 async function parseMail(raw: Buffer): Promise<ParsedMail> {
   return (
@@ -27,9 +27,11 @@ export type ProcessBounceDeps = {
   keys: AboKeyRing;
   now: () => Date;
   pb: {
-    get(id: string): Promise<AboRecord | null>;
-    patch(id: string, patch: AboPatch): Promise<void>;
-    delete(id: string): Promise<void>;
+    applyHardBounce(
+      id: string,
+      deliveryKey: string,
+    ): Promise<AboBounceApplyResult>;
+    resetGraceStreak(id: string, nowIso: string): Promise<AboBounceResetResult>;
   };
 };
 
@@ -39,14 +41,28 @@ export type BounceResult = {
   action?: "incremented" | "duplicate" | "deleted_abo" | "rejected";
 };
 
-type RecipientBlock = {
-  action: string | null;
-  status: string | null;
-};
+export type EnvelopeTokenResult = string | null | { kind: "conflict" };
 
 const HARD_STATUS = /^5\.\d+\.\d+$/;
+const SOFT_STATUS = /^4\.\d+\.\d+$/;
+const SUCCESS_STATUS = /^2\.\d+\.\d+$/;
 
-function unfoldDeliveryStatus(body: string): string {
+const RECIPIENT_RESULT_FIELDS = new Set([
+  "final-recipient",
+  "original-recipient",
+  "action",
+  "status",
+  "diagnostic-code",
+  "remote-mta",
+  "last-attempt-date",
+  "retry-until",
+]);
+
+const PER_RECIPIENT_FIELDS = new Set(["final-recipient", "action", "status"]);
+
+type ParsedHeaderBlock = Map<string, string[]>;
+
+function unfoldHeaderBlock(body: string): string {
   const lines = body.replace(/\r\n/g, "\n").split("\n");
   const unfolded: string[] = [];
 
@@ -55,7 +71,8 @@ function unfoldDeliveryStatus(body: string): string {
       (line.startsWith(" ") || line.startsWith("\t")) &&
       unfolded.length > 0
     ) {
-      unfolded[unfolded.length - 1] += line.slice(1);
+      unfolded[unfolded.length - 1] =
+        `${unfolded[unfolded.length - 1] ?? ""} ${line.trim()}`;
       continue;
     }
     unfolded.push(line);
@@ -64,120 +81,196 @@ function unfoldDeliveryStatus(body: string): string {
   return unfolded.join("\n");
 }
 
-function parseRecipientBlocks(body: string): RecipientBlock[] {
-  const normalized = unfoldDeliveryStatus(body);
-  const blocks = normalized
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter((block) => block.length > 0);
+function parseHeaderBlock(block: string): ParsedHeaderBlock | null {
+  const fields = new Map<string, string[]>();
 
-  return blocks.map((block) => {
-    let action: string | null = null;
-    let status: string | null = null;
-
-    for (const line of block.split("\n")) {
-      const match = /^([^:]+):\s*(.+)$/.exec(line);
-      if (!match) {
-        continue;
-      }
-      const name = match[1].trim().toLowerCase();
-      const value = match[2].trim();
-      if (name === "action") {
-        action = value.toLowerCase();
-      }
-      if (name === "status") {
-        status = value.split(/\s+/)[0]?.toLowerCase() ?? null;
-      }
+  for (const line of block.split("\n")) {
+    if (line.trim() === "") {
+      continue;
     }
-
-    return { action, status };
-  });
-}
-
-function classifyRecipientBlocks(blocks: RecipientBlock[]): DsnClassification {
-  if (blocks.length === 0) {
-    return { kind: "quarantine" };
+    const match = /^([^:]+):\s*(.*)$/.exec(line);
+    if (!match) {
+      return null;
+    }
+    const name = match[1].trim().toLowerCase();
+    const value = match[2].trim();
+    const existing = fields.get(name) ?? [];
+    existing.push(value);
+    fields.set(name, existing);
   }
 
-  const hardBlocks = blocks.filter(
-    (block) =>
-      block.action === "failed" &&
-      block.status !== null &&
-      HARD_STATUS.test(block.status),
-  );
-  const ignoreBlocks = blocks.filter((block) => {
-    if (block.action === "delayed") {
+  return fields;
+}
+
+function hasRecipientResultFields(fields: ParsedHeaderBlock): boolean {
+  for (const name of fields.keys()) {
+    if (RECIPIENT_RESULT_FIELDS.has(name)) {
       return true;
     }
-    if (block.status === null) {
-      return false;
+  }
+  return false;
+}
+
+function readContentType(
+  parsed: ParsedMail,
+): { mime: string; params: Record<string, string> } | null {
+  const header = parsed.headers.get("content-type");
+  if (typeof header === "string") {
+    const [mime, ...rest] = header.split(";");
+    const params: Record<string, string> = {};
+    for (const part of rest) {
+      const [key, value] = part.split("=");
+      if (key && value) {
+        params[key.trim().toLowerCase()] = value.trim().replace(/^"|"$/g, "");
+      }
     }
-    if (/^2\.\d+\.\d+$/.test(block.status)) {
-      return true;
+    return { mime: mime.trim().toLowerCase(), params };
+  }
+
+  if (
+    typeof header === "object" &&
+    header !== null &&
+    "value" in header &&
+    typeof (header as { value?: unknown }).value === "string"
+  ) {
+    const typed = header as {
+      value: string;
+      params?: Record<string, string>;
+    };
+    const params: Record<string, string> = {};
+    for (const [key, value] of Object.entries(typed.params ?? {})) {
+      params[key.toLowerCase()] = String(value).replace(/^"|"$/g, "");
     }
-    if (/^4\.\d+\.\d+$/.test(block.status)) {
-      return true;
-    }
+    return { mime: typed.value.trim().toLowerCase(), params };
+  }
+
+  return null;
+}
+
+function isValidReportContainer(parsed: ParsedMail): boolean {
+  const contentType = readContentType(parsed);
+  if (contentType === null) {
     return false;
-  });
-  const ambiguousBlocks = blocks.filter((block) => {
-    if (hardBlocks.includes(block) || ignoreBlocks.includes(block)) {
-      return false;
-    }
-    if (block.action === "failed") {
-      return true;
-    }
-    return block.action !== null || block.status !== null;
-  });
-
-  if (hardBlocks.length === 1 && ambiguousBlocks.length === 0) {
-    return { kind: "hard", status: hardBlocks[0].status as string };
   }
-
-  if (hardBlocks.length > 1) {
-    return { kind: "quarantine" };
+  if (contentType.mime !== "multipart/report") {
+    return false;
   }
-
-  if (ambiguousBlocks.length > 0) {
-    return { kind: "quarantine" };
-  }
-
-  if (ignoreBlocks.length > 0 && hardBlocks.length === 0) {
-    return { kind: "ignore" };
-  }
-
-  return { kind: "quarantine" };
+  return contentType.params["report-type"] === "delivery-status";
 }
 
-function findDeliveryStatusPart(
+function findDeliveryStatusParts(
   attachments: Array<{ contentType?: string; content?: Buffer | false }>,
-): Buffer | null {
+): Buffer[] {
+  const parts: Buffer[] = [];
   for (const attachment of attachments) {
     const contentType = attachment.contentType?.toLowerCase() ?? "";
     if (
       contentType.startsWith("message/delivery-status") &&
       attachment.content
     ) {
-      return Buffer.isBuffer(attachment.content)
-        ? attachment.content
-        : Buffer.from(attachment.content);
+      parts.push(
+        Buffer.isBuffer(attachment.content)
+          ? attachment.content
+          : Buffer.from(attachment.content),
+      );
     }
   }
-  return null;
+  return parts;
+}
+
+function parseStrictDeliveryStatus(body: Buffer): DsnClassification {
+  const unfolded = unfoldHeaderBlock(body.toString("ascii"));
+  const blocks = unfolded
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter((block) => block.length > 0);
+
+  let perMessageCount = 0;
+  let perRecipientCount = 0;
+  let recipientFields: ParsedHeaderBlock | null = null;
+
+  for (const block of blocks) {
+    const fields = parseHeaderBlock(block);
+    if (fields === null) {
+      return { kind: "quarantine" };
+    }
+
+    const hasReportingMta = fields.has("reporting-mta");
+    const hasRecipientFields = hasRecipientResultFields(fields);
+
+    if (hasReportingMta && !hasRecipientFields) {
+      if (fields.get("reporting-mta")?.length !== 1) {
+        return { kind: "quarantine" };
+      }
+      perMessageCount += 1;
+      continue;
+    }
+
+    if (hasRecipientFields) {
+      perRecipientCount += 1;
+      recipientFields = fields;
+    }
+  }
+
+  if (
+    perMessageCount !== 1 ||
+    perRecipientCount !== 1 ||
+    recipientFields === null
+  ) {
+    return { kind: "quarantine" };
+  }
+
+  for (const [name, values] of recipientFields.entries()) {
+    if (!PER_RECIPIENT_FIELDS.has(name)) {
+      return { kind: "quarantine" };
+    }
+    if (values.length !== 1) {
+      return { kind: "quarantine" };
+    }
+  }
+
+  if (
+    !recipientFields.has("final-recipient") ||
+    !recipientFields.has("action") ||
+    !recipientFields.has("status")
+  ) {
+    return { kind: "quarantine" };
+  }
+
+  const action = recipientFields.get("action")?.[0]?.toLowerCase() ?? "";
+  const statusToken =
+    recipientFields.get("status")?.[0]?.trim().split(/\s+/)[0]?.toLowerCase() ??
+    "";
+
+  if (action === "failed" && HARD_STATUS.test(statusToken)) {
+    return { kind: "hard", status: statusToken };
+  }
+
+  if (
+    action === "delayed" ||
+    SOFT_STATUS.test(statusToken) ||
+    SUCCESS_STATUS.test(statusToken)
+  ) {
+    return { kind: "ignore" };
+  }
+
+  return { kind: "quarantine" };
 }
 
 export async function classifyDeliveryStatus(
   raw: Buffer,
 ): Promise<DsnClassification> {
   const parsed = await parseMail(raw);
-  const deliveryStatus = findDeliveryStatusPart(parsed.attachments ?? []);
-
-  if (deliveryStatus === null) {
+  if (!isValidReportContainer(parsed)) {
     return { kind: "quarantine" };
   }
 
-  const blocks = parseRecipientBlocks(deliveryStatus.toString("ascii"));
-  return classifyRecipientBlocks(blocks);
+  const deliveryStatusParts = findDeliveryStatusParts(parsed.attachments ?? []);
+  if (deliveryStatusParts.length !== 1) {
+    return { kind: "quarantine" };
+  }
+
+  return parseStrictDeliveryStatus(deliveryStatusParts[0]);
 }
 
 export function extractBounceToken(
@@ -203,13 +296,17 @@ export function extractBounceToken(
   return local.slice(prefix.length);
 }
 
-function collectAddresses(value: unknown): string[] {
+function collectHeaderAddresses(value: unknown): string[] {
   if (value === undefined || value === null) {
     return [];
   }
 
+  if (typeof value === "string") {
+    return [value];
+  }
+
   if (Array.isArray(value)) {
-    return value.flatMap((entry) => collectAddresses(entry));
+    return value.flatMap((entry) => collectHeaderAddresses(entry));
   }
 
   if (typeof value === "object") {
@@ -224,53 +321,50 @@ function collectAddresses(value: unknown): string[] {
       "value" in value &&
       Array.isArray((value as { value?: unknown }).value)
     ) {
-      return collectAddresses((value as { value: unknown[] }).value);
+      return collectHeaderAddresses((value as { value: unknown[] }).value);
     }
   }
 
   return [];
 }
 
-async function extractTokenFromMessage(
+function collectEnvelopeAddresses(parsed: ParsedMail): string[] {
+  return [
+    ...collectHeaderAddresses(parsed.headers.get("delivered-to")),
+    ...collectHeaderAddresses(parsed.headers.get("x-original-to")),
+    ...collectHeaderAddresses(parsed.headers.get("envelope-to")),
+  ];
+}
+
+export async function extractEnvelopeBounceToken(
   raw: Buffer,
   bounce: AboBounceConfig,
-): Promise<string | null> {
+): Promise<EnvelopeTokenResult> {
   const parsed = await parseMail(raw);
-  const candidates = [
-    ...collectAddresses(parsed.to),
-    ...collectAddresses(parsed.headers.get("delivered-to")),
-    ...collectAddresses(parsed.headers.get("envelope-to")),
-    ...collectAddresses(parsed.headers.get("x-original-to")),
-  ];
+  const tokens = new Set<string>();
 
-  for (const address of candidates) {
+  for (const address of collectEnvelopeAddresses(parsed)) {
     const token = extractBounceToken(address, bounce);
     if (token !== null) {
-      return token;
+      tokens.add(token);
     }
   }
 
-  return null;
+  if (tokens.size === 0) {
+    return null;
+  }
+  if (tokens.size > 1) {
+    return { kind: "conflict" };
+  }
+  return [...tokens][0];
 }
 
-export function resetBounceStreakIfGraceElapsed(
-  record: AboRecord,
+export async function resetBounceStreakIfGraceElapsed(
+  aboId: string,
   now: Date,
-): AboPatch | null {
-  if (record.hardBounces === 0 || record.letzterVersandAm === null) {
-    return null;
-  }
-
-  const sendAge = now.getTime() - new Date(record.letzterVersandAm).getTime();
-  if (sendAge < BOUNCE_GRACE_MS) {
-    return null;
-  }
-
-  if (record.letzterVersandSchluessel === record.letzterHardBounceSchluessel) {
-    return null;
-  }
-
-  return { hardBounces: 0 };
+  deps: Pick<ProcessBounceDeps, "pb">,
+): Promise<AboBounceResetResult> {
+  return deps.pb.resetGraceStreak(aboId, now.toISOString());
 }
 
 export async function processBounceMessage(
@@ -287,8 +381,14 @@ export async function processBounceMessage(
     return { outcome: "quarantined", disposition: "quarantine" };
   }
 
-  const token = await extractTokenFromMessage(message.raw, deps.bounce);
-  if (token === null) {
+  const tokenResult = await extractEnvelopeBounceToken(
+    message.raw,
+    deps.bounce,
+  );
+  if (
+    tokenResult === null ||
+    (typeof tokenResult === "object" && tokenResult.kind === "conflict")
+  ) {
     return {
       outcome: "quarantined",
       disposition: "quarantine",
@@ -296,7 +396,7 @@ export async function processBounceMessage(
     };
   }
 
-  const verified = verifyAboToken(token, "bounce", deps.keys, deps.now());
+  const verified = verifyAboToken(tokenResult, "bounce", deps.keys, deps.now());
   if (!verified.ok) {
     return {
       outcome: "quarantined",
@@ -314,49 +414,22 @@ export async function processBounceMessage(
     };
   }
 
-  const record = await deps.pb.get(verified.payload.aboId);
-  if (record === null) {
+  const applied = await deps.pb.applyHardBounce(
+    verified.payload.aboId,
+    deliveryKey,
+  );
+
+  if (applied.action === "rejected") {
     return {
       outcome: "quarantined",
       disposition: "quarantine",
       action: "rejected",
     };
   }
-
-  if (deliveryKey !== record.letzterVersandSchluessel) {
-    return {
-      outcome: "quarantined",
-      disposition: "quarantine",
-      action: "rejected",
-    };
-  }
-
-  if (deliveryKey === record.letzterHardBounceSchluessel) {
-    return {
-      outcome: "processed",
-      disposition: "delete",
-      action: "duplicate",
-    };
-  }
-
-  const nextCount = record.hardBounces + 1;
-  if (nextCount >= 3) {
-    await deps.pb.delete(record.id);
-    return {
-      outcome: "processed",
-      disposition: "delete",
-      action: "deleted_abo",
-    };
-  }
-
-  await deps.pb.patch(record.id, {
-    hardBounces: nextCount,
-    letzterHardBounceSchluessel: deliveryKey,
-  });
 
   return {
     outcome: "processed",
     disposition: "delete",
-    action: "incremented",
+    action: applied.action,
   };
 }

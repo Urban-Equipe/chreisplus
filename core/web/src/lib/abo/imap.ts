@@ -3,6 +3,13 @@ import { ImapFlow } from "imapflow";
 import type { BounceResult } from "./bounce";
 import type { AboImapConfig } from "./env";
 
+export class ImapUidPlusRequiredError extends Error {
+  constructor() {
+    super("IMAP UIDPLUS capability is required for bounce mailbox deletion");
+    this.name = "ImapUidPlusRequiredError";
+  }
+}
+
 export type ImapMessage = {
   uid: number;
   raw: Buffer;
@@ -11,14 +18,14 @@ export type ImapMessage = {
 export type ImapClient = {
   connect(): Promise<void>;
   disconnect(): Promise<void>;
+  supportsUidPlus(): Promise<boolean>;
   fetchUnseen(mailbox: string): Promise<ImapMessage[]>;
   moveToQuarantine(
     mailbox: string,
     uids: number[],
     quarantineMailbox: string,
   ): Promise<void>;
-  markDeleted(mailbox: string, uids: number[]): Promise<void>;
-  expunge(mailbox: string, uids: number[]): Promise<void>;
+  deleteMessages(mailbox: string, uids: number[]): Promise<void>;
 };
 
 export type PollBounceMailboxConfig = {
@@ -57,6 +64,9 @@ function createImapFlowClient(config: AboImapConfig): ImapClient {
     async disconnect() {
       await flow.logout();
     },
+    async supportsUidPlus() {
+      return flow.capabilities.has("UIDPLUS");
+    },
     async fetchUnseen(mailbox) {
       const lock = await flow.getMailboxLock(mailbox);
       try {
@@ -86,18 +96,7 @@ function createImapFlowClient(config: AboImapConfig): ImapClient {
         lock.release();
       }
     },
-    async markDeleted(mailbox, uids) {
-      if (uids.length === 0) {
-        return;
-      }
-      const lock = await flow.getMailboxLock(mailbox);
-      try {
-        await flow.messageDelete(uids, { uid: true });
-      } finally {
-        lock.release();
-      }
-    },
-    async expunge(mailbox, uids) {
+    async deleteMessages(mailbox, uids) {
       if (uids.length === 0) {
         return;
       }
@@ -136,6 +135,10 @@ export async function pollBounceMailbox(
   };
 
   try {
+    if (!(await client.supportsUidPlus())) {
+      throw new ImapUidPlusRequiredError();
+    }
+
     const messages = await client.fetchUnseen(config.mailbox);
     summary.fetched = messages.length;
 
@@ -166,8 +169,7 @@ export async function pollBounceMailbox(
     }
 
     if (deleteUids.length > 0) {
-      await client.markDeleted(config.mailbox, deleteUids);
-      await client.expunge(config.mailbox, deleteUids);
+      await client.deleteMessages(config.mailbox, deleteUids);
       summary.deleted = deleteUids.length;
     }
   } finally {

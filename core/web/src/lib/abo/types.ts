@@ -82,6 +82,14 @@ export type AboConfirmResult = {
   frequenz: AboFrequenz;
 };
 
+export type AboBounceApplyResult = {
+  action: "incremented" | "duplicate" | "deleted_abo" | "rejected";
+};
+
+export type AboBounceResetResult = {
+  reset: boolean;
+};
+
 export type AboClient = ReturnType<
   typeof import("./pocketbase").createAboClient
 >;
