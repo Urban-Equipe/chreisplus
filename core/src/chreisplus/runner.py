@@ -115,11 +115,7 @@ def _run_source(
     now_iso: str,
     http: HttpConfig | None,
 ) -> dict:
-    geo = (
-        {"resolved": 0, "unresolved": 0}
-        if source.geo is not None
-        else None
-    )
+    geo = {"resolved": 0, "unresolved": 0} if source.geo is not None else None
     if not source.aktiv:
         return source_report(
             id=source.id,

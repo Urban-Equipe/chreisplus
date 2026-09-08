@@ -1,5 +1,5 @@
-import { effectiveQuartier } from "../geo/effective";
 import { slugifyQuartier } from "../export/slug";
+import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
 import { resolveBuildInstant } from "../zeit/build-instant";
 import { occurrences } from "../zeit/occurrences";

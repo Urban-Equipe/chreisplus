@@ -65,7 +65,9 @@ bildrechte: keine
 aktiv: true
 """
 
-ENRICHED_CRAWL = CRAWL + """
+ENRICHED_CRAWL = (
+    CRAWL
+    + """
 enrichments:
   - url: file:standorte-map.html
     item_selector: "#map .marker[data-lat][data-lng]"
@@ -86,6 +88,7 @@ geo:
     min_lon: 8.44
     max_lon: 8.63
 """
+)
 
 
 def test_loads_crawl_enrichment_and_geo(tmp_path: Path):

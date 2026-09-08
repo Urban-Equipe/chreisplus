@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-
-import { effectiveQuartier } from "../src/lib/geo/effective";
 import { indexById } from "../src/lib/detail/related";
+import { effectiveQuartier } from "../src/lib/geo/effective";
 import type { JoinedEntity } from "../src/lib/types";
 
 function entity(
@@ -50,7 +49,14 @@ describe("effectiveQuartier", () => {
     entitaet: "aktivitaet",
     quartier: "Seefeld",
   });
-  const byId = indexById([place, inherited, own, missing, wrongRef, otherAktivitaet]);
+  const byId = indexById([
+    place,
+    inherited,
+    own,
+    missing,
+    wrongRef,
+    otherAktivitaet,
+  ]);
 
   it("resolves own, inherited, and missing treffpunkt quartier", () => {
     expect(effectiveQuartier(place, byId)).toBe("Altstadt");

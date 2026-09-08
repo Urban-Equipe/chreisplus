@@ -28,10 +28,7 @@ def _load_geo(raw: dict) -> GeoConfig | None:
     if value is None:
         return None
     bounds = value["bounds"]
-    if (
-        bounds["min_lat"] >= bounds["max_lat"]
-        or bounds["min_lon"] >= bounds["max_lon"]
-    ):
+    if bounds["min_lat"] >= bounds["max_lat"] or bounds["min_lon"] >= bounds["max_lon"]:
         raise ValueError("geo bounds are inverted")
     return GeoConfig(
         required=value["required"],
