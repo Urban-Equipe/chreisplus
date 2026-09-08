@@ -54,6 +54,14 @@ describe("readAboEnv", () => {
       tls: true,
     });
     expect(env.rateLimitSalt).toBe("rate-limit-salt");
+    expect(env.base).toBe("/");
+  });
+
+  it("reads CHREISPLUS_BASE with trailing slash normalization", () => {
+    const env = readAboEnv(completeEnv({ CHREISPLUS_BASE: "portal" }), {
+      isProd: false,
+    });
+    expect(env.base).toBe("/portal/");
   });
 
   it("accepts an optional previous key pair", () => {

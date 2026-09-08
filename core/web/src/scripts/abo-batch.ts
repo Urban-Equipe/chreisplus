@@ -89,22 +89,19 @@ export async function main(): Promise<number> {
       now,
       buildInstant,
       publicOrigin: env.publicOrigin,
-      base: "/",
+      base: env.base,
       keys: env.keys,
       workerToken: () => randomUUID(),
       bounce: env.bounce,
       smtpFrom: env.smtp.from,
+      isProd,
     });
 
     process.stdout.write(`${JSON.stringify(summary)}\n`);
     return summary.ok ? 0 : 1;
   } catch (error) {
     const globalError =
-      error instanceof BatchGlobalError
-        ? error.message
-        : error instanceof Error
-          ? error.message
-          : "Abo batch failed";
+      error instanceof BatchGlobalError ? error.code : "dataset_load_failed";
     process.stdout.write(`${JSON.stringify({ ok: false, globalError })}\n`);
     return 1;
   }
@@ -115,9 +112,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     .then((code) => {
       process.exitCode = code;
     })
-    .catch((error) => {
-      process.stderr.write(
-        `${error instanceof Error ? error.message : "Abo batch failed"}\n`,
+    .catch(() => {
+      process.stdout.write(
+        `${JSON.stringify({ ok: false, globalError: "dataset_load_failed" })}\n`,
       );
       process.exitCode = 1;
     });

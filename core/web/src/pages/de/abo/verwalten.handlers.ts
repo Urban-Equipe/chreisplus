@@ -5,6 +5,7 @@ import {
   type ManageDeps,
   startEmailReplacement,
 } from "../../../lib/abo/manage";
+import { aboAbsoluteUrl } from "../../../lib/abo/paths";
 
 export const REPLACEMENT_NEUTRAL_MESSAGE =
   "Der Vorgang wurde entgegengenommen. Prüfen Sie den Posteingang der neuen Adresse; falls keine Nachricht ankommt, können Sie ihn erneut starten.";
@@ -52,9 +53,12 @@ export type VerwaltenRouteDeps = {
   publicOrigin: string;
 };
 
-function unsubscribeUrl(publicOrigin: string, token: string): string {
-  const base = publicOrigin.replace(/\/+$/, "");
-  return `${base}/de/abo/beenden/?token=${encodeURIComponent(token)}`;
+function unsubscribeUrl(deps: ManageDeps, token: string): string {
+  return aboAbsoluteUrl(
+    deps.publicOrigin,
+    deps.base,
+    `/de/abo/beenden/?token=${encodeURIComponent(token)}`,
+  );
 }
 
 function manageContext(
@@ -62,14 +66,14 @@ function manageContext(
     Awaited<ReturnType<typeof inspectManagedAbo>>,
     { kind: "valid" }
   >,
-  publicOrigin: string,
+  deps: ManageDeps,
 ) {
   return {
     scope: inspection.scope,
     cadence: inspection.cadence,
     email: inspection.email,
     token: inspection.token,
-    unsubscribeUrl: unsubscribeUrl(publicOrigin, inspection.unsubscribeToken),
+    unsubscribeUrl: unsubscribeUrl(deps, inspection.unsubscribeToken),
   };
 }
 
@@ -85,7 +89,7 @@ export async function resolveVerwaltenGetView(
 
   return {
     state: "manage",
-    ...manageContext(result, deps.publicOrigin),
+    ...manageContext(result, deps.manageDeps),
   };
 }
 
@@ -113,7 +117,7 @@ export async function resolveVerwaltenPostView(
       }
       return {
         state: "collision",
-        ...manageContext(inspection, deps.publicOrigin),
+        ...manageContext(inspection, deps.manageDeps),
       };
     }
     const inspection = await deps.inspectManagedAbo(token, deps.manageDeps);
@@ -127,7 +131,7 @@ export async function resolveVerwaltenPostView(
       email: result.email,
       token: inspection.token,
       unsubscribeUrl: unsubscribeUrl(
-        deps.publicOrigin,
+        deps.manageDeps,
         inspection.unsubscribeToken,
       ),
     };
@@ -155,7 +159,7 @@ export async function resolveVerwaltenPostView(
       email: inspection.email,
       token: inspection.token,
       unsubscribeUrl: unsubscribeUrl(
-        deps.publicOrigin,
+        deps.manageDeps,
         inspection.unsubscribeToken,
       ),
     };

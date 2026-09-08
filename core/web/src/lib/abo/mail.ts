@@ -81,22 +81,22 @@ function escapeHtml(value: string): string {
 
 export function assertMailUrl(raw: string): string {
   if (containsUnsafeUrlChars(raw)) {
-    throw new Error(`Unsafe mail URL: ${raw}`);
+    throw new Error("Unsafe mail URL");
   }
 
   let parsed: URL;
   try {
     parsed = new URL(raw);
   } catch {
-    throw new Error(`Unsafe mail URL: ${raw}`);
+    throw new Error("Unsafe mail URL");
   }
 
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error(`Unsafe mail URL: ${raw}`);
+    throw new Error("Unsafe mail URL");
   }
 
   if (parsed.username || parsed.password) {
-    throw new Error(`Unsafe mail URL: ${raw}`);
+    throw new Error("Unsafe mail URL");
   }
 
   return parsed.href;

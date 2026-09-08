@@ -1,5 +1,6 @@
 import { parseSiteOrigin } from "../detail/site";
 
+import { readBasePath } from "./paths";
 import type { AboKeyRing } from "./token";
 
 export type AboPbConfig = {
@@ -33,6 +34,7 @@ export type AboEnv = {
   pb: AboPbConfig;
   smtp: AboSmtpConfig;
   publicOrigin: string;
+  base: string;
   rateLimitSalt: string;
   keys: AboKeyRing;
   bounce: AboBounceConfig;
@@ -279,6 +281,7 @@ export function readAboEnv(
       from: env.SMTP_FROM as string,
     },
     publicOrigin: readPublicOrigin(env, options),
+    base: readBasePath(env.CHREISPLUS_BASE),
     rateLimitSalt: salt || DEVELOPMENT_RATE_LIMIT_SALT,
     keys: {
       current,

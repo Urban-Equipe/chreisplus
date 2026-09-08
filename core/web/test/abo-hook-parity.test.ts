@@ -64,9 +64,10 @@ describe("abos.pb.js lease hook source", () => {
     expect(hookSource).toContain("requireSuperuserAuth");
   });
 
-  it("uses app.runInTransaction for acquire and release", () => {
+  it("uses app.runInTransaction for acquire, renew, and release", () => {
     expect(hookSource).toMatch(/runInTransaction\s*\(/);
     expect(hookSource).toMatch(/action\s*===\s*["']acquire["']/);
+    expect(hookSource).toMatch(/action\s*===\s*["']renew["']/);
     expect(hookSource).toMatch(/action\s*===\s*["']release["']/);
   });
 
@@ -101,14 +102,15 @@ describe("abos.pb.js lease hook source", () => {
     );
   });
 
-  it("returns only acquired or released booleans", () => {
+  it("returns only acquired, renewed, or released booleans", () => {
     expect(hookSource).toContain("acquired");
+    expect(hookSource).toContain("renewed");
     expect(hookSource).toContain("released");
     expect(hookSource).not.toMatch(/PATCH|patch/);
   });
 
-  it("bounds lease expiry on the server", () => {
-    expect(hookSource).toMatch(/LEASE_(MS|TTL|SECONDS|MINUTES)/);
+  it("pins lease TTL to five minutes on the server", () => {
+    expect(hookSource).toMatch(/LEASE_MS\s*=\s*5\s*\*\s*60\s*\*\s*1000/);
   });
 });
 

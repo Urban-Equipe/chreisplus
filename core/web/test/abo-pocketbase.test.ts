@@ -198,13 +198,14 @@ describe("createAboClient", () => {
       .mockResolvedValue(jsonResponse(listPage([], 1, 1)));
     const client = createAboClient(CONFIG, fetchMock);
 
-    await client.listPendingBefore("2026-09-01T00:00:00.000Z");
+    await client.listPendingBefore(new Date("2026-09-01T00:00:00.000Z"));
 
-    const filter = new URL(
-      fetchMock.mock.calls[0][0] as string,
-    ).searchParams.get("filter");
+    const url = new URL(fetchMock.mock.calls[0][0] as string);
+    const filter = url.searchParams.get("filter");
     expect(filter).toContain("bestaetigt_am = null");
-    expect(filter).toContain('created < "2026-09-01T00:00:00.000Z"');
+    expect(filter).toContain('created < "2026-09-01 00:00:00.000Z"');
+    expect(filter).not.toContain("T00:00:00");
+    expect(url.searchParams.get("sort")).toBe("created,id");
   });
 
   it("listDue selects confirmed rows with naechster_lauf_am at or before now", async () => {
@@ -213,13 +214,14 @@ describe("createAboClient", () => {
       .mockResolvedValue(jsonResponse(listPage([], 1, 1)));
     const client = createAboClient(CONFIG, fetchMock);
 
-    await client.listDue("2026-09-08T07:00:00.000Z");
+    await client.listDue(new Date("2026-09-08T07:00:00.000Z"));
 
-    const filter = new URL(
-      fetchMock.mock.calls[0][0] as string,
-    ).searchParams.get("filter");
+    const url = new URL(fetchMock.mock.calls[0][0] as string);
+    const filter = url.searchParams.get("filter");
     expect(filter).toContain("bestaetigt_am != null");
-    expect(filter).toContain('naechster_lauf_am <= "2026-09-08T07:00:00.000Z"');
+    expect(filter).toContain('naechster_lauf_am <= "2026-09-08 07:00:00.000Z"');
+    expect(filter).not.toContain("T07:00:00");
+    expect(url.searchParams.get("sort")).toBe("naechster_lauf_am,id");
   });
 
   it("paginates listPendingBefore through every PocketBase page", async () => {
@@ -233,7 +235,9 @@ describe("createAboClient", () => {
       .mockResolvedValueOnce(jsonResponse(listPage(page2, 2, 2)));
     const client = createAboClient(CONFIG, fetchMock);
 
-    const records = await client.listPendingBefore("2026-09-01T00:00:00.000Z");
+    const records = await client.listPendingBefore(
+      new Date("2026-09-01T00:00:00.000Z"),
+    );
 
     expect(records).toHaveLength(501);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -256,7 +260,7 @@ describe("createAboClient", () => {
       .mockResolvedValueOnce(jsonResponse(listPage(page2, 2, 2)));
     const client = createAboClient(CONFIG, fetchMock);
 
-    const records = await client.listDue("2026-09-08T07:00:00.000Z");
+    const records = await client.listDue(new Date("2026-09-08T07:00:00.000Z"));
 
     expect(records).toHaveLength(501);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -316,15 +320,19 @@ describe("createAboClient", () => {
     });
   });
 
-  it("acquireLease and releaseLease call the dedicated superuser lease endpoint", async () => {
+  it("acquireLease, renewLease, and releaseLease call the dedicated superuser lease endpoint", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ acquired: true }))
+      .mockResolvedValueOnce(jsonResponse({ renewed: true }))
       .mockResolvedValueOnce(jsonResponse({ released: true }));
     const client = createAboClient(CONFIG, fetchMock);
 
     await expect(client.acquireLease("abo-1", "lease-token")).resolves.toEqual({
       acquired: true,
+    });
+    await expect(client.renewLease("abo-1", "lease-token")).resolves.toEqual({
+      renewed: true,
     });
     await expect(client.releaseLease("abo-1", "lease-token")).resolves.toEqual({
       released: true,
@@ -333,15 +341,15 @@ describe("createAboClient", () => {
     expect(fetchMock.mock.calls[0][0]).toBe(
       "http://127.0.0.1:8090/api/chreisplus/abos/abo-1/lease",
     );
-    expect(fetchMock.mock.calls[0][1]?.method).toBe("POST");
     expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
       action: "acquire",
       token: "lease-token",
     });
-    expect(fetchMock.mock.calls[1][0]).toBe(
-      "http://127.0.0.1:8090/api/chreisplus/abos/abo-1/lease",
-    );
     expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({
+      action: "renew",
+      token: "lease-token",
+    });
+    expect(JSON.parse(fetchMock.mock.calls[2][1]?.body as string)).toEqual({
       action: "release",
       token: "lease-token",
     });

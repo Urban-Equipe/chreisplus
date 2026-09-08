@@ -73,6 +73,25 @@ function handleLeaseAction(app, id, action, token) {
       return;
     }
 
+    if (action === "renew") {
+      if (record.getString("versand_lease_token") !== token) {
+        result = { renewed: false };
+        return;
+      }
+      if (leaseExpired(record, now)) {
+        result = { renewed: false };
+        return;
+      }
+
+      record.set(
+        "versand_lease_bis",
+        new Date(now.getTime() + LEASE_MS).toISOString(),
+      );
+      txApp.save(record);
+      result = { renewed: true };
+      return;
+    }
+
     throw new BadRequestError("Invalid lease action.");
   });
 

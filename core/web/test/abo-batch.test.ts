@@ -6,6 +6,7 @@ import {
   computeDeliveryKey,
   digestMessageId,
   LEASE_TTL_MS,
+  MAX_BUILD_AGE_MS,
   runAboBatch,
 } from "../src/lib/abo/batch";
 import type { AboMailMessage, AboMailSender } from "../src/lib/abo/mail";
@@ -101,16 +102,16 @@ function makePb(store: Store): AboClient {
       return { ...record };
     }),
     findExact: vi.fn(),
-    listPendingBefore: vi.fn(async (beforeIso: string) => {
-      const cutoff = new Date(beforeIso).getTime();
+    listPendingBefore: vi.fn(async (before: Date) => {
+      const cutoff = before.getTime();
       return [...store.records.values()].filter(
         (record) =>
           record.bestaetigtAm === null &&
           new Date(record.created).getTime() < cutoff,
       );
     }),
-    listDue: vi.fn(async (nowIso: string) => {
-      const nowMs = new Date(nowIso).getTime();
+    listDue: vi.fn(async (now: Date) => {
+      const nowMs = now.getTime();
       return [...store.records.values()].filter(
         (record) =>
           record.bestaetigtAm !== null &&
@@ -160,6 +161,16 @@ function makePb(store: Store): AboClient {
       record.versandLeaseToken = null;
       record.versandLeaseBis = null;
       return { released: true };
+    }),
+    renewLease: vi.fn(async (id: string, token: string) => {
+      const record = store.records.get(id);
+      if (!record || record.versandLeaseToken !== token) {
+        return { renewed: false };
+      }
+      record.versandLeaseBis = new Date(
+        NOW.getTime() + LEASE_TTL_MS,
+      ).toISOString();
+      return { renewed: true };
     }),
     applyHardBounce: vi.fn(),
     resetGraceStreak: vi.fn().mockResolvedValue({ reset: false }),
@@ -331,9 +342,11 @@ describe("runAboBatch", () => {
     expect(store.records.get("abo-ok")?.letztePruefungAm).toBe(
       BUILD_INSTANT.toISOString(),
     );
-    expect(summary.errors.some((error) => error.aboId === "abo-fail")).toBe(
-      true,
-    );
+    expect(
+      summary.errors.some(
+        (error) => "aboId" in error && error.aboId === "abo-fail",
+      ),
+    ).toBe(true);
     expect(summary.ok).toBe(false);
   });
 
@@ -396,7 +409,7 @@ describe("runAboBatch", () => {
 
     const after = new Date("2026-09-01T10:00:00.000Z");
     const deliveryKey = computeDeliveryKey("abo1", after, BUILD_INSTANT);
-    const expectedMessageId = digestMessageId("abo1", deliveryKey);
+    const expectedMessageId = digestMessageId(deliveryKey, BOUNCE.domain);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.messageId).toBe(expectedMessageId);
     expect(sent[0]?.envelopeFrom).toMatch(new RegExp(`^${BOUNCE.local}\\+`));
@@ -455,7 +468,9 @@ describe("runAboBatch", () => {
 
     expect(summary.dueScanned).toBe(2);
     expect(
-      summary.errors.some((error) => error.aboId === "abo-bad-filter"),
+      summary.errors.some(
+        (error) => "aboId" in error && error.aboId === "abo-bad-filter",
+      ),
     ).toBe(true);
     assertSummarySafe(summary);
   });
@@ -490,7 +505,256 @@ describe("runAboBatch", () => {
       buildInstant: new Date("2026-09-09T00:00:00.000Z"),
     });
 
-    await expect(runAboBatch(deps)).rejects.toThrow(/buildInstant/i);
+    await expect(runAboBatch(deps)).rejects.toMatchObject({
+      code: "buildInstant_after_now",
+    });
+  });
+
+  it("rejects stale buildInstant older than 36 hours", async () => {
+    const store = makeStore([]);
+    const deps = makeDeps(store, {
+      buildInstant: new Date(NOW.getTime() - MAX_BUILD_AGE_MS - 1),
+    });
+
+    await expect(runAboBatch(deps)).rejects.toMatchObject({
+      code: "buildInstant_stale",
+    });
+  });
+
+  it("isolates boundary rows with lastCheck after buildInstant", async () => {
+    const store = makeStore([
+      confirmedRecord({
+        id: "abo-boundary",
+        letztePruefungAm: "2026-09-08T08:00:00.000Z",
+      }),
+      confirmedRecord({ id: "abo-ok" }),
+    ]);
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, { mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.errors).toContainEqual({
+      aboId: "abo-boundary",
+      class: "BoundaryError",
+    });
+    expect(store.records.get("abo-boundary")?.letztePruefungAm).toBe(
+      "2026-09-08T08:00:00.000Z",
+    );
+    expect(mail.send).toHaveBeenCalledOnce();
+  });
+
+  it("continues after acquireLease failure on the first due row", async () => {
+    const store = makeStore([
+      confirmedRecord({ id: "abo-fail-lease" }),
+      confirmedRecord({ id: "abo-ok", email: "other@example.org" }),
+    ]);
+    const pb = makePb(store);
+    const originalAcquire = pb.acquireLease;
+    pb.acquireLease = vi.fn(async (id, token) => {
+      if (id === "abo-fail-lease") {
+        throw new Error("lease down");
+      }
+      return originalAcquire(id, token);
+    });
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, { pb, mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.errors).toContainEqual({
+      aboId: "abo-fail-lease",
+      class: "LeaseError",
+    });
+    expect(mail.send).toHaveBeenCalledOnce();
+  });
+
+  it("continues after get failure on the first due row", async () => {
+    const store = makeStore([
+      confirmedRecord({ id: "abo-fail-get" }),
+      confirmedRecord({ id: "abo-ok", email: "other@example.org" }),
+    ]);
+    const pb = makePb(store);
+    const originalGet = pb.get;
+    pb.get = vi.fn(async (id) => {
+      if (id === "abo-fail-get") {
+        throw new Error("get down");
+      }
+      return originalGet(id);
+    });
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, { pb, mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.errors).toContainEqual({
+      aboId: "abo-fail-get",
+      class: "LeaseError",
+    });
+    expect(mail.send).toHaveBeenCalledOnce();
+  });
+
+  it("continues after grace reset failure on the first due row", async () => {
+    const store = makeStore([
+      confirmedRecord({ id: "abo-fail-grace" }),
+      confirmedRecord({ id: "abo-ok", email: "other@example.org" }),
+    ]);
+    const pb = makePb(store);
+    pb.resetGraceStreak = vi.fn(async (id) => {
+      if (id === "abo-fail-grace") {
+        throw new Error("grace down");
+      }
+      return { reset: false };
+    });
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, { pb, mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.errors).toContainEqual({
+      aboId: "abo-fail-grace",
+      class: "GraceResetError",
+    });
+    expect(mail.send).toHaveBeenCalledOnce();
+  });
+
+  it("continues after no-hit patch failure on the first due row", async () => {
+    const store = makeStore([
+      confirmedRecord({ id: "abo-fail-patch" }),
+      confirmedRecord({
+        id: "abo-ok",
+        email: "other@example.org",
+        naechsterLaufAm: "2026-09-08T07:00:00.000Z",
+      }),
+    ]);
+    const pb = makePb(store);
+    const originalPatch = pb.patch;
+    pb.patch = vi.fn(async (id, data) => {
+      if (id === "abo-fail-patch" && "naechsterLaufAm" in data) {
+        throw new Error("patch down");
+      }
+      return originalPatch(id, data);
+    });
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, {
+      pb,
+      mail,
+      entities: [
+        entity({
+          first_seen: "2026-08-20T12:00:00+02:00",
+        }),
+      ],
+    });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.errors).toContainEqual({
+      aboId: "abo-fail-patch",
+      class: "PersistenceError",
+    });
+    expect(store.records.get("abo-ok")?.letztePruefungAm).toBe(
+      BUILD_INSTANT.toISOString(),
+    );
+  });
+
+  it("records release failure without replacing the primary SMTP error", async () => {
+    const store = makeStore([confirmedRecord({ id: "abo-release-fail" })]);
+    const pb = makePb(store);
+    pb.releaseLease = vi.fn(async () => {
+      throw new Error("release down");
+    });
+    const mail = {
+      send: vi.fn(async () => {
+        throw new Error("smtp down");
+      }),
+    };
+    const deps = makeDeps(store, { pb, mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.errors).toContainEqual({
+      aboId: "abo-release-fail",
+      class: "SmtpError",
+    });
+    expect(summary.errors).toContainEqual({
+      aboId: "abo-release-fail",
+      class: "ReleaseError",
+    });
+  });
+
+  it("increments skippedLease when renew fails and continues other rows", async () => {
+    const store = makeStore([
+      confirmedRecord({ id: "abo-slow" }),
+      confirmedRecord({ id: "abo-ok", email: "other@example.org" }),
+    ]);
+    const pb = makePb(store);
+    pb.renewLease = vi.fn(async (id) =>
+      id === "abo-slow" ? { renewed: false } : { renewed: true },
+    );
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, { pb, mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.skippedLease).toBe(1);
+    expect(mail.send).toHaveBeenCalledOnce();
+  });
+
+  it("increments skippedLease when acquire is denied and continues", async () => {
+    const store = makeStore([
+      confirmedRecord({ id: "abo-busy" }),
+      confirmedRecord({ id: "abo-ok", email: "other@example.org" }),
+    ]);
+    const pb = makePb(store);
+    const originalAcquire = pb.acquireLease;
+    pb.acquireLease = vi.fn(async (id, token) => {
+      if (id === "abo-busy") {
+        return { acquired: false };
+      }
+      return originalAcquire(id, token);
+    });
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, { pb, mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.skippedLease).toBe(1);
+    expect(mail.send).toHaveBeenCalledOnce();
+  });
+
+  it("treats bounce poll failure as summary error without aborting delivery", async () => {
+    const store = makeStore([confirmedRecord()]);
+    const pollBounces = vi.fn(async () => {
+      throw new Error("imap down");
+    });
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, { pollBounces, mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.errors).toContainEqual({ class: "BouncePollError" });
+    expect(summary.ok).toBe(false);
+    expect(mail.send).toHaveBeenCalledOnce();
+  });
+
+  it("renews lease immediately before send", async () => {
+    const store = makeStore([confirmedRecord()]);
+    const pb = makePb(store);
+    const order: string[] = [];
+    pb.renewLease = vi.fn(async () => {
+      order.push("renew");
+      return { renewed: true };
+    });
+    const mail = {
+      send: vi.fn(async () => {
+        order.push("send");
+      }),
+    };
+    const deps = makeDeps(store, { pb, mail, entities: [entity()] });
+
+    await runAboBatch(deps);
+
+    expect(order).toEqual(["renew", "send"]);
   });
 
   it("uses distinct manage and unsubscribe tokens signed with the current key", async () => {

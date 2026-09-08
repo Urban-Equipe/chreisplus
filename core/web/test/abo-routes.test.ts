@@ -70,6 +70,11 @@ vi.mock("../src/lib/abo/manage", async (importOriginal) => {
   };
 });
 
+const ROUTE_MANAGE_DEPS = {
+  publicOrigin: "https://stadt.example.org",
+  base: "/",
+} as import("../src/lib/abo/manage").ManageDeps;
+
 describe("abo routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -93,7 +98,9 @@ describe("abo routes", () => {
       new URL("https://stadt.example.org/de/abo/anmelden/"),
       {
         handleSubscribe,
-        subscribeDeps: {} as never,
+        subscribeDeps: {
+          base: "/",
+        } as import("../src/lib/abo/subscribe").SubscribeDeps,
         publicOrigin: "https://stadt.example.org",
       },
     );
@@ -219,7 +226,7 @@ describe("abo routes", () => {
         inspectManagedAbo,
         changeFrequency,
         startEmailReplacement,
-        manageDeps: {} as never,
+        manageDeps: ROUTE_MANAGE_DEPS,
         publicOrigin: "https://stadt.example.org",
       },
     );
@@ -235,6 +242,37 @@ describe("abo routes", () => {
     expect(inspectManagedAbo).toHaveBeenCalledWith("tok", expect.any(Object));
     expect(changeFrequency).not.toHaveBeenCalled();
     expect(startEmailReplacement).not.toHaveBeenCalled();
+  });
+
+  it("GET verwalten builds unsubscribe URLs under CHREISPLUS_BASE", async () => {
+    vi.mocked(inspectManagedAbo).mockResolvedValue({
+      kind: "valid",
+      scope: "Aktivitäten – Essen",
+      cadence: "wöchentlich",
+      email: "person@example.org",
+      token: "tok",
+      unsubscribeToken: "unsub",
+    });
+
+    const view = await resolveVerwaltenGetView(
+      new URL("https://stadt.example.org/portal/de/abo/verwalten/?token=tok"),
+      {
+        inspectManagedAbo,
+        changeFrequency,
+        startEmailReplacement,
+        manageDeps: {
+          ...ROUTE_MANAGE_DEPS,
+          base: "/portal/",
+        },
+        publicOrigin: "https://stadt.example.org",
+      },
+    );
+
+    expect(view).toMatchObject({
+      state: "manage",
+      unsubscribeUrl:
+        "https://stadt.example.org/portal/de/abo/beenden/?token=unsub",
+    });
   });
 
   it("POST verwalten frequency updates via post resolver", async () => {
@@ -267,7 +305,7 @@ describe("abo routes", () => {
         inspectManagedAbo,
         changeFrequency,
         startEmailReplacement,
-        manageDeps: {} as never,
+        manageDeps: ROUTE_MANAGE_DEPS,
         publicOrigin: "https://stadt.example.org",
       },
     );
@@ -311,7 +349,7 @@ describe("abo routes", () => {
         inspectManagedAbo,
         changeFrequency,
         startEmailReplacement,
-        manageDeps: {} as never,
+        manageDeps: ROUTE_MANAGE_DEPS,
         publicOrigin: "https://stadt.example.org",
       },
     );
@@ -373,7 +411,7 @@ describe("abo routes", () => {
           inspectManagedAbo,
           changeFrequency,
           startEmailReplacement,
-          manageDeps: {} as never,
+          manageDeps: ROUTE_MANAGE_DEPS,
           publicOrigin: "https://stadt.example.org",
         },
       );
@@ -409,7 +447,7 @@ describe("abo routes", () => {
       {
         inspectUnsubscribe,
         deleteAbo,
-        manageDeps: {} as never,
+        manageDeps: ROUTE_MANAGE_DEPS,
       },
     );
 
@@ -443,7 +481,7 @@ describe("abo routes", () => {
       {
         inspectUnsubscribe,
         deleteAbo,
-        manageDeps: {} as never,
+        manageDeps: ROUTE_MANAGE_DEPS,
       },
     );
 

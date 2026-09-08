@@ -65,6 +65,7 @@ export function subscribeDeps(): SubscribeDeps {
       rateLimitSalt: env.rateLimitSalt,
       now: () => new Date(),
       publicOrigin: env.publicOrigin,
+      base: env.base,
       smtpFrom: env.smtp.from,
       validationConfig: {
         allowedKeys: scope.allowedKeys,
@@ -109,6 +110,7 @@ export function manageDeps(): ManageDeps {
       keys: env.keys,
       now: () => new Date(),
       publicOrigin: env.publicOrigin,
+      base: env.base,
       smtpFrom: env.smtp.from,
       resolveScope: scope.resolveScope,
       cadenceLabel,

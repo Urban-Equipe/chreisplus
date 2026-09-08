@@ -3,6 +3,7 @@ import {
   renderConfirmationMail,
   renderManagementMail,
 } from "./mail";
+import { aboAbsoluteUrl } from "./paths";
 import { nextDueAfter } from "./schedule";
 import {
   ABO_CONFIRM_TTL_MS,
@@ -19,6 +20,7 @@ export type ManageDeps = {
   keys: AboKeyRing;
   now: () => Date;
   publicOrigin: string;
+  base: string;
   smtpFrom: string;
   resolveScope: (filterPath: string) => string;
   cadenceLabel: (frequenz: AboFrequenz) => string;
@@ -53,10 +55,6 @@ export type DeleteAboResult = { kind: "deleted" } | { kind: "invalid" };
 
 const FREQUENZEN = new Set<AboFrequenz>(["woechentlich", "monatlich"]);
 
-function originBase(publicOrigin: string): string {
-  return publicOrigin.replace(/\/+$/, "");
-}
-
 function confirmExpiry(issuedAt: Date): Date {
   return new Date(issuedAt.getTime() + ABO_CONFIRM_TTL_MS);
 }
@@ -75,16 +73,31 @@ function isMissingRecordError(error: unknown): boolean {
   );
 }
 
-function buildConfirmUrl(publicOrigin: string, token: string): string {
-  return `${originBase(publicOrigin)}/de/abo/bestaetigen/?token=${encodeURIComponent(token)}`;
+function buildConfirmUrl(deps: ManageDeps, token: string): string {
+  return aboAbsoluteUrl(
+    deps.publicOrigin,
+    deps.base,
+    `/de/abo/bestaetigen/?token=${encodeURIComponent(token)}`,
+  );
 }
 
-function buildManageUrl(publicOrigin: string, token: string): string {
-  return `${originBase(publicOrigin)}/de/abo/verwalten/?token=${encodeURIComponent(token)}`;
+function buildManageUrl(deps: ManageDeps, token: string): string {
+  return aboAbsoluteUrl(
+    deps.publicOrigin,
+    deps.base,
+    `/de/abo/verwalten/?token=${encodeURIComponent(token)}`,
+  );
 }
 
-function buildUnsubscribeUrl(publicOrigin: string, token: string): string {
-  return `${originBase(publicOrigin)}/de/abo/beenden/?token=${encodeURIComponent(token)}`;
+function buildUnsubscribeUrl(
+  deps: Pick<ManageDeps, "publicOrigin" | "base">,
+  token: string,
+): string {
+  return aboAbsoluteUrl(
+    deps.publicOrigin,
+    deps.base,
+    `/de/abo/beenden/?token=${encodeURIComponent(token)}`,
+  );
 }
 
 function confirmationMessageId(aboId: string): string {
@@ -186,7 +199,7 @@ async function sendConfirmationMail(
   const rendered = renderConfirmationMail({
     scope: deps.resolveScope(record.filterPath),
     cadence: deps.cadenceLabel(record.frequenz),
-    confirmUrl: buildConfirmUrl(deps.publicOrigin, token),
+    confirmUrl: buildConfirmUrl(deps, token),
   });
   await deps.mail.send({
     from: deps.smtpFrom,
@@ -209,7 +222,7 @@ async function sendManagementMail(
   );
   const rendered = renderManagementMail({
     scope: deps.resolveScope(record.filterPath),
-    manageUrl: buildManageUrl(deps.publicOrigin, token),
+    manageUrl: buildManageUrl(deps, token),
   });
   await deps.mail.send({
     from: deps.smtpFrom,
@@ -436,12 +449,12 @@ export async function deleteAbo(
 }
 
 export function buildSignedUnsubscribeUrl(
-  deps: Pick<ManageDeps, "keys" | "now" | "publicOrigin">,
+  deps: Pick<ManageDeps, "keys" | "now" | "publicOrigin" | "base">,
   aboId: string,
 ): string {
   const token = signAboToken(
     { aboId, purpose: "unsubscribe", issuedAt: deps.now() },
     deps.keys,
   );
-  return buildUnsubscribeUrl(deps.publicOrigin, token);
+  return buildUnsubscribeUrl(deps, token);
 }

@@ -1,3 +1,4 @@
+import { formatPbDateTime } from "./pb-datetime";
 import type {
   AboBounceApplyResult,
   AboBounceResetResult,
@@ -165,7 +166,10 @@ export function createAboClient(
     return response;
   }
 
-  async function listWithFilter(filter: string): Promise<AboRecord[]> {
+  async function listWithFilter(
+    filter: string,
+    sort: string,
+  ): Promise<AboRecord[]> {
     const records: AboRecord[] = [];
     let page = 1;
     let totalPages = 1;
@@ -173,6 +177,7 @@ export function createAboClient(
     do {
       const url = new URL(recordsUrl);
       url.searchParams.set("filter", filter);
+      url.searchParams.set("sort", sort);
       url.searchParams.set("perPage", String(LIST_PAGE_SIZE));
       url.searchParams.set("page", String(page));
 
@@ -217,18 +222,18 @@ export function createAboClient(
         `filter_pfad = "${escapeFilterValue(key.filterPath)}"`,
         `frequenz = "${escapeFilterValue(key.frequenz)}"`,
       ].join(" && ");
-      const items = await listWithFilter(filter);
+      const items = await listWithFilter(filter, "email");
       return items[0] ?? null;
     },
 
-    async listPendingBefore(beforeIso: string): Promise<AboRecord[]> {
-      const filter = `bestaetigt_am = null && created < "${escapeFilterValue(beforeIso)}"`;
-      return listWithFilter(filter);
+    async listPendingBefore(before: Date): Promise<AboRecord[]> {
+      const filter = `bestaetigt_am = null && created < "${escapeFilterValue(formatPbDateTime(before))}"`;
+      return listWithFilter(filter, "created,id");
     },
 
-    async listDue(nowIso: string): Promise<AboRecord[]> {
-      const filter = `bestaetigt_am != null && naechster_lauf_am <= "${escapeFilterValue(nowIso)}"`;
-      return listWithFilter(filter);
+    async listDue(now: Date): Promise<AboRecord[]> {
+      const filter = `bestaetigt_am != null && naechster_lauf_am <= "${escapeFilterValue(formatPbDateTime(now))}"`;
+      return listWithFilter(filter, "naechster_lauf_am,id");
     },
 
     async patch(id: string, data: AboPatch): Promise<AboRecord> {
@@ -319,6 +324,20 @@ export function createAboClient(
         ),
       );
       return (await response.json()) as { released: boolean };
+    },
+
+    async renewLease(id: string, token: string): Promise<{ renewed: boolean }> {
+      const response = await expectOk(
+        await fetchImpl(
+          `${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/lease`,
+          {
+            method: "POST",
+            headers: jsonHeaders,
+            body: JSON.stringify({ action: "renew", token }),
+          },
+        ),
+      );
+      return (await response.json()) as { renewed: boolean };
     },
 
     async applyHardBounce(

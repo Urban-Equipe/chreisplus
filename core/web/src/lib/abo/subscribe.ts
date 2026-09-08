@@ -6,6 +6,7 @@ import {
   renderConfirmationMail,
   renderManagementMail,
 } from "./mail";
+import { aboAbsoluteUrl } from "./paths";
 import { nextDueAfter } from "./schedule";
 import {
   ABO_CONFIRM_TTL_MS,
@@ -39,6 +40,7 @@ export type SubscribeDeps = {
   rateLimitSalt: string;
   now: () => Date;
   publicOrigin: string;
+  base: string;
   smtpFrom: string;
   validationConfig: SubscribeValidationConfig;
   resolveScope: (filterPath: string) => string;
@@ -53,10 +55,6 @@ export type ConfirmDeps = {
 };
 
 const GENERIC_SUCCESS: GenericSubmitResult = { kind: "generic-success" };
-
-function originBase(publicOrigin: string): string {
-  return publicOrigin.replace(/\/+$/, "");
-}
 
 function confirmExpiry(issuedAt: Date): Date {
   return new Date(issuedAt.getTime() + ABO_CONFIRM_TTL_MS);
@@ -80,12 +78,20 @@ function isMissingRecordError(error: unknown): boolean {
   );
 }
 
-function buildConfirmUrl(publicOrigin: string, token: string): string {
-  return `${originBase(publicOrigin)}/de/abo/bestaetigen/?token=${encodeURIComponent(token)}`;
+function buildConfirmUrl(deps: SubscribeDeps, token: string): string {
+  return aboAbsoluteUrl(
+    deps.publicOrigin,
+    deps.base,
+    `/de/abo/bestaetigen/?token=${encodeURIComponent(token)}`,
+  );
 }
 
-function buildManageUrl(publicOrigin: string, token: string): string {
-  return `${originBase(publicOrigin)}/de/abo/verwalten/?token=${encodeURIComponent(token)}`;
+function buildManageUrl(deps: SubscribeDeps, token: string): string {
+  return aboAbsoluteUrl(
+    deps.publicOrigin,
+    deps.base,
+    `/de/abo/verwalten/?token=${encodeURIComponent(token)}`,
+  );
 }
 
 function confirmationMessageId(aboId: string): string {
@@ -113,7 +119,7 @@ async function sendConfirmationMail(
   const rendered = renderConfirmationMail({
     scope: deps.resolveScope(record.filterPath),
     cadence: cadenceLabel(record.frequenz),
-    confirmUrl: buildConfirmUrl(deps.publicOrigin, token),
+    confirmUrl: buildConfirmUrl(deps, token),
   });
   await deps.mail.send({
     from: deps.smtpFrom,
@@ -140,7 +146,7 @@ async function sendManagementMail(
   );
   const rendered = renderManagementMail({
     scope: deps.resolveScope(record.filterPath),
-    manageUrl: buildManageUrl(deps.publicOrigin, token),
+    manageUrl: buildManageUrl(deps, token),
   });
   await deps.mail.send({
     from: deps.smtpFrom,
