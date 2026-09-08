@@ -89,72 +89,86 @@ Client-IP-Grenze wie bei `POST /de/meldung/senden/`. Der Relay prüft
 Honeypot und Rate-Limit serverseitig; Antworten verraten nie, ob eine
 Adresse schon existiert.
 
+**Release-Baum** (Symlink `current` → `releases/<stamp>/`):
+
+```text
+/var/www/chreisplus/current/
+  instance/                          CHREISPLUS_INSTANCE
+    state/build-meta.json            buildInstant der aktivierten Pipeline
+  core/web/
+    package.json  node_modules/  src/scripts/abo-batch.ts
+    dist/client/                     Caddy root
+    dist/server/entry.mjs            Node SSR
+    dist/schemas/                    CHREISPLUS_SCHEMAS
+```
+
+Node-SSR und Batch teilen `core/web/dist/` und lesen `buildInstant` aus der
+**aktivierten** Instanz (`CHREISPLUS_BUILD_TIME` nur als Override, sonst
+`instance/state/build-meta.json`). Kein veralteter fester `CHREISPLUS_BUILD_TIME`
+in systemd/cron. Caddy `root` zeigt auf
+`/var/www/chreisplus/current/core/web/dist/client`.
+
 Der Node-Prozess und der Batch-Befehl teilen sich SMTP-, PocketBase- und
 Abo-Konfiguration. Keine Variable verwendet `PUBLIC_*`.
 
-**Pflichtvariablen (Relay und Batch):**
+**Pflichtvariablen (Relay und Batch, exakte Namen aus `readAboEnv`):**
 
-- Plattform: `CHREISPLUS_SITE` (Produktion: HTTPS-Origin für Links),
-  `CHREISPLUS_INSTANCE`, `CHREISPLUS_SCHEMAS` sowie `CHREISPLUS_BUILD_TIME`
-  oder `{instance}/state/build-meta.json`
+- Plattform: `CHREISPLUS_SITE` (Produktion: HTTPS-Origin), `CHREISPLUS_INSTANCE`,
+  `CHREISPLUS_SCHEMAS`
 - PocketBase: `PB_API_TOKEN`; optional `PB_URL` (Standard `http://127.0.0.1:8090`)
 - SMTP: `SMTP_HOST=mail.infomaniak.com`, `SMTP_PORT=587`, `SMTP_USER`,
   `SMTP_PASS`, `SMTP_FROM`
 - HMAC: `ABO_HMAC_CURRENT_KID`, `ABO_HMAC_CURRENT_SECRET` (mindestens 32 Byte)
 - Missbrauchsschutz: `ABO_RATE_LIMIT_SALT` (Produktion zwingend)
-- Bounce-Umschlag: `ABO_BOUNCE_LOCAL`, `ABO_BOUNCE_DOMAIN` (nur Hostname,
-  kein Schema/Pfad) — zusammen ergeben sie die Return-Path-Adresse für
-  Digest-Zustellungen; betreiben Sie ein **eigenes TLS-Postfach** mit
-  Catch-all auf dieser Domain
+- Bounce-Umschlag: `ABO_BOUNCE_LOCAL`, `ABO_BOUNCE_DOMAIN` — Return-Path für
+  Digests; eigenes TLS-Postfach mit Catch-all auf dieser Domain
 - DSN-IMAP: `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASS`, `IMAP_TLS=true`
-  (Produktion). Infomaniak liefert finale Zustellfehler als E-Mails in ein
-  Postfach; der Batch benötigt **IMAP UIDPLUS**, um verarbeitete Meldungen zu
-  löschen und unparsebare in `Quarantine` zu verschieben
+  (Produktion). Infomaniak liefert finale Zustellfehler als E-Mails
+
+**IMAP-Fähigkeiten (getrennt):**
+
+- **UIDPLUS** — UID-basiertes Löschen verarbeiteter finaler DSNs aus `INBOX`
+- **MOVE** (oder äquivalente Mailbox-Verschiebung) — unparsebare DSNs nach
+  `Quarantine` (Inhalt wird nicht nach PocketBase kopiert)
 
 **Optionale Rotation:**
 
 - `ABO_HMAC_PREVIOUS_KID`, `ABO_HMAC_PREVIOUS_SECRET` — akzeptiert noch
-  gültige Links der vorherigen Schlüsselgeneration; neue Tokens werden nur
-  mit dem aktuellen Paar ausgestellt. Beide Werte müssen gesetzt sein oder
-  fehlen. Nach geplanter Rotation: vorheriges Paar entfernen — verbleibende
-  Links dieser Generation verfallen; Betroffene können dasselbe Abo-Formular
-  erneut absenden und erhalten privat einen frischen Verwaltungslink.
+  gültige Links der vorherigen Schlüsselgeneration; neue Tokens nur mit dem
+  aktuellen Paar. Nach Rotation vorheriges Paar entfernen.
 
-**`CHREISPLUS_BASE` und `BASE_URL`:** Astro liest `CHREISPLUS_BASE` beim
-Build (`astro.config.ts`); zur Laufzeit entspricht das
-`import.meta.env.BASE_URL` in SSR-Seiten und Formular-Actions. Der Batch
-normalisiert dieselbe Basis über `readBasePath(CHREISPLUS_BASE)`. Relay,
-signierte Links und Digest-URLs müssen dieselbe Basis verwenden — in
-Produktion typischerweise `/`, bei Subpath-Deploys überall identisch setzen.
+**`CHREISPLUS_BASE` und Caddy:** Astro liest `CHREISPLUS_BASE` beim Build;
+SSR nutzt `import.meta.env.BASE_URL`. Der Batch liest dieselbe Basis über
+`readBasePath(CHREISPLUS_BASE)`. Caddy-Matcher müssen denselben Prefix
+tragen (`/de/abo/*` bei Root, `/portal/de/abo/*` bei Subpath) — siehe
+[`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
 
-**Täglicher Ablauf (wöchentliche/monatliche Abos laufen trotzdem täglich):**
+**Täglicher Ablauf** (wöchentliche/monatliche Abos laufen trotzdem täglich):
 
 ```text
 Daten-Build (Pipeline) → atomarer Web-Build/Deploy-Snapshot → npm run abo:batch
 ```
 
-1. Pipeline schreibt kanonische JSON-Daten und `state/build-meta.json`.
-2. `npm run build` im `core/web`-Artefakt; atomarer Symlink-Wechsel aktiviert
-   `dist/` **und** den Node-Prozess mit gleichem `CHREISPLUS_BUILD_TIME` /
-   Meta-Instant.
-3. Erst danach `npm run abo:batch` (WorkingDirectory `core/web`, siehe
+1. Pipeline schreibt kanonische JSON-Daten und frisches `state/build-meta.json`.
+2. `npm run build` in `core/web`; Symlink-Wechsel aktiviert Instanz + `dist/`;
+   Node-SSR neu laden (liest `buildInstant` aus der aktivierten Meta-Datei).
+3. Erst danach `npm run abo:batch` mit `WorkingDirectory=core/web` (siehe
    Beispiel-Caddyfile): pending cleanup → IMAP-DSN → fällige Abos → SMTP.
 
 Der Batch löscht unbestätigte Zeilen älter als **sieben Tage**, verarbeitet
-finale RFC-3464-Hard-Bounces aus dem DSN-Postfach (Soft/Delayed ignoriert),
-bewertet `first_seen` gegen `letzte_pruefung_am` und `buildInstant`, und
-versendet nur nicht-leere Digests. **SMTP-Fehler** lassen Prüfgrenze und
-`naechster_lauf_am` unverändert — der nächste Tageslauf wiederholt. **SMTP-
-Annahme** setzt Grenze, `letzter_versand_am` und nächsten Termin. Pro Abo
-gilt ein transaktionaler **Versand-Lease** (`versand_lease_token` /
-`versand_lease_bis`); parallele Worker überspringen belegte Zeilen.
+finale RFC-3464-Hard-Bounces, bewertet `first_seen` gegen `letzte_pruefung_am`
+und `buildInstant`, versendet nur nicht-leere Digests. **SMTP-Fehler** lassen
+Prüfgrenze und `naechster_lauf_am` unverändert — der nächste Tageslauf
+wiederholt. **SMTP-Annahme** setzt Grenze, `letzter_versand_am` und nächsten
+Termin. Pro Abo gilt ein transaktionaler **Versand-Lease**.
 
-**Kein Exactly-once:** Nach SMTP-Annahme kann ein Prozessabsturz vor dem
-PocketBase-Update zu **höchstens einer Duplikat-Mail** führen
-(`atLeastOnceRisk` im JSON-Summary). Es gibt keinen Exactly-once-Anspruch.
+**Kein Exactly-once:** Zustand wird erst nach SMTP-Annahme fortgeschrieben.
+Stürzt der Prozess danach vor dem PocketBase-Update ab, bleiben Grenzen
+unverändert — der nächste Lauf kann **dieselbe Digest-Mail erneut senden**.
+`atLeastOnceRisk` zählt SMTP-Erfolg mit anschliessendem `PersistenceError`
+**im selben Batch-Lauf**; es erfasst keine Prozessabstürze zwischen Läufen.
 
-Exit-Codes: `0` bei Erfolg, `1` bei globaler Fehlkonfiguration
-(`env_invalid`, `build_instant_unavailable`, `dataset_load_failed`, …) oder
+Exit-Codes: `0` bei Erfolg, `1` bei globaler Fehlkonfiguration oder
 Batch-Fehler — siehe `core/web/README.md`.
 
 Details zu PocketBase-Feldern, Datetime-Filtern und lokalem API-Smoke:
@@ -168,11 +182,11 @@ Filter unter `/de/liste/*`, `/de/karte/*` und `/de/agenda/*` werden **hit-only**
 
 | Komponente | Pfad / Befehl |
 |---|---|
-| Statisches `dist/` | Hubs, Details, Exporte, alle Filter mit ≥ 1 Treffer |
+| Statisches `dist/client/` | Hubs, Details, Exporte, alle Filter mit ≥ 1 Treffer |
 | Node-Einstieg | `core/web/dist/server/entry.mjs` (Port z. B. `4321`, localhost) |
 | Instanz-Daten | `CHREISPLUS_INSTANCE` → Verzeichnis mit `data/`, `kategorien.yml`, `geo/` |
-| JSON-Schemas | `dist/schemas/` (aus Build) oder `CHREISPLUS_SCHEMAS` — **Pflicht für SSR** |
-| Eingefrorene Uhr | `CHREISPLUS_BUILD_TIME` **oder** `{instance}/state/build-meta.json` — **Pflicht in Production-SSR**; Build nutzt Env oder aktuelle Uhr, liest Meta nicht |
+| JSON-Schemas | `core/web/dist/schemas/` (aus Build) oder `CHREISPLUS_SCHEMAS` — **Pflicht für SSR** |
+| Eingefrorene Uhr | `CHREISPLUS_BUILD_TIME` **oder** `{instance}/state/build-meta.json` — **Pflicht in Production-SSR**; aktivierte Snapshot-Meta, nicht veraltete systemd-Werte |
 
 **Caddy:** statische Dateien zuerst; für die drei Mount-Prefixe Datei-Treffer → `file_server`, sonst `reverse_proxy` zum Node-Prozess; `handle_errors` liefert `503.html` bei Proxy-Ausfall. Beispiel: [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
 

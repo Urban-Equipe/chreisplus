@@ -1,11 +1,28 @@
 # Example Caddy routing: static dist/ + Node SSR for filter mounts
 #
 # Replace placeholders before use. Security headers (CSP, etc.) belong here — see root README.
+#
+# === Release tree (atomic symlink: current -> releases/<stamp>/) ===
+# /var/www/chreisplus/current/
+#   instance/                         CHREISPLUS_INSTANCE
+#     data/  kategorien.yml  geo/
+#     state/build-meta.json           buildInstant for SSR + batch (from pipeline)
+#   core/web/
+#     package.json  node_modules/  src/scripts/abo-batch.ts
+#     dist/
+#       client/                       Caddy root (static HTML)
+#       server/entry.mjs              Node SSR entry
+#       schemas/                      CHREISPLUS_SCHEMAS default
+#
+# CHREISPLUS_BASE=/ (default) — use the :443 matchers below.
+# CHREISPLUS_BASE=/portal/ — prefix every public path in Caddy to match the
+# Astro build, for example @abo_routes path /portal/de/abo/* (see subpath block).
+# Build-time CHREISPLUS_BASE, Caddy matchers, and relay env must stay aligned.
 
 :443 {
 	# tls and header directives omitted
 
-	root * /var/www/chreisplus/current/dist/client
+	root * /var/www/chreisplus/current/core/web/dist/client
 
 	# PocketBase is mounted at /pb/; handle_path strips /pb before proxying.
 	# PocketBase does not know about the subpath, so root-absolute redirects
@@ -66,11 +83,28 @@
 	}
 }
 
-# Node process (systemd example):
-#   WorkingDirectory=/var/www/chreisplus/current
+# Subpath example (CHREISPLUS_BASE=/portal/) — replace relay matchers only:
+#   @meldung_relay path /portal/de/meldung/senden /portal/de/meldung/senden/
+#   @abo_routes path /portal/de/abo/*
+#   @filter_mounts path /portal/de/liste/* /portal/de/karte/* /portal/de/agenda/*
+# Caddy root stays /var/www/chreisplus/current/core/web/dist/client; HTML hrefs
+# already include the /portal/ prefix from import.meta.env.BASE_URL.
+#
+# === Daily run order ===
+# 1. Pipeline data build -> /var/www/chreisplus/current/instance/state/build-meta.json
+# 2. cd /var/www/chreisplus/current/core/web && npm run build -> dist/; atomic symlink
+#    switch activates instance + dist; reload Node SSR (reads buildInstant from meta)
+# 3. cd /var/www/chreisplus/current/core/web && npm run abo:batch (same activated snapshot)
+# === End daily run order ===
+#
+# Node SSR (systemd example):
+#   WorkingDirectory=/var/www/chreisplus/current/core/web
+#   Environment=NODE_ENV=production
 #   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
-#   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/dist/schemas
-#   Environment=CHREISPLUS_BUILD_TIME=2026-09-01T08:30:00.000Z
+#   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/core/web/dist/schemas
+#   Environment=CHREISPLUS_SITE=https://example.org
+#   # Optional override only; default is build-meta.json from the activated snapshot:
+#   # Environment=CHREISPLUS_BUILD_TIME=<ISO instant from build-meta.json>
 #   Environment=PB_URL=http://127.0.0.1:8090
 #   Environment=PB_API_TOKEN=replace-with-superuser-token
 #   Environment=PB_COLLECTION=meldungen
@@ -78,7 +112,7 @@
 #   Environment=SMTP_PORT=587
 #   Environment=SMTP_USER=replace-me
 #   Environment=SMTP_PASS=replace-me
-#   Environment=SMTP_FROM=meldungen@example.org
+#   Environment=SMTP_FROM=noreply@example.org
 #   Environment=MODERATION_EMAIL=moderation@example.org
 #   Environment=MELDUNG_RATE_LIMIT_SALT=replace-with-random-secret
 #   Environment=ABO_HMAC_CURRENT_KID=k2
@@ -91,19 +125,21 @@
 #   Environment=IMAP_USER=replace-me
 #   Environment=IMAP_PASS=replace-me
 #   Environment=IMAP_TLS=true
-#   ExecStart=/usr/bin/node /var/www/chreisplus/current/dist/server/entry.mjs
+#   ExecStart=/usr/bin/node /var/www/chreisplus/current/core/web/dist/server/entry.mjs
 #
-# Deploy bundle must include dist/ (with dist/schemas/ from build), instance snapshot,
-# and state/build-meta.json (or set CHREISPLUS_BUILD_TIME).
-# Atomic symlink switch: update dist + instance, reload Node, then retire old tree.
+# Release artifacts under current/: instance/, core/web/dist/, core/web/package.json,
+# core/web/node_modules/ (production install), core/web/src/scripts/abo-batch.ts.
+# Atomic symlink switch: update instance + dist, reload Node, then retire old tree.
 #
-# Daily Abo batch (systemd oneshot or cron — run only after the atomic snapshot is live):
+# Daily Abo batch (systemd oneshot or cron — only after step 3 prerequisites are live):
 #   WorkingDirectory=/var/www/chreisplus/current/core/web
 #   Environment=NODE_ENV=production
 #   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
-#   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/dist/schemas
-#   Environment=CHREISPLUS_BUILD_TIME=2026-09-01T08:30:00.000Z
+#   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/core/web/dist/schemas
 #   Environment=CHREISPLUS_SITE=https://example.org
+#   # Do not pin a stale CHREISPLUS_BUILD_TIME here — batch reads buildInstant from
+#   # CHREISPLUS_BUILD_TIME when set, otherwise instance/state/build-meta.json.
+#   Environment=PB_URL=http://127.0.0.1:8090
 #   Environment=PB_API_TOKEN=replace-with-superuser-token
 #   Environment=SMTP_HOST=mail.infomaniak.com
 #   Environment=SMTP_PORT=587
@@ -112,6 +148,8 @@
 #   Environment=SMTP_FROM=noreply@example.org
 #   Environment=ABO_HMAC_CURRENT_KID=k2
 #   Environment=ABO_HMAC_CURRENT_SECRET=replace-with-32-byte-secret
+#   Environment=ABO_HMAC_PREVIOUS_KID=
+#   Environment=ABO_HMAC_PREVIOUS_SECRET=
 #   Environment=ABO_RATE_LIMIT_SALT=replace-with-random-secret
 #   Environment=ABO_BOUNCE_LOCAL=bounce
 #   Environment=ABO_BOUNCE_DOMAIN=bounce.example.org
@@ -120,4 +158,6 @@
 #   Environment=IMAP_USER=replace-me
 #   Environment=IMAP_PASS=replace-me
 #   Environment=IMAP_TLS=true
+#   # Optional subpath — must match the Astro build (default /):
+#   # Environment=CHREISPLUS_BASE=/portal/
 #   ExecStart=/usr/bin/npm run abo:batch

@@ -118,8 +118,12 @@ dürfen nicht als `PUBLIC_*` an den Browser ausgeliefert werden.
 ### Mail-Abo (Block 4)
 
 Public routes under `/de/abo/*` run in the same Node SSR process as Meldungen.
+Production release layout and systemd examples:
+[`docs/deploy/caddy-node.example.caddyfile`](../../docs/deploy/caddy-node.example.caddyfile).
+
 They require the shared PocketBase/SMTP variables above plus:
 
+- `CHREISPLUS_SITE` — required in production for signed links and digest URLs
 - `ABO_HMAC_CURRENT_KID`, `ABO_HMAC_CURRENT_SECRET` — sign confirmation,
   management, unsubscribe, and bounce-envelope tokens (min. 32 bytes)
 - optional `ABO_HMAC_PREVIOUS_KID`, `ABO_HMAC_PREVIOUS_SECRET` — accept links
@@ -130,41 +134,55 @@ They require the shared PocketBase/SMTP variables above plus:
   delivery (`local@domain`); operate a dedicated TLS mailbox with catch-all on
   that domain for DSN correlation
 - `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASS`, `IMAP_TLS` — poll the DSN
-  mailbox; production requires `IMAP_TLS=true` and Infomaniak **UIDPLUS** for
-  atomic delete/quarantine
+  mailbox; production requires `IMAP_TLS=true`
+- optional `PB_URL`, optional `CHREISPLUS_BASE` (must match Caddy matchers and
+  `import.meta.env.BASE_URL`)
 
-`CHREISPLUS_SITE` is required in production for signed links and digest URLs.
+**IMAP capabilities (separate concerns):**
+
+- **UIDPLUS** — UID-based deletion of processed final DSNs from `INBOX`
+- **MOVE** (or equivalent mailbox move) — unparseable DSN bodies to
+  `Quarantine` without copying content into PocketBase
+
 `CHREISPLUS_BASE` sets Astro `base` at build time (`import.meta.env.BASE_URL` in
-SSR pages); the batch command reads the same value via `readBasePath`. Keep both
-aligned with Caddy path prefixes.
+SSR pages); the batch command reads the same value via `readBasePath`. Caddy
+path matchers must use the same prefix (`/de/abo/*` or `/portal/de/abo/*`).
 
 #### Daily batch command
 
-After the data pipeline and an atomic site snapshot are live:
+Run only after the data pipeline and atomic site snapshot are live (see Caddyfile
+**Daily run order** section). Working directory must be `core/web` so
+`package.json`, `node_modules/`, and `src/scripts/abo-batch.ts` resolve:
 
 ```bash
 cd core/web
-CHREISPLUS_INSTANCE=/path/to/instance \
-CHREISPLUS_BUILD_TIME=2026-09-08T07:00:00.000Z \
+CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance \
+CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/core/web/dist/schemas \
+CHREISPLUS_SITE=https://example.org \
 NODE_ENV=production \
 npm run abo:batch
 ```
 
-Production also needs `CHREISPLUS_SCHEMAS` (or `dist/schemas/` from the build)
-and the Abo env vars listed above. The command resolves `buildInstant` from
-`CHREISPLUS_BUILD_TIME` first, then `{instance}/state/build-meta.json`; runtime
-must not fall back to wall clock.
+Do not pin a stale `CHREISPLUS_BUILD_TIME` in cron/systemd unless overriding
+deliberately. The command reads CHREISPLUS_BUILD_TIME first, then
+`{CHREISPLUS_INSTANCE}/state/build-meta.json` from the **activated** snapshot;
+runtime must not fall back to wall clock.
+
+Set every required Abo env var from `readAboEnv` (`PB_API_TOKEN`, all `SMTP_*`,
+all `ABO_*` signing/bounce/rate-limit names, all `IMAP_*`).
 
 Run order: **data build → atomic web build/deploy snapshot → `npm run abo:batch`**.
 Weekly and monthly subscriptions still execute in this daily pass.
 
-The batch deletes pending rows older than seven days, polls IMAP for final DSNs
-(moving unparseable mail to `Quarantine`), evaluates due confirmed Abos with a
-transactional lease, sends non-empty digests over SMTP (STARTTLS on port 587 via
-`smtpTransportOptions`), and advances state only after SMTP acceptance. SMTP
-failure leaves comparison boundaries unchanged for retry on the next run. SMTP
-cannot guarantee exactly-once delivery — a crash after acceptance may produce at
-most one duplicate (`atLeastOnceRisk` in the JSON summary on stdout).
+The batch deletes pending rows older than seven days, polls IMAP for final DSNs,
+evaluates due confirmed Abos with a transactional lease, sends non-empty digests
+over SMTP (STARTTLS on port 587 via `smtpTransportOptions`), and advances state
+only after SMTP acceptance. SMTP failure leaves comparison boundaries unchanged
+for retry on the next run. There is no exactly-once guarantee: if the process
+crashes after SMTP acceptance but before PocketBase updates, the next run may
+resend the same digest because boundaries were not advanced. `atLeastOnceRisk`
+in the JSON summary counts SMTP success followed by `PersistenceError` in the
+**same batch run** only — not cross-run duplicates from process crashes.
 
 Process exit: `0` on success, `1` on misconfiguration (`env_invalid`,
 `build_instant_unavailable`, `dataset_load_failed`, …) or a failed batch summary.

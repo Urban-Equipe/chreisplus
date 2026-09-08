@@ -182,14 +182,14 @@ there is no bounce webhook. Configure:
 
 - a **TLS IMAP** account (`IMAP_TLS=true` in production) reachable at
   `IMAP_HOST` / `IMAP_PORT`
-- **UIDPLUS** support (Infomaniak provides this; the batch refuses to mutate
-  the mailbox without it)
+- **UIDPLUS** — required before the batch deletes processed final DSNs by UID
+  from `INBOX` (Infomaniak provides UIDPLUS)
+- **MOVE** (or an equivalent IMAP move operation) — unparseable DSN bodies go
+  to a `Quarantine` mailbox folder; content is not copied into PocketBase
 - a catch-all or dedicated address on `ABO_BOUNCE_DOMAIN` matching
   `ABO_BOUNCE_LOCAL@ABO_BOUNCE_DOMAIN` for signed envelope return paths
-- a `Quarantine` folder for unparseable DSN bodies (messages are moved, not
-  copied into PocketBase)
 
-Processed final DSNs are deleted from `INBOX`. Unconfirmed Abos older than
+Processed final DSNs are deleted from `INBOX` by UID. Unconfirmed Abos older than
 seven days are removed by the daily batch, not by a separate daemon.
 
 To smoke the hooks, create three `korrektur` records with the same
