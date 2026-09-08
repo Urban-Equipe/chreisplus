@@ -38,12 +38,16 @@ export type MailboxSummary = {
   deleted: number;
   quarantined: number;
   errors: number;
+  truncated: number;
 };
 
 export type PollBounceMailboxOptions = {
   client?: ImapClient;
   imap?: AboImapConfig;
+  maxMessages?: number;
 };
+
+export const DEFAULT_IMAP_POLL_CAP = 100;
 
 function createImapFlowClient(config: AboImapConfig): ImapClient {
   const flow = new ImapFlow({
@@ -132,6 +136,7 @@ export async function pollBounceMailbox(
     deleted: 0,
     quarantined: 0,
     errors: 0,
+    truncated: 0,
   };
 
   try {
@@ -139,8 +144,12 @@ export async function pollBounceMailbox(
       throw new ImapUidPlusRequiredError();
     }
 
-    const messages = await client.fetchUnseen(config.mailbox);
+    const fetched = await client.fetchUnseen(config.mailbox);
+    const cap = options.maxMessages ?? DEFAULT_IMAP_POLL_CAP;
+    const messages =
+      fetched.length > cap ? fetched.slice(0, cap) : fetched;
     summary.fetched = messages.length;
+    summary.truncated = Math.max(0, fetched.length - messages.length);
 
     const deleteUids: number[] = [];
     const quarantineUids: number[] = [];

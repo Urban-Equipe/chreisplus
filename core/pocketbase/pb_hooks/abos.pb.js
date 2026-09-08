@@ -2,18 +2,6 @@
 // DRIFT GUARD: keep in sync with core/web/test/abo-hook-parity.test.ts.
 // PocketBase 0.40.2 JSVM: helper calls must stay inside hook/router callbacks.
 
-function normalizeStoredEmail(record) {
-  const email = record.getString("email");
-  if (!email) {
-    return;
-  }
-  const normalized = email.trim().toLowerCase();
-  if (normalized === email) {
-    return;
-  }
-  record.set("email", normalized);
-}
-
 onRecordCreate((e) => {
   const email = e.record.getString("email");
   if (email) {

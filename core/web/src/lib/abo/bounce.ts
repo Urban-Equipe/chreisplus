@@ -2,7 +2,7 @@ import { type ParsedMail, simpleParser } from "mailparser";
 
 import type { AboBounceConfig } from "./env";
 import type { AboKeyRing } from "./token";
-import { verifyAboToken } from "./token";
+import { verifyBounceTag } from "./bounce-tag";
 import type { AboBounceApplyResult, AboBounceResetResult } from "./types";
 
 async function parseMail(raw: Buffer): Promise<ParsedMail> {
@@ -523,7 +523,7 @@ export async function processBounceMessage(
     };
   }
 
-  const verified = verifyAboToken(tokenResult, "bounce", deps.keys, deps.now());
+  const verified = verifyBounceTag(tokenResult, deps.keys, deps.now());
   if (!verified.ok) {
     return {
       outcome: "quarantined",

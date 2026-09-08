@@ -6,6 +6,11 @@ import {
   selectAdditions,
 } from "./additions";
 import { resetBounceStreakIfGraceElapsed } from "./bounce";
+import {
+  compactDeliveryKey,
+  composeBounceEnvelopeAddress,
+  signBounceTag,
+} from "./bounce-tag";
 import { aboScopeHeading, parseAboFilter } from "./canonical-filter";
 import type { AboBounceConfig } from "./env";
 import type { MailboxSummary } from "./imap";
@@ -120,15 +125,19 @@ export function computeDeliveryKey(
   after: Date,
   buildInstant: Date,
 ): string {
-  return `${aboId}|${after.toISOString()}|${buildInstant.toISOString()}`;
+  return compactDeliveryKey(aboId, after, buildInstant);
 }
 
+export { compactDeliveryKey } from "./bounce-tag";
+
 export function digestMessageId(
-  deliveryKey: string,
+  aboId: string,
+  after: Date,
   messageDomain: string,
 ): string {
-  const safeKey = deliveryKey.replace(/[^a-zA-Z0-9._-]+/g, "-");
-  return `<abo-digest-${safeKey}@${messageDomain}>`;
+  const safeAfter = after.toISOString().replace(/[^a-zA-Z0-9.-]+/g, "-");
+  const safeAbo = aboId.replace(/[^a-zA-Z0-9._-]+/g, "-");
+  return `<abo-digest-${safeAbo}-${safeAfter}@${messageDomain}>`;
 }
 
 function assertBatchClock(buildInstant: Date, now: Date): void {
@@ -162,19 +171,23 @@ function isConfirmedDue(record: AboRecord, now: Date): boolean {
   if (record.bestaetigtAm === null) {
     return false;
   }
-  const nextDue = parseStoredInstant(record.naechsterLaufAm);
-  if (nextDue === null) {
+  if (
+    record.naechsterLaufAm === null ||
+    record.naechsterLaufAm === "" ||
+    parseStoredInstant(record.naechsterLaufAm) === null
+  ) {
     return false;
   }
-  return nextDue.getTime() <= now.getTime();
+  const nextDue = parseStoredInstant(record.naechsterLaufAm);
+  return nextDue !== null && nextDue.getTime() <= now.getTime();
 }
 
-function hasMalformedDueInstant(record: AboRecord): boolean {
+function hasMissingNextDue(record: AboRecord): boolean {
   return (
     record.bestaetigtAm !== null &&
-    record.naechsterLaufAm !== null &&
-    record.naechsterLaufAm !== "" &&
-    parseStoredInstant(record.naechsterLaufAm) === null
+    (record.naechsterLaufAm === null ||
+      record.naechsterLaufAm === "" ||
+      parseStoredInstant(record.naechsterLaufAm) === null)
   );
 }
 
@@ -237,35 +250,35 @@ async function processDueAbo(
     ownsLease = true;
 
     if (!isConfirmedDue(leased, now)) {
-      pushAboError(summary, { aboId: record.id, class: "InvalidRecordError" });
+      summary.skippedLease += 1;
       return;
     }
 
     try {
-      await resetBounceStreakIfGraceElapsed(record.id, now, { pb: deps.pb });
+      await resetBounceStreakIfGraceElapsed(leased.id, now, { pb: deps.pb });
     } catch {
-      pushAboError(summary, { aboId: record.id, class: "GraceResetError" });
+      pushAboError(summary, { aboId: leased.id, class: "GraceResetError" });
       return;
     }
 
     const filterState = parseAboFilter(
-      record.filterVersion,
-      record.filterPath,
+      leased.filterVersion,
+      leased.filterPath,
       filterConfig.allowedKeys,
       filterConfig.quartierSlugs,
     );
     if (filterState === null) {
-      pushAboError(summary, { aboId: record.id, class: "SavedFilterError" });
+      pushAboError(summary, { aboId: leased.id, class: "SavedFilterError" });
       return;
     }
 
-    const after = parseStoredInstant(record.letztePruefungAm);
+    const after = parseStoredInstant(leased.letztePruefungAm);
     if (after === null) {
-      pushAboError(summary, { aboId: record.id, class: "SavedFilterError" });
+      pushAboError(summary, { aboId: leased.id, class: "SavedFilterError" });
       return;
     }
     if (after.getTime() > buildInstant.getTime()) {
-      pushAboError(summary, { aboId: record.id, class: "BoundaryError" });
+      pushAboError(summary, { aboId: leased.id, class: "BoundaryError" });
       return;
     }
 
@@ -283,7 +296,7 @@ async function processDueAbo(
     } catch (error) {
       if (error instanceof DigestEntityError) {
         pushAboError(summary, {
-          aboId: record.id,
+          aboId: leased.id,
           class: "DigestEntityError",
           entityId: error.entityId,
         });
@@ -292,51 +305,59 @@ async function processDueAbo(
       throw error;
     }
 
-    const nextDue = nextDueAfter(now, record.frequenz).toISOString();
+    const nextDue = nextDueAfter(now, leased.frequenz).toISOString();
     const buildInstantIso = buildInstant.toISOString();
 
     if (selection.total === 0) {
       try {
-        await deps.pb.patch(record.id, {
+        await deps.pb.patch(leased.id, {
           letztePruefungAm: buildInstantIso,
           naechsterLaufAm: nextDue,
         });
         summary.noHitAdvanced += 1;
       } catch {
-        pushAboError(summary, { aboId: record.id, class: "PersistenceError" });
+        pushAboError(summary, { aboId: leased.id, class: "PersistenceError" });
       }
       return;
     }
 
-    const deliveryKey = computeDeliveryKey(record.id, after, buildInstant);
+    const deliveryKey = computeDeliveryKey(leased.id, after, buildInstant);
     const scope = aboScopeHeading(
       filterState,
       filterConfig.labels,
       filterConfig.quartiers,
     );
     const manageToken = signAboToken(
-      { aboId: record.id, purpose: "manage", issuedAt: now },
+      { aboId: leased.id, purpose: "manage", issuedAt: now },
       deps.keys,
     );
     const unsubscribeToken = signAboToken(
-      { aboId: record.id, purpose: "unsubscribe", issuedAt: now },
+      { aboId: leased.id, purpose: "unsubscribe", issuedAt: now },
       deps.keys,
     );
-    const bounceToken = signAboToken(
+    const bounceTag = signBounceTag(
       {
-        aboId: record.id,
-        purpose: "bounce",
+        aboId: leased.id,
         issuedAt: now,
         expiresAt: new Date(now.getTime() + ABO_BOUNCE_TTL_MS),
         deliveryKey,
       },
       deps.keys,
     );
+    const envelopeFrom = composeBounceEnvelopeAddress(
+      deps.bounce.local,
+      deps.bounce.domain,
+      bounceTag,
+    );
+    if (envelopeFrom === null) {
+      pushAboError(summary, { aboId: leased.id, class: "SmtpError" });
+      return;
+    }
     const rendered = renderDigestMail({
       scope,
       additions: selection.items,
       totalAdditions: selection.total,
-      viewUrl: aboListViewUrl(deps.publicOrigin, deps.base, record.filterPath),
+      viewUrl: aboListViewUrl(deps.publicOrigin, deps.base, leased.filterPath),
       manageUrl: aboAbsoluteUrl(
         deps.publicOrigin,
         deps.base,
@@ -351,9 +372,9 @@ async function processDueAbo(
 
     let renewed: { renewed: boolean };
     try {
-      renewed = await deps.pb.renewLease(record.id, workerToken);
+      renewed = await deps.pb.renewLease(leased.id, workerToken);
     } catch {
-      pushAboError(summary, { aboId: record.id, class: "LeaseError" });
+      pushAboError(summary, { aboId: leased.id, class: "LeaseError" });
       return;
     }
     if (!renewed.renewed) {
@@ -365,23 +386,21 @@ async function processDueAbo(
     try {
       await deps.mail.send({
         from: deps.smtpFrom,
-        to: record.email,
+        to: leased.email,
         subject: rendered.subject,
         text: rendered.text,
         html: rendered.html,
-        messageId: digestMessageId(deliveryKey, deps.bounce.domain),
-        envelopeFrom: `${deps.bounce.local}+${bounceToken}@${deps.bounce.domain}`,
+        messageId: digestMessageId(leased.id, after, deps.bounce.domain),
+        envelopeFrom,
       });
     } catch {
-      primaryError = { aboId: record.id, class: "SmtpError" };
+      primaryError = { aboId: leased.id, class: "SmtpError" };
       pushAboError(summary, primaryError);
       return;
     }
 
-    // SMTP acceptance precedes the rolling-state patch: a crash here retries the
-    // same window (duplicate digest) and may leave an uncorrelated DSN quarantined.
     try {
-      await deps.pb.patch(record.id, {
+      await deps.pb.patch(leased.id, {
         letztePruefungAm: buildInstantIso,
         letzterVersandAm: now.toISOString(),
         letzterVersandSchluessel: deliveryKey,
@@ -443,7 +462,7 @@ export async function runAboBatch(deps: BatchDeps): Promise<BatchSummary> {
     now: now.toISOString(),
     buildStale,
     pendingDeleted: 0,
-    bounces: { fetched: 0, deleted: 0, quarantined: 0, errors: 0 },
+    bounces: { fetched: 0, deleted: 0, quarantined: 0, errors: 0, truncated: 0 },
     dueScanned: 0,
     noHitAdvanced: 0,
     sent: 0,
@@ -511,13 +530,14 @@ export async function runAboBatch(deps: BatchDeps): Promise<BatchSummary> {
   summary.dueScanned = due.length;
 
   for (const record of due) {
+    if (hasMissingNextDue(record)) {
+      pushAboError(summary, {
+        aboId: record.id,
+        class: "InvalidRecordError",
+      });
+      continue;
+    }
     if (!isConfirmedDue(record, now)) {
-      if (hasMalformedDueInstant(record)) {
-        pushAboError(summary, {
-          aboId: record.id,
-          class: "InvalidRecordError",
-        });
-      }
       continue;
     }
     await processDueAbo(

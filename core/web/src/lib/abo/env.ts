@@ -1,6 +1,7 @@
 import { parseSiteOrigin } from "../detail/site";
 
 import { readBasePath } from "./paths";
+import { assertBounceEnvelopeCapacity } from "./bounce-tag";
 import type { AboKeyRing } from "./token";
 
 export type AboPbConfig = {
@@ -268,6 +269,12 @@ export function readAboEnv(
   const bounceDomain = assertBounceDomain(env.ABO_BOUNCE_DOMAIN as string);
   const bounceAddress = composeBounceAddress(bounceLocal, bounceDomain);
 
+  const keys: AboKeyRing = {
+    current,
+    ...(previous ? { previous } : {}),
+  };
+  assertBounceEnvelopeCapacity(bounceLocal, bounceDomain, keys);
+
   return {
     pb: {
       baseUrl: env.PB_URL?.trim() || "http://127.0.0.1:8090",
@@ -283,10 +290,7 @@ export function readAboEnv(
     publicOrigin: readPublicOrigin(env, options),
     base: readBasePath(env.CHREISPLUS_BASE),
     rateLimitSalt: salt || DEVELOPMENT_RATE_LIMIT_SALT,
-    keys: {
-      current,
-      ...(previous ? { previous } : {}),
-    },
+    keys,
     bounce: {
       local: bounceLocal,
       domain: bounceDomain,

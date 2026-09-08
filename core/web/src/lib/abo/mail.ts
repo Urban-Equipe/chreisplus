@@ -262,7 +262,14 @@ export function createAboMailSender(
         html: message.html,
         messageId: message.messageId,
         ...(message.envelopeFrom
-          ? { envelope: { from: message.envelopeFrom } }
+          ? {
+              envelope: {
+                from: message.envelopeFrom,
+                to: Array.isArray(message.to)
+                  ? message.to
+                  : [message.to],
+              },
+            }
           : {}),
       });
     },
