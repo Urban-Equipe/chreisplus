@@ -1,6 +1,9 @@
 import type { FeatureCollection } from "geojson";
 import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
 import * as maplibregl from "maplibre-gl";
+// MapLibre derives its worker URL from import.meta.url at runtime, which no
+// bundler can discover, so point it at a worker Vite actually emits.
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import { resolveMapPinColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
@@ -67,6 +70,7 @@ export function mountKarte(opts: {
   attribution?: string;
   initialBounds?: [[number, number], [number, number]];
 }): maplibregl.Map {
+  maplibregl.setWorkerUrl(workerUrl);
   registerPmtilesProtocol();
 
   const rootStyle = getComputedStyle(document.documentElement);

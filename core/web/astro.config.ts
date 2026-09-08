@@ -52,4 +52,9 @@ export default defineConfig({
     },
   },
   integrations: [offeneExporte(), detailSeo(), buildMeta(), filterPrerender()],
+  vite: {
+    // MapLibre starts its worker with { type: "module" }, so the emitted
+    // worker bundle has to be an ES module too.
+    worker: { format: "es" },
+  },
 });

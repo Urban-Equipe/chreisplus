@@ -1,6 +1,12 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BUILD_TEST_TIMEOUT,
@@ -30,6 +36,43 @@ describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(
         mapFeatures(ressource).map((feature) => feature.properties.id),
       ).toContain("rs_eigen");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("emits the worker asset that the client bundle configures", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-worker-"));
+    try {
+      writeMapFixture(dir, "pins");
+      build(dir);
+      const assets = join(clientDist, "_astro");
+      const configured = new Set(
+        readdirSync(assets)
+          .filter((name) => name.endsWith(".js"))
+          .flatMap((name) => [
+            ...readFileSync(join(assets, name), "utf8").matchAll(
+              /["'`](\/_astro\/[^"'`]*worker[^"'`]*\.js)["'`]/g,
+            ),
+          ])
+          .map((match) => match[1]),
+      );
+      expect([...configured]).toHaveLength(1);
+
+      const worker = join(clientDist, [...configured][0].slice(1));
+      expect(existsSync(worker)).toBe(true);
+      const workerSource = readFileSync(worker, "utf8");
+      expect(workerSource).toContain("MapLibre GL JS");
+
+      // A worker still importing its shared sibling would 404 at runtime.
+      const unresolved = [
+        ...workerSource.matchAll(/\bfrom\s*["']([^"']+)["']/g),
+      ]
+        .map((match) => match[1])
+        .filter(
+          (specifier) => !existsSync(resolve(dirname(worker), specifier)),
+        );
+      expect(unresolved).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
