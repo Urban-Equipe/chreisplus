@@ -53,6 +53,23 @@ type CreateAboMailSenderOptions = {
   transportFactory?: (config: SmtpConnectionConfig) => SmtpTransport;
 };
 
+function containsUnsafeUrlChars(raw: string): boolean {
+  for (const char of raw) {
+    const code = char.charCodeAt(0);
+    if (
+      code <= 0x1f ||
+      code === 0x7f ||
+      char === '"' ||
+      char === "<" ||
+      char === ">" ||
+      /\s/.test(char)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
@@ -60,6 +77,33 @@ function escapeHtml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+export function assertMailUrl(raw: string): string {
+  if (containsUnsafeUrlChars(raw)) {
+    throw new Error(`Unsafe mail URL: ${raw}`);
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error(`Unsafe mail URL: ${raw}`);
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`Unsafe mail URL: ${raw}`);
+  }
+
+  if (parsed.username || parsed.password) {
+    throw new Error(`Unsafe mail URL: ${raw}`);
+  }
+
+  return parsed.href;
+}
+
+export function renderMailHref(raw: string): string {
+  return escapeHtml(assertMailUrl(raw));
 }
 
 function renderHtmlDocument(title: string, body: string): string {
@@ -78,28 +122,39 @@ ${body}
 function renderDigestItemHtml(addition: DigestAddition): string {
   return `<li>
 <article>
-<h2><a href="${addition.detailUrl}">${escapeHtml(addition.title)}</a></h2>
+<h2><a href="${renderMailHref(addition.detailUrl)}">${escapeHtml(addition.title)}</a></h2>
 <p>${escapeHtml(addition.typeLabel)} · ${escapeHtml(addition.context)}</p>
-<p>Quelle: <a href="${addition.sourceUrl}">${escapeHtml(addition.sourceLabel)}</a></p>
+<p>Quelle: <a href="${renderMailHref(addition.sourceUrl)}">${escapeHtml(addition.sourceLabel)}</a></p>
 </article>
 </li>`;
 }
 
-function renderDigestItemText(addition: DigestAddition): string {
+function renderDigestItemText(
+  addition: DigestAddition,
+  urls: { detailUrl: string; sourceUrl: string },
+): string {
   return [
     addition.title,
     `${addition.typeLabel} · ${addition.context}`,
-    `Quelle: ${addition.sourceLabel} (${addition.sourceUrl})`,
-    addition.detailUrl,
+    `Quelle: ${addition.sourceLabel} (${urls.sourceUrl})`,
+    urls.detailUrl,
   ].join("\n");
 }
 
 export function renderDigestMail(input: DigestMailInput): RenderedMail {
   const subject = `Neu in: ${input.scope}`;
-  const remaining = Math.max(0, input.totalAdditions - input.additions.length);
   const renderedItems = input.additions.slice(0, 10);
+  const remaining = Math.max(0, input.totalAdditions - renderedItems.length);
+  const viewUrl = assertMailUrl(input.viewUrl);
+  const manageUrl = assertMailUrl(input.manageUrl);
+  const unsubscribeUrl = assertMailUrl(input.unsubscribeUrl);
 
-  const textItems = renderedItems.map(renderDigestItemText);
+  const textItems = renderedItems.map((addition) =>
+    renderDigestItemText(addition, {
+      detailUrl: assertMailUrl(addition.detailUrl),
+      sourceUrl: assertMailUrl(addition.sourceUrl),
+    }),
+  );
   const textSections = [
     subject,
     "",
@@ -107,19 +162,19 @@ export function renderDigestMail(input: DigestMailInput): RenderedMail {
   ];
 
   if (remaining > 0) {
-    textSections.push("", `${remaining} weitere: ${input.viewUrl}`);
+    textSections.push("", `${remaining} weitere: ${viewUrl}`);
   }
 
   textSections.push(
     "",
-    `Abo verwalten: ${input.manageUrl}`,
-    `Abo beenden: ${input.unsubscribeUrl}`,
+    `Abo verwalten: ${manageUrl}`,
+    `Abo beenden: ${unsubscribeUrl}`,
   );
 
   const htmlItems = renderedItems.map(renderDigestItemHtml).join("\n");
   const continuationHtml =
     remaining > 0
-      ? `<p><a href="${input.viewUrl}">${remaining} weitere anzeigen</a></p>`
+      ? `<p><a href="${renderMailHref(input.viewUrl)}">${remaining} weitere anzeigen</a></p>`
       : "";
   const htmlBody = `<main>
 <h1>${escapeHtml(subject)}</h1>
@@ -128,7 +183,7 @@ ${htmlItems}
 </ul>
 ${continuationHtml}
 <footer>
-<p><a href="${input.manageUrl}">Abo verwalten</a> · <a href="${input.unsubscribeUrl}">Abo beenden</a></p>
+<p><a href="${renderMailHref(input.manageUrl)}">Abo verwalten</a> · <a href="${renderMailHref(input.unsubscribeUrl)}">Abo beenden</a></p>
 </footer>
 </main>`;
 
@@ -143,11 +198,12 @@ export function renderConfirmationMail(
   input: ConfirmationMailInput,
 ): RenderedMail {
   const subject = "Bitte bestätigen Sie Ihr Mail-Abo";
+  const confirmUrl = assertMailUrl(input.confirmUrl);
   const text = [
     `Sie haben ein Mail-Abo für «${input.scope}» (${input.cadence}) angefordert.`,
     "",
     "Bitte bestätigen Sie die Anmeldung über den folgenden Link:",
-    input.confirmUrl,
+    confirmUrl,
     "",
     "Die Bestätigung erfolgt erst nach dem abschliessenden Schritt auf der Webseite.",
     "",
@@ -157,7 +213,7 @@ export function renderConfirmationMail(
   const htmlBody = `<main>
 <h1>${escapeHtml(subject)}</h1>
 <p>Sie haben ein Mail-Abo für «${escapeHtml(input.scope)}» (${escapeHtml(input.cadence)}) angefordert.</p>
-<p><a href="${input.confirmUrl}">Mail-Abo bestätigen</a></p>
+<p><a href="${renderMailHref(input.confirmUrl)}">Mail-Abo bestätigen</a></p>
 <p>Die Bestätigung erfolgt erst nach dem abschliessenden Schritt auf der Webseite.</p>
 <p>Falls Sie sich nicht angemeldet haben, ignorieren Sie diese E-Mail.</p>
 </main>`;
@@ -171,15 +227,16 @@ export function renderConfirmationMail(
 
 export function renderManagementMail(input: ManagementMailInput): RenderedMail {
   const subject = `Ihr Mail-Abo: ${input.scope}`;
+  const manageUrl = assertMailUrl(input.manageUrl);
   const text = [
     `Verwalten Sie Ihr Mail-Abo für «${input.scope}» über den folgenden Link:`,
-    input.manageUrl,
+    manageUrl,
   ].join("\n");
 
   const htmlBody = `<main>
 <h1>${escapeHtml(subject)}</h1>
 <p>Verwalten Sie Ihr Mail-Abo für «${escapeHtml(input.scope)}» über den folgenden Link:</p>
-<p><a href="${input.manageUrl}">Mail-Abo verwalten</a></p>
+<p><a href="${renderMailHref(input.manageUrl)}">Mail-Abo verwalten</a></p>
 </main>`;
 
   return {
