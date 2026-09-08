@@ -1,10 +1,10 @@
-# PocketBase for Meldungen
+# PocketBase for Meldungen and Abos
 
-This directory contains the `meldungen` collection migration and moderation
-hooks for Block 3. PocketBase is pinned to **v0.40.2**.
+This directory contains PocketBase migrations and hooks for Block 3
+`meldungen` and Block 4 `abos`. PocketBase is pinned to **v0.40.2**.
 
-The `einzelerfassung` value is reserved in the schema, but its public UI is
-deferred.
+The `einzelerfassung` value is reserved in the meldungen schema, but its
+public UI is deferred.
 
 ## Download and run locally
 
@@ -26,6 +26,30 @@ From this directory, extract or copy the binary as `./pocketbase`, then run:
 The migration creates `meldungen` with admin-only rules, including
 `createRule: null`; the public API cannot create or read records. The relay
 must authenticate as a superuser.
+
+The `abos` migration creates the admin-only subscription store for Block 4.
+Every API rule is `null`; browser code never calls PocketBase directly. The
+Astro relay and batch command use the same superuser token as Meldungen.
+
+`abos` fields:
+
+- identity: `email`, `filter_pfad`, `filter_version`, `frequenz`
+- lifecycle: `bestaetigt_am`, `letzte_pruefung_am`, `letzter_versand_am`,
+  `naechster_lauf_am`
+- rolling state: `hard_bounces`, `letzter_versand_schluessel`,
+  `letzter_hard_bounce_schluessel`, `versand_lease_token`, `versand_lease_bis`,
+  `ersetzt_abo_id`
+
+Indexes:
+
+- unique exact row: `(email, filter_version, filter_pfad, frequenz)`
+- pending cleanup: `(bestaetigt_am, created)`
+- due scan: `(bestaetigt_am, naechster_lauf_am)`
+
+Digest workers acquire and release a short-lived lease through the custom
+superuser route `POST /api/chreisplus/abos/{id}/lease`. Acquire/release run
+inside `app.runInTransaction`; stale leases recover automatically when
+`versand_lease_bis` is in the past.
 
 PocketBase boolean fields are always non-null and default to `false`.
 `priorisiert` therefore deliberately does not use PocketBase's `required`
@@ -80,6 +104,42 @@ curl -i \
   -H "Content-Type: application/json" \
   -d '{"typ":"quelle","quelle_url":"https://example.org/blocked","eingegangen_am":"2026-09-07T13:00:00.000Z"}' \
   http://127.0.0.1:8090/api/collections/meldungen/records
+```
+
+With the same superuser token, create a pending Abo and confirm anonymous
+access is blocked:
+
+```sh
+curl -fsS \
+  -H "Authorization: $PB_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "subscriber@example.org",
+    "filter_pfad": "/aktivitaet/",
+    "filter_version": 1,
+    "frequenz": "woechentlich",
+    "hard_bounces": 0
+  }' \
+  http://127.0.0.1:8090/api/collections/abos/records
+
+curl -i \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "blocked@example.org",
+    "filter_pfad": "/",
+    "filter_version": 1,
+    "frequenz": "monatlich",
+    "hard_bounces": 0
+  }' \
+  http://127.0.0.1:8090/api/collections/abos/records
+```
+
+Delete the exact row by id only (replace `ABO_ID`):
+
+```sh
+curl -fsS -X DELETE \
+  -H "Authorization: $PB_API_TOKEN" \
+  http://127.0.0.1:8090/api/collections/abos/records/ABO_ID
 ```
 
 To smoke the hooks, create three `korrektur` records with the same

@@ -1,0 +1,259 @@
+import type {
+  AboCreate,
+  AboExactKey,
+  AboFrequenz,
+  AboPatch,
+  AboPbConfig,
+  AboRecord,
+} from "./types";
+
+type RecordListResponse = {
+  items: WireAboRecord[];
+};
+
+type WireAboRecord = {
+  id: string;
+  email: string;
+  filter_pfad: string;
+  filter_version: number;
+  frequenz: AboFrequenz;
+  bestaetigt_am?: string | null;
+  letzte_pruefung_am?: string | null;
+  letzter_versand_am?: string | null;
+  naechster_lauf_am?: string | null;
+  hard_bounces: number;
+  letzter_versand_schluessel?: string | null;
+  letzter_hard_bounce_schluessel?: string | null;
+  versand_lease_token?: string | null;
+  versand_lease_bis?: string | null;
+  ersetzt_abo_id?: string | null;
+  created: string;
+  updated: string;
+};
+
+function escapeFilterValue(value: string): string {
+  return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+}
+
+function normalizeDate(value: string | null | undefined): string | null {
+  if (value == null || value === "") {
+    return null;
+  }
+  return value;
+}
+
+function normalizeText(value: string | null | undefined): string | null {
+  if (value == null || value === "") {
+    return null;
+  }
+  return value;
+}
+
+function mapWireRecord(record: WireAboRecord): AboRecord {
+  return {
+    id: record.id,
+    email: record.email,
+    filterPath: record.filter_pfad,
+    filterVersion: record.filter_version,
+    frequenz: record.frequenz,
+    bestaetigtAm: normalizeDate(record.bestaetigt_am),
+    letztePruefungAm: normalizeDate(record.letzte_pruefung_am),
+    letzterVersandAm: normalizeDate(record.letzter_versand_am),
+    naechsterLaufAm: normalizeDate(record.naechster_lauf_am),
+    hardBounces: record.hard_bounces,
+    letzterVersandSchluessel: normalizeText(record.letzter_versand_schluessel),
+    letzterHardBounceSchluessel: normalizeText(
+      record.letzter_hard_bounce_schluessel,
+    ),
+    versandLeaseToken: normalizeText(record.versand_lease_token),
+    versandLeaseBis: normalizeDate(record.versand_lease_bis),
+    ersetztAboId: normalizeText(record.ersetzt_abo_id),
+    created: record.created,
+    updated: record.updated,
+  };
+}
+
+function mapCreatePayload(data: AboCreate): Record<string, unknown> {
+  return {
+    email: data.email,
+    filter_pfad: data.filterPath,
+    filter_version: data.filterVersion,
+    frequenz: data.frequenz,
+    hard_bounces: data.hardBounces ?? 0,
+    ...(data.bestaetigtAm !== undefined
+      ? { bestaetigt_am: data.bestaetigtAm }
+      : {}),
+    ...(data.letztePruefungAm !== undefined
+      ? { letzte_pruefung_am: data.letztePruefungAm }
+      : {}),
+    ...(data.letzterVersandAm !== undefined
+      ? { letzter_versand_am: data.letzterVersandAm }
+      : {}),
+    ...(data.naechsterLaufAm !== undefined
+      ? { naechster_lauf_am: data.naechsterLaufAm }
+      : {}),
+    ...(data.letzterVersandSchluessel !== undefined
+      ? { letzter_versand_schluessel: data.letzterVersandSchluessel }
+      : {}),
+    ...(data.letzterHardBounceSchluessel !== undefined
+      ? { letzter_hard_bounce_schluessel: data.letzterHardBounceSchluessel }
+      : {}),
+    ...(data.ersetztAboId !== undefined
+      ? { ersetzt_abo_id: data.ersetztAboId }
+      : {}),
+  };
+}
+
+function mapPatchPayload(data: AboPatch): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+  if (data.email !== undefined) payload.email = data.email;
+  if (data.filterPath !== undefined) payload.filter_pfad = data.filterPath;
+  if (data.filterVersion !== undefined) {
+    payload.filter_version = data.filterVersion;
+  }
+  if (data.frequenz !== undefined) payload.frequenz = data.frequenz;
+  if (data.bestaetigtAm !== undefined) payload.bestaetigt_am = data.bestaetigtAm;
+  if (data.letztePruefungAm !== undefined) {
+    payload.letzte_pruefung_am = data.letztePruefungAm;
+  }
+  if (data.letzterVersandAm !== undefined) {
+    payload.letzter_versand_am = data.letzterVersandAm;
+  }
+  if (data.naechsterLaufAm !== undefined) {
+    payload.naechster_lauf_am = data.naechsterLaufAm;
+  }
+  if (data.hardBounces !== undefined) payload.hard_bounces = data.hardBounces;
+  if (data.letzterVersandSchluessel !== undefined) {
+    payload.letzter_versand_schluessel = data.letzterVersandSchluessel;
+  }
+  if (data.letzterHardBounceSchluessel !== undefined) {
+    payload.letzter_hard_bounce_schluessel = data.letzterHardBounceSchluessel;
+  }
+  if (data.ersetztAboId !== undefined) payload.ersetzt_abo_id = data.ersetztAboId;
+  return payload;
+}
+
+export function createAboClient(
+  config: AboPbConfig,
+  fetchImpl: typeof fetch = fetch,
+) {
+  const baseUrl = config.baseUrl.replace(/\/+$/, "");
+  const recordsUrl = `${baseUrl}/api/collections/${encodeURIComponent(config.collection)}/records`;
+  const authorizationHeaders = { Authorization: config.apiToken };
+  const jsonHeaders = {
+    ...authorizationHeaders,
+    "Content-Type": "application/json",
+  };
+
+  async function expectOk(response: Response): Promise<Response> {
+    if (!response.ok) {
+      throw new Error(
+        `PocketBase request failed with status ${response.status}`,
+      );
+    }
+    return response;
+  }
+
+  async function listWithFilter(filter: string): Promise<AboRecord[]> {
+    const url = new URL(recordsUrl);
+    url.searchParams.set("filter", filter);
+    url.searchParams.set("perPage", "500");
+
+    const response = await expectOk(
+      await fetchImpl(url.toString(), { headers: authorizationHeaders }),
+    );
+    const list = (await response.json()) as RecordListResponse;
+    return list.items.map(mapWireRecord);
+  }
+
+  return {
+    async create(data: AboCreate): Promise<AboRecord> {
+      const response = await expectOk(
+        await fetchImpl(recordsUrl, {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify(mapCreatePayload(data)),
+        }),
+      );
+      return mapWireRecord((await response.json()) as WireAboRecord);
+    },
+
+    async get(id: string): Promise<AboRecord> {
+      const response = await expectOk(
+        await fetchImpl(`${recordsUrl}/${encodeURIComponent(id)}`, {
+          headers: authorizationHeaders,
+        }),
+      );
+      return mapWireRecord((await response.json()) as WireAboRecord);
+    },
+
+    async findExact(key: AboExactKey): Promise<AboRecord | null> {
+      const filter = [
+        `email = "${escapeFilterValue(key.email)}"`,
+        `filter_version = ${key.filterVersion}`,
+        `filter_pfad = "${escapeFilterValue(key.filterPath)}"`,
+        `frequenz = "${escapeFilterValue(key.frequenz)}"`,
+      ].join(" && ");
+      const items = await listWithFilter(filter);
+      return items[0] ?? null;
+    },
+
+    async listPendingBefore(beforeIso: string): Promise<AboRecord[]> {
+      const filter = `bestaetigt_am = null && created < "${escapeFilterValue(beforeIso)}"`;
+      return listWithFilter(filter);
+    },
+
+    async listDue(nowIso: string): Promise<AboRecord[]> {
+      const filter = `bestaetigt_am != null && naechster_lauf_am <= "${escapeFilterValue(nowIso)}"`;
+      return listWithFilter(filter);
+    },
+
+    async patch(id: string, data: AboPatch): Promise<AboRecord> {
+      const response = await expectOk(
+        await fetchImpl(`${recordsUrl}/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: jsonHeaders,
+          body: JSON.stringify(mapPatchPayload(data)),
+        }),
+      );
+      return mapWireRecord((await response.json()) as WireAboRecord);
+    },
+
+    async delete(id: string): Promise<void> {
+      await expectOk(
+        await fetchImpl(`${recordsUrl}/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          headers: authorizationHeaders,
+        }),
+      );
+    },
+
+    async acquireLease(
+      id: string,
+      token: string,
+    ): Promise<{ acquired: boolean }> {
+      const response = await expectOk(
+        await fetchImpl(`${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/lease`, {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ action: "acquire", token }),
+        }),
+      );
+      return (await response.json()) as { acquired: boolean };
+    },
+
+    async releaseLease(
+      id: string,
+      token: string,
+    ): Promise<{ released: boolean }> {
+      const response = await expectOk(
+        await fetchImpl(`${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/lease`, {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ action: "release", token }),
+        }),
+      );
+      return (await response.json()) as { released: boolean };
+    },
+  };
+}
