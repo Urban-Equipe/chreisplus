@@ -1,7 +1,7 @@
 # chreisplus Block 4 — Filterbasierte Benachrichtigungen
 
 Date: 2026-09-08  
-Status: design accepted in brainstorming; written spec pending review  
+Status: accepted
 Authoritative source: [Technisches Konzept](https://app.notion.com/p/3746f6354c4d807abaa5e9ef7efef406), *Teil E → Benachrichtigungen*  
 Field reference: [Datenmodell – Feldreferenz](https://app.notion.com/p/3c96f6354c4d81438bfee4c3bd173403)  
 Handover: `docs/superpowers/handovers/2026-09-08-block4-benachrichtigungen.md`
@@ -365,7 +365,18 @@ The implementation plan must account for:
 - `meldung/env.ts`, `meldung/mail.ts`, PocketBase HTTP patterns, spam primitives, and Astro relay conventions;
 - PocketBase migrations/hooks, Caddy routing, package scripts, build fixtures, and accessibility inventories.
 
-## 12. Spec self-review
+## 12. Required working method and model policy
+
+- Query the existing Graphify graph before finalizing the implementation plan for filter parsing, view rendering, ICS, `first_seen`, PocketBase, SMTP, deployment, and tests. Refresh and query it again after implementation.
+- Use Impeccable for the closing subscription panel, filter summaries, confirmation/error/management/unsubscribe states, responsive email presentation, and bounded final visual QA.
+- Preserve the Block 2.9 theme contract; do not introduce ad-hoc colours, fonts, spacing, or components.
+- Default ordinary implementation tasks to Composer or another available Cursor-owned model.
+- Use a Frontier model only for independent review of token lifecycle, privacy, bounce handling, mail idempotency, and final architecture, or for a concrete difficult blocker an ordinary implementation pass could not resolve.
+- Keep implementer and reviewer independent. A reviewer must not approve its own implementation pass.
+- Never silently substitute an unavailable requested model; use only models exposed by the current Cursor session.
+- Execute implementation through Superpowers subagent-driven development or executing-plans, with TDD and verification-before-completion.
+
+## 13. Spec self-review
 
 - [x] No required TBD/TODO placeholders.
 - [x] Search and email-wide overview are explicit follow-ups, not hidden scope.
@@ -376,3 +387,4 @@ The implementation plan must account for:
 - [x] Bounce evidence matches documented Infomaniak failure-mail behaviour.
 - [x] Storage has no account or delivery-history model.
 - [x] Tests make all handover acceptance criteria executable.
+- [x] Graphify, Impeccable, implementation-model, and independent Frontier-review requirements are explicit.
