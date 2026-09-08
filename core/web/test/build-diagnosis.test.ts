@@ -25,10 +25,16 @@ function expectSiteKopf(html: string): void {
   expect(html).toContain('href="/de/liste/ressource/"');
   expect(html).toContain('href="/de/liste/treffpunkt/kategorie/meet/"');
   expect(html).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
-  expect(html).toMatch(/räume<\/a>[\s\S]*wissen<\/a>[\s\S]*unterstützung<\/a>/);
+  const ressourcenBlock = html.slice(
+    html.indexOf("site-header__group--ressource"),
+    html.indexOf("site-header__group--treffpunkt"),
+  );
+  expect(ressourcenBlock).toMatch(
+    /räume<\/span>[\s\S]*wissen<\/span>[\s\S]*unterstützung<\/span>/,
+  );
   expect(
-    html.match(/href="\/de\/liste\/ressource\/"/g)?.length,
-  ).toBeGreaterThanOrEqual(4);
+    ressourcenBlock.match(/href="\/de\/liste\/ressource\/"/g)?.length,
+  ).toBe(1);
   expect(html).not.toContain("ressourcenart");
   expect(html).toContain('role="search"');
 }

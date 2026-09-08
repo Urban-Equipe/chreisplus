@@ -2,7 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { optionalThemeAssetUrl } from "../src/lib/theme/asset-url";
+import {
+  buildThemeFontFaces,
+  optionalThemeAssetUrl,
+} from "../src/lib/theme/asset-url";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
 import { webRoot } from "./helpers/build-harness";
 
@@ -38,10 +41,13 @@ describe("zuerich theme", () => {
       join(webRoot, "src/components/ThemeStyles.astro"),
       "utf8",
     );
+    expect(themeStyles).toContain("buildThemeFontFaces");
     expect(themeStyles).toContain("optionalThemeAssetUrl");
-    expect(themeStyles).toContain('@font-face{font-family:"Roboto"');
-    expect(themeStyles).toContain("font-weight:400");
-    expect(themeStyles).toContain("font-weight:900");
-    expect(themeStyles).toContain('format("woff2")');
+
+    const fontFaces = buildThemeFontFaces({ regular, black });
+    expect(fontFaces).toContain('@font-face{font-family:"Roboto"');
+    expect(fontFaces).toContain("font-weight:400");
+    expect(fontFaces).toContain("font-weight:900");
+    expect(fontFaces).toContain('format("woff2")');
   });
 });

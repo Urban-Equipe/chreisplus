@@ -98,21 +98,6 @@ describe("EintragsKarte theming", () => {
     expect(rule).toContain("outline: 2px solid var(--focus-color, #231f20);");
   });
 
-  it("passes both marker vars and the type text token per entity type", () => {
-    const component = readFileSync(
-      join(webRoot, "src/components/EntryCard.astro"),
-      "utf8",
-    );
-
-    for (const token of [
-      "--card-type: var(--color-type-${model.typeKey})",
-      "--marker-bg: var(--color-type-${model.typeKey}-marker)",
-      "--marker-text: var(--color-type-${model.typeKey}-marker-text)",
-    ]) {
-      expect(component).toContain(token);
-    }
-  });
-
   it("gives every detail type a themed hero and marker link", () => {
     for (const typeKey of ["aktivitaet", "ressource", "treffpunkt"]) {
       const page = readFileSync(

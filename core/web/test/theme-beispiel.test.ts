@@ -75,6 +75,9 @@ describe("beispiel-stadt theme", () => {
       expect(html).toContain("/theme-assets/logo-accent-mask.png");
       expect(html).not.toContain("fonts.googleapis");
       expect(html).not.toMatch(/src="https:\/\//);
+      expect(html).not.toMatch(
+        /url\(\s*["']?(?:https?:|\/\/|data:|javascript:)/i,
+      );
 
       for (const page of [
         "404.html",

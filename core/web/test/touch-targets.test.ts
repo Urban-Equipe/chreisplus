@@ -1,0 +1,35 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { webRoot } from "./helpers/build-harness";
+
+function readCss(relativePath: string): string {
+  return readFileSync(join(webRoot, "src/styles", relativePath), "utf8");
+}
+
+describe("touch targets (44×44 / 2.75rem)", () => {
+  const listeCss = readCss("liste.css");
+  const kopfCss = readCss("kopf.css");
+
+  it("requires at least 2.75rem for hub, card category, filter, and view controls", () => {
+    expect(listeCss).toMatch(
+      /\.hub-links > li > a,\s*\.entry-card li > a\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(listeCss).toMatch(
+      /nav\[aria-label="Filter"\] a,\s*nav\[aria-label="Filter"\] span\[aria-current="page"\]\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(listeCss).toMatch(
+      /nav\[aria-label="Ansicht"\] a,\s*nav\[aria-label="Ansicht"\] span\[aria-current="page"\]\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(listeCss).not.toMatch(
+      /nav\[aria-label="Ansicht"\][\s\S]*?min-height:\s*2\.25rem/,
+    );
+  });
+
+  it("keeps header navigation links at 2.75rem minimum", () => {
+    expect(kopfCss).toMatch(
+      /\.site-header__links a\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+  });
+});

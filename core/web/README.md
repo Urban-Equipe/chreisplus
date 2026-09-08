@@ -19,6 +19,14 @@ hubs, search, and diagnosis. `LogoMark` tints the accent circle from
 `--color-type-<typ>` when set; `null` uses brand blue (`--color-brand-logo`). Opening
 a menu column does not change the logo colour.
 
+**Ressourcen submenu.** Only «Alle Ressourcen» is a link (`/de/liste/ressource/`).
+The labels `räume`, `wissen`, and `unterstützung` are orientation text until a
+Ressourcenart filter exists — same row rhythm, no pointer or focus behaviour.
+
+**Touch targets.** Hub links, card category links, filter links/current states,
+and Liste/Karte/Agenda view controls ship at least `2.75rem` (44 CSS px) tall on
+mobile without horizontal overflow.
+
 **Logo layer assets** (instance `theme.yml`, served via `themeAssetUrl`):
 
 - `logo-full.png` — static fallback when mask layers are missing

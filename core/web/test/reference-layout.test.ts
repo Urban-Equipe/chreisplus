@@ -185,14 +185,27 @@ describe("reference layout", () => {
   it("overlays icon chips with gated marker tokens at 44×44", () => {
     const css = read("styles/liste.css");
     const component = read("components/EntryCard.astro");
+    const chipRule =
+      /\.entry-card__chips\s+\.category-icon-chip\s*\{([^}]*)\}/.exec(
+        css,
+      )?.[1] ?? "";
 
     expect(component).toContain('class="entry-card__chips"');
     expect(css).toMatch(
       /\.entry-card__chips\s*\{[^}]*inset:\s*0\.75rem\s+auto\s+auto\s+0\.75rem;/s,
     );
-    expect(css).toMatch(
-      /\.entry-card__chips\s+\.category-icon-chip\s*\{[^}]*background:\s*var\(--marker-bg(?:,\s*var\(--color-type-aktivitaet-marker\))?[^)]*\);[^}]*border:\s*2px\s+solid\s+var\(--marker-text(?:,\s*var\(--color-type-aktivitaet-marker-text\))?[^)]*\);[^}]*box-sizing:\s*border-box;[^}]*color:\s*var\(--marker-text(?:,\s*var\(--color-type-aktivitaet-marker-text\))?[^)]*\);[^}]*width:\s*44px;[^}]*height:\s*44px;/s,
+    expect(chipRule).toContain(
+      "background: var(--marker-bg, var(--color-type-aktivitaet-marker));",
     );
+    expect(chipRule).toContain(
+      "border: 2px solid var(--marker-text, var(--color-type-aktivitaet-marker-text));",
+    );
+    expect(chipRule).toContain("box-sizing: border-box;");
+    expect(chipRule).toContain(
+      "color: var(--marker-text, var(--color-type-aktivitaet-marker-text));",
+    );
+    expect(chipRule).toContain("width: 44px;");
+    expect(chipRule).toContain("height: 44px;");
   });
 
   it("wraps long card body copy without overflow", () => {

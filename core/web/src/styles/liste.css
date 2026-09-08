@@ -32,7 +32,8 @@ body {
 .entry-card li > a {
   align-items: center;
   display: inline-flex;
-  min-height: 1.5rem;
+  min-height: 2.75rem;
+  padding-block: 0.35rem;
 }
 
 .eintrags-liste {
@@ -210,7 +211,8 @@ nav[aria-label="Filter"] a,
 nav[aria-label="Filter"] span[aria-current="page"] {
   display: inline-block;
   margin-right: 0.5rem;
-  min-height: 1.5rem;
+  min-height: 2.75rem;
+  padding-block: 0.35rem;
 }
 
 nav[aria-label="Ansicht"] a,
@@ -222,7 +224,7 @@ nav[aria-label="Ansicht"] a,
 nav[aria-label="Ansicht"] span[aria-current="page"] {
   display: inline-block;
   font-weight: 900;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: 0.35rem 0;
 }
 

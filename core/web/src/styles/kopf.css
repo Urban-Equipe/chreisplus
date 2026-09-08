@@ -137,6 +137,14 @@
   outline-offset: 2px;
 }
 
+.site-header__label {
+  border-block-end: 1px solid
+    color-mix(in srgb, var(--group-color) 32%, transparent);
+  display: block;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.75rem;
+}
+
 .header-search {
   align-self: start;
 }
