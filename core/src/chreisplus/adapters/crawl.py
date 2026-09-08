@@ -10,13 +10,35 @@ from selectolax.parser import HTMLParser
 
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig
-from chreisplus.register.models import Source
+from chreisplus.adapters.result import AdapterBatch
+from chreisplus.issues import RecordIssue
+from chreisplus.register.models import CrawlEnrichment, Source
 
 MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
 
 
 def fetch(
+    source: Source,
+    fixtures_dir: Path,
+    http: HttpConfig | None = None,
+) -> list[dict[str, Any]]:
+    return fetch_batch(source, fixtures_dir, http).records
+
+
+def fetch_batch(
+    source: Source,
+    fixtures_dir: Path,
+    http: HttpConfig | None = None,
+) -> AdapterBatch:
+    records = _fetch_primary(source, fixtures_dir, http)
+    issues: list[RecordIssue] = []
+    for enrichment in source.enrichments:
+        issues.extend(_apply_enrichment(records, enrichment, fixtures_dir, http))
+    return AdapterBatch(records=records, issues=issues)
+
+
+def _fetch_primary(
     source: Source,
     fixtures_dir: Path,
     http: HttpConfig | None = None,
@@ -43,7 +65,12 @@ def fetch(
             raise ValueError(f"crawl pagination cycle at {url}")
         seen.add(url)
         html = get_payload(url, fixtures_dir, http)
-        page_rows = _extract_page(html, source, page_url=url)
+        page_rows = _extract_page(
+            html,
+            source.item_selector,
+            source.selectors,
+            page_url=url,
+        )
         if not page_rows:
             break
         rows.extend(page_rows)
@@ -79,7 +106,8 @@ def _fetch_wordpress_ajax(
         payload = _ajax_payload(get_payload(source.url, fixtures_dir, http))
         rows = _extract_page(
             payload["content"].encode(),
-            source,
+            source.item_selector,
+            source.selectors,
             page_url=source.url,
         )
         num_all_pages = int(payload.get("num_all_pages") or 1)
@@ -116,7 +144,8 @@ def _fetch_wordpress_ajax(
         payload = _ajax_payload(http_mod.post(ajax_url, form, http))
         page_rows = _extract_page(
             payload["content"].encode(),
-            source,
+            source.item_selector,
+            source.selectors,
             page_url=source.url,
         )
         rows.extend(page_rows)
@@ -179,20 +208,95 @@ def _rel_next(html: bytes, page_url: str) -> str | None:
 
 
 def _extract_page(
-    html: bytes, source: Source, *, page_url: str
+    html: bytes,
+    item_selector: str,
+    selectors: dict[str, str],
+    *,
+    page_url: str,
 ) -> list[dict[str, Any]]:
     tree = HTMLParser(html)
     rows: list[dict[str, Any]] = []
     try:
-        nodes = tree.css(source.item_selector)
+        nodes = tree.css(item_selector)
     except Exception as exc:
-        raise ValueError(f"invalid item_selector {source.item_selector!r}") from exc
+        raise ValueError(f"invalid item_selector {item_selector!r}") from exc
     for node in nodes:
         row: dict[str, Any] = {}
-        for key, spec in source.selectors.items():
+        for key, spec in selectors.items():
             row[key] = _extract_field(node, spec, page_url)
         rows.append(row)
     return rows
+
+
+def _apply_enrichment(
+    records: list[dict[str, Any]],
+    enrichment: CrawlEnrichment,
+    fixtures_dir: Path,
+    http: HttpConfig | None,
+) -> list[RecordIssue]:
+    html = get_payload(enrichment.url, fixtures_dir, http)
+    enrichment_rows = _extract_page(
+        html,
+        enrichment.item_selector,
+        enrichment.selectors,
+        page_url=enrichment.url,
+    )
+    if enrichment.required and not enrichment_rows:
+        raise ValueError("required enrichment extracted zero records")
+
+    index: dict[str, list[dict[str, Any]]] = {}
+    for enrichment_row in enrichment_rows:
+        key = enrichment_row.get(enrichment.enrichment_key)
+        if key is not None:
+            index.setdefault(str(key), []).append(enrichment_row)
+
+    issues: list[RecordIssue] = []
+    for record in records:
+        key = record.get(enrichment.primary_key)
+        matches = index.get(str(key), []) if key is not None else []
+        external_id = str(key) if key is not None else None
+        if not matches:
+            issues.append(
+                RecordIssue(
+                    kind="enrichment_missing",
+                    severity="warning",
+                    external_id=external_id,
+                    fields=enrichment.fields,
+                    message="no enrichment row matched the primary record",
+                )
+            )
+            continue
+        if len(matches) > 1:
+            issues.append(
+                RecordIssue(
+                    kind="enrichment_ambiguous",
+                    severity="warning",
+                    external_id=external_id,
+                    fields=enrichment.fields,
+                    message="multiple enrichment rows matched the primary record",
+                )
+            )
+            continue
+
+        match = matches[0]
+        conflicting_fields: list[str] = []
+        for field in enrichment.fields:
+            enrichment_value = match.get(field)
+            if record.get(field) is None:
+                record[field] = enrichment_value
+            elif enrichment_value is not None and record[field] != enrichment_value:
+                conflicting_fields.append(field)
+        if conflicting_fields:
+            issues.append(
+                RecordIssue(
+                    kind="enrichment_conflict",
+                    severity="warning",
+                    external_id=external_id,
+                    fields=tuple(conflicting_fields),
+                    message="enrichment values conflict with the primary record",
+                )
+            )
+    return issues
 
 
 def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
