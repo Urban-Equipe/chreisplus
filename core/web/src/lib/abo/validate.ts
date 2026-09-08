@@ -33,9 +33,7 @@ function isEmail(value: string): boolean {
 export function validateSubscribeForm(
   fields: Record<string, string>,
   config: SubscribeValidationConfig,
-):
-  | { ok: true; value: SubscribeInput }
-  | { ok: false; error: string } {
+): { ok: true; value: SubscribeInput } | { ok: false; error: string } {
   for (const key of Object.keys(fields)) {
     if (!ALLOWED_FIELD_KEYS.has(key)) {
       return { ok: false, error: "unknown_field" };
@@ -56,7 +54,7 @@ export function validateSubscribeForm(
     return { ok: false, error: "frequenz" };
   }
 
-  const filterPathRaw = fields.filter_pfad?.trim() ?? "";
+  const filterPathRaw = fields.filter_pfad ?? "";
   if (
     filterPathRaw === "" ||
     filterPathRaw.length > MAX_SUBSCRIBE_FILTER_PATH_LENGTH

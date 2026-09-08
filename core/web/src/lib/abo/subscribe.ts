@@ -2,22 +2,22 @@ import { isHoneypotFilled } from "../meldung/honeypot";
 import { hashIp, type RateLimitStore } from "../meldung/rate-limit";
 
 import {
+  type AboMailSender,
   renderConfirmationMail,
   renderManagementMail,
-  type AboMailSender,
 } from "./mail";
 import { nextDueAfter } from "./schedule";
 import {
   ABO_CONFIRM_TTL_MS,
+  type AboKeyRing,
   signAboToken,
   verifyAboToken,
-  type AboKeyRing,
 } from "./token";
 import type { AboClient, AboFrequenz, AboRecord } from "./types";
 import {
-  validateSubscribeForm,
   type SubscribeInput,
   type SubscribeValidationConfig,
+  validateSubscribeForm,
 } from "./validate";
 
 export type GenericSubmitResult = { kind: "generic-success" };
@@ -285,7 +285,8 @@ export async function inspectConfirmation(
   token: string,
   deps: ConfirmDeps,
 ): Promise<ConfirmInspectionResult> {
-  const verified = verifyAboToken(token, "confirm", deps.keys, deps.now());
+  const now = deps.now();
+  const verified = verifyAboToken(token, "confirm", deps.keys, now);
   if (!verified.ok) {
     return { kind: "invalid" };
   }
@@ -307,7 +308,8 @@ export async function confirmAbo(
   token: string,
   deps: ConfirmDeps,
 ): Promise<ConfirmResult> {
-  const verified = verifyAboToken(token, "confirm", deps.keys, deps.now());
+  const now = deps.now();
+  const verified = verifyAboToken(token, "confirm", deps.keys, now);
   if (!verified.ok) {
     return { kind: "invalid" };
   }
@@ -317,19 +319,18 @@ export async function confirmAbo(
     return { kind: "invalid" };
   }
 
-  if (record.bestaetigtAm !== null) {
-    await deleteReplacedAbo(deps, record.ersetztAboId);
-    return resultForRecord(deps, record, "already-confirmed");
-  }
-
-  const nowIso = deps.now().toISOString();
-  const activated = await deps.pb.patch(record.id, {
+  const nowIso = now.toISOString();
+  const activation = await deps.pb.confirm(record.id, {
     bestaetigtAm: nowIso,
     letztePruefungAm: nowIso,
-    naechsterLaufAm: nextDueAfter(deps.now(), record.frequenz).toISOString(),
+    naechsterLaufAm: nextDueAfter(now, record.frequenz).toISOString(),
   });
 
-  await deleteReplacedAbo(deps, activated.ersetztAboId);
+  await deleteReplacedAbo(deps, activation.ersetztAboId);
 
-  return resultForRecord(deps, activated, "confirmed");
+  return resultForRecord(
+    deps,
+    record,
+    activation.activated ? "confirmed" : "already-confirmed",
+  );
 }

@@ -1,6 +1,5 @@
 import type { APIRoute } from "astro";
 
-import { parseSiteOrigin } from "../../../lib/detail/site";
 import { subscribeDeps as buildSubscribeDeps } from "../../../lib/abo/deps";
 import {
   handleSubscribe,
@@ -22,6 +21,10 @@ function redirect(location: string, origin: string): Response {
   return Response.redirect(target, 303);
 }
 
+export function logAnmeldenFailure(_error: unknown): void {
+  console.error("abo_anmelden_failed");
+}
+
 export async function handleAnmeldenRequest(
   request: Request,
   url: URL,
@@ -34,8 +37,6 @@ export async function handleAnmeldenRequest(
     ),
   );
   const ip = clientIpFromForwardedFor(request.headers.get("x-forwarded-for"));
-  const publicOrigin =
-    parseSiteOrigin(process.env.CHREISPLUS_SITE) ?? deps.publicOrigin;
 
   await deps.handleSubscribe({ fields, ip }, deps.subscribeDeps);
 
@@ -51,10 +52,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       publicOrigin: deps.publicOrigin,
     });
   } catch (error) {
-    console.error("Failed to submit Abo subscription");
-    if (error instanceof Error) {
-      console.error(error.message);
-    }
+    logAnmeldenFailure(error);
     return redirect("/de/abo/hinweis/", url.origin);
   }
 };

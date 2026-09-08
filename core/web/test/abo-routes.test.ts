@@ -1,18 +1,32 @@
-import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { handleAnmeldenRequest } from "../src/pages/de/abo/anmelden";
-import {
-  handleBestaetigenGet,
-  handleBestaetigenPost,
-} from "../src/pages/de/abo/bestaetigen.handlers";
+import { describe, expect, it, vi } from "vitest";
 import {
   confirmAbo,
   handleSubscribe,
   inspectConfirmation,
 } from "../src/lib/abo/subscribe";
+import {
+  handleAnmeldenRequest,
+  logAnmeldenFailure,
+} from "../src/pages/de/abo/anmelden";
+import {
+  type BestaetigenView,
+  resolveBestaetigenView,
+} from "../src/pages/de/abo/bestaetigen.handlers";
+
+const BESTAETIGEN_ASTRO = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "src/pages/de/abo/bestaetigen.astro",
+);
+const bestaetigenSource = readFileSync(BESTAETIGEN_ASTRO, "utf8");
 
 vi.mock("../src/lib/abo/subscribe", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/lib/abo/subscribe")>();
+  const actual =
+    await importOriginal<typeof import("../src/lib/abo/subscribe")>();
   return {
     ...actual,
     handleSubscribe: vi.fn(),
@@ -53,6 +67,27 @@ describe("abo routes", () => {
     );
   });
 
+  it("logs only a fixed safe failure marker on anmelden errors", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    logAnmeldenFailure(new Error("secret@example.org token=abc"));
+    expect(errorSpy).toHaveBeenCalledOnce();
+    expect(errorSpy.mock.calls[0]?.join(" ")).toBe("abo_anmelden_failed");
+    expect(errorSpy.mock.calls[0]?.join(" ")).not.toMatch(/secret|token|@/);
+    errorSpy.mockRestore();
+  });
+
+  it("bestaetigen.astro branches on Astro.request.method and renders markup", () => {
+    expect(bestaetigenSource).toMatch(
+      /Astro\.request\.method\s*===\s*["']POST["']/,
+    );
+    expect(bestaetigenSource).toMatch(/resolveBestaetigenView/);
+    expect(bestaetigenSource).toMatch(/view\.state\s*===\s*["']confirm["']/);
+    expect(bestaetigenSource).toMatch(/view\.state\s*===\s*["']confirmed["']/);
+    expect(bestaetigenSource).not.toMatch(
+      /export\s+async\s+function\s+(GET|POST)\s*\(/,
+    );
+  });
+
   it("GET bestaetigen inspects without mutating", async () => {
     vi.mocked(inspectConfirmation).mockResolvedValue({
       kind: "valid",
@@ -61,7 +96,10 @@ describe("abo routes", () => {
       token: "tok",
     });
 
-    const html = await handleBestaetigenGet(
+    const view = await resolveBestaetigenView(
+      new Request("https://stadt.example.org/de/abo/bestaetigen/?token=tok", {
+        method: "GET",
+      }),
       new URL("https://stadt.example.org/de/abo/bestaetigen/?token=tok"),
       {
         inspectConfirmation,
@@ -70,13 +108,17 @@ describe("abo routes", () => {
       },
     );
 
-    expect(html).toContain("Aktivitäten – Essen");
-    expect(html).toContain('name="token"');
+    expect(view).toEqual({
+      state: "confirm",
+      scope: "Aktivitäten – Essen",
+      cadence: "wöchentlich",
+      token: "tok",
+    } satisfies BestaetigenView);
     expect(inspectConfirmation).toHaveBeenCalledWith("tok", expect.any(Object));
     expect(confirmAbo).not.toHaveBeenCalled();
   });
 
-  it("POST bestaetigen confirms via POST handler", async () => {
+  it("POST bestaetigen confirms via view resolver", async () => {
     vi.mocked(confirmAbo).mockResolvedValue({
       kind: "confirmed",
       scope: "Aktivitäten – Essen",
@@ -86,11 +128,12 @@ describe("abo routes", () => {
     const form = new FormData();
     form.set("token", "tok");
 
-    const html = await handleBestaetigenPost(
+    const view = await resolveBestaetigenView(
       new Request("https://stadt.example.org/de/abo/bestaetigen/", {
         method: "POST",
         body: form,
       }),
+      new URL("https://stadt.example.org/de/abo/bestaetigen/"),
       {
         inspectConfirmation,
         confirmAbo,
@@ -98,7 +141,11 @@ describe("abo routes", () => {
       },
     );
 
-    expect(html).toContain("Aktivitäten – Essen");
+    expect(view).toEqual({
+      state: "confirmed",
+      scope: "Aktivitäten – Essen",
+      cadence: "wöchentlich",
+    } satisfies BestaetigenView);
     expect(confirmAbo).toHaveBeenCalledWith("tok", expect.any(Object));
   });
 });

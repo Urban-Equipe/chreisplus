@@ -130,6 +130,12 @@ function readPublicOrigin(
 ): string {
   const configured = parseSiteOrigin(env.CHREISPLUS_SITE);
   if (configured !== null) {
+    if (options.isProd) {
+      const protocol = new URL(configured).protocol;
+      if (protocol !== "https:") {
+        throw new Error("CHREISPLUS_SITE must use https in production");
+      }
+    }
     return configured;
   }
 

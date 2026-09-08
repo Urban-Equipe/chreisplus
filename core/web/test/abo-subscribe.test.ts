@@ -1,23 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { aboScopeHeading, parseAboFilter } from "../src/lib/abo/canonical-filter";
+import {
+  aboScopeHeading,
+  parseAboFilter,
+} from "../src/lib/abo/canonical-filter";
+import type { AboMailSender } from "../src/lib/abo/mail";
 import { nextDueAfter } from "../src/lib/abo/schedule";
 import {
-  ABO_CONFIRM_TTL_MS,
-  signAboToken,
-} from "../src/lib/abo/token";
-import type { AboMailSender } from "../src/lib/abo/mail";
-import type { AboRecord } from "../src/lib/abo/types";
-import {
+  type ConfirmDeps,
   confirmAbo,
   handleSubscribe,
   inspectConfirmation,
-  type ConfirmDeps,
   type SubscribeDeps,
 } from "../src/lib/abo/subscribe";
+import { ABO_CONFIRM_TTL_MS, signAboToken } from "../src/lib/abo/token";
+import type { AboRecord } from "../src/lib/abo/types";
 import {
-  validateSubscribeForm,
   type SubscribeValidationConfig,
+  validateSubscribeForm,
 } from "../src/lib/abo/validate";
 import { HONEYPOT_FIELD } from "../src/lib/meldung/honeypot";
 import type { RateLimitStore } from "../src/lib/meldung/rate-limit";
@@ -34,7 +34,12 @@ const CONFIG: SubscribeValidationConfig = {
 };
 
 function scopeFor(path: string): string {
-  const state = parseAboFilter(1, path, CONFIG.allowedKeys, CONFIG.quartierSlugs);
+  const state = parseAboFilter(
+    1,
+    path,
+    CONFIG.allowedKeys,
+    CONFIG.quartierSlugs,
+  );
   if (!state) return "Alle neuen Einträge";
   const labels = new Map([
     ["food", "Essen"],
@@ -67,10 +72,7 @@ function pendingRecord(overrides: Partial<AboRecord> = {}): AboRecord {
   };
 }
 
-function confirmTokenFor(
-  aboId: string,
-  issuedAt = NOW,
-): string {
+function confirmTokenFor(aboId: string, issuedAt = NOW): string {
   return signAboToken(
     {
       aboId,
@@ -94,6 +96,7 @@ function makeSubscribeDeps(
       findExact: vi.fn().mockResolvedValue(null),
       get: vi.fn(),
       patch: vi.fn(),
+      confirm: vi.fn(),
       delete: vi.fn(),
       listPendingBefore: vi.fn(),
       listDue: vi.fn(),
@@ -121,13 +124,15 @@ function makeConfirmDeps(overrides: Partial<ConfirmDeps> = {}): ConfirmDeps {
       create: vi.fn(),
       findExact: vi.fn(),
       get: vi.fn().mockResolvedValue(pendingRecord()),
-      patch: vi.fn().mockResolvedValue(
-        pendingRecord({
-          bestaetigtAm: NOW.toISOString(),
-          letztePruefungAm: NOW.toISOString(),
-          naechsterLaufAm: nextDueAfter(NOW, "woechentlich").toISOString(),
-        }),
-      ),
+      confirm: vi.fn().mockResolvedValue({
+        activated: true,
+        bestaetigtAm: NOW.toISOString(),
+        letztePruefungAm: NOW.toISOString(),
+        naechsterLaufAm: nextDueAfter(NOW, "woechentlich").toISOString(),
+        ersetztAboId: null,
+        frequenz: "woechentlich" as const,
+      }),
+      patch: vi.fn(),
       delete: vi.fn().mockResolvedValue(undefined),
       listPendingBefore: vi.fn(),
       listDue: vi.fn(),
@@ -164,9 +169,9 @@ describe("validateSubscribeForm", () => {
   });
 
   it("rejects invalid email, frequency, version, and path", () => {
-    expect(validateSubscribeForm({ ...validFields, email: "bad" }, CONFIG).ok).toBe(
-      false,
-    );
+    expect(
+      validateSubscribeForm({ ...validFields, email: "bad" }, CONFIG).ok,
+    ).toBe(false);
     expect(
       validateSubscribeForm({ ...validFields, frequenz: "daily" }, CONFIG).ok,
     ).toBe(false);
@@ -191,6 +196,33 @@ describe("validateSubscribeForm", () => {
     expect(
       validateSubscribeForm(
         { ...validFields, filter_pfad: `/${"x".repeat(500)}/` },
+        CONFIG,
+      ).ok,
+    ).toBe(false);
+  });
+
+  it("rejects non-canonical filter_pfad bytes without trimming", () => {
+    expect(
+      validateSubscribeForm(
+        { ...validFields, filter_pfad: " /aktivitaet/kategorie/food/" },
+        CONFIG,
+      ).ok,
+    ).toBe(false);
+    expect(
+      validateSubscribeForm(
+        { ...validFields, filter_pfad: "/aktivitaet/kategorie/food/ " },
+        CONFIG,
+      ).ok,
+    ).toBe(false);
+    expect(
+      validateSubscribeForm(
+        { ...validFields, filter_pfad: "/aktivitaet/kategorie/food/\t" },
+        CONFIG,
+      ).ok,
+    ).toBe(false);
+    expect(
+      validateSubscribeForm(
+        { ...validFields, filter_pfad: "/aktivitaet/kategorie/food/\n" },
         CONFIG,
       ).ok,
     ).toBe(false);
@@ -266,7 +298,10 @@ describe("handleSubscribe", () => {
       },
     });
     expect(
-      await handleSubscribe({ fields: validFields, ip: "1.2.3.4" }, pendingDeps),
+      await handleSubscribe(
+        { fields: validFields, ip: "1.2.3.4" },
+        pendingDeps,
+      ),
     ).toEqual({ kind: "generic-success" });
     expect(pendingDeps.pb.create).not.toHaveBeenCalled();
     expect(pendingDeps.mail.send).toHaveBeenCalledOnce();
@@ -291,7 +326,9 @@ describe("handleSubscribe", () => {
     const existing = pendingRecord();
     const create = vi
       .fn()
-      .mockRejectedValueOnce(new Error("PocketBase request failed with status 400"));
+      .mockRejectedValueOnce(
+        new Error("PocketBase request failed with status 400"),
+      );
     const findExact = vi
       .fn()
       .mockResolvedValueOnce(null)
@@ -329,10 +366,10 @@ describe("confirmation", () => {
     const deps = makeConfirmDeps();
 
     await inspectConfirmation(token, deps);
-    expect(deps.pb.patch).not.toHaveBeenCalled();
+    expect(deps.pb.confirm).not.toHaveBeenCalled();
 
     await confirmAbo(token, deps);
-    expect(deps.pb.patch).toHaveBeenCalledWith(
+    expect(deps.pb.confirm).toHaveBeenCalledWith(
       "abo1",
       expect.objectContaining({
         bestaetigtAm: "2026-09-08T10:00:00.000Z",
@@ -340,6 +377,14 @@ describe("confirmation", () => {
         naechsterLaufAm: nextDueAfter(NOW, "woechentlich").toISOString(),
       }),
     );
+  });
+
+  it("samples now() once per confirmation request", async () => {
+    const token = confirmTokenFor("abo1");
+    const now = vi.fn(() => NOW);
+    const deps = makeConfirmDeps({ now });
+    await confirmAbo(token, deps);
+    expect(now).toHaveBeenCalledOnce();
   });
 
   it("rejects purpose mismatch, expiry, and missing rows", async () => {
@@ -394,10 +439,24 @@ describe("confirmation", () => {
     });
 
     const deleteMock = vi.fn().mockResolvedValue(undefined);
-    const patch = vi
+    const confirm = vi
       .fn()
-      .mockResolvedValueOnce(confirmedReplacement)
-      .mockResolvedValueOnce(confirmedReplacement);
+      .mockResolvedValueOnce({
+        activated: true,
+        bestaetigtAm: NOW.toISOString(),
+        letztePruefungAm: NOW.toISOString(),
+        naechsterLaufAm: nextDueAfter(NOW, "woechentlich").toISOString(),
+        ersetztAboId: "old-abo",
+        frequenz: "woechentlich" as const,
+      })
+      .mockResolvedValueOnce({
+        activated: false,
+        bestaetigtAm: NOW.toISOString(),
+        letztePruefungAm: NOW.toISOString(),
+        naechsterLaufAm: nextDueAfter(NOW, "woechentlich").toISOString(),
+        ersetztAboId: "old-abo",
+        frequenz: "woechentlich" as const,
+      });
     const get = vi
       .fn()
       .mockResolvedValueOnce(replacement)
@@ -406,7 +465,7 @@ describe("confirmation", () => {
       pb: {
         ...makeConfirmDeps().pb,
         get,
-        patch,
+        confirm,
         delete: deleteMock,
       },
     });
@@ -425,16 +484,25 @@ describe("confirmation", () => {
     expect(deleteMock).toHaveBeenCalledTimes(2);
   });
 
-  it("returns already-confirmed without patching again", async () => {
+  it("returns already-confirmed via transactional replay without re-activating", async () => {
     const token = confirmTokenFor("abo1");
     const confirmed = pendingRecord({
       bestaetigtAm: "2026-09-01T10:00:00.000Z",
       letztePruefungAm: "2026-09-01T10:00:00.000Z",
     });
+    const confirm = vi.fn().mockResolvedValue({
+      activated: false,
+      bestaetigtAm: "2026-09-01T10:00:00.000Z",
+      letztePruefungAm: "2026-09-01T10:00:00.000Z",
+      naechsterLaufAm: nextDueAfter(NOW, "woechentlich").toISOString(),
+      ersetztAboId: null,
+      frequenz: "woechentlich" as const,
+    });
     const deps = makeConfirmDeps({
       pb: {
         ...makeConfirmDeps().pb,
         get: vi.fn().mockResolvedValue(confirmed),
+        confirm,
       },
     });
 
@@ -443,6 +511,6 @@ describe("confirmation", () => {
       scope: expect.any(String),
       cadence: "wöchentlich",
     });
-    expect(deps.pb.patch).not.toHaveBeenCalled();
+    expect(confirm).toHaveBeenCalledOnce();
   });
 });

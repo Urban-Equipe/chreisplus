@@ -79,6 +79,57 @@ function handleLeaseAction(app, id, action, token) {
   return result;
 }
 
+function confirmStatus(record) {
+  const ersetzt = record.getString("ersetzt_abo_id");
+  return {
+    activated: false,
+    bestaetigt_am: record.getString("bestaetigt_am"),
+    letzte_pruefung_am: record.getString("letzte_pruefung_am"),
+    naechster_lauf_am: record.getString("naechster_lauf_am"),
+    ersetzt_abo_id: ersetzt ? ersetzt : null,
+    frequenz: record.getString("frequenz"),
+  };
+}
+
+function handleConfirmAction(app, id, body) {
+  let result = null;
+
+  app.runInTransaction((txApp) => {
+    const record = txApp.findRecordById("abos", id);
+    const existing = record.getString("bestaetigt_am");
+
+    if (existing) {
+      result = confirmStatus(record);
+      return;
+    }
+
+    if (
+      !body.bestaetigt_am ||
+      !body.letzte_pruefung_am ||
+      !body.naechster_lauf_am
+    ) {
+      throw new BadRequestError("Missing confirmation timestamps.");
+    }
+
+    record.set("bestaetigt_am", body.bestaetigt_am);
+    record.set("letzte_pruefung_am", body.letzte_pruefung_am);
+    record.set("naechster_lauf_am", body.naechster_lauf_am);
+    txApp.save(record);
+
+    const ersetzt = record.getString("ersetzt_abo_id");
+    result = {
+      activated: true,
+      bestaetigt_am: record.getString("bestaetigt_am"),
+      letzte_pruefung_am: record.getString("letzte_pruefung_am"),
+      naechster_lauf_am: record.getString("naechster_lauf_am"),
+      ersetzt_abo_id: ersetzt ? ersetzt : null,
+      frequenz: record.getString("frequenz"),
+    };
+  });
+
+  return result;
+}
+
 routerAdd(
   "POST",
   "/api/chreisplus/abos/{id}/lease",
@@ -97,6 +148,24 @@ routerAdd(
 
     const id = e.request.pathValue("id");
     const result = handleLeaseAction(e.app, id, action, token);
+    return e.json(200, result);
+  },
+  $apis.requireSuperuserAuth(),
+);
+
+routerAdd(
+  "POST",
+  "/api/chreisplus/abos/{id}/confirm",
+  (e) => {
+    const body = new DynamicModel({
+      bestaetigt_am: "",
+      letzte_pruefung_am: "",
+      naechster_lauf_am: "",
+    });
+    e.bindBody(body);
+
+    const id = e.request.pathValue("id");
+    const result = handleConfirmAction(e.app, id, body);
     return e.json(200, result);
   },
   $apis.requireSuperuserAuth(),

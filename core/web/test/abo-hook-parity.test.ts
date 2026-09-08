@@ -112,6 +112,41 @@ describe("abos.pb.js lease hook source", () => {
   });
 });
 
+describe("abos.pb.js confirm hook source", () => {
+  it("registers a superuser-authenticated confirm route", () => {
+    expect(hookSource).toMatch(
+      /routerAdd\(\s*["']POST["'],\s*["']\/api\/chreisplus\/abos\/\{id\}\/confirm["']/,
+    );
+    expect(hookSource).toContain("requireSuperuserAuth");
+  });
+
+  it("uses app.runInTransaction for first-time confirmation", () => {
+    expect(hookSource).toMatch(/handleConfirmAction/);
+    expect(hookSource).toMatch(/bestaetigt_am/);
+    expect(hookSource).toMatch(/runInTransaction\s*\(/);
+  });
+
+  it("sets confirmation fields only while bestaetigt_am is empty", () => {
+    expect(hookSource).toMatch(
+      /bestaetigt_am[\s\S]*activated:\s*true|activated:\s*true[\s\S]*bestaetigt_am/,
+    );
+    expect(hookSource).toMatch(/activated:\s*false/);
+  });
+
+  it("returns only activation and status fields", () => {
+    const confirmHandler = hookSource.match(
+      /function handleConfirmAction[\s\S]*?^}/m,
+    )?.[0];
+    expect(confirmHandler).toBeDefined();
+    expect(confirmHandler).toContain("activated");
+    expect(confirmHandler).toContain("letzte_pruefung_am");
+    expect(confirmHandler).toContain("naechster_lauf_am");
+    expect(confirmHandler).toContain("ersetzt_abo_id");
+    expect(confirmHandler).toContain("frequenz");
+    expect(confirmHandler).not.toContain("email");
+  });
+});
+
 describe("1788868800_abos.js migration source", () => {
   it("creates admin-only abos with normalized exact indexes", () => {
     expect(migrationSource).toContain('name: "abos"');

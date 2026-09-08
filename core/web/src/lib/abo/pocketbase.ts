@@ -1,4 +1,6 @@
 import type {
+  AboConfirmInput,
+  AboConfirmResult,
   AboCreate,
   AboExactKey,
   AboFrequenz,
@@ -245,6 +247,42 @@ export function createAboClient(
           headers: authorizationHeaders,
         }),
       );
+    },
+
+    async confirm(
+      id: string,
+      data: AboConfirmInput,
+    ): Promise<AboConfirmResult> {
+      const response = await expectOk(
+        await fetchImpl(
+          `${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/confirm`,
+          {
+            method: "POST",
+            headers: jsonHeaders,
+            body: JSON.stringify({
+              bestaetigt_am: data.bestaetigtAm,
+              letzte_pruefung_am: data.letztePruefungAm,
+              naechster_lauf_am: data.naechsterLaufAm,
+            }),
+          },
+        ),
+      );
+      const wire = (await response.json()) as {
+        activated: boolean;
+        bestaetigt_am: string;
+        letzte_pruefung_am: string;
+        naechster_lauf_am: string;
+        ersetzt_abo_id?: string | null;
+        frequenz: AboFrequenz;
+      };
+      return {
+        activated: wire.activated,
+        bestaetigtAm: wire.bestaetigt_am,
+        letztePruefungAm: wire.letzte_pruefung_am,
+        naechsterLaufAm: wire.naechster_lauf_am,
+        ersetztAboId: normalizeText(wire.ersetzt_abo_id),
+        frequenz: wire.frequenz,
+      };
     },
 
     async acquireLease(

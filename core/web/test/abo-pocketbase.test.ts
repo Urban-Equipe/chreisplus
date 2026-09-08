@@ -277,6 +277,45 @@ describe("createAboClient", () => {
     expect(fetchMock.mock.calls[0][1]?.method).toBe("DELETE");
   });
 
+  it("confirm calls the transactional confirm endpoint with activation fields", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        activated: true,
+        bestaetigt_am: "2026-09-08T10:00:00.000Z",
+        letzte_pruefung_am: "2026-09-08T10:00:00.000Z",
+        naechster_lauf_am: "2026-09-15T07:00:00.000Z",
+        ersetzt_abo_id: "",
+        frequenz: "woechentlich",
+      }),
+    );
+    const client = createAboClient(CONFIG, fetchMock);
+
+    const result = await client.confirm("abo-1", {
+      bestaetigtAm: "2026-09-08T10:00:00.000Z",
+      letztePruefungAm: "2026-09-08T10:00:00.000Z",
+      naechsterLaufAm: "2026-09-15T07:00:00.000Z",
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://127.0.0.1:8090/api/chreisplus/abos/abo-1/confirm",
+    );
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("POST");
+    expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+      bestaetigt_am: "2026-09-08T10:00:00.000Z",
+      letzte_pruefung_am: "2026-09-08T10:00:00.000Z",
+      naechster_lauf_am: "2026-09-15T07:00:00.000Z",
+    });
+    expect(result).toEqual({
+      activated: true,
+      bestaetigtAm: "2026-09-08T10:00:00.000Z",
+      letztePruefungAm: "2026-09-08T10:00:00.000Z",
+      naechsterLaufAm: "2026-09-15T07:00:00.000Z",
+      ersetztAboId: null,
+      frequenz: "woechentlich",
+    });
+  });
+
   it("acquireLease and releaseLease call the dedicated superuser lease endpoint", async () => {
     const fetchMock = vi
       .fn()

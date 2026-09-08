@@ -209,4 +209,20 @@ describe("readAboEnv", () => {
       ),
     ).toThrow(/ABO_BOUNCE_LOCAL/);
   });
+
+  it("requires HTTPS public origin in production", () => {
+    expect(() =>
+      readAboEnv(completeEnv({ CHREISPLUS_SITE: "http://stadt.example.org" }), {
+        isProd: true,
+      }),
+    ).toThrow(/CHREISPLUS_SITE must use https in production/);
+    expect(
+      readAboEnv(
+        completeEnv({ CHREISPLUS_SITE: "https://stadt.example.org" }),
+        {
+          isProd: true,
+        },
+      ).publicOrigin,
+    ).toBe("https://stadt.example.org");
+  });
 });

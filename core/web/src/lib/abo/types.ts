@@ -67,6 +67,21 @@ export type AboPbConfig = {
   apiToken: string;
 };
 
+export type AboConfirmInput = {
+  bestaetigtAm: string;
+  letztePruefungAm: string;
+  naechsterLaufAm: string;
+};
+
+export type AboConfirmResult = {
+  activated: boolean;
+  bestaetigtAm: string;
+  letztePruefungAm: string;
+  naechsterLaufAm: string;
+  ersetztAboId: string | null;
+  frequenz: AboFrequenz;
+};
+
 export type AboClient = ReturnType<
   typeof import("./pocketbase").createAboClient
 >;
