@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  InvalidFirstSeenError,
-  selectAdditions,
+  DigestEntityError,
   type SelectAdditionsInput,
+  selectAdditions,
 } from "../src/lib/abo/additions";
-import * as applyModule from "../src/lib/filter/apply";
 import { indexById } from "../src/lib/detail/related";
+import * as applyModule from "../src/lib/filter/apply";
 import type { FilterState } from "../src/lib/filter/state";
 import type { JoinedEntity } from "../src/lib/types";
 
@@ -50,6 +50,23 @@ function buildInput(
     siteOrigin: "https://chreisplus.test",
     ...overrides,
   };
+}
+
+function expectDigestEntityError(
+  action: () => unknown,
+  entityId: string,
+): void {
+  try {
+    action();
+    expect.unreachable("expected DigestEntityError");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DigestEntityError);
+    const digestError = error as DigestEntityError;
+    expect(digestError.entityId).toBe(entityId);
+    expect(digestError.name).toBe("DigestEntityError");
+    expect(digestError.message).toBe(entityId);
+    expect(digestError.message).not.toMatch(/https?:\/\//);
+  }
 }
 
 describe("selectAdditions", () => {
@@ -101,22 +118,83 @@ describe("selectAdditions", () => {
     expect(result.items[0]?.title).toBe("At Through");
   });
 
-  it("throws for invalid first_seen instead of silently skipping or including", () => {
-    const invalid = entity({
-      id: "ak_invalid",
+  it("ignores in-scope entities outside the addition window", () => {
+    const tooEarly = entity({
+      id: "ak_early",
       entitaet: "aktivitaet",
-      slug: "invalid",
-      titel: { de: "Invalid" },
-      first_seen: "not-a-date",
+      slug: "early",
+      titel: { de: "Too Early" },
+      first_seen: "2026-08-15T12:00:00+02:00",
+    });
+    const inWindow = entity({
+      id: "ak_window",
+      entitaet: "aktivitaet",
+      slug: "window",
+      titel: { de: "In Window" },
+      first_seen: "2026-09-15T12:00:00+02:00",
+    });
+    const tooLate = entity({
+      id: "ak_late",
+      entitaet: "aktivitaet",
+      slug: "late",
+      titel: { de: "Too Late" },
+      first_seen: "2026-10-01T12:00:00+02:00",
     });
 
-    expect(() => selectAdditions(buildInput([invalid]))).toThrow(
-      InvalidFirstSeenError,
-    );
-    expect(() => selectAdditions(buildInput([invalid]))).toThrow(/ak_invalid/);
+    const result = selectAdditions(buildInput([tooEarly, inWindow, tooLate]));
+
+    expect(result.total).toBe(1);
+    expect(result.items[0]?.title).toBe("In Window");
   });
 
-  it("orders by ascending first_seen then German title order", () => {
+  it.each([
+    ["not-a-date", "ak_invalid_text"],
+    ["2026-09-05", "ak_invalid_date_only"],
+    ["2026-09-10T12:00:00", "ak_invalid_no_offset"],
+    [" 2026-09-10T12:00:00Z", "ak_invalid_leading_space"],
+    ["2026-09-10T12:00:00Z ", "ak_invalid_trailing_space"],
+  ])(
+    "rejects non-strict first_seen %j with a typed entity error",
+    (firstSeen, entityId) => {
+      const invalid = entity({
+        id: entityId,
+        entitaet: "aktivitaet",
+        slug: "invalid",
+        titel: { de: "Secret Title" },
+        source_url: "https://secret.example/item",
+        first_seen: firstSeen,
+      });
+
+      expectDigestEntityError(
+        () => selectAdditions(buildInput([invalid])),
+        entityId,
+      );
+    },
+  );
+
+  it("accepts strict ISO instants with Z or numeric offset", () => {
+    const withOffset = entity({
+      id: "ak_offset",
+      entitaet: "aktivitaet",
+      slug: "offset",
+      titel: { de: "Offset" },
+      first_seen: "2026-09-15T12:00:00+02:00",
+    });
+    const withZ = entity({
+      id: "ak_zulu",
+      entitaet: "aktivitaet",
+      slug: "zulu",
+      titel: { de: "Zulu" },
+      first_seen: "2026-09-16T12:00:00.000Z",
+    });
+
+    const result = selectAdditions(buildInput([withOffset, withZ]));
+
+    expect(result.total).toBe(2);
+    expect(result.items.map((item) => item.title)).toEqual(["Offset", "Zulu"]);
+  });
+
+  it("orders by ascending first_seen then list title order with slug tie-break", () => {
     const laterAlpha = entity({
       id: "ak_later_alpha",
       entitaet: "aktivitaet",
@@ -131,6 +209,20 @@ describe("selectAdditions", () => {
       titel: { de: "Beta" },
       first_seen: "2026-09-20T12:00:00+02:00",
     });
+    const laterSameTitleA = entity({
+      id: "ak_same_a",
+      entitaet: "aktivitaet",
+      slug: "aaa",
+      titel: { de: "Shared" },
+      first_seen: "2026-09-20T12:00:00+02:00",
+    });
+    const laterSameTitleB = entity({
+      id: "ak_same_b",
+      entitaet: "aktivitaet",
+      slug: "bbb",
+      titel: { de: "Shared" },
+      first_seen: "2026-09-20T12:00:00+02:00",
+    });
     const earlier = entity({
       id: "ak_earlier",
       entitaet: "aktivitaet",
@@ -140,13 +232,29 @@ describe("selectAdditions", () => {
     });
 
     const result = selectAdditions(
-      buildInput([laterBeta, earlier, laterAlpha]),
+      buildInput([
+        laterBeta,
+        laterSameTitleB,
+        earlier,
+        laterAlpha,
+        laterSameTitleA,
+      ]),
     );
 
     expect(result.items.map((item) => item.title)).toEqual([
       "Zulu",
       "Alpha",
       "Beta",
+      "Shared",
+      "Shared",
+    ]);
+    expect(
+      result.items
+        .filter((item) => item.title === "Shared")
+        .map((item) => item.detailUrl),
+    ).toEqual([
+      "https://chreisplus.test/de/aktivitaet/aaa/",
+      "https://chreisplus.test/de/aktivitaet/bbb/",
     ]);
   });
 
@@ -211,13 +319,44 @@ describe("selectAdditions", () => {
       }),
     ]);
   });
-});
 
-describe("selectAdditions contract", () => {
-  it("does not accept Abo confirmation state; pending rows are rejected upstream", () => {
-    const keys = Object.keys({} as SelectAdditionsInput);
-    expect(keys).not.toContain("bestaetigtAm");
-    expect(keys).not.toContain("confirmed");
-    expect(keys).not.toContain("pending");
+  it("uses Ohne Ortsangabe when no place context resolves", () => {
+    const noPlace = entity({
+      id: "ak_noloc",
+      entitaet: "aktivitaet",
+      slug: "noloc",
+      titel: { de: "No Place" },
+      first_seen: "2026-09-04T12:00:00+02:00",
+      source_url: "https://example.org/noloc",
+    });
+
+    const result = selectAdditions(buildInput([noPlace]));
+
+    expect(result.items[0]?.context).toBe("Ohne Ortsangabe");
   });
+
+  it.each([
+    [undefined, "ak_missing_source"],
+    ["javascript:alert(1)", "ak_invalid_source"],
+  ])(
+    "rejects missing or invalid source URLs with a typed entity error",
+    (sourceUrl, entityId) => {
+      const invalid = entity({
+        id: entityId,
+        entitaet: "aktivitaet",
+        slug: "bad-source",
+        titel: { de: "Secret Title" },
+        first_seen: "2026-09-04T12:00:00+02:00",
+        ...(sourceUrl === undefined ? {} : { source_url: sourceUrl }),
+      });
+      if (sourceUrl === undefined) {
+        delete invalid.source_url;
+      }
+
+      expectDigestEntityError(
+        () => selectAdditions(buildInput([invalid])),
+        entityId,
+      );
+    },
+  );
 });

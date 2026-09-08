@@ -1,10 +1,13 @@
-import { titelDe } from "../detail/accessors";
+import { Temporal } from "@js-temporal/polyfill";
+
 import { quelleLinkText } from "../detail/format";
 import { canonicalUrl } from "../detail/paths";
 import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
 import { cardModel, type PlaceView } from "../liste/card";
+import { compareByTitelDe } from "../liste/sort";
 import type { JoinedEntity } from "../types";
+import { assertMailUrl } from "./mail";
 
 export type DigestItem = {
   typeLabel: string;
@@ -30,42 +33,66 @@ export type SelectAdditionsInput = {
   siteOrigin: string;
 };
 
-export class InvalidFirstSeenError extends Error {
+const ISO_INSTANT =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const CONTEXT_FALLBACK = "Ohne Ortsangabe";
+
+export class DigestEntityError extends Error {
   readonly entityId: string;
 
   constructor(entityId: string) {
-    super(`Invalid first_seen for entity ${entityId}`);
-    this.name = "InvalidFirstSeenError";
+    super(entityId);
+    this.name = "DigestEntityError";
     this.entityId = entityId;
   }
 }
 
 function parseFirstSeen(entity: JoinedEntity): Date {
   const raw = entity.first_seen;
-  if (typeof raw !== "string" || raw.length === 0) {
-    throw new InvalidFirstSeenError(entity.id);
+  if (typeof raw !== "string" || raw.length === 0 || !ISO_INSTANT.test(raw)) {
+    throw new DigestEntityError(entity.id);
   }
-  const parsed = Date.parse(raw);
-  if (Number.isNaN(parsed)) {
-    throw new InvalidFirstSeenError(entity.id);
+
+  try {
+    return new Date(Temporal.Instant.from(raw).epochMilliseconds);
+  } catch {
+    throw new DigestEntityError(entity.id);
   }
-  return new Date(parsed);
+}
+
+function resolveSourceUrl(entityId: string, raw: string | null): string {
+  if (raw === null) {
+    throw new DigestEntityError(entityId);
+  }
+  try {
+    return assertMailUrl(raw);
+  } catch {
+    throw new DigestEntityError(entityId);
+  }
 }
 
 function placeContext(place: PlaceView | null): string {
   if (place === null) {
-    return "";
+    return CONTEXT_FALLBACK;
   }
+
+  let context: string;
   switch (place.kind) {
     case "treffpunkt":
-      return place.label;
+      context = place.label;
+      break;
     case "address":
-      return place.quartier ?? place.adresse ?? "";
+      context = place.quartier ?? place.adresse ?? "";
+      break;
     case "web":
-      return quelleLinkText(place.url);
+      context = quelleLinkText(place.url);
+      break;
     case "org":
-      return place.name;
+      context = place.name;
+      break;
   }
+
+  return context.length > 0 ? context : CONTEXT_FALLBACK;
 }
 
 function toDigestItem(
@@ -75,10 +102,7 @@ function toDigestItem(
   siteOrigin: string,
 ): DigestItem {
   const card = cardModel(entity, entities, new Map(), base);
-  const sourceUrl = card.quelleHref;
-  if (sourceUrl === null) {
-    throw new Error(`Missing source_url for entity ${entity.id}`);
-  }
+  const sourceUrl = resolveSourceUrl(entity.id, card.quelleHref);
 
   return {
     typeLabel: card.typeLabel,
@@ -106,9 +130,7 @@ export function selectAdditions(input: SelectAdditionsInput): DigestSelection {
       if (timeCompare !== 0) {
         return timeCompare;
       }
-      return titelDe(a.entity).localeCompare(titelDe(b.entity), "de", {
-        sensitivity: "base",
-      });
+      return compareByTitelDe(a.entity, b.entity);
     });
 
   return {
