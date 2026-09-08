@@ -37,15 +37,23 @@ def _src(**kwargs) -> Source:
     return Source(**base)
 
 
-def _enriched_src(*, required: bool = True) -> Source:
+def _enriched_src(
+    *,
+    required: bool = True,
+    external_id_path: str = "url",
+) -> Source:
+    selectors = {
+        "title": "h2",
+        "url": "::attr(data-link)",
+        "address": ".address",
+        "lat": ".lat",
+    }
+    if external_id_path != "url":
+        selectors["identity"] = "::attr(data-identity)"
     return _src(
         url="file:primary.html",
-        selectors={
-            "title": "h2",
-            "url": "::attr(data-link)",
-            "address": ".address",
-            "lat": ".lat",
-        },
+        external_id_path=external_id_path,
+        selectors=selectors,
         enrichments=(
             CrawlEnrichment(
                 url="file:map.html",
@@ -67,12 +75,17 @@ def _enriched_src(*, required: bool = True) -> Source:
 def _write_enrichment_pages(
     tmp_path: Path,
     *,
+    primary_identity: str | None = None,
     primary_lat: str | None = None,
     map_rows: str,
 ) -> None:
+    identity = (
+        f" data-identity='{primary_identity}'" if primary_identity is not None else ""
+    )
     lat = f"<span class='lat'>{primary_lat}</span>" if primary_lat is not None else ""
     (tmp_path / "primary.html").write_text(
-        "<article class='grid-item' data-link='https://example.org/gz-a/'>"
+        "<article class='grid-item' data-link='https://example.org/gz-a/'"
+        f"{identity}>"
         "<h2>GZ A</h2><span class='address'>A-Strasse 1</span>"
         f"{lat}</article>",
         encoding="utf-8",
@@ -120,6 +133,43 @@ def test_exact_enrichment_join_reports_missing_match(tmp_path: Path):
     ] == [
         ("enrichment_missing", "warn", "prog:https://example.org/gz-a/"),
     ]
+
+
+def test_enrichment_issue_uses_external_identity_instead_of_join_key(tmp_path: Path):
+    _write_enrichment_pages(
+        tmp_path,
+        primary_identity="entity-a",
+        map_rows=(
+            "<div class='marker' data-link='https://example.org/gz-b/' "
+            "data-lat='47.40' data-lon='8.50'></div>"
+        ),
+    )
+
+    missing = fetch_batch(
+        _enriched_src(external_id_path="identity"),
+        tmp_path,
+    )
+
+    assert missing.issues[0].external_id == "prog:entity-a"
+
+
+def test_enrichment_issue_without_external_identity_does_not_use_join_key(
+    tmp_path: Path,
+):
+    _write_enrichment_pages(
+        tmp_path,
+        map_rows=(
+            "<div class='marker' data-link='https://example.org/gz-b/' "
+            "data-lat='47.40' data-lon='8.50'></div>"
+        ),
+    )
+
+    missing = fetch_batch(
+        _enriched_src(external_id_path="identity"),
+        tmp_path,
+    )
+
+    assert missing.issues[0].external_id is None
 
 
 def test_exact_enrichment_join_reports_ambiguous_match(tmp_path: Path):

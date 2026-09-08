@@ -168,6 +168,17 @@ def one_geo_marker() -> str:
     )
 
 
+def divergent_identity_geo_yml() -> str:
+    return CRAWL_GEO_YML.replace(
+        "external_id: url",
+        "external_id: identity",
+    ).replace(
+        "  url: ::attr(data-link)\n",
+        "  url: ::attr(data-link)\n  identity: ::attr(data-identity)\n",
+        1,
+    )
+
+
 def read_document(instance: Path, external_id: str) -> dict:
     for path in (instance / "data" / "treffpunkte").rglob("*.json"):
         document = json.loads(path.read_text(encoding="utf-8"))
@@ -476,6 +487,70 @@ def test_geo_source_preserves_ambiguous_enrichment_as_only_record_alert(
             "kind": "enrichment_ambiguous",
             "severity": "warn",
             "external_id": "orte:https://example.org/gz-a/",
+            "fields": ["lat", "lon"],
+            "message": "multiple enrichment rows matched the primary record",
+        }
+    ]
+
+
+def test_geo_missing_with_distinct_join_key_uses_one_canonical_alert(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, one_geo_marker())
+    (fixtures / "primary.html").write_text(
+        (
+            "<article class='place' data-link='https://example.org/gz-a/' "
+            "data-identity='entity-a'>"
+            "<h2>GZ A</h2><span class='address'>A-Strasse 1</span></article>"
+            "<article class='place' data-link='https://example.org/gz-b/' "
+            "data-identity='entity-b'>"
+            "<h2>GZ B</h2><span class='address'>B-Strasse 2</span></article>"
+        ),
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", divergent_identity_geo_yml())
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["alerts"] == [
+        {
+            "kind": "geo_missing",
+            "severity": "warn",
+            "external_id": "orte:entity-b",
+            "fields": ["lat", "lon"],
+            "message": "source coordinates are missing",
+        }
+    ]
+
+
+def test_ambiguous_geo_with_distinct_join_key_suppresses_generic_missing(
+    tmp_path: Path,
+):
+    fixtures = tmp_path / "fixtures"
+    marker = one_geo_marker()
+    write_geo_pages(fixtures, marker + marker)
+    (fixtures / "primary.html").write_text(
+        (
+            "<article class='place' data-link='https://example.org/gz-a/' "
+            "data-identity='entity-a'>"
+            "<h2>GZ A</h2><span class='address'>A-Strasse 1</span></article>"
+        ),
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", divergent_identity_geo_yml())
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["alerts"] == [
+        {
+            "kind": "enrichment_ambiguous",
+            "severity": "warn",
+            "external_id": "orte:entity-a",
             "fields": ["lat", "lon"],
             "message": "multiple enrichment rows matched the primary record",
         }

@@ -14,6 +14,7 @@ from chreisplus.adapters.result import AdapterBatch
 from chreisplus.issues import RecordIssue
 from chreisplus.register.models import CrawlEnrichment, Source
 from chreisplus.store.identity import upsert_key
+from chreisplus.transform.mapping import get_by_dotted_path
 
 MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
@@ -42,6 +43,7 @@ def fetch_batch(
                 fixtures_dir,
                 http,
                 source_id=source.id,
+                external_id_path=source.external_id_path,
             )
         )
     return AdapterBatch(records=records, issues=issues)
@@ -244,6 +246,7 @@ def _apply_enrichment(
     http: HttpConfig | None,
     *,
     source_id: str,
+    external_id_path: str,
 ) -> list[RecordIssue]:
     html = get_payload(enrichment.url, fixtures_dir, http)
     enrichment_rows = _extract_page(
@@ -265,7 +268,12 @@ def _apply_enrichment(
     for record in records:
         key = record.get(enrichment.primary_key)
         matches = index.get(str(key), []) if key is not None else []
-        external_id = upsert_key(source_id, str(key)) if key is not None else None
+        raw_external_id = get_by_dotted_path(record, external_id_path)
+        external_id = None
+        if raw_external_id is not None:
+            text = str(raw_external_id).strip()
+            if text:
+                external_id = upsert_key(source_id, text)
         if not matches:
             issues.append(
                 RecordIssue(
