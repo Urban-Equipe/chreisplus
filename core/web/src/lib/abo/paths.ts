@@ -1,3 +1,5 @@
+import { assertMailUrl } from "./mail";
+
 export function readBasePath(raw: string | undefined): string {
   if (raw === undefined || raw.trim() === "") {
     return "/";
@@ -56,7 +58,52 @@ export function validateDeploymentPaths(
   if (options.isProd && parsed.protocol !== "https:") {
     throw new Error("deployment_paths_invalid");
   }
+  if (parsed.username || parsed.password) {
+    throw new Error("deployment_paths_invalid");
+  }
   if (base !== "/" && !base.startsWith("/")) {
     throw new Error("deployment_paths_invalid");
   }
+  if (base.includes("..")) {
+    throw new Error("deployment_paths_invalid");
+  }
+  for (const char of base) {
+    const code = char.charCodeAt(0);
+    if (code <= 0x1f || code === 0x7f) {
+      throw new Error("deployment_paths_invalid");
+    }
+  }
+  if (base !== "/" && !/^\/[a-zA-Z0-9._/-]+\/$/.test(base)) {
+    throw new Error("deployment_paths_invalid");
+  }
+
+  for (const url of [
+    aboAbsoluteUrl(publicOrigin, base, "/de/abo/verwalten/?token=sample"),
+    aboAbsoluteUrl(publicOrigin, base, "/de/abo/beenden/?token=sample"),
+    aboListViewUrl(publicOrigin, base, "/aktivitaet/kategorie/food/"),
+  ]) {
+    assertMailUrl(url);
+  }
+}
+
+export function readAnmeldenRedirectBase(
+  raw: string | undefined = import.meta.env.BASE_URL,
+): string {
+  if (raw === undefined || raw.trim() === "") {
+    return "/";
+  }
+  const base = readBasePath(raw);
+  for (const char of base) {
+    const code = char.charCodeAt(0);
+    if (code <= 0x1f || code === 0x7f) {
+      return "/";
+    }
+  }
+  if (base !== "/" && !/^\/[a-zA-Z0-9._/-]+\/$/.test(base)) {
+    return "/";
+  }
+  if (base.includes("..")) {
+    return "/";
+  }
+  return base;
 }

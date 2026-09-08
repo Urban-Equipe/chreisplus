@@ -6,19 +6,19 @@ export function formatPbDateTime(instant: Date): string {
   return instant.toISOString().replace("T", " ");
 }
 
+const PB_STORED_INSTANT = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
 export function parseStoredInstant(
   value: string | null | undefined,
 ): Date | null {
   if (value == null || value === "") {
     return null;
   }
-  const direct = new Date(value);
-  if (Number.isFinite(direct.getTime())) {
-    return direct;
+  if (!PB_STORED_INSTANT.test(value)) {
+    return null;
   }
-  const normalized = value.includes("T") ? value : value.replace(" ", "T");
-  const retried = new Date(normalized);
-  return Number.isFinite(retried.getTime()) ? retried : null;
+  const instant = new Date(value.replace(" ", "T"));
+  return Number.isFinite(instant.getTime()) ? instant : null;
 }
 
 export function assertFiniteInstant(instant: Date, label: string): Date {

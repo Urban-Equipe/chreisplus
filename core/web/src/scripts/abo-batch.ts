@@ -8,7 +8,7 @@ import {
   runAboBatch,
 } from "../lib/abo/batch";
 import { processBounceMessage } from "../lib/abo/bounce";
-import { readAboEnv } from "../lib/abo/env";
+import { type AboEnv, readAboEnv } from "../lib/abo/env";
 import { pollBounceMailbox } from "../lib/abo/imap";
 import { createAboMailSender } from "../lib/abo/mail";
 import { createAboClient } from "../lib/abo/pocketbase";
@@ -21,90 +21,201 @@ import { resolveBuildInstant } from "../lib/zeit/build-instant";
 const BOUNCE_MAILBOX = "INBOX";
 const BOUNCE_QUARANTINE = "Quarantine";
 
-export async function main(): Promise<number> {
+export type AboBatchCliGlobalError =
+  | "env_invalid"
+  | "build_instant_invalid"
+  | "build_instant_unavailable"
+  | "dataset_load_failed"
+  | "deployment_paths_invalid"
+  | "batch_failed";
+
+export type AboBatchCliFailure = {
+  ok: false;
+  globalError: AboBatchCliGlobalError;
+};
+
+export type AboBatchCliDeps = {
+  readEnv: typeof readAboEnv;
+  resolveBuildInstant: typeof resolveBuildInstant;
+  resolveInstanceDir: typeof resolveInstanceDir;
+  createPb: typeof createAboClient;
+  createMail: typeof createAboMailSender;
+  pollBounces: typeof pollBounceMailbox;
+  loadEntities: typeof loadEntities;
+  loadKategorien: typeof loadKategorien;
+  loadQuartiere: typeof loadQuartiere;
+  runBatch: typeof runAboBatch;
+  workerToken: () => string;
+  now: () => Date;
+  envSource: NodeJS.ProcessEnv;
+  cwd: string;
+};
+
+function writeCliFailure(globalError: AboBatchCliGlobalError): number {
+  const payload: AboBatchCliFailure = { ok: false, globalError };
+  process.stdout.write(`${JSON.stringify(payload)}\n`);
+  return 1;
+}
+
+function buildBatchDeps(
+  env: AboEnv,
+  instanceDir: string,
+  buildInstant: Date,
+  deps: AboBatchCliDeps,
+) {
+  const pb = deps.createPb({
+    baseUrl: env.pb.baseUrl,
+    collection: "abos",
+    apiToken: env.pb.createToken,
+  });
+  const mail = deps.createMail(
+    { ...env.smtp, from: env.smtp.from },
+    {
+      transportFactory: (config) =>
+        nodemailer.createTransport({
+          ...smtpTransportOptions(config),
+          ...ABO_SMTP_TIMEOUT_MS,
+        }),
+    },
+  );
+  const isProd = deps.envSource.NODE_ENV === "production";
+
+  return {
+    pb,
+    mail,
+    pollBounces: () =>
+      deps.pollBounces(
+        {
+          mailbox: BOUNCE_MAILBOX,
+          quarantineMailbox: BOUNCE_QUARANTINE,
+        },
+        (message) =>
+          processBounceMessage(
+            { raw: message.raw },
+            {
+              bounce: env.bounce,
+              keys: env.keys,
+              now: deps.now,
+              pb,
+            },
+          ),
+        { imap: env.imap },
+      ),
+    loadEntities: () => deps.loadEntities(instanceDir),
+    loadFilterConfig: () => {
+      const labels = new Map(
+        deps
+          .loadKategorien(instanceDir)
+          .map((entry) => [entry.key, entry.labelDe]),
+      );
+      const quartiers = new Map(
+        deps
+          .loadQuartiere(instanceDir)
+          .map((entry) => [entry.slug, entry.name]),
+      );
+      return {
+        allowedKeys: new Set(labels.keys()),
+        quartierSlugs: new Set(quartiers.keys()),
+        labels,
+        quartiers,
+      };
+    },
+    now: deps.now,
+    buildInstant,
+    publicOrigin: env.publicOrigin,
+    base: env.base,
+    keys: env.keys,
+    workerToken: deps.workerToken,
+    bounce: env.bounce,
+    smtpFrom: env.smtp.from,
+    isProd,
+  };
+}
+
+export function defaultAboBatchCliDeps(
+  overrides: Partial<AboBatchCliDeps> = {},
+): AboBatchCliDeps {
+  return {
+    readEnv: readAboEnv,
+    resolveBuildInstant,
+    resolveInstanceDir,
+    createPb: createAboClient,
+    createMail: createAboMailSender,
+    pollBounces: pollBounceMailbox,
+    loadEntities,
+    loadKategorien,
+    loadQuartiere,
+    runBatch: runAboBatch,
+    workerToken: () => randomUUID(),
+    now: () => new Date(),
+    envSource: process.env,
+    cwd: process.cwd(),
+    ...overrides,
+  };
+}
+
+export async function runAboBatchCli(
+  deps: AboBatchCliDeps = defaultAboBatchCliDeps(),
+): Promise<number> {
+  const isProd = deps.envSource.NODE_ENV === "production";
+
+  let env: AboEnv;
   try {
-    const isProd = process.env.NODE_ENV === "production";
-    const env = readAboEnv(process.env, { isProd });
-    const instanceDir = resolveInstanceDir(
-      process.env.CHREISPLUS_INSTANCE,
-      process.cwd(),
-    );
-    const now = () => new Date();
-    const buildInstant = resolveBuildInstant(process.env, now, "runtime");
-    const pb = createAboClient({
-      baseUrl: env.pb.baseUrl,
-      collection: "abos",
-      apiToken: env.pb.createToken,
-    });
-    const mail = createAboMailSender(
-      { ...env.smtp, from: env.smtp.from },
-      {
-        transportFactory: (config) =>
-          nodemailer.createTransport({
-            ...smtpTransportOptions(config),
-            ...ABO_SMTP_TIMEOUT_MS,
-          }),
-      },
-    );
+    env = deps.readEnv(deps.envSource, { isProd });
+  } catch {
+    return writeCliFailure("env_invalid");
+  }
 
-    const summary = await runAboBatch({
-      pb,
-      mail,
-      pollBounces: () =>
-        pollBounceMailbox(
-          {
-            mailbox: BOUNCE_MAILBOX,
-            quarantineMailbox: BOUNCE_QUARANTINE,
-          },
-          (message) =>
-            processBounceMessage(
-              { raw: message.raw },
-              {
-                bounce: env.bounce,
-                keys: env.keys,
-                now,
-                pb,
-              },
-            ),
-          { imap: env.imap },
-        ),
-      loadEntities: () => loadEntities(instanceDir),
-      loadFilterConfig: () => {
-        const labels = new Map(
-          loadKategorien(instanceDir).map((entry) => [
-            entry.key,
-            entry.labelDe,
-          ]),
-        );
-        const quartiers = new Map(
-          loadQuartiere(instanceDir).map((entry) => [entry.slug, entry.name]),
-        );
-        return {
-          allowedKeys: new Set(labels.keys()),
-          quartierSlugs: new Set(quartiers.keys()),
-          labels,
-          quartiers,
-        };
-      },
-      now,
-      buildInstant,
-      publicOrigin: env.publicOrigin,
-      base: env.base,
-      keys: env.keys,
-      workerToken: () => randomUUID(),
-      bounce: env.bounce,
-      smtpFrom: env.smtp.from,
-      isProd,
-    });
+  let buildInstant: Date;
+  try {
+    buildInstant = deps.resolveBuildInstant(
+      deps.envSource,
+      deps.now,
+      "runtime",
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/buildInstant unavailable/i.test(message)) {
+      return writeCliFailure("build_instant_unavailable");
+    }
+    return writeCliFailure("build_instant_invalid");
+  }
 
+  let instanceDir: string;
+  try {
+    instanceDir = deps.resolveInstanceDir(
+      deps.envSource.CHREISPLUS_INSTANCE,
+      deps.cwd,
+    );
+  } catch {
+    return writeCliFailure("dataset_load_failed");
+  }
+
+  try {
+    const summary = await deps.runBatch(
+      buildBatchDeps(env, instanceDir, buildInstant, deps),
+    );
     process.stdout.write(`${JSON.stringify(summary)}\n`);
     return summary.ok ? 0 : 1;
   } catch (error) {
-    const globalError =
-      error instanceof BatchGlobalError ? error.code : "dataset_load_failed";
-    process.stdout.write(`${JSON.stringify({ ok: false, globalError })}\n`);
-    return 1;
+    if (error instanceof BatchGlobalError) {
+      const mapped: AboBatchCliGlobalError =
+        error.code === "dataset_load_failed" ||
+        error.code === "deployment_paths_invalid" ||
+        error.code === "build_instant_invalid" ||
+        error.code === "build_instant_after_now"
+          ? error.code === "build_instant_after_now"
+            ? "build_instant_invalid"
+            : error.code
+          : "batch_failed";
+      return writeCliFailure(mapped);
+    }
+    return writeCliFailure("batch_failed");
   }
+}
+
+export async function main(): Promise<number> {
+  return runAboBatchCli();
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -113,9 +224,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exitCode = code;
     })
     .catch(() => {
-      process.stdout.write(
-        `${JSON.stringify({ ok: false, globalError: "dataset_load_failed" })}\n`,
-      );
+      writeCliFailure("batch_failed");
       process.exitCode = 1;
     });
 }

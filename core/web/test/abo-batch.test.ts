@@ -60,18 +60,18 @@ function confirmedRecord(overrides: Partial<AboRecord> = {}): AboRecord {
     filterPath: "/aktivitaet/kategorie/food/",
     filterVersion: 1,
     frequenz: "woechentlich",
-    bestaetigtAm: "2026-09-01T10:00:00.000Z",
-    letztePruefungAm: "2026-09-01T10:00:00.000Z",
+    bestaetigtAm: "2026-09-01 10:00:00.000Z",
+    letztePruefungAm: "2026-09-01 10:00:00.000Z",
     letzterVersandAm: null,
-    naechsterLaufAm: "2026-09-08T07:00:00.000Z",
+    naechsterLaufAm: "2026-09-08 07:00:00.000Z",
     hardBounces: 0,
     letzterVersandSchluessel: null,
     letzterHardBounceSchluessel: null,
     versandLeaseToken: null,
     versandLeaseBis: null,
     ersetztAboId: null,
-    created: "2026-09-01T09:00:00.000Z",
-    updated: "2026-09-01T09:00:00.000Z",
+    created: "2026-09-01 09:00:00.000Z",
+    updated: "2026-09-01 09:00:00.000Z",
     ...overrides,
   };
 }
@@ -91,6 +91,10 @@ function makeStore(initial: AboRecord[] = []): Store {
   };
 }
 
+function parsePbInstant(value: string): number {
+  return new Date(value.replace(" ", "T")).getTime();
+}
+
 function makePb(store: Store): AboClient {
   return {
     create: vi.fn(),
@@ -107,7 +111,7 @@ function makePb(store: Store): AboClient {
       return [...store.records.values()].filter(
         (record) =>
           record.bestaetigtAm === null &&
-          new Date(record.created).getTime() < cutoff,
+          parsePbInstant(record.created) < cutoff,
       );
     }),
     listDue: vi.fn(async (now: Date) => {
@@ -116,7 +120,7 @@ function makePb(store: Store): AboClient {
         (record) =>
           record.bestaetigtAm !== null &&
           record.naechsterLaufAm !== null &&
-          new Date(record.naechsterLaufAm).getTime() <= nowMs,
+          parsePbInstant(record.naechsterLaufAm) <= nowMs,
       );
     }),
     patch: vi.fn(async (id: string, data) => {
@@ -225,10 +229,12 @@ function assertSummarySafe(summary: unknown): void {
 
 describe("runAboBatch", () => {
   it("deletes unconfirmed rows strictly older than seven days and retains exactly seven days", async () => {
-    const exactlySeven = new Date(NOW.getTime() - SEVEN_DAYS_MS).toISOString();
-    const olderThanSeven = new Date(
-      NOW.getTime() - SEVEN_DAYS_MS - 1,
-    ).toISOString();
+    const exactlySeven = new Date(NOW.getTime() - SEVEN_DAYS_MS)
+      .toISOString()
+      .replace("T", " ");
+    const olderThanSeven = new Date(NOW.getTime() - SEVEN_DAYS_MS - 1)
+      .toISOString()
+      .replace("T", " ");
     const store = makeStore([
       confirmedRecord({ id: "keep-confirmed" }),
       {
@@ -275,7 +281,7 @@ describe("runAboBatch", () => {
       {
         ...confirmedRecord({ id: "pending-due" }),
         bestaetigtAm: null,
-        naechsterLaufAm: "2026-09-01T07:00:00.000Z",
+        naechsterLaufAm: "2026-09-01 07:00:00.000Z",
       },
     ]);
     const pb = makePb(store);
@@ -321,7 +327,7 @@ describe("runAboBatch", () => {
       confirmedRecord({
         id: "abo-ok",
         email: "other@example.org",
-        naechsterLaufAm: "2026-09-08T07:00:00.000Z",
+        naechsterLaufAm: "2026-09-08 07:00:00.000Z",
       }),
     ]);
     const mail = {
@@ -336,7 +342,7 @@ describe("runAboBatch", () => {
     const summary = await runAboBatch(deps);
 
     expect(store.records.get("abo-fail")?.letztePruefungAm).toBe(
-      "2026-09-01T10:00:00.000Z",
+      "2026-09-01 10:00:00.000Z",
     );
     expect(store.records.get("abo-fail")?.letzterVersandAm).toBeNull();
     expect(store.records.get("abo-ok")?.letztePruefungAm).toBe(
@@ -446,7 +452,7 @@ describe("runAboBatch", () => {
 
     expect(mail.send).toHaveBeenCalledOnce();
     expect(store.records.get("abo1")?.letztePruefungAm).toBe(
-      "2026-09-01T10:00:00.000Z",
+      "2026-09-01 10:00:00.000Z",
     );
     expect(summary.errors[0]?.class).toBe("PersistenceError");
     expect(summary.atLeastOnceRisk).toBe(1);
@@ -506,26 +512,69 @@ describe("runAboBatch", () => {
     });
 
     await expect(runAboBatch(deps)).rejects.toMatchObject({
-      code: "buildInstant_after_now",
+      code: "build_instant_after_now",
     });
   });
 
-  it("rejects stale buildInstant older than 36 hours", async () => {
-    const store = makeStore([]);
+  it("runs pending cleanup and DSN before suppressing due delivery on stale build", async () => {
+    const olderThanSeven = new Date(NOW.getTime() - SEVEN_DAYS_MS - 1)
+      .toISOString()
+      .replace("T", " ");
+    const store = makeStore([
+      {
+        ...confirmedRecord({ id: "delete-me" }),
+        bestaetigtAm: null,
+        created: olderThanSeven,
+      },
+      confirmedRecord({ id: "due-abo" }),
+    ]);
+    const order: string[] = [];
+    const pollBounces = vi.fn(async () => {
+      order.push("poll");
+      return { fetched: 1, deleted: 0, quarantined: 0, errors: 0 };
+    });
+    const pb = makePb(store);
+    pb.listDue = vi.fn(async () => {
+      order.push("due");
+      return [confirmedRecord({ id: "due-abo" })];
+    });
+    const mail = {
+      send: vi.fn(async () => {
+        order.push("send");
+      }),
+    };
+    const loadEntities = vi.fn(() => {
+      order.push("entities");
+      return [entity()];
+    });
     const deps = makeDeps(store, {
       buildInstant: new Date(NOW.getTime() - MAX_BUILD_AGE_MS - 1),
+      pollBounces,
+      pb,
+      mail,
+      loadEntities,
+      entities: [entity()],
     });
 
-    await expect(runAboBatch(deps)).rejects.toMatchObject({
-      code: "buildInstant_stale",
-    });
+    const summary = await runAboBatch(deps);
+
+    expect(store.records.has("delete-me")).toBe(false);
+    expect(summary.pendingDeleted).toBe(1);
+    expect(summary.bounces.fetched).toBe(1);
+    expect(summary.buildStale).toBe(true);
+    expect(summary.ok).toBe(false);
+    expect(summary.dueScanned).toBe(0);
+    expect(summary.sent).toBe(0);
+    expect(mail.send).not.toHaveBeenCalled();
+    expect(loadEntities).not.toHaveBeenCalled();
+    expect(order).toEqual(["poll"]);
   });
 
   it("isolates boundary rows with lastCheck after buildInstant", async () => {
     const store = makeStore([
       confirmedRecord({
         id: "abo-boundary",
-        letztePruefungAm: "2026-09-08T08:00:00.000Z",
+        letztePruefungAm: "2026-09-08 08:00:00.000Z",
       }),
       confirmedRecord({ id: "abo-ok" }),
     ]);
@@ -539,7 +588,7 @@ describe("runAboBatch", () => {
       class: "BoundaryError",
     });
     expect(store.records.get("abo-boundary")?.letztePruefungAm).toBe(
-      "2026-09-08T08:00:00.000Z",
+      "2026-09-08 08:00:00.000Z",
     );
     expect(mail.send).toHaveBeenCalledOnce();
   });
@@ -624,7 +673,7 @@ describe("runAboBatch", () => {
       confirmedRecord({
         id: "abo-ok",
         email: "other@example.org",
-        naechsterLaufAm: "2026-09-08T07:00:00.000Z",
+        naechsterLaufAm: "2026-09-08 07:00:00.000Z",
       }),
     ]);
     const pb = makePb(store);
@@ -755,6 +804,104 @@ describe("runAboBatch", () => {
     await runAboBatch(deps);
 
     expect(order).toEqual(["renew", "send"]);
+  });
+
+  it("does not release lease after renew denial", async () => {
+    const store = makeStore([confirmedRecord({ id: "abo-slow" })]);
+    const pb = makePb(store);
+    pb.renewLease = vi.fn(async () => ({ renewed: false }));
+    const deps = makeDeps(store, { pb, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(pb.releaseLease).not.toHaveBeenCalled();
+    expect(summary.errors.some((error) => error.class === "ReleaseError")).toBe(
+      false,
+    );
+    expect(summary.skippedLease).toBe(1);
+  });
+
+  it("releases owned lease after successful delivery", async () => {
+    const store = makeStore([confirmedRecord({ id: "abo-ok" })]);
+    const pb = makePb(store);
+    const deps = makeDeps(store, { pb, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(pb.releaseLease).toHaveBeenCalledOnce();
+    expect(summary.errors.some((error) => error.class === "ReleaseError")).toBe(
+      false,
+    );
+    expect(summary.sent).toBe(1);
+  });
+
+  it("isolates pending delete failures and continues", async () => {
+    const olderThanSeven = new Date(NOW.getTime() - SEVEN_DAYS_MS - 1)
+      .toISOString()
+      .replace("T", " ");
+    const store = makeStore([
+      {
+        ...confirmedRecord({ id: "delete-fail" }),
+        bestaetigtAm: null,
+        created: olderThanSeven,
+      },
+      {
+        ...confirmedRecord({ id: "delete-ok" }),
+        bestaetigtAm: null,
+        created: olderThanSeven,
+      },
+    ]);
+    const pb = makePb(store);
+    pb.delete = vi.fn(async (id: string) => {
+      if (id === "delete-fail") {
+        throw new Error("delete down");
+      }
+      store.records.delete(id);
+    });
+    const deps = makeDeps(store, { pb, entities: [] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(store.records.has("delete-ok")).toBe(false);
+    expect(store.records.has("delete-fail")).toBe(true);
+    expect(summary.pendingDeleted).toBe(1);
+    expect(summary.errors).toContainEqual({
+      class: "PendingDeleteError",
+      aboId: "delete-fail",
+    });
+  });
+
+  it("rejects invalid deployment paths globally", async () => {
+    const store = makeStore([]);
+    const deps = makeDeps(store, {
+      publicOrigin: "https://user:pass@chreisplus.test",
+      isProd: true,
+    });
+
+    await expect(runAboBatch(deps)).rejects.toMatchObject({
+      code: "deployment_paths_invalid",
+    });
+  });
+
+  it("rejects non-finite buildInstant before any mutations", async () => {
+    const store = makeStore([
+      {
+        ...confirmedRecord({ id: "delete-me" }),
+        bestaetigtAm: null,
+        created: "2026-08-01 09:00:00.000Z",
+      },
+    ]);
+    const pb = makePb(store);
+    const deps = makeDeps(store, {
+      pb,
+      buildInstant: new Date("invalid"),
+      entities: [],
+    });
+
+    await expect(runAboBatch(deps)).rejects.toMatchObject({
+      code: "build_instant_invalid",
+    });
+    expect(pb.delete).not.toHaveBeenCalled();
   });
 
   it("uses distinct manage and unsubscribe tokens signed with the current key", async () => {

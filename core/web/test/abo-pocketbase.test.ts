@@ -341,14 +341,23 @@ describe("createAboClient", () => {
     expect(fetchMock.mock.calls[0][0]).toBe(
       "http://127.0.0.1:8090/api/chreisplus/abos/abo-1/lease",
     );
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("POST");
     expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
       action: "acquire",
       token: "lease-token",
     });
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      "http://127.0.0.1:8090/api/chreisplus/abos/abo-1/lease",
+    );
+    expect(fetchMock.mock.calls[1][1]?.method).toBe("POST");
     expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({
       action: "renew",
       token: "lease-token",
     });
+    expect(fetchMock.mock.calls[2][0]).toBe(
+      "http://127.0.0.1:8090/api/chreisplus/abos/abo-1/lease",
+    );
+    expect(fetchMock.mock.calls[2][1]?.method).toBe("POST");
     expect(JSON.parse(fetchMock.mock.calls[2][1]?.body as string)).toEqual({
       action: "release",
       token: "lease-token",

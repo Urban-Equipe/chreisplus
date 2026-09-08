@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   aboAbsoluteUrl,
   aboListViewUrl,
+  readAnmeldenRedirectBase,
   readBasePath,
   validateDeploymentPaths,
 } from "../src/lib/abo/paths";
@@ -61,11 +62,33 @@ describe("validateDeploymentPaths", () => {
     ).toThrow(/deployment_paths_invalid/);
   });
 
+  it("rejects credentialed origins and validates representative mail URLs", () => {
+    expect(() =>
+      validateDeploymentPaths("https://user:pass@stadt.example.org", "/", {
+        isProd: true,
+      }),
+    ).toThrow(/deployment_paths_invalid/);
+    expect(() =>
+      validateDeploymentPaths("https://stadt.example.org", "/../", {
+        isProd: true,
+      }),
+    ).toThrow(/deployment_paths_invalid/);
+  });
+
   it("accepts HTTPS origins with supported subpaths", () => {
     expect(() =>
       validateDeploymentPaths("https://stadt.example.org", "/portal/", {
         isProd: true,
       }),
     ).not.toThrow();
+  });
+});
+
+describe("readAnmeldenRedirectBase", () => {
+  it("falls back to root for malformed Astro base paths", () => {
+    expect(readAnmeldenRedirectBase(undefined)).toBe("/");
+    expect(readAnmeldenRedirectBase("")).toBe("/");
+    expect(readAnmeldenRedirectBase("/../")).toBe("/");
+    expect(readAnmeldenRedirectBase("portal")).toBe("/portal/");
   });
 });

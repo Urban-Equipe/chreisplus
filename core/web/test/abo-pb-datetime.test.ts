@@ -21,13 +21,16 @@ describe("formatPbDateTime", () => {
 });
 
 describe("parseStoredInstant", () => {
-  it("parses ISO and PocketBase space datetimes", () => {
-    expect(parseStoredInstant("2026-09-08T07:00:00.000Z")?.toISOString()).toBe(
-      "2026-09-08T07:00:00.000Z",
-    );
+  it("parses full PocketBase UTC datetimes with space and trailing Z", () => {
     expect(parseStoredInstant("2026-09-08 07:00:00.000Z")?.toISOString()).toBe(
       "2026-09-08T07:00:00.000Z",
     );
+  });
+
+  it("rejects RFC3339 T separators and zone-less values", () => {
+    expect(parseStoredInstant("2026-09-08T07:00:00.000Z")).toBeNull();
+    expect(parseStoredInstant("2026-09-08 07:00:00")).toBeNull();
+    expect(parseStoredInstant("2026-09-08 07:00:00.000+02:00")).toBeNull();
   });
 
   it("returns null for empty or invalid values", () => {

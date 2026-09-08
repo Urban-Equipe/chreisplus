@@ -21,9 +21,9 @@ import { ABO_BOUNCE_TTL_MS, type AboKeyRing, signAboToken } from "./token";
 import type { AboClient, AboRecord } from "./types";
 
 export type BatchGlobalErrorCode =
-  | "buildInstant_invalid"
-  | "buildInstant_after_now"
-  | "buildInstant_stale"
+  | "build_instant_invalid"
+  | "build_instant_after_now"
+  | "build_instant_stale"
   | "dataset_load_failed"
   | "deployment_paths_invalid";
 
@@ -63,6 +63,7 @@ export type BatchSummary = {
   ok: boolean;
   buildInstant: string;
   now: string;
+  buildStale: boolean;
   pendingDeleted: number;
   bounces: MailboxSummary;
   dueScanned: number;
@@ -130,15 +131,20 @@ export function digestMessageId(
   return `<abo-digest-${safeKey}@${messageDomain}>`;
 }
 
-function assertBatchTiming(buildInstant: Date, now: Date): void {
-  assertFiniteInstant(buildInstant, "buildInstant");
-  assertFiniteInstant(now, "now");
+function assertBatchClock(buildInstant: Date, now: Date): void {
+  try {
+    assertFiniteInstant(buildInstant, "buildInstant");
+    assertFiniteInstant(now, "now");
+  } catch {
+    throw new BatchGlobalError("build_instant_invalid");
+  }
   if (buildInstant.getTime() > now.getTime()) {
-    throw new BatchGlobalError("buildInstant_after_now");
+    throw new BatchGlobalError("build_instant_after_now");
   }
-  if (now.getTime() - buildInstant.getTime() > MAX_BUILD_AGE_MS) {
-    throw new BatchGlobalError("buildInstant_stale");
-  }
+}
+
+function isBuildStale(buildInstant: Date, now: Date): boolean {
+  return now.getTime() - buildInstant.getTime() > MAX_BUILD_AGE_MS;
 }
 
 function shouldDeletePending(record: AboRecord, cutoff: Date): boolean {
@@ -342,6 +348,7 @@ async function processDueAbo(
       return;
     }
     if (!renewed.renewed) {
+      ownsLease = false;
       summary.skippedLease += 1;
       return;
     }
@@ -362,6 +369,8 @@ async function processDueAbo(
       return;
     }
 
+    // SMTP acceptance precedes the rolling-state patch: a crash here retries the
+    // same window (duplicate digest) and may leave an uncorrelated DSN quarantined.
     try {
       await deps.pb.patch(record.id, {
         letztePruefungAm: buildInstantIso,
@@ -408,7 +417,8 @@ async function processDueAbo(
 export async function runAboBatch(deps: BatchDeps): Promise<BatchSummary> {
   const now = deps.now();
   const buildInstant = deps.buildInstant;
-  assertBatchTiming(buildInstant, now);
+  assertBatchClock(buildInstant, now);
+  const buildStale = isBuildStale(buildInstant, now);
 
   try {
     validateDeploymentPaths(deps.publicOrigin, deps.base, {
@@ -418,20 +428,11 @@ export async function runAboBatch(deps: BatchDeps): Promise<BatchSummary> {
     throw new BatchGlobalError("deployment_paths_invalid");
   }
 
-  let entities: JoinedEntity[];
-  let filterConfig: ReturnType<BatchDeps["loadFilterConfig"]>;
-  try {
-    entities = deps.loadEntities();
-    filterConfig = deps.loadFilterConfig();
-  } catch {
-    throw new BatchGlobalError("dataset_load_failed");
-  }
-
-  const byId = indexById(entities);
   const summary: BatchSummary = {
     ok: true,
     buildInstant: buildInstant.toISOString(),
     now: now.toISOString(),
+    buildStale,
     pendingDeleted: 0,
     bounces: { fetched: 0, deleted: 0, quarantined: 0, errors: 0 },
     dueScanned: 0,
@@ -471,6 +472,22 @@ export async function runAboBatch(deps: BatchDeps): Promise<BatchSummary> {
     summary.errors.push({ class: "BouncePollError" });
     summary.ok = false;
   }
+
+  if (buildStale) {
+    summary.ok = false;
+    return summary;
+  }
+
+  let entities: JoinedEntity[];
+  let filterConfig: ReturnType<BatchDeps["loadFilterConfig"]>;
+  try {
+    entities = deps.loadEntities();
+    filterConfig = deps.loadFilterConfig();
+  } catch {
+    throw new BatchGlobalError("dataset_load_failed");
+  }
+
+  const byId = indexById(entities);
 
   let due: AboRecord[] = [];
   try {

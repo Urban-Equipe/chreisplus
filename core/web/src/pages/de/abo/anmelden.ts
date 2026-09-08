@@ -1,7 +1,10 @@
 import type { APIRoute } from "astro";
 
 import { subscribeDeps as buildSubscribeDeps } from "../../../lib/abo/deps";
-import { aboAbsoluteUrl } from "../../../lib/abo/paths";
+import {
+  aboAbsoluteUrl,
+  readAnmeldenRedirectBase,
+} from "../../../lib/abo/paths";
 import {
   handleSubscribe,
   type SubscribeDeps,
@@ -42,9 +45,14 @@ export async function handleAnmeldenRequest(
   return redirect("/de/abo/hinweis/", url.origin, deps.subscribeDeps.base);
 }
 
-export const POST: APIRoute = async ({ request, url }) => {
+export async function handleAnmeldenPost(
+  request: Request,
+  url: URL,
+  buildDeps: typeof buildSubscribeDeps = buildSubscribeDeps,
+): Promise<Response> {
+  const redirectBase = readAnmeldenRedirectBase();
   try {
-    const deps = buildSubscribeDeps();
+    const deps = buildDeps();
     return await handleAnmeldenRequest(request, url, {
       handleSubscribe,
       subscribeDeps: deps,
@@ -52,7 +60,9 @@ export const POST: APIRoute = async ({ request, url }) => {
     });
   } catch (error) {
     logAnmeldenFailure(error);
-    const subscribeDeps = buildSubscribeDeps();
-    return redirect("/de/abo/hinweis/", url.origin, subscribeDeps.base);
+    return redirect("/de/abo/hinweis/", url.origin, redirectBase);
   }
-};
+}
+
+export const POST: APIRoute = async ({ request, url }) =>
+  handleAnmeldenPost(request, url);

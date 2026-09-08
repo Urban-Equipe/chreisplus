@@ -16,6 +16,7 @@ import {
   inspectConfirmation,
 } from "../src/lib/abo/subscribe";
 import {
+  handleAnmeldenPost,
   handleAnmeldenRequest,
   logAnmeldenFailure,
 } from "../src/pages/de/abo/anmelden";
@@ -110,6 +111,26 @@ describe("abo routes", () => {
     expect(handleSubscribe).toHaveBeenCalledWith(
       expect.objectContaining({ ip: "203.0.113.10" }),
       expect.any(Object),
+    );
+  });
+
+  it("POST anmelden catch redirects with safe Astro base when deps construction fails", async () => {
+    const response = await handleAnmeldenPost(
+      new Request("https://stadt.example.org/de/abo/anmelden/", {
+        method: "POST",
+        body: new FormData(),
+      }),
+      new URL("https://stadt.example.org/de/abo/anmelden/"),
+      () => {
+        throw new Error(
+          "Missing required Abo environment variables: SMTP_PASS",
+        );
+      },
+    );
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      "https://stadt.example.org/de/abo/hinweis/",
     );
   });
 
