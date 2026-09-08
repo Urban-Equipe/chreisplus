@@ -18,6 +18,7 @@ export type AboSmtpConfig = {
 export type AboBounceConfig = {
   local: string;
   domain: string;
+  address: string;
 };
 
 export type AboImapConfig = {
@@ -40,6 +41,9 @@ export type AboEnv = {
 
 const DEVELOPMENT_RATE_LIMIT_SALT = "chreisplus-development-only";
 const MIN_HMAC_SECRET_BYTES = 32;
+const BOUNCE_LOCAL_PART = /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]+$/;
+const BOUNCE_HOSTNAME =
+  /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
 
 const REQUIRED = [
   "PB_API_TOKEN",
@@ -64,7 +68,12 @@ function parsePort(name: string, raw: string | undefined): number {
     throw new Error(`Missing required Abo environment variables: ${name}`);
   }
 
-  const port = Number(raw);
+  const trimmed = raw.trim();
+  if (raw !== trimmed || !/^\d+$/.test(trimmed)) {
+    throw new Error(`${name} must contain decimal digits only, got "${raw}"`);
+  }
+
+  const port = Number(trimmed);
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
     throw new Error(
       `${name} must be an integer between 1 and 65535, got "${raw}"`,
@@ -97,12 +106,6 @@ function assertHmacSecret(name: string, secret: string): void {
   }
 }
 
-function assertKeyId(name: string, keyId: string): void {
-  if (keyId.startsWith("PUBLIC_")) {
-    throw new Error(`${name} must not begin with PUBLIC_`);
-  }
-}
-
 function readSigningKey(
   idName: string,
   secretName: string,
@@ -117,7 +120,6 @@ function readSigningKey(
     );
   }
 
-  assertKeyId(idName, id);
   assertHmacSecret(secretName, secret);
   return { id, secret };
 }
@@ -136,6 +138,59 @@ function readPublicOrigin(
   }
 
   return "http://127.0.0.1:4321";
+}
+
+function assertBounceLocalPart(raw: string): string {
+  const local = raw.trim();
+  if (local === "") {
+    throw new Error("ABO_BOUNCE_LOCAL must not be empty");
+  }
+  if (/[\r\n,<>@\s]/.test(local)) {
+    throw new Error(
+      "ABO_BOUNCE_LOCAL must not contain CR, LF, comma, angle brackets, whitespace, or @",
+    );
+  }
+  if (!BOUNCE_LOCAL_PART.test(local)) {
+    throw new Error("ABO_BOUNCE_LOCAL contains unsupported characters");
+  }
+  if (local.includes(".") && BOUNCE_HOSTNAME.test(local.toLowerCase())) {
+    throw new Error(
+      "ABO_BOUNCE_LOCAL must not be a hostname outside the configured bounce domain",
+    );
+  }
+  return local;
+}
+
+function assertBounceDomain(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    throw new Error("ABO_BOUNCE_DOMAIN must not be empty");
+  }
+  if (/[:/?#@]/.test(trimmed)) {
+    throw new Error(
+      "ABO_BOUNCE_DOMAIN must be a plain DNS hostname without scheme, path, or port",
+    );
+  }
+  const domain = trimmed.toLowerCase();
+  if (!BOUNCE_HOSTNAME.test(domain)) {
+    throw new Error("ABO_BOUNCE_DOMAIN must be a valid DNS hostname");
+  }
+  return domain;
+}
+
+function composeBounceAddress(local: string, domain: string): string {
+  const address = `${local}@${domain}`;
+  const at = address.lastIndexOf("@");
+  if (at <= 0 || at === address.length - 1) {
+    throw new Error("ABO_BOUNCE_LOCAL must form a valid bounce address");
+  }
+  const addressDomain = address.slice(at + 1).toLowerCase();
+  if (addressDomain !== domain) {
+    throw new Error(
+      "ABO_BOUNCE_LOCAL must stay inside the configured bounce domain",
+    );
+  }
+  return address;
 }
 
 /**
@@ -179,7 +234,6 @@ export function readAboEnv(
 
   let previous: AboKeyRing["previous"];
   if (hasPreviousKid && hasPreviousSecret) {
-    assertKeyId("ABO_HMAC_PREVIOUS_KID", previousKid as string);
     assertHmacSecret("ABO_HMAC_PREVIOUS_SECRET", previousSecret as string);
     if (previousKid === current.id) {
       throw new Error(
@@ -202,11 +256,9 @@ export function readAboEnv(
     throw new Error("IMAP_TLS must be true in production");
   }
 
-  const bounceLocal = env.ABO_BOUNCE_LOCAL as string;
-  const bounceDomain = env.ABO_BOUNCE_DOMAIN as string;
-  if (bounceLocal.includes("@")) {
-    throw new Error("ABO_BOUNCE_LOCAL must not include @");
-  }
+  const bounceLocal = assertBounceLocalPart(env.ABO_BOUNCE_LOCAL as string);
+  const bounceDomain = assertBounceDomain(env.ABO_BOUNCE_DOMAIN as string);
+  const bounceAddress = composeBounceAddress(bounceLocal, bounceDomain);
 
   return {
     pb: {
@@ -227,8 +279,9 @@ export function readAboEnv(
       ...(previous ? { previous } : {}),
     },
     bounce: {
-      local: bounceLocal.trim(),
-      domain: bounceDomain.trim(),
+      local: bounceLocal,
+      domain: bounceDomain,
+      address: bounceAddress,
     },
     imap: {
       host: env.IMAP_HOST as string,

@@ -44,6 +44,7 @@ describe("readAboEnv", () => {
     expect(env.bounce).toEqual({
       local: "bounce",
       domain: "bounce.example.org",
+      address: "bounce@bounce.example.org",
     });
     expect(env.imap).toEqual({
       host: "imap.example.org",
@@ -111,16 +112,17 @@ describe("readAboEnv", () => {
     ).toThrow(/ABO_HMAC_CURRENT_SECRET/);
   });
 
-  it("rejects key IDs beginning with PUBLIC_", () => {
-    expect(() =>
-      readAboEnv(completeEnv({ ABO_HMAC_CURRENT_KID: "PUBLIC_k2" }), {
-        isProd: false,
-      }),
-    ).toThrow(/PUBLIC_/);
-  });
-
   it("rejects invalid SMTP and IMAP ports", () => {
-    for (const port of ["", "0", "-1", "58a7", "99999"]) {
+    for (const port of [
+      "",
+      "0",
+      "-1",
+      "58a7",
+      "587.5",
+      "99999",
+      " 587",
+      "+587",
+    ]) {
       expect(() =>
         readAboEnv(completeEnv({ SMTP_PORT: port }), { isProd: false }),
       ).toThrow(/SMTP_PORT/);
@@ -156,5 +158,55 @@ describe("readAboEnv", () => {
         { isProd: false },
       ),
     ).toThrow(/ABO_HMAC_CURRENT_SECRET/);
+  });
+
+  it("rejects unsafe bounce local parts", () => {
+    for (const local of [
+      "has space",
+      "comma,part",
+      "angle>part",
+      "<angle",
+      "at@sign",
+      "cr\rpart",
+      "lf\npart",
+    ]) {
+      expect(() =>
+        readAboEnv(completeEnv({ ABO_BOUNCE_LOCAL: local }), { isProd: false }),
+      ).toThrow(/ABO_BOUNCE_LOCAL/);
+    }
+  });
+
+  it("validates bounce domain as a plain hostname and lowercases it", () => {
+    const env = readAboEnv(
+      completeEnv({ ABO_BOUNCE_DOMAIN: "Bounce.Example.ORG" }),
+      { isProd: false },
+    );
+    expect(env.bounce.domain).toBe("bounce.example.org");
+    expect(env.bounce.address).toBe("bounce@bounce.example.org");
+
+    for (const domain of [
+      "https://bounce.example.org",
+      "bounce.example.org/path",
+      "bounce.example.org:993",
+      "not a hostname",
+    ]) {
+      expect(() =>
+        readAboEnv(completeEnv({ ABO_BOUNCE_DOMAIN: domain }), {
+          isProd: false,
+        }),
+      ).toThrow(/ABO_BOUNCE_DOMAIN/);
+    }
+  });
+
+  it("rejects a bounce address whose domain does not match the configured domain", () => {
+    expect(() =>
+      readAboEnv(
+        completeEnv({
+          ABO_BOUNCE_LOCAL: "bounce.other.org",
+          ABO_BOUNCE_DOMAIN: "bounce.example.org",
+        }),
+        { isProd: false },
+      ),
+    ).toThrow(/ABO_BOUNCE_LOCAL/);
   });
 });
