@@ -1,0 +1,241 @@
+import { parseSiteOrigin } from "../detail/site";
+
+import type { AboKeyRing } from "./token";
+
+export type AboPbConfig = {
+  baseUrl: string;
+  createToken: string;
+};
+
+export type AboSmtpConfig = {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  from: string;
+};
+
+export type AboBounceConfig = {
+  local: string;
+  domain: string;
+};
+
+export type AboImapConfig = {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  tls: boolean;
+};
+
+export type AboEnv = {
+  pb: AboPbConfig;
+  smtp: AboSmtpConfig;
+  publicOrigin: string;
+  rateLimitSalt: string;
+  keys: AboKeyRing;
+  bounce: AboBounceConfig;
+  imap: AboImapConfig;
+};
+
+const DEVELOPMENT_RATE_LIMIT_SALT = "chreisplus-development-only";
+const MIN_HMAC_SECRET_BYTES = 32;
+
+const REQUIRED = [
+  "PB_API_TOKEN",
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "SMTP_USER",
+  "SMTP_PASS",
+  "SMTP_FROM",
+  "ABO_HMAC_CURRENT_KID",
+  "ABO_HMAC_CURRENT_SECRET",
+  "ABO_BOUNCE_LOCAL",
+  "ABO_BOUNCE_DOMAIN",
+  "IMAP_HOST",
+  "IMAP_PORT",
+  "IMAP_USER",
+  "IMAP_PASS",
+  "IMAP_TLS",
+] as const;
+
+function parsePort(name: string, raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === "") {
+    throw new Error(`Missing required Abo environment variables: ${name}`);
+  }
+
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new Error(
+      `${name} must be an integer between 1 and 65535, got "${raw}"`,
+    );
+  }
+  return port;
+}
+
+function parseBoolean(name: string, raw: string | undefined): boolean {
+  if (raw === undefined || raw.trim() === "") {
+    throw new Error(`Missing required Abo environment variables: ${name}`);
+  }
+
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "true") {
+    return true;
+  }
+  if (normalized === "false") {
+    return false;
+  }
+
+  throw new Error(`${name} must be "true" or "false", got "${raw}"`);
+}
+
+function assertHmacSecret(name: string, secret: string): void {
+  if (Buffer.byteLength(secret, "utf8") < MIN_HMAC_SECRET_BYTES) {
+    throw new Error(
+      `${name} must be at least ${MIN_HMAC_SECRET_BYTES} bytes, got ${Buffer.byteLength(secret, "utf8")}`,
+    );
+  }
+}
+
+function assertKeyId(name: string, keyId: string): void {
+  if (keyId.startsWith("PUBLIC_")) {
+    throw new Error(`${name} must not begin with PUBLIC_`);
+  }
+}
+
+function readSigningKey(
+  idName: string,
+  secretName: string,
+  env: Record<string, string | undefined>,
+): { id: string; secret: string } {
+  const id = env[idName]?.trim();
+  const secret = env[secretName]?.trim();
+
+  if (id === undefined || id === "" || secret === undefined || secret === "") {
+    throw new Error(
+      `Missing required Abo environment variables: ${idName}, ${secretName}`,
+    );
+  }
+
+  assertKeyId(idName, id);
+  assertHmacSecret(secretName, secret);
+  return { id, secret };
+}
+
+function readPublicOrigin(
+  env: Record<string, string | undefined>,
+  options: { isProd: boolean },
+): string {
+  const configured = parseSiteOrigin(env.CHREISPLUS_SITE);
+  if (configured !== null) {
+    return configured;
+  }
+
+  if (options.isProd) {
+    throw new Error("CHREISPLUS_SITE is required in production");
+  }
+
+  return "http://127.0.0.1:4321";
+}
+
+/**
+ * Validated once while Abo dependencies are built so a misconfigured deployment
+ * fails loudly at startup instead of silently mixing public and batch behaviour.
+ */
+export function readAboEnv(
+  env: Record<string, string | undefined>,
+  options: { isProd: boolean },
+): AboEnv {
+  const missing = REQUIRED.filter((name) => {
+    const value = env[name];
+    return value === undefined || value.trim() === "";
+  });
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required Abo environment variables: ${missing.join(", ")}`,
+    );
+  }
+
+  const previousKid = env.ABO_HMAC_PREVIOUS_KID?.trim();
+  const previousSecret = env.ABO_HMAC_PREVIOUS_SECRET?.trim();
+  const hasPreviousKid = previousKid !== undefined && previousKid !== "";
+  const hasPreviousSecret =
+    previousSecret !== undefined && previousSecret !== "";
+
+  if (hasPreviousKid !== hasPreviousSecret) {
+    const missingName = hasPreviousKid
+      ? "ABO_HMAC_PREVIOUS_SECRET"
+      : "ABO_HMAC_PREVIOUS_KID";
+    throw new Error(
+      `Missing required Abo environment variables: ${missingName}`,
+    );
+  }
+
+  const current = readSigningKey(
+    "ABO_HMAC_CURRENT_KID",
+    "ABO_HMAC_CURRENT_SECRET",
+    env,
+  );
+
+  let previous: AboKeyRing["previous"];
+  if (hasPreviousKid && hasPreviousSecret) {
+    assertKeyId("ABO_HMAC_PREVIOUS_KID", previousKid as string);
+    assertHmacSecret("ABO_HMAC_PREVIOUS_SECRET", previousSecret as string);
+    if (previousKid === current.id) {
+      throw new Error(
+        "ABO_HMAC_PREVIOUS_KID must differ from ABO_HMAC_CURRENT_KID",
+      );
+    }
+    previous = {
+      id: previousKid as string,
+      secret: previousSecret as string,
+    };
+  }
+
+  const salt = env.ABO_RATE_LIMIT_SALT?.trim();
+  if (!salt && options.isProd) {
+    throw new Error("ABO_RATE_LIMIT_SALT is required in production");
+  }
+
+  const imapTls = parseBoolean("IMAP_TLS", env.IMAP_TLS);
+  if (options.isProd && !imapTls) {
+    throw new Error("IMAP_TLS must be true in production");
+  }
+
+  const bounceLocal = env.ABO_BOUNCE_LOCAL as string;
+  const bounceDomain = env.ABO_BOUNCE_DOMAIN as string;
+  if (bounceLocal.includes("@")) {
+    throw new Error("ABO_BOUNCE_LOCAL must not include @");
+  }
+
+  return {
+    pb: {
+      baseUrl: env.PB_URL?.trim() || "http://127.0.0.1:8090",
+      createToken: env.PB_API_TOKEN as string,
+    },
+    smtp: {
+      host: env.SMTP_HOST as string,
+      port: parsePort("SMTP_PORT", env.SMTP_PORT),
+      user: env.SMTP_USER as string,
+      pass: env.SMTP_PASS as string,
+      from: env.SMTP_FROM as string,
+    },
+    publicOrigin: readPublicOrigin(env, options),
+    rateLimitSalt: salt || DEVELOPMENT_RATE_LIMIT_SALT,
+    keys: {
+      current,
+      ...(previous ? { previous } : {}),
+    },
+    bounce: {
+      local: bounceLocal.trim(),
+      domain: bounceDomain.trim(),
+    },
+    imap: {
+      host: env.IMAP_HOST as string,
+      port: parsePort("IMAP_PORT", env.IMAP_PORT),
+      user: env.IMAP_USER as string,
+      pass: env.IMAP_PASS as string,
+      tls: imapTls,
+    },
+  };
+}
