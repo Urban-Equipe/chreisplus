@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -151,10 +154,18 @@ describe("Abo deployment policy", () => {
     "# End batch systemd",
   );
 
-  it("uses a fail-fast executable shell script for staging", () => {
-    expect(commands.trimStart()).toMatch(/^set -euo pipefail/);
+  it("uses a fail-fast executable Bash script for staging", () => {
+    expect(commands.trimStart()).toMatch(/^#!\/usr\/bin\/env bash/);
+    expect(commands).toMatch(/set -euo pipefail/);
     expect(commands).toMatch(/IFS=\$'\\n\\t'/);
-    expect(staged).toMatch(/set -euo pipefail/);
+    expect(staged).toMatch(/save.*\.sh|run with Bash/i);
+  });
+
+  it("documents a staged Bash script that passes bash -n", () => {
+    const dir = mkdtempSync(join(tmpdir(), "abo-deploy-bash-"));
+    const scriptPath = join(dir, "stage-release.sh");
+    writeFileSync(scriptPath, commands, "utf8");
+    execFileSync("bash", ["-n", scriptPath]);
   });
 
   it("defines staged releases without writing through current before activation", () => {
@@ -177,7 +188,7 @@ describe("Abo deployment policy", () => {
     );
     expect(commands).not.toMatch(/rsync -a repo\/core\/web\/package\.json/);
     expect(commands).not.toMatch(/rsync -a repo\/core\/web\/src\/lib\//);
-    expect(caddy).toContain("core/web/src/");
+    expect(caddy).toContain("core/web/src/scripts/validate-build-meta.mjs");
     expect(caddy).toContain("core/pyproject.toml");
   });
 
@@ -233,8 +244,11 @@ describe("Abo deployment policy", () => {
       'test -f "$STAGED/instance/state/build-meta.json"',
     );
     expect(readRepo("core/web/src/scripts/validate-build-meta.mjs")).toMatch(
-      /buildInstant/,
+      /validate-build-meta-core/,
     );
+    expect(
+      readRepo("core/web/src/scripts/validate-build-meta-core.mjs"),
+    ).toMatch(/FUTURE_BUILD_INSTANT/);
   });
 
   it("installs all deps before build, prunes after, and verifies tsx without post-prune install", () => {

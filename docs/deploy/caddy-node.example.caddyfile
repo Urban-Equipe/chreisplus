@@ -90,9 +90,11 @@
 # Set Environment=CHREISPLUS_BASE=/portal/ in Node SSR and batch systemd blocks.
 #
 # === Staged release procedure ===
-#Executable shell script: copy lines below, strip leading "# ". Fail-closed via set -euo pipefail
+#Save as stage-release.sh and run with Bash (bash stage-release.sh). Executable
+#shell script: copy lines below, strip leading "# ". Fail-closed via set -euo pipefail
 #before ln -sfn activates current/.
 #
+# #!/usr/bin/env bash
 # set -euo pipefail
 # IFS=$'\n\t'
 #
@@ -113,7 +115,7 @@
 #
 # rm -f "$STAGED/instance/state/build-meta.json"
 #
-# rsync -a "$SOURCE/core/" "$STAGED/core/"
+# rsync -a "$SOURCE/core/" "$STAGED/core/"   # includes core/web/src/scripts/validate-build-meta.mjs
 #
 # uv run --project "$STAGED/core" chreisplus run --instance "$STAGED/instance" --force
 #
