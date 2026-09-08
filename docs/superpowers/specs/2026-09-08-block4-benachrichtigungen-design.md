@@ -94,7 +94,9 @@ Confirmation sets `bestaetigt_am` and `letzte_pruefung_am` to the current instan
 
 Use versioned HMAC-SHA256 tokens containing format version, key ID, Abo ID, purpose, issued-at, and confirmation expiry where applicable. Payloads contain no email or filter. Encode with base64url and compare signatures in constant time.
 
-Public-link purposes are `confirm`, `manage`, and `unsubscribe`; one cannot substitute for another. A separate `bounce` purpose signs envelope correlation tags containing the rolling delivery key and a 14-day expiry. Confirmation expires after seven days. Manage/unsubscribe remain valid until deletion. Accept current and previous secrets during rotation; issue only with current.
+Public-link purposes are `confirm`, `manage`, and `unsubscribe`; one cannot substitute for another. A separate `bounce` purpose signs envelope correlation tags containing the rolling delivery key and a 14-day expiry. Confirmation expires after seven days. Manage/unsubscribe remain valid until deletion while their signing key is accepted. Accept current and previous secrets during planned rotation; issue only with current.
+
+Fully retiring a compromised or superseded key intentionally invalidates its remaining links. The holder can submit the same canonical Abo form again; exact-duplicate handling privately sends a fresh management link signed by the current key. Do not retain an unbounded historical keyring or add per-Abo token secrets.
 
 Invalid, expired, deleted, and replayed tokens render privacy-neutral states. No signed GET activates or deletes.
 
