@@ -11,7 +11,7 @@ import {
   resolveVerwaltenGetView,
   resolveVerwaltenPostView,
 } from "./verwalten.handlers";
-import "../../../styles/diagnose.css";
+import "../../../styles/abo.css";
 import "../../../styles/theme.css";
 
 export const prerender = false;
@@ -61,24 +61,22 @@ const jsonLd = {
         ) : view.state === "collision" ? (
           <>
             <h1>Änderung nicht möglich</h1>
-            <p>Scope: {view.scope}</p>
-            <p>Intervall: {view.cadence}</p>
-            <p>E-Mail: {view.email}</p>
+            <p class="abo-page__meta">Scope: {view.scope}</p>
+            <p class="abo-page__meta">Intervall: {view.cadence}</p>
+            <p class="abo-page__meta">E-Mail: {view.email}</p>
             <p>
               Für diese E-Mail-Adresse existiert bereits ein identisches
               Mail-Abo mit dem gewählten Intervall.
             </p>
-            <form method="post">
+            <form class="abo-form" method="post">
               <input type="hidden" name="token" value={view.token} />
               <fieldset>
                 <legend>Intervall ändern</legend>
-                <label>
-                  Intervall
-                  <select name="frequenz">
-                    <option value="woechentlich">wöchentlich</option>
-                    <option value="monatlich">monatlich</option>
-                  </select>
-                </label>
+                <label for="abo-frequenz-collision">Intervall</label>
+                <select id="abo-frequenz-collision" name="frequenz">
+                  <option value="woechentlich">wöchentlich</option>
+                  <option value="monatlich">monatlich</option>
+                </select>
                 <input type="hidden" name="action" value="frequency" />
                 <button type="submit">Intervall speichern</button>
               </fieldset>
@@ -92,53 +90,50 @@ const jsonLd = {
           view.state === "replacement-notified" ? (
           <>
             <h1>Mail-Abo verwalten</h1>
-            <p>Scope: {view.scope}</p>
-            <p>Intervall: {view.cadence}</p>
-            <p>E-Mail: {view.email}</p>
+            <p class="abo-page__meta">Scope: {view.scope}</p>
+            <p class="abo-page__meta">Intervall: {view.cadence}</p>
+            <p class="abo-page__meta">E-Mail: {view.email}</p>
             {view.state === "updated" ? (
               <p>Das Intervall wurde gespeichert.</p>
             ) : null}
             {view.state === "replacement-notified" ? (
               <p>{REPLACEMENT_NEUTRAL_MESSAGE}</p>
             ) : null}
-            <form method="post">
+            <form class="abo-form" method="post">
               <input type="hidden" name="token" value={view.token} />
               <fieldset>
                 <legend>Intervall ändern</legend>
-                <label>
-                  Intervall
-                  <select name="frequenz">
-                    <option
-                      value="woechentlich"
-                      selected={view.cadence === "wöchentlich"}
-                    >
-                      wöchentlich
-                    </option>
-                    <option
-                      value="monatlich"
-                      selected={view.cadence === "monatlich"}
-                    >
-                      monatlich
-                    </option>
-                  </select>
-                </label>
+                <label for="abo-frequenz-manage">Intervall</label>
+                <select id="abo-frequenz-manage" name="frequenz">
+                  <option
+                    value="woechentlich"
+                    selected={view.cadence === "wöchentlich"}
+                  >
+                    wöchentlich
+                  </option>
+                  <option
+                    value="monatlich"
+                    selected={view.cadence === "monatlich"}
+                  >
+                    monatlich
+                  </option>
+                </select>
                 <input type="hidden" name="action" value="frequency" />
                 <button type="submit">Intervall speichern</button>
               </fieldset>
             </form>
-            <form method="post">
+            <form class="abo-form" method="post">
               <input type="hidden" name="token" value={view.token} />
               <fieldset>
                 <legend>E-Mail-Adresse ändern</legend>
-                <label>
-                  Neue E-Mail-Adresse
-                  <input
-                    type="email"
-                    name="email"
-                    autocomplete="email"
-                    required
-                  />
-                </label>
+                <label for="abo-email-replacement">Neue E-Mail-Adresse</label>
+                <input
+                  id="abo-email-replacement"
+                  type="email"
+                  name="email"
+                  autocomplete="email"
+                  required
+                />
                 <input type="hidden" name="action" value="email" />
                 <button type="submit">Bestätigungsmail senden</button>
               </fieldset>
@@ -148,7 +143,7 @@ const jsonLd = {
             </p>
           </>
         ) : null}
-      <p>
+      <p class="abo-page__actions">
         <a href={`${base}de/`}>Zur Startseite</a>
         <a href={`${base}de/liste/`}>Zur Liste</a>
       </p>

@@ -32,6 +32,7 @@ import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import type { ZeitFacette } from "../lib/zeit/windows";
+import AboPanel from "./AboPanel.astro";
 import DetailHead from "./DetailHead.astro";
 import EntryCard from "./EntryCard.astro";
 import Header from "./Header.astro";
@@ -191,6 +192,14 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
             </ul>
           </>
         )}
+      <AboPanel
+        state={state}
+        mount="karte"
+        base={base}
+        labelByKey={labelByKey}
+        quartierNameBySlug={quartierNameBySlug}
+        empty={filtered.length === 0}
+      />
       <SiteFuss base={base} />
     </main>
   </body>

@@ -180,6 +180,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(karteHub).toContain('href="/de/karte/aktivitaet/"');
     expect(karteHub).toContain('href="/de/karte/ressource/"');
     expect(karteHub).toContain('href="/de/liste/"');
+    expect(karteHub).toContain('class="abo-panel"');
+    expect(karteHub).toContain('class="site-fuss"');
     expect(jsonLd(karteHub)["@type"]).toBe("CollectionPage");
     expect(jsonLd(karteHub)).not.toHaveProperty("mainEntity");
 
@@ -265,6 +267,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(agenda).not.toContain("Deutsche Reihe ohne Start");
     expect(agenda).not.toContain("fonts.googleapis.com");
     expect(agenda).not.toMatch(/<script[^>]+\ssrc=["']https?:\/\//i);
+    expect(agenda).toContain('class="abo-panel"');
+    expect(agenda).toContain('class="site-fuss"');
+    expect(agenda).toContain('href="/export/aktivitaeten.ics"');
     assertNoClientJs(agenda);
 
     const heuteAgendaPath = join(
@@ -355,6 +360,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       /class="entry-card"[^>]*>[\s\S]*?href="\/de\/aktivitaet\/woche\/"[\s\S]*?>Wöchentlich<\/a>/,
     );
 
+    expect(hub).toContain('class="abo-panel"');
+    expect(hub).toContain('class="site-fuss"');
     expect(hub).not.toContain('aria-label="Filter"');
 
     expect(

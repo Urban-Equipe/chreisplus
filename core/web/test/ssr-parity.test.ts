@@ -121,6 +121,7 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
 
     expect(normalizeHtml(ssrHtml)).toBe(normalizeHtml(diskHtml));
     expect(ssrHtml).not.toContain('content="noindex"');
+    expect(ssrHtml).toContain('class="abo-panel"');
   });
 
   it("returns 200 with Keine Einträge and noindex for zero-hit valid filter", async () => {
@@ -135,6 +136,9 @@ describe("SSR parity (prerender vs on-demand)", { timeout: 120_000 }, () => {
     const html = await response.text();
     expect(html).toContain("Keine Einträge.");
     expect(html).toContain('content="noindex"');
+    expect(html).toContain('class="abo-panel"');
+    expect(html).toContain('class="site-fuss"');
+    expect(html).toContain("Benachrichtige mich, wenn etwas dazukommt");
   });
 
   it("returns 404 for invalid filter grammar", async () => {

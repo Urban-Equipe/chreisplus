@@ -9,7 +9,7 @@ import {
   defaultBestaetigenRouteDeps,
   resolveBestaetigenView,
 } from "./bestaetigen.handlers";
-import "../../../styles/diagnose.css";
+import "../../../styles/abo.css";
 import "../../../styles/theme.css";
 
 export const prerender = false;
@@ -59,9 +59,9 @@ const jsonLd = {
         ) : view.state === "confirm" ? (
           <>
             <h1>Mail-Abo bestätigen</h1>
-            <p>Scope: {view.scope}</p>
-            <p>Intervall: {view.cadence}</p>
-            <form method="post">
+            <p class="abo-page__meta">Scope: {view.scope}</p>
+            <p class="abo-page__meta">Intervall: {view.cadence}</p>
+            <form class="abo-form" method="post">
               <input type="hidden" name="token" value={view.token} />
               <button type="submit">Mail-Abo bestätigen</button>
             </form>
@@ -69,12 +69,12 @@ const jsonLd = {
         ) : (
           <>
             <h1>Mail-Abo bestätigt</h1>
-            <p>Scope: {view.scope}</p>
-            <p>Intervall: {view.cadence}</p>
+            <p class="abo-page__meta">Scope: {view.scope}</p>
+            <p class="abo-page__meta">Intervall: {view.cadence}</p>
             <p>Ihr Mail-Abo ist aktiv.</p>
           </>
         )}
-      <p>
+      <p class="abo-page__actions">
         <a href={`${base}de/`}>Zur Startseite</a>
         <a href={`${base}de/liste/`}>Zur Liste</a>
       </p>

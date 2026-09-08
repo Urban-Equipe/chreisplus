@@ -1,0 +1,141 @@
+.abo-panel {
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 24%, transparent);
+  margin-block-start: 2rem;
+  padding-block-start: 1rem;
+}
+
+.abo-panel__scope {
+  color: var(--color-ink, #231f20);
+  margin-block: 0.5rem 0.75rem;
+}
+
+.abo-panel__calendar {
+  margin-block: 0 1rem;
+}
+
+.abo-panel__details > summary {
+  cursor: pointer;
+  font-weight: 900;
+  list-style: none;
+  margin-block-end: 0.75rem;
+}
+
+.abo-panel__details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.abo-panel__details > summary::before {
+  content: "+ ";
+}
+
+.abo-panel__details[open] > summary::before {
+  content: "− ";
+}
+
+.abo-panel__details > summary:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
+.abo-form {
+  margin-block: 1rem 0;
+}
+
+.abo-form fieldset {
+  border: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 36%, transparent);
+  margin-block: 1rem;
+  padding: 1rem;
+}
+
+.abo-form legend {
+  font-weight: 900;
+  padding-inline: 0.35rem;
+}
+
+.abo-optionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.abo-optionen label {
+  background: var(--color-paper, #fff);
+  border: 1px solid var(--color-ink, #231f20);
+  border-radius: 999px;
+  color: var(--color-ink, #231f20);
+  cursor: pointer;
+  padding: 0.35rem 0.7rem;
+}
+
+.abo-optionen label:has(input:checked) {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+}
+
+.abo-form input[type="email"],
+.abo-form input[type="text"],
+.abo-form select {
+  background: var(--color-paper, #fff);
+  border: 1px solid var(--color-ink, #231f20);
+  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  box-sizing: border-box;
+  color: var(--color-ink, #231f20);
+  display: block;
+  font: inherit;
+  margin-block: 0.25rem 1rem;
+  max-width: 32rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.75rem;
+  width: 100%;
+}
+
+.abo-form input:focus-visible,
+.abo-form select:focus-visible,
+.abo-form button:focus-visible,
+.abo-form summary:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
+.abo-form button {
+  background: var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  color: var(--color-paper, #fff);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 900;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+}
+
+.abo-hp {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.abo-page__meta {
+  color: color-mix(
+    in srgb,
+    var(--color-muted, #a7a5a6) 72%,
+    var(--color-ink, #231f20)
+  );
+  margin-block: 0.25rem 0.75rem;
+}
+
+.abo-page__actions {
+  margin-block-start: 1.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abo-panel__details > summary::before {
+    transition: none;
+  }
+}

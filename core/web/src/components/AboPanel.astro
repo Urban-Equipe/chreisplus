@@ -1,0 +1,87 @@
+---
+import {
+  aboScopeHeading,
+  exactCalendarHref,
+  normalizeAboState,
+  serializeAboFilter,
+} from "../lib/abo/canonical-filter";
+import type { FilterState } from "../lib/filter/state";
+import type { BrowseMount } from "../lib/zeit/windows";
+import "../styles/abo.css";
+
+interface Props {
+  state: FilterState;
+  mount: BrowseMount;
+  base: string;
+  labelByKey: Map<string, string>;
+  quartierNameBySlug: Map<string, string>;
+  empty: boolean;
+}
+
+const normalized = normalizeAboState(Astro.props.state, Astro.props.mount);
+const saved = serializeAboFilter(Astro.props.state, Astro.props.mount);
+const scope = aboScopeHeading(
+  normalized,
+  Astro.props.labelByKey,
+  Astro.props.quartierNameBySlug,
+);
+const calendarHref = exactCalendarHref(normalized, Astro.props.base);
+const action = `${Astro.props.base}de/abo/anmelden/`;
+---
+
+<section class="abo-panel" aria-labelledby="abo-panel-heading">
+  <h2 id="abo-panel-heading">
+    {Astro.props.empty
+      ? "Benachrichtige mich, wenn etwas dazukommt"
+      : "Nichts Neues verpassen"}
+  </h2>
+  <p class="abo-panel__scope">Für: <strong>{scope}</strong></p>
+  {calendarHref && (
+    <p class="abo-panel__calendar">
+      <a href={calendarHref}>In den Kalender</a>
+    </p>
+  )}
+  <details class="abo-panel__details">
+    <summary>Neues dazu per Mail</summary>
+    <form class="abo-form" method="post" action={action}>
+      <input type="hidden" name="filter_pfad" value={saved.filterPath}>
+      <input
+        type="hidden"
+        name="filter_version"
+        value={String(saved.filterVersion)}
+      >
+      <label for="abo-email">E-Mail</label>
+      <input
+        id="abo-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+      >
+      <fieldset>
+        <legend>Wie oft?</legend>
+        <div class="abo-optionen">
+          <label>
+            <input name="frequenz" type="radio" value="woechentlich" required>
+            Wöchentlich
+          </label>
+          <label>
+            <input name="frequenz" type="radio" value="monatlich">
+            Monatlich
+          </label>
+        </div>
+      </fieldset>
+      <div class="abo-hp">
+        <label for="abo-firma">Firma</label>
+        <input
+          id="abo-firma"
+          name="firma"
+          type="text"
+          tabindex="-1"
+          autocomplete="off"
+        >
+      </div>
+      <button type="submit">Bestätigungslink senden</button>
+    </form>
+  </details>
+</section>
