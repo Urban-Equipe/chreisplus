@@ -510,7 +510,10 @@ describe("pollBounceMailbox", () => {
       connect: vi.fn().mockResolvedValue(undefined),
       disconnect: vi.fn().mockResolvedValue(undefined),
       supportsUidPlus: vi.fn().mockResolvedValue(true),
-      fetchUnseen: vi.fn().mockResolvedValue(messages),
+      fetchUnseen: vi.fn(async (_mailbox, limit) => ({
+        messages: messages.slice(0, limit),
+        totalUnseen: messages.length,
+      })),
       moveToQuarantine: vi.fn().mockResolvedValue(undefined),
       deleteMessages,
     };
@@ -581,7 +584,10 @@ describe("pollBounceMailbox", () => {
       connect: vi.fn().mockResolvedValue(undefined),
       disconnect: vi.fn().mockResolvedValue(undefined),
       supportsUidPlus: vi.fn().mockResolvedValue(true),
-      fetchUnseen: vi.fn().mockResolvedValue(messages),
+      fetchUnseen: vi.fn(async (_mailbox, limit) => ({
+        messages: messages.slice(0, limit),
+        totalUnseen: messages.length,
+      })),
       moveToQuarantine: vi.fn().mockResolvedValue(undefined),
       deleteMessages,
     };
@@ -605,5 +611,56 @@ describe("pollBounceMailbox", () => {
     });
     expect(handler).toHaveBeenCalledTimes(2);
     expect(deleteMessages).toHaveBeenCalledWith("INBOX", [1, 2]);
+  });
+
+  it("searches unseen UIDs first and fetches only capped bodies for large mailboxes", async () => {
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
+    const handled = tokenizedFixture(token);
+    const totalUnseen = 50_000;
+    const cap = 100;
+    let fetchedBodyCount = 0;
+
+    const deleteMessages = vi.fn().mockResolvedValue(undefined);
+    const client: ImapClient = {
+      connect: vi.fn().mockResolvedValue(undefined),
+      disconnect: vi.fn().mockResolvedValue(undefined),
+      supportsUidPlus: vi.fn().mockResolvedValue(true),
+      fetchUnseen: vi.fn(async (_mailbox, limit) => {
+        const selected = Array.from({ length: Math.min(limit, totalUnseen) }, (_, index) => ({
+          uid: index + 1,
+          raw: handled,
+        }));
+        fetchedBodyCount = selected.length;
+        return { messages: selected, totalUnseen };
+      }),
+      moveToQuarantine: vi.fn().mockResolvedValue(undefined),
+      deleteMessages,
+    };
+
+    const handler = vi.fn(async (message: ImapMessage) =>
+      processBounceMessage({ raw: message.raw }, makeDeps()),
+    );
+
+    const summary = await pollBounceMailbox(
+      { mailbox: "INBOX", quarantineMailbox: "Quarantine" },
+      handler,
+      { client, maxMessages: cap },
+    );
+
+    expect(summary).toEqual({
+      fetched: cap,
+      deleted: cap,
+      quarantined: 0,
+      errors: 0,
+      truncated: totalUnseen - cap,
+    });
+    expect(fetchedBodyCount).toBe(cap);
+    expect(handler).toHaveBeenCalledTimes(cap);
+    expect(deleteMessages).toHaveBeenCalledOnce();
+    expect(deleteMessages).toHaveBeenCalledWith(
+      "INBOX",
+      Array.from({ length: cap }, (_, index) => index + 1),
+    );
+    expect(client.moveToQuarantine).not.toHaveBeenCalled();
   });
 });

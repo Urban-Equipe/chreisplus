@@ -5,11 +5,13 @@ import {
   ABO_BOUNCE_TTL_DAYS,
 } from "../src/lib/abo/token";
 import {
+  BOUNCE_TAG_ISSUED_AT_MAX_SECONDS,
   BOUNCE_TAG_MAX_ADDRESS_OCTETS,
   BOUNCE_TAG_MAX_LOCAL_OCTETS,
   assertBounceEnvelopeCapacity,
   compactDeliveryKey,
   composeBounceEnvelopeAddress,
+  maxBounceLocalOctets,
   signBounceTag,
   verifyBounceTag,
 } from "../src/lib/abo/bounce-tag";
@@ -145,5 +147,96 @@ describe("compact bounce tag", () => {
 describe("compactDeliveryKey contract", () => {
   it("preserves the 14-day bounce TTL constant used by batch delivery", () => {
     expect(ABO_BOUNCE_TTL_DAYS).toBe(14);
+  });
+});
+
+describe("bounce envelope capacity", () => {
+  it("allows exactly six ASCII bytes for ABO_BOUNCE_LOCAL with the current tag", () => {
+    expect(maxBounceLocalOctets(KEYS)).toBe(6);
+    expect(() =>
+      assertBounceEnvelopeCapacity("bounce", "bounce.example.org", KEYS),
+    ).not.toThrow();
+    expect(() =>
+      assertBounceEnvelopeCapacity("bounce1", "bounce.example.org", KEYS),
+    ).toThrow(/RFC 5321/);
+  });
+
+  it("fail-closes composeBounceEnvelopeAddress on unsafe or oversized input", () => {
+    const deliveryKey = compactDeliveryKey(ABO_ID, AFTER, BUILD);
+    const tag = signBounceTag(
+      {
+        aboId: ABO_ID,
+        issuedAt: NOW,
+        expiresAt: expiry(NOW),
+        deliveryKey,
+      },
+      KEYS,
+    );
+    expect(composeBounceEnvelopeAddress("", "example.org", tag)).toBeNull();
+    expect(composeBounceEnvelopeAddress("local", "", tag)).toBeNull();
+    expect(composeBounceEnvelopeAddress("local", "example.org", "")).toBeNull();
+    expect(composeBounceEnvelopeAddress("has space", "example.org", tag)).toBeNull();
+    expect(
+      composeBounceEnvelopeAddress("toolonglocalpart", "example.org", tag),
+    ).toBeNull();
+    expect(
+      composeBounceEnvelopeAddress(
+        "x".repeat(BOUNCE_TAG_MAX_LOCAL_OCTETS),
+        "example.org",
+        tag,
+      ),
+    ).toBeNull();
+    const longDomain = `${"a".repeat(BOUNCE_TAG_MAX_ADDRESS_OCTETS)}.org`;
+    expect(composeBounceEnvelopeAddress("b", longDomain, tag)).toBeNull();
+  });
+
+  it("requires exact 14-day expiry when signing bounce tags", () => {
+    const deliveryKey = compactDeliveryKey(ABO_ID, AFTER, BUILD);
+    expect(() =>
+      signBounceTag(
+        {
+          aboId: ABO_ID,
+          issuedAt: NOW,
+          expiresAt: new Date(NOW.getTime() + ABO_BOUNCE_TTL_MS + 1000),
+          deliveryKey,
+        },
+        KEYS,
+      ),
+    ).toThrow(/14 days/i);
+  });
+
+  it("rejects issue times outside the uint32 upper bound", () => {
+    const deliveryKey = compactDeliveryKey(ABO_ID, AFTER, BUILD);
+    const tooLate = new Date((BOUNCE_TAG_ISSUED_AT_MAX_SECONDS + 1) * 1000);
+    expect(() =>
+      signBounceTag(
+        {
+          aboId: ABO_ID,
+          issuedAt: tooLate,
+          expiresAt: new Date(tooLate.getTime() + ABO_BOUNCE_TTL_MS),
+          deliveryKey,
+        },
+        KEYS,
+      ),
+    ).toThrow(/issuedAt/i);
+  });
+
+  it("binds MAC input to the bounce domain label without changing wire length", () => {
+    const deliveryKey = compactDeliveryKey(ABO_ID, AFTER, BUILD);
+    const tag = signBounceTag(
+      {
+        aboId: ABO_ID,
+        issuedAt: NOW,
+        expiresAt: expiry(NOW),
+        deliveryKey,
+      },
+      KEYS,
+    );
+    expect(tag.startsWith("b1.")).toBe(true);
+    expect(Buffer.byteLength(tag, "utf8")).toBeLessThanOrEqual(60);
+    expect(verifyBounceTag(tag, KEYS, NOW).ok).toBe(true);
+    expect(
+      verifyBounceTag(tag, { current: { id: "k9", secret: "z".repeat(64) } }, NOW),
+    ).toEqual({ ok: false, reason: "signature" });
   });
 });

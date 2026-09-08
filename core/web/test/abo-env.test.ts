@@ -218,6 +218,22 @@ describe("readAboEnv", () => {
     ).toThrow(/ABO_BOUNCE_LOCAL/);
   });
 
+  it("rejects ABO_BOUNCE_LOCAL longer than six ASCII bytes for the compact tag", () => {
+    expect(() =>
+      readAboEnv(completeEnv({ ABO_BOUNCE_LOCAL: "bounce1" }), {
+        isProd: false,
+      }),
+    ).toThrow(/at most 6 ASCII bytes/);
+  });
+
+  it("rejects non-ASCII ABO_BOUNCE_LOCAL before octet sizing", () => {
+    expect(() =>
+      readAboEnv(completeEnv({ ABO_BOUNCE_LOCAL: "bönce" }), {
+        isProd: false,
+      }),
+    ).toThrow(/ABO_BOUNCE_LOCAL/);
+  });
+
   it("requires HTTPS public origin in production", () => {
     expect(() =>
       readAboEnv(completeEnv({ CHREISPLUS_SITE: "http://stadt.example.org" }), {

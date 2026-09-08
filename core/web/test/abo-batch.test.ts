@@ -463,21 +463,81 @@ describe("runAboBatch", () => {
     expect(Buffer.byteLength(sent[0]?.envelopeFrom ?? "", "utf8")).toBeLessThanOrEqual(254);
   });
 
-  it("keeps the same Message-ID for the same abo and after across build instants", () => {
-    const after = new Date("2026-09-01T10:00:00.000Z");
-    const first = digestMessageId(PRIMARY_ABO_ID, after, BOUNCE.domain);
-    const second = digestMessageId(
-      PRIMARY_ABO_ID,
-      after,
-      BOUNCE.domain,
+  it("keeps the same Message-ID across batch runs with different build instants", async () => {
+    const firstStore = makeStore([confirmedRecord()]);
+    const secondStore = makeStore([confirmedRecord()]);
+    const firstSent: AboMailMessage[] = [];
+    const secondSent: AboMailMessage[] = [];
+    const firstBuild = new Date("2026-09-08T07:00:00.000Z");
+    const secondBuild = new Date("2026-09-08T08:30:00.000Z");
+
+    await runAboBatch(
+      makeDeps(firstStore, {
+        mail: {
+          send: vi.fn(async (message: AboMailMessage) => {
+            firstSent.push(message);
+          }),
+        },
+        buildInstant: firstBuild,
+        entities: [entity()],
+      }),
     );
-    const otherAfter = digestMessageId(
-      PRIMARY_ABO_ID,
-      new Date("2026-09-02T10:00:00.000Z"),
-      BOUNCE.domain,
+    await runAboBatch(
+      makeDeps(secondStore, {
+        mail: {
+          send: vi.fn(async (message: AboMailMessage) => {
+            secondSent.push(message);
+          }),
+        },
+        buildInstant: secondBuild,
+        entities: [entity()],
+      }),
     );
-    expect(first).toBe(second);
-    expect(first).not.toBe(otherAfter);
+
+    expect(firstSent).toHaveLength(1);
+    expect(secondSent).toHaveLength(1);
+    expect(firstSent[0]?.messageId).toBe(secondSent[0]?.messageId);
+    expect(firstSent[0]?.messageId).toBe(
+      digestMessageId(
+        PRIMARY_ABO_ID,
+        new Date("2026-09-01T10:00:00.000Z"),
+        BOUNCE.domain,
+      ),
+    );
+  });
+
+  it("uses distinct Message-IDs when the comparison after boundary changes", async () => {
+    const store = makeStore([
+      confirmedRecord(),
+      confirmedRecord({
+        id: ABO_OK,
+        email: "other@example.org",
+        letztePruefungAm: "2026-09-02 10:00:00.000Z",
+      }),
+    ]);
+    const sent: AboMailMessage[] = [];
+    const mail = {
+      send: vi.fn(async (message: AboMailMessage) => {
+        sent.push(message);
+      }),
+    };
+    const deps = makeDeps(store, {
+      mail,
+      entities: [
+        entity(),
+        entity({
+          id: "ak_other",
+          external_id: "src-a:other",
+          slug: "other-hit",
+          first_seen: "2026-09-03T12:00:00+02:00",
+        }),
+      ],
+    });
+
+    await runAboBatch(deps);
+
+    expect(sent).toHaveLength(2);
+    expect(sent[0]?.messageId).not.toBe(sent[1]?.messageId);
   });
 
   it("documents at-least-once retry when persistence fails after SMTP acceptance", async () => {
@@ -1077,7 +1137,9 @@ describe("runAboBatch", () => {
       return {
         ...record,
         email: "changed@example.org",
-        naechsterLaufAm: nextDueAfter(NOW, "woechentlich").toISOString(),
+        naechsterLaufAm: nextDueAfter(NOW, "woechentlich")
+          .toISOString()
+          .replace("T", " "),
         versandLeaseToken: "worker-a",
       };
     });
@@ -1088,6 +1150,34 @@ describe("runAboBatch", () => {
 
     expect(summary.skippedLease).toBe(1);
     expect(summary.ok).toBe(true);
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("records InvalidRecordError when leased row has malformed next due", async () => {
+    const store = makeStore([confirmedRecord()]);
+    const pb = makePb(store);
+    pb.get = vi.fn(async (id: string) => {
+      const record = store.records.get(id);
+      if (!record) {
+        throw new Error("PocketBase request failed with status 404");
+      }
+      return {
+        ...record,
+        naechsterLaufAm: "2026-09-15T07:00:00.000Z",
+        versandLeaseToken: "worker-a",
+      };
+    });
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, { pb, mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.errors).toContainEqual({
+      aboId: PRIMARY_ABO_ID,
+      class: "InvalidRecordError",
+    });
+    expect(summary.ok).toBe(false);
+    expect(summary.skippedLease).toBe(0);
     expect(mail.send).not.toHaveBeenCalled();
   });
 

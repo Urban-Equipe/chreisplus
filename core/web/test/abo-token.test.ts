@@ -18,10 +18,6 @@ function confirmExpiry(issuedAt: Date): Date {
   return new Date(issuedAt.getTime() + ABO_CONFIRM_TTL_MS);
 }
 
-function bounceExpiry(issuedAt: Date): Date {
-  return new Date(issuedAt.getTime() + ABO_BOUNCE_TTL_MS);
-}
-
 describe("Abo tokens", () => {
   it("separates purposes and accepts the previous key", () => {
     const token = signAboToken(
@@ -77,23 +73,6 @@ describe("Abo tokens", () => {
     });
   });
 
-  it("round-trips a 14-day bounce delivery key", () => {
-    const token = signAboToken(
-      {
-        aboId: "abc123",
-        purpose: "bounce",
-        issuedAt: now,
-        expiresAt: bounceExpiry(now),
-        deliveryKey: "2026-09-08T10:00:00.000Z",
-      },
-      keys,
-    );
-    const result = verifyAboToken(token, "bounce", keys, now);
-    expect(result.ok && result.payload.deliveryKey).toBe(
-      "2026-09-08T10:00:00.000Z",
-    );
-  });
-
   it("exports exact confirm and bounce TTL constants", () => {
     expect(ABO_CONFIRM_TTL_MS).toBe(7 * 24 * 60 * 60 * 1000);
     expect(ABO_BOUNCE_TTL_MS).toBe(14 * 24 * 60 * 60 * 1000);
@@ -124,34 +103,7 @@ describe("Abo tokens", () => {
     expect(verifyAboToken(token, "confirm", keys, now).ok).toBe(true);
   });
 
-  it("requires bounce deliveryKey and exact 14-day TTL", () => {
-    expect(() =>
-      signAboToken(
-        {
-          aboId: "abc123",
-          purpose: "bounce",
-          issuedAt: now,
-          expiresAt: bounceExpiry(now),
-        },
-        keys,
-      ),
-    ).toThrow(/deliveryKey/i);
-
-    expect(() =>
-      signAboToken(
-        {
-          aboId: "abc123",
-          purpose: "bounce",
-          issuedAt: now,
-          expiresAt: confirmExpiry(now),
-          deliveryKey: "2026-09-08T10:00:00.000Z",
-        },
-        keys,
-      ),
-    ).toThrow(/bounce.*exp/i);
-  });
-
-  it("forbids expiry and deliveryKey on manage and unsubscribe tokens", () => {
+  it("forbids expiry on manage and unsubscribe tokens", () => {
     expect(() =>
       signAboToken(
         {
@@ -163,18 +115,30 @@ describe("Abo tokens", () => {
         keys,
       ),
     ).toThrow(/manage/i);
+  });
 
-    expect(() =>
-      signAboToken(
-        {
-          aboId: "abc123",
-          purpose: "unsubscribe",
-          issuedAt: now,
-          deliveryKey: "2026-09-08T10:00:00.000Z",
-        },
-        keys,
-      ),
-    ).toThrow(/unsubscribe/i);
+  it("rejects legacy long-format bounce payloads at verification", () => {
+    const payloadPart = Buffer.from(
+      JSON.stringify({
+        v: 1,
+        kid: keys.current.id,
+        sub: "abc123",
+        p: "b",
+        iat: Math.floor(now.getTime() / 1000),
+        exp: Math.floor(now.getTime() / 1000) + 3600,
+        d: "legacy-delivery-key",
+      }),
+    ).toString("base64url");
+    const signature = createHmac("sha256", keys.current.secret)
+      .update(`v1.${payloadPart}`)
+      .digest("base64url")
+      .replace(/=+$/, "");
+    const legacy = `v1.${payloadPart}.${signature}`;
+
+    expect(verifyAboToken(legacy, "confirm", keys, now)).toEqual({
+      ok: false,
+      reason: "format",
+    });
   });
 
   it("rejects signed payloads that violate purpose invariants", () => {

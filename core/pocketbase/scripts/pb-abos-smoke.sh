@@ -33,7 +33,17 @@ fi
   --migrationsDir="${ROOT}/pb_migrations" \
   >/dev/null 2>&1 &
 PB_PID=$!
-sleep 2
+
+for _ in $(seq 1 50); do
+  if curl -fsS "${BASE}/api/health" >/dev/null 2>&1; then
+    break
+  fi
+  sleep 0.2
+done
+if ! curl -fsS "${BASE}/api/health" >/dev/null 2>&1; then
+  echo "BLOCKER: PocketBase did not become ready" >&2
+  exit 2
+fi
 
 python3 - "${BASE}" "${ADMIN_EMAIL}" "${ADMIN_PASSWORD}" <<'PY'
 import json
@@ -191,6 +201,12 @@ worker_b = "worker-smoke-b"
 acquired = lease("acquire", record_id, worker_a, token)
 if not acquired.get("acquired"):
     raise SystemExit(f"FAIL lease acquire: {acquired!r}")
+
+denied_acquire = lease("acquire", record_id, worker_b, token)
+if denied_acquire.get("acquired"):
+    raise SystemExit(
+        f"FAIL concurrent acquire should be denied while worker A holds lease: {denied_acquire!r}"
+    )
 
 denied_renew = lease("renew", record_id, "wrong-token", token)
 if denied_renew.get("renewed"):
