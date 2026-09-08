@@ -325,11 +325,62 @@ describe("abo routes", () => {
     expect(changeFrequency).not.toHaveBeenCalled();
   });
 
-  it("uses one privacy-neutral replacement message", () => {
+  it("uses delivery-neutral replacement guidance copy", () => {
     expect(REPLACEMENT_NEUTRAL_MESSAGE).toBe(
-      "Wir haben die nächsten Schritte an die neue E-Mail-Adresse gesendet. Folgen Sie den Hinweisen in dieser Mail.",
+      "Der Vorgang wurde entgegengenommen. Prüfen Sie den Posteingang der neuen Adresse; falls keine Nachricht ankommt, können Sie ihn erneut starten.",
+    );
+    expect(REPLACEMENT_NEUTRAL_MESSAGE.toLowerCase()).not.toContain("gesendet");
+    expect(REPLACEMENT_NEUTRAL_MESSAGE.toLowerCase()).not.toContain(
+      "geschickt",
+    );
+    expect(REPLACEMENT_NEUTRAL_MESSAGE.toLowerCase()).not.toMatch(
+      /\b(wurde|wurden)\s+(versendet|zugestellt|geliefert)\b/,
     );
   });
+
+  it.each([
+    ["fresh pending", "started"],
+    ["exact duplicate", "duplicate-resent"],
+  ] as const)(
+    "POST email replacement returns replacement-notified for %s",
+    async (_label, kind) => {
+      vi.mocked(startEmailReplacement).mockResolvedValue({
+        kind,
+        scope: "Aktivitäten – Essen",
+        cadence: "wöchentlich",
+        email: "new@example.org",
+      });
+      vi.mocked(inspectManagedAbo).mockResolvedValue({
+        kind: "valid",
+        scope: "Aktivitäten – Essen",
+        cadence: "wöchentlich",
+        email: "person@example.org",
+        token: "tok",
+        unsubscribeToken: "unsub",
+      });
+
+      const form = new FormData();
+      form.set("token", "tok");
+      form.set("action", "email");
+      form.set("email", "new@example.org");
+
+      const view = await resolveVerwaltenPostView(
+        new Request("https://stadt.example.org/de/abo/verwalten/", {
+          method: "POST",
+          body: form,
+        }),
+        {
+          inspectManagedAbo,
+          changeFrequency,
+          startEmailReplacement,
+          manageDeps: {} as never,
+          publicOrigin: "https://stadt.example.org",
+        },
+      );
+
+      expect(view.state).toBe("replacement-notified");
+    },
+  );
 
   it("beenden.astro calls distinct GET and POST resolvers", () => {
     expect(beendenSource).toMatch(

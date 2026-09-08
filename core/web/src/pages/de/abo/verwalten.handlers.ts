@@ -7,7 +7,7 @@ import {
 } from "../../../lib/abo/manage";
 
 export const REPLACEMENT_NEUTRAL_MESSAGE =
-  "Wir haben die nächsten Schritte an die neue E-Mail-Adresse gesendet. Folgen Sie den Hinweisen in dieser Mail.";
+  "Der Vorgang wurde entgegengenommen. Prüfen Sie den Posteingang der neuen Adresse; falls keine Nachricht ankommt, können Sie ihn erneut starten.";
 
 export type VerwaltenView =
   | { state: "invalid" }

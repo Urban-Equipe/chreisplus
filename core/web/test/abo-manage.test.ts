@@ -17,6 +17,10 @@ import { nextDueAfter } from "../src/lib/abo/schedule";
 import { signAboToken } from "../src/lib/abo/token";
 import type { AboRecord } from "../src/lib/abo/types";
 import type { SubscribeValidationConfig } from "../src/lib/abo/validate";
+import {
+  REPLACEMENT_NEUTRAL_MESSAGE,
+  resolveVerwaltenPostView,
+} from "../src/pages/de/abo/verwalten.handlers";
 
 const NOW = new Date("2026-09-08T10:00:00.000Z");
 const KEYS = {
@@ -500,6 +504,126 @@ describe("unsubscribe", () => {
     });
     expect(await deleteAbo(manageTokenFor("abo1"), deps)).toEqual({
       kind: "invalid",
+    });
+  });
+});
+
+describe("replacement guidance copy", () => {
+  const inspection = {
+    kind: "valid" as const,
+    scope: "Aktivitäten – Essen",
+    cadence: "wöchentlich",
+    email: "person@example.org",
+    token: "tok",
+    unsubscribeToken: "unsub",
+  };
+
+  async function postEmailReplacement(deps: ManageDeps) {
+    const form = new FormData();
+    form.set("token", manageTokenFor("abo1"));
+    form.set("action", "email");
+    form.set("email", "new@example.org");
+
+    return resolveVerwaltenPostView(
+      new Request("https://stadt.example.org/de/abo/verwalten/", {
+        method: "POST",
+        body: form,
+      }),
+      {
+        inspectManagedAbo: (token, manageDeps) =>
+          inspectManagedAbo(token, manageDeps),
+        changeFrequency: (token, frequency, manageDeps) =>
+          changeFrequency(token, frequency, manageDeps),
+        startEmailReplacement: (token, email, manageDeps) =>
+          startEmailReplacement(token, email, manageDeps),
+        manageDeps: deps,
+        publicOrigin: "https://stadt.example.org",
+      },
+    );
+  }
+
+  it("does not assert mail delivery in shared guidance", () => {
+    expect(REPLACEMENT_NEUTRAL_MESSAGE.toLowerCase()).not.toContain("gesendet");
+    expect(REPLACEMENT_NEUTRAL_MESSAGE.toLowerCase()).not.toContain(
+      "geschickt",
+    );
+  });
+
+  it("returns identical replacement-notified state for fresh, duplicate, and mail failure", async () => {
+    const record = confirmedRecord({ id: "abo1" });
+    const duplicate = confirmedRecord({
+      id: "abo-dup",
+      email: "new@example.org",
+      bestaetigtAm: null,
+    });
+
+    const freshDeps = makeManageDeps({
+      pb: {
+        ...makeManageDeps().pb,
+        get: vi.fn().mockResolvedValue(record),
+        findExact: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue(
+          confirmedRecord({
+            id: "replacement",
+            email: "new@example.org",
+            bestaetigtAm: null,
+            ersetztAboId: "abo1",
+          }),
+        ),
+        patch: vi.fn(),
+      },
+    });
+    const duplicateDeps = makeManageDeps({
+      pb: {
+        ...makeManageDeps().pb,
+        get: vi.fn().mockResolvedValue(record),
+        findExact: vi.fn().mockResolvedValue(duplicate),
+        create: vi.fn(),
+        patch: vi.fn(),
+      },
+    });
+    const mailFailureDeps = makeManageDeps({
+      mail: { send: vi.fn().mockRejectedValue(new Error("smtp down")) },
+      pb: {
+        ...makeManageDeps().pb,
+        get: vi.fn().mockResolvedValue(record),
+        findExact: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue(
+          confirmedRecord({
+            id: "replacement",
+            email: "new@example.org",
+            bestaetigtAm: null,
+            ersetztAboId: "abo1",
+          }),
+        ),
+        patch: vi.fn(),
+      },
+    });
+
+    const freshView = await postEmailReplacement(freshDeps);
+    const duplicateView = await postEmailReplacement(duplicateDeps);
+    const mailFailureView = await postEmailReplacement(mailFailureDeps);
+
+    for (const view of [freshView, duplicateView, mailFailureView]) {
+      expect(view.state).toBe("replacement-notified");
+    }
+    expect(freshView).toMatchObject({
+      state: "replacement-notified",
+      scope: inspection.scope,
+      cadence: inspection.cadence,
+      email: record.email,
+    });
+    expect(duplicateView).toMatchObject({
+      state: "replacement-notified",
+      scope: inspection.scope,
+      cadence: inspection.cadence,
+      email: record.email,
+    });
+    expect(mailFailureView).toMatchObject({
+      state: "replacement-notified",
+      scope: inspection.scope,
+      cadence: inspection.cadence,
+      email: record.email,
     });
   });
 });
