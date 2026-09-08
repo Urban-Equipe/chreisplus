@@ -13,8 +13,9 @@ def source_report(
     removed: int = 0,
     errors: list | None = None,
     alerts: list | None = None,
+    geo: dict[str, int] | None = None,
 ) -> dict:
-    return {
+    report = {
         "id": id,
         "status": status,
         "skip_reason": skip_reason,
@@ -24,10 +25,13 @@ def source_report(
         "errors": list(errors or []),
         "alerts": list(alerts or []),
     }
+    if geo is not None:
+        report["geo"] = geo
+    return report
 
 
-def alert(kind: str, severity: str) -> dict:
-    return {"kind": kind, "severity": severity}
+def alert(kind: str, severity: str, **details: object) -> dict:
+    return {"kind": kind, "severity": severity, **details}
 
 
 def build_report(sources: list[dict], duration: float) -> dict:
