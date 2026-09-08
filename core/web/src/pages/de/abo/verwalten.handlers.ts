@@ -6,6 +6,9 @@ import {
   startEmailReplacement,
 } from "../../../lib/abo/manage";
 
+export const REPLACEMENT_NEUTRAL_MESSAGE =
+  "Wir haben die nächsten Schritte an die neue E-Mail-Adresse gesendet. Folgen Sie den Hinweisen in dieser Mail.";
+
 export type VerwaltenView =
   | { state: "invalid" }
   | {
@@ -25,7 +28,7 @@ export type VerwaltenView =
       unsubscribeUrl: string;
     }
   | {
-      state: "replacement-started";
+      state: "replacement-notified";
       scope: string;
       cadence: string;
       email: string;
@@ -70,87 +73,10 @@ function manageContext(
   };
 }
 
-export async function resolveVerwaltenView(
-  request: Request,
+export async function resolveVerwaltenGetView(
   url: URL,
   deps: VerwaltenRouteDeps,
 ): Promise<VerwaltenView> {
-  if (request.method === "POST") {
-    const formData = await request.formData();
-    const tokenEntry = formData.get("token");
-    const token = typeof tokenEntry === "string" ? tokenEntry : "";
-    const actionEntry = formData.get("action");
-    const action = typeof actionEntry === "string" ? actionEntry : "";
-
-    if (action === "frequency") {
-      const frequenzEntry = formData.get("frequenz");
-      const frequenz = typeof frequenzEntry === "string" ? frequenzEntry : "";
-      const result = await deps.changeFrequency(
-        token,
-        frequenz,
-        deps.manageDeps,
-      );
-      if (result.kind === "invalid") {
-        return { state: "invalid" };
-      }
-      if (result.kind === "collision") {
-        const inspection = await deps.inspectManagedAbo(token, deps.manageDeps);
-        if (inspection.kind === "invalid") {
-          return { state: "invalid" };
-        }
-        return {
-          state: "collision",
-          ...manageContext(inspection, deps.publicOrigin),
-        };
-      }
-      const inspection = await deps.inspectManagedAbo(token, deps.manageDeps);
-      if (inspection.kind === "invalid") {
-        return { state: "invalid" };
-      }
-      return {
-        state: "updated",
-        scope: result.scope,
-        cadence: result.cadence,
-        email: result.email,
-        token: inspection.token,
-        unsubscribeUrl: unsubscribeUrl(
-          deps.publicOrigin,
-          inspection.unsubscribeToken,
-        ),
-      };
-    }
-
-    if (action === "email") {
-      const emailEntry = formData.get("email");
-      const email = typeof emailEntry === "string" ? emailEntry : "";
-      const result = await deps.startEmailReplacement(
-        token,
-        email,
-        deps.manageDeps,
-      );
-      if (result.kind === "invalid") {
-        return { state: "invalid" };
-      }
-      const inspection = await deps.inspectManagedAbo(token, deps.manageDeps);
-      if (inspection.kind === "invalid") {
-        return { state: "invalid" };
-      }
-      return {
-        state: "replacement-started",
-        scope: inspection.scope,
-        cadence: inspection.cadence,
-        email: inspection.email,
-        token: inspection.token,
-        unsubscribeUrl: unsubscribeUrl(
-          deps.publicOrigin,
-          inspection.unsubscribeToken,
-        ),
-      };
-    }
-
-    return { state: "invalid" };
-  }
-
   const token = url.searchParams.get("token") ?? "";
   const result = await deps.inspectManagedAbo(token, deps.manageDeps);
   if (result.kind === "invalid") {
@@ -161,6 +87,81 @@ export async function resolveVerwaltenView(
     state: "manage",
     ...manageContext(result, deps.publicOrigin),
   };
+}
+
+export async function resolveVerwaltenPostView(
+  request: Request,
+  deps: VerwaltenRouteDeps,
+): Promise<VerwaltenView> {
+  const formData = await request.formData();
+  const tokenEntry = formData.get("token");
+  const token = typeof tokenEntry === "string" ? tokenEntry : "";
+  const actionEntry = formData.get("action");
+  const action = typeof actionEntry === "string" ? actionEntry : "";
+
+  if (action === "frequency") {
+    const frequenzEntry = formData.get("frequenz");
+    const frequenz = typeof frequenzEntry === "string" ? frequenzEntry : "";
+    const result = await deps.changeFrequency(token, frequenz, deps.manageDeps);
+    if (result.kind === "invalid") {
+      return { state: "invalid" };
+    }
+    if (result.kind === "collision") {
+      const inspection = await deps.inspectManagedAbo(token, deps.manageDeps);
+      if (inspection.kind === "invalid") {
+        return { state: "invalid" };
+      }
+      return {
+        state: "collision",
+        ...manageContext(inspection, deps.publicOrigin),
+      };
+    }
+    const inspection = await deps.inspectManagedAbo(token, deps.manageDeps);
+    if (inspection.kind === "invalid") {
+      return { state: "invalid" };
+    }
+    return {
+      state: "updated",
+      scope: result.scope,
+      cadence: result.cadence,
+      email: result.email,
+      token: inspection.token,
+      unsubscribeUrl: unsubscribeUrl(
+        deps.publicOrigin,
+        inspection.unsubscribeToken,
+      ),
+    };
+  }
+
+  if (action === "email") {
+    const emailEntry = formData.get("email");
+    const email = typeof emailEntry === "string" ? emailEntry : "";
+    const result = await deps.startEmailReplacement(
+      token,
+      email,
+      deps.manageDeps,
+    );
+    if (result.kind === "invalid") {
+      return { state: "invalid" };
+    }
+    const inspection = await deps.inspectManagedAbo(token, deps.manageDeps);
+    if (inspection.kind === "invalid") {
+      return { state: "invalid" };
+    }
+    return {
+      state: "replacement-notified",
+      scope: inspection.scope,
+      cadence: inspection.cadence,
+      email: inspection.email,
+      token: inspection.token,
+      unsubscribeUrl: unsubscribeUrl(
+        deps.publicOrigin,
+        inspection.unsubscribeToken,
+      ),
+    };
+  }
+
+  return { state: "invalid" };
 }
 
 export function defaultVerwaltenRouteDeps(): VerwaltenRouteDeps {

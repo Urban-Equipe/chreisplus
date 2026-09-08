@@ -7,7 +7,9 @@ import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import {
   defaultVerwaltenRouteDeps,
-  resolveVerwaltenView,
+  REPLACEMENT_NEUTRAL_MESSAGE,
+  resolveVerwaltenGetView,
+  resolveVerwaltenPostView,
 } from "./verwalten.handlers";
 import "../../../styles/diagnose.css";
 import "../../../styles/theme.css";
@@ -20,8 +22,8 @@ const canonical = canonicalUrl(`${base}de/abo/verwalten/`, site);
 const routeDeps = defaultVerwaltenRouteDeps();
 const view =
   Astro.request.method === "POST"
-    ? await resolveVerwaltenView(Astro.request, Astro.url, routeDeps)
-    : await resolveVerwaltenView(Astro.request, Astro.url, routeDeps);
+    ? await resolveVerwaltenPostView(Astro.request, routeDeps)
+    : await resolveVerwaltenGetView(Astro.url, routeDeps);
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebPage",
@@ -87,7 +89,7 @@ const jsonLd = {
           </>
         ) : view.state === "manage" ||
           view.state === "updated" ||
-          view.state === "replacement-started" ? (
+          view.state === "replacement-notified" ? (
           <>
             <h1>Mail-Abo verwalten</h1>
             <p>Scope: {view.scope}</p>
@@ -96,11 +98,8 @@ const jsonLd = {
             {view.state === "updated" ? (
               <p>Das Intervall wurde gespeichert.</p>
             ) : null}
-            {view.state === "replacement-started" ? (
-              <p>
-                Bitte bestätigen Sie die neue E-Mail-Adresse über den Link in
-                der Bestätigungsmail.
-              </p>
+            {view.state === "replacement-notified" ? (
+              <p>{REPLACEMENT_NEUTRAL_MESSAGE}</p>
             ) : null}
             <form method="post">
               <input type="hidden" name="token" value={view.token} />

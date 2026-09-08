@@ -7,7 +7,8 @@ import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import {
   defaultBeendenRouteDeps,
-  resolveBeendenView,
+  resolveBeendenGetView,
+  resolveBeendenPostView,
 } from "./beenden.handlers";
 import "../../../styles/diagnose.css";
 import "../../../styles/theme.css";
@@ -20,8 +21,8 @@ const canonical = canonicalUrl(`${base}de/abo/beenden/`, site);
 const routeDeps = defaultBeendenRouteDeps();
 const view =
   Astro.request.method === "POST"
-    ? await resolveBeendenView(Astro.request, Astro.url, routeDeps)
-    : await resolveBeendenView(Astro.request, Astro.url, routeDeps);
+    ? await resolveBeendenPostView(Astro.request, routeDeps)
+    : await resolveBeendenGetView(Astro.url, routeDeps);
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebPage",

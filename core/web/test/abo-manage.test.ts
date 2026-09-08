@@ -208,18 +208,27 @@ describe("changeFrequency", () => {
     expect(patch).not.toHaveBeenCalled();
   });
 
-  it("returns collision when concurrent patch hits unique index", async () => {
-    const record = confirmedRecord({ id: "abo1" });
+  it("returns collision when concurrent patch leaves another row occupying identity", async () => {
+    const record = confirmedRecord({ id: "abo1", frequenz: "woechentlich" });
+    const other = confirmedRecord({
+      id: "abo2",
+      frequenz: "monatlich",
+      email: "person@example.org",
+    });
     const patch = vi
       .fn()
       .mockRejectedValue(
         new Error("PocketBase request failed with status 400"),
       );
+    const findExact = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(other);
     const deps = makeManageDeps({
       pb: {
         ...makeManageDeps().pb,
         get: vi.fn().mockResolvedValue(record),
-        findExact: vi.fn().mockResolvedValue(null),
+        findExact,
         patch,
       },
     });
@@ -227,6 +236,31 @@ describe("changeFrequency", () => {
     expect(
       await changeFrequency(manageTokenFor("abo1"), "monatlich", deps),
     ).toEqual({ kind: "collision" });
+    expect(findExact).toHaveBeenCalledTimes(2);
+    expect(patch).toHaveBeenCalledOnce();
+  });
+
+  it("rethrows unrelated PocketBase 400 responses", async () => {
+    const record = confirmedRecord({ id: "abo1" });
+    const patch = vi
+      .fn()
+      .mockRejectedValue(
+        new Error("PocketBase request failed with status 400"),
+      );
+    const findExact = vi.fn().mockResolvedValue(null);
+    const deps = makeManageDeps({
+      pb: {
+        ...makeManageDeps().pb,
+        get: vi.fn().mockResolvedValue(record),
+        findExact,
+        patch,
+      },
+    });
+
+    await expect(
+      changeFrequency(manageTokenFor("abo1"), "monatlich", deps),
+    ).rejects.toThrow("PocketBase request failed with status 400");
+    expect(findExact).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -272,6 +306,105 @@ describe("startEmailReplacement", () => {
       }),
     );
     expect(deps.mail.send).toHaveBeenCalledOnce();
+  });
+
+  it("resends confirmation mail for pending duplicate replacement", async () => {
+    const record = confirmedRecord({ id: "abo1" });
+    const duplicate = confirmedRecord({
+      id: "abo-dup",
+      email: "new@example.org",
+      bestaetigtAm: null,
+    });
+    const deps = makeManageDeps({
+      pb: {
+        ...makeManageDeps().pb,
+        get: vi.fn().mockResolvedValue(record),
+        findExact: vi.fn().mockResolvedValue(duplicate),
+        create: vi.fn(),
+        patch: vi.fn(),
+      },
+    });
+
+    const result = await startEmailReplacement(
+      manageTokenFor("abo1"),
+      "new@example.org",
+      deps,
+    );
+
+    expect(result.kind).toBe("duplicate-resent");
+    expect(deps.mail.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: "Bitte bestätigen Sie Ihr Mail-Abo",
+        to: "new@example.org",
+      }),
+    );
+  });
+
+  it("resends management mail for confirmed duplicate replacement", async () => {
+    const record = confirmedRecord({ id: "abo1" });
+    const duplicate = confirmedRecord({
+      id: "abo-dup",
+      email: "new@example.org",
+      bestaetigtAm: "2026-09-01T10:00:00.000Z",
+    });
+    const deps = makeManageDeps({
+      pb: {
+        ...makeManageDeps().pb,
+        get: vi.fn().mockResolvedValue(record),
+        findExact: vi.fn().mockResolvedValue(duplicate),
+        create: vi.fn(),
+        patch: vi.fn(),
+      },
+    });
+
+    const result = await startEmailReplacement(
+      manageTokenFor("abo1"),
+      "new@example.org",
+      deps,
+    );
+
+    expect(result.kind).toBe("duplicate-resent");
+    expect(deps.mail.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: expect.stringMatching(/^Ihr Mail-Abo:/),
+        to: "new@example.org",
+      }),
+    );
+  });
+
+  it("sends confirmation mail for fresh pending replacement", async () => {
+    const record = confirmedRecord({ id: "abo1" });
+    const create = vi.fn().mockResolvedValue(
+      confirmedRecord({
+        id: "replacement",
+        email: "new@example.org",
+        bestaetigtAm: null,
+        ersetztAboId: "abo1",
+      }),
+    );
+    const deps = makeManageDeps({
+      pb: {
+        ...makeManageDeps().pb,
+        get: vi.fn().mockResolvedValue(record),
+        findExact: vi.fn().mockResolvedValue(null),
+        create,
+        patch: vi.fn(),
+      },
+    });
+
+    const result = await startEmailReplacement(
+      manageTokenFor("abo1"),
+      "new@example.org",
+      deps,
+    );
+
+    expect(result.kind).toBe("started");
+    expect(deps.mail.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: "Bitte bestätigen Sie Ihr Mail-Abo",
+        to: "new@example.org",
+      }),
+    );
   });
 
   it("applies exact duplicate policy without touching the old row", async () => {

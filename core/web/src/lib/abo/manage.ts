@@ -297,7 +297,15 @@ export async function changeFrequency(
     };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
-      return { kind: "collision" };
+      const occupied = await deps.pb.findExact({
+        email: record.email,
+        filterVersion: record.filterVersion,
+        filterPath: record.filterPath,
+        frequenz,
+      });
+      if (occupied !== null && occupied.id !== record.id) {
+        return { kind: "collision" };
+      }
     }
     throw error;
   }

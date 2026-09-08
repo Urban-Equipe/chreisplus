@@ -16,32 +16,10 @@ export type BeendenRouteDeps = {
   manageDeps: ManageDeps;
 };
 
-export async function resolveBeendenView(
-  request: Request,
+export async function resolveBeendenGetView(
   url: URL,
   deps: BeendenRouteDeps,
 ): Promise<BeendenView> {
-  if (request.method === "POST") {
-    const formData = await request.formData();
-    const tokenEntry = formData.get("token");
-    const token = typeof tokenEntry === "string" ? tokenEntry : "";
-    const inspection = await deps.inspectUnsubscribe(token, deps.manageDeps);
-    if (inspection.kind === "invalid") {
-      return { state: "invalid" };
-    }
-
-    const result = await deps.deleteAbo(token, deps.manageDeps);
-    if (result.kind === "invalid") {
-      return { state: "invalid" };
-    }
-
-    return {
-      state: "deleted",
-      scope: inspection.scope,
-      cadence: inspection.cadence,
-    };
-  }
-
   const token = url.searchParams.get("token") ?? "";
   const result = await deps.inspectUnsubscribe(token, deps.manageDeps);
   if (result.kind === "invalid") {
@@ -53,6 +31,30 @@ export async function resolveBeendenView(
     scope: result.scope,
     cadence: result.cadence,
     token: result.token,
+  };
+}
+
+export async function resolveBeendenPostView(
+  request: Request,
+  deps: BeendenRouteDeps,
+): Promise<BeendenView> {
+  const formData = await request.formData();
+  const tokenEntry = formData.get("token");
+  const token = typeof tokenEntry === "string" ? tokenEntry : "";
+  const inspection = await deps.inspectUnsubscribe(token, deps.manageDeps);
+  if (inspection.kind === "invalid") {
+    return { state: "invalid" };
+  }
+
+  const result = await deps.deleteAbo(token, deps.manageDeps);
+  if (result.kind === "invalid") {
+    return { state: "invalid" };
+  }
+
+  return {
+    state: "deleted",
+    scope: inspection.scope,
+    cadence: inspection.cadence,
   };
 }
 
