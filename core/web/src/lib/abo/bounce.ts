@@ -55,12 +55,149 @@ const RECIPIENT_RESULT_FIELDS = new Set([
   "diagnostic-code",
   "remote-mta",
   "last-attempt-date",
-  "retry-until",
+  "will-retry-until",
+  "final-log-id",
 ]);
 
-const PER_RECIPIENT_FIELDS = new Set(["final-recipient", "action", "status"]);
+const PER_RECIPIENT_OPTIONAL = new Set([
+  "original-recipient",
+  "remote-mta",
+  "diagnostic-code",
+  "last-attempt-date",
+  "will-retry-until",
+  "final-log-id",
+]);
+
+const KNOWN_ACTIONS = new Set([
+  "failed",
+  "delayed",
+  "delivered",
+  "expanded",
+  "relayed",
+]);
+
+const HEADER_NAME = /^[\x21-\x39\x3b-\x7e]+$/;
 
 type ParsedHeaderBlock = Map<string, string[]>;
+
+function isValidHeaderName(name: string): boolean {
+  return name.length > 0 && HEADER_NAME.test(name);
+}
+
+function isValidTypeValue(raw: string): boolean {
+  const match = /^(\S+)\s*;\s*(.+)$/.exec(raw.trim());
+  if (match === null) {
+    return false;
+  }
+  const type = match[1].trim();
+  const value = match[2].trim();
+  return type.length > 0 && value.length > 0;
+}
+
+function parseExactStatus(raw: string): string | null {
+  const trimmed = raw.trim();
+  const lower = trimmed.toLowerCase();
+  if (HARD_STATUS.test(lower)) {
+    return lower;
+  }
+  if (SOFT_STATUS.test(lower)) {
+    return lower;
+  }
+  if (SUCCESS_STATUS.test(lower)) {
+    return lower;
+  }
+  return null;
+}
+
+function parseExactAction(raw: string): string | null {
+  const action = raw.trim().toLowerCase();
+  return KNOWN_ACTIONS.has(action) ? action : null;
+}
+
+function validatePerMessageBlock(fields: ParsedHeaderBlock): boolean {
+  if (!fields.has("reporting-mta")) {
+    return false;
+  }
+
+  for (const [name, values] of fields.entries()) {
+    if (values.length !== 1) {
+      return false;
+    }
+    if (name === "reporting-mta") {
+      if (!isValidTypeValue(values[0])) {
+        return false;
+      }
+      continue;
+    }
+    if (RECIPIENT_RESULT_FIELDS.has(name)) {
+      return false;
+    }
+    if (!isValidHeaderName(name)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function validatePerRecipientBlock(fields: ParsedHeaderBlock): boolean {
+  for (const required of ["final-recipient", "action", "status"] as const) {
+    if (!fields.has(required) || fields.get(required)?.length !== 1) {
+      return false;
+    }
+  }
+
+  for (const [name, values] of fields.entries()) {
+    if (values.length !== 1) {
+      return false;
+    }
+
+    if (name === "reporting-mta") {
+      return false;
+    }
+
+    if (
+      !PER_RECIPIENT_OPTIONAL.has(name) &&
+      name !== "final-recipient" &&
+      name !== "action" &&
+      name !== "status" &&
+      !isValidHeaderName(name)
+    ) {
+      return false;
+    }
+  }
+
+  const finalRecipient = fields.get("final-recipient")?.[0] ?? "";
+  if (!isValidTypeValue(finalRecipient)) {
+    return false;
+  }
+
+  const action = parseExactAction(fields.get("action")?.[0] ?? "");
+  if (action === null) {
+    return false;
+  }
+
+  const status = parseExactStatus(fields.get("status")?.[0] ?? "");
+  if (status === null) {
+    return false;
+  }
+
+  if (fields.has("remote-mta")) {
+    const remoteMta = fields.get("remote-mta")?.[0] ?? "";
+    if (!isValidTypeValue(remoteMta)) {
+      return false;
+    }
+  }
+
+  if (fields.has("original-recipient")) {
+    const original = fields.get("original-recipient")?.[0] ?? "";
+    if (!isValidTypeValue(original)) {
+      return false;
+    }
+  }
+
+  return true;
+}
 
 function unfoldHeaderBlock(body: string): string {
   const lines = body.replace(/\r\n/g, "\n").split("\n");
@@ -155,7 +292,7 @@ function isValidReportContainer(parsed: ParsedMail): boolean {
   if (contentType.mime !== "multipart/report") {
     return false;
   }
-  return contentType.params["report-type"] === "delivery-status";
+  return contentType.params["report-type"]?.toLowerCase() === "delivery-status";
 }
 
 function findDeliveryStatusParts(
@@ -199,7 +336,7 @@ function parseStrictDeliveryStatus(body: Buffer): DsnClassification {
     const hasRecipientFields = hasRecipientResultFields(fields);
 
     if (hasReportingMta && !hasRecipientFields) {
-      if (fields.get("reporting-mta")?.length !== 1) {
+      if (!validatePerMessageBlock(fields)) {
         return { kind: "quarantine" };
       }
       perMessageCount += 1;
@@ -207,6 +344,9 @@ function parseStrictDeliveryStatus(body: Buffer): DsnClassification {
     }
 
     if (hasRecipientFields) {
+      if (!validatePerRecipientBlock(fields)) {
+        return { kind: "quarantine" };
+      }
       perRecipientCount += 1;
       recipientFields = fields;
     }
@@ -220,36 +360,23 @@ function parseStrictDeliveryStatus(body: Buffer): DsnClassification {
     return { kind: "quarantine" };
   }
 
-  for (const [name, values] of recipientFields.entries()) {
-    if (!PER_RECIPIENT_FIELDS.has(name)) {
-      return { kind: "quarantine" };
-    }
-    if (values.length !== 1) {
-      return { kind: "quarantine" };
-    }
-  }
-
-  if (
-    !recipientFields.has("final-recipient") ||
-    !recipientFields.has("action") ||
-    !recipientFields.has("status")
-  ) {
+  const action = parseExactAction(recipientFields.get("action")?.[0] ?? "");
+  const status = parseExactStatus(recipientFields.get("status")?.[0] ?? "");
+  if (action === null || status === null) {
     return { kind: "quarantine" };
   }
 
-  const action = recipientFields.get("action")?.[0]?.toLowerCase() ?? "";
-  const statusToken =
-    recipientFields.get("status")?.[0]?.trim().split(/\s+/)[0]?.toLowerCase() ??
-    "";
-
-  if (action === "failed" && HARD_STATUS.test(statusToken)) {
-    return { kind: "hard", status: statusToken };
+  if (action === "failed" && HARD_STATUS.test(status)) {
+    return { kind: "hard", status };
   }
 
   if (
     action === "delayed" ||
-    SOFT_STATUS.test(statusToken) ||
-    SUCCESS_STATUS.test(statusToken)
+    SOFT_STATUS.test(status) ||
+    SUCCESS_STATUS.test(status) ||
+    action === "delivered" ||
+    action === "expanded" ||
+    action === "relayed"
   ) {
     return { kind: "ignore" };
   }

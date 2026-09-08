@@ -144,6 +144,51 @@ describe("classifyDeliveryStatus", () => {
     });
   });
 
+  it("accepts optional recipient fields on a hard bounce", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("hard-with-optional-fields.eml")),
+    ).resolves.toEqual({
+      kind: "hard",
+      status: "5.1.1",
+    });
+  });
+
+  it("accepts mixed-case multipart/report and report-type parameters", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("mixed-case-report-type.eml")),
+    ).resolves.toEqual({
+      kind: "hard",
+      status: "5.1.1",
+    });
+  });
+
+  it("accepts syntactically valid extension fields", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("extension-fields.eml")),
+    ).resolves.toEqual({
+      kind: "hard",
+      status: "5.1.1",
+    });
+  });
+
+  it("quarantines empty Reporting-MTA type; value pairs", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("empty-reporting-mta.eml")),
+    ).resolves.toEqual({ kind: "quarantine" });
+  });
+
+  it("quarantines malformed Final-Recipient values", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("malformed-final-recipient.eml")),
+    ).resolves.toEqual({ kind: "quarantine" });
+  });
+
+  it("quarantines status values with trailing bytes", async () => {
+    await expect(
+      classifyDeliveryStatus(readFixture("trailing-status.eml")),
+    ).resolves.toEqual({ kind: "quarantine" });
+  });
+
   it("quarantines non multipart/report containers", async () => {
     await expect(
       classifyDeliveryStatus(readFixture("malformed-container.eml")),
