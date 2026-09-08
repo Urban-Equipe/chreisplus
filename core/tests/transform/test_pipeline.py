@@ -101,6 +101,7 @@ def test_source_geo_clears_invalid_coordinate_pairs(coordinates, expected_kind):
     issue = result.issues[0]
     assert issue.kind == expected_kind
     assert issue.severity == "warn"
+    assert issue.external_id == "orte:a"
     assert issue.fields == ("lat", "lon")
 
 

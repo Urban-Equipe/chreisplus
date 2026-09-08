@@ -94,6 +94,8 @@ def transform_record(
         doc["titel"] = re.sub(r",\s*GZ\s+\S+$", "", titel).strip()
 
     doc = normalize(doc)
+    if external_id is not None:
+        doc["external_id"] = external_id
     issues: list[RecordIssue] = []
     if source.geo is not None:
         doc, issues = prepare_source_geo(doc, source.geo)
@@ -115,7 +117,6 @@ def transform_record(
     doc["manuell_bearbeitet"] = False
 
     if external_id is not None:
-        doc["external_id"] = external_id
         titel = doc.get("titel")
         label = ""
         if isinstance(titel, dict):
