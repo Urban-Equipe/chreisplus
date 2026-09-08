@@ -1,3 +1,5 @@
+import { indexById } from "../detail/related";
+import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
 import { buildLizenzTxt } from "./constants";
 import { buildTreffpunkteGeojson } from "./geojson";
@@ -47,6 +49,7 @@ export function buildExports(input: {
 }): Map<string, string> {
   const { entities, kategorien, quartiere } = input;
   const aktivitaeten = entities.filter(isAktivitaet);
+  const byId = indexById(entities);
   const files = new Map<string, string>();
   files.set("export/treffpunkte.geojson", buildTreffpunkteGeojson(entities));
   files.set(
@@ -54,7 +57,9 @@ export function buildExports(input: {
     buildCalendarIcs(aktivitaeten, "Aktivitäten"),
   );
   for (const q of quartiere) {
-    const slice = aktivitaeten.filter((e) => e.quartier === q.name);
+    const slice = aktivitaeten.filter(
+      (entity) => effectiveQuartier(entity, byId) === q.name,
+    );
     files.set(`export/quartier/${q.slug}.ics`, buildCalendarIcs(slice, q.name));
   }
   for (const k of kategorien) {
