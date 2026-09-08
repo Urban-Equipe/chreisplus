@@ -25,6 +25,37 @@ const MIGRATION_PATH = join(
 const hookSource = readFileSync(HOOK_PATH, "utf8");
 const migrationSource = readFileSync(MIGRATION_PATH, "utf8");
 
+describe("abos.pb.js email normalization hooks", () => {
+  it("normalizes stored email on create for abos before e.next()", () => {
+    const createHook = hookSource.match(
+      /onRecordCreate\s*\(\s*\(e\)\s*=>\s*\{[\s\S]*?\}\s*,\s*"abos"\s*\)/,
+    )?.[0];
+    expect(createHook).toBeDefined();
+    expect(createHook).toMatch(/normalizeStoredEmail\(e\.record\)/);
+    expect(createHook).toMatch(
+      /normalizeStoredEmail\(e\.record\)[\s\S]*e\.next\(\)/,
+    );
+  });
+
+  it("normalizes stored email on update for abos before e.next()", () => {
+    const updateHook = hookSource.match(
+      /onRecordUpdate\s*\(\s*\(e\)\s*=>\s*\{[\s\S]*?\}\s*,\s*"abos"\s*\)/,
+    )?.[0];
+    expect(updateHook).toBeDefined();
+    expect(updateHook).toMatch(/normalizeStoredEmail\(e\.record\)/);
+    expect(updateHook).toMatch(
+      /normalizeStoredEmail\(e\.record\)[\s\S]*e\.next\(\)/,
+    );
+  });
+
+  it("reads email, trims, lowercases, and sets it before persistence", () => {
+    expect(hookSource).toMatch(/function normalizeStoredEmail\(record\)/);
+    expect(hookSource).toMatch(/record\.getString\("email"\)/);
+    expect(hookSource).toMatch(/email\.trim\(\)\.toLowerCase\(\)/);
+    expect(hookSource).toMatch(/record\.set\("email"/);
+  });
+});
+
 describe("abos.pb.js lease hook source", () => {
   it("registers a superuser-authenticated lease route", () => {
     expect(hookSource).toMatch(

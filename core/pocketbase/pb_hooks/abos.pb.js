@@ -1,5 +1,23 @@
-// Transactional lease acquire/release for concurrent digest workers.
+// Collection-boundary email normalization and transactional digest leases.
 // DRIFT GUARD: keep in sync with core/web/test/abo-hook-parity.test.ts.
+
+function normalizeStoredEmail(record) {
+  const email = record.getString("email");
+  if (!email) {
+    return;
+  }
+  record.set("email", email.trim().toLowerCase());
+}
+
+onRecordCreate((e) => {
+  normalizeStoredEmail(e.record);
+  e.next();
+}, "abos");
+
+onRecordUpdate((e) => {
+  normalizeStoredEmail(e.record);
+  e.next();
+}, "abos");
 
 const LEASE_MS = 5 * 60 * 1000;
 
