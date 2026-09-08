@@ -388,19 +388,21 @@ git commit -m "feat(abo): add signed link and environment boundary"
 
 **Files:**
 - Create: `core/pocketbase/pb_migrations/1788868800_abos.js`
+- Create: `core/pocketbase/pb_hooks/abos.pb.js`
 - Create: `core/web/src/lib/abo/types.ts`
 - Create: `core/web/src/lib/abo/pocketbase.ts`
 - Test: `core/web/test/abo-pocketbase.test.ts`
+- Test: `core/web/test/abo-hook-parity.test.ts`
 - Modify: `core/pocketbase/README.md`
 
 **Interfaces:**
 - Produces `AboRecord`, `AboCreate`, and `AboClient` operations:
   - `create`, `get`, `findExact`, `listPendingBefore`, `listDue`
-  - `patch`, `delete`, `acquireLease`
+  - `patch`, `delete`, `acquireLease`, `releaseLease`
 
 - [ ] **Step 1: Write failing client tests**
 
-Create injected-fetch tests proving Authorization is server-only, filters escape quotes/backslashes, exact lookup includes all four key fields, non-2xx errors expose status but not body/email, and delete targets only `/records/<encoded id>`.
+Create injected-fetch tests proving Authorization is server-only, filters escape quotes/backslashes, exact lookup includes all four key fields, non-2xx errors expose status but not body/email, delete targets only `/records/<encoded id>`, and lease calls use the dedicated authenticated endpoint.
 
 Core assertion:
 
@@ -438,7 +440,11 @@ Use PocketBase number fields with integer-only/minimum-zero settings for version
 
 - [ ] **Step 4: Implement typed persistence**
 
-Normalize PocketBase date strings to `string | null`; map snake_case wire fields explicitly; never spread browser input into records. `acquireLease(id, token, until)` must PATCH, GET the row, and return true only when both lease fields equal this worker’s values.
+Normalize PocketBase date strings to `string | null`; map snake_case wire fields explicitly; never spread browser input into records.
+
+Implement `/api/chreisplus/abos/{id}/lease` in `pb_hooks/abos.pb.js` as a superuser-authenticated custom route. Run acquire/release inside `app.runInTransaction`: acquire succeeds only when the current lease is empty/expired, then writes this token and a server-bounded short expiry; release clears fields only when the stored token equals the submitted token. Return only `{ acquired: boolean }` or `{ released: boolean }`. Never use PATCH-then-GET as a compare-and-set substitute.
+
+`AboClient.acquireLease(id, token)` and `releaseLease(id, token)` call this endpoint. Add parity tests that pin authentication, transaction use, expiry comparison, owner-only release, and response fields.
 
 - [ ] **Step 5: Document and verify Task 3**
 
@@ -448,7 +454,7 @@ Run:
 
 ```bash
 cd core/web
-npm test -- test/abo-pocketbase.test.ts test/meldung-submit.test.ts
+npm test -- test/abo-pocketbase.test.ts test/abo-hook-parity.test.ts test/meldung-submit.test.ts
 npm run typecheck
 ```
 
@@ -456,7 +462,8 @@ Expected: all pass.
 
 ```bash
 git add core/pocketbase core/web/src/lib/abo/types.ts \
-  core/web/src/lib/abo/pocketbase.ts core/web/test/abo-pocketbase.test.ts
+  core/web/src/lib/abo/pocketbase.ts core/web/test/abo-pocketbase.test.ts \
+  core/web/test/abo-hook-parity.test.ts
 git commit -m "feat(abo): add admin-only subscription storage"
 ```
 

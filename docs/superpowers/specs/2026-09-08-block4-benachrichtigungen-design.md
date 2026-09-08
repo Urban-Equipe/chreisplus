@@ -122,7 +122,7 @@ Digest order is deterministic (`first_seen`, then existing title order). Include
 
 Provide equivalent single-column HTML and plain text. Every digest contains distinct manage and unsubscribe links. No remote images/resources, tracking pixels, open/click tracking, or UTM injection.
 
-A per-record lease prevents concurrent workers. Use a deterministic Message-ID for the Abo and comparison window. State advances only after SMTP acceptance: additions are not intentionally skipped, but SMTP cannot eliminate one duplicate if a process crashes after acceptance and before PocketBase updates.
+A per-record transactional PocketBase lease prevents concurrent workers; PATCH-then-read is not sufficient compare-and-set. Use a deterministic Message-ID for the Abo and comparison window. State advances only after SMTP acceptance: additions are not intentionally skipped, but SMTP cannot eliminate one duplicate if a process crashes after acceptance and before PocketBase updates.
 
 ### 3.9 Bounce evidence
 
@@ -187,6 +187,7 @@ core/web/src/pages/de/abo/
   hinweis.astro
 core/web/src/scripts/abo-batch.ts
 core/pocketbase/pb_migrations/<timestamp>_abos.js
+core/pocketbase/pb_hooks/abos.pb.js       # authenticated transactional lease acquire/release
 core/web/test/abo-*.test.ts
 ```
 
