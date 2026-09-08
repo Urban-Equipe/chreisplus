@@ -76,10 +76,24 @@ migrate(
           name: "ersetzt_abo_id",
           type: "text",
         },
+        {
+          name: "created",
+          type: "autodate",
+          system: true,
+          onCreate: true,
+          onUpdate: false,
+        },
+        {
+          name: "updated",
+          type: "autodate",
+          system: true,
+          onCreate: true,
+          onUpdate: true,
+        },
       ],
       indexes: [
         "CREATE UNIQUE INDEX idx_abos_exact ON abos (lower(email), filter_version, filter_pfad, frequenz)",
-        "CREATE INDEX idx_abos_pending ON abos (bestaetigt_am)",
+        "CREATE INDEX idx_abos_pending ON abos (bestaetigt_am, created)",
         "CREATE INDEX idx_abos_due ON abos (bestaetigt_am, naechster_lauf_am)",
       ],
     });

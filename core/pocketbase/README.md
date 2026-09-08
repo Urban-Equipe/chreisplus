@@ -40,6 +40,8 @@ Astro relay and batch command use the same superuser token as Meldungen.
 - rolling state: `hard_bounces`, `letzter_versand_schluessel`,
   `letzter_hard_bounce_schluessel`, `versand_lease_token`, `versand_lease_bis`,
   `ersetzt_abo_id`
+- timestamps: explicit system `created` and `updated` autodate fields (required
+  in PocketBase 0.40.2 JS migrations — they are not implicit)
 
 `filter_version` is locked to integer `1` in the schema (`min: 1`, `max: 1`).
 
@@ -174,6 +176,13 @@ curl -fsS -G \
 
 Filters with `T` separators or zone offsets are rejected by the typed client.
 Replace the cutoff instants with values appropriate to your disposable test data.
+
+Run the disposable integration smoke (requires the local `./pocketbase`
+binary; not part of `npm test`):
+
+```sh
+./scripts/pb-abos-smoke.sh
+```
 
 ## DSN mailbox (Infomaniak)
 

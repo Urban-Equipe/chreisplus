@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# Disposable PocketBase 0.40.2 integration smoke for abos migrations/hooks.
+# Not part of the ordinary vitest suite — run manually or from Task 12 QA.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PB="$ROOT/pocketbase"
+PB_DATA="$(mktemp -d "${TMPDIR:-/tmp}/pb-abos-smoke-XXXXXX")"
+PB_PID=""
+BASE="http://127.0.0.1:8090"
+ADMIN_EMAIL="admin@smoke.test"
+ADMIN_PASSWORD="smoke-test-password-32chars"
+
+cleanup() {
+  if [[ -n "${PB_PID}" ]]; then
+    kill "${PB_PID}" 2>/dev/null || true
+    wait "${PB_PID}" 2>/dev/null || true
+  fi
+  rm -rf "${PB_DATA}"
+}
+trap cleanup EXIT
+
+if [[ ! -x "${PB}" ]]; then
+  echo "BLOCKER: missing executable ${PB} (download PocketBase v0.40.2 per README)" >&2
+  exit 2
+fi
+
+"${PB}" superuser upsert "${ADMIN_EMAIL}" "${ADMIN_PASSWORD}" --dir="${PB_DATA}" >/dev/null
+"${PB}" serve \
+  --http=127.0.0.1:8090 \
+  --dir="${PB_DATA}" \
+  --hooksDir="${ROOT}/pb_hooks" \
+  --migrationsDir="${ROOT}/pb_migrations" \
+  >/dev/null 2>&1 &
+PB_PID=$!
+sleep 2
+
+python3 - "${BASE}" "${ADMIN_EMAIL}" "${ADMIN_PASSWORD}" <<'PY'
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BASE, ADMIN_EMAIL, ADMIN_PASSWORD = sys.argv[1:4]
+PB_STORED = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}Z$")
+
+
+def req(method, path, body=None, token=None):
+    headers = {"Accept": "application/json"}
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(body).encode()
+    else:
+        data = None
+    if token:
+        headers["Authorization"] = token
+    request = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request) as response:
+            raw = response.read()
+            payload = json.loads(raw) if raw else {}
+            return response.status, payload
+    except urllib.error.HTTPError as error:
+        raw = error.read()
+        try:
+            payload = json.loads(raw) if raw else {}
+        except json.JSONDecodeError:
+            payload = {"raw": raw.decode(errors="replace")}
+        return error.code, payload
+
+
+def assert_status(label, got, expected):
+    if got != expected:
+        raise SystemExit(f"FAIL {label}: expected HTTP {expected}, got {got}")
+
+
+_, auth = req(
+    "POST",
+    "/api/collections/_superusers/auth-with-password",
+    {"identity": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
+)
+token = auth["token"]
+
+create_body = {
+    "email": " pending@smoke.test ",
+    "filter_pfad": "/aktivitaet/kategorie/food/",
+    "filter_version": 1,
+    "frequenz": "woechentlich",
+    "hard_bounces": 0,
+}
+
+status, body = req(
+    "POST",
+    "/api/collections/abos/records",
+    create_body,
+    token=None,
+)
+assert_status("anonymous create", status, 403)
+
+status, record = req("POST", "/api/collections/abos/records", create_body, token=token)
+assert_status("authenticated create", status, 200)
+record_id = record["id"]
+
+for field in ("created", "updated"):
+    value = record.get(field)
+    if not isinstance(value, str) or not PB_STORED.match(value):
+        raise SystemExit(f"FAIL create JSON missing canonical {field}: {value!r}")
+
+if record.get("email") != "pending@smoke.test":
+    raise SystemExit(f"FAIL email normalization: {record.get('email')!r}")
+
+pending_filter = 'bestaetigt_am = null && created < "2026-09-09 07:00:00.000Z"'
+status, body = req(
+    "GET",
+    "/api/collections/abos/records?"
+    + urllib.parse.urlencode({"filter": pending_filter, "sort": "created,id"}),
+    token=token,
+)
+assert_status("pending filter + sort=created,id", status, 200)
+if body.get("totalItems", 0) < 1:
+    raise SystemExit("FAIL pending filter returned no rows")
+
+due_filter = 'bestaetigt_am != null && naechster_lauf_am <= "2026-09-09 07:00:00.000Z"'
+status, _ = req(
+    "GET",
+    "/api/collections/abos/records?" + urllib.parse.urlencode({"filter": due_filter}),
+    token=token,
+)
+assert_status("due filter", status, 200)
+
+status_before, before = req("GET", f"/api/collections/abos/records/{record_id}", token=token)
+assert_status("pre-confirm read", status_before, 200)
+_, before_again = req("GET", f"/api/collections/abos/records/{record_id}", token=token)
+if before != before_again:
+    raise SystemExit("FAIL confirmation GET mutated record")
+
+confirm_body = {
+    "bestaetigt_am": "2026-09-08 07:00:00.000Z",
+    "letzte_pruefung_am": "2026-09-08 07:00:00.000Z",
+    "naechster_lauf_am": "2026-09-15 07:00:00.000Z",
+}
+status, confirm = req(
+    "POST",
+    f"/api/chreisplus/abos/{record_id}/confirm",
+    confirm_body,
+    token=token,
+)
+assert_status("confirm hook", status, 200)
+if not confirm.get("activated"):
+    raise SystemExit(f"FAIL confirm hook did not activate: {confirm!r}")
+
+status, _ = req("DELETE", f"/api/collections/abos/records/{record_id}", token=token)
+assert_status("delete", status, 204)
+status, _ = req("GET", f"/api/collections/abos/records/{record_id}", token=token)
+assert_status("after delete", status, 404)
+
+print("pb-abos-smoke: all checks passed")
+PY

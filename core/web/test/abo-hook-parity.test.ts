@@ -228,7 +228,7 @@ describe("1788868800_abos.js migration source", () => {
       "CREATE UNIQUE INDEX idx_abos_exact ON abos (lower(email), filter_version, filter_pfad, frequenz)",
     );
     expect(migrationSource).toContain(
-      "CREATE INDEX idx_abos_pending ON abos (bestaetigt_am)",
+      "CREATE INDEX idx_abos_pending ON abos (bestaetigt_am, created)",
     );
     expect(migrationSource).toContain(
       "CREATE INDEX idx_abos_due ON abos (bestaetigt_am, naechster_lauf_am)",
@@ -249,11 +249,17 @@ describe("1788868800_abos.js migration source", () => {
     );
   });
 
-  it("indexes pending cleanup without relying on non-indexable system created", () => {
+  it("declares explicit system autodate created and updated fields for PB 0.40.2", () => {
     expect(migrationSource).toMatch(
-      /CREATE INDEX idx_abos_pending ON abos \(bestaetigt_am\)/,
+      /name:\s*"created"[\s\S]*type:\s*"autodate"[\s\S]*system:\s*true[\s\S]*onCreate:\s*true[\s\S]*onUpdate:\s*false/,
     );
-    expect(migrationSource).not.toMatch(
+    expect(migrationSource).toMatch(
+      /name:\s*"updated"[\s\S]*type:\s*"autodate"[\s\S]*system:\s*true[\s\S]*onCreate:\s*true[\s\S]*onUpdate:\s*true/,
+    );
+  });
+
+  it("indexes pending cleanup on bestaetigt_am and created", () => {
+    expect(migrationSource).toMatch(
       /CREATE INDEX idx_abos_pending ON abos \(bestaetigt_am, created\)/,
     );
   });
