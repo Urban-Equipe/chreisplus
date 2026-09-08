@@ -17,6 +17,10 @@ import {
   pollBounceMailbox,
 } from "../src/lib/abo/imap";
 import { ABO_BOUNCE_TTL_MS, signAboToken } from "../src/lib/abo/token";
+import {
+  compactDeliveryKey,
+  signBounceTag,
+} from "../src/lib/abo/bounce-tag";
 import type { AboBounceApplyResult } from "../src/lib/abo/types";
 
 const FIXTURES = join(import.meta.dirname, "fixtures", "dsn");
@@ -30,8 +34,18 @@ const BOUNCE = {
   domain: "bounce.example.org",
   address: "bounce@bounce.example.org",
 };
-const DELIVERY_KEY = "2026-09-08T10:00:00.000Z";
-const OLD_DELIVERY_KEY = "2026-09-01T10:00:00.000Z";
+const ABO_ID = "abcdefghijklmno";
+const DELIVERY_KEY = compactDeliveryKey(
+  ABO_ID,
+  new Date("2026-09-01T10:00:00.000Z"),
+  new Date("2026-09-08T07:00:00.000Z"),
+);
+const ABO_ID_B = "abcdefghijklmnp";
+const OLD_DELIVERY_KEY = compactDeliveryKey(
+  ABO_ID,
+  new Date("2026-08-01T10:00:00.000Z"),
+  new Date("2026-09-08T07:00:00.000Z"),
+);
 
 function readFixture(name: string): Buffer {
   return readFileSync(join(FIXTURES, name));
@@ -46,10 +60,9 @@ function signBounceToken(
   deliveryKey: string,
   issuedAt = NOW,
 ): string {
-  return signAboToken(
+  return signBounceTag(
     {
       aboId,
-      purpose: "bounce",
       issuedAt,
       expiresAt: bounceExpiry(issuedAt),
       deliveryKey,
@@ -239,14 +252,14 @@ describe("classifyDeliveryStatus", () => {
 
 describe("extractEnvelopeBounceToken", () => {
   it("extracts exactly one token from delivery envelope headers", async () => {
-    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     await expect(
       extractEnvelopeBounceToken(tokenizedFixture(token), BOUNCE),
     ).resolves.toBe(token);
   });
 
   it("ignores visible To and requires envelope headers", async () => {
-    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     const onlyVisibleTo = Buffer.from(
       tokenizedFixture(token)
         .toString("utf8")
@@ -260,8 +273,8 @@ describe("extractEnvelopeBounceToken", () => {
   });
 
   it("quarantines conflicting envelope tokens", async () => {
-    const tokenA = signBounceToken("abo1", DELIVERY_KEY);
-    const tokenB = signBounceToken("abo2", DELIVERY_KEY);
+    const tokenA = signBounceToken(ABO_ID, DELIVERY_KEY);
+    const tokenB = signBounceToken(ABO_ID_B, DELIVERY_KEY);
     const conflicting = Buffer.from(
       readFixture("final-with-token.eml")
         .toString("utf8")
@@ -280,14 +293,14 @@ describe("extractEnvelopeBounceToken", () => {
 
 describe("extractBounceToken", () => {
   it("extracts a signed bounce token from the configured plus address", () => {
-    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     expect(extractBounceToken(bounceAddress(token), BOUNCE)).toBe(token);
   });
 });
 
 describe("processBounceMessage", () => {
   it("applies a valid hard bounce through the atomic endpoint", async () => {
-    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     const applyHardBounce = vi
       .fn()
       .mockResolvedValue({ action: "incremented" as const });
@@ -303,12 +316,12 @@ describe("processBounceMessage", () => {
       disposition: "delete",
       action: "incremented",
     });
-    expect(applyHardBounce).toHaveBeenCalledWith("abo1", DELIVERY_KEY);
+    expect(applyHardBounce).toHaveBeenCalledWith(ABO_ID, DELIVERY_KEY);
   });
 
   it("does not call persistence for an expired bounce token", async () => {
     const issuedAt = new Date("2026-08-20T10:00:00.000Z");
-    const token = signBounceToken("abo1", DELIVERY_KEY, issuedAt);
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY, issuedAt);
     const applyHardBounce = vi.fn();
     const deps = makeDeps({ applyHardBounce, now: NOW });
 
@@ -327,7 +340,7 @@ describe("processBounceMessage", () => {
 
   it("does not call persistence for a wrong-purpose token", async () => {
     const manageToken = signAboToken(
-      { aboId: "abo1", purpose: "manage", issuedAt: NOW },
+      { aboId: ABO_ID, purpose: "manage", issuedAt: NOW },
       KEYS,
     );
     const applyHardBounce = vi.fn();
@@ -347,7 +360,7 @@ describe("processBounceMessage", () => {
   });
 
   it("quarantines stale delivery keys rejected by the atomic endpoint", async () => {
-    const token = signBounceToken("abo1", OLD_DELIVERY_KEY);
+    const token = signBounceToken(ABO_ID, OLD_DELIVERY_KEY);
     const applyHardBounce = vi
       .fn()
       .mockResolvedValue({ action: "rejected" as const });
@@ -363,11 +376,11 @@ describe("processBounceMessage", () => {
       disposition: "quarantine",
       action: "rejected",
     });
-    expect(applyHardBounce).toHaveBeenCalledWith("abo1", OLD_DELIVERY_KEY);
+    expect(applyHardBounce).toHaveBeenCalledWith(ABO_ID, OLD_DELIVERY_KEY);
   });
 
   it("deletes handled duplicate DSN without mutating state again", async () => {
-    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     const applyHardBounce = vi
       .fn()
       .mockResolvedValue({ action: "duplicate" as const });
@@ -386,7 +399,7 @@ describe("processBounceMessage", () => {
   });
 
   it("physically deletes the Abo when the atomic endpoint reports deletion", async () => {
-    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     const applyHardBounce = vi
       .fn()
       .mockResolvedValue({ action: "deleted_abo" as const });
@@ -437,7 +450,7 @@ describe("processBounceMessage", () => {
   });
 
   it("handles concurrent atomic transitions via endpoint outcomes", async () => {
-    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     const applyHardBounce = vi
       .fn()
       .mockResolvedValueOnce({ action: "incremented" as const })
@@ -462,9 +475,9 @@ describe("resetBounceStreakIfGraceElapsed", () => {
     const now = new Date("2026-09-08T10:00:00.000Z");
 
     await expect(
-      resetBounceStreakIfGraceElapsed("abo1", now, deps),
+      resetBounceStreakIfGraceElapsed(ABO_ID, now, deps),
     ).resolves.toEqual({ reset: true });
-    expect(resetGraceStreak).toHaveBeenCalledWith("abo1", now.toISOString());
+    expect(resetGraceStreak).toHaveBeenCalledWith(ABO_ID, now.toISOString());
   });
 
   it("returns false when the atomic endpoint declines reset", async () => {
@@ -474,7 +487,7 @@ describe("resetBounceStreakIfGraceElapsed", () => {
     const now = new Date(sendAt.getTime() + BOUNCE_GRACE_MS - 1);
 
     await expect(
-      resetBounceStreakIfGraceElapsed("abo1", now, deps),
+      resetBounceStreakIfGraceElapsed(ABO_ID, now, deps),
     ).resolves.toEqual({ reset: false });
   });
 });
@@ -483,7 +496,7 @@ describe("pollBounceMailbox", () => {
   it("requires UIDPLUS before any mailbox mutation and deletes with one call", async () => {
     const delayed = readFixture("delayed.eml");
     const malformed = readFixture("duplicate-fields.eml");
-    const token = signBounceToken("abo1", DELIVERY_KEY);
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     const handled = tokenizedFixture(token);
 
     const messages: ImapMessage[] = [
@@ -520,6 +533,7 @@ describe("pollBounceMailbox", () => {
       deleted: 2,
       quarantined: 1,
       errors: 0,
+      truncated: 0,
     });
     expect(client.supportsUidPlus).toHaveBeenCalledOnce();
     expect(client.moveToQuarantine).toHaveBeenCalledWith(
@@ -552,5 +566,44 @@ describe("pollBounceMailbox", () => {
     expect(client.fetchUnseen).not.toHaveBeenCalled();
     expect(client.moveToQuarantine).not.toHaveBeenCalled();
     expect(client.deleteMessages).not.toHaveBeenCalled();
+  });
+
+  it("caps unseen fetches while still deleting handled UIDs safely", async () => {
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
+    const handled = tokenizedFixture(token);
+    const messages: ImapMessage[] = Array.from({ length: 5 }, (_, index) => ({
+      uid: index + 1,
+      raw: handled,
+    }));
+
+    const deleteMessages = vi.fn().mockResolvedValue(undefined);
+    const client: ImapClient = {
+      connect: vi.fn().mockResolvedValue(undefined),
+      disconnect: vi.fn().mockResolvedValue(undefined),
+      supportsUidPlus: vi.fn().mockResolvedValue(true),
+      fetchUnseen: vi.fn().mockResolvedValue(messages),
+      moveToQuarantine: vi.fn().mockResolvedValue(undefined),
+      deleteMessages,
+    };
+
+    const handler = vi.fn(async (message: ImapMessage) =>
+      processBounceMessage({ raw: message.raw }, makeDeps()),
+    );
+
+    const summary = await pollBounceMailbox(
+      { mailbox: "INBOX", quarantineMailbox: "Quarantine" },
+      handler,
+      { client, maxMessages: 2 },
+    );
+
+    expect(summary).toEqual({
+      fetched: 2,
+      deleted: 2,
+      quarantined: 0,
+      errors: 0,
+      truncated: 3,
+    });
+    expect(handler).toHaveBeenCalledTimes(2);
+    expect(deleteMessages).toHaveBeenCalledWith("INBOX", [1, 2]);
   });
 });

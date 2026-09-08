@@ -76,6 +76,39 @@ def assert_status(label, got, expected):
         raise SystemExit(f"FAIL {label}: expected HTTP {expected}, got {got}")
 
 
+def lease(action, record_id, worker_token, token):
+    status, body = req(
+        "POST",
+        f"/api/chreisplus/abos/{record_id}/lease",
+        {"action": action, "token": worker_token},
+        token=token,
+    )
+    assert_status(f"lease {action}", status, 200)
+    return body
+
+
+def bounce(record_id, delivery_key, token):
+    status, body = req(
+        "POST",
+        f"/api/chreisplus/abos/{record_id}/bounce",
+        {"delivery_key": delivery_key},
+        token=token,
+    )
+    assert_status("bounce apply", status, 200)
+    return body
+
+
+def bounce_reset(record_id, now_iso, token):
+    status, body = req(
+        "POST",
+        f"/api/chreisplus/abos/{record_id}/bounce-reset",
+        {"now": now_iso},
+        token=token,
+    )
+    assert_status("bounce reset", status, 200)
+    return body
+
+
 _, auth = req(
     "POST",
     "/api/collections/_superusers/auth-with-password",
@@ -151,10 +184,138 @@ assert_status("confirm hook", status, 200)
 if not confirm.get("activated"):
     raise SystemExit(f"FAIL confirm hook did not activate: {confirm!r}")
 
-status, _ = req("DELETE", f"/api/collections/abos/records/{record_id}", token=token)
-assert_status("delete", status, 204)
+# Lease lifecycle: acquire, wrong-token renew/release denial, valid renew/release, reacquire, stale recovery
+worker_a = "worker-smoke-a"
+worker_b = "worker-smoke-b"
+
+acquired = lease("acquire", record_id, worker_a, token)
+if not acquired.get("acquired"):
+    raise SystemExit(f"FAIL lease acquire: {acquired!r}")
+
+denied_renew = lease("renew", record_id, "wrong-token", token)
+if denied_renew.get("renewed"):
+    raise SystemExit(f"FAIL wrong-token renew should be denied: {denied_renew!r}")
+
+renewed = lease("renew", record_id, worker_a, token)
+if not renewed.get("renewed"):
+    raise SystemExit(f"FAIL valid renew: {renewed!r}")
+
+denied_release = lease("release", record_id, "wrong-token", token)
+if denied_release.get("released"):
+    raise SystemExit(f"FAIL wrong-token release should be denied: {denied_release!r}")
+
+released = lease("release", record_id, worker_a, token)
+if not released.get("released"):
+    raise SystemExit(f"FAIL valid release: {released!r}")
+
+reacquired = lease("acquire", record_id, worker_b, token)
+if not reacquired.get("acquired"):
+    raise SystemExit(f"FAIL reacquire after release: {reacquired!r}")
+
+lease("release", record_id, worker_b, token)
+
+status, _ = req(
+    "PATCH",
+    f"/api/collections/abos/records/{record_id}",
+    {
+        "versand_lease_token": "stale-worker",
+        "versand_lease_bis": "2020-01-01 00:00:00.000Z",
+    },
+    token=token,
+)
+assert_status("stale lease seed", status, 200)
+
+stale_recovered = lease("acquire", record_id, worker_a, token)
+if not stale_recovered.get("acquired"):
+    raise SystemExit(f"FAIL stale lease recovery: {stale_recovered!r}")
+
+lease("release", record_id, worker_a, token)
+
+# Bounce apply: mismatch, increment, duplicate, grace reset, third-match deletion
+delivery_key = "compact-delivery-key-1"
+status, _ = req(
+    "PATCH",
+    f"/api/collections/abos/records/{record_id}",
+    {
+        "letzter_versand_schluessel": delivery_key,
+        "letzter_versand_am": "2026-09-01 07:00:00.000Z",
+        "hard_bounces": 0,
+    },
+    token=token,
+)
+assert_status("seed delivery key", status, 200)
+
+mismatch = bounce(record_id, "wrong-key", token)
+if mismatch.get("action") != "rejected":
+    raise SystemExit(f"FAIL bounce mismatch: {mismatch!r}")
+
+first = bounce(record_id, delivery_key, token)
+if first.get("action") != "incremented":
+    raise SystemExit(f"FAIL first hard bounce: {first!r}")
+
+duplicate = bounce(record_id, delivery_key, token)
+if duplicate.get("action") != "duplicate":
+    raise SystemExit(f"FAIL duplicate hard bounce: {duplicate!r}")
+
+status, _ = req(
+    "PATCH",
+    f"/api/collections/abos/records/{record_id}",
+    {
+        "hard_bounces": 2,
+        "letzter_hard_bounce_schluessel": "other-key",
+        "letzter_versand_schluessel": delivery_key,
+    },
+    token=token,
+)
+assert_status("seed third-strike bounce", status, 200)
+
+deleted = bounce(record_id, delivery_key, token)
+if deleted.get("action") != "deleted_abo":
+    raise SystemExit(f"FAIL third consecutive hard bounce deletion: {deleted!r}")
+
 status, _ = req("GET", f"/api/collections/abos/records/{record_id}", token=token)
-assert_status("after delete", status, 404)
+assert_status("after bounce deletion", status, 404)
+
+# Grace reset on a fresh confirmed record
+status, bounce_record = req("POST", "/api/collections/abos/records", create_body, token=token)
+assert_status("bounce grace create", status, 200)
+grace_id = bounce_record["id"]
+status, _ = req(
+    "POST",
+    f"/api/chreisplus/abos/{grace_id}/confirm",
+    confirm_body,
+    token=token,
+)
+assert_status("bounce grace confirm", status, 200)
+
+status, _ = req(
+    "PATCH",
+    f"/api/collections/abos/records/{grace_id}",
+    {
+        "hard_bounces": 1,
+        "letzter_versand_schluessel": delivery_key,
+        "letzter_hard_bounce_schluessel": "old-hard-key",
+        "letzter_versand_am": "2026-09-01 07:00:00.000Z",
+    },
+    token=token,
+)
+assert_status("seed grace bounce streak", status, 200)
+
+no_reset = bounce_reset(grace_id, "2026-09-03 07:00:00.000Z", token)
+if no_reset.get("reset"):
+    raise SystemExit(f"FAIL grace reset before 4 days: {no_reset!r}")
+
+reset = bounce_reset(grace_id, "2026-09-06 07:00:00.000Z", token)
+if not reset.get("reset"):
+    raise SystemExit(f"FAIL grace reset after 4 days: {reset!r}")
+
+status, grace_after = req("GET", f"/api/collections/abos/records/{grace_id}", token=token)
+assert_status("grace record read", status, 200)
+if grace_after.get("hard_bounces") != 0:
+    raise SystemExit(f"FAIL grace reset did not clear streak: {grace_after!r}")
+
+status, _ = req("DELETE", f"/api/collections/abos/records/{grace_id}", token=token)
+assert_status("grace cleanup delete", status, 204)
 
 print("pb-abos-smoke: all checks passed")
 PY

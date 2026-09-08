@@ -309,9 +309,60 @@ describe("createAboMailSender", () => {
       text: "Plain text body",
       html: "<p>HTML body</p>",
       messageId: "<abo-digest-abc123@example.org>",
-      envelope: { from: "bounce+token@bounce.example.org" },
+      envelope: {
+        from: "bounce+token@bounce.example.org",
+        to: ["person@example.org"],
+      },
     });
     expect(sendMail.mock.calls[0][0]).not.toHaveProperty("trackOpens");
     expect(sendMail.mock.calls[0][0]).not.toHaveProperty("trackClicks");
+  });
+
+  it("sets envelope from and to on streamTransport without mocking sendMail options", async () => {
+    const nodemailer = await import("nodemailer");
+    const baseTransport = nodemailer.createTransport({
+      streamTransport: true,
+      buffer: true,
+      newline: "unix",
+    });
+    let lastInfo:
+      | {
+          envelope?: {
+            from?: string;
+            to?: string | string[];
+          };
+        }
+      | undefined;
+    const sender = createAboMailSender(
+      {
+        host: "mail.infomaniak.com",
+        port: 587,
+        user: "smtp-user",
+        pass: "smtp-pass",
+        from: "noreply@example.org",
+      },
+      {
+        transportFactory: () => ({
+          sendMail: async (options: unknown) => {
+            lastInfo = (await baseTransport.sendMail(
+              options as Parameters<typeof baseTransport.sendMail>[0],
+            )) as typeof lastInfo;
+          },
+        }),
+      },
+    );
+
+    await sender.send({
+      from: "noreply@example.org",
+      to: "person@example.org",
+      subject: "Neu in: Aktivitäten",
+      text: "Plain text body",
+      html: "<p>HTML body</p>",
+      messageId: "<abo-digest-abc123@example.org>",
+      envelopeFrom: "bounce+b1.tag@bounce.example.org",
+    });
+
+    expect(lastInfo?.envelope?.from).toBe("bounce+b1.tag@bounce.example.org");
+    expect(lastInfo?.envelope?.to).toEqual(["person@example.org"]);
   });
 });
