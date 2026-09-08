@@ -12,7 +12,7 @@ from chreisplus.transform.validate import validate_entity, validate_quelle
 CORE = Path(__file__).resolve().parents[1]
 BEISPIEL = CORE / "beispiel-stadt"
 FIXTURES = CORE / "fixtures"
-ZUERICH = CORE.parent / "instance-zuerich"
+GZ_QUARTIERE = FIXTURES / "gz-zh-quartiere.geojson"
 NOW = datetime(2026, 8, 31, 12, 0, tzinfo=timezone(timedelta(hours=2)))
 
 AKTIVITAET_QUELLE = """\
@@ -107,6 +107,10 @@ FOLDER_TO_ENTITAET = {
 }
 
 
+def test_offline_gz_geo_fixture_is_self_contained():
+    assert GZ_QUARTIERE.is_file()
+
+
 def build_instance(tmp_path: Path) -> tuple[Path, Path]:
     instance = tmp_path / "instance"
     fixtures = tmp_path / "fixtures"
@@ -114,7 +118,7 @@ def build_instance(tmp_path: Path) -> tuple[Path, Path]:
     (instance / "quellen").mkdir()
     shutil.copy2(BEISPIEL / "kategorien.yml", instance / "kategorien.yml")
     shutil.copy2(
-        ZUERICH / "geo" / "quartiere.geojson",
+        GZ_QUARTIERE,
         instance / "geo" / "quartiere.geojson",
     )
     shutil.copytree(FIXTURES, fixtures)
@@ -156,17 +160,48 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
     assert len(treffpunkte) == 17
     assert all(isinstance(treffpunkt["lat"], float) for treffpunkt in treffpunkte)
     assert all(
-        treffpunkt["quartier"] is not None and treffpunkt["kreis"] is not None
+        treffpunkt["quartier"] == "GZ Testquartier" and treffpunkt["kreis"] == 99
         for treffpunkt in treffpunkte
     )
-    assert any(treffpunkt["id"] == "tp_gz-oerlikon" for treffpunkt in treffpunkte)
-    assert aktivitaeten
+    treffpunkte_by_id = {treffpunkt["id"]: treffpunkt for treffpunkt in treffpunkte}
+    expected_representatives = {
+        "tp_gz-affoltern": {
+            "titel": {"de": "GZ Affoltern"},
+            "adresse": "Bodenacker 25, 8046 Zürich",
+            "lat": 47.4245125,
+            "lon": 8.510871899999984,
+        },
+        "tp_gz-leimbach": {
+            "titel": {"de": "GZ Leimbach"},
+            "adresse": "Rebenweg 6, 8041 Zürich",
+            "lat": 47.32626760000001,
+            "lon": 8.514247800000021,
+        },
+        "tp_gz-oerlikon": {
+            "titel": {"de": "GZ Oerlikon"},
+            "adresse": "Gubelstrasse 10, 8050 Zürich",
+            "lat": 47.4078169,
+            "lon": 8.545733700000028,
+        },
+        "tp_gz-witikon": {
+            "titel": {"de": "GZ Witikon"},
+            "adresse": "Witikonerstrasse 405, 8053 Zürich",
+            "lat": 47.3600097,
+            "lon": 8.594199300000014,
+        },
+    }
+    for treffpunkt_id, expected in expected_representatives.items():
+        assert {
+            field: treffpunkte_by_id[treffpunkt_id][field] for field in expected
+        } == expected
+
+    aktivitaeten_by_title = {
+        aktivitaet["titel"]["de"]: aktivitaet for aktivitaet in aktivitaeten
+    }
+    assert aktivitaeten_by_title["Yoga"]["treffpunkt_id"] == "tp_gz-oerlikon"
+    assert aktivitaeten_by_title["Spieltreff"]["treffpunkt_id"] == "tp_gz-affoltern"
     assert any(
         aktivitaet.get("wiederholung") or aktivitaet.get("start")
-        for aktivitaet in aktivitaeten
-    )
-    assert any(
-        aktivitaet.get("treffpunkt_id") == "tp_gz-oerlikon"
         for aktivitaet in aktivitaeten
     )
 
