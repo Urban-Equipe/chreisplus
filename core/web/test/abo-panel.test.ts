@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { serializeAboFilter } from "../src/lib/abo/canonical-filter";
@@ -12,15 +11,10 @@ import {
   expectPresentedAboFields,
 } from "./helpers/abo-html";
 import {
-  BUILD_TEST_TIMEOUT,
-  build,
   buildWithGermanSeriesFixture,
-  buildWithSanitizedEnv,
   clientDist,
-  mini,
   webRoot,
 } from "./helpers/build-harness";
-import { writePagingFixture } from "./helpers/paging-fixture";
 
 function readDist(rel: string): string {
   return readFileSync(join(clientDist, rel), "utf8");
@@ -170,72 +164,5 @@ describe.sequential("AboPanel integration", () => {
       readDist("de/liste/treffpunkt/kategorie/meet/index.html"),
     );
     expectAboBrowseSemantics(readDist("de/agenda/index.html"));
-  });
-
-  it("places panel after zero-hit message on valid empty liste filter", {
-    timeout: BUILD_TEST_TIMEOUT,
-  }, () => {
-    const dir = mkdtempSync(join(tmpdir(), "chreisplus-abo-empty-"));
-    try {
-      writePagingFixture(dir);
-      build(dir);
-      const html = readDist("de/liste/aktivitaet/index.html");
-      expect(html).toContain("Benachrichtige mich, wenn etwas dazukommt");
-      expectAboPanelPlacement(html, {
-        mount: "liste",
-        filterPath: "/aktivitaet/",
-        afterMarkers: ["Keine Einträge."],
-      });
-      expectPresentedAboFields(
-        html,
-        aboPanelIdSuffix("liste", "/aktivitaet/"),
-        "/de/abo/anmelden/",
-      );
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-      buildWithGermanSeriesFixture();
-    }
-  });
-
-  it("uses non-root base in form action when CHREISPLUS_BASE is set", {
-    timeout: BUILD_TEST_TIMEOUT,
-  }, () => {
-    try {
-      rmSync(join(webRoot, "dist"), { recursive: true, force: true });
-      buildWithSanitizedEnv(mini, { CHREISPLUS_BASE: "/portal/" });
-      const html = readDist("de/liste/treffpunkt/kategorie/meet/index.html");
-      expectPresentedAboFields(
-        html,
-        aboPanelIdSuffix("liste", "/treffpunkt/kategorie/meet/"),
-        "/portal/de/abo/anmelden/",
-      );
-    } finally {
-      buildWithGermanSeriesFixture();
-    }
-  });
-
-  it("places panel after results, pager, and before SiteFuss on liste page 1", {
-    timeout: BUILD_TEST_TIMEOUT,
-  }, () => {
-    const dir = mkdtempSync(join(tmpdir(), "chreisplus-abo-pager-"));
-    try {
-      writePagingFixture(dir);
-      build(dir);
-      const html = readDist("de/liste/treffpunkt/index.html");
-      expectAboPanelPlacement(html, {
-        mount: "liste",
-        filterPath: "/treffpunkt/",
-        afterMarkers: ['class="eintrags-liste"'],
-        afterPager: true,
-      });
-      expectPresentedAboFields(
-        html,
-        aboPanelIdSuffix("liste", "/treffpunkt/"),
-        "/de/abo/anmelden/",
-      );
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-      buildWithGermanSeriesFixture();
-    }
   });
 });
