@@ -89,24 +89,33 @@ Client-IP-Grenze wie bei `POST /de/meldung/senden/`. Der Relay prüft
 Honeypot und Rate-Limit serverseitig; Antworten verraten nie, ob eine
 Adresse schon existiert.
 
-**Release-Baum** (Symlink `current` → `releases/<stamp>/`):
+**Release-Baum** — aktiv nur nach Symlink-Umschaltung (`current` → `releases/<stamp>/`):
 
 ```text
-/var/www/chreisplus/current/
-  instance/                          CHREISPLUS_INSTANCE
-    state/build-meta.json            buildInstant der aktivierten Pipeline
-  core/web/
-    package.json  node_modules/  src/scripts/abo-batch.ts
-    dist/client/                     Caddy root
-    dist/server/entry.mjs            Node SSR
-    dist/schemas/                    CHREISPLUS_SCHEMAS
+/var/www/chreisplus/releases/<stamp>/     # gestaged, noch nicht live
+  instance/state/build-meta.json          # frisches buildInstant der Pipeline
+  core/web/src/lib/  src/scripts/        # Batch-Laufzeit-Closure
+  core/web/dist/                          # nach npm run build
+
+/var/www/chreisplus/current/              # Symlink auf releases/<stamp>/
+  instance/          core/web/dist/client/   # Caddy root
+  core/web/dist/server/entry.mjs            # Node SSR
 ```
 
-Node-SSR und Batch teilen `core/web/dist/` und lesen `buildInstant` aus der
-**aktivierten** Instanz (`CHREISPLUS_BUILD_TIME` nur als Override, sonst
-`instance/state/build-meta.json`). Kein veralteter fester `CHREISPLUS_BUILD_TIME`
-in systemd/cron. Caddy `root` zeigt auf
-`/var/www/chreisplus/current/core/web/dist/client`.
+**Gestaffeltes Deploy** (Details in
+[`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile),
+Abschnitt *Staged release procedure*):
+
+1. `releases/$STAMP/` anlegen und befüllen — **nicht** durch `current/` schreiben.
+2. Pipeline nach `$STAGED/instance` inkl. `state/build-meta.json`.
+3. In `$STAGED/core/web`: `npm ci` (alle Deps inkl. pagefind) → `npm run build` gegen
+   gestagte Pfade → optional `npm prune --omit=dev` → `tsx` für Batch behalten.
+4. `ln -sfn "$STAGED" /var/www/chreisplus/current` — einziger Aktivierungsschritt;
+   danach Node-SSR reload. Erst **nach** Aktivierung laufen SSR und Batch unter `current/`.
+
+Caddy `root` zeigt auf `/var/www/chreisplus/current/core/web/dist/client`.
+Node-SSR und Batch lesen `buildInstant` aus der **aktivierten**
+`instance/state/build-meta.json` (`CHREISPLUS_BUILD_TIME` nur als Override).
 
 Der Node-Prozess und der Batch-Befehl teilen sich SMTP-, PocketBase- und
 Abo-Konfiguration. Keine Variable verwendet `PUBLIC_*`.
@@ -139,21 +148,21 @@ Abo-Konfiguration. Keine Variable verwendet `PUBLIC_*`.
 
 **`CHREISPLUS_BASE` und Caddy:** Astro liest `CHREISPLUS_BASE` beim Build;
 SSR nutzt `import.meta.env.BASE_URL`. Der Batch liest dieselbe Basis über
-`readBasePath(CHREISPLUS_BASE)`. Caddy-Matcher müssen denselben Prefix
-tragen (`/de/abo/*` bei Root, `/portal/de/abo/*` bei Subpath) — siehe
+`readBasePath(CHREISPLUS_BASE)`. Setzen Sie `Environment=CHREISPLUS_BASE=/`
+(oder `/portal/`) in **Node-SSR- und Batch-systemd** und passen Sie Caddy-Matcher
+an (`/de/abo/*` bzw. `/portal/de/abo/*`) — siehe
 [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
 
 **Täglicher Ablauf** (wöchentliche/monatliche Abos laufen trotzdem täglich):
 
 ```text
-Daten-Build (Pipeline) → atomarer Web-Build/Deploy-Snapshot → npm run abo:batch
+Pipeline → gestaged build → Symlink-Aktivierung → npm run abo:batch
 ```
 
-1. Pipeline schreibt kanonische JSON-Daten und frisches `state/build-meta.json`.
-2. `npm run build` in `core/web`; Symlink-Wechsel aktiviert Instanz + `dist/`;
-   Node-SSR neu laden (liest `buildInstant` aus der aktivierten Meta-Datei).
-3. Erst danach `npm run abo:batch` mit `WorkingDirectory=core/web` (siehe
-   Beispiel-Caddyfile): pending cleanup → IMAP-DSN → fällige Abos → SMTP.
+1. Staged release procedure: Pipeline → `releases/$STAMP/instance/state/build-meta.json`.
+2. `npm ci` und `npm run build` in `releases/$STAMP/core/web` (noch nicht `current/`).
+3. `ln -sfn` aktiviert `current/`; Node-SSR reload.
+4. `npm run abo:batch` unter `current/core/web` (siehe Beispiel-Caddyfile).
 
 Der Batch löscht unbestätigte Zeilen älter als **sieben Tage**, verarbeitet
 finale RFC-3464-Hard-Bounces, bewertet `first_seen` gegen `letzte_pruefung_am`

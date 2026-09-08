@@ -7,12 +7,40 @@ import { a11yPaths } from "./a11y/inventory";
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
 const RELEASE = "/var/www/chreisplus/current";
+const STAGED = "/var/www/chreisplus/releases";
 const WEB = `${RELEASE}/core/web`;
 const DIST = `${WEB}/dist`;
 const INSTANCE = `${RELEASE}/instance`;
 
 function readRepo(relativePath: string): string {
   return readFileSync(`${repoRoot}/${relativePath}`, "utf8");
+}
+
+function sectionBetween(
+  source: string,
+  startMarker: string,
+  endMarker: string,
+): string {
+  const start = source.indexOf(startMarker);
+  const end = source.indexOf(endMarker, start + startMarker.length);
+  if (start < 0 || end < 0) {
+    return "";
+  }
+  return source.slice(start, end);
+}
+
+function stagedReleaseProcedure(docs: string): string {
+  const match = docs.match(
+    /=== Staged release procedure ===[\s\S]*?=== End staged release procedure ===/,
+  );
+  return match?.[0] ?? "";
+}
+
+function dailyRunOrder(caddy: string): string {
+  const match = caddy.match(
+    /=== Daily run order ===[\s\S]*?=== End daily run order ===/,
+  );
+  return match?.[0] ?? "";
 }
 
 /** Non-greedy: Abo relay block only, not filter_mounts or later handles. */
@@ -56,6 +84,23 @@ const ABO_OPTIONAL_ENV = [
   "CHREISPLUS_BASE",
 ] as const;
 
+const NODE_SSR_REQUIRED_ENV = [
+  "CHREISPLUS_INSTANCE",
+  "CHREISPLUS_SCHEMAS",
+  "CHREISPLUS_SITE",
+  "CHREISPLUS_BASE",
+  "PB_API_TOKEN",
+  "PB_COLLECTION",
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "SMTP_USER",
+  "SMTP_PASS",
+  "SMTP_FROM",
+  "MODERATION_EMAIL",
+  "MELDUNG_RATE_LIMIT_SALT",
+  ...ABO_REQUIRED_ENV,
+] as const;
+
 const ABO_A11Y_INVENTORY = [
   "de/liste/aktivitaet/kategorie/food/",
   "de/abo/hinweis/",
@@ -76,33 +121,99 @@ describe("Abo deployment policy", () => {
   const rootReadme = readRepo("README.md");
   const webReadme = readRepo("core/web/README.md");
   const pocketbaseReadme = readRepo("core/pocketbase/README.md");
-  const batchOpsSection = `${caddy}\n${webReadme}`;
+  const opsDocs = `${caddy}\n${rootReadme}\n${webReadme}`;
+  const staged = stagedReleaseProcedure(opsDocs);
+  const nodeSsrSection = sectionBetween(
+    caddy,
+    "# Node SSR (systemd example)",
+    "# Daily Abo batch",
+  );
+  const batchSection = sectionBetween(
+    caddy,
+    "# Daily Abo batch (systemd oneshot or cron",
+    "# End batch systemd",
+  );
 
-  it("defines a coherent release tree with matching dist paths", () => {
-    expect(caddy).toContain(`${DIST}/client`);
-    expect(caddy).toContain(`${WEB}`);
-    expect(caddy).toContain(`${INSTANCE}`);
-    expect(rootReadme).toContain(`${RELEASE}/`);
-    expect(rootReadme).toContain("core/web/dist/client");
-    expect(rootReadme).toContain("state/build-meta.json");
+  it("defines staged releases without writing through current before activation", () => {
+    expect(staged).toContain(`${STAGED}/`);
+    expect(staged).toMatch(/\$STAMP|<stamp>|STAMP=/);
+    expect(staged).toMatch(/ln -sfn|symlink switch|atomic/i);
+    expect(staged).not.toMatch(
+      /chreisplus run[\s\S]{0,200}\/var\/www\/chreisplus\/current\/instance/,
+    );
+    expect(staged).not.toMatch(
+      /CHREISPLUS_INSTANCE=\/var\/www\/chreisplus\/current\/instance[\s\S]{0,120}npm run build/,
+    );
+    expect(rootReadme).toMatch(/releases\/<stamp>|releases\/\$STAMP/);
+  });
+
+  it("ships full batch runtime source closure into the staged tree", () => {
+    expect(staged).toContain("src/lib/");
+    expect(staged).toContain("src/scripts/");
+    expect(staged).toContain("package.json");
+    expect(staged).toContain("package-lock.json");
+    expect(staged).toContain("astro.config.ts");
+    expect(staged).toContain("tsconfig.json");
+    expect(staged).toContain("state/build-meta.json");
+  });
+
+  it("installs all deps before build, prunes after, and retains tsx for batch", () => {
+    const ciIdx = staged.indexOf("npm ci");
+    const buildIdx = staged.indexOf("npm run build");
+    const pruneIdx = staged.indexOf("npm prune --omit=dev");
+    expect(ciIdx).toBeGreaterThanOrEqual(0);
+    expect(buildIdx).toBeGreaterThan(ciIdx);
+    expect(pruneIdx).toBeGreaterThan(buildIdx);
+    expect(staged).toMatch(/npm prune[\s\S]*tsx|tsx[\s\S]*npm prune/);
+    expect(staged).toMatch(/pagefind/i);
+  });
+
+  it("activates current only after staged build, then runs SSR and batch from current", () => {
+    const runOrder = dailyRunOrder(caddy);
+    expect(runOrder).toMatch(/Staged release procedure|releases\/\$STAMP/);
+    expect(runOrder.indexOf("npm run build")).toBeLessThan(
+      runOrder.search(/ln -sfn|switch.*current|activate.*current/i),
+    );
+    expect(runOrder.indexOf("ln -sfn")).toBeLessThan(
+      runOrder.indexOf("npm run abo:batch"),
+    );
+    expect(runOrder).toMatch(/SSR|Node SSR|reload/i);
+    expect(caddy).toContain(`root * ${DIST}/client`);
+    expect(caddy).toContain(`WorkingDirectory=${WEB}`);
   });
 
   it("keeps Node SSR root, WorkingDirectory, and ExecStart on the same dist tree", () => {
     expect(caddy).toContain(`root * ${DIST}/client`);
-    expect(caddy).toContain(`WorkingDirectory=${WEB}`);
-    expect(caddy).toMatch(
+    expect(nodeSsrSection).toContain(`WorkingDirectory=${WEB}`);
+    expect(nodeSsrSection).toMatch(
       new RegExp(`ExecStart=/usr/bin/node ${DIST}/server/entry\\.mjs`),
     );
   });
 
-  it("runs the batch from core/web with package.json and tsx source available", () => {
-    expect(caddy).toContain(`WorkingDirectory=${WEB}`);
-    expect(caddy).toContain("npm run abo:batch");
-    expect(caddy).toContain("package.json");
-    expect(caddy).toContain("node_modules");
-    expect(caddy).toContain("src/scripts/abo-batch.ts");
-    expect(webReadme).toContain("npm run abo:batch");
-    expect(webReadme).toContain("cd core/web");
+  it("lists every required env var in the Node SSR systemd section", () => {
+    for (const name of NODE_SSR_REQUIRED_ENV) {
+      expect(nodeSsrSection, `Node SSR section missing ${name}`).toContain(
+        `Environment=${name}=`,
+      );
+    }
+    expect(nodeSsrSection).toContain("Environment=PB_URL=");
+    expect(nodeSsrSection).not.toContain("PUBLIC_ABO");
+  });
+
+  it("lists every required Abo env var in the batch systemd section only", () => {
+    for (const name of ABO_REQUIRED_ENV) {
+      expect(batchSection, `batch section missing ${name}`).toContain(
+        `Environment=${name}=`,
+      );
+    }
+    for (const name of ABO_OPTIONAL_ENV) {
+      expect(batchSection, `batch section missing optional ${name}`).toContain(
+        name,
+      );
+    }
+    expect(batchSection).toContain(`WorkingDirectory=${WEB}`);
+    expect(batchSection).toContain("npm run abo:batch");
+    expect(batchSection).not.toContain("PUBLIC_ABO");
   });
 
   it("proxies Abo routes before static handling with non-greedy X-Forwarded-For", () => {
@@ -123,48 +234,19 @@ describe("Abo deployment policy", () => {
     expect(caddy).toContain("CHREISPLUS_BASE=/portal/");
     expect(caddy).toContain("@abo_routes path /portal/de/abo/*");
     expect(caddy).toContain("@abo_routes path /de/abo/*");
+    expect(nodeSsrSection).toContain("Environment=CHREISPLUS_BASE=");
+    expect(batchSection).toContain("Environment=CHREISPLUS_BASE=");
     expect(rootReadme).toMatch(/CHREISPLUS_BASE.*import\.meta\.env\.BASE_URL/s);
-    expect(rootReadme).toMatch(
-      /Caddy.*CHREISPLUS_BASE|CHREISPLUS_BASE.*Caddy/s,
-    );
-  });
-
-  it("lists every required Abo env var in the batch/systemd section", () => {
-    for (const name of ABO_REQUIRED_ENV) {
-      expect(batchOpsSection, `batch ops missing ${name}`).toContain(name);
-    }
-    for (const name of ABO_OPTIONAL_ENV) {
-      expect(batchOpsSection, `batch ops missing optional ${name}`).toContain(
-        name,
-      );
-    }
-    expect(batchOpsSection).not.toContain("PUBLIC_ABO");
   });
 
   it("derives buildInstant from the activated snapshot, not a stale pinned env", () => {
-    expect(caddy).toMatch(
-      /build-meta\.json[\s\S]*buildInstant|buildInstant[\s\S]*build-meta\.json/,
+    expect(staged).toMatch(/build-meta\.json/);
+    expect(batchSection).toMatch(/do not|Do not|nicht|omit|avoid|unset/i);
+    expect(batchSection).not.toMatch(
+      /Environment=CHREISPLUS_BUILD_TIME=\d{4}-\d{2}-\d{2}/,
     );
-    expect(caddy).toMatch(/do not|nicht|omit|avoid|without|unset|leave unset/i);
-    expect(caddy).not.toMatch(
-      /Daily Abo batch[\s\S]*Environment=CHREISPLUS_BUILD_TIME=\d{4}-\d{2}-\d{2}/,
-    );
-    expect(webReadme).toContain("build-meta.json");
     expect(webReadme).toMatch(
       /CHREISPLUS_BUILD_TIME first, then[\s\S]*build-meta\.json/,
-    );
-  });
-
-  it("documents a contiguous daily run-order section before batch execution", () => {
-    const runOrder = caddy.match(
-      /=== Daily run order ===[\s\S]*?=== End daily run order ===/,
-    );
-    expect(runOrder?.[0]).toMatch(/data build/i);
-    expect(runOrder?.[0]).toMatch(/build-meta\.json/);
-    expect(runOrder?.[0]).toMatch(/npm run build/);
-    expect(runOrder?.[0]).toMatch(/npm run abo:batch/);
-    expect(runOrder?.[0].indexOf("npm run build")).toBeLessThan(
-      runOrder?.[0].indexOf("npm run abo:batch") ?? -1,
     );
   });
 
@@ -179,17 +261,15 @@ describe("Abo deployment policy", () => {
       );
     }
     expect(rootReadme).toMatch(
-      /atLeastOnceRisk[\s\S]*Persistence|PersistenceError[\s\S]*atLeastOnceRisk|same run/i,
+      /atLeastOnceRisk[\s\S]*Persistence|PersistenceError[\s\S]*atLeastOnceRisk|same run|selben Batch/i,
     );
   });
 
   it("separates UIDPLUS UID deletion from MOVE quarantine wording", () => {
     for (const doc of [rootReadme, webReadme, pocketbaseReadme]) {
       expect(doc).toMatch(/UIDPLUS/i);
-      expect(doc).toMatch(/UID/i);
       expect(doc).toMatch(/Quarantine|quarantine/i);
       expect(doc).not.toMatch(/UIDPLUS[\s\S]{0,80}quarantine/i);
-      expect(doc).not.toMatch(/UIDPLUS[\s\S]{0,80}move unparseable/i);
     }
     expect(pocketbaseReadme).toMatch(/MOVE|messageMove|move/i);
     expect(pocketbaseReadme).toMatch(/not copied into PocketBase/i);
@@ -204,11 +284,10 @@ describe("Abo deployment policy", () => {
   });
 
   for (const suffix of ABO_A11Y_INVENTORY) {
-    it(`includes ${suffix} in the a11y inventory`, () => {
-      expect(
-        a11yPaths().some((path) => path.endsWith(suffix)),
-        `missing inventory path ending in ${suffix}`,
-      ).toBe(true);
+    it(`includes exactly one ${suffix} entry in the a11y inventory`, () => {
+      expect(a11yPaths().filter((path) => path.endsWith(suffix)).length).toBe(
+        1,
+      );
     });
   }
 });

@@ -145,14 +145,16 @@ They require the shared PocketBase/SMTP variables above plus:
   `Quarantine` without copying content into PocketBase
 
 `CHREISPLUS_BASE` sets Astro `base` at build time (`import.meta.env.BASE_URL` in
-SSR pages); the batch command reads the same value via `readBasePath`. Caddy
-path matchers must use the same prefix (`/de/abo/*` or `/portal/de/abo/*`).
+SSR pages); the batch command reads the same value via `readBasePath`. Set
+`Environment=CHREISPLUS_BASE=/` (or `/portal/`) in Node SSR and batch systemd to
+match Caddy path matchers.
 
 #### Daily batch command
 
-Run only after the data pipeline and atomic site snapshot are live (see Caddyfile
-**Daily run order** section). Working directory must be `core/web` so
-`package.json`, `node_modules/`, and `src/scripts/abo-batch.ts` resolve:
+Run only after staged build **and** symlink activation (`current/` →
+`releases/<stamp>/`). See Caddyfile *Staged release procedure* and *Daily run order*.
+Working directory must be `current/core/web` so `package.json`, `node_modules/`,
+`src/lib/`, and `src/scripts/abo-batch.ts` resolve:
 
 ```bash
 cd core/web

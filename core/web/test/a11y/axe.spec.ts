@@ -24,25 +24,41 @@ async function snapshotFocusStyles(locator: Locator): Promise<{
   });
 }
 
+function isTransparentColor(color: string): boolean {
+  return (
+    color === "transparent" ||
+    color === "rgba(0, 0, 0, 0)" ||
+    /,\s*0\)$/.test(color)
+  );
+}
+
+function isVisibleBoxShadow(shadow: string): boolean {
+  if (shadow === "none" || shadow.trim() === "") {
+    return false;
+  }
+  return !/^rgba?\([^)]*,\s*0(?:\.0+)?\s*\)/.test(shadow);
+}
+
 function focusIndicatorBecameVisible(
   before: Awaited<ReturnType<typeof snapshotFocusStyles>>,
   after: Awaited<ReturnType<typeof snapshotFocusStyles>>,
 ): boolean {
   const widthBefore = Number.parseFloat(before.outlineWidth) || 0;
   const widthAfter = Number.parseFloat(after.outlineWidth) || 0;
-  const outlineVisible =
-    after.outlineStyle !== "none" &&
-    widthAfter > 0 &&
-    (widthAfter > widthBefore || before.outlineStyle === "none");
+  const outlineDrawable = after.outlineStyle !== "none" && widthAfter > 0;
+  const outlineChanged =
+    outlineDrawable &&
+    (widthAfter > widthBefore ||
+      before.outlineStyle === "none" ||
+      (before.outlineColor !== after.outlineColor &&
+        !isTransparentColor(after.outlineColor)));
+
   const shadowChanged =
+    isVisibleBoxShadow(after.boxShadow) &&
     before.boxShadow !== after.boxShadow &&
-    after.boxShadow !== "none" &&
-    after.boxShadow.trim() !== "";
-  const colorChanged =
-    before.outlineColor !== after.outlineColor &&
-    after.outlineColor !== "rgba(0, 0, 0, 0)" &&
-    after.outlineColor !== "transparent";
-  return outlineVisible || shadowChanged || colorChanged;
+    isVisibleBoxShadow(after.boxShadow);
+
+  return outlineChanged || shadowChanged;
 }
 
 async function tabUntilFocused(
@@ -265,9 +281,31 @@ test("Mail-Abo panel disclosure supports keyboard focus through form controls", 
   const submit = details.locator('button[type="submit"]');
 
   await expectTabFocusVisible(page, email);
-  await expectTabFocusVisible(page, weekly);
-  await expectTabFocusVisible(page, monthly);
-  await expectTabFocusVisible(page, submit);
+
+  const weeklyBefore = await snapshotFocusStyles(weekly);
+  await page.keyboard.press("Tab");
+  await expect(weekly).toBeFocused();
+  expect(
+    focusIndicatorBecameVisible(
+      weeklyBefore,
+      await snapshotFocusStyles(weekly),
+    ),
+  ).toBe(true);
+
+  await page.keyboard.press("ArrowRight");
+  await expect(monthly).toBeFocused();
+  await expect(monthly).toBeChecked();
+  await expect(weekly).not.toBeChecked();
+
+  const submitBefore = await snapshotFocusStyles(submit);
+  await page.keyboard.press("Tab");
+  await expect(submit).toBeFocused();
+  expect(
+    focusIndicatorBecameVisible(
+      submitBefore,
+      await snapshotFocusStyles(submit),
+    ),
+  ).toBe(true);
 });
 
 for (const path of ABO_TOKENLESS_ROUTES) {

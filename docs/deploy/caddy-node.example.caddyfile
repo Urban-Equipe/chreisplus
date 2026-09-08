@@ -2,22 +2,24 @@
 #
 # Replace placeholders before use. Security headers (CSP, etc.) belong here — see root README.
 #
-# === Release tree (atomic symlink: current -> releases/<stamp>/) ===
+# Active release tree (after symlink switch: current -> releases/<stamp>/):
 # /var/www/chreisplus/current/
 #   instance/                         CHREISPLUS_INSTANCE
 #     data/  kategorien.yml  geo/
-#     state/build-meta.json           buildInstant for SSR + batch (from pipeline)
+#     state/build-meta.json           buildInstant for SSR + batch
 #   core/web/
-#     package.json  node_modules/  src/scripts/abo-batch.ts
-#     dist/
-#       client/                       Caddy root (static HTML)
-#       server/entry.mjs              Node SSR entry
-#       schemas/                      CHREISPLUS_SCHEMAS default
+#     package.json  package-lock.json  astro.config.ts  tsconfig.json
+#     node_modules/                   includes tsx after prune (batch CLI)
+#     src/lib/                        batch runtime closure
+#     src/scripts/abo-batch.ts
+#     dist/client/                    Caddy root
+#     dist/server/entry.mjs           Node SSR entry
+#     dist/schemas/                   CHREISPLUS_SCHEMAS default
 #
 # CHREISPLUS_BASE=/ (default) — use the :443 matchers below.
 # CHREISPLUS_BASE=/portal/ — prefix every public path in Caddy to match the
 # Astro build, for example @abo_routes path /portal/de/abo/* (see subpath block).
-# Build-time CHREISPLUS_BASE, Caddy matchers, and relay env must stay aligned.
+# Build-time CHREISPLUS_BASE, Caddy matchers, Node SSR env, and batch env must match.
 
 :443 {
 	# tls and header directives omitted
@@ -89,20 +91,52 @@
 #   @filter_mounts path /portal/de/liste/* /portal/de/karte/* /portal/de/agenda/*
 # Caddy root stays /var/www/chreisplus/current/core/web/dist/client; HTML hrefs
 # already include the /portal/ prefix from import.meta.env.BASE_URL.
+# Set Environment=CHREISPLUS_BASE=/portal/ in Node SSR and batch systemd blocks.
+#
+# === Staged release procedure ===
+# Populate releases/<stamp>/ without writing through current/. Switching the
+# symlink is the only activation step; Caddy/SSR/batch read current/ only after that.
+#
+# STAMP=20260908T073000Z
+# STAGED=/var/www/chreisplus/releases/$STAMP
+# mkdir -p "$STAGED/instance/state" "$STAGED/core/web"
+#
+# rsync -a repo/core/web/package.json repo/core/web/package-lock.json \
+#   repo/core/web/astro.config.ts repo/core/web/tsconfig.json \
+#   "$STAGED/core/web/"
+# rsync -a repo/core/web/src/lib/ "$STAGED/core/web/src/lib/"
+# rsync -a repo/core/web/src/scripts/ "$STAGED/core/web/src/scripts/"
+#
+# Pipeline writes the dataset and instance/state/build-meta.json into the staged tree only:
+# uv run --project core chreisplus run --instance "$STAGED/instance" --force
+#
+# cd "$STAGED/core/web"
+# npm ci                                    # all deps, incl. pagefind devDependency
+# CHREISPLUS_INSTANCE="$STAGED/instance" \
+# CHREISPLUS_BASE=/ \
+# CHREISPLUS_SITE=https://example.org \
+#   npm run build
+# npm prune --omit=dev                      # drop pagefind etc.; batch still needs tsx
+# npm install --omit=dev --no-save tsx
+#
+# ln -sfn "$STAGED" /var/www/chreisplus/current   # atomic activation (single symlink write)
+# systemctl reload-or-restart chreisplus-node.service
+# === End staged release procedure ===
 #
 # === Daily run order ===
-# 1. Pipeline data build -> /var/www/chreisplus/current/instance/state/build-meta.json
-# 2. cd /var/www/chreisplus/current/core/web && npm run build -> dist/; atomic symlink
-#    switch activates instance + dist; reload Node SSR (reads buildInstant from meta)
-# 3. cd /var/www/chreisplus/current/core/web && npm run abo:batch (same activated snapshot)
+# 1. Staged release procedure above (pipeline -> staged instance/state/build-meta.json)
+# 2. npm ci && npm run build in releases/$STAMP/core/web (not under current/ yet)
+# 3. ln -sfn releases/$STAMP /var/www/chreisplus/current; reload Node SSR
+# 4. cd /var/www/chreisplus/current/core/web && npm run abo:batch (activated snapshot)
 # === End daily run order ===
 #
-# Node SSR (systemd example):
+# Node SSR (systemd example) — runs only against activated current/:
 #   WorkingDirectory=/var/www/chreisplus/current/core/web
 #   Environment=NODE_ENV=production
 #   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
 #   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/core/web/dist/schemas
 #   Environment=CHREISPLUS_SITE=https://example.org
+#   Environment=CHREISPLUS_BASE=/
 #   # Optional override only; default is build-meta.json from the activated snapshot:
 #   # Environment=CHREISPLUS_BUILD_TIME=<ISO instant from build-meta.json>
 #   Environment=PB_URL=http://127.0.0.1:8090
@@ -127,16 +161,13 @@
 #   Environment=IMAP_TLS=true
 #   ExecStart=/usr/bin/node /var/www/chreisplus/current/core/web/dist/server/entry.mjs
 #
-# Release artifacts under current/: instance/, core/web/dist/, core/web/package.json,
-# core/web/node_modules/ (production install), core/web/src/scripts/abo-batch.ts.
-# Atomic symlink switch: update instance + dist, reload Node, then retire old tree.
-#
-# Daily Abo batch (systemd oneshot or cron — only after step 3 prerequisites are live):
+# Daily Abo batch (systemd oneshot or cron — only after current/ points at the new release):
 #   WorkingDirectory=/var/www/chreisplus/current/core/web
 #   Environment=NODE_ENV=production
 #   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
 #   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/core/web/dist/schemas
 #   Environment=CHREISPLUS_SITE=https://example.org
+#   Environment=CHREISPLUS_BASE=/
 #   # Do not pin a stale CHREISPLUS_BUILD_TIME here — batch reads buildInstant from
 #   # CHREISPLUS_BUILD_TIME when set, otherwise instance/state/build-meta.json.
 #   Environment=PB_URL=http://127.0.0.1:8090
@@ -158,6 +189,5 @@
 #   Environment=IMAP_USER=replace-me
 #   Environment=IMAP_PASS=replace-me
 #   Environment=IMAP_TLS=true
-#   # Optional subpath — must match the Astro build (default /):
-#   # Environment=CHREISPLUS_BASE=/portal/
 #   ExecStart=/usr/bin/npm run abo:batch
+# End batch systemd
