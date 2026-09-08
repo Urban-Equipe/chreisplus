@@ -152,9 +152,10 @@ match Caddy path matchers.
 #### Daily batch command
 
 Run only after staged build **and** symlink activation (`current/` →
-`releases/<stamp>/`). See Caddyfile *Staged release procedure* and *Daily run order*.
-Working directory must be `current/core/web` so `package.json`, `node_modules/`,
-`src/lib/`, and `src/scripts/abo-batch.ts` resolve:
+`releases/<stamp>/`). See Caddyfile *Staged release procedure*. The staged tree carries
+the full `core/` checkout (`src/`, integrations, schemas sources, `package.json`,
+`node_modules/` after `npm ci`/`npm prune`). Working directory:
+`current/core/web`.
 
 ```bash
 cd core/web

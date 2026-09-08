@@ -10,7 +10,7 @@ const RELEASE = "/var/www/chreisplus/current";
 const STAGED = "/var/www/chreisplus/releases";
 const WEB = `${RELEASE}/core/web`;
 const DIST = `${WEB}/dist`;
-const INSTANCE = `${RELEASE}/instance`;
+const SOURCE = "/srv/chreisplus-source";
 
 function readRepo(relativePath: string): string {
   return readFileSync(`${repoRoot}/${relativePath}`, "utf8");
@@ -34,6 +34,15 @@ function stagedReleaseProcedure(docs: string): string {
     /=== Staged release procedure ===[\s\S]*?=== End staged release procedure ===/,
   );
   return match?.[0] ?? "";
+}
+
+/** Shell command lines inside the staged procedure block (leading "# " stripped). */
+function stagedCommands(staged: string): string {
+  return staged
+    .split("\n")
+    .filter((line) => line.startsWith("# ") && !line.startsWith("# ==="))
+    .map((line) => line.slice(2))
+    .join("\n");
 }
 
 function dailyRunOrder(caddy: string): string {
@@ -84,9 +93,14 @@ const ABO_OPTIONAL_ENV = [
   "CHREISPLUS_BASE",
 ] as const;
 
-const NODE_SSR_REQUIRED_ENV = [
+const BATCH_PLATFORM_ENV = [
+  "NODE_ENV",
   "CHREISPLUS_INSTANCE",
   "CHREISPLUS_SCHEMAS",
+] as const;
+
+const NODE_SSR_REQUIRED_ENV = [
+  ...BATCH_PLATFORM_ENV,
   "CHREISPLUS_SITE",
   "CHREISPLUS_BASE",
   "PB_API_TOKEN",
@@ -118,11 +132,13 @@ const FORBIDDEN_SMTP_CLAIMS = [
 
 describe("Abo deployment policy", () => {
   const caddy = readRepo("docs/deploy/caddy-node.example.caddyfile");
+  const packageJson = readRepo("core/web/package.json");
   const rootReadme = readRepo("README.md");
   const webReadme = readRepo("core/web/README.md");
   const pocketbaseReadme = readRepo("core/pocketbase/README.md");
   const opsDocs = `${caddy}\n${rootReadme}\n${webReadme}`;
   const staged = stagedReleaseProcedure(opsDocs);
+  const commands = stagedCommands(staged);
   const nodeSsrSection = sectionBetween(
     caddy,
     "# Node SSR (systemd example)",
@@ -136,36 +152,73 @@ describe("Abo deployment policy", () => {
 
   it("defines staged releases without writing through current before activation", () => {
     expect(staged).toContain(`${STAGED}/`);
-    expect(staged).toMatch(/\$STAMP|<stamp>|STAMP=/);
-    expect(staged).toMatch(/ln -sfn|symlink switch|atomic/i);
-    expect(staged).not.toMatch(
+    expect(commands).toMatch(/\$STAMP|<stamp>|STAMP=/);
+    expect(commands).toMatch(/ln -sfn "\$STAGED"/);
+    expect(commands).not.toMatch(
       /chreisplus run[\s\S]{0,200}\/var\/www\/chreisplus\/current\/instance/,
     );
-    expect(staged).not.toMatch(
+    expect(commands).not.toMatch(
       /CHREISPLUS_INSTANCE=\/var\/www\/chreisplus\/current\/instance[\s\S]{0,120}npm run build/,
     );
     expect(rootReadme).toMatch(/releases\/<stamp>|releases\/\$STAMP/);
   });
 
-  it("ships full batch runtime source closure into the staged tree", () => {
-    expect(staged).toContain("src/lib/");
-    expect(staged).toContain("src/scripts/");
-    expect(staged).toContain("package.json");
-    expect(staged).toContain("package-lock.json");
-    expect(staged).toContain("astro.config.ts");
-    expect(staged).toContain("tsconfig.json");
-    expect(staged).toContain("state/build-meta.json");
+  it("rsyncs the full core checkout into the staged release", () => {
+    expect(staged).toContain(SOURCE);
+    expect(commands).toMatch(
+      /rsync -a ["']?\$SOURCE\/core\/["']? ["']?\$STAGED\/core\//,
+    );
+    expect(commands).not.toMatch(/rsync -a repo\/core\/web\/package\.json/);
+    expect(commands).not.toMatch(/rsync -a repo\/core\/web\/src\/lib\//);
+    expect(caddy).toContain("core/web/src/");
+    expect(caddy).toContain("core/pyproject.toml");
   });
 
-  it("installs all deps before build, prunes after, and retains tsx for batch", () => {
-    const ciIdx = staged.indexOf("npm ci");
-    const buildIdx = staged.indexOf("npm run build");
-    const pruneIdx = staged.indexOf("npm prune --omit=dev");
+  it("seeds staged instance from the active release or first-deploy seed", () => {
+    expect(commands).toMatch(
+      /rsync -a[\s\S]*\$CURRENT\/instance\/[\s\S]*\$STAGED\/instance\//,
+    );
+    expect(commands).toMatch(/if \[ -L "\$CURRENT" \]/);
+    expect(staged).toMatch(/instance-seed|First deploy/i);
+    expect(staged).toMatch(/kategorien\.yml/);
+    expect(staged).toMatch(/quellen/);
+    expect(commands).not.toMatch(
+      /uv run[\s\S]*--instance "\$CURRENT\/instance"/,
+    );
+  });
+
+  it("runs pipeline and web build against staged core and instance paths", () => {
+    expect(commands).toMatch(
+      /uv run --project ["']?\$STAGED\/core["']?[\s\S]*--instance "\$STAGED\/instance"/,
+    );
+    expect(commands).toMatch(/cd "\$STAGED\/core\/web"/);
+    expect(commands).toMatch(/CHREISPLUS_INSTANCE="\$STAGED\/instance"/);
+    expect(commands).toMatch(
+      /CHREISPLUS_SCHEMAS="\$STAGED\/core\/web\/dist\/schemas"/,
+    );
+  });
+
+  it("requires build-meta.json before the atomic symlink switch", () => {
+    const metaIdx = commands.indexOf(
+      'test -f "$STAGED/instance/state/build-meta.json"',
+    );
+    const switchIdx = commands.indexOf('ln -sfn "$STAGED"');
+    expect(metaIdx).toBeGreaterThanOrEqual(0);
+    expect(switchIdx).toBeGreaterThan(metaIdx);
+  });
+
+  it("installs all deps before build, prunes after, and verifies tsx without post-prune install", () => {
+    const ciIdx = commands.indexOf("npm ci");
+    const buildIdx = commands.indexOf("npm run build");
+    const pruneIdx = commands.indexOf("npm prune --omit=dev");
+    const tsxIdx = commands.indexOf("test -x node_modules/.bin/tsx");
     expect(ciIdx).toBeGreaterThanOrEqual(0);
     expect(buildIdx).toBeGreaterThan(ciIdx);
     expect(pruneIdx).toBeGreaterThan(buildIdx);
-    expect(staged).toMatch(/npm prune[\s\S]*tsx|tsx[\s\S]*npm prune/);
-    expect(staged).toMatch(/pagefind/i);
+    expect(tsxIdx).toBeGreaterThan(pruneIdx);
+    expect(commands).not.toMatch(/npm install[\s\S]*tsx/);
+    expect(packageJson).toMatch(/"dependencies"[\s\S]*"tsx"/);
+    expect(commands).toMatch(/pagefind/i);
   });
 
   it("activates current only after staged build, then runs SSR and batch from current", () => {
@@ -200,7 +253,12 @@ describe("Abo deployment policy", () => {
     expect(nodeSsrSection).not.toContain("PUBLIC_ABO");
   });
 
-  it("lists every required Abo env var in the batch systemd section only", () => {
+  it("lists platform and Abo env vars in the batch systemd section", () => {
+    for (const name of BATCH_PLATFORM_ENV) {
+      expect(batchSection, `batch section missing ${name}`).toContain(
+        `Environment=${name}=`,
+      );
+    }
     for (const name of ABO_REQUIRED_ENV) {
       expect(batchSection, `batch section missing ${name}`).toContain(
         `Environment=${name}=`,

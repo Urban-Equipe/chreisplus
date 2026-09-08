@@ -4,17 +4,13 @@
 #
 # Active release tree (after symlink switch: current -> releases/<stamp>/):
 # /var/www/chreisplus/current/
-#   instance/                         CHREISPLUS_INSTANCE
-#     data/  kategorien.yml  geo/
-#     state/build-meta.json           buildInstant for SSR + batch
-#   core/web/
-#     package.json  package-lock.json  astro.config.ts  tsconfig.json
-#     node_modules/                   includes tsx after prune (batch CLI)
-#     src/lib/                        batch runtime closure
-#     src/scripts/abo-batch.ts
-#     dist/client/                    Caddy root
-#     dist/server/entry.mjs           Node SSR entry
-#     dist/schemas/                   CHREISPLUS_SCHEMAS default
+#   instance/                         CHREISPLUS_INSTANCE (seeded, never mutated in place)
+#     data/  kategorien.yml  quellen/  geo/  state/build-meta.json
+#   core/                             full checkout rsync from /srv/chreisplus-source/core/
+#     core/pyproject.toml  core/web/src/  core/web/package.json  core/web/node_modules/  core/web/dist/
+#       client/                       Caddy root
+#       server/entry.mjs              Node SSR entry
+#       schemas/                      CHREISPLUS_SCHEMAS default
 #
 # CHREISPLUS_BASE=/ (default) — use the :443 matchers below.
 # CHREISPLUS_BASE=/portal/ — prefix every public path in Caddy to match the
@@ -94,38 +90,44 @@
 # Set Environment=CHREISPLUS_BASE=/portal/ in Node SSR and batch systemd blocks.
 #
 # === Staged release procedure ===
-# Populate releases/<stamp>/ without writing through current/. Switching the
-# symlink is the only activation step; Caddy/SSR/batch read current/ only after that.
+# Populate releases/<stamp>/ without writing through current/. Only the final
+# ln -sfn mutates current/; the active instance under current/ is never updated in place.
 #
+# SOURCE=/srv/chreisplus-source
 # STAMP=20260908T073000Z
 # STAGED=/var/www/chreisplus/releases/$STAMP
-# mkdir -p "$STAGED/instance/state" "$STAGED/core/web"
+# CURRENT=/var/www/chreisplus/current
+# mkdir -p "$STAGED/instance"
 #
-# rsync -a repo/core/web/package.json repo/core/web/package-lock.json \
-#   repo/core/web/astro.config.ts repo/core/web/tsconfig.json \
-#   "$STAGED/core/web/"
-# rsync -a repo/core/web/src/lib/ "$STAGED/core/web/src/lib/"
-# rsync -a repo/core/web/src/scripts/ "$STAGED/core/web/src/scripts/"
+# if [ -L "$CURRENT" ] && [ -d "$CURRENT/instance" ]; then
+#   rsync -a --delete "$CURRENT/instance/" "$STAGED/instance/"
+# else
+#   # First deploy: operator-maintained seed with kategorien.yml, quellen/*.yml, geo/, state/
+#   rsync -a /var/www/chreisplus/instance-seed/ "$STAGED/instance/"
+# fi
 #
-# Pipeline writes the dataset and instance/state/build-meta.json into the staged tree only:
-# uv run --project core chreisplus run --instance "$STAGED/instance" --force
+# rsync -a "$SOURCE/core/" "$STAGED/core/"
+#
+# uv run --project "$STAGED/core" chreisplus run --instance "$STAGED/instance" --force
 #
 # cd "$STAGED/core/web"
-# npm ci                                    # all deps, incl. pagefind devDependency
+# npm ci                                    # all deps incl. pagefind devDependency for build
 # CHREISPLUS_INSTANCE="$STAGED/instance" \
+# CHREISPLUS_SCHEMAS="$STAGED/core/web/dist/schemas" \
 # CHREISPLUS_BASE=/ \
 # CHREISPLUS_SITE=https://example.org \
 #   npm run build
-# npm prune --omit=dev                      # drop pagefind etc.; batch still needs tsx
-# npm install --omit=dev --no-save tsx
+# test -f "$STAGED/instance/state/build-meta.json"
+# npm prune --omit=dev
+# test -x node_modules/.bin/tsx
 #
-# ln -sfn "$STAGED" /var/www/chreisplus/current   # atomic activation (single symlink write)
+# ln -sfn "$STAGED" "$CURRENT"
 # systemctl reload-or-restart chreisplus-node.service
 # === End staged release procedure ===
 #
 # === Daily run order ===
-# 1. Staged release procedure above (pipeline -> staged instance/state/build-meta.json)
-# 2. npm ci && npm run build in releases/$STAMP/core/web (not under current/ yet)
+# 1. Staged release procedure (seed instance -> rsync core -> pipeline -> npm ci/build -> prune)
+# 2. test -f releases/$STAMP/instance/state/build-meta.json before ln -sfn
 # 3. ln -sfn releases/$STAMP /var/www/chreisplus/current; reload Node SSR
 # 4. cd /var/www/chreisplus/current/core/web && npm run abo:batch (activated snapshot)
 # === End daily run order ===
