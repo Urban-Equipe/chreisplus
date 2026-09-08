@@ -1,15 +1,15 @@
 import { loadKategorien, loadQuartiere } from "../export/load-config";
+import { createMemoryRateLimit } from "../meldung/rate-limit";
+import { resolveInstanceDir } from "../paths";
 import { aboScopeHeading, parseAboFilter } from "./canonical-filter";
 import { readAboEnv } from "./env";
 import { createAboMailSender } from "./mail";
 import { createAboClient } from "./pocketbase";
 import {
-  cadenceLabel,
   type ConfirmDeps,
+  cadenceLabel,
   type SubscribeDeps,
 } from "./subscribe";
-import { resolveInstanceDir } from "../paths";
-import { createMemoryRateLimit } from "../meldung/rate-limit";
 
 const rateLimit = createMemoryRateLimit({
   limit: 5,
@@ -26,9 +26,7 @@ function instanceDir(): string {
 function scopeResolver() {
   const dir = instanceDir();
   const labels = new Map(loadKategorien(dir).map((k) => [k.key, k.labelDe]));
-  const quartiers = new Map(
-    loadQuartiere(dir).map((q) => [q.slug, q.name]),
-  );
+  const quartiers = new Map(loadQuartiere(dir).map((q) => [q.slug, q.name]));
   const allowedKeys = new Set(labels.keys());
   const quartierSlugs = new Set(quartiers.keys());
 
