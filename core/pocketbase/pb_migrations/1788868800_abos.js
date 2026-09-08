@@ -24,7 +24,8 @@ migrate(
           type: "number",
           required: true,
           onlyInt: true,
-          min: 0,
+          min: 1,
+          max: 1,
         },
         {
           name: "frequenz",
@@ -52,7 +53,6 @@ migrate(
         {
           name: "hard_bounces",
           type: "number",
-          required: true,
           onlyInt: true,
           min: 0,
         },
@@ -78,7 +78,7 @@ migrate(
         },
       ],
       indexes: [
-        "CREATE UNIQUE INDEX idx_abos_exact ON abos (email, filter_version, filter_pfad, frequenz)",
+        "CREATE UNIQUE INDEX idx_abos_exact ON abos (lower(email), filter_version, filter_pfad, frequenz)",
         "CREATE INDEX idx_abos_pending ON abos (bestaetigt_am, created)",
         "CREATE INDEX idx_abos_due ON abos (bestaetigt_am, naechster_lauf_am)",
       ],

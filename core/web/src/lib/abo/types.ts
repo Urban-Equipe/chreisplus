@@ -1,10 +1,12 @@
 export type AboFrequenz = "woechentlich" | "monatlich";
 
+export type AboFilterVersion = 1;
+
 export type AboRecord = {
   id: string;
   email: string;
   filterPath: string;
-  filterVersion: number;
+  filterVersion: AboFilterVersion;
   frequenz: AboFrequenz;
   bestaetigtAm: string | null;
   letztePruefungAm: string | null;
@@ -23,7 +25,7 @@ export type AboRecord = {
 export type AboCreate = {
   email: string;
   filterPath: string;
-  filterVersion: number;
+  filterVersion: AboFilterVersion;
   frequenz: AboFrequenz;
   hardBounces?: number;
   bestaetigtAm?: string | null;
@@ -40,7 +42,6 @@ export type AboPatch = Partial<
     AboRecord,
     | "email"
     | "filterPath"
-    | "filterVersion"
     | "frequenz"
     | "bestaetigtAm"
     | "letztePruefungAm"
@@ -55,7 +56,7 @@ export type AboPatch = Partial<
 
 export type AboExactKey = {
   email: string;
-  filterVersion: number;
+  filterVersion: AboFilterVersion;
   filterPath: string;
   frequenz: AboFrequenz;
 };
@@ -66,4 +67,6 @@ export type AboPbConfig = {
   apiToken: string;
 };
 
-export type AboClient = ReturnType<typeof import("./pocketbase").createAboClient>;
+export type AboClient = ReturnType<
+  typeof import("./pocketbase").createAboClient
+>;

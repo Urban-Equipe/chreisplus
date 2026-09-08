@@ -33,23 +33,31 @@ Astro relay and batch command use the same superuser token as Meldungen.
 
 `abos` fields:
 
-- identity: `email`, `filter_pfad`, `filter_version`, `frequenz`
+- identity: `email` (stored trimmed and lower-cased by the typed server client),
+  `filter_pfad`, `filter_version`, `frequenz`
 - lifecycle: `bestaetigt_am`, `letzte_pruefung_am`, `letzter_versand_am`,
   `naechster_lauf_am`
 - rolling state: `hard_bounces`, `letzter_versand_schluessel`,
   `letzter_hard_bounce_schluessel`, `versand_lease_token`, `versand_lease_bis`,
   `ersetzt_abo_id`
 
+`filter_version` is locked to integer `1` in the schema (`min: 1`, `max: 1`).
+
+PocketBase number fields treat `required: true` as “must be non-zero”, so
+`hard_bounces` deliberately omits that option. The typed server client always
+sends `hard_bounces: 0` on create; zero is the required initial contract value.
+
 Indexes:
 
-- unique exact row: `(email, filter_version, filter_pfad, frequenz)`
+- unique exact row: `(lower(email), filter_version, filter_pfad, frequenz)`
 - pending cleanup: `(bestaetigt_am, created)`
 - due scan: `(bestaetigt_am, naechster_lauf_am)`
 
 Digest workers acquire and release a short-lived lease through the custom
 superuser route `POST /api/chreisplus/abos/{id}/lease`. Acquire/release run
-inside `app.runInTransaction`; stale leases recover automatically when
-`versand_lease_bis` is in the past.
+inside `app.runInTransaction`; the handler stores the boolean response in an
+outer local because PocketBase 0.40.2 transactions return void. Stale leases
+recover when `versand_lease_bis` is missing, unparseable, or in the past.
 
 PocketBase boolean fields are always non-null and default to `false`.
 `priorisiert` therefore deliberately does not use PocketBase's `required`

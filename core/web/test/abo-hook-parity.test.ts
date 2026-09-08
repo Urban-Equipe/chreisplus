@@ -39,10 +39,29 @@ describe("abos.pb.js lease hook source", () => {
     expect(hookSource).toMatch(/action\s*===\s*["']release["']/);
   });
 
+  it("stores lease response in an outer local because runInTransaction returns void", () => {
+    expect(hookSource).toMatch(/let\s+result\s*=/);
+    expect(hookSource).toMatch(
+      /runInTransaction\s*\([\s\S]*result\s*=\s*\{\s*acquired/,
+    );
+    expect(hookSource).toMatch(
+      /runInTransaction\s*\([\s\S]*result\s*=\s*\{\s*released/,
+    );
+    expect(hookSource).not.toMatch(
+      /runInTransaction\s*\([\s\S]*?return\s+\{\s*acquired/,
+    );
+    expect(hookSource).toMatch(/return\s+result/);
+  });
+
   it("acquires only when the lease is empty or expired", () => {
     expect(hookSource).toMatch(/versand_lease_token/);
     expect(hookSource).toMatch(/versand_lease_bis/);
     expect(hookSource).toMatch(/leaseExpired|expired|<=|getTime\(/);
+  });
+
+  it("treats missing or unparseable lease expiry as safely expired", () => {
+    expect(hookSource).toMatch(/Number\.isNaN|isNaN/);
+    expect(hookSource).toMatch(/!until|!token/);
   });
 
   it("releases only when the stored token equals the submitted token", () => {
@@ -63,7 +82,7 @@ describe("abos.pb.js lease hook source", () => {
 });
 
 describe("1788868800_abos.js migration source", () => {
-  it("creates admin-only abos with exact indexes", () => {
+  it("creates admin-only abos with normalized exact indexes", () => {
     expect(migrationSource).toContain('name: "abos"');
     expect(migrationSource).toContain("listRule: null");
     expect(migrationSource).toContain("viewRule: null");
@@ -71,7 +90,7 @@ describe("1788868800_abos.js migration source", () => {
     expect(migrationSource).toContain("updateRule: null");
     expect(migrationSource).toContain("deleteRule: null");
     expect(migrationSource).toContain(
-      "CREATE UNIQUE INDEX idx_abos_exact ON abos (email, filter_version, filter_pfad, frequenz)",
+      "CREATE UNIQUE INDEX idx_abos_exact ON abos (lower(email), filter_version, filter_pfad, frequenz)",
     );
     expect(migrationSource).toContain(
       "CREATE INDEX idx_abos_pending ON abos (bestaetigt_am, created)",
@@ -81,9 +100,17 @@ describe("1788868800_abos.js migration source", () => {
     );
   });
 
-  it("uses integer-only minimum-zero number fields", () => {
+  it("locks filter_version to integer 1", () => {
     expect(migrationSource).toMatch(/filter_version[\s\S]*onlyInt:\s*true/);
+    expect(migrationSource).toMatch(/filter_version[\s\S]*min:\s*1/);
+    expect(migrationSource).toMatch(/filter_version[\s\S]*max:\s*1/);
+  });
+
+  it("allows hard_bounces zero without PocketBase required semantics", () => {
     expect(migrationSource).toMatch(/hard_bounces[\s\S]*onlyInt:\s*true/);
     expect(migrationSource).toMatch(/hard_bounces[\s\S]*min:\s*0/);
+    expect(migrationSource).not.toMatch(
+      /name:\s*"hard_bounces"[\s\S]*required:\s*true/,
+    );
   });
 });

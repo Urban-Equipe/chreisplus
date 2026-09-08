@@ -9,13 +9,15 @@ import type {
 
 type RecordListResponse = {
   items: WireAboRecord[];
+  page: number;
+  totalPages: number;
 };
 
 type WireAboRecord = {
   id: string;
   email: string;
   filter_pfad: string;
-  filter_version: number;
+  filter_version: 1;
   frequenz: AboFrequenz;
   bestaetigt_am?: string | null;
   letzte_pruefung_am?: string | null;
@@ -31,8 +33,14 @@ type WireAboRecord = {
   updated: string;
 };
 
+const LIST_PAGE_SIZE = 500;
+
 function escapeFilterValue(value: string): string {
   return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+}
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
 }
 
 function normalizeDate(value: string | null | undefined): string | null {
@@ -75,7 +83,7 @@ function mapWireRecord(record: WireAboRecord): AboRecord {
 
 function mapCreatePayload(data: AboCreate): Record<string, unknown> {
   return {
-    email: data.email,
+    email: normalizeEmail(data.email),
     filter_pfad: data.filterPath,
     filter_version: data.filterVersion,
     frequenz: data.frequenz,
@@ -106,13 +114,11 @@ function mapCreatePayload(data: AboCreate): Record<string, unknown> {
 
 function mapPatchPayload(data: AboPatch): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
-  if (data.email !== undefined) payload.email = data.email;
+  if (data.email !== undefined) payload.email = normalizeEmail(data.email);
   if (data.filterPath !== undefined) payload.filter_pfad = data.filterPath;
-  if (data.filterVersion !== undefined) {
-    payload.filter_version = data.filterVersion;
-  }
   if (data.frequenz !== undefined) payload.frequenz = data.frequenz;
-  if (data.bestaetigtAm !== undefined) payload.bestaetigt_am = data.bestaetigtAm;
+  if (data.bestaetigtAm !== undefined)
+    payload.bestaetigt_am = data.bestaetigtAm;
   if (data.letztePruefungAm !== undefined) {
     payload.letzte_pruefung_am = data.letztePruefungAm;
   }
@@ -129,7 +135,8 @@ function mapPatchPayload(data: AboPatch): Record<string, unknown> {
   if (data.letzterHardBounceSchluessel !== undefined) {
     payload.letzter_hard_bounce_schluessel = data.letzterHardBounceSchluessel;
   }
-  if (data.ersetztAboId !== undefined) payload.ersetzt_abo_id = data.ersetztAboId;
+  if (data.ersetztAboId !== undefined)
+    payload.ersetzt_abo_id = data.ersetztAboId;
   return payload;
 }
 
@@ -155,15 +162,26 @@ export function createAboClient(
   }
 
   async function listWithFilter(filter: string): Promise<AboRecord[]> {
-    const url = new URL(recordsUrl);
-    url.searchParams.set("filter", filter);
-    url.searchParams.set("perPage", "500");
+    const records: AboRecord[] = [];
+    let page = 1;
+    let totalPages = 1;
 
-    const response = await expectOk(
-      await fetchImpl(url.toString(), { headers: authorizationHeaders }),
-    );
-    const list = (await response.json()) as RecordListResponse;
-    return list.items.map(mapWireRecord);
+    do {
+      const url = new URL(recordsUrl);
+      url.searchParams.set("filter", filter);
+      url.searchParams.set("perPage", String(LIST_PAGE_SIZE));
+      url.searchParams.set("page", String(page));
+
+      const response = await expectOk(
+        await fetchImpl(url.toString(), { headers: authorizationHeaders }),
+      );
+      const list = (await response.json()) as RecordListResponse;
+      records.push(...list.items.map(mapWireRecord));
+      totalPages = list.totalPages;
+      page += 1;
+    } while (page <= totalPages);
+
+    return records;
   }
 
   return {
@@ -188,9 +206,10 @@ export function createAboClient(
     },
 
     async findExact(key: AboExactKey): Promise<AboRecord | null> {
+      const normalizedEmail = normalizeEmail(key.email);
       const filter = [
-        `email = "${escapeFilterValue(key.email)}"`,
-        `filter_version = ${key.filterVersion}`,
+        `email = "${escapeFilterValue(normalizedEmail)}"`,
+        "filter_version = 1",
         `filter_pfad = "${escapeFilterValue(key.filterPath)}"`,
         `frequenz = "${escapeFilterValue(key.frequenz)}"`,
       ].join(" && ");
@@ -233,11 +252,14 @@ export function createAboClient(
       token: string,
     ): Promise<{ acquired: boolean }> {
       const response = await expectOk(
-        await fetchImpl(`${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/lease`, {
-          method: "POST",
-          headers: jsonHeaders,
-          body: JSON.stringify({ action: "acquire", token }),
-        }),
+        await fetchImpl(
+          `${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/lease`,
+          {
+            method: "POST",
+            headers: jsonHeaders,
+            body: JSON.stringify({ action: "acquire", token }),
+          },
+        ),
       );
       return (await response.json()) as { acquired: boolean };
     },
@@ -247,11 +269,14 @@ export function createAboClient(
       token: string,
     ): Promise<{ released: boolean }> {
       const response = await expectOk(
-        await fetchImpl(`${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/lease`, {
-          method: "POST",
-          headers: jsonHeaders,
-          body: JSON.stringify({ action: "release", token }),
-        }),
+        await fetchImpl(
+          `${baseUrl}/api/chreisplus/abos/${encodeURIComponent(id)}/lease`,
+          {
+            method: "POST",
+            headers: jsonHeaders,
+            body: JSON.stringify({ action: "release", token }),
+          },
+        ),
       );
       return (await response.json()) as { released: boolean };
     },

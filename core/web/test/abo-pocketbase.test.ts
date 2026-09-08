@@ -39,11 +39,19 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+function listPage(
+  items: unknown[],
+  page: number,
+  totalPages: number,
+): Record<string, unknown> {
+  return { items, page, totalPages, perPage: 500, totalItems: items.length };
+}
+
 describe("createAboClient", () => {
   it("sends Authorization on every request and never exposes the token in errors", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({ items: [] }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(listPage([], 1, 1)));
     const client = createAboClient(CONFIG, fetchMock);
 
     await client.findExact({
@@ -68,7 +76,9 @@ describe("createAboClient", () => {
   });
 
   it("escapes quotes and backslashes in filter values", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(listPage([], 1, 1)));
     const client = createAboClient(CONFIG, fetchMock);
 
     await client.findExact({
@@ -78,17 +88,48 @@ describe("createAboClient", () => {
       frequenz: "woechentlich",
     });
 
-    const filter = new URL(fetchMock.mock.calls[0][0] as string).searchParams.get(
-      "filter",
-    );
+    const filter = new URL(
+      fetchMock.mock.calls[0][0] as string,
+    ).searchParams.get("filter");
     expect(filter).toContain(String.raw`email = "a\"\\@example.org"`);
     expect(filter).toContain(
       String.raw`filter_pfad = "/path\\\"with\\\\slashes/"`,
     );
   });
 
-  it("findExact filters on all four identity fields", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+  it("normalizes email with trim and lowercase on create and exact lookup", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(wireRecord()))
+      .mockResolvedValueOnce(jsonResponse(listPage([], 1, 1)));
+    const client = createAboClient(CONFIG, fetchMock);
+
+    await client.create({
+      email: "  A@Example.ORG  ",
+      filterPath: "/",
+      filterVersion: 1,
+      frequenz: "woechentlich",
+    });
+    await client.findExact({
+      email: "  A@Example.ORG  ",
+      filterVersion: 1,
+      filterPath: "/",
+      frequenz: "woechentlich",
+    });
+
+    const createBody = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
+    expect(createBody.email).toBe("a@example.org");
+
+    const filter = new URL(
+      fetchMock.mock.calls[1][0] as string,
+    ).searchParams.get("filter");
+    expect(filter).toContain('email = "a@example.org"');
+  });
+
+  it("findExact filters on all four identity fields with filter_version 1", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(listPage([], 1, 1)));
     const client = createAboClient(CONFIG, fetchMock);
 
     await client.findExact({
@@ -98,13 +139,29 @@ describe("createAboClient", () => {
       frequenz: "woechentlich",
     });
 
-    const filter = new URL(fetchMock.mock.calls[0][0] as string).searchParams.get(
-      "filter",
-    );
+    const filter = new URL(
+      fetchMock.mock.calls[0][0] as string,
+    ).searchParams.get("filter");
     expect(filter).toContain('email = "a@example.org"');
     expect(filter).toContain("filter_version = 1");
     expect(filter).toContain('filter_pfad = "/aktivitaet/"');
     expect(filter).toContain('frequenz = "woechentlich"');
+  });
+
+  it("create sends hard_bounces 0 explicitly for a normal pending row", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(wireRecord()));
+    const client = createAboClient(CONFIG, fetchMock);
+
+    await client.create({
+      email: "subscriber@example.org",
+      filterPath: "/aktivitaet/",
+      filterVersion: 1,
+      frequenz: "monatlich",
+    });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
+    expect(body.hard_bounces).toBe(0);
+    expect(body.filter_version).toBe(1);
   });
 
   it("maps wire records to typed AboRecord with explicit snake_case fields", async () => {
@@ -136,33 +193,79 @@ describe("createAboClient", () => {
   });
 
   it("listPendingBefore selects unconfirmed rows created before the cutoff", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(listPage([], 1, 1)));
     const client = createAboClient(CONFIG, fetchMock);
 
     await client.listPendingBefore("2026-09-01T00:00:00.000Z");
 
-    const filter = new URL(fetchMock.mock.calls[0][0] as string).searchParams.get(
-      "filter",
-    );
+    const filter = new URL(
+      fetchMock.mock.calls[0][0] as string,
+    ).searchParams.get("filter");
     expect(filter).toContain("bestaetigt_am = null");
     expect(filter).toContain('created < "2026-09-01T00:00:00.000Z"');
   });
 
   it("listDue selects confirmed rows with naechster_lauf_am at or before now", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse(listPage([], 1, 1)));
     const client = createAboClient(CONFIG, fetchMock);
 
     await client.listDue("2026-09-08T07:00:00.000Z");
 
-    const filter = new URL(fetchMock.mock.calls[0][0] as string).searchParams.get(
-      "filter",
-    );
+    const filter = new URL(
+      fetchMock.mock.calls[0][0] as string,
+    ).searchParams.get("filter");
     expect(filter).toContain("bestaetigt_am != null");
     expect(filter).toContain('naechster_lauf_am <= "2026-09-08T07:00:00.000Z"');
   });
 
+  it("paginates listPendingBefore through every PocketBase page", async () => {
+    const page1 = Array.from({ length: 500 }, (_, index) =>
+      wireRecord({ id: `pending-${index}` }),
+    );
+    const page2 = [wireRecord({ id: "pending-500" })];
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(listPage(page1, 1, 2)))
+      .mockResolvedValueOnce(jsonResponse(listPage(page2, 2, 2)));
+    const client = createAboClient(CONFIG, fetchMock);
+
+    const records = await client.listPendingBefore("2026-09-01T00:00:00.000Z");
+
+    expect(records).toHaveLength(501);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(
+      new URL(fetchMock.mock.calls[0][0] as string).searchParams.get("page"),
+    ).toBe("1");
+    expect(
+      new URL(fetchMock.mock.calls[1][0] as string).searchParams.get("page"),
+    ).toBe("2");
+  });
+
+  it("paginates listDue through every PocketBase page", async () => {
+    const page1 = Array.from({ length: 500 }, (_, index) =>
+      wireRecord({ id: `due-${index}` }),
+    );
+    const page2 = [wireRecord({ id: "due-500" })];
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(listPage(page1, 1, 2)))
+      .mockResolvedValueOnce(jsonResponse(listPage(page2, 2, 2)));
+    const client = createAboClient(CONFIG, fetchMock);
+
+    const records = await client.listDue("2026-09-08T07:00:00.000Z");
+
+    expect(records).toHaveLength(501);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("delete targets only the encoded record id path", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 204 }));
     const client = createAboClient(CONFIG, fetchMock);
 
     await client.delete("id/with/slash");

@@ -6,20 +6,30 @@ const LEASE_MS = 5 * 60 * 1000;
 function leaseExpired(record, now) {
   const token = record.getString("versand_lease_token");
   const until = record.getString("versand_lease_bis");
-  if (!token || !until) {
+  if (!token) {
     return true;
   }
-  return new Date(until).getTime() <= now.getTime();
+  if (!until) {
+    return true;
+  }
+  const expiryMs = new Date(until).getTime();
+  if (Number.isNaN(expiryMs)) {
+    return true;
+  }
+  return expiryMs <= now.getTime();
 }
 
 function handleLeaseAction(app, id, action, token) {
-  return app.runInTransaction((txApp) => {
+  let result = null;
+
+  app.runInTransaction((txApp) => {
     const record = txApp.findRecordById("abos", id);
     const now = new Date();
 
     if (action === "acquire") {
       if (!leaseExpired(record, now)) {
-        return { acquired: false };
+        result = { acquired: false };
+        return;
       }
 
       record.set("versand_lease_token", token);
@@ -28,22 +38,27 @@ function handleLeaseAction(app, id, action, token) {
         new Date(now.getTime() + LEASE_MS).toISOString(),
       );
       txApp.save(record);
-      return { acquired: true };
+      result = { acquired: true };
+      return;
     }
 
     if (action === "release") {
       if (record.getString("versand_lease_token") !== token) {
-        return { released: false };
+        result = { released: false };
+        return;
       }
 
       record.set("versand_lease_token", "");
       record.set("versand_lease_bis", "");
       txApp.save(record);
-      return { released: true };
+      result = { released: true };
+      return;
     }
 
     throw new BadRequestError("Invalid lease action.");
   });
+
+  return result;
 }
 
 routerAdd(
