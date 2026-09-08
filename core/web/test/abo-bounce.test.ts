@@ -613,7 +613,7 @@ describe("pollBounceMailbox", () => {
     expect(deleteMessages).toHaveBeenCalledWith("INBOX", [1, 2]);
   });
 
-  it("searches unseen UIDs first and fetches only capped bodies for large mailboxes", async () => {
+  it("poll bookkeeping truncates when mock client reports more unseen than cap", async () => {
     const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     const handled = tokenizedFixture(token);
     const totalUnseen = 50_000;

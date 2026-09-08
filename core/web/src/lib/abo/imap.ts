@@ -84,10 +84,11 @@ function createImapFlowClient(config: AboImapConfig): ImapClient {
         const selectedUids = allUids.slice(0, limit);
         const messages: ImapMessage[] = [];
         if (selectedUids.length > 0) {
-          for await (const message of flow.fetch(selectedUids, {
-            uid: true,
-            source: true,
-          })) {
+          for await (const message of flow.fetch(
+            selectedUids,
+            { uid: true, source: true },
+            { uid: true },
+          )) {
             if (message.uid === undefined || message.source === undefined) {
               continue;
             }

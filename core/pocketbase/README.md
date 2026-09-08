@@ -200,8 +200,9 @@ PocketBase data or a live subscriber mailbox without an explicit maintenance pla
    the mailbox.
 3. **IMAP MOVE** — confirm the provider can move malformed DSN bodies into the
    configured alternate mailbox folder (Infomaniak **MOVE** or equivalent).
-4. **Bounce plus-addressing** — on Infomaniak, smoke a single outbound digest to
-   a test Abo and confirm the SMTP envelope return path accepts
+4. **Bounce plus-addressing** — must be smoked before release on Infomaniak (or
+   the production provider): send a single outbound digest to a test Abo and
+   confirm the SMTP envelope return path accepts
    `ABO_BOUNCE_LOCAL+<compact-tag>@ABO_BOUNCE_DOMAIN` within provider length
    limits (see below).
 
@@ -240,9 +241,9 @@ rejects non-ASCII characters. At startup, `readAboEnv()` fail-closes when
 either the configured local/domain cannot fit a worst-case tag or
 `ABO_BOUNCE_LOCAL` exceeds the computed maximum.
 
-Infomaniak plus-addressing accepts the composed envelope return path in manual
-smoke; keep the local part at six ASCII bytes unless the tag format changes.
-Do not reduce the bounce MAC below 96 bits to reclaim local-part space.
+Infomaniak plus-addressing for the composed envelope return path must be smoked
+before release; keep the local part at six ASCII bytes unless the tag format
+changes. Do not reduce the bounce MAC below 96 bits to reclaim local-part space.
 
 Processed final DSNs are deleted from `INBOX` by UID. Unconfirmed Abos older than
 seven days are removed by the daily batch, not by a separate daemon.
