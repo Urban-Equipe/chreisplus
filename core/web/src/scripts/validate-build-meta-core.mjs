@@ -1,9 +1,32 @@
 export const DEFAULT_TOLERANCE_MS = 1000;
 export const MAX_TOLERANCE_MS = 300_000;
+export const CANONICAL_UTC_INSTANT =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 /** @typedef {{ ok: true }} ValidateOk */
 /** @typedef {{ ok: false, code: string }} ValidateErr */
 /** @typedef {ValidateOk | ValidateErr} ValidateResult */
+
+/**
+ * @param {string} value
+ * @returns {{ ok: true, ms: number } | { ok: false }}
+ */
+export function parseCanonicalUtcInstant(value) {
+  if (!CANONICAL_UTC_INSTANT.test(value)) {
+    return { ok: false };
+  }
+
+  const ms = Date.parse(value);
+  if (Number.isNaN(ms)) {
+    return { ok: false };
+  }
+
+  if (new Date(ms).toISOString() !== value) {
+    return { ok: false };
+  }
+
+  return { ok: true, ms };
+}
 
 /**
  * @param {string | undefined} raw
@@ -50,10 +73,11 @@ export function validateBuildMeta(input) {
     return { ok: false, code: "MISSING_BUILD_STARTED_AT" };
   }
 
-  const startedAt = Date.parse(buildStartedAtRaw);
-  if (Number.isNaN(startedAt)) {
+  const startedParsed = parseCanonicalUtcInstant(buildStartedAtRaw);
+  if (!startedParsed.ok) {
     return { ok: false, code: "INVALID_BUILD_STARTED_AT" };
   }
+  const startedAt = startedParsed.ms;
 
   const toleranceParsed = parseToleranceMs(input.toleranceMsRaw);
   if (!toleranceParsed.ok) {
@@ -89,10 +113,11 @@ export function validateBuildMeta(input) {
     return { ok: false, code: "MISSING_BUILD_INSTANT" };
   }
 
-  const instantMs = Date.parse(buildInstant);
-  if (Number.isNaN(instantMs)) {
+  const instantParsed = parseCanonicalUtcInstant(buildInstant);
+  if (!instantParsed.ok) {
     return { ok: false, code: "INVALID_BUILD_INSTANT" };
   }
+  const instantMs = instantParsed.ms;
 
   if (instantMs + toleranceMs < startedAt) {
     return { ok: false, code: "STALE_BUILD_INSTANT" };

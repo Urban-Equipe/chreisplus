@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TOLERANCE_MS,
   MAX_TOLERANCE_MS,
+  parseCanonicalUtcInstant,
   parseToleranceMs,
   validateBuildMeta,
 } from "../src/scripts/validate-build-meta-core.mjs";
@@ -53,6 +54,31 @@ function runCli(
     };
   }
 }
+
+describe("parseCanonicalUtcInstant", () => {
+  it("accepts canonical UTC millisecond instants with roundtrip parity", () => {
+    expect(parseCanonicalUtcInstant("2026-09-08T10:00:00.000Z")).toEqual({
+      ok: true,
+      ms: Date.parse("2026-09-08T10:00:00.000Z"),
+    });
+    expect(parseCanonicalUtcInstant("2026-01-01T00:00:00.000Z")).toEqual({
+      ok: true,
+      ms: Date.parse("2026-01-01T00:00:00.000Z"),
+    });
+  });
+
+  it.each([
+    "2026-09-08 10:00:00.000Z",
+    "2026-09-08",
+    "2026-09-08T10:00:00Z",
+    "2026-09-08T10:00:00.000+02:00",
+    "2026-02-30T10:00:00.000Z",
+    "2026-09-08T25:00:00.000Z",
+    "not-a-date",
+  ])("rejects non-canonical or impossible instant %s", (value) => {
+    expect(parseCanonicalUtcInstant(value)).toEqual({ ok: false });
+  });
+});
 
 describe("parseToleranceMs", () => {
   it("defaults to DEFAULT_TOLERANCE_MS when unset", () => {
@@ -183,6 +209,43 @@ describe("validateBuildMeta", () => {
     ).toEqual({ ok: false, code: "INVALID_BUILD_INSTANT" });
   });
 
+  it.each([
+    "2026-09-08 10:00:05.000Z",
+    "2026-09-08",
+    "2026-09-08T10:00:05Z",
+    "2026-09-08T10:00:05.000+02:00",
+    "2026-02-30T10:00:05.000Z",
+  ])("rejects parseable non-canonical buildInstant %s", (buildInstant) => {
+    expect(
+      validateBuildMeta({
+        metaPath: "/tmp/x",
+        buildStartedAt: startedAt,
+        rawContent: JSON.stringify({ buildInstant }),
+        nowMs,
+      }),
+    ).toEqual({ ok: false, code: "INVALID_BUILD_INSTANT" });
+  });
+
+  it.each([
+    "2026-09-08 10:00:00.000Z",
+    "2026-09-08",
+    "2026-09-08T10:00:00Z",
+    "2026-09-08T10:00:00.000+02:00",
+    "2026-02-30T10:00:00.000Z",
+  ])(
+    "rejects parseable non-canonical BUILD_STARTED_AT %s",
+    (buildStartedAt) => {
+      expect(
+        validateBuildMeta({
+          metaPath: "/tmp/x",
+          buildStartedAt,
+          rawContent: validJson,
+          nowMs,
+        }),
+      ).toEqual({ ok: false, code: "INVALID_BUILD_STARTED_AT" });
+    },
+  );
+
   it("rejects stale buildInstant beyond tolerance before build start", () => {
     expect(
       validateBuildMeta({
@@ -261,7 +324,21 @@ describe("validate-build-meta CLI", () => {
   it.each([
     [{ BUILD_META_PATH: "" }, validJson, "MISSING_META_PATH"],
     [{ BUILD_STARTED_AT: "" }, validJson, "MISSING_BUILD_STARTED_AT"],
-    [{ BUILD_STARTED_AT: "bad" }, validJson, "INVALID_BUILD_STARTED_AT"],
+    [
+      { BUILD_STARTED_AT: "2026-09-08T10:00:00Z" },
+      validJson,
+      "INVALID_BUILD_STARTED_AT",
+    ],
+    [
+      {},
+      JSON.stringify({ buildInstant: "2026-09-08T10:00:05Z" }),
+      "INVALID_BUILD_INSTANT",
+    ],
+    [
+      {},
+      JSON.stringify({ buildInstant: "2026-09-08 10:00:05.000Z" }),
+      "INVALID_BUILD_INSTANT",
+    ],
     [{}, "   ", "EMPTY_FILE"],
     [{}, "{", "MALFORMED_JSON"],
     [{}, JSON.stringify({}), "MISSING_BUILD_INSTANT"],
