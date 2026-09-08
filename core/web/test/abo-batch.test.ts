@@ -928,6 +928,72 @@ describe("runAboBatch", () => {
       verifyAboToken(unsubscribeMatch?.[1], "unsubscribe", KEYS, NOW).ok,
     ).toBe(true);
   });
+
+  it("records malformed due datetimes instead of skipping silently", async () => {
+    const store = makeStore([
+      confirmedRecord({
+        id: "abo-malformed-due",
+        naechsterLaufAm: "2026-09-15T07:00:00.000Z",
+      }),
+      confirmedRecord({ id: "abo-ok", email: "other@example.org" }),
+    ]);
+    const pb = makePb(store);
+    pb.listDue = vi.fn(async () => [
+      confirmedRecord({
+        id: "abo-malformed-due",
+        naechsterLaufAm: "2026-09-15T07:00:00.000Z",
+      }),
+      confirmedRecord({ id: "abo-ok", email: "other@example.org" }),
+    ]);
+    const mail = { send: vi.fn() };
+    const deps = makeDeps(store, { pb, mail, entities: [entity()] });
+
+    const summary = await runAboBatch(deps);
+
+    expect(summary.errors).toContainEqual({
+      aboId: "abo-malformed-due",
+      class: "InvalidRecordError",
+    });
+    expect(summary.ok).toBe(false);
+    expect(mail.send).toHaveBeenCalledOnce();
+  });
+
+  it("preserves pending cleanup and bounce summary when dataset load fails", async () => {
+    const olderThanSeven = new Date(NOW.getTime() - SEVEN_DAYS_MS - 1)
+      .toISOString()
+      .replace("T", " ");
+    const store = makeStore([
+      {
+        ...confirmedRecord({ id: "delete-me" }),
+        bestaetigtAm: null,
+        created: olderThanSeven,
+      },
+    ]);
+    const pollBounces = vi.fn(async () => ({
+      fetched: 2,
+      deleted: 1,
+      quarantined: 0,
+      errors: 0,
+    }));
+    const loadEntities = vi.fn(() => {
+      throw new Error("dataset missing");
+    });
+    const deps = makeDeps(store, { pollBounces, loadEntities });
+
+    const summary = await runAboBatch(deps);
+
+    expect(store.records.has("delete-me")).toBe(false);
+    expect(summary.pendingDeleted).toBe(1);
+    expect(summary.bounces).toEqual({
+      fetched: 2,
+      deleted: 1,
+      quarantined: 0,
+      errors: 0,
+    });
+    expect(summary.globalError).toBe("dataset_load_failed");
+    expect(summary.ok).toBe(false);
+    expect(summary.dueScanned).toBe(0);
+  });
 });
 
 describe("computeDeliveryKey", () => {

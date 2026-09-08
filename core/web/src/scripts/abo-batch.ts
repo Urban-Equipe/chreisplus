@@ -196,6 +196,9 @@ export async function runAboBatchCli(
       buildBatchDeps(env, instanceDir, buildInstant, deps),
     );
     process.stdout.write(`${JSON.stringify(summary)}\n`);
+    if (summary.globalError) {
+      return 1;
+    }
     return summary.ok ? 0 : 1;
   } catch (error) {
     if (error instanceof BatchGlobalError) {

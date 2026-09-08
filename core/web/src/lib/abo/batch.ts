@@ -23,7 +23,6 @@ import type { AboClient, AboRecord } from "./types";
 export type BatchGlobalErrorCode =
   | "build_instant_invalid"
   | "build_instant_after_now"
-  | "build_instant_stale"
   | "dataset_load_failed"
   | "deployment_paths_invalid";
 
@@ -61,6 +60,7 @@ export type BatchSummaryError =
 
 export type BatchSummary = {
   ok: boolean;
+  globalError?: BatchGlobalErrorCode;
   buildInstant: string;
   now: string;
   buildStale: boolean;
@@ -167,6 +167,15 @@ function isConfirmedDue(record: AboRecord, now: Date): boolean {
     return false;
   }
   return nextDue.getTime() <= now.getTime();
+}
+
+function hasMalformedDueInstant(record: AboRecord): boolean {
+  return (
+    record.bestaetigtAm !== null &&
+    record.naechsterLaufAm !== null &&
+    record.naechsterLaufAm !== "" &&
+    parseStoredInstant(record.naechsterLaufAm) === null
+  );
 }
 
 function pushAboError(summary: BatchSummary, error: BatchAboError): void {
@@ -484,7 +493,9 @@ export async function runAboBatch(deps: BatchDeps): Promise<BatchSummary> {
     entities = deps.loadEntities();
     filterConfig = deps.loadFilterConfig();
   } catch {
-    throw new BatchGlobalError("dataset_load_failed");
+    summary.ok = false;
+    summary.globalError = "dataset_load_failed";
+    return summary;
   }
 
   const byId = indexById(entities);
@@ -501,6 +512,12 @@ export async function runAboBatch(deps: BatchDeps): Promise<BatchSummary> {
 
   for (const record of due) {
     if (!isConfirmedDue(record, now)) {
+      if (hasMalformedDueInstant(record)) {
+        pushAboError(summary, {
+          aboId: record.id,
+          class: "InvalidRecordError",
+        });
+      }
       continue;
     }
     await processDueAbo(
