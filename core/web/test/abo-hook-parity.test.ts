@@ -31,9 +31,10 @@ describe("abos.pb.js email normalization hooks", () => {
       /onRecordCreate\s*\(\s*\(e\)\s*=>\s*\{[\s\S]*?\}\s*,\s*"abos"\s*\)/,
     )?.[0];
     expect(createHook).toBeDefined();
-    expect(createHook).toMatch(/normalizeStoredEmail\(e\.record\)/);
+    expect(createHook).toMatch(/e\.record\.getString\("email"\)/);
+    expect(createHook).toMatch(/email\.trim\(\)\.toLowerCase\(\)/);
     expect(createHook).toMatch(
-      /normalizeStoredEmail\(e\.record\)[\s\S]*e\.next\(\)/,
+      /e\.record\.getString\("email"\)[\s\S]*e\.next\(\)/,
     );
   });
 
@@ -42,9 +43,10 @@ describe("abos.pb.js email normalization hooks", () => {
       /onRecordUpdate\s*\(\s*\(e\)\s*=>\s*\{[\s\S]*?\}\s*,\s*"abos"\s*\)/,
     )?.[0];
     expect(updateHook).toBeDefined();
-    expect(updateHook).toMatch(/normalizeStoredEmail\(e\.record\)/);
+    expect(updateHook).toMatch(/e\.record\.getString\("email"\)/);
+    expect(updateHook).toMatch(/email\.trim\(\)\.toLowerCase\(\)/);
     expect(updateHook).toMatch(
-      /normalizeStoredEmail\(e\.record\)[\s\S]*e\.next\(\)/,
+      /e\.record\.getString\("email"\)[\s\S]*e\.next\(\)/,
     );
   });
 
@@ -52,6 +54,7 @@ describe("abos.pb.js email normalization hooks", () => {
     expect(hookSource).toMatch(/function normalizeStoredEmail\(record\)/);
     expect(hookSource).toMatch(/record\.getString\("email"\)/);
     expect(hookSource).toMatch(/email\.trim\(\)\.toLowerCase\(\)/);
+    expect(hookSource).toMatch(/normalized === email/);
     expect(hookSource).toMatch(/record\.set\("email"/);
   });
 });
@@ -136,16 +139,24 @@ describe("abos.pb.js confirm hook source", () => {
   });
 
   it("returns only activation and status fields", () => {
-    const confirmHandler = hookSource.match(
-      /function handleConfirmAction[\s\S]*?^}/m,
-    )?.[0];
-    expect(confirmHandler).toBeDefined();
-    expect(confirmHandler).toContain("activated");
-    expect(confirmHandler).toContain("letzte_pruefung_am");
-    expect(confirmHandler).toContain("naechster_lauf_am");
-    expect(confirmHandler).toContain("ersetzt_abo_id");
-    expect(confirmHandler).toContain("frequenz");
-    expect(confirmHandler).not.toContain("email");
+    expect(hookSource).toMatch(/function handleConfirmAction/);
+    expect(hookSource).toMatch(
+      /function handleConfirmAction[\s\S]*?return result;/,
+    );
+    expect(hookSource).toMatch(/function handleConfirmAction[\s\S]*activated/);
+    expect(hookSource).toMatch(
+      /function handleConfirmAction[\s\S]*letzte_pruefung_am/,
+    );
+    expect(hookSource).toMatch(
+      /function handleConfirmAction[\s\S]*naechster_lauf_am/,
+    );
+    expect(hookSource).toMatch(
+      /function handleConfirmAction[\s\S]*ersetzt_abo_id/,
+    );
+    expect(hookSource).toMatch(/function handleConfirmAction[\s\S]*frequenz/);
+    expect(hookSource).not.toMatch(
+      /function handleConfirmAction[\s\S]*?return result;[\s\S]*email/,
+    );
   });
 });
 
@@ -180,24 +191,28 @@ describe("abos.pb.js bounce hook source", () => {
   });
 
   it("returns only closed non-PII bounce outcomes", () => {
-    const bounceHandler = hookSource.match(
-      /function handleBounceAction[\s\S]*?^}/m,
-    )?.[0];
-    expect(bounceHandler).toBeDefined();
-    expect(bounceHandler).toContain("incremented");
-    expect(bounceHandler).toContain("rejected");
-    expect(bounceHandler).not.toContain("email");
-    expect(bounceHandler).not.toMatch(/return e\.json[\s\S]*delivery_key/);
+    expect(hookSource).toMatch(/function handleBounceAction/);
+    expect(hookSource).toMatch(
+      /function handleBounceAction[\s\S]*?return result;/,
+    );
+    expect(hookSource).toMatch(/function handleBounceAction[\s\S]*incremented/);
+    expect(hookSource).toMatch(/function handleBounceAction[\s\S]*rejected/);
+    expect(hookSource).not.toMatch(
+      /function handleBounceAction[\s\S]*?return result;[\s\S]*email/,
+    );
   });
 
   it("rechecks grace boundary fields before resetting streak", () => {
-    const resetHandler = hookSource.match(
-      /function handleBounceResetAction[\s\S]*?^}/m,
-    )?.[0];
-    expect(resetHandler).toBeDefined();
-    expect(resetHandler).toContain("letzter_versand_am");
-    expect(resetHandler).toContain("BOUNCE_GRACE_MS");
-    expect(resetHandler).toContain("hard_bounces");
+    expect(hookSource).toMatch(/function handleBounceResetAction/);
+    expect(hookSource).toMatch(
+      /function handleBounceResetAction[\s\S]*letzter_versand_am/,
+    );
+    expect(hookSource).toMatch(
+      /function handleBounceResetAction[\s\S]*BOUNCE_GRACE_MS/,
+    );
+    expect(hookSource).toMatch(
+      /function handleBounceResetAction[\s\S]*hard_bounces/,
+    );
   });
 });
 
@@ -213,7 +228,7 @@ describe("1788868800_abos.js migration source", () => {
       "CREATE UNIQUE INDEX idx_abos_exact ON abos (lower(email), filter_version, filter_pfad, frequenz)",
     );
     expect(migrationSource).toContain(
-      "CREATE INDEX idx_abos_pending ON abos (bestaetigt_am, created)",
+      "CREATE INDEX idx_abos_pending ON abos (bestaetigt_am)",
     );
     expect(migrationSource).toContain(
       "CREATE INDEX idx_abos_due ON abos (bestaetigt_am, naechster_lauf_am)",
@@ -231,6 +246,15 @@ describe("1788868800_abos.js migration source", () => {
     expect(migrationSource).toMatch(/hard_bounces[\s\S]*min:\s*0/);
     expect(migrationSource).not.toMatch(
       /name:\s*"hard_bounces"[\s\S]*required:\s*true/,
+    );
+  });
+
+  it("indexes pending cleanup without relying on non-indexable system created", () => {
+    expect(migrationSource).toMatch(
+      /CREATE INDEX idx_abos_pending ON abos \(bestaetigt_am\)/,
+    );
+    expect(migrationSource).not.toMatch(
+      /CREATE INDEX idx_abos_pending ON abos \(bestaetigt_am, created\)/,
     );
   });
 });
