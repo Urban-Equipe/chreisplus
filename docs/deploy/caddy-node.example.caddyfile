@@ -90,8 +90,11 @@
 # Set Environment=CHREISPLUS_BASE=/portal/ in Node SSR and batch systemd blocks.
 #
 # === Staged release procedure ===
-# Populate releases/<stamp>/ without writing through current/. Only the final
-# ln -sfn mutates current/; the active instance under current/ is never updated in place.
+#Executable shell script: copy lines below, strip leading "# ". Fail-closed via set -euo pipefail
+#before ln -sfn activates current/.
+#
+# set -euo pipefail
+# IFS=$'\n\t'
 #
 # SOURCE=/srv/chreisplus-source
 # STAMP=20260908T073000Z
@@ -102,9 +105,13 @@
 # if [ -L "$CURRENT" ] && [ -d "$CURRENT/instance" ]; then
 #   rsync -a --delete "$CURRENT/instance/" "$STAGED/instance/"
 # else
-#   # First deploy: operator-maintained seed with kategorien.yml, quellen/*.yml, geo/, state/
+#   #First deploy: complete prior instance snapshot when historical data exists —
+#   #data/ entity JSON (first_seen preserved), kategorien.yml, quellen/, geo/, state/.
+#   #For a truly new site: complete source/config seed required to build.
 #   rsync -a /var/www/chreisplus/instance-seed/ "$STAGED/instance/"
 # fi
+#
+# rm -f "$STAGED/instance/state/build-meta.json"
 #
 # rsync -a "$SOURCE/core/" "$STAGED/core/"
 #
@@ -112,12 +119,15 @@
 #
 # cd "$STAGED/core/web"
 # npm ci                                    # all deps incl. pagefind devDependency for build
+# BUILD_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
 # CHREISPLUS_INSTANCE="$STAGED/instance" \
 # CHREISPLUS_SCHEMAS="$STAGED/core/web/dist/schemas" \
 # CHREISPLUS_BASE=/ \
 # CHREISPLUS_SITE=https://example.org \
 #   npm run build
-# test -f "$STAGED/instance/state/build-meta.json"
+# BUILD_META_PATH="$STAGED/instance/state/build-meta.json"
+# BUILD_STARTED_AT="$BUILD_STARTED_AT" BUILD_META_PATH="$BUILD_META_PATH" \
+#   node src/scripts/validate-build-meta.mjs
 # npm prune --omit=dev
 # test -x node_modules/.bin/tsx
 #
@@ -126,8 +136,8 @@
 # === End staged release procedure ===
 #
 # === Daily run order ===
-# 1. Staged release procedure (seed instance -> rsync core -> pipeline -> npm ci/build -> prune)
-# 2. test -f releases/$STAMP/instance/state/build-meta.json before ln -sfn
+# 1. Staged release procedure (set -euo pipefail; seed -> rm stale build-meta -> rsync core -> pipeline -> npm ci/build -> validate build-meta -> prune)
+# 2. node src/scripts/validate-build-meta.mjs on $STAGED/instance/state/build-meta.json before ln -sfn
 # 3. ln -sfn releases/$STAMP /var/www/chreisplus/current; reload Node SSR
 # 4. cd /var/www/chreisplus/current/core/web && npm run abo:batch (activated snapshot)
 # === End daily run order ===

@@ -11,6 +11,7 @@ const STAGED = "/var/www/chreisplus/releases";
 const WEB = `${RELEASE}/core/web`;
 const DIST = `${WEB}/dist`;
 const SOURCE = "/srv/chreisplus-source";
+const BUILD_META = "$STAGED/instance/state/build-meta.json";
 
 function readRepo(relativePath: string): string {
   return readFileSync(`${repoRoot}/${relativePath}`, "utf8");
@@ -36,7 +37,7 @@ function stagedReleaseProcedure(docs: string): string {
   return match?.[0] ?? "";
 }
 
-/** Shell command lines inside the staged procedure block (leading "# " stripped). */
+/** Executable shell lines inside the staged procedure block (leading "# " stripped). */
 function stagedCommands(staged: string): string {
   return staged
     .split("\n")
@@ -150,6 +151,12 @@ describe("Abo deployment policy", () => {
     "# End batch systemd",
   );
 
+  it("uses a fail-fast executable shell script for staging", () => {
+    expect(commands.trimStart()).toMatch(/^set -euo pipefail/);
+    expect(commands).toMatch(/IFS=\$'\\n\\t'/);
+    expect(staged).toMatch(/set -euo pipefail/);
+  });
+
   it("defines staged releases without writing through current before activation", () => {
     expect(staged).toContain(`${STAGED}/`);
     expect(commands).toMatch(/\$STAMP|<stamp>|STAMP=/);
@@ -174,17 +181,31 @@ describe("Abo deployment policy", () => {
     expect(caddy).toContain("core/pyproject.toml");
   });
 
-  it("seeds staged instance from the active release or first-deploy seed", () => {
+  it("seeds staged instance from the active release or complete first-deploy seed", () => {
     expect(commands).toMatch(
       /rsync -a[\s\S]*\$CURRENT\/instance\/[\s\S]*\$STAGED\/instance\//,
     );
     expect(commands).toMatch(/if \[ -L "\$CURRENT" \]/);
     expect(staged).toMatch(/instance-seed|First deploy/i);
-    expect(staged).toMatch(/kategorien\.yml/);
-    expect(staged).toMatch(/quellen/);
+    expect(staged).toMatch(/first_seen|first-seen/i);
+    expect(staged).toMatch(/data\//);
+    expect(rootReadme).toMatch(
+      /complete prior instance snapshot|vollständig.*Instanz/i,
+    );
     expect(commands).not.toMatch(
       /uv run[\s\S]*--instance "\$CURRENT\/instance"/,
     );
+  });
+
+  it("removes stale build-meta after seeding and captures build start before build", () => {
+    const seedIdx = commands.search(/rsync -a[\s\S]*\$STAGED\/instance\//);
+    const rmIdx = commands.indexOf(`rm -f "${BUILD_META}"`);
+    const buildStartIdx = commands.indexOf('BUILD_STARTED_AT="$(date -u');
+    const buildIdx = commands.indexOf("npm run build");
+    expect(seedIdx).toBeGreaterThanOrEqual(0);
+    expect(rmIdx).toBeGreaterThan(seedIdx);
+    expect(buildStartIdx).toBeGreaterThan(rmIdx);
+    expect(buildIdx).toBeGreaterThan(buildStartIdx);
   });
 
   it("runs pipeline and web build against staged core and instance paths", () => {
@@ -198,13 +219,22 @@ describe("Abo deployment policy", () => {
     );
   });
 
-  it("requires build-meta.json before the atomic symlink switch", () => {
-    const metaIdx = commands.indexOf(
-      'test -f "$STAGED/instance/state/build-meta.json"',
+  it("validates fresh build-meta JSON at the CLI path before activation", () => {
+    const buildIdx = commands.indexOf("npm run build");
+    const validateIdx = commands.indexOf(
+      "node src/scripts/validate-build-meta.mjs",
     );
     const switchIdx = commands.indexOf('ln -sfn "$STAGED"');
-    expect(metaIdx).toBeGreaterThanOrEqual(0);
-    expect(switchIdx).toBeGreaterThan(metaIdx);
+    expect(validateIdx).toBeGreaterThan(buildIdx);
+    expect(switchIdx).toBeGreaterThan(validateIdx);
+    expect(commands).toContain(`BUILD_META_PATH="${BUILD_META}"`);
+    expect(commands).toContain('BUILD_STARTED_AT="$BUILD_STARTED_AT"');
+    expect(commands).not.toContain(
+      'test -f "$STAGED/instance/state/build-meta.json"',
+    );
+    expect(readRepo("core/web/src/scripts/validate-build-meta.mjs")).toMatch(
+      /buildInstant/,
+    );
   });
 
   it("installs all deps before build, prunes after, and verifies tsx without post-prune install", () => {
@@ -224,9 +254,7 @@ describe("Abo deployment policy", () => {
   it("activates current only after staged build, then runs SSR and batch from current", () => {
     const runOrder = dailyRunOrder(caddy);
     expect(runOrder).toMatch(/Staged release procedure|releases\/\$STAMP/);
-    expect(runOrder.indexOf("npm run build")).toBeLessThan(
-      runOrder.search(/ln -sfn|switch.*current|activate.*current/i),
-    );
+    expect(runOrder).toMatch(/validate-build-meta|build-meta/i);
     expect(runOrder.indexOf("ln -sfn")).toBeLessThan(
       runOrder.indexOf("npm run abo:batch"),
     );

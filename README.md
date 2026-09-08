@@ -95,7 +95,7 @@ Adresse schon existiert.
 /srv/chreisplus-source/core/              # Checkout-Root (rsync-Quelle)
 /var/www/chreisplus/releases/<stamp>/     # gestaged, noch nicht live
   instance/                               # aus current/ geseedet oder instance-seed/
-    kategorien.yml  quellen/  state/build-meta.json
+    data/  kategorien.yml  quellen/  geo/  state/build-meta.json
   core/                                   # vollständiges core/ (Python + web/)
     pyproject.toml  web/src/  web/dist/
 
@@ -104,20 +104,25 @@ Adresse schon existiert.
   core/web/dist/server/entry.mjs            # Node SSR + Batch (tsx in dependencies)
 ```
 
-**Gestaffeltes Deploy** (ausführbare Befehle in
+**Gestaffeltes Deploy** (ausführbares Shell-Skript mit `set -euo pipefail` in
 [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile),
-Abschnitt *Staged release procedure*):
+Abschnitt *Staged release procedure* — jeder Fehler stoppt vor `ln -sfn`):
 
 1. `SOURCE=/srv/chreisplus-source`, `STAGED=releases/$STAMP/` — **nicht** durch `current/` schreiben.
 2. `$STAGED/instance/` aus `$CURRENT/instance/` seeden (`if [ -L "$CURRENT" ]`); sonst
-   operator-gepflegtes `instance-seed/` mit `kategorien.yml`, `quellen/*.yml`, `geo/`, `state/`.
+   **vollständiger Instanz-Snapshot** in `instance-seed/` wenn historische Daten existieren:
+   `data/` mit Entity-JSON (`first_seen` erhalten), `kategorien.yml`, `quellen/`, `geo/`, `state/`.
+   Bei einer wirklich neuen Site: vollständiger Quell-/Config-Seed zum Bauen.
    Die aktive Instanz unter `current/` wird **nie** in-place mutiert.
-3. `rsync -a "$SOURCE/core/" "$STAGED/core/"` — vollständige Build-/Runtime-Closure.
-4. Pipeline: `uv run --project "$STAGED/core" … --instance "$STAGED/instance"`.
-5. `cd "$STAGED/core/web"`: `npm ci` → `npm run build` mit gestagten Env-Pfaden →
-   `test -f …/build-meta.json` → `npm prune --omit=dev` → `test -x node_modules/.bin/tsx`
+3. `rm -f "$STAGED/instance/state/build-meta.json"` — veraltete Metadaten vor dem Build entfernen.
+4. `rsync -a "$SOURCE/core/" "$STAGED/core/"` — vollständige Build-/Runtime-Closure.
+5. Pipeline: `uv run --project "$STAGED/core" … --instance "$STAGED/instance"`.
+6. `cd "$STAGED/core/web"`: `npm ci` → `BUILD_STARTED_AT=…` → `npm run build` →
+   `node src/scripts/validate-build-meta.mjs` (nichtleeres JSON, endliches ISO-`buildInstant`,
+   nicht älter als Build-Start, Pfad `$STAGED/instance/state/build-meta.json`) →
+   `npm prune --omit=dev` → `test -x node_modules/.bin/tsx`
    (`tsx` ist production dependency; kein `npm install` nach prune).
-6. `ln -sfn "$STAGED" "$CURRENT"` — einziger Aktivierungsschritt; danach SSR reload und Batch.
+7. `ln -sfn "$STAGED" "$CURRENT"` — einziger Aktivierungsschritt; danach SSR reload und Batch.
 
 Caddy `root` zeigt auf `/var/www/chreisplus/current/core/web/dist/client`.
 Node-SSR und Batch lesen `buildInstant` aus der **aktivierten**
@@ -165,8 +170,8 @@ an (`/de/abo/*` bzw. `/portal/de/abo/*`) — siehe
 Pipeline → gestaged build → Symlink-Aktivierung → npm run abo:batch
 ```
 
-1. Staged release procedure: seed instance → rsync `$SOURCE/core/` → pipeline → build → prune.
-2. `test -f releases/$STAMP/instance/state/build-meta.json` vor `ln -sfn`.
+1. Staged release procedure: seed instance → rm stale build-meta → rsync `$SOURCE/core/` → pipeline → build → validate build-meta.
+2. `node src/scripts/validate-build-meta.mjs` auf `releases/$STAMP/instance/state/build-meta.json` vor `ln -sfn`.
 3. `ln -sfn` aktiviert `current/`; Node-SSR reload.
 4. `npm run abo:batch` unter `current/core/web` (siehe Beispiel-Caddyfile).
 
