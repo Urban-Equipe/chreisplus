@@ -494,16 +494,18 @@ Add assertions that `smtpTransportOptions` still uses `secure: true` only on por
 - [ ] **Step 2: Write failing Abo mail tests**
 
 ```ts
+const additions = Array.from({ length: 10 }, (_, index) => ({
+  typeLabel: "Aktivität",
+  title: index === 0 ? "Offenes Atelier" : `Aktivität ${index + 1}`,
+  context: "Wipkingen",
+  detailUrl: `https://example.org/de/aktivitaet/eintrag-${index + 1}/`,
+  sourceLabel: "Quartierverein",
+  sourceUrl: `https://source.example/item/${index + 1}`,
+}));
+
 const mail = renderDigestMail({
   scope: "Aktivitäten – Essen",
-  additions: [{
-    typeLabel: "Aktivität",
-    title: "Offenes Atelier",
-    context: "Wipkingen",
-    detailUrl: "https://example.org/de/aktivitaet/offenes-atelier/",
-    sourceLabel: "Quartierverein",
-    sourceUrl: "https://source.example/item",
-  }],
+  additions,
   totalAdditions: 12,
   viewUrl: "https://example.org/de/liste/aktivitaet/kategorie/food/",
   manageUrl: "https://example.org/de/abo/verwalten/?token=m",
