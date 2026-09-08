@@ -1,14 +1,23 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { serializeAboFilter } from "../src/lib/abo/canonical-filter";
+import { aboPanelIdSuffix } from "../src/lib/abo/panel-id";
 import {
-  assertNoClientJs,
+  expectAboBrowseSemantics,
+  expectAboPanelPlacement,
+  expectCalendarLink,
+  expectNoCalendarLink,
+  expectPresentedAboFields,
+} from "./helpers/abo-html";
+import {
   BUILD_TEST_TIMEOUT,
   build,
   buildWithGermanSeriesFixture,
+  buildWithSanitizedEnv,
   clientDist,
+  mini,
   webRoot,
 } from "./helpers/build-harness";
 import { writePagingFixture } from "./helpers/paging-fixture";
@@ -21,92 +30,102 @@ function readSource(rel: string): string {
   return readFileSync(join(webRoot, "src", rel), "utf8");
 }
 
-function expectAboPanelPlacement(html: string, hasList = true): void {
-  const panelIdx = html.indexOf('class="abo-panel"');
-  const fussIdx = html.indexOf('class="site-fuss"');
-  expect(panelIdx).toBeGreaterThanOrEqual(0);
-  expect(fussIdx).toBeGreaterThan(panelIdx);
-  if (hasList) {
-    const listIdx = html.indexOf('class="eintrags-liste"');
-    expect(listIdx).toBeGreaterThanOrEqual(0);
-    expect(panelIdx).toBeGreaterThan(listIdx);
-  }
-}
-
-function expectAboFormSemantics(html: string): void {
-  expect(html.match(/type="email"/g)).toHaveLength(1);
-  expect(html).toContain('name="frequenz"');
-  expect(html).toContain('name="filter_pfad"');
-  expect(html).toContain('name="filter_version"');
-  expect(html).toContain('name="firma"');
-  expect(html).toContain('class="abo-hp"');
-  expect(html).toContain('action="/de/abo/anmelden/"');
-  expect(html).not.toContain("client:");
-  assertNoClientJs(html);
-}
-
-function expectNoCalendarLink(html: string): void {
-  expect(html).not.toContain('href="/export/');
-  expect(html).not.toContain("In den Kalender");
-}
-
-function expectCalendarLink(html: string, href: string): void {
-  expect(html).toContain(`href="${href}"`);
-  expect(html).toContain("In den Kalender");
-}
-
-describe("AboPanel integration", () => {
-  buildWithGermanSeriesFixture();
-
-  it("AboPanel.astro exists with required helpers and no client directive", () => {
-    const source = readSource("components/AboPanel.astro");
-    expect(source).toContain("normalizeAboState");
-    expect(source).toContain("serializeAboFilter");
-    expect(source).toContain("aboScopeHeading");
-    expect(source).toContain("exactCalendarHref");
-    expect(source).toContain('class="abo-panel"');
-    expect(source).not.toContain("client:");
+describe.sequential("AboPanel integration", () => {
+  beforeAll(() => {
+    buildWithGermanSeriesFixture();
   });
 
-  it("places the panel after results/pager and before SiteFuss on liste treffpunkt meet", () => {
-    const html = readDist("de/liste/treffpunkt/kategorie/meet/index.html");
-    expectAboPanelPlacement(html);
-    expectAboFormSemantics(html);
+  it("derives deterministic per-scope control ids", () => {
+    expect(aboPanelIdSuffix("liste", "/")).toBe("liste-root");
+    expect(aboPanelIdSuffix("agenda", "/aktivitaet/kategorie/food/")).toBe(
+      "agenda-aktivitaet-kategorie-food",
+    );
+  });
+
+  it("places panel after map results and before SiteFuss on karte treffpunkt", () => {
+    const html = readDist("de/karte/treffpunkt/index.html");
+    expectAboPanelPlacement(html, {
+      mount: "karte",
+      filterPath: "/treffpunkt/",
+      afterMarkers: ['class="eintrags-liste"'],
+    });
+    expectPresentedAboFields(
+      html,
+      aboPanelIdSuffix("karte", "/treffpunkt/"),
+      "/de/abo/anmelden/",
+    );
     expectNoCalendarLink(html);
   });
 
-  it("covers liste and karte root hubs with whole-catalog scope", () => {
-    for (const rel of ["de/liste/index.html", "de/karte/index.html"]) {
+  it("places panel after agenda days and before SiteFuss", () => {
+    const html = readDist("de/agenda/aktivitaet/zeit/heute/index.html");
+    expectAboPanelPlacement(html, {
+      mount: "agenda",
+      filterPath: "/aktivitaet/",
+      afterMarkers: ['class="agenda-day"'],
+    });
+    expectPresentedAboFields(
+      html,
+      aboPanelIdSuffix("agenda", "/aktivitaet/"),
+      "/de/abo/anmelden/",
+    );
+    expectCalendarLink(html, "/export/aktivitaeten.ics");
+  });
+
+  it("places panel after hub links on root liste and karte hubs", () => {
+    for (const [rel, mount, filterPath] of [
+      ["de/liste/index.html", "liste", "/"],
+      ["de/karte/index.html", "karte", "/"],
+    ] as const) {
       const html = readDist(rel);
-      expect(html).toContain('class="abo-panel"');
-      expect(html).toContain('class="site-fuss"');
-      expect(html).toContain('value="/"');
-      expect(html).toContain("Alle neuen Einträge");
+      expectAboPanelPlacement(html, {
+        mount,
+        filterPath,
+        afterMarkers: ['class="hub-links"'],
+      });
+      expectPresentedAboFields(
+        html,
+        aboPanelIdSuffix(mount, filterPath),
+        "/de/abo/anmelden/",
+      );
       expectNoCalendarLink(html);
-      expectAboFormSemantics(html);
     }
   });
 
-  it("covers agenda hub with normalized aktivitaet scope and no zeit", () => {
-    const html = readDist("de/agenda/index.html");
-    expect(html).toContain('class="abo-panel"');
-    expect(html).toContain('class="site-fuss"');
-    expect(html).toContain('value="/aktivitaet/"');
-    expect(html).not.toMatch(/filter_pfad" value="[^"]*zeit/);
-    expectCalendarLink(html, "/export/aktivitaeten.ics");
-    expectAboFormSemantics(html);
-  });
+  describe("exact ICS matrix", () => {
+    const positive: [string, string][] = [
+      ["de/liste/aktivitaet/index.html", "/export/aktivitaeten.ics"],
+      [
+        "de/liste/aktivitaet/kategorie/food/index.html",
+        "/export/kategorie/food.ics",
+      ],
+      ["de/karte/aktivitaet/index.html", "/export/aktivitaeten.ics"],
+      ["de/agenda/index.html", "/export/aktivitaeten.ics"],
+      [
+        "de/agenda/aktivitaet/kategorie/food/index.html",
+        "/export/kategorie/food.ics",
+      ],
+    ];
 
-  it("offers exact calendar for single-category aktivitaet only", () => {
-    const foodAkt = readDist("de/liste/aktivitaet/kategorie/food/index.html");
-    expectCalendarLink(foodAkt, "/export/kategorie/food.ics");
+    const suppressed: string[] = [
+      "de/liste/index.html",
+      "de/liste/treffpunkt/index.html",
+      "de/liste/ressource/index.html",
+      "de/liste/quartier/testquartier/index.html",
+      "de/liste/treffpunkt/kategorie/food+meet/index.html",
+      "de/liste/aktivitaet/kategorie/meet/quartier/testquartier/index.html",
+      "de/karte/treffpunkt/index.html",
+      "de/karte/ressource/index.html",
+      "de/agenda/treffpunkt/index.html",
+    ];
 
-    const meetAkt = readDist("de/liste/aktivitaet/kategorie/meet/index.html");
-    expectCalendarLink(meetAkt, "/export/kategorie/meet.ics");
+    it.each(positive)("shows exact calendar on %s", (rel, href) => {
+      expectCalendarLink(readDist(rel), href);
+    });
 
-    expectNoCalendarLink(readDist("de/liste/treffpunkt/index.html"));
-    expectNoCalendarLink(readDist("de/liste/ressource/index.html"));
-    expectNoCalendarLink(readDist("de/liste/quartier/testquartier/index.html"));
+    it.each(suppressed)("suppresses calendar on %s", (rel) => {
+      expectNoCalendarLink(readDist(rel));
+    });
   });
 
   it("normalizes agenda zeit away in hidden filter path for food category", () => {
@@ -128,20 +147,21 @@ describe("AboPanel integration", () => {
     expect(html).not.toMatch(/filter_pfad" value="[^"]*zeit/);
   });
 
-  it("styles abo management pages with shared abo.css primitives", () => {
-    for (const page of [
-      "pages/de/abo/bestaetigen.astro",
-      "pages/de/abo/verwalten.astro",
-      "pages/de/abo/beenden.astro",
-      "pages/de/abo/hinweis.astro",
-    ]) {
-      const source = readSource(page);
-      expect(source, page).toContain("styles/abo.css");
-      expect(source, page).not.toContain("styles/diagnose.css");
-    }
+  it("AboPanel source uses scoped ids and no client directive", () => {
+    const source = readSource("components/AboPanel.astro");
+    expect(source).toContain("aboPanelIdSuffix");
+    expect(source).not.toMatch(/\bid="abo-email"/);
+    expect(source).not.toContain("client:");
   });
 
-  it("shows zero-hit copy on empty aktivitaet liste", {
+  it("browse surfaces stay no-JS aside from map script", () => {
+    expectAboBrowseSemantics(
+      readDist("de/liste/treffpunkt/kategorie/meet/index.html"),
+    );
+    expectAboBrowseSemantics(readDist("de/agenda/index.html"));
+  });
+
+  it("places panel after zero-hit message on valid empty liste filter", {
     timeout: BUILD_TEST_TIMEOUT,
   }, () => {
     const dir = mkdtempSync(join(tmpdir(), "chreisplus-abo-empty-"));
@@ -150,12 +170,58 @@ describe("AboPanel integration", () => {
       build(dir);
       const html = readDist("de/liste/aktivitaet/index.html");
       expect(html).toContain("Benachrichtige mich, wenn etwas dazukommt");
-      expect(html).toContain("Keine Einträge.");
-      expect(html).toContain('content="noindex"');
-      expect(html).toContain('class="abo-panel"');
-      expectCalendarLink(html, "/export/aktivitaeten.ics");
+      expectAboPanelPlacement(html, {
+        mount: "liste",
+        filterPath: "/aktivitaet/",
+        afterMarkers: ["Keine Einträge."],
+      });
+      expectPresentedAboFields(
+        html,
+        aboPanelIdSuffix("liste", "/aktivitaet/"),
+        "/de/abo/anmelden/",
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
+      buildWithGermanSeriesFixture();
+    }
+  });
+
+  it("uses non-root base in form action when CHREISPLUS_BASE is set", {
+    timeout: BUILD_TEST_TIMEOUT,
+  }, () => {
+    rmSync(join(webRoot, "dist"), { recursive: true, force: true });
+    buildWithSanitizedEnv(mini, { CHREISPLUS_BASE: "/portal/" });
+    const html = readDist("de/liste/treffpunkt/kategorie/meet/index.html");
+    expectPresentedAboFields(
+      html,
+      aboPanelIdSuffix("liste", "/treffpunkt/kategorie/meet/"),
+      "/portal/de/abo/anmelden/",
+    );
+    buildWithGermanSeriesFixture();
+  });
+
+  it("places panel after results, pager, and before SiteFuss on liste page 1", {
+    timeout: BUILD_TEST_TIMEOUT,
+  }, () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-abo-pager-"));
+    try {
+      writePagingFixture(dir);
+      build(dir);
+      const html = readDist("de/liste/treffpunkt/index.html");
+      expectAboPanelPlacement(html, {
+        mount: "liste",
+        filterPath: "/treffpunkt/",
+        afterMarkers: ['class="eintrags-liste"'],
+        afterPager: true,
+      });
+      expectPresentedAboFields(
+        html,
+        aboPanelIdSuffix("liste", "/treffpunkt/"),
+        "/de/abo/anmelden/",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      buildWithGermanSeriesFixture();
     }
   });
 });

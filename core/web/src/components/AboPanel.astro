@@ -5,6 +5,7 @@ import {
   normalizeAboState,
   serializeAboFilter,
 } from "../lib/abo/canonical-filter";
+import { aboPanelIdSuffix } from "../lib/abo/panel-id";
 import type { FilterState } from "../lib/filter/state";
 import type { BrowseMount } from "../lib/zeit/windows";
 import "../styles/abo.css";
@@ -27,10 +28,14 @@ const scope = aboScopeHeading(
 );
 const calendarHref = exactCalendarHref(normalized, Astro.props.base);
 const action = `${Astro.props.base}de/abo/anmelden/`;
+const idSuffix = aboPanelIdSuffix(Astro.props.mount, saved.filterPath);
+const headingId = `abo-panel-heading-${idSuffix}`;
+const emailId = `abo-email-${idSuffix}`;
+const honeypotId = `abo-firma-${idSuffix}`;
 ---
 
-<section class="abo-panel" aria-labelledby="abo-panel-heading">
-  <h2 id="abo-panel-heading">
+<section class="abo-panel" aria-labelledby={headingId}>
+  <h2 id={headingId}>
     {Astro.props.empty
       ? "Benachrichtige mich, wenn etwas dazukommt"
       : "Nichts Neues verpassen"}
@@ -50,9 +55,9 @@ const action = `${Astro.props.base}de/abo/anmelden/`;
         name="filter_version"
         value={String(saved.filterVersion)}
       >
-      <label for="abo-email">E-Mail</label>
+      <label for={emailId}>E-Mail</label>
       <input
-        id="abo-email"
+        id={emailId}
         name="email"
         type="email"
         autocomplete="email"
@@ -72,9 +77,9 @@ const action = `${Astro.props.base}de/abo/anmelden/`;
         </div>
       </fieldset>
       <div class="abo-hp">
-        <label for="abo-firma">Firma</label>
+        <label for={honeypotId}>Firma</label>
         <input
-          id="abo-firma"
+          id={honeypotId}
           name="firma"
           type="text"
           tabindex="-1"

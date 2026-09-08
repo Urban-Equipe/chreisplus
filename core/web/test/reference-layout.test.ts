@@ -352,6 +352,8 @@ describe("reference layout", () => {
     expect(css).toContain("var(--focus-color");
     expect(css).toMatch(/min-height:\s*2\.75rem/);
     expect(css).toMatch(/\.abo-hp\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
-    expect(css).toMatch(/@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)/);
+    expect(css).not.toMatch(
+      /@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)/,
+    );
   });
 });

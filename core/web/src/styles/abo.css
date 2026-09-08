@@ -133,9 +133,3 @@
 .abo-page__actions {
   margin-block-start: 1.5rem;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .abo-panel__details > summary::before {
-    transition: none;
-  }
-}

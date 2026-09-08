@@ -52,6 +52,49 @@ export function globJson(dir: string): string[] {
     .sort();
 }
 
+const BUILD_ENV_KEYS = [
+  "PATH",
+  "HOME",
+  "USER",
+  "TMPDIR",
+  "TEMP",
+  "TMP",
+  "LANG",
+  "LC_ALL",
+  "NODE_PATH",
+  "npm_config_cache",
+  "NPM_CONFIG_CACHE",
+  "NODE_OPTIONS",
+  "SystemRoot",
+  "ComSpec",
+  "PATHEXT",
+  "APPDATA",
+  "LOCALAPPDATA",
+  "USERPROFILE",
+  "SHELL",
+  "TERM",
+] as const;
+
+function sanitizedBuildEnv(
+  instance: string,
+  extraEnv: NodeJS.ProcessEnv = {},
+): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    ASTRO_TELEMETRY_DISABLED: "1",
+    CHREISPLUS_INSTANCE: instance,
+    CHREISPLUS_BUILDING: "1",
+    CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+    ...extraEnv,
+  };
+  for (const key of BUILD_ENV_KEYS) {
+    const value = process.env[key];
+    if (value !== undefined) {
+      env[key] = value;
+    }
+  }
+  return env;
+}
+
 export function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
   return execFileSync("npm", ["run", "build"], {
     cwd: webRoot,
@@ -63,6 +106,18 @@ export function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       ...extraEnv,
     },
+    encoding: "utf8",
+  });
+}
+
+/** Vitest pollutes process.env in ways that break CHREISPLUS_BASE rebuilds. */
+export function buildWithSanitizedEnv(
+  instance: string,
+  extraEnv: NodeJS.ProcessEnv = {},
+) {
+  return execFileSync("npm", ["run", "build"], {
+    cwd: webRoot,
+    env: sanitizedBuildEnv(instance, extraEnv),
     encoding: "utf8",
   });
 }
