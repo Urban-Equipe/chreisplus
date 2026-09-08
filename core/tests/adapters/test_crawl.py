@@ -115,7 +115,11 @@ def test_exact_enrichment_join_reports_missing_match(tmp_path: Path):
     missing = fetch_batch(_enriched_src(), tmp_path)
 
     assert missing.records[0]["lat"] is None
-    assert missing.issues[0].kind == "enrichment_missing"
+    assert [
+        (issue.kind, issue.severity, issue.external_id) for issue in missing.issues
+    ] == [
+        ("enrichment_missing", "warn", "prog:https://example.org/gz-a/"),
+    ]
 
 
 def test_exact_enrichment_join_reports_ambiguous_match(tmp_path: Path):
@@ -127,7 +131,11 @@ def test_exact_enrichment_join_reports_ambiguous_match(tmp_path: Path):
 
     ambiguous = fetch_batch(_enriched_src(), tmp_path)
 
-    assert ambiguous.issues[0].kind == "enrichment_ambiguous"
+    assert [
+        (issue.kind, issue.severity, issue.external_id) for issue in ambiguous.issues
+    ] == [
+        ("enrichment_ambiguous", "warn", "prog:https://example.org/gz-a/"),
+    ]
 
 
 def test_exact_enrichment_join_keeps_primary_value_on_conflict(tmp_path: Path):
@@ -143,7 +151,11 @@ def test_exact_enrichment_join_keeps_primary_value_on_conflict(tmp_path: Path):
     conflict = fetch_batch(_enriched_src(), tmp_path)
 
     assert conflict.records[0]["lat"] == "47.41"
-    assert conflict.issues[0].kind == "enrichment_conflict"
+    assert [
+        (issue.kind, issue.severity, issue.external_id) for issue in conflict.issues
+    ] == [
+        ("enrichment_conflict", "warn", "prog:https://example.org/gz-a/"),
+    ]
 
 
 def test_required_enrichment_rejects_zero_selected_rows(tmp_path: Path):

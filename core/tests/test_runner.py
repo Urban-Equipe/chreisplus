@@ -437,17 +437,95 @@ def test_geo_source_reports_resolution_counts_and_detailed_alerts(tmp_path: Path
     src = source_by_id(report, "orte")
     assert src["status"] == "ok"
     assert src["geo"] == {"resolved": 1, "unresolved": 1}
-    assert any(
-        item["kind"] == "geo_missing"
-        and item["severity"] == "warn"
-        and item["external_id"] == "orte:https://example.org/gz-b/"
-        and item["fields"] == ["lat", "lon"]
-        and item["message"]
-        for item in src["alerts"]
-    )
+    assert src["alerts"] == [
+        {
+            "kind": "geo_missing",
+            "severity": "warn",
+            "external_id": "orte:https://example.org/gz-b/",
+            "fields": ["lat", "lon"],
+            "message": "source coordinates are missing",
+        }
+    ]
     missing = read_document(instance, "orte:https://example.org/gz-b/")
     assert missing["lat"] is None
     assert missing["lon"] is None
+
+
+def test_geo_source_preserves_ambiguous_enrichment_as_only_record_alert(
+    tmp_path: Path,
+):
+    fixtures = tmp_path / "fixtures"
+    marker = one_geo_marker()
+    write_geo_pages(fixtures, marker + marker)
+    (fixtures / "primary.html").write_text(
+        (
+            "<article class='place' data-link='https://example.org/gz-a/'>"
+            "<h2>GZ A</h2><span class='address'>A-Strasse 1</span></article>"
+        ),
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["alerts"] == [
+        {
+            "kind": "enrichment_ambiguous",
+            "severity": "warn",
+            "external_id": "orte:https://example.org/gz-a/",
+            "fields": ["lat", "lon"],
+            "message": "multiple enrichment rows matched the primary record",
+        }
+    ]
+
+
+def test_non_geo_enrichment_missing_stays_visible_with_canonical_id(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(
+        fixtures,
+        (
+            "<div class='marker' data-link='https://example.org/gz-c/' "
+            "data-lat='47.40' data-lon='8.50'></div>"
+        ),
+    )
+    (fixtures / "primary.html").write_text(
+        (
+            "<article class='place' data-link='https://example.org/gz-a/'>"
+            "<h2>GZ A</h2><span class='address'>A-Strasse 1</span></article>"
+        ),
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    source_yml = CRAWL_GEO_YML.replace(
+        """\
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+""",
+        "",
+    )
+    write_quelle(instance, "orte.yml", source_yml)
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["alerts"] == [
+        {
+            "kind": "enrichment_missing",
+            "severity": "warn",
+            "external_id": "orte:https://example.org/gz-a/",
+            "fields": ["lat", "lon"],
+            "message": "no enrichment row matched the primary record",
+        }
+    ]
 
 
 def test_required_geo_enrichment_failure_preserves_data_and_run_state(

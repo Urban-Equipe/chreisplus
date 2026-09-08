@@ -148,7 +148,17 @@ def _run_source(
             geo=geo,
         )
 
-    adapter_alerts = [_issue_alert(issue) for issue in batch.issues]
+    specific_geo_issue_ids = {
+        issue.external_id
+        for issue in batch.issues
+        if _is_specific_geo_enrichment_issue(issue, source)
+        and issue.external_id is not None
+    }
+    adapter_alerts = [
+        _issue_alert(issue)
+        for issue in batch.issues
+        if not _is_redundant_geo_enrichment_missing(issue, source)
+    ]
     if source.entitaet == "organisation" and len(batch.records) > 1:
         return source_report(
             id=source.id,
@@ -206,7 +216,14 @@ def _run_source(
                 }
             )
             continue
-        alerts.extend(_issue_alert(issue) for issue in result.issues)
+        alerts.extend(
+            _issue_alert(issue)
+            for issue in result.issues
+            if not (
+                issue.kind == "geo_missing"
+                and issue.external_id in specific_geo_issue_ids
+            )
+        )
         document = result.document
         if geo is not None:
             resolved = _finite_geo(document)
@@ -310,6 +327,30 @@ def _issue_alert(issue: RecordIssue) -> dict:
         fields=list(issue.fields),
         message=issue.message,
     )
+
+
+def _is_geo_only_enrichment_issue(issue: RecordIssue, source: Source) -> bool:
+    fields = set(issue.fields)
+    return source.geo is not None and bool(fields) and fields <= {"lat", "lon"}
+
+
+def _is_redundant_geo_enrichment_missing(
+    issue: RecordIssue,
+    source: Source,
+) -> bool:
+    return issue.kind == "enrichment_missing" and _is_geo_only_enrichment_issue(
+        issue, source
+    )
+
+
+def _is_specific_geo_enrichment_issue(
+    issue: RecordIssue,
+    source: Source,
+) -> bool:
+    return issue.kind in {
+        "enrichment_ambiguous",
+        "enrichment_conflict",
+    } and _is_geo_only_enrichment_issue(issue, source)
 
 
 def _finite_geo(document: dict) -> bool:

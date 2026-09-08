@@ -13,6 +13,7 @@ from chreisplus.adapters.http import HttpConfig
 from chreisplus.adapters.result import AdapterBatch
 from chreisplus.issues import RecordIssue
 from chreisplus.register.models import CrawlEnrichment, Source
+from chreisplus.store.identity import upsert_key
 
 MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
@@ -34,7 +35,15 @@ def fetch_batch(
     records = _fetch_primary(source, fixtures_dir, http)
     issues: list[RecordIssue] = []
     for enrichment in source.enrichments:
-        issues.extend(_apply_enrichment(records, enrichment, fixtures_dir, http))
+        issues.extend(
+            _apply_enrichment(
+                records,
+                enrichment,
+                fixtures_dir,
+                http,
+                source_id=source.id,
+            )
+        )
     return AdapterBatch(records=records, issues=issues)
 
 
@@ -233,6 +242,8 @@ def _apply_enrichment(
     enrichment: CrawlEnrichment,
     fixtures_dir: Path,
     http: HttpConfig | None,
+    *,
+    source_id: str,
 ) -> list[RecordIssue]:
     html = get_payload(enrichment.url, fixtures_dir, http)
     enrichment_rows = _extract_page(
@@ -254,12 +265,12 @@ def _apply_enrichment(
     for record in records:
         key = record.get(enrichment.primary_key)
         matches = index.get(str(key), []) if key is not None else []
-        external_id = str(key) if key is not None else None
+        external_id = upsert_key(source_id, str(key)) if key is not None else None
         if not matches:
             issues.append(
                 RecordIssue(
                     kind="enrichment_missing",
-                    severity="warning",
+                    severity="warn",
                     external_id=external_id,
                     fields=enrichment.fields,
                     message="no enrichment row matched the primary record",
@@ -270,7 +281,7 @@ def _apply_enrichment(
             issues.append(
                 RecordIssue(
                     kind="enrichment_ambiguous",
-                    severity="warning",
+                    severity="warn",
                     external_id=external_id,
                     fields=enrichment.fields,
                     message="multiple enrichment rows matched the primary record",
@@ -290,7 +301,7 @@ def _apply_enrichment(
             issues.append(
                 RecordIssue(
                     kind="enrichment_conflict",
-                    severity="warning",
+                    severity="warn",
                     external_id=external_id,
                     fields=tuple(conflicting_fields),
                     message="enrichment values conflict with the primary record",
