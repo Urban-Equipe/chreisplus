@@ -41,7 +41,7 @@ export function aboSsrWireRecord(): WireAboRecord {
 
 export function signAboSsrToken(
   purpose: TokenPurpose,
-  now = new Date("2026-09-08T10:00:00+02:00"),
+  now: Date = new Date(),
 ): string {
   return signAboToken(
     {

@@ -144,6 +144,8 @@ export function expectPresentedAboFields(
   expect(honeypotInputs, "honeypot visible input").toHaveLength(1);
   expect(attr(honeypotInputs[0], "id")).toBe(`abo-firma-${suffix}`);
   expect(attr(honeypotInputs[0], "name")).toBe("firma");
+  expect(honeypotInputs[0]).toMatch(/tabindex="-1"/);
+  expect(honeypotInputs[0]).toMatch(/autocomplete="off"/);
   expect(form).toMatch(
     new RegExp(`<label[^>]*for="abo-firma-${suffix}"[^>]*>Firma<\\/label>`),
   );

@@ -110,10 +110,22 @@ describe("Abo management pages (rendered)", { timeout: 120_000 }, () => {
   }, 120_000);
 
   afterAll(async () => {
-    await closeServer?.();
-    await closePbMock?.();
+    const errors: unknown[] = [];
+    try {
+      await closeServer?.();
+    } catch (error) {
+      errors.push(error);
+    }
+    try {
+      await closePbMock?.();
+    } catch (error) {
+      errors.push(error);
+    }
     process.env = savedEnv;
     resetAboRouteDepsForTests();
+    if (errors.length > 0) {
+      throw errors[0];
+    }
   });
 
   it("hinweis renders guidance without mutation forms or client scripts", async () => {
