@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { cpSync, existsSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import node from "@astrojs/node";
 import { defineConfig } from "astro/config";
@@ -26,6 +27,14 @@ const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
 );
+const themeAssetsDir = resolve(instanceDir, "theme/assets");
+const publicThemeAssetsDir = fileURLToPath(
+  new URL("public/theme-assets", import.meta.url),
+);
+rmSync(publicThemeAssetsDir, { recursive: true, force: true });
+if (existsSync(themeAssetsDir)) {
+  cpSync(themeAssetsDir, publicThemeAssetsDir, { recursive: true });
+}
 assertUniqueSlugs(loadEntities(instanceDir));
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 

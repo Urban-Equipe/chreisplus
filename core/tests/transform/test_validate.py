@@ -27,8 +27,49 @@ def _base_tp():
     }
 
 
+def _base_ak():
+    return {
+        "id": "ak_x",
+        "external_id": "x",
+        "slug": "x",
+        "source": "s",
+        "source_url": "https://example.org/x",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "titel": {"de": "X"},
+        "kategorien": ["meet"],
+        "organisation_id": "og_s",
+        "start": "2026-08-12T18:00:00+02:00",
+    }
+
+
 def test_treffpunkt_valid():
     assert validate_entity(_base_tp(), "treffpunkt", ALLOWED) == []
+
+
+def test_treffpunkt_and_aktivitaet_accept_optional_bilder():
+    bild = {
+        "bild_url": "https://example.org/bild.webp",
+        "bild_quelle_url": None,
+        "bild_herkunft": "erlaubnis",
+        "bild_urheber": "Ada Beispiel",
+    }
+    for entity_type, doc in (("treffpunkt", _base_tp()), ("aktivitaet", _base_ak())):
+        doc["bilder"] = [bild]
+        assert validate_entity(doc, entity_type, ALLOWED) == []
+
+
+def test_bilder_reject_invalid_herkunft():
+    for entity_type, doc in (("treffpunkt", _base_tp()), ("aktivitaet", _base_ak())):
+        doc["bilder"] = [{"bild_herkunft": "scraped"}]
+        assert validate_entity(doc, entity_type, ALLOWED)
+
+
+def test_bilder_reject_unknown_fields():
+    for entity_type, doc in (("treffpunkt", _base_tp()), ("aktivitaet", _base_ak())):
+        doc["bilder"] = [{"bild_herkunft": "erlaubnis", "unexpected": True}]
+        assert validate_entity(doc, entity_type, ALLOWED)
 
 
 def test_kategorien_string_rejected():

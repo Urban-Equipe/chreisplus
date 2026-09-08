@@ -1,0 +1,24 @@
+---
+import { resolveInstanceDir } from "../lib/paths";
+import {
+  buildThemeFontFaces,
+  optionalThemeAssetUrl,
+} from "../lib/theme/asset-url";
+import { themeToCssVars } from "../lib/theme/css-vars";
+import { loadTheme } from "../lib/theme/load-theme";
+
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const theme = loadTheme(instanceDir);
+const vars = themeToCssVars(theme);
+const base = import.meta.env.BASE_URL;
+
+const regular = optionalThemeAssetUrl(theme.assets.fonts.regular, base);
+const black = optionalThemeAssetUrl(theme.assets.fonts.black, base);
+const fontFaces = buildThemeFontFaces({ regular, black });
+---
+
+<style is:global set:html={vars}></style>
+{fontFaces && <style is:global set:html={fontFaces}></style>}

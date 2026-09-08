@@ -1,9 +1,10 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
-import EintragsKarte from "../../../components/EintragsKarte.astro";
+import EntryCard from "../../../components/EntryCard.astro";
+import Header from "../../../components/Header.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
-import SiteSuche from "../../../components/SiteSuche.astro";
+import ThemeStyles from "../../../components/ThemeStyles.astro";
 import {
   beschreibungDe,
   slugOf,
@@ -31,8 +32,10 @@ import { cardModel } from "../../../lib/liste/card";
 import { sortByTitelDe } from "../../../lib/liste/sort";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
+import { loadTheme } from "../../../lib/theme/load-theme";
 import "../../../styles/diagnose.css";
 import "../../../styles/liste.css";
+import "../../../styles/theme.css";
 
 export function getStaticPaths() {
   const instanceDir = resolveInstanceDir(
@@ -53,6 +56,21 @@ const labelByKey = new Map(
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = titelDe(entity);
+const themeAssets = loadTheme(instanceDir).assets;
+const detailModel = cardModel(
+  entity,
+  entities,
+  labelByKey,
+  base,
+  null,
+  themeAssets,
+  "detail",
+);
+const detailStyles = [
+  "--card-type: var(--color-type-treffpunkt)",
+  "--marker-bg: var(--color-type-treffpunkt-marker)",
+  "--marker-text: var(--color-type-treffpunkt-marker-text)",
+].join(";");
 const rawBeschreibung = beschreibungDe(entity);
 const capped =
   rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
@@ -79,45 +97,57 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
       canonical={canonical}
       jsonLd={jsonLd}
     />
+    <ThemeStyles />
     <meta data-pagefind-meta="entitaet[content]" content="treffpunkt">
   </head>
   <body>
-    <main>
-      <SiteSuche base={base} />
-      <div data-pagefind-body>
-        <h1>{title}</h1>
-        {capped !== null && <p>{capped}</p>}
-        {adresse !== null && <p>{adresse}</p>}
-        {quartier !== null && <p>{quartier}</p>}
-        {sourceUrl !== null && (
+    <main class="page-shell page-shell--wide">
+      <Header base={base} activeType="treffpunkt" />
+      <div class="page-shell page-shell--detail-prose">
+        <div class="detail-hero" style={detailStyles} data-pagefind-body>
+          {detailModel.image.kind === "url" && (
+            <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
+          )}
+          {detailModel.image.kind === "tint" && (
+            <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
+          )}
+          <h1>{title}</h1>
+          {capped !== null && <p>{capped}</p>}
+          {adresse !== null && <p>{adresse}</p>}
+          {quartier !== null && <p>{quartier}</p>}
+          {sourceUrl !== null && (
             <p>
-              Quelle: <a href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
+              Quelle: <a class="marker-link" href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
             </p>
           )}
-        <p>
-          {entity.last_seen ? (
+          <p>
+            {entity.last_seen ? (
               <>
                 Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
               </>
             ) : (
               "Stand unbekannt"
             )}
-        </p>
+          </p>
+        </div>
+        <KorrekturhinweisForm
+          base={base}
+          eintragId={entity.id}
+          titel={title}
+          sourceLabel={entity.source}
+          sourceUrl={sourceUrl}
+          standVisible={standVisible}
+        />
       </div>
-      <KorrekturhinweisForm
-        base={base}
-        eintragId={entity.id}
-        titel={title}
-        sourceLabel={entity.source}
-        sourceUrl={sourceUrl}
-        standVisible={standVisible}
-      />
       {aktivitaeten.length > 0 && (
           <section>
             <h2>Aktivitäten</h2>
-            <ul>
+            <ul class="eintrags-liste">
               {aktivitaeten.map((item) => (
-                <EintragsKarte model={cardModel(item, entities, labelByKey, base)} heading="h3" />
+                <EntryCard
+                  model={cardModel(item, entities, labelByKey, base, null, themeAssets)}
+                  heading="h3"
+                />
               ))}
             </ul>
           </section>
@@ -125,9 +155,12 @@ const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
       {ressourcen.length > 0 && (
           <section>
             <h2>Ressourcen</h2>
-            <ul>
+            <ul class="eintrags-liste">
               {ressourcen.map((item) => (
-                <EintragsKarte model={cardModel(item, entities, labelByKey, base)} heading="h3" />
+                <EntryCard
+                  model={cardModel(item, entities, labelByKey, base, null, themeAssets)}
+                  heading="h3"
+                />
               ))}
             </ul>
           </section>

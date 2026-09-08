@@ -13,10 +13,92 @@ import {
   webRoot,
 } from "./helpers/build-harness";
 
+function expectSiteKopf(html: string): void {
+  expect(html).toContain('class="site-header"');
+  expect(html).toMatch(
+    /<a[^>]*class="site-header__logo"[^>]*>[\s\S]*?chreisplus[\s\S]*?<\/a>/,
+  );
+  expect(html).not.toContain('src="/theme-assets/');
+  expect(html).toContain('aria-label="Portalnavigation"');
+  expect(html).toContain('href="/de/liste/treffpunkt/"');
+  expect(html).toContain('href="/de/liste/aktivitaet/"');
+  expect(html).toContain('href="/de/liste/ressource/"');
+  expect(html).toContain('href="/de/liste/treffpunkt/kategorie/meet/"');
+  expect(html).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
+  const ressourcenBlock = html.slice(
+    html.indexOf("site-header__group--ressource"),
+    html.indexOf("site-header__group--treffpunkt"),
+  );
+  expect(ressourcenBlock).toMatch(
+    /räume<\/span>[\s\S]*wissen<\/span>[\s\S]*unterstützung<\/span>/,
+  );
+  expect(
+    ressourcenBlock.match(/href="\/de\/liste\/ressource\/"/g)?.length,
+  ).toBe(1);
+  expect(html).not.toContain("ressourcenart");
+  expect(html).toContain('role="search"');
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function expectTypedPageHeading(
+  html: string,
+  label: string,
+  typeKey: "aktivitaet" | "ressource" | "treffpunkt",
+): void {
+  expect(html).toMatch(
+    new RegExp(
+      `<h1 class="liste-page-heading" style="--page-type: var\\(--color-type-${typeKey}\\); --page-type-text: var\\(--color-type-${typeKey}-text\\)"[^>]*>\\s*${escapeRegExp(label)}\\s*</h1>`,
+    ),
+  );
+}
+
+function expectDiagnoseShell(html: string): void {
+  expect(html).toMatch(/<main class="page-shell page-shell--diagnose">/);
+}
+
+function expectDetailProseShell(html: string): void {
+  expect(html).toMatch(/<div class="page-shell page-shell--detail-prose">/);
+}
+
+function expectEntryCardInSection(
+  html: string,
+  sectionHeading: string,
+  card: { title: string; href: string; expectChipMask?: boolean },
+): void {
+  const start = html.indexOf(`<h2>${sectionHeading}</h2>`);
+  expect(start).toBeGreaterThanOrEqual(0);
+  const block = html.slice(start);
+  const nextSection = block.indexOf("<h2>", 4);
+  const section = nextSection >= 0 ? block.slice(0, nextSection) : block;
+
+  const articlePattern = new RegExp(
+    `<article class="entry-card"[^>]*>[\\s\\S]*?<a href="${escapeRegExp(card.href)}"[^>]*>${escapeRegExp(card.title)}</a>[\\s\\S]*?</article>`,
+  );
+  const articleMatch = section.match(articlePattern);
+  expect(articleMatch).not.toBeNull();
+  const article = articleMatch![0];
+
+  expect(article).toContain('class="entry-card__media"');
+  expect(article).not.toContain("eintrags-karte__badge");
+  if (card.expectChipMask) {
+    expect(article).toContain('class="entry-card__chips"');
+    expect(article).toMatch(
+      /category-icon-chip|mask-image|--category-icon-mask/,
+    );
+  } else {
+    expect(article).not.toContain('class="entry-card__chips"');
+  }
+}
+
 describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
   it("writes /de/ diagnosis HTML for the mini-instance", () => {
     buildWithGermanSeriesFixture();
     const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
+    expectSiteKopf(html);
+    expectDiagnoseShell(html);
     expect(html).toContain('lang="de"');
     expect(html).toContain("Einträge je Entität");
     expect(html).toMatch(/Treffpunkt[\s\S]*?>1</);
@@ -69,6 +151,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(existsSync(join(clientDist, "de/liste/treffpunkt/1"))).toBe(false);
 
     const hub = readFileSync(join(clientDist, "de/liste/index.html"), "utf8");
+    expectSiteKopf(hub);
     expect(hub).toContain("<h1>Liste</h1>");
     expect(hub).toContain('href="/de/karte/"');
     expect(hub).toContain('href="/de/liste/treffpunkt/"');
@@ -91,6 +174,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/karte/index.html"),
       "utf8",
     );
+    expectSiteKopf(karteHub);
     expect(karteHub).toContain("<h1>Karte</h1>");
     expect(karteHub).toContain('href="/de/karte/treffpunkt/"');
     expect(karteHub).toContain('href="/de/karte/aktivitaet/"');
@@ -103,9 +187,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/karte/treffpunkt/index.html"),
       "utf8",
     );
-    expect(treffKarte).toContain("<h1>Treffpunkte</h1>");
+    expectSiteKopf(treffKarte);
+    expectTypedPageHeading(treffKarte, "Treffpunkte", "treffpunkt");
     expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
     expect(treffKarte).toContain('data-style-url="/karte/basemap-style.json"');
+    // Monochrome fallback theme: ink pin, paper stroke so it stays visible.
+    expect(treffKarte).toContain('data-pin-color="#231F20"');
+    expect(treffKarte).toContain('data-pin-stroke-color="#FFFFFF"');
     expect(treffKarte).toContain("data-initial-bounds=");
     expect(treffKarte).toContain(
       "Kartenhintergrund: Platzhalter-Testdaten (ersetzen)",
@@ -135,13 +223,14 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/liste/treffpunkt/index.html"),
       "utf8",
     );
-    expect(treffListe).toContain("<h1>Treffpunkte</h1>");
+    expectSiteKopf(treffListe);
+    expectTypedPageHeading(treffListe, "Treffpunkte", "treffpunkt");
     expect(treffListe).toContain('href="/de/karte/treffpunkt/"');
     expect(treffListe).toContain('href="/de/treffpunkt/park/"');
     expect(treffListe).toContain("Treffpunkt");
     expect(treffListe).toContain("Treffen");
     expect(treffListe).toContain("Teststrasse 1");
-    expect(treffListe).toContain("a".repeat(160));
+    expect(treffListe).toContain(`${"a".repeat(159)}…`);
     expect(treffListe).not.toContain("XYZPARK");
     expect(treffListe).toContain(">example.org</a>");
     expect(treffListe).not.toContain("fonts.googleapis.com");
@@ -169,6 +258,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     const agendaPath = join(clientDist, "de/agenda/index.html");
     expect(existsSync(agendaPath)).toBe(true);
     const agenda = readFileSync(agendaPath, "utf8");
+    expectSiteKopf(agenda);
     expect(agenda).toContain("Stand: 01.09.2026, 10:30");
     expect(agenda).toMatch(/<time datetime="2026-09-01T08:30:00\.000Z"/);
     expect(agenda).toContain(">Wöchentlich</a>");
@@ -204,7 +294,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(heuteKarte).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
 
     for (const rel of [
-      "src/components/EintragsKarte.astro",
+      "src/components/EntryCard.astro",
       "src/components/ListeSeite.astro",
       "src/components/AgendaSeite.astro",
       "src/pages/de/liste/index.astro",
@@ -223,7 +313,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     );
     expect(meetListe).toContain('href="/de/treffpunkt/park/"');
     expect(meetListe).toContain('aria-label="Filter"');
-    expect(meetListe).toContain("<h1>Treffpunkte – Treffen</h1>");
+    expectTypedPageHeading(meetListe, "Treffpunkte – Treffen", "treffpunkt");
 
     expect(
       existsSync(
@@ -257,9 +347,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
     expect(mixedQ).toContain("<h1>In Testquartier</h1>");
+    expect(mixedQ).not.toContain('class="liste-page-heading"');
     expect(mixedQ).toContain("Wöchentlich");
-    expect(mixedQ).not.toContain("<p>Treffpunkt</p>");
     expect(mixedQ).not.toContain("Vereinsanlass");
+    expect(mixedQ).not.toContain("eintrags-karte__badge");
+    expect(mixedQ).toMatch(
+      /class="entry-card"[^>]*>[\s\S]*?href="\/de\/aktivitaet\/woche\/"[\s\S]*?>Wöchentlich<\/a>/,
+    );
 
     expect(hub).not.toContain('aria-label="Filter"');
 
@@ -290,6 +384,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/treffpunkt/park/index.html"),
       "utf8",
     );
+    expectSiteKopf(parkHtml);
+    expectDetailProseShell(parkHtml);
     expect(parkHtml).toContain('lang="de"');
     expect(parkHtml).toContain("<h1>Park</h1>");
     expect(parkHtml).toContain("https://example.org/park");
@@ -313,12 +409,29 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       /<footer[\s\S]*href="\/de\/quelle-melden\/"[\s\S]*<\/footer>/,
     );
     expect((parkHtml.match(/<form/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(parkHtml).toContain("a".repeat(160));
+    expect(parkHtml).toContain(`${"a".repeat(159)}…`);
     expect(parkHtml).not.toContain("XYZPARK");
     expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
     expect(parkHtml).toContain('href="/de/ressource/kueche/"');
-    expect(parkHtml).toContain("<p>Aktivität</p>");
-    expect(parkHtml).toContain("<p>Ressource</p>");
+    expectEntryCardInSection(parkHtml, "Aktivitäten", {
+      title: "Wöchentlich",
+      href: "/de/aktivitaet/woche/",
+      expectChipMask: true,
+    });
+    expectEntryCardInSection(parkHtml, "Ressourcen", {
+      title: "Küche",
+      href: "/de/ressource/kueche/",
+      expectChipMask: false,
+    });
+    expect(parkHtml).not.toContain("detail-hero__bild--tint");
+    expect(parkHtml).not.toMatch(/class="detail-hero__bild"/);
+
+    const kuecheHtml = readFileSync(
+      join(clientDist, "de/ressource/kueche/index.html"),
+      "utf8",
+    );
+    expect(kuecheHtml).not.toContain("detail-hero__bild--tint");
+    expect(kuecheHtml).not.toMatch(/class="detail-hero__bild"/);
     expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/food/"');
     expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
     const ressourcenBlock = parkHtml.slice(
@@ -343,6 +456,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/aktivitaet/woche/index.html"),
       "utf8",
     );
+    expectSiteKopf(wocheHtml);
     expect(wocheHtml).toContain("02.09.2026 18:00");
     expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");
     expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
@@ -425,6 +539,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/suche/index.html"),
       "utf8",
     );
+    expectSiteKopf(sucheHtml);
     expect(sucheHtml).toContain("JavaScript");
     expect(sucheHtml).toContain('method="get"');
     expect(sucheHtml).toContain('action="/de/suche/"');
@@ -461,5 +576,16 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     const notFound = readFileSync(join(clientDist, "404.html"), "utf8");
     expect(notFound).toContain('lang="de"');
     expect(notFound).toContain('href="/de/"');
+    expectDiagnoseShell(notFound);
+
+    expectDiagnoseShell(
+      readFileSync(join(clientDist, "de/quelle-melden/index.html"), "utf8"),
+    );
+    expectDiagnoseShell(
+      readFileSync(join(clientDist, "de/meldung/danke/index.html"), "utf8"),
+    );
+    expectDiagnoseShell(
+      readFileSync(join(clientDist, "de/meldung/fehler/index.html"), "utf8"),
+    );
   });
 });

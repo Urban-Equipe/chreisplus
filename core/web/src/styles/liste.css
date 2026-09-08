@@ -1,17 +1,181 @@
 html {
-  font-family: system-ui, sans-serif;
-  color: #111;
-  background: #fff;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  color: var(--color-ink, #231f20);
+  background: var(--color-paper, #fff);
 }
 
-body {
-  margin: 1.5rem;
-  max-width: 48rem;
+.hub-links > li > a,
+.entry-card li > a {
+  align-items: center;
+  display: inline-flex;
+  min-height: 2.75rem;
+  padding-block: 0.35rem;
 }
 
-article {
-  margin: 1rem 0;
-  padding-bottom: 0.75rem;
+.eintrags-liste {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(1.25rem, 2.4vw, 2rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entry-card {
+  --card-type: var(--color-type-aktivitaet);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.entry-card__media {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+}
+
+.entry-card__media > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.entry-card__tint {
+  width: 100%;
+  height: 100%;
+  background: var(--card-type);
+}
+
+.entry-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  inset: 0.75rem auto auto 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  z-index: 1;
+}
+
+.entry-card__chips > li {
+  margin: 0;
+}
+
+.entry-card__chips .category-icon-chip {
+  align-items: center;
+  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
+  border: 2px solid var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+}
+
+.entry-card__body {
+  display: grid;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.entry-card__body :is(h2, h3) {
+  font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
+  font-weight: 900;
+  line-height: 0.95;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.entry-card__body :is(h2, h3) a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.entry-card__body :is(h2, h3) a:hover,
+.entry-card__body :is(h2, h3) a:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.16em;
+}
+
+.liste-page-heading {
+  --page-type: var(--color-type-aktivitaet);
+  --page-type-text: var(--color-type-aktivitaet-text);
+  align-items: center;
+  border-bottom: 4px solid var(--page-type);
+  color: var(--page-type-text);
+  display: inline-flex;
+  font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
+  font-weight: 900;
+  gap: 0.5rem;
+  line-height: 0.95;
+  margin-block: 0 0.75rem;
+  padding-bottom: 0.35rem;
+  text-transform: uppercase;
+}
+
+.liste-page-heading::after {
+  border-left: 0.45em solid transparent;
+  border-right: 0.45em solid transparent;
+  border-top: 0.55em solid var(--page-type-text);
+  content: "";
+  flex-shrink: 0;
+  height: 0;
+  width: 0;
+}
+
+.detail-hero__bild {
+  display: block;
+  width: 100%;
+  max-height: 20rem;
+  object-fit: cover;
+}
+
+.detail-hero__bild--tint {
+  min-height: 8rem;
+  background: var(--card-type);
+}
+
+.marker-link {
+  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
+  border: 1px solid var(--marker-bg, var(--color-type-aktivitaet-marker));
+  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  font-weight: 900;
+  text-decoration: none;
+  padding: 0.1em 0.25em;
+}
+
+.marker-link:hover,
+.marker-link:focus-visible {
+  text-decoration: underline;
+  outline: 2px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
+.badge-eigenschaft {
+  align-items: center;
+  background: color-mix(
+    in srgb,
+    var(--color-muted, #a7a5a6) 28%,
+    var(--color-paper, #fff)
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 32%, transparent);
+  border-radius: 999px;
+  color: var(--color-ink, #231f20);
+  display: inline-flex;
+  font-size: 0.8125rem;
+  font-weight: 900;
+  line-height: 1;
+  min-height: 1.75rem;
+  padding-inline: 0.65rem;
+}
+
+.detail-hero {
+  --card-type: var(--color-type-aktivitaet);
 }
 
 nav[aria-label="Blättern"] a,
@@ -21,7 +185,10 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 
 nav[aria-label="Filter"] a,
 nav[aria-label="Filter"] span[aria-current="page"] {
+  display: inline-block;
   margin-right: 0.5rem;
+  min-height: 2.75rem;
+  padding-block: 0.35rem;
 }
 
 nav[aria-label="Ansicht"] a,
@@ -29,15 +196,73 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   margin-right: 0.5rem;
 }
 
+nav[aria-label="Ansicht"] a,
+nav[aria-label="Ansicht"] span[aria-current="page"] {
+  display: inline-block;
+  font-weight: 900;
+  min-height: 2.75rem;
+  padding: 0.35rem 0;
+}
+
+nav[aria-label="Ansicht"] span[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 0.2em;
+  text-underline-offset: 0.25em;
+}
+
 .agenda-stand {
+  color: color-mix(
+    in srgb,
+    var(--color-ink, #231f20) 72%,
+    var(--color-paper, #fff)
+  );
+  font-size: 0.875rem;
   margin-top: -0.5rem;
 }
 
 .agenda-day {
+  border-block-start: 2px solid var(--color-type-aktivitaet, #ffd84d);
   margin-top: 2rem;
+  padding-block-start: 0.5rem;
+}
+
+.agenda-day h2 {
+  margin-block: 0 0.75rem;
+}
+
+@media (max-width: 63.999rem) {
+  .eintrags-liste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 39.999rem) {
+  .eintrags-liste {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .agenda-day ul {
+  display: grid;
+  gap: 0.75rem;
   list-style: none;
   padding: 0;
+}
+
+.agenda-day article {
+  border-block-end: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-block: 0 0.75rem;
+}
+
+.agenda-day article h3,
+.agenda-day article p {
+  margin: 0;
+}
+
+.agenda-day article p {
+  font-variant-numeric: tabular-nums;
 }

@@ -1,5 +1,7 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
+import Header from "../../../components/Header.astro";
+import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { agendaHubPath } from "../../../lib/agenda/paths";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
@@ -8,6 +10,7 @@ import { LIST_HEADING, LIST_TYPES } from "../../../lib/liste/constants";
 import { buildHubJsonLd } from "../../../lib/liste/jsonld";
 import { listHubPath, listPagePath } from "../../../lib/liste/paths";
 import "../../../styles/liste.css";
+import "../../../styles/theme.css";
 
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
@@ -26,15 +29,17 @@ const jsonLd = buildHubJsonLd(base, site);
       canonical={canonical}
       jsonLd={jsonLd}
     />
+    <ThemeStyles />
   </head>
   <body>
-    <main>
+    <main class="page-shell page-shell--wide">
+      <Header base={base} activeType={null} />
       <h1>Liste</h1>
       <p>
         <a href={karteHubPath(base)}>Karte</a>
         <a href={agendaHubPath(base)}>Agenda</a>
       </p>
-      <ul>
+      <ul class="hub-links">
         {LIST_TYPES.map((typ) => (
             <li>
               <a href={listPagePath(typ, 1, base)}>{LIST_HEADING[typ]}</a>

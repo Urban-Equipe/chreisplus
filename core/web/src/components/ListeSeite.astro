@@ -26,13 +26,16 @@ import { paginate } from "../lib/liste/paginate";
 import { sortByTitelDe } from "../lib/liste/sort";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
+import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import type { ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
-import EintragsKarte from "./EintragsKarte.astro";
+import EntryCard from "./EntryCard.astro";
+import Header from "./Header.astro";
 import SiteFuss from "./SiteFuss.astro";
-import SiteSuche from "./SiteSuche.astro";
+import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
+import "../styles/theme.css";
 
 interface Props {
   state: FilterState;
@@ -44,6 +47,7 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const entities = loadEntities(instanceDir);
+const themeAssets = loadTheme(instanceDir).assets;
 const byId = indexById(entities);
 const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
@@ -92,11 +96,21 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
       jsonLd={jsonLd}
       noindex={noindex}
     />
+    <ThemeStyles />
   </head>
   <body>
-    <main>
-      <SiteSuche base={base} />
-      <h1>{heading}</h1>
+    <main class="page-shell page-shell--wide">
+      <Header base={base} activeType={state.typ} />
+      {state.typ ? (
+          <h1
+            class="liste-page-heading"
+            style={`--page-type: var(--color-type-${state.typ}); --page-type-text: var(--color-type-${state.typ}-text)`}
+          >
+            {heading}
+          </h1>
+        ) : (
+          <h1>{heading}</h1>
+        )}
       <nav aria-label="Ansicht">
         <span aria-current="page">Liste</span>
         <a href={toggleKarteHref(state, base)}>Karte</a>
@@ -159,10 +173,10 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
       {slice.items.length === 0 ? (
           <p>Keine Einträge.</p>
         ) : (
-          <ul>
+          <ul class="eintrags-liste">
             {slice.items.map((entity) => (
-              <EintragsKarte
-                model={cardModel(entity, entities, labelByKey, base, state)}
+              <EntryCard
+                model={cardModel(entity, entities, labelByKey, base, state, themeAssets)}
                 heading="h2"
               />
             ))}

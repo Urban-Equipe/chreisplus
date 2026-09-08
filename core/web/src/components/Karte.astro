@@ -6,6 +6,8 @@ interface Props {
   styleUrl: string;
   containerId?: string;
   initialBounds?: [[number, number], [number, number]];
+  pinColor?: string;
+  pinStrokeColor?: string;
 }
 
 const {
@@ -13,6 +15,8 @@ const {
   styleUrl,
   containerId = "chreisplus-karte",
   initialBounds,
+  pinColor,
+  pinStrokeColor,
 } = Astro.props;
 ---
 
@@ -27,6 +31,8 @@ const {
     data-karte
     data-style-url={styleUrl}
     data-features={featuresJson}
+    data-pin-color={pinColor}
+    data-pin-stroke-color={pinStrokeColor}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
     aria-label="Interaktive Karte"
   ></section>

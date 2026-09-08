@@ -38,3 +38,34 @@ jobs:
         env:
           CHREISPLUS_INSTANCE: ${{ github.workspace }}/core/beispiel-stadt
           CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00"
+      - run: npx playwright install --with-deps chromium
+        working-directory: core/web
+      - run: npm run test:apca
+        working-directory: core/web
+      - run: |
+          set -euo pipefail
+          setsid --wait env \
+            CHREISPLUS_INSTANCE="${{ github.workspace }}/core/beispiel-stadt" \
+            HOST=127.0.0.1 \
+            PORT=4321 \
+            npm run preview:node &
+          preview_pid=$!
+          cleanup() {
+            kill -TERM -- "-$preview_pid" 2> /dev/null || true
+            wait "$preview_pid" 2> /dev/null || true
+          }
+          trap cleanup EXIT
+
+          for _ in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4321/de/ > /dev/null; then
+              break
+            fi
+            if ! kill -0 "$preview_pid" 2> /dev/null; then
+              wait "$preview_pid"
+            fi
+            sleep 1
+          done
+
+          curl --fail --silent http://127.0.0.1:4321/de/ > /dev/null
+          A11Y_BASE_URL=http://127.0.0.1:4321 npm run test:a11y
+        working-directory: core/web

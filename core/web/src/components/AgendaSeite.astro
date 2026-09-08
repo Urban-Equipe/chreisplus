@@ -25,9 +25,11 @@ import { agendaRows } from "../lib/zeit/rows";
 import { formatAgendaPageStand } from "../lib/zeit/stand";
 import { windowFor, type ZeitFacette } from "../lib/zeit/windows";
 import DetailHead from "./DetailHead.astro";
+import Header from "./Header.astro";
 import SiteFuss from "./SiteFuss.astro";
-import SiteSuche from "./SiteSuche.astro";
+import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
+import "../styles/theme.css";
 
 interface Props {
   state: FilterState;
@@ -132,11 +134,21 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
       jsonLd={jsonLd}
       noindex={noindex}
     />
+    <ThemeStyles />
   </head>
   <body>
-    <main>
-      <SiteSuche base={base} />
-      <h1>{heading}</h1>
+    <main class="page-shell page-shell--wide">
+      <Header base={base} activeType={state.typ} />
+      {state.typ ? (
+          <h1
+            class="liste-page-heading"
+            style={`--page-type: var(--color-type-${state.typ}); --page-type-text: var(--color-type-${state.typ}-text)`}
+          >
+            {heading}
+          </h1>
+        ) : (
+          <h1>{heading}</h1>
+        )}
       <p class="agenda-stand">
         <time datetime={stand.datetime}>{stand.visible}</time>
       </p>

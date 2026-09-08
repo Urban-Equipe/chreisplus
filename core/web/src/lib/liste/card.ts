@@ -14,6 +14,15 @@ import { indexById, resolveRef } from "../detail/related";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
+import { themeAssetUrl } from "../theme/asset-url";
+import {
+  type Bild,
+  type CardImage,
+  type ImageResolutionContext,
+  isLocalImageSrc,
+  resolveCardImage,
+} from "../theme/resolve-image";
+import type { EntityTypeKey } from "../theme/types";
 import type { JoinedEntity } from "../types";
 import { type ListType, TYPE_LABEL } from "./constants";
 
@@ -25,18 +34,58 @@ export type PlaceView =
 
 export type CardCategory = { key: string; label: string; href: string | null };
 
+export type CardCategoryIcon = {
+  key: string;
+  label: string;
+  src: string | null;
+};
+
 export type CardModel = {
+  typeKey: EntityTypeKey;
   typeLabel: string;
   title: string;
   href: string;
+  image: CardImage;
   beschreibung: string | null;
   categories: CardCategory[];
+  categoryIcons: CardCategoryIcon[];
   quelleHref: string | null;
   quelleText: string | null;
   place: PlaceView | null;
   times: { iso: string; visible: string }[];
   wiederholung: string | null;
 };
+
+export type CardThemeAssets = {
+  icons: Readonly<Record<string, string>>;
+  fallbacks: Readonly<Record<string, string>>;
+};
+
+const EMPTY_THEME_ASSETS: CardThemeAssets = {
+  icons: {},
+  fallbacks: {},
+};
+
+function resolveConfiguredIconSrc(
+  configuredPath: string | undefined,
+  base: string,
+): string | null {
+  if (configuredPath === undefined) {
+    return null;
+  }
+  const url = themeAssetUrl(configuredPath, base);
+  return isLocalImageSrc(url) ? url : null;
+}
+
+function bilderOf(entity: JoinedEntity | null): readonly Bild[] | null {
+  if (entity === null || !Array.isArray(entity.bilder)) {
+    return null;
+  }
+  return entity.bilder.filter(
+    (bild): bild is Bild =>
+      bild !== null && typeof bild === "object" && !Array.isArray(bild),
+  );
+}
 
 function resolveTreffpunkt(
   entity: JoinedEntity,
@@ -118,6 +167,8 @@ export function cardModel(
   labelByKey: Map<string, string>,
   base: string,
   filter: FilterState | null = null,
+  themeAssets: CardThemeAssets = EMPTY_THEME_ASSETS,
+  imageContext: ImageResolutionContext = "card",
 ): CardModel {
   const type = entity.entitaet as ListType;
   const byId = indexById(entities);
@@ -127,6 +178,26 @@ export function cardModel(
   const keys = Array.isArray(raw)
     ? raw.filter((k): k is string => typeof k === "string")
     : [];
+  const primaryKategorie = keys[0] ?? null;
+  const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
+  const treffpunktEntity =
+    treffpunkt?.entitaet === "treffpunkt" ? treffpunkt : null;
+  const resolvedImage = resolveCardImage({
+    typeKey: type,
+    bilder: bilderOf(entity),
+    treffpunktBilder: bilderOf(treffpunktEntity),
+    primaryKategorie,
+    fallbacks: themeAssets.fallbacks,
+    alt: titelDe(entity),
+    context: imageContext,
+  });
+  const image =
+    resolvedImage.kind === "url"
+      ? {
+          ...resolvedImage,
+          src: themeAssetUrl(resolvedImage.src, base),
+        }
+      : resolvedImage;
   const categories: CardCategory[] = keys.map((key) => {
     const label = labelByKey.get(key) ?? key;
     if (!labelByKey.has(key) || filter?.kategorien.includes(key)) {
@@ -145,14 +216,25 @@ export function cardModel(
       ),
     };
   });
+  const categoryIcons: CardCategoryIcon[] = keys.slice(0, 3).map((key) => {
+    const label = labelByKey.get(key) ?? key;
+    return {
+      key,
+      label,
+      src: resolveConfiguredIconSrc(themeAssets.icons[key], base),
+    };
+  });
 
   return {
+    typeKey: type,
     typeLabel: TYPE_LABEL[type],
     title: titelDe(entity),
     href: entityPath(type, slugOf(entity), base),
+    image,
     beschreibung:
       rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
     categories,
+    categoryIcons,
     quelleHref: sourceUrl,
     quelleText: sourceUrl === null ? null : quelleLinkText(sourceUrl),
     place: placeFor(entity, byId, base),

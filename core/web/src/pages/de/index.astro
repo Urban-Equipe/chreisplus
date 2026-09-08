@@ -1,6 +1,7 @@
 ---
+import Header from "../../components/Header.astro";
 import SiteFuss from "../../components/SiteFuss.astro";
-import SiteSuche from "../../components/SiteSuche.astro";
+import ThemeStyles from "../../components/ThemeStyles.astro";
 import { exportHref, exportManifest } from "../../lib/export/build";
 import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
 import { buildInventory, loadRunReport } from "../../lib/inventory";
@@ -9,6 +10,7 @@ import { listHubPath } from "../../lib/liste/paths";
 import { loadEntities } from "../../lib/load-entities";
 import { resolveInstanceDir } from "../../lib/paths";
 import "../../styles/diagnose.css";
+import "../../styles/theme.css";
 
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
@@ -47,10 +49,11 @@ const sources = Object.keys(inventory.bySource).sort();
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Diagnose</title>
+    <ThemeStyles />
   </head>
   <body>
-    <main>
-      <SiteSuche base={base} />
+    <main class="page-shell page-shell--diagnose">
+      <Header base={base} activeType={null} />
       <h1>Diagnose</h1>
       <section aria-labelledby="bestand">
         <h2 id="bestand">Bestand</h2>

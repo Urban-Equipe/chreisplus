@@ -1,0 +1,133 @@
+---
+import { loadKategorien } from "../lib/export/load-config";
+import { toggleKategorie } from "../lib/filter/hrefs";
+import { filterPagePath } from "../lib/filter/paths";
+import type { FilterState } from "../lib/filter/state";
+import { resolveInstanceDir } from "../lib/paths";
+import { loadTheme } from "../lib/theme/load-theme";
+import type { EntityTypeKey } from "../lib/theme/types";
+import LogoMark from "./LogoMark.astro";
+import SiteSuche from "./SiteSuche.astro";
+import "../styles/kopf.css";
+
+interface Props {
+  base: string;
+  activeType?: EntityTypeKey | null;
+  searchFormId?: string;
+}
+
+const { base, activeType = null, searchFormId } = Astro.props;
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const kategorien = loadKategorien(instanceDir);
+const theme = loadTheme(instanceDir);
+type PortalType = "treffpunkt" | "aktivitaet" | "ressource";
+
+function typeState(typ: PortalType): FilterState {
+  return {
+    typ,
+    kategorien: [],
+    quartier: null,
+    zeit: null,
+    page: 1,
+  };
+}
+
+function typeHref(typ: PortalType): string {
+  return filterPagePath(typeState(typ), base);
+}
+
+function categoryHref(typ: "treffpunkt" | "aktivitaet", key: string): string {
+  return filterPagePath(toggleKategorie(typeState(typ), key), base);
+}
+
+const ressourcenHref = typeHref("ressource");
+---
+
+<header class="site-header">
+  <a
+    class="site-header__logo"
+    href={`${base}de/`}
+    aria-label="Chreisplus Startseite"
+  >
+    <LogoMark base={base} activeType={activeType} assets={theme.assets} />
+  </a>
+
+  <nav class="site-header__nav" aria-label="Portalnavigation">
+    <details class="site-header__group site-header__group--aktivitaet">
+      <summary>Aktivitäten</summary>
+      <ul class="site-header__links">
+        <li><a href={typeHref("aktivitaet")}>Alle Aktivitäten</a></li>
+        {kategorien.map((kategorie) => (
+          <li>
+            <a href={categoryHref("aktivitaet", kategorie.key)}>
+              {kategorie.labelDe}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+
+    <details class="site-header__group site-header__group--ressource">
+      <summary>Ressourcen</summary>
+      <ul class="site-header__links">
+        <li><a href={ressourcenHref}>Alle Ressourcen</a></li>
+        <li><span class="site-header__label">räume</span></li>
+        <li><span class="site-header__label">wissen</span></li>
+        <li><span class="site-header__label">unterstützung</span></li>
+      </ul>
+    </details>
+
+    <details class="site-header__group site-header__group--treffpunkt">
+      <summary>Treffpunkte</summary>
+      <ul class="site-header__links">
+        <li><a href={typeHref("treffpunkt")}>Alle Treffpunkte</a></li>
+        {kategorien.map((kategorie) => (
+          <li>
+            <a href={categoryHref("treffpunkt", kategorie.key)}>
+              {kategorie.labelDe}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  </nav>
+
+  <details class="header-search" open={searchFormId !== undefined}>
+    <summary class="header-search__toggle">
+      <span class="header-search__label">Suche</span>
+      <svg
+        class="header-search__icon"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle
+          cx="10.5"
+          cy="10.5"
+          r="6.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        ></circle>
+        <path
+          d="M15.5 15.5L21 21"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        ></path>
+      </svg>
+    </summary>
+    <div class="header-search__panel">
+      <SiteSuche base={base} formId={searchFormId} />
+      <a class="header-search__page-link" href={`${base}de/suche/`}>
+        Zur Suchseite
+      </a>
+    </div>
+  </details>
+</header>

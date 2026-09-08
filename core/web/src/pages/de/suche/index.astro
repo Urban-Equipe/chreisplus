@@ -1,11 +1,13 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
+import Header from "../../../components/Header.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
-import SiteSuche from "../../../components/SiteSuche.astro";
+import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { buildSucheJsonLd } from "../../../lib/suche/jsonld";
 import "../../../styles/suche.css";
+import "../../../styles/theme.css";
 
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
@@ -22,10 +24,11 @@ const jsonLd = buildSucheJsonLd(base, site);
       canonical={canonical}
       jsonLd={jsonLd}
     />
+    <ThemeStyles />
   </head>
   <body>
-    <main>
-      <SiteSuche base={base} formId="suche-hauptform" />
+    <main class="page-shell page-shell--wide">
+      <Header base={base} activeType={null} searchFormId="suche-hauptform" />
       <h1>Suche</h1>
       <p class="suche-js-hinweis" id="suche-js-hinweis">
         Die Suchergebnisse benötigen JavaScript. Sie können weiterhin über

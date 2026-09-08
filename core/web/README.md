@@ -1,6 +1,50 @@
-# chreisplus web (through Block 2.8)
+# chreisplus web (through Block 2.9)
 
 Static Astro app. An instance is a directory of canonical JSON, the same object as `chreisplus run --instance PATH`.
+
+### Reference layout components (Block 2.9)
+
+English Astro component names replace the earlier German filenames:
+
+| Component | Role |
+|---|---|
+| `Header.astro` | Site header, navigation, search disclosure |
+| `LogoMark.astro` | Layered logo with dynamic accent circle |
+| `CategoryIconChip.astro` | Round category icon on card media |
+| `EntryCard.astro` | List/agenda card (replaces `EintragsKarte.astro`) |
+
+**`Header` `activeType` contract.** List, map, agenda, and detail pages pass a single
+filter or entity type (`aktivitaet`, `ressource`, `treffpunkt`) or `null` for mixed
+hubs, search, and diagnosis. `LogoMark` tints the accent circle from
+`--color-type-<typ>` when set; `null` uses brand blue (`--color-brand-logo`). Opening
+a menu column does not change the logo colour.
+
+**Ressourcen submenu.** Only «Alle Ressourcen» is a link (`/de/liste/ressource/`).
+The labels `räume`, `wissen`, and `unterstützung` are orientation text until a
+Ressourcenart filter exists — same row rhythm, no pointer or focus behaviour.
+
+**Touch targets.** Hub links, card category links, filter links/current states,
+and Liste/Karte/Agenda view controls ship at least `2.75rem` (44 CSS px) tall on
+mobile without horizontal overflow.
+
+**Logo layer assets** (instance `theme.yml`, served via `themeAssetUrl`):
+
+- `logo-full.png` — static fallback when mask layers are missing
+- `logo-wordmark.png` — wordmark and black mark (unchanged)
+- `logo-accent-mask.png` — alpha mask for the circle; filled with the active accent
+
+When both wordmark and mask resolve, `LogoMark` renders the layered mark; otherwise
+it falls back to `logo-full.png`, then to the text label `chreisplus`.
+
+**Category icon chips.** `CardModel.categoryIcons` carries up to three entries in data
+order. Each icon URL is resolved through `themeAssetUrl` and must stay same-origin.
+`CategoryIconChip` paints icons with a CSS mask (`--category-icon-mask`); missing
+icons show a neutral SVG mark instead of a broken `<img>`.
+
+**Card grid contract.** `.eintrags-liste` uses three columns from 64rem, two columns
+from 40–64rem, and one column below 40rem. Each card has a 3:2 media window
+(`object-fit: cover`); the image cascade ends in a type-coloured tint fallback for all
+three entity types on cards (detail pages keep their existing rules).
 
 ```bash
 uv run --project core chreisplus run --instance core/beispiel-stadt --force
@@ -11,6 +55,25 @@ CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
 ```
 
 `CHREISPLUS_INSTANCE` is required. There is no default. Relative paths resolve against the current working directory (`core/web`).
+
+### Accessibility checks
+
+Install Chromium once, build the example instance, and start the Node preview:
+
+```bash
+npx playwright install chromium
+CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
+HOST=127.0.0.1 PORT=4321 CHREISPLUS_INSTANCE=../beispiel-stadt npm run preview:node
+```
+
+Then run the axe inventory in another terminal:
+
+```bash
+cd core/web
+A11Y_BASE_URL=http://127.0.0.1:4321 npm run test:a11y
+```
+
+The inventory fails on every axe violation tagged for WCAG 2 A/AA, 2.1 A/AA, or 2.2 AA.
 
 Routes:
 

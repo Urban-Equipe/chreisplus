@@ -21,6 +21,7 @@ import {
 } from "../src/lib/detail/related";
 import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import { parseSiteOrigin } from "../src/lib/detail/site";
+import { cardModel } from "../src/lib/liste/card";
 import type { JoinedEntity } from "../src/lib/types";
 
 function entity(over: Partial<JoinedEntity> = {}): JoinedEntity {
@@ -135,25 +136,85 @@ describe("accessors", () => {
 });
 
 describe("capBeschreibung", () => {
-  it("is 160 and does not add an ellipsis", () => {
+  function graphemeCount(value: string): number {
+    return [
+      ...new Intl.Segmenter("de", { granularity: "grapheme" }).segment(value),
+    ].length;
+  }
+
+  it("preserves text at or below the 160 grapheme limit", () => {
     expect(BESCHREIBUNG_MAX).toBe(160);
-    const full = `${"a".repeat(160)}XYZPARK`;
-    const capped = capBeschreibung(full);
-    expect(capped).toHaveLength(160);
-    expect(capped).not.toContain("XYZPARK");
-    expect(capped.endsWith("…")).toBe(false);
     expect(capBeschreibung("kurz")).toBe("kurz");
+    expect(capBeschreibung("a".repeat(160))).toBe("a".repeat(160));
   });
 
-  it("does not split a grapheme at the 160 boundary", () => {
-    const full = `${"a".repeat(159)}😀XYZ`;
+  it("hard-cuts when the only whitespace is early before a long token", () => {
+    const full = `Kurs https://example.org/${"x".repeat(200)}`;
     const capped = capBeschreibung(full);
-    expect(capped.endsWith("😀")).toBe(true);
-    expect(capped).not.toContain("XYZ");
-    expect(
-      [...new Intl.Segmenter("de", { granularity: "grapheme" }).segment(capped)]
-        .length,
-    ).toBe(160);
+
+    expect(graphemeCount(full)).toBeGreaterThan(160);
+    expect(capped.endsWith("…")).toBe(true);
+    expect(graphemeCount(capped)).toBe(160);
+    expect(capped.startsWith("Kurs https://")).toBe(true);
+    expect(capped).not.toBe("Kurs …");
+    expect(capped).toBe(`${full.slice(0, 159)}…`);
+  });
+
+  it("does not break at non-breaking space", () => {
+    const nbsp = "\u00A0";
+    const full = `${"a".repeat(100)}${nbsp}${"b".repeat(100)}`;
+    const capped = capBeschreibung(full);
+
+    expect(graphemeCount(full)).toBeGreaterThan(160);
+    expect(capped.endsWith("…")).toBe(true);
+    expect(graphemeCount(capped)).toBe(160);
+    expect(capped).toBe(`${"a".repeat(100)}${nbsp}${"b".repeat(58)}…`);
+  });
+
+  it("truncates German sentences at the last whitespace before the limit", () => {
+    const full =
+      `${"Im Quartierzentrum gibt es jeden Dienstag ein offenes Treffen für alle Nachbarinnen und Nachbarn. ".repeat(3)}` +
+      "Am Ende kommt noch ein längerer Satz, der über die Grenze hinausgeht.";
+    const capped = capBeschreibung(full);
+    const body = capped.slice(0, -1);
+    const next = full.slice(body.length, body.length + 1);
+
+    expect(graphemeCount(full)).toBeGreaterThan(160);
+    expect(graphemeCount(capped)).toBeLessThanOrEqual(160);
+    expect(capped.endsWith("…")).toBe(true);
+    expect(next === "" || /\s/u.test(next)).toBe(true);
+    expect(full.startsWith(body)).toBe(true);
+  });
+
+  it("does not leave a mid-word suffix before the ellipsis", () => {
+    const full = `${"Wort ".repeat(40)}Ende`;
+    const capped = capBeschreibung(full);
+    const body = capped.slice(0, -1);
+    const next = full.slice(body.length, body.length + 1);
+
+    expect(graphemeCount(full)).toBeGreaterThan(160);
+    expect(capped.endsWith("…")).toBe(true);
+    expect(next === "" || /\s/u.test(next)).toBe(true);
+    expect(graphemeCount(capped)).toBeLessThanOrEqual(160);
+  });
+
+  it("falls back to a hard cut for a single unbroken token", () => {
+    const full = `${"Z".repeat(200)}`;
+    const capped = capBeschreibung(full);
+
+    expect(capped.endsWith("…")).toBe(true);
+    expect(graphemeCount(capped)).toBe(160);
+    expect(capped).toBe(`${"Z".repeat(159)}…`);
+  });
+
+  it("counts Unicode grapheme clusters safely with the ellipsis", () => {
+    const full = `${"a".repeat(158)}😀 und mehr Text danach`;
+    const capped = capBeschreibung(full);
+
+    expect(capped.endsWith("…")).toBe(true);
+    expect(graphemeCount(capped)).toBeLessThanOrEqual(160);
+    expect(capped).toContain("😀");
+    expect(capped).not.toContain("danach");
   });
 });
 
@@ -339,6 +400,50 @@ describe("buildJsonLd", () => {
     const serialized = serializeJsonLd(ld);
     expect(serialized).toContain("\\u003c");
     expect(serialized).not.toContain("</script>");
+  });
+});
+
+describe("detail hero image context", () => {
+  const labels = new Map<string, string>();
+
+  it("leaves Ressource and image-less Treffpunkt detail heroes absent", () => {
+    expect(
+      cardModel(kueche, allEntities, labels, "/", null, undefined, "detail")
+        .image,
+    ).toEqual({ kind: "none" });
+
+    const imagelessPark = entity({ bilder: undefined });
+    expect(
+      cardModel(
+        imagelessPark,
+        allEntities,
+        labels,
+        "/",
+        null,
+        undefined,
+        "detail",
+      ).image,
+    ).toEqual({ kind: "none" });
+  });
+
+  it("still tints card surfaces for the same entities", () => {
+    expect(
+      cardModel(kueche, allEntities, labels, "/", null, undefined, "card")
+        .image,
+    ).toEqual({ kind: "tint" });
+
+    const imagelessPark = entity({ bilder: undefined });
+    expect(
+      cardModel(
+        imagelessPark,
+        allEntities,
+        labels,
+        "/",
+        null,
+        undefined,
+        "card",
+      ).image,
+    ).toEqual({ kind: "tint" });
   });
 });
 
