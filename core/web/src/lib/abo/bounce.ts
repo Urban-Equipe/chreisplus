@@ -1,8 +1,7 @@
 import { type ParsedMail, simpleParser } from "mailparser";
-
+import { verifyBounceTag } from "./bounce-tag";
 import type { AboBounceConfig } from "./env";
 import type { AboKeyRing } from "./token";
-import { verifyBounceTag } from "./bounce-tag";
 import type { AboBounceApplyResult, AboBounceResetResult } from "./types";
 
 async function parseMail(raw: Buffer): Promise<ParsedMail> {

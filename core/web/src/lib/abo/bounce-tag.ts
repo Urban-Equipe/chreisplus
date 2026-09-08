@@ -79,7 +79,11 @@ export function compactDeliveryKey(
   buildInstant: Date,
 ): string {
   return base64UrlEncode(
-    hashDeliveryKeyMaterial(aboId, after.toISOString(), buildInstant.toISOString()),
+    hashDeliveryKeyMaterial(
+      aboId,
+      after.toISOString(),
+      buildInstant.toISOString(),
+    ),
   );
 }
 
@@ -93,8 +97,7 @@ function keyForSlot(keyRing: AboKeyRing, slot: number): string | null {
   return null;
 }
 
-const BOUNCE_TAG_PAYLOAD_BYTES =
-  1 + 4 + 15 + BOUNCE_TAG_DELIVERY_HASH_BYTES;
+const BOUNCE_TAG_PAYLOAD_BYTES = 1 + 4 + 15 + BOUNCE_TAG_DELIVERY_HASH_BYTES;
 
 function encodePayload(
   keySlot: number,
@@ -192,7 +195,11 @@ export function verifyBounceTag(
   now: Date,
 ): VerifyBounceTagResult {
   try {
-    if (typeof token !== "string" || token.length === 0 || token.length > MAX_TAG_LENGTH) {
+    if (
+      typeof token !== "string" ||
+      token.length === 0 ||
+      token.length > MAX_TAG_LENGTH
+    ) {
       return { ok: false, reason: "format" };
     }
     if (!token.startsWith(TAG_PREFIX)) {

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockConnect = vi.fn();
 const mockLogout = vi.fn();
@@ -138,7 +138,9 @@ describe("createImapFlowClient", () => {
     mockSearch.mockRejectedValue(new Error("search down"));
 
     const client = createImapFlowClient(IMAP_CONFIG);
-    await expect(client.fetchUnseen("INBOX", 10)).rejects.toThrow("search down");
+    await expect(client.fetchUnseen("INBOX", 10)).rejects.toThrow(
+      "search down",
+    );
     expect(mockRelease).toHaveBeenCalledOnce();
     expect(mockFetch).not.toHaveBeenCalled();
   });
@@ -149,11 +151,9 @@ describe("createImapFlowClient", () => {
     await client.moveToQuarantine("INBOX", [7001, 7002], "Quarantine");
     await client.deleteMessages("INBOX", [8001]);
 
-    expect(mockMessageMove).toHaveBeenCalledWith(
-      [7001, 7002],
-      "Quarantine",
-      { uid: true },
-    );
+    expect(mockMessageMove).toHaveBeenCalledWith([7001, 7002], "Quarantine", {
+      uid: true,
+    });
     expect(mockMessageDelete).toHaveBeenCalledWith([8001], { uid: true });
     expect(mockGetMailboxLock).toHaveBeenCalledTimes(2);
     expect(mockRelease).toHaveBeenCalledTimes(2);

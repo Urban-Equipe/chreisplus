@@ -9,9 +9,9 @@ import {
   MAX_BUILD_AGE_MS,
   runAboBatch,
 } from "../src/lib/abo/batch";
+import { verifyBounceTag } from "../src/lib/abo/bounce-tag";
 import type { AboMailMessage, AboMailSender } from "../src/lib/abo/mail";
 import { nextDueAfter } from "../src/lib/abo/schedule";
-import { verifyBounceTag } from "../src/lib/abo/bounce-tag";
 import { verifyAboToken } from "../src/lib/abo/token";
 import type { AboClient, AboRecord } from "../src/lib/abo/types";
 import type { JoinedEntity } from "../src/lib/types";
@@ -285,7 +285,13 @@ describe("runAboBatch", () => {
     const order: string[] = [];
     const pollBounces = vi.fn(async () => {
       order.push("poll");
-      return { fetched: 1, deleted: 1, quarantined: 0, errors: 0, truncated: 0 };
+      return {
+        fetched: 1,
+        deleted: 1,
+        quarantined: 0,
+        errors: 0,
+        truncated: 0,
+      };
     });
     const pb = makePb(store);
     pb.listDue = vi.fn(async () => {
@@ -437,7 +443,11 @@ describe("runAboBatch", () => {
     await runAboBatch(deps);
 
     const after = new Date("2026-09-01T10:00:00.000Z");
-    const deliveryKey = computeDeliveryKey(PRIMARY_ABO_ID, after, BUILD_INSTANT);
+    const deliveryKey = computeDeliveryKey(
+      PRIMARY_ABO_ID,
+      after,
+      BUILD_INSTANT,
+    );
     const expectedMessageId = digestMessageId(
       PRIMARY_ABO_ID,
       after,
@@ -445,7 +455,9 @@ describe("runAboBatch", () => {
     );
     expect(sent).toHaveLength(1);
     expect(sent[0]?.messageId).toBe(expectedMessageId);
-    expect(sent[0]?.envelopeFrom).toMatch(new RegExp(`^${BOUNCE.local}\\+b1\\.`));
+    expect(sent[0]?.envelopeFrom).toMatch(
+      new RegExp(`^${BOUNCE.local}\\+b1\\.`),
+    );
     const tag = sent[0]?.envelopeFrom?.slice(
       BOUNCE.local.length + 1,
       sent[0]?.envelopeFrom?.indexOf("@"),
@@ -460,7 +472,9 @@ describe("runAboBatch", () => {
       expect(verified.payload.aboId).toBe(PRIMARY_ABO_ID);
       expect(verified.payload.deliveryKey).toBe(deliveryKey);
     }
-    expect(Buffer.byteLength(sent[0]?.envelopeFrom ?? "", "utf8")).toBeLessThanOrEqual(254);
+    expect(
+      Buffer.byteLength(sent[0]?.envelopeFrom ?? "", "utf8"),
+    ).toBeLessThanOrEqual(254);
   });
 
   it("keeps the same Message-ID across batch runs with different build instants", async () => {
@@ -636,7 +650,13 @@ describe("runAboBatch", () => {
     const order: string[] = [];
     const pollBounces = vi.fn(async () => {
       order.push("poll");
-      return { fetched: 1, deleted: 0, quarantined: 0, errors: 0, truncated: 0 };
+      return {
+        fetched: 1,
+        deleted: 0,
+        quarantined: 0,
+        errors: 0,
+        truncated: 0,
+      };
     });
     const pb = makePb(store);
     pb.listDue = vi.fn(async () => {
@@ -1206,7 +1226,9 @@ describe("computeDeliveryKey", () => {
     expect(computeDeliveryKey(PRIMARY_ABO_ID, after, BUILD_INSTANT)).toBe(
       computeDeliveryKey(PRIMARY_ABO_ID, after, BUILD_INSTANT),
     );
-    expect(computeDeliveryKey(PRIMARY_ABO_ID, after, BUILD_INSTANT)).not.toContain("@");
+    expect(
+      computeDeliveryKey(PRIMARY_ABO_ID, after, BUILD_INSTANT),
+    ).not.toContain("@");
   });
 });
 

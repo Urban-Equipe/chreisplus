@@ -220,9 +220,9 @@ describe("abo batch CLI", () => {
       loadEntities: vi.fn(),
       loadKategorien: vi.fn(),
       loadQuartiere: vi.fn(),
-      runBatch: vi.fn().mockRejectedValue(
-        new BatchGlobalError("deployment_paths_invalid"),
-      ),
+      runBatch: vi
+        .fn()
+        .mockRejectedValue(new BatchGlobalError("deployment_paths_invalid")),
       workerToken: () => "worker",
       now: () => new Date("2026-09-08T10:00:00.000Z"),
       envSource: {},

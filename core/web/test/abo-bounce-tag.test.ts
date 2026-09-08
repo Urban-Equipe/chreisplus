@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vitest";
-
 import {
-  ABO_BOUNCE_TTL_MS,
-  ABO_BOUNCE_TTL_DAYS,
-} from "../src/lib/abo/token";
-import {
+  assertBounceEnvelopeCapacity,
   BOUNCE_TAG_ISSUED_AT_MAX_SECONDS,
   BOUNCE_TAG_MAX_ADDRESS_OCTETS,
   BOUNCE_TAG_MAX_LOCAL_OCTETS,
-  assertBounceEnvelopeCapacity,
   compactDeliveryKey,
   composeBounceEnvelopeAddress,
   maxBounceLocalOctets,
   signBounceTag,
   verifyBounceTag,
 } from "../src/lib/abo/bounce-tag";
+import { ABO_BOUNCE_TTL_DAYS, ABO_BOUNCE_TTL_MS } from "../src/lib/abo/token";
 
 const KEYS = {
   current: { id: "k2", secret: "b".repeat(64) },
@@ -101,7 +97,13 @@ describe("compact bounce tag", () => {
     if (!future.ok) {
       expect(future.reason).toBe("future");
     }
-    expect(verifyBounceTag(tag, { current: { id: "x", secret: "z".repeat(64) } }, NOW)).toEqual({
+    expect(
+      verifyBounceTag(
+        tag,
+        { current: { id: "x", secret: "z".repeat(64) } },
+        NOW,
+      ),
+    ).toEqual({
       ok: false,
       reason: "signature",
     });
@@ -118,7 +120,11 @@ describe("compact bounce tag", () => {
       },
       KEYS,
     );
-    const address = composeBounceEnvelopeAddress("bounce", "bounce.example.org", tag);
+    const address = composeBounceEnvelopeAddress(
+      "bounce",
+      "bounce.example.org",
+      tag,
+    );
     expect(address).not.toBeNull();
     expect(Buffer.byteLength(address ?? "", "utf8")).toBeLessThanOrEqual(
       BOUNCE_TAG_MAX_ADDRESS_OCTETS,
@@ -137,7 +143,11 @@ describe("compact bounce tag", () => {
   it("uses deterministic compact delivery keys with >=60 bits", () => {
     const first = compactDeliveryKey(ABO_ID, AFTER, BUILD);
     const second = compactDeliveryKey(ABO_ID, AFTER, BUILD);
-    const other = compactDeliveryKey(ABO_ID, AFTER, new Date("2026-09-08T08:00:00.000Z"));
+    const other = compactDeliveryKey(
+      ABO_ID,
+      AFTER,
+      new Date("2026-09-08T08:00:00.000Z"),
+    );
     expect(first).toBe(second);
     expect(first).not.toBe(other);
     expect(first.length).toBeGreaterThanOrEqual(11);
@@ -175,7 +185,9 @@ describe("bounce envelope capacity", () => {
     expect(composeBounceEnvelopeAddress("", "example.org", tag)).toBeNull();
     expect(composeBounceEnvelopeAddress("local", "", tag)).toBeNull();
     expect(composeBounceEnvelopeAddress("local", "example.org", "")).toBeNull();
-    expect(composeBounceEnvelopeAddress("has space", "example.org", tag)).toBeNull();
+    expect(
+      composeBounceEnvelopeAddress("has space", "example.org", tag),
+    ).toBeNull();
     expect(
       composeBounceEnvelopeAddress("toolonglocalpart", "example.org", tag),
     ).toBeNull();
@@ -236,7 +248,11 @@ describe("bounce envelope capacity", () => {
     expect(Buffer.byteLength(tag, "utf8")).toBeLessThanOrEqual(60);
     expect(verifyBounceTag(tag, KEYS, NOW).ok).toBe(true);
     expect(
-      verifyBounceTag(tag, { current: { id: "k9", secret: "z".repeat(64) } }, NOW),
+      verifyBounceTag(
+        tag,
+        { current: { id: "k9", secret: "z".repeat(64) } },
+        NOW,
+      ),
     ).toEqual({ ok: false, reason: "signature" });
   });
 });

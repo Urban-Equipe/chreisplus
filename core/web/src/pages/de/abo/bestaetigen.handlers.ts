@@ -31,7 +31,10 @@ export async function resolveBestaetigenView(
   url: URL,
   depsSource: BestaetigenRouteDepsSource = defaultBestaetigenRouteDeps,
 ): Promise<BestaetigenView> {
-  if (request.method === "GET" && !(url.searchParams.get("token") ?? "").trim()) {
+  if (
+    request.method === "GET" &&
+    !(url.searchParams.get("token") ?? "").trim()
+  ) {
     return { state: "invalid" };
   }
 

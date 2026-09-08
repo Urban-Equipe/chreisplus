@@ -265,9 +265,7 @@ export function createAboMailSender(
           ? {
               envelope: {
                 from: message.envelopeFrom,
-                to: Array.isArray(message.to)
-                  ? message.to
-                  : [message.to],
+                to: Array.isArray(message.to) ? message.to : [message.to],
               },
             }
           : {}),

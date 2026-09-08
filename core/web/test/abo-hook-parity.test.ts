@@ -49,7 +49,6 @@ describe("abos.pb.js email normalization hooks", () => {
       /e\.record\.getString\("email"\)[\s\S]*e\.next\(\)/,
     );
   });
-
 });
 
 describe("1788868800_abos.js migration source", () => {

@@ -10,6 +10,7 @@ import {
   processBounceMessage,
   resetBounceStreakIfGraceElapsed,
 } from "../src/lib/abo/bounce";
+import { compactDeliveryKey, signBounceTag } from "../src/lib/abo/bounce-tag";
 import {
   type ImapClient,
   type ImapMessage,
@@ -17,10 +18,6 @@ import {
   pollBounceMailbox,
 } from "../src/lib/abo/imap";
 import { ABO_BOUNCE_TTL_MS, signAboToken } from "../src/lib/abo/token";
-import {
-  compactDeliveryKey,
-  signBounceTag,
-} from "../src/lib/abo/bounce-tag";
 import type { AboBounceApplyResult } from "../src/lib/abo/types";
 
 const FIXTURES = join(import.meta.dirname, "fixtures", "dsn");
@@ -626,10 +623,13 @@ describe("pollBounceMailbox", () => {
       disconnect: vi.fn().mockResolvedValue(undefined),
       supportsUidPlus: vi.fn().mockResolvedValue(true),
       fetchUnseen: vi.fn(async (_mailbox, limit) => {
-        const selected = Array.from({ length: Math.min(limit, totalUnseen) }, (_, index) => ({
-          uid: index + 1,
-          raw: handled,
-        }));
+        const selected = Array.from(
+          { length: Math.min(limit, totalUnseen) },
+          (_, index) => ({
+            uid: index + 1,
+            raw: handled,
+          }),
+        );
         fetchedBodyCount = selected.length;
         return { messages: selected, totalUnseen };
       }),

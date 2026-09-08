@@ -1,7 +1,9 @@
 import { parseSiteOrigin } from "../detail/site";
-
+import {
+  assertBounceEnvelopeCapacity,
+  maxBounceLocalOctets,
+} from "./bounce-tag";
 import { readBasePath } from "./paths";
-import { assertBounceEnvelopeCapacity, maxBounceLocalOctets } from "./bounce-tag";
 import type { AboKeyRing } from "./token";
 
 export type AboPbConfig = {
@@ -164,9 +166,7 @@ function assertBounceLocalPart(raw: string, keyRing: AboKeyRing): string {
   }
   const localOctets = Buffer.byteLength(local, "utf8");
   if (localOctets !== local.length) {
-    throw new Error(
-      "ABO_BOUNCE_LOCAL must be ASCII (one octet per character)",
-    );
+    throw new Error("ABO_BOUNCE_LOCAL must be ASCII (one octet per character)");
   }
   const maxLocalOctets = maxBounceLocalOctets(keyRing);
   if (localOctets > maxLocalOctets) {
