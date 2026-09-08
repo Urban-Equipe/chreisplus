@@ -1,12 +1,12 @@
-import nodemailer from "nodemailer";
+import {
+  createSmtpTransport,
+  type SmtpConnectionConfig,
+  smtpTransportOptions,
+} from "../mail/smtp";
 
 import type { ValidatedMeldung } from "./types";
 
-export type SmtpConfig = {
-  host: string;
-  port: number;
-  user: string;
-  pass: string;
+export type SmtpConfig = SmtpConnectionConfig & {
   from: string;
   moderationEmail: string;
 };
@@ -25,8 +25,10 @@ type MailTransport = {
 };
 
 type CreateSmtpMailSenderOptions = {
-  transportFactory?: (config: SmtpConfig) => MailTransport;
+  transportFactory?: (config: SmtpConnectionConfig) => MailTransport;
 };
+
+export { smtpTransportOptions };
 
 function formatOptionalField(label: string, value: string | null): string {
   if (value === null) return `${label}: —`;
@@ -72,28 +74,11 @@ export function moderationMailBody(
   return { subject, text: lines.join("\n") };
 }
 
-export function smtpTransportOptions(config: SmtpConfig) {
-  return {
-    host: config.host,
-    port: config.port,
-    // Submission port 587 starts plaintext and upgrades via STARTTLS;
-    // requireTLS refuses to send if the upgrade is unavailable.
-    secure: config.port === 465,
-    requireTLS: true,
-    auth: { user: config.user, pass: config.pass },
-  };
-}
-
 export function createSmtpMailSender(
   config: SmtpConfig,
   options: CreateSmtpMailSenderOptions = {},
 ): MailSender {
-  const transportFactory =
-    options.transportFactory ??
-    ((smtpConfig: SmtpConfig) =>
-      nodemailer.createTransport(smtpTransportOptions(smtpConfig)));
-
-  const transport = transportFactory(config);
+  const transport = createSmtpTransport(config, options.transportFactory);
 
   return {
     async sendModerationNotify(input) {

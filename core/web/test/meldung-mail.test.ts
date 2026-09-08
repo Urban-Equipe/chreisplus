@@ -76,6 +76,18 @@ describe("smtpTransportOptions", () => {
     expect(options.secure).toBe(true);
     expect(options.requireTLS).toBe(true);
   });
+
+  it("uses secure only on port 465 and authenticates with configured credentials", () => {
+    for (const port of [25, 587, 2525]) {
+      expect(smtpTransportOptions({ ...base, port }).secure).toBe(false);
+    }
+    expect(smtpTransportOptions({ ...base, port: 465 }).secure).toBe(true);
+    expect(smtpTransportOptions({ ...base, port: 587 }).requireTLS).toBe(true);
+    expect(smtpTransportOptions({ ...base, port: 587 }).auth).toEqual({
+      user: base.user,
+      pass: base.pass,
+    });
+  });
 });
 
 describe("createSmtpMailSender", () => {
@@ -104,5 +116,6 @@ describe("createSmtpMailSender", () => {
       subject: "Neue Meldung: quelle",
       text: "Test body",
     });
+    expect(sendMail.mock.calls[0][0]).not.toHaveProperty("html");
   });
 });
