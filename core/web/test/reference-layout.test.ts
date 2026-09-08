@@ -261,25 +261,27 @@ describe("reference layout", () => {
   it("uses explicit page shells without competing body max widths", () => {
     const listeCss = read("styles/liste.css");
     const diagnoseCss = read("styles/diagnose.css");
+    const themeCss = read("styles/theme.css");
 
-    expect(listeCss).toContain("--content-max-inline: 90rem");
-    expect(listeCss).toMatch(/body\s*\{[^}]*margin-block:\s*1\.5rem;/s);
+    expect(themeCss).toContain("--content-max-inline: 90rem");
+    expect(themeCss).toMatch(/body\s*\{[^}]*margin-block:\s*1\.5rem;/s);
     expect(listeCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
     expect(diagnoseCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
 
     expectShellContract({
-      css: listeCss,
+      css: themeCss,
       selector: ".page-shell--wide",
       emit: 'class="page-shell page-shell--wide"',
       pages: [
         "components/ListeSeite.astro",
         "components/KarteSeite.astro",
         "components/AgendaSeite.astro",
+        "pages/de/suche/index.astro",
       ],
     });
 
     expectShellContract({
-      css: listeCss,
+      css: themeCss,
       selector: ".page-shell--detail-prose",
       emit: 'class="page-shell page-shell--detail-prose"',
       pages: [
@@ -298,7 +300,7 @@ describe("reference layout", () => {
     }
 
     expectShellContract({
-      css: diagnoseCss,
+      css: themeCss,
       selector: ".page-shell--diagnose",
       emit: 'class="page-shell page-shell--diagnose"',
       pages: DIAGNOSE_CSS_IMPORTERS.filter((entry) =>

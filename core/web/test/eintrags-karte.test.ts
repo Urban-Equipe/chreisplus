@@ -259,6 +259,7 @@ describe("CategoryIconChip", () => {
     );
     expect(chip).toContain("background-color: currentColor");
     expect(chip).toContain("mask-image: var(--category-icon-mask)");
+    expect(chip).toContain("mask-mode: alpha");
     expect(chip).toContain("-webkit-mask-image: var(--category-icon-mask)");
     expect(chip.includes(imgTag)).toBe(false);
     expect(serializeCssUrl('/theme-assets/x"mask\\test.svg')).toBe(

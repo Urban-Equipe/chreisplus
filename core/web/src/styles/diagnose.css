@@ -4,20 +4,6 @@ html {
   background: var(--color-paper, #fff);
 }
 
-body {
-  margin-block: 1.5rem;
-}
-
-.page-shell {
-  box-sizing: border-box;
-  margin-inline: auto;
-  padding-inline: clamp(1rem, 3vw, 1.5rem);
-}
-
-.page-shell--diagnose {
-  max-inline-size: min(48rem, 100% - 3rem);
-}
-
 section + section {
   border-block-start: 1px solid
     color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);

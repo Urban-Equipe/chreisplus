@@ -4,30 +4,6 @@ html {
   background: var(--color-paper, #fff);
 }
 
-:root {
-  --content-max-inline: 90rem;
-  --detail-prose-max-inline: 48rem;
-}
-
-body {
-  box-sizing: border-box;
-  margin-block: 1.5rem;
-}
-
-.page-shell {
-  box-sizing: border-box;
-  margin-inline: auto;
-  padding-inline: clamp(1rem, 3vw, 1.5rem);
-}
-
-.page-shell--wide {
-  max-inline-size: min(var(--content-max-inline), 100% - 2rem);
-}
-
-.page-shell--detail-prose {
-  max-inline-size: min(var(--detail-prose-max-inline), 100%);
-}
-
 .hub-links > li > a,
 .entry-card li > a {
   align-items: center;
