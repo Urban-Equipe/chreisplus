@@ -31,6 +31,26 @@ class GeoBounds:
 
 
 @dataclass(frozen=True)
+class MediaLimits:
+    max_archive_bytes: int
+    max_entries: int
+    max_file_bytes: int
+    max_total_uncompressed_bytes: int
+
+
+@dataclass(frozen=True)
+class MediaConfig:
+    type: str
+    url: str
+    record_key: str
+    path_regex: str
+    limit: int
+    bild_herkunft: str
+    source_url: str
+    limits: MediaLimits
+
+
+@dataclass(frozen=True)
 class GeoConfig:
     """Source coordinate policy.
 
@@ -67,3 +87,5 @@ class Source:
     pagination: dict | None = None
     enrichments: tuple[CrawlEnrichment, ...] = ()
     geo: GeoConfig | None = None
+    public_url: str | None = None
+    media: MediaConfig | None = None

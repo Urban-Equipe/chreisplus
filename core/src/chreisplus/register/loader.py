@@ -1,10 +1,18 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
 
-from chreisplus.register.models import CrawlEnrichment, GeoBounds, GeoConfig, Source
+from chreisplus.register.models import (
+    CrawlEnrichment,
+    GeoBounds,
+    GeoConfig,
+    MediaConfig,
+    MediaLimits,
+    Source,
+)
 from chreisplus.transform.validate import validate_quelle
 
 
@@ -20,6 +28,34 @@ def _load_enrichments(raw: dict) -> tuple[CrawlEnrichment, ...]:
             required=item["required"],
         )
         for item in raw.get("enrichments", [])
+    )
+
+
+def _load_media(raw: dict) -> MediaConfig | None:
+    value = raw.get("media")
+    if value is None:
+        return None
+    pattern = re.compile(value["path_regex"])
+    if "key" not in pattern.groupindex:
+        raise ValueError("media path_regex must define named group 'key'")
+    limits_raw = value["limits"]
+    for field in (
+        "max_archive_bytes",
+        "max_entries",
+        "max_file_bytes",
+        "max_total_uncompressed_bytes",
+    ):
+        if limits_raw[field] < 1:
+            raise ValueError(f"{field} must be greater than or equal to 1")
+    return MediaConfig(
+        type=value["type"],
+        url=value["url"],
+        record_key=value["record_key"],
+        path_regex=value["path_regex"],
+        limit=value["limit"],
+        bild_herkunft=value["bild_herkunft"],
+        source_url=value["source_url"],
+        limits=MediaLimits(**value["limits"]),
     )
 
 
@@ -63,6 +99,8 @@ def load_quelle_file(path: Path) -> Source:
         pagination=raw.get("pagination"),
         enrichments=_load_enrichments(raw),
         geo=_load_geo(raw),
+        public_url=raw.get("public_url"),
+        media=_load_media(raw),
     )
 
 
