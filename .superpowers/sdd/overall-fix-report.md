@@ -7,98 +7,92 @@
 
 ## Status
 
-**Complete.** All five overall-review blockers addressed; gates green; live smoke passed.
+**Complete.** Overall-review Important items and related low-risk Minors closed; gates green.
 
-## Commits
+## Commits (this pass)
 
 | SHA | Message |
 | --- | --- |
-| `6b1e602` | `fix(core): count missing media keys and preserve stock on zero selection` |
-| `b22a0b2` | `style(web): preserve BR line breaks in detail values` |
-| `5d7ccd9` | `docs: correct OpenData spec and record overall fix evidence` |
+| `b8ededf` | `fix(core): tighten media report counters and preserve-stock pruning` |
+| `4680d3a` | `style(web): pre-line on Treffpunkt description prose` |
+| `d52620c` | `docs: align media contract and overall fix report` |
 
-## Changes
+Prior pass: `6b1e602`, `b22a0b2`, `4cee756`.
 
-### 1. Media planner — missing key counts
+## Changes (this pass)
 
-**Files:** `core/src/chreisplus/media/zip_images.py`, `core/tests/media/test_zip_images.py`
+### 1. `_MediaRun.report()` counter contract
 
-- Added `_usable_record_key()`; every adapter record whose configured `record_key` does not resolve to a non-empty string increments `MediaStats.missing`.
-- Usable-key deduplication and `matched` / `selected` / `orphaned` semantics unchanged.
-- Tests: `test_records_without_usable_record_key_count_as_missing`, `test_all_record_keys_missing_still_counts_archive_orphans`.
+**Files:** `core/src/chreisplus/runner.py`, `core/src/chreisplus/report.py`, design spec
 
-### 2. Runner — zero-selection stock preservation
+- Prepared-plan counters exposed only when `status == updated` **or** `preserve_stock` is true.
+- Discarded/none plans, archive-failure preserved runs, and ordinary zero-record holds report all-zero counters.
+- Tests: `test_geo_required_discard_reports_media_none_with_zero_counters`, extended `test_zero_records_keep_media_stock_while_deletion_is_suppressed` (warn `media_preserved`, zero counters).
 
-**Files:** `core/src/chreisplus/runner.py`, `core/tests/test_runner.py`
+### 2. Zero-selection vs zero-record hold
 
-- Before import loop: if a healthy `MEDIA_UPDATED` plan has `selected == 0` and the live target image directory contains files, call `_hold_zero_selection_media()`.
-- Sets `preserve_stock`, `MEDIA_PRESERVED`, loads `preserved_bilder`, emits `media_preserved` at **alert** severity with stable message prefix `zero images selected:`.
-- Skips commit and preserved-mode prune (`preserve_stock` gate).
-- Calls `_drop_unpublished_bilder()` before publish so existing docs keep stored refs and new docs lose unpublished bilder.
-- `_MediaRun.report()` now surfaces `prepared.stats` whenever staging stats exist (preserved zero-selection runs show meaningful counters).
-- Offline regressions: renamed `record_key`, non-matching `path_regex` with populated stock, initial empty stock (no false alert).
+**File:** `core/src/chreisplus/runner.py`
 
-### 3. Design spec — `bild_urheber`
+- `_hold_zero_selection_media()` skips empty record batches; zero-record hold retains warn severity and original message.
+
+### 3. Preserve-stock pruning of removed entities
+
+**File:** `core/src/chreisplus/runner.py`, `core/tests/test_runner.py`
+
+- `preserve_stock` mode still calls `_prune_preserved_images()` for observed/ref safety; only unobserved entity bytes are removed.
+- Test: `test_zero_selection_prunes_removed_entity_images`.
+
+### 4. Numeric `record_key` coercion
+
+**Files:** `core/src/chreisplus/media/zip_images.py`, `core/src/chreisplus/runner.py`, tests
+
+- `coerce_record_key()` mirrors runner external-ID coercion (`str(value).strip()`, empty → missing).
+- Tests: `test_numeric_record_key_is_coerced_like_external_ids`, `test_numeric_record_key_selects_images_in_runner`.
+
+### 5. Treffpunkt description `pre-line`
+
+**Files:** `core/web/src/styles/detail.css`, `core/web/src/pages/de/treffpunkt/[slug].astro`, `core/web/test/detail.test.ts`
+
+- `.detail-prose__beschreibung` with CSS/build contract.
+
+### 6. Spec / docs
 
 **File:** `docs/superpowers/specs/2026-09-09-opendata-treffpunkte-design.md`
 
-- Removed incorrect claim that canonical JSON stores `bild_urheber: null`; documents normalization omission instead.
-
-### 4. Detail CSS — `pre-line`
-
-**Files:** `core/web/src/styles/detail.css`, `core/web/test/detail.test.ts`
-
-- Added `white-space: pre-line` to `.detail-zusatz__value`.
-- CSS contract assertion in `detail.css grid contract` describe block.
-
-### Out of scope (explicit)
-
-- RAM optimization (retain all candidate bodies before limit).
-- Stale staging/backup sibling sweep after hard process death.
+- Normalization sentence: *Die Normalisierung nimmt Felder ohne verwendbaren Wert nicht ins kanonische JSON auf.*
+- Media counter contract and `missing` semantics documented on `MediaStats` and in spec.
 
 ## Gate evidence
 
-| Gate | Command | Result |
-| --- | --- | --- |
-| Ruff check | `ruff check` (core) | pass |
-| Ruff format | `ruff format --check` (core) | pass (82 files) |
-| Python focused | `pytest -k "zero_selection or usable_record_key or all_record_keys"` | **5 passed** |
-| Python full | `pytest -v` | **399 passed**, 1 skipped, 11.46s |
-| beispiel-stadt regen | `chreisplus run --instance ../beispiel-stadt --force` | exit 0 |
-| e2e beispiel-stadt | `pytest tests/test_e2e_beispiel_stadt.py` | **12 passed**, 0.97s |
-| Web full Vitest | `npm test` | **778 passed**, 1 skipped, 68.7s |
-| Typecheck | `npm run typecheck` | exit 0 |
-| Lint | `npm run lint` | exit 0 (25 warnings, 0 errors) |
-| Build | `CHREISPLUS_INSTANCE=../beispiel-stadt npm run build` | exit 0 (9 Pagefind pages) |
-| APCA | `npm run test:apca` | **13 passed** |
-| A11y | `npm run test:a11y` (preview :4321) | **30 passed**, 6.6s |
-| Live smoke | `CHREISPLUS_LIVE_OPENDATA=1 pytest tests/live/test_zuerich_opendata_live.py` | **1 passed**, 11.32s |
+| Gate | Result |
+| --- | --- |
+| Ruff check / format | pass |
+| Python focused (`numeric`, `geo_required`, `zero_selection`, `zero_records_keep`, `usable_record_key`) | **9 passed** |
+| Python full | **403 passed**, 1 skipped, 11.36s |
+| beispiel-stadt regen | exit 0 |
+| Web Vitest | **779 passed**, 1 skipped, 67.8s |
+| typecheck / lint | pass (25 warnings, 0 errors) |
+| build (beispiel-stadt) | exit 0 (9 Pagefind pages) |
+| APCA | **13 passed** |
+| A11y | **30 passed**, 6.6s |
+| Live smoke | **omitted** — healthy selection path unchanged from prior pass (128 selected, media updated) |
 
-### Live smoke output
+## Concerns (remaining / deferred)
 
-```
-Quartiertreffs: {'records': 29, 'kontakt': 26, 'merkmale': 29, 'adresse': 29, 'oeffnungszeiten': 1}
-Spielplätze: {'records': 188, 'kontakt': 182, 'merkmale': 188, 'adresse': 187, 'oeffnungszeiten': 0}
-Spielplätze mit Bild: 128
-media: {'status': 'updated', 'matched': 1019, 'selected': 128, 'missing': 60, 'orphaned': 13, 'invalid': 0}
-```
+- Archive-failure preserved runs report zero counters (by design after this pass).
+- Preserved-image byte/volume count not in report.
+- Stale staging/backup sweep and RAM peak optimization still deferred.
 
-## Concerns (remaining / pre-existing)
-
-- Archive **failure** preserved runs still report zero counters (`prepared` is absent); only zero-selection hold retains stats via existing `prepared`.
-- `zero_records` suppression still emits `media_preserved` at **warn** severity (distinct from zero-selection **alert**).
-- Preserved reports still omit a preserved-image byte/volume count (Task 5 minor finding).
-- Staging/backup siblings after hard kill remain unswept (deferred).
-- Peak memory still holds all valid ZIP bodies before per-key limit (deferred).
-
-## Files touched
+## Files touched (this pass)
 
 ```
 core/src/chreisplus/media/zip_images.py
 core/src/chreisplus/runner.py
+core/src/chreisplus/report.py
 core/tests/media/test_zip_images.py
 core/tests/test_runner.py
 core/web/src/styles/detail.css
+core/web/src/pages/de/treffpunkt/[slug].astro
 core/web/test/detail.test.ts
 docs/superpowers/specs/2026-09-09-opendata-treffpunkte-design.md
 .superpowers/sdd/overall-fix-report.md

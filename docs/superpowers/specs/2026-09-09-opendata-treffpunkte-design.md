@@ -134,8 +134,8 @@ Archivpfad. Der kanonische Record erhält:
 - die ZIP-Ressource als `bild_quelle_url`,
 - `bild_herkunft: open_data`.
 
-`bild_urheber` bleibt weg: Die Normalisierung lässt fehlende und
-`null`-optionale Felder nicht im kanonischen JSON.
+`bild_urheber` bleibt weg: Die Normalisierung nimmt Felder ohne
+verwendbaren Wert nicht ins kanonische JSON auf.
 
 Die Paketlizenz ist CC0 und gilt für die Datensatzressourcen. Es wird kein
 abweichender Urheber erfunden.
@@ -175,9 +175,15 @@ Ein erfolgreicher späterer Lauf ergänzt sie.
 Der Archiv-Download läuft in einem separaten 60-Sekunden-Budget, unabhängig
 vom Adapter-Timeout. Der Quellenbericht trägt bei konfigurierter Medienanreicherung
 `media.status` mit `updated` (Plan veröffentlicht oder Dry-Run geplant),
-`preserved` (Archivlauf fehlgeschlagen, Bestand für beobachtete IDs behalten)
-oder `none` (keine Medienänderung). Zähler `matched`, `selected`, `missing`,
-`orphaned` und `invalid` sind nur bei `updated` von null verschieden.
+`preserved` (Archivlauf fehlgeschlagen, Bestand für beobachtete IDs behalten,
+oder ein Zero-Selection-Hold den Bestand behielt) oder `none` (keine
+Medienänderung). Zähler `matched`, `selected`, `missing`, `orphaned` und
+`invalid` sind nur bei `updated` oder bei einem Zero-Selection-Preserve-Hold
+von null verschieden; verworfene Pläne, Archivfehler und der gewöhnliche
+Zero-Record-Hold melden überall null.
+
+`missing` zählt Records ohne verwendbaren Join-Schlüssel plus eindeutige
+verwendbare Schlüssel ohne ausgewähltes Bild.
 
 Stabile Dateinamen und Inhaltsvergleiche vermeiden Änderungen an
 unveränderten Binärdateien. Nach einem erfolgreichen Lauf verschwinden Bilder
