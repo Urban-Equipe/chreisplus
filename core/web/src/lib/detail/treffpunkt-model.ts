@@ -63,7 +63,7 @@ const TRAILING_URL_PUNCTUATION = /[),.;:!?]+$/u;
 const SCHEMELESS_HOST =
   /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+(?:[/:?#]|$)/iu;
 const TEL_PROSE = /[a-zA-ZäöüÄÖÜ]/u;
-const TEL_MULTI = /[/;]|(?:\s+(?:und|oder|or)\s+)/iu;
+const TEL_MULTI = /[/;]/u;
 const MIN_TEL_DIGITS = 6;
 const MAX_TEL_DIGITS = 15;
 
@@ -115,13 +115,7 @@ export function normalizeWebsiteInput(raw: string): string | null {
   return null;
 }
 
-function tryParseSafeUrl(raw: string): TreffpunktLink | null {
-  const normalized = normalizeWebsiteInput(raw);
-  const candidate =
-    normalized ?? (/^https?:\/\//iu.test(raw.trim()) ? raw.trim() : null);
-  if (candidate === null) {
-    return null;
-  }
+function tryParseHttpUrl(candidate: string): TreffpunktLink | null {
   try {
     const url = new URL(candidate);
     if (url.protocol !== "http:" && url.protocol !== "https:") {
@@ -133,8 +127,31 @@ function tryParseSafeUrl(raw: string): TreffpunktLink | null {
   }
 }
 
-function safeHttpUrl(raw: string): TreffpunktLink | null {
-  return tryParseSafeUrl(raw);
+function normalizeMerkmalUrlInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (/^https?:\/\//iu.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^www\./iu.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+  return null;
+}
+
+function safeKontaktWebsite(raw: string): TreffpunktLink | null {
+  const normalized = normalizeWebsiteInput(raw);
+  if (normalized === null) {
+    return null;
+  }
+  return tryParseHttpUrl(normalized);
+}
+
+function safeMerkmalUrl(raw: string): TreffpunktLink | null {
+  const normalized = normalizeMerkmalUrlInput(raw);
+  if (normalized === null) {
+    return null;
+  }
+  return tryParseHttpUrl(normalized);
 }
 
 function safeEmail(raw: string): TreffpunktLink | null {
@@ -182,7 +199,7 @@ function parseKontakt(raw: unknown): TreffpunktDetailModel["kontakt"] {
   const source = raw as Kontakt;
   const websiteRaw = nonEmptyString(source.website);
   const emailRaw = nonEmptyString(source.email);
-  const website = websiteRaw === null ? null : safeHttpUrl(websiteRaw);
+  const website = websiteRaw === null ? null : safeKontaktWebsite(websiteRaw);
   const email = emailRaw === null ? null : safeEmail(emailRaw);
   const telefone: TelefonEntry[] = [];
   if (Array.isArray(source.telefonnummern)) {
@@ -283,19 +300,13 @@ function merkmaleHasContent(
 }
 
 function isPureUrl(trimmed: string): boolean {
-  if (/^https?:\/\/\S+$/iu.test(trimmed)) {
-    return true;
-  }
-  if (/^www\.\S+$/iu.test(trimmed)) {
-    return true;
-  }
-  return normalizeWebsiteInput(trimmed) !== null && !/\s/u.test(trimmed);
+  return normalizeMerkmalUrlInput(trimmed) !== null && !/\s/u.test(trimmed);
 }
 
 export function formatMerkmalValueParts(value: string): MerkmalValuePart[] {
   const trimmed = value.trim();
   if (isPureUrl(trimmed)) {
-    const whole = safeHttpUrl(trimmed);
+    const whole = safeMerkmalUrl(trimmed);
     if (whole !== null) {
       return [{ kind: "link", href: whole.href, label: whole.label }];
     }
@@ -311,7 +322,7 @@ export function formatMerkmalValueParts(value: string): MerkmalValuePart[] {
     if (start > lastIndex) {
       parts.push({ kind: "text", text: trimmed.slice(lastIndex, start) });
     }
-    const link = safeHttpUrl(url);
+    const link = safeMerkmalUrl(url);
     if (link === null) {
       parts.push({ kind: "text", text: rawUrl });
     } else {

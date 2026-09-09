@@ -22,7 +22,7 @@
 .detail-zusatz__row {
   display: grid;
   gap: 0.35rem 1rem;
-  grid-template-columns: minmax(6rem, minmax(0, max-content)) minmax(0, 1fr);
+  grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
 }
 
 .detail-zusatz__row + .detail-zusatz__row {

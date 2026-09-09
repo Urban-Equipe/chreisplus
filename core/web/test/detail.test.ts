@@ -345,6 +345,22 @@ describe("treffpunktDetails", () => {
     expect(details?.kontakt?.email?.href).toBe("mailto:park@example.org");
   });
 
+  it("normalizes scheme-less DNS hosts for kontakt.website only", () => {
+    const details = treffpunktDetails(
+      entity({
+        kontakt: {
+          website: "beispiel.test/nullpunkt-info",
+          email: null,
+          telefonnummern: [],
+        },
+      }),
+    );
+    expect(details?.kontakt?.website).toEqual({
+      href: "https://beispiel.test/nullpunkt-info",
+      label: "beispiel.test/nullpunkt-info",
+    });
+  });
+
   it("produces valid website, mail and telephone links", () => {
     const details = treffpunktDetails(
       entity({
@@ -526,6 +542,16 @@ describe("safeTelefon", () => {
   });
 });
 
+describe("detail.css grid contract", () => {
+  it("uses valid minmax track sizes without nested minmax", () => {
+    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    expect(css).toContain(
+      "grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);",
+    );
+    expect(css).not.toMatch(/minmax\(\s*6rem\s*,\s*minmax\(/u);
+  });
+});
+
 describe("formatMerkmalValueParts", () => {
   it("turns pure external URLs into host-and-path labels", () => {
     expect(formatMerkmalValueParts("https://www.zvv.ch/de/index.html")).toEqual(
@@ -578,6 +604,25 @@ describe("formatMerkmalValueParts", () => {
   it("never emits unsafe URL schemes as links", () => {
     expect(formatMerkmalValueParts("javascript:alert(1)")).toEqual([
       { kind: "text", text: "javascript:alert(1)" },
+    ]);
+  });
+
+  it("keeps numeric, dimensional, and filename tokens as plain text", () => {
+    for (const value of ["3.2", "2.5", "1.5m", "Spielplatz.jpg"]) {
+      expect(formatMerkmalValueParts(value)).toEqual([
+        { kind: "text", text: value },
+      ]);
+    }
+  });
+
+  it("rejects scheme-less DNS hosts outside explicit www prefix", () => {
+    expect(formatMerkmalValueParts("beispiel.test/oev")).toEqual([
+      { kind: "text", text: "beispiel.test/oev" },
+    ]);
+    expect(
+      formatMerkmalValueParts("Code 3 (beispiel.test/barrierefreiheit)"),
+    ).toEqual([
+      { kind: "text", text: "Code 3 (beispiel.test/barrierefreiheit)" },
     ]);
   });
 });

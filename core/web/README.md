@@ -58,10 +58,13 @@ CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
 
 ### Accessibility checks
 
-Install Chromium once, build the example instance, and start the Node preview:
+Install Chromium once, regenerate the example instance data, build, and start
+the Node preview:
 
 ```bash
 npx playwright install chromium
+uv run --project core chreisplus run --instance core/beispiel-stadt --force
+cd core/web
 CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
 HOST=127.0.0.1 PORT=4321 CHREISPLUS_INSTANCE=../beispiel-stadt npm run preview:node
 ```
