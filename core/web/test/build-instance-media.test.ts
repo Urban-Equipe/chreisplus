@@ -34,7 +34,7 @@ function removePublicBilderDir(): void {
   }
 }
 
-describe.sequential("astro build instance media", () => {
+describe("astro build instance media", () => {
   let tempInstanceDir: string | undefined;
 
   afterEach(() => {
