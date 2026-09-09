@@ -1,3 +1,5 @@
+import pytest
+
 from chreisplus.transform.validate import SCHEMAS_DIR, validate_entity
 
 ALLOWED = {"food", "make", "meet"}
@@ -46,6 +48,84 @@ def _base_ak():
 
 def test_treffpunkt_valid():
     assert validate_entity(_base_tp(), "treffpunkt", ALLOWED) == []
+
+
+def test_treffpunkt_accepts_generic_structured_details():
+    doc = _base_tp()
+    doc["kategorien"] = ["spielen"]
+    doc["kontakt"] = {
+        "website": "https://example.org",
+        "email": "ort@example.org",
+        "telefonnummern": ["+41 44 111 22 33"],
+    }
+    doc["oeffnungszeiten"] = [
+        {
+            "bezeichnung": {"de": "Gebäude"},
+            "wochentage": {"montag": "09:00–17:00", "sonntag": None},
+        }
+    ]
+    doc["merkmale"] = [
+        {
+            "gruppe": "ausstattung",
+            "bezeichnung": {"de": "Spielgeräte"},
+            "werte": ["Schaukel, Rutsche"],
+        }
+    ]
+
+    assert validate_entity(doc, "treffpunkt", {"spielen"}) == []
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("geraete", ["Schaukel"]),
+        (
+            "merkmale",
+            [
+                {
+                    "gruppe": "zuerich_katalog",
+                    "bezeichnung": {"de": "Katalog"},
+                    "werte": ["Wert"],
+                }
+            ],
+        ),
+        (
+            "merkmale",
+            [
+                {
+                    "gruppe": "ausstattung",
+                    "bezeichnung": {"de": "Spielgeräte"},
+                    "werte": [],
+                }
+            ],
+        ),
+        (
+            "oeffnungszeiten",
+            [
+                {
+                    "bezeichnung": {"de": "Gebäude"},
+                    "wochentage": {"werktag": "09:00–17:00"},
+                }
+            ],
+        ),
+        ("kontakt", {"website": "https://example.org", "fax": "+41 44 111 22 33"}),
+        (
+            "merkmale",
+            [
+                {
+                    "gruppe": "hinweis",
+                    "bezeichnung": {"de": "Info"},
+                    "werte": ["Text"],
+                    "unexpected": True,
+                }
+            ],
+        ),
+    ],
+)
+def test_treffpunkt_rejects_non_generic_or_invalid_structured_details(field, value):
+    doc = _base_tp()
+    doc[field] = value
+    assert validate_entity(doc, "treffpunkt", ALLOWED)
 
 
 def test_treffpunkt_and_aktivitaet_accept_optional_bilder():

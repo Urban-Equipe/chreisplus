@@ -55,6 +55,86 @@
     "ausserhalb_perimeter": {"type": ["boolean", "null"]},
     "quartier": {"type": ["string", "null"]},
     "kreis": {"type": ["integer", "null"]},
+    "kontakt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "website": {"type": ["string", "null"]},
+        "email": {"type": ["string", "null"]},
+        "telefonnummern": {
+          "type": "array",
+          "items": {"type": "string"},
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "oeffnungszeiten": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bezeichnung", "wochentage"],
+        "properties": {
+          "bezeichnung": {
+            "type": "object",
+            "required": ["de"],
+            "properties": {
+              "de": {"type": "string"}
+            },
+            "additionalProperties": {"type": "string"}
+          },
+          "wochentage": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "montag": {"type": ["string", "null"]},
+              "dienstag": {"type": ["string", "null"]},
+              "mittwoch": {"type": ["string", "null"]},
+              "donnerstag": {"type": ["string", "null"]},
+              "freitag": {"type": ["string", "null"]},
+              "samstag": {"type": ["string", "null"]},
+              "sonntag": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
+    "merkmale": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gruppe", "bezeichnung", "werte"],
+        "properties": {
+          "gruppe": {
+            "type": "string",
+            "enum": [
+              "ausstattung",
+              "zielgruppe",
+              "zugaenglichkeit",
+              "hinweis"
+            ]
+          },
+          "bezeichnung": {
+            "type": "object",
+            "required": ["de"],
+            "properties": {
+              "de": {"type": "string"}
+            },
+            "additionalProperties": {"type": "string"}
+          },
+          "werte": {
+            "type": "array",
+            "items": {"type": "string"},
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
     "bilder": {
       "type": "array",
       "items": {

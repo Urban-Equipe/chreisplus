@@ -1,7 +1,34 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NotRequired, TypedDict
+
+
+class ConstMappingExpression(TypedDict):
+    const: Any
+
+
+class PathMappingExpression(TypedDict):
+    path: str
+    transform: NotRequired[str]
+
+
+class ObjectMappingExpression(TypedDict):
+    object: dict[str, MappingExpression]
+    when: NotRequired[str | list[str]]
+
+
+class ListMappingExpression(TypedDict):
+    list: list[MappingExpression]
+
+
+type MappingExpression = (
+    str
+    | ConstMappingExpression
+    | PathMappingExpression
+    | ObjectMappingExpression
+    | ListMappingExpression
+)
 
 
 @dataclass(frozen=True)
@@ -77,7 +104,7 @@ class Source:
     frequenz: str
     entitaet: str
     external_id_path: str
-    mapping: dict[str, Any]
+    mapping: dict[str, MappingExpression]
     kategorien_mapping: dict[str, list[str]] | None
     defaults: dict | None
     lizenz: str

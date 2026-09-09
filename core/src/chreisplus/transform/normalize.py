@@ -1,11 +1,35 @@
 from __future__ import annotations
 
+from typing import Any
+
+NULL_MARKERS = {"", "null", ";null", "null;", "null;null;", "n.a."}
+
+
+def is_usable(value: Any) -> bool:
+    return value is not None and value != "" and value != [] and value != {}
+
+
+def normalize_value(value: Any) -> Any:
+    if isinstance(value, str):
+        if value.strip().lower() in NULL_MARKERS:
+            return None
+        return value
+    if isinstance(value, list):
+        normalized = (normalize_value(item) for item in value)
+        return [item for item in normalized if is_usable(item)]
+    if isinstance(value, dict):
+        normalized = (
+            (key, normalize_value(item))
+            for key, item in value.items()
+        )
+        return {key: item for key, item in normalized if is_usable(item)}
+    return value
+
 
 def normalize(doc: dict) -> dict:
-    out = dict(doc)
-    for key, value in list(out.items()):
-        if value == "":
-            out[key] = None
-        elif key in ("titel", "beschreibung") and isinstance(value, str):
+    out = {key: normalize_value(value) for key, value in doc.items()}
+    for key in ("titel", "beschreibung"):
+        value = out.get(key)
+        if isinstance(value, str):
             out[key] = {"de": value}
     return out
