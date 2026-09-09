@@ -33,15 +33,16 @@ Task 7: complete (commits b2f2e7b..c0b2b6c, review clean after URL/build/lint fi
 
 Task 8: complete (commits c0b2b6c..aeb1578, review clean after a11y/URL/CSS fixes)
 
-Task 9: complete (docs commit pending — final verification 2026-09-09)
+Task 9: complete (commits ad4dd48, d2591d9, final verification 2026-09-09)
 
 ### Task 9 final gates (2026-09-09)
 
 | Gate | Result |
 | --- | --- |
 | `ruff check` | pass |
-| `ruff format --check` | **fail** — `tests/test_e2e_beispiel_stadt.py:244` would reformat (pre-existing) |
-| `pytest -v` | **394 passed**, 1 skipped, 11.27s |
+| `ruff format --check` | pass (82 files; fixed Task 8 wrap in `test_e2e_beispiel_stadt.py`) |
+| `pytest -v tests/test_e2e_beispiel_stadt.py` | **12 passed**, 0.89s |
+| `pytest -v` | **394 passed**, 1 skipped, 10.81s |
 | `chreisplus run --instance beispiel-stadt --force` | exit 0 |
 | `npm test` | **777 passed**, 1 skipped, 69.4s |
 | `npm run typecheck` | exit 0 |
