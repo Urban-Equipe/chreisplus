@@ -2,7 +2,7 @@
 
 Verzeichnis soziokultureller Treffpunkte, Aktivitäten und Ressourcen in Zürich.
 
-Einstieg für Mitarbeitende und Agenten: [`AGENTS.md`](AGENTS.md) · [`docs/ARCHITEKTUR.md`](docs/ARCHITEKTUR.md)
+Einstieg: [`docs/ARCHITEKTUR.md`](docs/ARCHITEKTUR.md)
 
 Massgebliche Produktdokumentation: [Technisches Konzept](https://app.notion.com/p/3746f6354c4d807abaa5e9ef7efef406) · [Datenmodell – Feldreferenz](https://app.notion.com/p/3c96f6354c4d81438bfee4c3bd173403)
 

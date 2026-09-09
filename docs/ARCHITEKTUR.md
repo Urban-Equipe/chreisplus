@@ -121,4 +121,3 @@ Die sieben Regeln, gegen die am ehesten unbeabsichtigt verstossen wird:
 
 - `docs/superpowers/{specs,plans,handovers}/` — Ablauf `brainstorm → spec → plan → implementieren → review`.
 - **Ältere Specs sind Entscheidungsprotokoll, nicht Arbeitsgrundlage.** Nur öffnen, wenn du wissen willst, *warum* etwas so ist.
-- `AGENTS.md` — verbindliche Festlegungen, inklusive Modellwahl je Arbeitsphase.

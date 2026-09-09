@@ -1,7 +1,5 @@
 # Handover — Workspace Sites + start 2.2
 
-**Modellklasse:** Frontier (extern) für Brainstorm, Spec und Plan — die anschliessende Umsetzung gehört in eine Session auf Cursor-Modell. Siehe [`AGENTS.md`](../../../AGENTS.md).
-
 Open a **new** Cursor chat with folder **`/Users/lars/Sites/chreisplus`** (File → Open Folder). Do not migrate from the kDrive clone: `move_agent_to_root` fails there (`git checkout --detach` / spawn ENOENT on kDrive worktrees such as `chreisplus-http-fetch`).
 
 ```bash
