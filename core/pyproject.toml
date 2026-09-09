@@ -26,6 +26,9 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = [
+  "live: uses external OpenData services and is skipped unless explicitly enabled",
+]
 
 [dependency-groups]
 dev = [
