@@ -4,13 +4,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from chreisplus.adapters import crawl, ics, jsonld, manuell, rest, rss
+from chreisplus.adapters import crawl, geojson, ics, jsonld, manuell, rest, rss
 from chreisplus.adapters.http import HttpConfig
 from chreisplus.adapters.result import AdapterBatch
 from chreisplus.register.models import Source
 
 ADAPTERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "crawl": crawl.fetch,
+    "geojson": geojson.fetch,
     "manuell": manuell.fetch,
     "ics": ics.fetch,
     "rss": rss.fetch,
@@ -34,6 +35,8 @@ def fetch_batch(
 ) -> AdapterBatch:
     if source.adapter == "crawl":
         return crawl.fetch_batch(source, fixtures_dir, http)
+    if source.adapter == "geojson":
+        return geojson.fetch_batch(source, fixtures_dir, http)
     try:
         fn = ADAPTERS[source.adapter]
     except KeyError as exc:
