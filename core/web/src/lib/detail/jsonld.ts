@@ -118,8 +118,11 @@ export function buildJsonLd(input: {
     if (details?.kontakt?.email != null) {
       ld.email = details.kontakt.email.label;
     }
-    if (details?.kontakt?.telefone[0] !== undefined) {
-      ld.telephone = details.kontakt.telefone[0].label;
+    const firstPhone = details?.kontakt?.telefone.find(
+      (entry) => entry.kind === "link",
+    );
+    if (firstPhone !== undefined && firstPhone.kind === "link") {
+      ld.telephone = firstPhone.label;
     }
     return ld;
   }

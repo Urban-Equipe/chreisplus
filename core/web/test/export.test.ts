@@ -419,6 +419,20 @@ describe("buildExports", () => {
     );
   });
 
+  it("keeps aktivitaeten.ics free of treffpunkt Zusatzangaben", () => {
+    const files = buildExports({
+      entities: loadEntities(mini),
+      kategorien: loadKategorien(mini),
+      quartiere: loadQuartiere(mini),
+    });
+    const all = files.get("export/aktivitaeten.ics") ?? "";
+    expect(all).toContain("ak_kurs@chreisplus");
+    expect(all).toContain("ak_woche@chreisplus");
+    expect(all).not.toContain("park@example.org");
+    expect(all).not.toContain("kontakt");
+    expect(all).not.toContain("RRULE:montag");
+  });
+
   it("writes geojson, all ICS slices, and lizenz.txt", () => {
     const files = buildExports({
       entities: loadEntities(mini),

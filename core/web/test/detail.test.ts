@@ -24,13 +24,22 @@ import {
 import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import { parseSiteOrigin } from "../src/lib/detail/site";
 import {
+  externalLinkLabel,
   formatMerkmalValueParts,
+  normalizeWebsiteInput,
+  safeTelefon,
   treffpunktDetails,
 } from "../src/lib/detail/treffpunkt-model";
 import { cardModel } from "../src/lib/liste/card";
 import { entityMediaUrl } from "../src/lib/media-url";
 import type { JoinedEntity } from "../src/lib/types";
-import { webRoot } from "./helpers/build-harness";
+import {
+  BUILD_TEST_TIMEOUT,
+  buildWithSanitizedEnv,
+  clientDist,
+  mini,
+  webRoot,
+} from "./helpers/build-harness";
 
 function entity(over: Partial<JoinedEntity> = {}): JoinedEntity {
   return {
@@ -340,22 +349,47 @@ describe("treffpunktDetails", () => {
     const details = treffpunktDetails(
       entity({
         kontakt: {
-          website: "https://example.org/park-info",
+          website: "www.example.org/park-info",
           email: "park@example.org",
           telefonnummern: ["+41 44 111 22 33", "ohne ziffern"],
         },
       }),
     );
     expect(details?.kontakt?.website).toEqual({
-      href: "https://example.org/park-info",
-      label: "example.org",
+      href: "https://www.example.org/park-info",
+      label: "www.example.org/park-info",
     });
     expect(details?.kontakt?.email).toEqual({
       href: "mailto:park@example.org",
       label: "park@example.org",
     });
     expect(details?.kontakt?.telefone).toEqual([
-      { href: "tel:+41441112233", label: "+41 44 111 22 33" },
+      { kind: "link", href: "tel:+41441112233", label: "+41 44 111 22 33" },
+      { kind: "text", text: "ohne ziffern" },
+    ]);
+  });
+
+  it("skips oeffnungszeiten with null or empty bezeichnung.de", () => {
+    const details = treffpunktDetails(
+      entity({
+        oeffnungszeiten: [
+          {
+            bezeichnung: { de: null },
+            wochentage: { montag: "09:00–17:00" },
+          },
+          {
+            bezeichnung: {},
+            wochentage: { dienstag: "10:00–16:00" },
+          },
+          {
+            bezeichnung: { de: "Schalter" },
+            wochentage: { mittwoch: "10:00–16:00" },
+          },
+        ],
+      }),
+    );
+    expect(details?.oeffnungszeiten.map((plan) => plan.label)).toEqual([
+      "Schalter",
     ]);
   });
 
@@ -442,17 +476,74 @@ describe("treffpunktDetails", () => {
   });
 });
 
+describe("normalizeWebsiteInput", () => {
+  it("accepts scheme-less www and DNS host forms", () => {
+    expect(normalizeWebsiteInput("www.example.org/park-info")).toBe(
+      "https://www.example.org/park-info",
+    );
+    expect(normalizeWebsiteInput("beispiel.test/oev")).toBe(
+      "https://beispiel.test/oev",
+    );
+  });
+
+  it("rejects unsafe schemes and prose", () => {
+    expect(normalizeWebsiteInput("javascript:alert(1)")).toBeNull();
+    expect(normalizeWebsiteInput("not a host")).toBeNull();
+  });
+});
+
+describe("externalLinkLabel", () => {
+  it("distinguishes destinations by host and path", () => {
+    expect(externalLinkLabel("https://example.org/park-info")).toBe(
+      "example.org/park-info",
+    );
+    expect(externalLinkLabel("https://example.org/barrierefreiheit")).toBe(
+      "example.org/barrierefreiheit",
+    );
+    expect(
+      externalLinkLabel("https://example.org/search?q=barrierefreiheit"),
+    ).toBe("example.org/search?q=barrierefreiheit");
+  });
+});
+
+describe("safeTelefon", () => {
+  it("accepts common formatting within digit bounds", () => {
+    expect(safeTelefon("+41 (44) 111-22-33")).toEqual({
+      href: "tel:+41441112233",
+      label: "+41 (44) 111-22-33",
+    });
+    expect(safeTelefon("044 111 22 33")).toEqual({
+      href: "tel:0441112233",
+      label: "044 111 22 33",
+    });
+  });
+
+  it("rejects prose, multiples and out-of-range digit counts", () => {
+    expect(safeTelefon("Tel. nur werktags 9–12")).toBeNull();
+    expect(safeTelefon("+41 44 111 22 33 / +41 44 999 88 77")).toBeNull();
+    expect(safeTelefon("12345")).toBeNull();
+    expect(safeTelefon("+41 44 111 22 33 44 556")).toBeNull();
+  });
+});
+
 describe("formatMerkmalValueParts", () => {
-  it("turns pure external URLs into host-aware links", () => {
+  it("turns pure external URLs into host-and-path labels", () => {
     expect(formatMerkmalValueParts("https://www.zvv.ch/de/index.html")).toEqual(
       [
         {
           kind: "link",
           href: "https://www.zvv.ch/de/index.html",
-          label: "www.zvv.ch",
+          label: "www.zvv.ch/de/index.html",
         },
       ],
     );
+    expect(formatMerkmalValueParts("www.beispiel.test/oev")).toEqual([
+      {
+        kind: "link",
+        href: "https://www.beispiel.test/oev",
+        label: "www.beispiel.test/oev",
+      },
+    ]);
   });
 
   it("preserves surrounding text for embedded URLs", () => {
@@ -465,10 +556,23 @@ describe("formatMerkmalValueParts", () => {
       {
         kind: "link",
         href: "https://example.org/barrierefreiheit",
-        label: "example.org",
+        label: "example.org/barrierefreiheit",
       },
       { kind: "text", text: ")" },
     ]);
+  });
+
+  it("labels same host with different paths distinctly", () => {
+    const a = formatMerkmalValueParts("https://example.org/park-info");
+    const b = formatMerkmalValueParts("https://example.org/barrierefreiheit");
+    expect(a[0]).toMatchObject({
+      kind: "link",
+      label: "example.org/park-info",
+    });
+    expect(b[0]).toMatchObject({
+      kind: "link",
+      label: "example.org/barrierefreiheit",
+    });
   });
 
   it("never emits unsafe URL schemes as links", () => {
@@ -479,7 +583,7 @@ describe("formatMerkmalValueParts", () => {
 });
 
 describe("TreffpunktZusatzangaben component", () => {
-  it("renders semantic sections with safe external link attributes", () => {
+  it("renders semantic sections with grouped definition rows", () => {
     const component = readFileSync(
       join(webRoot, "src/components/TreffpunktZusatzangaben.astro"),
       "utf8",
@@ -491,8 +595,37 @@ describe("TreffpunktZusatzangaben component", () => {
     expect(component).toContain("<h2>Öffnungszeiten</h2>");
     expect(component).toContain("<h2>Zugänglichkeit</h2>");
     expect(component).toContain("<h2>Ausstattung und Angebote</h2>");
-    expect(component).toContain('rel="noopener noreferrer"');
+    expect(component).toContain('class="detail-zusatz__row"');
     expect(component).toContain('class="detail-zusatz__value"');
+    expect(component).not.toContain('target="_blank"');
+    expect(component).not.toContain('rel="noopener noreferrer"');
+  });
+});
+
+describe("Treffpunkt detail build output", {
+  timeout: BUILD_TEST_TIMEOUT,
+}, () => {
+  it("renders committed tp_park Zusatzangaben in generated HTML", () => {
+    buildWithSanitizedEnv(mini);
+    const html = readFileSync(
+      join(clientDist, "de/treffpunkt/park/index.html"),
+      "utf8",
+    );
+    expect(html).toContain("<h2>Kontakt</h2>");
+    expect(html).toContain("<h2>Öffnungszeiten</h2>");
+    expect(html).toContain("<h2>Zugänglichkeit</h2>");
+    expect(html).toContain("<h2>Ausstattung und Angebote</h2>");
+    expect(html).toContain('href="https://www.example.org/park-info"');
+    expect(html).toContain("www.example.org/park-info</a>");
+    expect(html).toContain('href="mailto:park@example.org"');
+    expect(html).toContain('href="tel:+41441112233"');
+    expect(html).toContain("Tel. nur werktags 9–12");
+    expect(html).toContain("<dt>Dienstag</dt>");
+    expect(html).toContain("example.org/barrierefreiheit");
+    expect(html).toContain("www.zvv.ch/de/index.html");
+    expect(html).not.toContain('href="javascript:');
+    expect(html).toContain('class="detail-zusatz__row"');
+    expect(html).not.toMatch(/href="mailto:[^"]*javascript/);
   });
 });
 
@@ -646,7 +779,7 @@ describe("mini-instance Treffpunkt fixture", () => {
       bilder: [{ bild_url: "/bilder/src-a/park.jpg" }],
     });
     const details = treffpunktDetails(loaded);
-    expect(details?.kontakt?.website?.label).toBe("example.org");
+    expect(details?.kontakt?.website?.label).toBe("example.org/park-info");
     expect(details?.oeffnungszeiten.map((plan) => plan.label)).toEqual([
       "Gebäude",
       "Schalter",

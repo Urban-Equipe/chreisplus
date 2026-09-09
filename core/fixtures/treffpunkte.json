@@ -13,6 +13,14 @@
     "address": "Nirgendwo",
     "lat": 0,
     "lon": 0,
-    "url": "https://example.org/outside"
+    "url": "https://example.org/outside",
+    "website": "https://beispiel.test/nullpunkt-info",
+    "email": "nullpunkt@beispiel.test",
+    "tel": "+41 44 000 00 01",
+    "tel_note": "Tel. nur werktags 9–12",
+    "montag": null,
+    "dienstag": "09:00–17:00",
+    "hindernisfreiheit": "Code 3 (https://beispiel.test/barrierefreiheit)",
+    "oev": "www.beispiel.test/oev"
   }
 ]

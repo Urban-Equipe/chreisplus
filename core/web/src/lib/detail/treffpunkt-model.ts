@@ -6,15 +6,18 @@ import type {
   Oeffnungszeit,
   Wochentag,
 } from "../types";
-import { quelleLinkText } from "./format";
 
 export type TreffpunktLink = { href: string; label: string };
+
+export type TelefonEntry =
+  | ({ kind: "link" } & TreffpunktLink)
+  | { kind: "text"; text: string };
 
 export type TreffpunktDetailModel = {
   kontakt: {
     website: TreffpunktLink | null;
     email: TreffpunktLink | null;
-    telefone: TreffpunktLink[];
+    telefone: TelefonEntry[];
   } | null;
   oeffnungszeiten: {
     label: string;
@@ -55,22 +58,17 @@ const MERKMAL_GRUPPEN: readonly MerkmalGruppe[] = [
 ];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
-const EMBEDDED_URL_PATTERN = /https?:\/\/[^\s<>"']+/giu;
+const EMBEDDED_URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>"']+/giu;
 const TRAILING_URL_PUNCTUATION = /[),.;:!?]+$/u;
+const SCHEMELESS_HOST =
+  /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+(?:[/:?#]|$)/iu;
+const TEL_PROSE = /[a-zA-ZäöüÄÖÜ]/u;
+const TEL_MULTI = /[/;]|(?:\s+(?:und|oder|or)\s+)/iu;
+const MIN_TEL_DIGITS = 6;
+const MAX_TEL_DIGITS = 15;
 
 function trimEmbeddedUrl(raw: string): string {
   return raw.replace(TRAILING_URL_PUNCTUATION, "");
-}
-
-function labelDe(record: Record<string, string> | undefined): string | null {
-  if (record === undefined) {
-    return null;
-  }
-  const de = record.de;
-  if (typeof de === "string" && de.trim().length > 0) {
-    return de.trim();
-  }
-  return null;
 }
 
 function nonEmptyString(value: unknown): string | null {
@@ -81,19 +79,62 @@ function nonEmptyString(value: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function safeHttpUrl(raw: string): TreffpunktLink | null {
+function labelDe(record: unknown): string | null {
+  if (record === null || typeof record !== "object" || Array.isArray(record)) {
+    return null;
+  }
+  return nonEmptyString((record as Record<string, unknown>).de);
+}
+
+export function externalLinkLabel(href: string): string {
+  const url = new URL(href);
+  const host = url.hostname;
+  let path = url.pathname;
+  if (path.length > 1 && path.endsWith("/")) {
+    path = path.slice(0, -1);
+  }
+  const query = url.search.length > 0 ? url.search : "";
+  if ((path === "" || path === "/") && query === "") {
+    return host;
+  }
+  const pathPart = path === "/" ? "" : path;
+  return `${host}${pathPart}${query}`;
+}
+
+export function normalizeWebsiteInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (/^https?:\/\//iu.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^www\./iu.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+  if (SCHEMELESS_HOST.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+  return null;
+}
+
+function tryParseSafeUrl(raw: string): TreffpunktLink | null {
+  const normalized = normalizeWebsiteInput(raw);
+  const candidate =
+    normalized ?? (/^https?:\/\//iu.test(raw.trim()) ? raw.trim() : null);
+  if (candidate === null) {
+    return null;
+  }
   try {
-    const url = new URL(raw);
+    const url = new URL(candidate);
     if (url.protocol !== "http:" && url.protocol !== "https:") {
       return null;
     }
-    const hostname = url.hostname;
-    const label =
-      hostname.length > 0 ? quelleLinkText(url.toString()) : "Link öffnen";
-    return { href: url.toString(), label };
+    return { href: url.toString(), label: externalLinkLabel(url.toString()) };
   } catch {
     return null;
   }
+}
+
+function safeHttpUrl(raw: string): TreffpunktLink | null {
+  return tryParseSafeUrl(raw);
 }
 
 function safeEmail(raw: string): TreffpunktLink | null {
@@ -104,17 +145,34 @@ function safeEmail(raw: string): TreffpunktLink | null {
   return { href: `mailto:${trimmed}`, label: trimmed };
 }
 
-function safeTelefon(raw: string): TreffpunktLink | null {
+export function safeTelefon(raw: string): TreffpunktLink | null {
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
     return null;
   }
+  if (TEL_PROSE.test(trimmed)) {
+    return null;
+  }
+  if (TEL_MULTI.test(trimmed)) {
+    return null;
+  }
+  if ((trimmed.match(/\+/g)?.length ?? 0) > 1) {
+    return null;
+  }
   const digits = trimmed.replace(/\D/g, "");
-  if (digits.length === 0) {
+  if (digits.length < MIN_TEL_DIGITS || digits.length > MAX_TEL_DIGITS) {
     return null;
   }
   const href = trimmed.startsWith("+") ? `tel:+${digits}` : `tel:${digits}`;
   return { href, label: trimmed };
+}
+
+function parseTelefonEntry(raw: string): TelefonEntry {
+  const link = safeTelefon(raw);
+  if (link !== null) {
+    return { kind: "link", ...link };
+  }
+  return { kind: "text", text: raw };
 }
 
 function parseKontakt(raw: unknown): TreffpunktDetailModel["kontakt"] {
@@ -126,17 +184,14 @@ function parseKontakt(raw: unknown): TreffpunktDetailModel["kontakt"] {
   const emailRaw = nonEmptyString(source.email);
   const website = websiteRaw === null ? null : safeHttpUrl(websiteRaw);
   const email = emailRaw === null ? null : safeEmail(emailRaw);
-  const telefone: TreffpunktLink[] = [];
+  const telefone: TelefonEntry[] = [];
   if (Array.isArray(source.telefonnummern)) {
     for (const entry of source.telefonnummern) {
       const telRaw = nonEmptyString(entry);
       if (telRaw === null) {
         continue;
       }
-      const tel = safeTelefon(telRaw);
-      if (tel !== null) {
-        telefone.push(tel);
-      }
+      telefone.push(parseTelefonEntry(telRaw));
     }
   }
   if (website === null && email === null && telefone.length === 0) {
@@ -227,9 +282,19 @@ function merkmaleHasContent(
   return MERKMAL_GRUPPEN.some((gruppe) => merkmale[gruppe].length > 0);
 }
 
+function isPureUrl(trimmed: string): boolean {
+  if (/^https?:\/\/\S+$/iu.test(trimmed)) {
+    return true;
+  }
+  if (/^www\.\S+$/iu.test(trimmed)) {
+    return true;
+  }
+  return normalizeWebsiteInput(trimmed) !== null && !/\s/u.test(trimmed);
+}
+
 export function formatMerkmalValueParts(value: string): MerkmalValuePart[] {
   const trimmed = value.trim();
-  if (/^https?:\/\/\S+$/u.test(trimmed)) {
+  if (isPureUrl(trimmed)) {
     const whole = safeHttpUrl(trimmed);
     if (whole !== null) {
       return [{ kind: "link", href: whole.href, label: whole.label }];

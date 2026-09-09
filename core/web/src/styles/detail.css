@@ -16,18 +16,27 @@
 }
 
 .detail-zusatz__dl {
+  margin: 0;
+}
+
+.detail-zusatz__row {
   display: grid;
   gap: 0.35rem 1rem;
-  grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
-  margin: 0;
+  grid-template-columns: minmax(6rem, minmax(0, max-content)) minmax(0, 1fr);
 }
 
-.detail-zusatz__dl dt {
+.detail-zusatz__row + .detail-zusatz__row {
+  margin-top: 0.35rem;
+}
+
+.detail-zusatz__row dt {
   font-weight: 700;
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.detail-zusatz__dl dd {
+.detail-zusatz__row dd {
   margin: 0;
   min-width: 0;
 }
@@ -38,13 +47,12 @@
   padding-left: 1.25rem;
 }
 
-.detail-zusatz__value,
-.detail-zusatz__link {
+.detail-zusatz__value {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .detail-zusatz__link {
-  display: inline-block;
-  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }

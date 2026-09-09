@@ -317,15 +317,19 @@ for (const path of ABO_TOKENLESS_ROUTES) {
   });
 }
 
-const TREFFPUNKT_DETAIL_ROUTE = "/de/treffpunkt/park/";
+const NULLPUNKT_ROUTE = "/de/treffpunkt/nullpunkt-d989c64a/";
 
-test(`${TREFFPUNKT_DETAIL_ROUTE} exposes keyboard focus on Kontakt links`, async ({
+test(`${NULLPUNKT_ROUTE} exposes keyboard focus on Kontakt links`, async ({
   page,
 }) => {
-  await page.goto(new URL(TREFFPUNKT_DETAIL_ROUTE, baseUrl).toString());
-  const website = page.getByRole("link", { name: "example.org" }).first();
-  const email = page.getByRole("link", { name: "park@example.org" });
-  const phone = page.getByRole("link", { name: "+41 44 111 22 33" });
+  await page.goto(new URL(NULLPUNKT_ROUTE, baseUrl).toString());
+  const kontakt = page.locator(".detail-zusatz--kontakt");
+  await expect(kontakt).toBeVisible();
+  const website = kontakt.locator(
+    'a[href="https://beispiel.test/nullpunkt-info"]',
+  );
+  const email = kontakt.getByRole("link", { name: "nullpunkt@beispiel.test" });
+  const phone = kontakt.getByRole("link", { name: "+41 44 000 00 01" });
 
   await expect(website).toBeVisible();
   await expect(email).toBeVisible();
@@ -333,19 +337,6 @@ test(`${TREFFPUNKT_DETAIL_ROUTE} exposes keyboard focus on Kontakt links`, async
   await expectKeyboardFocusVisible(page, website);
   await expectKeyboardFocusVisible(page, email);
   await expectKeyboardFocusVisible(page, phone);
-});
-
-test(`${TREFFPUNKT_DETAIL_ROUTE} has no axe violations`, async ({ page }) => {
-  const response = await page.goto(
-    new URL(TREFFPUNKT_DETAIL_ROUTE, baseUrl).toString(),
-  );
-  expect(
-    response && response.status() < 400,
-    `${TREFFPUNKT_DETAIL_ROUTE} returned HTTP ${response?.status() ?? "no response"}`,
-  ).toBe(true);
-
-  const results = await new AxeBuilder({ page }).withTags(tags).analyze();
-  expect(results.violations).toEqual([]);
 });
 
 for (const path of a11yPaths()) {

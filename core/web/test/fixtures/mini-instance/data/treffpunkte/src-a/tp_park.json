@@ -10,8 +10,12 @@
   "kategorien": ["meet"],
   "kontakt": {
     "email": "park@example.org",
-    "telefonnummern": ["+41 44 111 22 33", "+41 44 999 88 77"],
-    "website": "https://example.org/park-info"
+    "telefonnummern": [
+      "+41 44 111 22 33",
+      "+41 44 999 88 77",
+      "Tel. nur werktags 9–12"
+    ],
+    "website": "www.example.org/park-info"
   },
   "lat": 47.38,
   "lizenz": "cc0",
