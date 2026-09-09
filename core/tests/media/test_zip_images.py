@@ -7,7 +7,7 @@ import zlib
 from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
+from zipfile import ZIP_BZIP2, ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 import pytest
 
@@ -38,6 +38,20 @@ def corrupt_deflate_zip(name: str, body: bytes) -> bytes:
     extra_length = struct.unpack_from("<H", payload, local + 28)[0]
     compressed_start = local + 30 + name_length + extra_length
     payload[compressed_start] = payload[compressed_start] & ~0b111 | 0b110
+    return bytes(payload)
+
+
+def bzip2_zip(name: str, body: bytes, *, corrupt: bool = False) -> bytes:
+    out = BytesIO()
+    with ZipFile(out, "w", compression=ZIP_BZIP2) as archive:
+        archive.writestr(name, body)
+    payload = bytearray(out.getvalue())
+    if corrupt:
+        local = payload.index(b"PK\x03\x04")
+        name_length = struct.unpack_from("<H", payload, local + 26)[0]
+        extra_length = struct.unpack_from("<H", payload, local + 28)[0]
+        compressed_start = local + 30 + name_length + extra_length
+        payload[compressed_start] ^= 0xFF
     return bytes(payload)
 
 
@@ -407,6 +421,30 @@ def test_corrupt_deflate_is_wrapped_as_media_archive_error(tmp_path: Path):
         )
 
     assert isinstance(caught.value.__cause__, zlib.error)
+    assert_no_staging(tmp_path)
+
+
+def test_intact_bzip2_is_rejected_as_unsupported_compression(tmp_path: Path):
+    with pytest.raises(MediaArchiveError, match="unsupported ZIP compression"):
+        prepare_zip_images(
+            bzip2_zip("places/image/a.jpg", JPEG),
+            [{"properties": {"poi_id": "places"}}],
+            source_with(),
+            tmp_path,
+        )
+
+    assert_no_staging(tmp_path)
+
+
+def test_corrupt_bzip2_is_rejected_before_body_read(tmp_path: Path):
+    with pytest.raises(MediaArchiveError, match="unsupported ZIP compression"):
+        prepare_zip_images(
+            bzip2_zip("places/image/a.jpg", JPEG, corrupt=True),
+            [{"properties": {"poi_id": "places"}}],
+            source_with(),
+            tmp_path,
+        )
+
     assert_no_staging(tmp_path)
 
 

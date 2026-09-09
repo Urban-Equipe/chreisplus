@@ -9,7 +9,7 @@ import zlib
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path, PurePosixPath
-from zipfile import BadZipFile, LargeZipFile, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, LargeZipFile, ZipFile, ZipInfo
 
 from chreisplus.register.models import MediaConfig, Source
 from chreisplus.transform.mapping import get_by_dotted_path
@@ -164,6 +164,10 @@ def _read_candidates(
             normalized_paths.add(archive_path)
             if info.flag_bits & 1:
                 raise MediaArchiveError(f"encrypted ZIP entry: {archive_path!r}")
+            if info.compress_type not in {ZIP_STORED, ZIP_DEFLATED}:
+                raise MediaArchiveError(
+                    f"unsupported ZIP compression: {archive_path!r}"
+                )
             if info.file_size > limits.max_file_bytes:
                 raise MediaArchiveError(
                     f"ZIP entry exceeds file size limit: {archive_path!r}"
@@ -193,6 +197,7 @@ def _read_candidates(
                 EOFError,
                 LargeZipFile,
                 NotImplementedError,
+                OSError,
                 RuntimeError,
                 zlib.error,
             ) as exc:
