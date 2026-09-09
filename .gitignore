@@ -23,6 +23,7 @@ core/web/public/theme-assets/
 
 # generated pipeline output (keep dirs via .gitkeep)
 core/beispiel-stadt/data/**/*.json
+core/beispiel-stadt/data/bilder/
 core/beispiel-stadt/state/*.json
 instance-zuerich/data/**/*.json
 instance-zuerich/data/bilder/

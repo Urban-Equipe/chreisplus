@@ -14,7 +14,7 @@ import { indexById, resolveRef } from "../detail/related";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
-import { entityMediaUrl } from "../media-url";
+import { ENTITY_MEDIA_PREFIX, entityMediaUrl } from "../media-url";
 import { themeAssetUrl } from "../theme/asset-url";
 import {
   type Bild,
@@ -68,7 +68,7 @@ const EMPTY_THEME_ASSETS: CardThemeAssets = {
 };
 
 function cardImageSrc(src: string, base: string): string | null {
-  if (src.startsWith("/bilder/")) {
+  if (src.startsWith(ENTITY_MEDIA_PREFIX)) {
     return entityMediaUrl(src, base);
   }
   return themeAssetUrl(src, base);

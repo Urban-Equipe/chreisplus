@@ -1,6 +1,7 @@
 import { hasUnsafeAsciiWhitespaceOrControl } from "./theme/resolve-image";
 
-const CANONICAL_PREFIX = "/bilder/";
+export const ENTITY_MEDIA_PREFIX = "/bilder/" as const;
+const CANONICAL_PREFIX = ENTITY_MEDIA_PREFIX;
 const URI_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 
 function prefix(base: string): string {
