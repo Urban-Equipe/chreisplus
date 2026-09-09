@@ -337,7 +337,6 @@ def test_records_without_usable_record_key_count_as_missing(tmp_path: Path):
     records = [
         {"properties": {}},
         {"properties": {"poi_id": None}},
-        {"properties": {"poi_id": 123}},
         {"properties": {"poi_id": ""}},
     ]
 
@@ -345,7 +344,24 @@ def test_records_without_usable_record_key_count_as_missing(tmp_path: Path):
 
     assert prepared.bilder_by_key == {}
     assert prepared.stats.selected == 0
-    assert prepared.stats.missing == 4
+    assert prepared.stats.missing == 3
+    prepared.cleanup()
+
+
+def test_numeric_record_key_is_coerced_like_external_ids(tmp_path: Path):
+    archive_path = "42/image/a.jpg"
+    prepared = prepare_zip_images(
+        make_zip({archive_path: JPEG}),
+        [{"properties": {"poi_id": 42}}],
+        source_with(),
+        tmp_path,
+    )
+
+    assert prepared.stats.selected == 1
+    assert prepared.stats.missing == 0
+    assert prepared.bilder_by_key["42"][0]["bild_url"] == expected_url(
+        "42", archive_path, ".jpg"
+    )
     prepared.cleanup()
 
 

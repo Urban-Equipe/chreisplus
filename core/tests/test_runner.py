@@ -1299,8 +1299,21 @@ def test_zero_records_keep_media_stock_while_deletion_is_suppressed(tmp_path: Pa
     entry = source_by_id(report, "places")
     assert entry["status"] == "ok"
     assert entry["removed"] == 0
-    assert entry["media"]["status"] == "preserved"
-    assert any(a["kind"] == "media_preserved" for a in entry["alerts"])
+    assert entry["media"] == {
+        "status": "preserved",
+        "matched": 0,
+        "selected": 0,
+        "missing": 0,
+        "orphaned": 0,
+        "invalid": 0,
+    }
+    preserved = [a for a in entry["alerts"] if a["kind"] == "media_preserved"]
+    assert len(preserved) == 1
+    assert preserved[0]["severity"] == "warn"
+    assert preserved[0]["message"] == (
+        "zero records: kept the existing image stock because "
+        "entity deletion is suppressed"
+    )
     assert any(a["kind"] == "zero_records" for a in entry["alerts"])
     assert tree_bytes(instance / "data") == before
 
@@ -1795,6 +1808,154 @@ def test_zero_selection_bad_path_regex_preserves_stock(tmp_path: Path):
         before_image_bytes=before_image_bytes,
         updated_title="Regex mismatch title",
     )
+
+
+def test_geo_required_discard_reports_media_none_with_zero_counters(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A")],
+        {"p1/image1.jpg": JPEG},
+    )
+    write_quelle(
+        instance,
+        "places.yml",
+        PLACES_YML.replace(
+            "defaults:",
+            """geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+defaults:""",
+        ),
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before_images = image_tree_bytes(instance)
+
+    write_places_geojson(fixtures, [("p1", "Platz A")])
+    (fixtures / "places.geojson").write_text(
+        json.dumps(
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {
+                            "poi_id": "p1",
+                            "name": "Platz A",
+                            "adresse": "Platzweg 1",
+                        },
+                        "geometry": None,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 1
+    entry = source_by_id(report, "places")
+    assert entry["status"] == "failed"
+    assert entry["media"] == {
+        "status": "none",
+        "matched": 0,
+        "selected": 0,
+        "missing": 0,
+        "orphaned": 0,
+        "invalid": 0,
+    }
+    assert image_tree_bytes(instance) == before_images
+
+
+def test_numeric_record_key_selects_images_in_runner(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("42", "Numeric ID")],
+        {"42/image1.jpg": JPEG},
+    )
+    (fixtures / "places.geojson").write_text(
+        json.dumps(
+            {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {
+                            "poi_id": 42,
+                            "name": "Numeric ID",
+                            "adresse": "Platzweg 1",
+                        },
+                        "geometry": {
+                            "type": "Point",
+                            "coordinates": [8.50, 47.40],
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    entry = source_by_id(report, "places")
+    assert entry["media"]["selected"] == 1
+    assert read_document(instance, "places:42")["bilder"][0]["bild_url"].startswith(
+        "/bilder/places/"
+    )
+
+
+def test_zero_selection_prunes_removed_entity_images(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A"), ("p2", "Platz B")],
+        {"p1/image1.jpg": JPEG, "p2/image1.jpg": JPEG},
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    kept_url = read_document(instance, "places:p1")["bilder"][0]["bild_url"]
+    removed_url = read_document(instance, "places:p2")["bilder"][0]["bild_url"]
+    assert len(image_files(instance)) == 2
+
+    write_quelle(
+        instance,
+        "places.yml",
+        PLACES_YML.replace(
+            'path_regex: "^(?P<key>[^/]+)/.+$"',
+            'path_regex: "^archive/(?P<key>[^/]+)/.+$"',
+        ),
+    )
+    write_places_geojson(fixtures, [("p1", "Platz A")])
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 0
+    entry = source_by_id(report, "places")
+    assert entry["media"]["status"] == "preserved"
+    assert entry["media"]["selected"] == 0
+    assert entry["removed"] == 1
+    assert read_document(instance, "places:p1")["bilder"][0]["bild_url"] == kept_url
+    remaining_ids = {
+        json.loads(path.read_text(encoding="utf-8"))["external_id"]
+        for path in (instance / "data" / "treffpunkte" / "places").glob("*.json")
+    }
+    assert remaining_ids == {"places:p1"}
+    remaining = [f"/bilder/places/{path.name}" for path in image_files(instance)]
+    assert remaining == [kept_url]
+    assert removed_url not in remaining
 
 
 def test_zero_selection_without_existing_stock_does_not_alert(tmp_path: Path):

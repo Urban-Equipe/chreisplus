@@ -18,7 +18,11 @@ from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch_batch
 from chreisplus.adapters.result import AdapterBatch
 from chreisplus.issues import RecordIssue
-from chreisplus.media.zip_images import PreparedMedia, prepare_zip_images
+from chreisplus.media.zip_images import (
+    PreparedMedia,
+    coerce_record_key,
+    prepare_zip_images,
+)
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
 from chreisplus.register.models import MediaConfig, Source
@@ -247,7 +251,9 @@ def _import_batch(
     seen_outcomes = {"new", "changed", "skipped_manual", "unchanged"}
     documents: list[dict] = []
 
-    _hold_zero_selection_media(media, entity_index, alerts)
+    _hold_zero_selection_media(
+        media, entity_index, alerts, has_records=bool(batch.records)
+    )
 
     for rec in batch.records:
         raw_id = _usable_external_id(rec, source)
@@ -423,11 +429,14 @@ def _hold_zero_selection_media(
     media: _MediaRun,
     entity_index: dict[str, Path],
     alerts: list[dict],
+    *,
+    has_records: bool,
 ) -> None:
     """Keep the live stock when a healthy archive plan selects zero images."""
     prepared = media.prepared
     if (
-        media.status != MEDIA_UPDATED
+        not has_records
+        or media.status != MEDIA_UPDATED
         or prepared is None
         or prepared.stats.selected != 0
         or not _target_has_image_files(prepared.target_dir)
@@ -497,7 +506,8 @@ class _MediaRun:
     def report(self) -> dict[str, object] | None:
         if not self.configured:
             return None
-        if self.prepared is not None:
+        published = self.status == MEDIA_UPDATED or self.preserve_stock
+        if published and self.prepared is not None:
             counters = {
                 name: getattr(self.prepared.stats, name) for name in MEDIA_COUNTERS
             }
@@ -534,8 +544,8 @@ def _start_media(
         return preserved, [alert("media_failed", "warn", message=str(exc))]
 
     for record in records:
-        key = get_by_dotted_path(record, source.media.record_key)
-        images = prepared.bilder_by_key.get(key) if isinstance(key, str) else None
+        key = coerce_record_key(get_by_dotted_path(record, source.media.record_key))
+        images = prepared.bilder_by_key.get(key) if key is not None else None
         if images:
             record["_media"] = {"bilder": images}
     return (
@@ -607,11 +617,7 @@ def _publish_media(
         if media.status == MEDIA_UPDATED and media.prepared is not None:
             _protect_retained_images(source, media.prepared, index, observed, written)
             media.prepared.commit()
-        elif (
-            media.status == MEDIA_PRESERVED
-            and prunes_removed
-            and not media.preserve_stock
-        ):
+        elif media.status == MEDIA_PRESERVED and prunes_removed:
             _prune_preserved_images(instance_dir, source, media, observed)
     except Exception as exc:  # noqa: BLE001
         if media.prepared is not None:

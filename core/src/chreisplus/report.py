@@ -29,10 +29,13 @@ def source_report(
 
     The counters describe that plan: ``matched`` archive images joined to a
     current record, ``selected`` images published after the per-record limit,
-    ``missing`` current records left without an image, ``orphaned`` valid
-    archive images without a current record, and ``invalid`` archive entries
-    rejected as non-images. They are zero unless ``status`` is ``updated``,
-    because a discarded plan published nothing.
+    ``missing`` records without a usable join key plus unique usable keys left
+    without a selected image, ``orphaned`` valid archive images without a
+    current record, and ``invalid`` archive entries rejected as non-images.
+    They are non-zero only when ``status`` is ``updated`` or when a
+    zero-selection preserve-stock hold kept the previous stock while reporting
+    the discarded plan; discarded, failed, archive-failure preserved, and
+    ordinary zero-record holds report zeros.
     """
     report = {
         "id": id,

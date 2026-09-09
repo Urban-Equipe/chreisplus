@@ -24,6 +24,13 @@ class MediaArchiveError(ValueError):
 
 @dataclass(frozen=True)
 class MediaStats:
+    """Counters for one prepared ZIP image plan.
+
+    ``missing`` counts every input record whose ``record_key`` did not resolve
+    to a usable join value, plus every unique usable key that ended the plan
+    without a selected image.
+    """
+
     matched: int
     selected: int
     missing: int
@@ -125,11 +132,16 @@ def _natural_key(value: str) -> tuple[tuple[int, object], ...]:
     return (*natural_parts, (2, value))
 
 
+def coerce_record_key(raw: object) -> str | None:
+    """Normalize a media join key the same way runner external IDs are coerced."""
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    return text or None
+
+
 def _usable_record_key(record: dict, media: MediaConfig) -> str | None:
-    key = get_by_dotted_path(record, media.record_key)
-    if isinstance(key, str) and key:
-        return key
-    return None
+    return coerce_record_key(get_by_dotted_path(record, media.record_key))
 
 
 def _record_keys(records: list[dict], media: MediaConfig) -> tuple[list[str], int]:
