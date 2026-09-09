@@ -1,0 +1,50 @@
+.detail-zusatz {
+  margin-top: 1.5rem;
+}
+
+.detail-zusatz__block + .detail-zusatz__block {
+  margin-top: 1rem;
+}
+
+.detail-zusatz h2 {
+  margin-bottom: 0.75rem;
+}
+
+.detail-zusatz h3 {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.detail-zusatz__dl {
+  display: grid;
+  gap: 0.35rem 1rem;
+  grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+  margin: 0;
+}
+
+.detail-zusatz__dl dt {
+  font-weight: 700;
+  margin: 0;
+}
+
+.detail-zusatz__dl dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.detail-zusatz__list {
+  list-style: disc;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.detail-zusatz__value,
+.detail-zusatz__link {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.detail-zusatz__link {
+  display: inline-block;
+  max-width: 100%;
+}

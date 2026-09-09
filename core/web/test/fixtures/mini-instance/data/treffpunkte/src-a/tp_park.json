@@ -1,19 +1,69 @@
 {
   "adresse": "Teststrasse 1",
   "ausserhalb_perimeter": false,
+  "beschreibung": {
+    "de": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaXYZPARK"
+  },
   "external_id": "src-a:park-1",
   "first_seen": "2026-08-28T12:00:00+02:00",
   "id": "tp_park",
   "kategorien": ["meet"],
+  "kontakt": {
+    "email": "park@example.org",
+    "telefonnummern": ["+41 44 111 22 33", "+41 44 999 88 77"],
+    "website": "https://example.org/park-info"
+  },
   "lat": 47.38,
   "lizenz": "cc0",
   "lon": 8.54,
   "manuell_bearbeitet": false,
+  "merkmale": [
+    {
+      "bezeichnung": { "de": "Altersgruppe" },
+      "gruppe": "zielgruppe",
+      "werte": ["0 - 5 Jahre"]
+    },
+    {
+      "bezeichnung": { "de": "Spielgeräte" },
+      "gruppe": "ausstattung",
+      "werte": ["schaukel_rutsche_kletterturm_und_sehr_langer_katalogstring"]
+    },
+    {
+      "bezeichnung": { "de": "ÖV-Anbindung" },
+      "gruppe": "hinweis",
+      "werte": ["https://www.zvv.ch/de/index.html"]
+    },
+    {
+      "bezeichnung": { "de": "Hindernisfreiheit" },
+      "gruppe": "zugaenglichkeit",
+      "werte": ["Code 3 - teilweise (https://example.org/barrierefreiheit)"]
+    },
+    {
+      "bezeichnung": { "de": "Behindertenparkplatz" },
+      "gruppe": "zugaenglichkeit",
+      "werte": ["ja"]
+    }
+  ],
+  "oeffnungszeiten": [
+    {
+      "bezeichnung": { "de": "Gebäude" },
+      "wochentage": {
+        "dienstag": "09:00–17:00",
+        "freitag": "09:00–12:00",
+        "montag": null,
+        "samstag": "",
+        "sonntag": "   "
+      }
+    },
+    {
+      "bezeichnung": { "de": "Schalter" },
+      "wochentage": {
+        "mittwoch": "10:00–16:00"
+      }
+    }
+  ],
   "slug": "park",
   "source": "src-a",
   "source_url": "https://example.org/park",
-  "titel": { "de": "Park" },
-  "beschreibung": {
-    "de": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaXYZPARK"
-  }
+  "titel": { "de": "Park" }
 }

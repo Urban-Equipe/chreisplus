@@ -4,6 +4,38 @@ export type EntityType =
   | "ressource"
   | "organisation";
 
+export type Wochentag =
+  | "montag"
+  | "dienstag"
+  | "mittwoch"
+  | "donnerstag"
+  | "freitag"
+  | "samstag"
+  | "sonntag";
+
+export type Kontakt = {
+  website?: string | null;
+  email?: string | null;
+  telefonnummern?: string[];
+};
+
+export type Oeffnungszeit = {
+  bezeichnung: Record<string, string>;
+  wochentage: Partial<Record<Wochentag, string | null>>;
+};
+
+export type MerkmalGruppe =
+  | "ausstattung"
+  | "zielgruppe"
+  | "zugaenglichkeit"
+  | "hinweis";
+
+export type Merkmal = {
+  gruppe: MerkmalGruppe;
+  bezeichnung: Record<string, string>;
+  werte: string[];
+};
+
 export type JoinedEntity = Record<string, unknown> & {
   id: string;
   external_id: string;
