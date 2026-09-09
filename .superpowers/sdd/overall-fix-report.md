@@ -15,7 +15,7 @@
 | --- | --- |
 | `b8ededf` | `fix(core): tighten media report counters and preserve-stock pruning` |
 | `4680d3a` | `style(web): pre-line on Treffpunkt description prose` |
-| `d52620c` | `docs: align media contract and overall fix report` |
+| `27bb3bd` | `docs: align media contract and overall fix report` |
 
 Prior pass: `6b1e602`, `b22a0b2`, `4cee756`.
 
