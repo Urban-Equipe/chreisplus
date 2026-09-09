@@ -1,6 +1,8 @@
 # Example Caddy routing: static dist/ + Node SSR for filter mounts
 #
-# Replace placeholders before use. Security headers (CSP, etc.) belong here — see root README.
+# Replace example.org with the real hostname before use. ACME needs that
+# hostname — a bare :443 site address cannot obtain a public certificate.
+# Security headers belong here, not as <meta> in HTML — see root README.
 #
 # Active release tree (after symlink switch: current -> releases/<stamp>/):
 # /var/www/chreisplus/current/
@@ -12,13 +14,27 @@
 #       server/entry.mjs              Node SSR entry
 #       schemas/                      CHREISPLUS_SCHEMAS default
 #
-# CHREISPLUS_BASE=/ (default) — use the :443 matchers below.
+# CHREISPLUS_BASE=/ (default) — use the example.org matchers below.
 # CHREISPLUS_BASE=/portal/ — prefix every public path in Caddy to match the
 # Astro build, for example @abo_routes path /portal/de/abo/* (see subpath block).
 # Build-time CHREISPLUS_BASE, Caddy matchers, Node SSR env, and batch env must match.
+# The internal probe uses CHREISPLUS_BASE=/ ; Astro does not nest files under portal/.
 
-:443 {
-	# tls and header directives omitted
+example.org {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
+	}
+
+	# Later: HTTP Basic Auth for the internal site (caddy hash-password).
+	# basic_auth {
+	#	operator $2a$14$replace-with-hash
+	# }
 
 	root * /var/www/chreisplus/current/core/web/dist/client
 
@@ -92,33 +108,38 @@
 # === Staged release procedure ===
 #Save as stage-release.sh and run with Bash (bash stage-release.sh). Executable
 #shell script: copy lines below, strip leading "# ". Fail-closed via set -euo pipefail
-#before ln -sfn activates current/.
+#before ln -sfn activates current/. Shipped as docs/deploy/stage-release.sh.
 #
 # #!/usr/bin/env bash
 # set -euo pipefail
 # IFS=$'\n\t'
-#
+# 
 # SOURCE=/srv/chreisplus-source
-# STAMP=20260908T073000Z
+# STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 # STAGED=/var/www/chreisplus/releases/$STAMP
 # CURRENT=/var/www/chreisplus/current
 # mkdir -p "$STAGED/instance"
-#
+# 
 # if [ -L "$CURRENT" ] && [ -d "$CURRENT/instance" ]; then
 #   rsync -a --delete "$CURRENT/instance/" "$STAGED/instance/"
 # else
-#   #First deploy: complete prior instance snapshot when historical data exists —
-#   #data/ entity JSON (first_seen preserved), kategorien.yml, quellen/, geo/, state/.
-#   #For a truly new site: complete source/config seed required to build.
-#   rsync -a /var/www/chreisplus/instance-seed/ "$STAGED/instance/"
+#   # First deploy: complete prior instance snapshot when historical data exists —
+#   # data/ entity JSON (first_seen preserved), kategorien.yml, quellen/, geo/, state/.
+#   # For a truly new site: complete source/config seed required to build.
+#   # Probe: seed from the Zürich checkout when instance-seed is missing.
+#   if [ -d /var/www/chreisplus/instance-seed ]; then
+#     rsync -a /var/www/chreisplus/instance-seed/ "$STAGED/instance/"
+#   else
+#     rsync -a "$SOURCE/instance-zuerich/" "$STAGED/instance/"
+#   fi
 # fi
-#
+# 
 # rm -f "$STAGED/instance/state/build-meta.json"
-#
+# 
 # rsync -a "$SOURCE/core/" "$STAGED/core/"   # includes core/web/src/scripts/validate-build-meta.mjs
-#
+# 
 # uv run --project "$STAGED/core" chreisplus run --instance "$STAGED/instance" --force
-#
+# 
 # cd "$STAGED/core/web"
 # npm ci                                    # all deps incl. pagefind devDependency for build
 # BUILD_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
@@ -132,7 +153,8 @@
 #   node src/scripts/validate-build-meta.mjs
 # npm prune --omit=dev
 # test -x node_modules/.bin/tsx
-#
+# test -s dist/client/karte/basemap.pmtiles
+# 
 # ln -sfn "$STAGED" "$CURRENT"
 # systemctl reload-or-restart chreisplus-node.service
 # === End staged release procedure ===
@@ -147,6 +169,8 @@
 # Node SSR (systemd example) — runs only against activated current/:
 #   WorkingDirectory=/var/www/chreisplus/current/core/web
 #   Environment=NODE_ENV=production
+#   Environment=HOST=127.0.0.1
+#   Environment=PORT=4321
 #   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
 #   Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/core/web/dist/schemas
 #   Environment=CHREISPLUS_SITE=https://example.org
