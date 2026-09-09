@@ -14,11 +14,7 @@ state/run-report.json
 .worktrees/
 
 node_modules/
-# .cursor/ bleibt lokal — ausser der verbindlichen Modellwahl-Regel (AGENTS.md).
-.cursor/*
-!.cursor/rules/
-.cursor/rules/*
-!.cursor/rules/modellwahl.mdc
+.cursor/
 core/web/node_modules/
 core/web/dist/
 core/web/.astro/

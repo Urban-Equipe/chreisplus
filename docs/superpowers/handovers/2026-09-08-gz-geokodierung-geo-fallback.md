@@ -1,7 +1,5 @@
 # Handover — GZ-Geokodierung und Treffpunkt-Geo-Fallback
 
-**Modellklasse:** Frontier (extern) für Brainstorm, Spec und Plan — die anschliessende Umsetzung gehört in eine Session auf Cursor-Modell. Siehe [`AGENTS.md`](../../../AGENTS.md).
-
 Paste this into a **new** Cursor chat on repo `Urban-Equipe/chreisplus`,
 starting from `main`. Invoke Superpowers (**brainstorming → accepted spec →
 implementation plan**) before writing code. Use the existing Graphify graph for

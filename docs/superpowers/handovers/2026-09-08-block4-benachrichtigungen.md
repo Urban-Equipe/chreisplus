@@ -1,7 +1,5 @@
 # Handover — start Block 4 (Benachrichtigungen)
 
-**Modellklasse:** Frontier (extern) für Brainstorm, Spec und Plan — die anschliessende Umsetzung gehört in eine Session auf Cursor-Modell. Siehe [`AGENTS.md`](../../../AGENTS.md).
-
 Paste this into a **new** Cursor chat on repo `Urban-Equipe/chreisplus`, branch
 `main`. Invoke Superpowers (**brainstorming → accepted spec → implementation
 plan**) before writing code. Use **Graphify** for dependency analysis and
@@ -306,13 +304,7 @@ Ask one question at a time. Resolve these before locking the spec:
 8. Keep commits small and do not commit lokal generierte Artefakte (siehe
    `.gitignore`: u. a. `.superpowers/brainstorm/`, `graphify-out/`,
    `core/web/test-results/`, `build-meta.json`), `pb_data/`, Secrets oder
-   generierten Instanz-State. `.cursor/rules/modellwahl.mdc` ist die einzige
-   versionierte Cursor-Regel.
-
-Modellwahl je Phase: [`AGENTS.md`](../../../AGENTS.md) und
-[`.cursor/rules/modellwahl.mdc`](../../../../.cursor/rules/modellwahl.mdc).
-Umsetzung auf Cursor-Modell; Review auf Frontier — kein Frontier-Umschalten bei
-Implementierungsblockern.
+   generierten Instanz-State.
 
 ## Suggested first message in the new chat
 
@@ -322,8 +314,7 @@ Implementierungsblockern.
 > brainstorming one question at a time; no code until the Block 4 spec is
 > accepted. Treat ICS, Block 2 filters/theming and Block 3
 > PocketBase/SMTP/relay as completed dependencies, not work to rebuild. Use
-> Graphify and Impeccable as required by the handover. Implementation on a
-> Cursor model per `modellwahl.mdc`.
+> Graphify and Impeccable as required by the handover.
 
 Start by confirming Block 4 means **existing ICS entry points + filter-based
 Mail-Abos with Double Opt-in, signed management links, weekly/monthly no-empty

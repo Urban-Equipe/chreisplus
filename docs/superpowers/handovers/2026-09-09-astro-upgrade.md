@@ -1,7 +1,5 @@
 # Handover — Astro 7 Upgrade (abgeschlossen)
 
-**Modellklasse:** Cursor-Modell für verbleibende Follow-ups (Tests, Entfernen von Workarounds). Frontier (extern) nur für unabhängiges Review. Siehe [`AGENTS.md`](../../../AGENTS.md).
-
 ## Stand
 
 Das Framework-Upgrade ist **abgeschlossen und auf `main`**: PR [#30](https://github.com/Urban-Equipe/chreisplus/pull/30) merged. Aktuelle Versionen stehen in `core/web/package.json` — zum Zeitpunkt des Merges: `astro@^7.3.2`, `@astrojs/node@^11.1.5`. **Nicht aus dem Gedächtnis zitieren**; bei jeder Session `package.json` lesen.

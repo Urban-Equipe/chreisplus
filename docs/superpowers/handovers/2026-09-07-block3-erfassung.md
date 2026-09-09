@@ -1,7 +1,5 @@
 # Handover — start Block 3 (Erfassung & Rückkanal)
 
-**Modellklasse:** Frontier (extern) für Brainstorm, Spec und Plan — die anschliessende Umsetzung gehört in eine Session auf Cursor-Modell. Siehe [`AGENTS.md`](../../../AGENTS.md).
-
 Paste this into a **new** Cursor chat on repo `Urban-Equipe/chreisplus`, branch `main`. Invoke Superpowers (brainstorm → spec → plan) before writing code. Do not reopen Blocks 1–2.8 product decisions. Do not finish Block 2.9 (Theming) or Block 4 (Mail-Abos UI) in the same slice.
 
 **This session is only Block 3.** It can run **in parallel** with waiting on the Design-System / 2.9 graphics feedback. Prefer infrastructure + forms that work on the undecorated theme; restyle after 2.9 if needed. Do not invent Design-Tokens here.

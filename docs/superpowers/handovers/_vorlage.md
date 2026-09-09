@@ -2,12 +2,6 @@
 
 **Kanonical template.** Für neue Handovers diese Datei kopieren, nicht `TEMPLATE.md`.
 
-**Modellklasse:** Cursor-Modell · Frontier (extern) — *eine Variante löschen*
-
-> Umsetzung, Tests, Debugging und die Behebung von Review-Mängeln laufen auf
-> Cursor-Modellen. Frontier nur für Brainstorm, Spec, Plan, Review und Abnahme.
-> Siehe [`AGENTS.md`](../../../AGENTS.md) und `.cursor/rules/modellwahl.mdc`.
-
 Paste this into a **new** Cursor chat on repo `Urban-Equipe/chreisplus`, branch `main`.
 
 **Abgrenzung:** <was diese Session ausdrücklich nicht anfasst>
