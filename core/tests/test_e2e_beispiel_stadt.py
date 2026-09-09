@@ -241,9 +241,7 @@ def test_orte_nullpunkt_maps_structured_zusatzangaben(tmp_path: Path):
     instance = copy_instance(tmp_path)
     run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
 
-    path = (
-        instance / "data" / "treffpunkte" / "orte" / "tp_nullpunkt-d989c64a.json"
-    )
+    path = instance / "data" / "treffpunkte" / "orte" / "tp_nullpunkt-d989c64a.json"
     doc = json.loads(path.read_text(encoding="utf-8"))
 
     assert doc["slug"] == "nullpunkt-d989c64a"
