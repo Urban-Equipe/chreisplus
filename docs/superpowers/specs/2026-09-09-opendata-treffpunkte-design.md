@@ -16,8 +16,10 @@ Website und hat für Chreis+ keine Filterwirkung.
 
 Der Anschluss soll keine individuellen Python-Adapter je Datensatz erzeugen.
 Stattdessen entstehen ein wiederverwendbarer GeoJSON-Adapter und eine
-konfigurierbare Medienanreicherung für ZIP-Archive. Datensatzunterschiede
-bleiben in den Quellenkonfigurationen.
+begrenzte, konfigurierbare ZIP-Medienanreicherung. Deren Generizität gilt nur
+für den ausdrücklich definierten Vertrag aus Record-Schlüssel,
+Pfad-Regel und Bildauswahl. Datensatzunterschiede bleiben in den
+Quellenkonfigurationen.
 
 ## 2. Verifizierte Quelldaten
 
@@ -47,10 +49,11 @@ Testassertionen.
 
 ## 3. Nicht-Ziele
 
-- kein individueller Adapter für Quartiertreff oder Spielplätze
+- kein individueller GeoJSON-Adapter für Quartiertreff oder Spielplätze
 - kein Ausschluss anhand von `publish_internet`
 - keine Bildergalerie; pro Spielplatz wird ein Titelbild übernommen
 - kein Import aller 1'032 Fotos
+- keine Behauptung, beliebig aufgebaute Medienarchive verarbeiten zu können
 - keine Erweiterung der öffentlichen GeoJSON- oder ICS-Exporte um Kontakt-
   oder Volltextdaten
 - keine erfundenen Übersetzungen, Urheberangaben oder Bedeutungen
@@ -101,14 +104,15 @@ Die Quartiertreffs erhalten die Kategorie `treffen`, die Spielplätze
 `spielen`. Beide Quellen importieren unabhängig vom Wert von
 `publish_internet` sämtliche gültigen Features.
 
-### 4.3 Generische ZIP-Medienanreicherung
+### 4.3 Begrenzte ZIP-Medienanreicherung
 
 Eine optionale Medienkonfiguration ergänzt eine Quelle um ein ZIP-Archiv. Sie
 enthält mindestens:
 
 - Archiv-URL,
 - Pfad oder Feld des Join-Schlüssels im Adapter-Record,
-- regulären Ausdruck zum Extrahieren desselben Schlüssels aus Archivpfaden,
+- regulären Ausdruck mit benannter Capture-Gruppe `key` zum Extrahieren
+  desselben Schlüssels aus vollständigen Archivpfaden,
 - Auswahlgrenze pro Record,
 - Zielherkunft und Quellen-URL.
 
@@ -129,16 +133,36 @@ Das Titelbild wird unter einem stabilen lokalen Pfad aus Quellen-ID und
 Die Paketlizenz ist CC0 und gilt für die Datensatzressourcen. Es wird kein
 abweichender Urheber erfunden.
 
+Der Vertrag wird zusätzlich gegen einen synthetischen zweiten Archivaufbau
+getestet. Dort liegt der Join-Schlüssel nicht auf der ersten Ebene und
+entspricht einem Record-Namen:
+
+```yaml
+record_key: name
+path_regex: "^bilder/orte/(?P<key>[^/]+)/originale/.+$"
+limit: 3
+```
+
+Damit werden sowohl Ordner nach Namen als auch mehrere Bilder auf einer
+tieferen Ebene abgedeckt. Der Vergleich des extrahierten Schlüssels ist exakt;
+eine Normalisierung unscharfer Namen oder eine inhaltliche Bilderkennung ist
+nicht Teil des Vertrags. Benötigt eine künftige Quelle solche Semantik, wird
+die Abstraktion erst anhand dieses realen zweiten Falls erweitert oder die
+Anreicherung ausdrücklich datensatzgebunden umgesetzt.
+
 ### 4.4 Atomare Medienaktualisierung
 
 Download, ZIP-Prüfung, Zuordnung und ausgewählte Dateien werden zunächst in
-einem temporären Quellenverzeichnis vorbereitet. Erst nachdem Adapter,
-Transformation und Quellen-Guards erfolgreich waren, ersetzt dieses
-Verzeichnis den bisherigen Bildbestand der Quelle.
+einem temporären Quellenverzeichnis vorbereitet. Ist die Verarbeitung
+erfolgreich, ersetzt dieses Verzeichnis nach den Quellen-Guards den bisherigen
+Bildbestand der Quelle.
 
-Die Medienanreicherung ist für die Spielplatzquelle verbindlich. Ein nicht
-abrufbares oder beschädigtes Archiv lässt den Quellenlauf fehlschlagen.
-Bestehende Entitäten, Laufzustände und Bilder bleiben dabei unverändert.
+Die Medienanreicherung ist für den GeoJSON-Import nicht verbindlich. Ist das
+Archiv nicht abrufbar, beschädigt oder sicherheitswidrig, läuft der
+Treffpunkt-Import weiter und meldet eine Warnung. Der bisherige Bildbestand
+und dessen Referenzen werden in diesem Fall für weiterhin vorhandene
+`poi_id`s übernommen. Neue Treffpunkte werden ohne Bild importiert. Ein
+erfolgreicher späterer Lauf ergänzt sie.
 
 Stabile Dateinamen und Inhaltsvergleiche vermeiden Änderungen an
 unveränderten Binärdateien. Nach einem erfolgreichen Lauf verschwinden Bilder
@@ -146,24 +170,31 @@ von entfernten Spielplätzen zusammen mit dem alten Quellen-Bildbestand.
 
 ## 5. Kanonisches Datenmodell
 
-Das Treffpunkt-Schema erhält folgende optionale Felder:
+Das Treffpunkt-Schema erhält allgemeine optionale Felder:
 
-- `website`
-- `email`
-- `telefon`
-- `telefon_2`
-- `hindernisfreiheit`
-- `behindertenparkplatz`
-- `oeffnungszeiten_gebaeude`
-- `oeffnungszeiten_schalter`
-- `infrastruktur`
-- `altersgruppe`
-- `geraete`
-- `elemente`
-- `besonderes`
+- `kontakt`
+- `oeffnungszeiten`
+- `merkmale`
 
-Die beiden Öffnungszeiten-Felder sind strukturierte Objekte mit optionalen
-Wochentagen. Bestehende Treffpunkte bleiben ohne Änderungen gültig.
+`kontakt` enthält optional Website, E-Mail und eine Liste von Telefonnummern.
+`oeffnungszeiten` ist eine Liste benannter Zeitpläne, jeweils mit
+lokalisierter Bezeichnung und optionalen Wochentagen. So werden
+quellenspezifische Bereiche wie «Gebäude» und «Schalter» nicht zu
+Core-Feldnamen.
+
+`merkmale` ist eine Liste beschrifteter Angaben mit:
+
+- allgemeiner Gruppe `ausstattung`, `zielgruppe`, `zugaenglichkeit` oder
+  `hinweis`,
+- einer lokalisierten Bezeichnung,
+- einem oder mehreren Textwerten.
+
+Dadurch werden Quellattribute nicht zu dauerhaften Core-Feldnamen.
+`geraete`, `elemente`, `besonderes`, `hindernisfreiheit` und
+`behindertenparkplatz` existieren nur in der Zürcher Quellenkonfiguration.
+Andere Städte können eigene Quellattribute auf dieselben allgemeinen Gruppen
+mappen oder sie ignorieren. Bestehende Treffpunkte bleiben ohne Änderungen
+gültig.
 
 Das gemeinsame Mapping übernimmt aus beiden Datensätzen:
 
@@ -176,18 +207,17 @@ Das gemeinsame Mapping übernimmt aus beiden Datensätzen:
 Quartiertreff-spezifische Konfiguration mappt:
 
 - `bemerkung` als bereinigte Beschreibung,
-- Gebäude- und Schalteröffnungszeiten nach Wochentag,
-- `hindernisfreiheit`,
-- `behindertenparkplatz`,
-- `infrastruktur`.
+- Gebäude- und Schalteröffnungszeiten als zwei benannte Zeitpläne,
+- `hindernisfreiheit` und `behindertenparkplatz` als beschriftete Merkmale
+  der Gruppe `zugaenglichkeit`,
+- `infrastruktur` als Merkmal der Gruppe `ausstattung`.
 
 Spielplatz-spezifische Konfiguration mappt:
 
-- `eignung` als `altersgruppe`,
-- `geraete`,
-- `elemente`,
-- `infrastruk` als `infrastruktur`,
-- `besonderes`,
+- `eignung` als Merkmal der Gruppe `zielgruppe`,
+- `geraete`, `elemente` und `infrastruk` als getrennt beschriftete Merkmale
+  der Gruppe `ausstattung`,
+- `besonderes` als Merkmal der Gruppe `hinweis`,
 - das angereicherte Titelbild.
 
 Die Mapping-Pipeline normalisiert leere Werte und bekannte technische
@@ -209,9 +239,9 @@ Unter den Kerndaten erscheinen bedingt sichtbare Abschnitte:
 
 - **Kontakt:** Website, E-Mail und Telefonnummern
 - **Öffnungszeiten:** Gebäude und Schalter getrennt; leere Tage ausgeblendet
-- **Zugänglichkeit:** Hindernisfreiheit und Behindertenparkplatz
-- **Ausstattung und Angebote:** Infrastruktur, Altersgruppe, Geräte, Elemente
-  und Besonderheiten
+- **Zugänglichkeit:** Merkmale dieser allgemeinen Gruppe
+- **Ausstattung und Angebote:** Merkmale der Gruppen `ausstattung`,
+  `zielgruppe` und `hinweis` mit ihren quellenspezifischen Bezeichnungen
 
 E-Mail und Telefonnummern werden als `mailto:` beziehungsweise `tel:`
 verlinkt. Externe Links erhalten verständliche Linktexte. Strukturierte
@@ -245,7 +275,8 @@ Für ZIP-Archive gelten folgende Grenzen:
 Ungültige Kandidaten werden nicht als Bild übernommen. Liefert ein passender
 Ordner keinen gültigen Kandidaten, bleibt der Treffpunkt ohne Bild und der
 Fall wird gezählt. Ein strukturell ungültiges oder sicherheitswidriges Archiv
-lässt die verbindliche Medienanreicherung fehlschlagen.
+verwirft den gesamten vorbereiteten Medienlauf, erhält den bisherigen
+Bildbestand und blockiert den GeoJSON-Import nicht.
 
 ## 8. Tests und Abnahme
 
@@ -259,14 +290,15 @@ decken ab:
 5. keine Filterwirkung von `publish_internet`
 6. Platzhalter- und HTML-Bereinigung
 7. ZIP-Join über externe Identität
-8. natürliche und deterministische Auswahl des ersten Bildes
-9. fehlende und verwaiste Bildordner
-10. Pfadtraversierung, Dateitypen und ZIP-Grössenlimits
-11. unveränderte Entitäten und Bilder beim Medienfehler
-12. Schemaakzeptanz und -ablehnung der neuen Felder
-13. Detailabschnitte, sichere Links und ausgeblendete Leerwerte
-14. JSON-LD-Erweiterungen
-15. bestehende Listen-, Karten-, Export-, Build- und Accessibility-Gates
+8. zweiter Archivaufbau mit Namensschlüssel, tiefer Ebene und `limit: 3`
+9. natürliche und deterministische Auswahl des ersten Bildes
+10. fehlende und verwaiste Bildordner
+11. Pfadtraversierung, Dateitypen und ZIP-Grössenlimits
+12. fortgesetzter Geoimport und erhaltener Bildbestand beim Medienfehler
+13. generisches `merkmale`-Schema ohne Zürcher Core-Feldnamen
+14. Detailabschnitte, sichere Links und ausgeblendete Leerwerte
+15. JSON-LD-Erweiterungen
+16. bestehende Listen-, Karten-, Export-, Build- und Accessibility-Gates
 
 CI greift nicht auf externe Zürcher Dienste zu.
 
@@ -286,8 +318,10 @@ als dauerhafte Exaktwerte festgeschrieben.
 - Pro Spielplatz wird höchstens ein aktuelles, lokal ausgeliefertes Titelbild
   übernommen.
 - Ein fehlendes Bild ist kein Record-Fehler.
-- Ein Fehler der verbindlichen Medienquelle verändert keinen bestehenden
-  Quellenbestand.
+- Ein Medienfehler blockiert den GeoJSON-Import nicht und verändert keinen
+  bestehenden Bildbestand.
+- Zürcher Katalogattribute werden über das allgemeine `merkmale`-Modell
+  abgebildet und nicht als eigene Core-Felder eingeführt.
 - Detailseiten zeigen vorhandene Zusatzangaben zugänglich und ohne
   Platzhalterwerte.
 - CI bleibt vollständig fixture-basiert und alle bestehenden Gates bleiben
