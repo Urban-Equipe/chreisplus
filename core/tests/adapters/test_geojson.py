@@ -73,6 +73,24 @@ def test_keeps_non_point_as_record_issue(tmp_path: Path):
     assert batch.issues[0].kind == "geojson_geometry"
 
 
+def test_rejects_three_dimensional_point_coordinates(tmp_path: Path):
+    payload = {
+        "type": "FeatureCollection",
+        "features": [{
+            "type": "Feature",
+            "id": "places.3d",
+            "properties": {"id": "p3d"},
+            "geometry": {"type": "Point", "coordinates": [8.52, 47.37, 500]},
+        }],
+    }
+    _write(tmp_path, payload)
+    batch = fetch_batch(source(), tmp_path)
+    assert batch.records[0]["_geojson"]["lon"] is None
+    assert batch.records[0]["_geojson"]["lat"] is None
+    assert len(batch.issues) == 1
+    assert batch.issues[0].kind == "geojson_geometry"
+
+
 def test_rejects_boolean_point_coordinates(tmp_path: Path):
     payload = {
         "type": "FeatureCollection",

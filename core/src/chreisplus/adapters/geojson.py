@@ -76,7 +76,7 @@ def _parse_point_geometry(
     if geometry_type != "Point":
         return None, None, geometry_type, _geometry_issue(feature)
     coordinates = geometry.get("coordinates")
-    if not isinstance(coordinates, list) or len(coordinates) < 2:
+    if not isinstance(coordinates, list) or len(coordinates) != 2:
         return None, None, geometry_type, _geometry_issue(feature)
     lon_raw, lat_raw = coordinates[0], coordinates[1]
     if isinstance(lon_raw, bool) or isinstance(lat_raw, bool):
