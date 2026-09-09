@@ -73,7 +73,7 @@
 
 - [ ] **Step 1: Write failing loader tests**
 
-Add focused tests that load this complete contract and reject missing regex group, inverted limits, unknown media keys and media on non-GeoJSON sources:
+Add focused tests that load this complete contract and reject a missing regex group, inverted limits and unknown media keys. The media contract is adapter-independent; do not reject it for REST, Crawl or other primary adapters:
 
 ```python
 GEOJSON_MEDIA_YML = """\
