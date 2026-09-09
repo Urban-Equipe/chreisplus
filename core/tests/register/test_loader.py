@@ -329,7 +329,7 @@ def test_loads_geojson_public_url_and_zip_media(tmp_path: Path):
     "needle,replacement,message",
     [
         ("(?P<key>[^/]+)", "([^/]+)", "named group 'key'"),
-        ("max_entries: 5000", "max_entries: 0", "greater than or equal to 1"),
+        ("max_entries: 5000", "max_entries: 0", r"less than the minimum of 1"),
         ("  source_url:", "  unexpected: true\n  source_url:", "unexpected"),
     ],
 )
@@ -340,6 +340,46 @@ def test_rejects_invalid_media_contract(
     path.write_text(GEOJSON_MEDIA_YML.replace(needle, replacement), encoding="utf-8")
     with pytest.raises(ValueError, match=message):
         load_quelle_file(path)
+
+
+REST_MEDIA_YML = """\
+id: api-places
+name: API Places
+organisation:
+  name: City
+adapter: rest
+url: https://example.org/api/places
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+mapping:
+  titel: name
+media:
+  type: zip_images
+  url: file:images.zip
+  record_key: id
+  path_regex: ^images/(?P<key>[^/]+)/.+$
+  limit: 1
+  bild_herkunft: open_data
+  source_url: https://data.example.org/images.zip
+  limits:
+    max_archive_bytes: 250000000
+    max_entries: 5000
+    max_file_bytes: 20000000
+    max_total_uncompressed_bytes: 500000000
+lizenz: cc0
+bildrechte: cc0
+aktiv: true
+"""
+
+
+def test_loads_rest_source_with_media(tmp_path: Path):
+    path = tmp_path / "rest.yml"
+    path.write_text(REST_MEDIA_YML, encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.adapter == "rest"
+    assert source.media is not None
+    assert source.media.type == "zip_images"
 
 
 def test_wordpress_ajax_requires_action_and_type():

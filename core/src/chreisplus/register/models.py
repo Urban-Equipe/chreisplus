@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,7 @@ class Source:
     frequenz: str
     entitaet: str
     external_id_path: str
-    mapping: dict[str, str]
+    mapping: dict[str, Any]
     kategorien_mapping: dict[str, list[str]] | None
     defaults: dict | None
     lizenz: str

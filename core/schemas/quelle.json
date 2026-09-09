@@ -128,10 +128,10 @@
             "max_total_uncompressed_bytes"
           ],
           "properties": {
-            "max_archive_bytes": {"type": "integer"},
-            "max_entries": {"type": "integer"},
-            "max_file_bytes": {"type": "integer"},
-            "max_total_uncompressed_bytes": {"type": "integer"}
+            "max_archive_bytes": {"type": "integer", "minimum": 1},
+            "max_entries": {"type": "integer", "minimum": 1},
+            "max_file_bytes": {"type": "integer", "minimum": 1},
+            "max_total_uncompressed_bytes": {"type": "integer", "minimum": 1}
           }
         }
       }
