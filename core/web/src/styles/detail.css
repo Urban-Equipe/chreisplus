@@ -49,6 +49,7 @@
 
 .detail-zusatz__value {
   overflow-wrap: anywhere;
+  white-space: pre-line;
   word-break: break-word;
 }
 

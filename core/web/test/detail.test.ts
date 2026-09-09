@@ -550,6 +550,13 @@ describe("detail.css grid contract", () => {
     );
     expect(css).not.toMatch(/minmax\(\s*6rem\s*,\s*minmax\(/u);
   });
+
+  it("preserves cleaned BR line breaks in detail values", () => {
+    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    expect(css).toMatch(
+      /\.detail-zusatz__value\s*\{[^}]*white-space:\s*pre-line;/su,
+    );
+  });
 });
 
 describe("formatMerkmalValueParts", () => {
