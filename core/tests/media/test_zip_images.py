@@ -333,6 +333,38 @@ def test_fake_webp_increments_invalid(tmp_path: Path):
     prepared.cleanup()
 
 
+def test_records_without_usable_record_key_count_as_missing(tmp_path: Path):
+    records = [
+        {"properties": {}},
+        {"properties": {"poi_id": None}},
+        {"properties": {"poi_id": 123}},
+        {"properties": {"poi_id": ""}},
+    ]
+
+    prepared = prepare_zip_images(make_zip({}), records, source_with(), tmp_path)
+
+    assert prepared.bilder_by_key == {}
+    assert prepared.stats.selected == 0
+    assert prepared.stats.missing == 4
+    prepared.cleanup()
+
+
+def test_all_record_keys_missing_still_counts_archive_orphans(tmp_path: Path):
+    records = [{"properties": {}}, {"properties": {"poi_id": None}}]
+
+    prepared = prepare_zip_images(
+        make_zip({"sp001/image/a.jpg": JPEG}),
+        records,
+        source_with(),
+        tmp_path,
+    )
+
+    assert prepared.stats.selected == 0
+    assert prepared.stats.missing == 2
+    assert prepared.stats.orphaned == 1
+    prepared.cleanup()
+
+
 def test_valid_image_for_unknown_key_is_orphaned(tmp_path: Path):
     prepared = prepare_zip_images(
         make_zip({"unknown/image/a.jpg": JPEG}),

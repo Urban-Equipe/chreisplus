@@ -125,15 +125,26 @@ def _natural_key(value: str) -> tuple[tuple[int, object], ...]:
     return (*natural_parts, (2, value))
 
 
-def _record_keys(records: list[dict], media: MediaConfig) -> list[str]:
+def _usable_record_key(record: dict, media: MediaConfig) -> str | None:
+    key = get_by_dotted_path(record, media.record_key)
+    if isinstance(key, str) and key:
+        return key
+    return None
+
+
+def _record_keys(records: list[dict], media: MediaConfig) -> tuple[list[str], int]:
     keys: list[str] = []
     seen: set[str] = set()
+    missing_keys = 0
     for record in records:
-        key = get_by_dotted_path(record, media.record_key)
-        if isinstance(key, str) and key not in seen:
+        key = _usable_record_key(record, media)
+        if key is None:
+            missing_keys += 1
+            continue
+        if key not in seen:
             seen.add(key)
             keys.append(key)
-    return keys
+    return keys, missing_keys
 
 
 def _read_candidates(
@@ -245,7 +256,7 @@ def prepare_zip_images(
     if len(payload) > media.limits.max_archive_bytes:
         raise MediaArchiveError("ZIP archive exceeds archive size limit")
 
-    record_keys = _record_keys(records, media)
+    record_keys, missing_keys = _record_keys(records, media)
     candidates, matched, orphaned, invalid = _read_candidates(
         payload,
         media,
@@ -290,7 +301,7 @@ def prepare_zip_images(
         raise
 
     selected = sum(len(images) for images in bilder_by_key.values())
-    missing = sum(not images for images in bilder_by_key.values())
+    missing = missing_keys + sum(not images for images in bilder_by_key.values())
     return PreparedMedia(
         bilder_by_key=bilder_by_key,
         staging_dir=staging_dir,

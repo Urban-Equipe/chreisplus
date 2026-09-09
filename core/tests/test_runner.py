@@ -1686,3 +1686,141 @@ def test_media_source_failure_reports_no_media_change(tmp_path: Path):
         "invalid": 0,
     }
     assert image_files(instance) == []
+
+
+def image_tree_bytes(instance: Path) -> dict[str, bytes]:
+    root = instance / "data" / "bilder"
+    return tree_bytes(root) if root.exists() else {}
+
+
+def _assert_zero_selection_preservation(
+    instance: Path,
+    report: dict,
+    *,
+    missing: int,
+    old_bilder: list,
+    before_image_bytes: dict[str, bytes],
+    updated_title: str,
+) -> None:
+    entry = source_by_id(report, "places")
+    assert entry["status"] == "ok"
+    assert entry["changed"] == 1
+    assert entry["media"]["status"] == "preserved"
+    assert entry["media"]["selected"] == 0
+    assert entry["media"]["missing"] == missing
+    preserved = [a for a in entry["alerts"] if a["kind"] == "media_preserved"]
+    assert len(preserved) == 1
+    assert preserved[0]["severity"] == "alert"
+    assert "zero images selected" in preserved[0]["message"]
+    updated = read_document(instance, "places:p1")
+    assert updated["titel"]["de"] == updated_title
+    assert updated["bilder"] == old_bilder
+    assert image_tree_bytes(instance) == before_image_bytes
+    assert [p.name for p in sorted((instance / "data" / "bilder").iterdir())] == [
+        "places"
+    ]
+    assert not list((instance / "data" / "bilder").glob(".places.staging-*"))
+    assert not (instance / "data" / "bilder" / ".places.backup").exists()
+
+
+def test_zero_selection_renamed_record_key_preserves_stock(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A"), ("p2", "Platz B")],
+        {"p1/image1.jpg": JPEG},
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    old_bilder = read_document(instance, "places:p1")["bilder"]
+    before_image_bytes = image_tree_bytes(instance)
+
+    write_quelle(
+        instance,
+        "places.yml",
+        PLACES_YML.replace(
+            "record_key: properties.poi_id",
+            "record_key: properties.missing_id",
+        ),
+    )
+    write_places_geojson(fixtures, [("p1", "Renamed title"), ("p2", "Platz B")])
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 0
+    _assert_zero_selection_preservation(
+        instance,
+        report,
+        missing=2,
+        old_bilder=old_bilder,
+        before_image_bytes=before_image_bytes,
+        updated_title="Renamed title",
+    )
+
+
+def test_zero_selection_bad_path_regex_preserves_stock(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A"), ("p2", "Platz B")],
+        {"p1/image1.jpg": JPEG},
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    old_bilder = read_document(instance, "places:p1")["bilder"]
+    before_image_bytes = image_tree_bytes(instance)
+
+    write_quelle(
+        instance,
+        "places.yml",
+        PLACES_YML.replace(
+            'path_regex: "^(?P<key>[^/]+)/.+$"',
+            'path_regex: "^archive/(?P<key>[^/]+)/.+$"',
+        ),
+    )
+    write_places_geojson(fixtures, [("p1", "Regex mismatch title"), ("p2", "Platz B")])
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 0
+    _assert_zero_selection_preservation(
+        instance,
+        report,
+        missing=2,
+        old_bilder=old_bilder,
+        before_image_bytes=before_image_bytes,
+        updated_title="Regex mismatch title",
+    )
+
+
+def test_zero_selection_without_existing_stock_does_not_alert(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A")],
+        {"p1/image1.jpg": JPEG},
+    )
+    write_quelle(
+        instance,
+        "places.yml",
+        PLACES_YML.replace(
+            'path_regex: "^(?P<key>[^/]+)/.+$"',
+            'path_regex: "^archive/(?P<key>[^/]+)/.+$"',
+        ),
+    )
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    entry = source_by_id(report, "places")
+    assert entry["status"] == "ok"
+    assert entry["new"] == 1
+    assert entry["media"]["status"] == "updated"
+    assert entry["media"]["selected"] == 0
+    assert entry["media"]["missing"] == 1
+    assert not any(a["kind"] == "media_preserved" for a in entry["alerts"])
+    assert "bilder" not in read_document(instance, "places:p1")
+    assert image_files(instance) == []

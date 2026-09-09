@@ -247,6 +247,8 @@ def _import_batch(
     seen_outcomes = {"new", "changed", "skipped_manual", "unchanged"}
     documents: list[dict] = []
 
+    _hold_zero_selection_media(media, entity_index, alerts)
+
     for rec in batch.records:
         raw_id = _usable_external_id(rec, source)
         if raw_id is None:
@@ -318,6 +320,9 @@ def _import_batch(
                 ),
             )
         )
+
+    if media.preserve_stock:
+        _drop_unpublished_bilder(documents, entity_index)
 
     publish_error = _publish_media(
         instance_dir,
@@ -410,6 +415,39 @@ def _import_batch(
     )
 
 
+def _target_has_image_files(target: Path) -> bool:
+    return target.is_dir() and any(path.is_file() for path in target.iterdir())
+
+
+def _hold_zero_selection_media(
+    media: _MediaRun,
+    entity_index: dict[str, Path],
+    alerts: list[dict],
+) -> None:
+    """Keep the live stock when a healthy archive plan selects zero images."""
+    prepared = media.prepared
+    if (
+        media.status != MEDIA_UPDATED
+        or prepared is None
+        or prepared.stats.selected != 0
+        or not _target_has_image_files(prepared.target_dir)
+    ):
+        return
+    media.preserved_bilder = _existing_bilder(entity_index)
+    media.preserve_stock = True
+    media.hold()
+    alerts.append(
+        alert(
+            "media_preserved",
+            "alert",
+            message=(
+                "zero images selected: kept the existing image stock because "
+                "the archive plan matched no files"
+            ),
+        )
+    )
+
+
 def _inject_preserved_bilder(
     record: dict,
     external_id: str,
@@ -442,6 +480,7 @@ class _MediaRun:
     status: str = MEDIA_NONE
     prepared: PreparedMedia | None = None
     preserved_bilder: dict[str, list] = field(default_factory=dict)
+    preserve_stock: bool = False
 
     def discard(self) -> None:
         """Give up the prepared plan; the previous stock stays untouched."""
@@ -458,12 +497,12 @@ class _MediaRun:
     def report(self) -> dict[str, object] | None:
         if not self.configured:
             return None
-        published = self.status == MEDIA_UPDATED and self.prepared is not None
-        counters: dict[str, object] = (
-            {name: getattr(self.prepared.stats, name) for name in MEDIA_COUNTERS}
-            if published
-            else dict.fromkeys(MEDIA_COUNTERS, 0)
-        )
+        if self.prepared is not None:
+            counters = {
+                name: getattr(self.prepared.stats, name) for name in MEDIA_COUNTERS
+            }
+        else:
+            counters = dict.fromkeys(MEDIA_COUNTERS, 0)
         return {"status": self.status, **counters}
 
 
@@ -568,7 +607,11 @@ def _publish_media(
         if media.status == MEDIA_UPDATED and media.prepared is not None:
             _protect_retained_images(source, media.prepared, index, observed, written)
             media.prepared.commit()
-        elif media.status == MEDIA_PRESERVED and prunes_removed:
+        elif (
+            media.status == MEDIA_PRESERVED
+            and prunes_removed
+            and not media.preserve_stock
+        ):
             _prune_preserved_images(instance_dir, source, media, observed)
     except Exception as exc:  # noqa: BLE001
         if media.prepared is not None:
