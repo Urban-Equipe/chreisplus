@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import shutil
 import sys
 import time
@@ -318,15 +319,19 @@ def _import_batch(
             )
         )
 
-    _publish_media(
+    publish_error = _publish_media(
         instance_dir,
         source,
         media,
         observed,
+        written={document["external_id"] for document in documents},
         index=entity_index,
         dry_run=dry_run,
         prunes_removed=bool(observed) and source.entitaet != "organisation",
     )
+    if publish_error is not None:
+        alerts.append(alert("media_failed", "warn", message=publish_error))
+        _drop_unpublished_bilder(documents, entity_index)
 
     for document in documents:
         outcome = _upsert(
@@ -546,43 +551,95 @@ def _publish_media(
     media: _MediaRun,
     observed: set[str],
     *,
+    written: set[str],
     index: dict[str, Path],
     dry_run: bool,
     prunes_removed: bool,
-) -> None:
+) -> str | None:
+    """Apply the media decision and report a failure instead of raising.
+
+    Publishing is the last best-effort step of the source run, so a broken
+    swap degrades into a preserved run with a warning rather than losing the
+    primary import that is already transformed and waiting to be written.
+    """
     if dry_run or not media.configured:
-        return
-    if media.status == MEDIA_UPDATED and media.prepared is not None:
-        _protect_manual_images(source, media.prepared, index, observed)
-        media.prepared.commit()
-    elif media.status == MEDIA_PRESERVED and prunes_removed:
-        _prune_preserved_images(instance_dir, source, media, observed)
+        return None
+    try:
+        if media.status == MEDIA_UPDATED and media.prepared is not None:
+            _protect_retained_images(source, media.prepared, index, observed, written)
+            media.prepared.commit()
+        elif media.status == MEDIA_PRESERVED and prunes_removed:
+            _prune_preserved_images(instance_dir, source, media, observed)
+    except Exception as exc:  # noqa: BLE001
+        if media.prepared is not None:
+            _recover_media_directory(media.prepared)
+        media.hold()
+        return f"media publish failed: {exc}"
+    return None
 
 
-def _protect_manual_images(
+def _protect_retained_images(
     source: Source,
     prepared: PreparedMedia,
     index: dict[str, Path],
     observed: set[str],
+    written: set[str],
 ) -> None:
-    """Carry the images of manually edited entities into the staged plan.
+    """Carry the images of documents this run keeps as they are into staging.
 
-    An upsert never rewrites a manually edited entity, so its ``bilder``
-    survive the swap and the bytes they point at have to survive it too. The
-    copy runs last and overwrites, which keeps the manual bytes even when the
-    archive still ships the same path with different content.
+    An observed entity survives untouched when its record failed to transform
+    or when the upsert skips it as manually edited. Its stored ``bilder``
+    therefore outlive the swap and the bytes they point at have to outlive it
+    too. The copy runs last and overwrites, which keeps the retained bytes even
+    when the archive still ships the same path with different content.
     """
     for external_id in sorted(observed):
         path = index.get(external_id)
         if path is None:
             continue
         document = json.loads(path.read_text(encoding="utf-8"))
-        if not document.get("manuell_bearbeitet"):
+        if external_id in written and not document.get("manuell_bearbeitet"):
             continue
         for name in _local_image_names(source.id, document.get("bilder")):
             published = prepared.target_dir / name
             if published.is_file():
                 shutil.copyfile(published, prepared.staging_dir / name)
+
+
+def _recover_media_directory(prepared: PreparedMedia) -> None:
+    """Undo a half-finished swap that left the stock in the backup sibling."""
+    backup = prepared.target_dir.with_name(f".{prepared.target_dir.name}.backup")
+    if not backup.exists():
+        return
+    if prepared.target_dir.exists():
+        shutil.rmtree(backup, ignore_errors=True)
+        return
+    with suppress(OSError):
+        os.replace(backup, prepared.target_dir)
+
+
+def _drop_unpublished_bilder(
+    documents: list[dict],
+    index: dict[str, Path],
+) -> None:
+    """Take image references off documents whose images never reached disk.
+
+    An existing entity falls back to the ``bilder`` its canonical file already
+    holds, a value that passed validation when it was written. A new entity
+    loses the optional field entirely, which cannot invalidate a document that
+    validated with it.
+    """
+    for document in documents:
+        path = index.get(document.get("external_id"))
+        stored = None
+        if path is not None:
+            candidate = json.loads(path.read_text(encoding="utf-8")).get("bilder")
+            if isinstance(candidate, list) and candidate:
+                stored = candidate
+        if stored is None:
+            document.pop("bilder", None)
+        else:
+            document["bilder"] = stored
 
 
 def _prune_preserved_images(
@@ -594,8 +651,12 @@ def _prune_preserved_images(
     """Keep exactly the preserved images of currently observed records.
 
     Unlike a committed plan this edits the live directory in place, so a
-    preserved run leaves no staging or backup siblings behind.
+    preserved run leaves no staging or backup siblings behind. Without an
+    observed record there is no reference set to keep against, so the empty
+    case bails out here instead of trusting the caller to have excluded it.
     """
+    if not observed:
+        return
     target = instance_dir / "data" / "bilder" / source.id
     if not target.is_dir():
         return
