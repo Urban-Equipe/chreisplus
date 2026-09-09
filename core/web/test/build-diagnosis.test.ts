@@ -95,7 +95,8 @@ function expectEntryCardInSection(
 
 describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
   it("writes /de/ diagnosis HTML for the mini-instance", () => {
-    buildWithGermanSeriesFixture();
+    const buildOutput = buildWithGermanSeriesFixture();
+    expect(buildOutput).toMatch(/Indexed [1-9]\d* pages/);
     const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
     expectSiteKopf(html);
     expectDiagnoseShell(html);

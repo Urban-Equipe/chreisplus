@@ -199,8 +199,27 @@ describe("Abo management pages (rendered)", { timeout: 120_000 }, () => {
 
   it("management pages ship abo.css primitives in rendered markup", async () => {
     const html = await fetchHtml(origin, "/de/abo/hinweis/");
-    expect(html).toContain(".abo-page__actions");
+    expect(html).toContain('class="abo-page__actions"');
     expect(html).toContain('class="site-fuss"');
+    if (!html.includes(".abo-page__actions")) {
+      const stylesheets = [
+        ...html.matchAll(
+          /<link[^>]+rel=["']stylesheet["'][^>]*href=["']([^"']+)["']/g,
+        ),
+      ].map((match) => match[1]);
+      expect(stylesheets.length).toBeGreaterThan(0);
+      const css = await Promise.all(
+        stylesheets.map((href) =>
+          fetch(`${origin}${href}`).then((response) => {
+            expect(response.status).toBe(200);
+            return response.text();
+          }),
+        ),
+      );
+      expect(css.some((sheet) => sheet.includes(".abo-page__actions"))).toBe(
+        true,
+      );
+    }
   });
 });
 

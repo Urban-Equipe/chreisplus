@@ -66,7 +66,7 @@ describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
       const worker = join(clientDist, [...configured][0].slice(1));
       expect(existsSync(worker)).toBe(true);
       const workerSource = readFileSync(worker, "utf8");
-      expect(workerSource).toContain("MapLibre GL JS");
+      expect(workerSource).toContain("VectorTile");
 
       // A worker still importing its shared sibling would 404 at runtime.
       const unresolved = [
