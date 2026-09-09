@@ -5,6 +5,7 @@ Base: feature/astro-7-upgrade (b1100d0)
 Plan: docs/superpowers/plans/2026-09-09-opendata-treffpunkte.md
 Spec: docs/superpowers/specs/2026-09-09-opendata-treffpunkte-design.md
 Workspace: /Users/lars/Sites/chreisplus/.worktrees/opendata-treffpunkte
+HEAD: 83b1056
 
 ## Baseline
 
@@ -33,31 +34,48 @@ Task 7: complete (commits b2f2e7b..c0b2b6c, review clean after URL/build/lint fi
 
 Task 8: complete (commits c0b2b6c..aeb1578, review clean after a11y/URL/CSS fixes)
 
-Task 9: complete (commits ad4dd48, d2591d9, final verification 2026-09-09)
+Task 9: complete (commits ad4dd48, d2591d9, 32afeec; final verification 2026-09-09)
 
-### Task 9 final gates (2026-09-09)
+Overall review fix pass 1 (`32afeec..4cee756`): `6b1e602` missing-media keys and
+zero-selection preserve stock; `b22a0b2` BR line breaks in detail values;
+`4cee756` spec correction and overall-fix evidence.
+
+Overall review fix pass 2 (`4cee756..83b1056`): `b8ededf` media counter contract
+and preserve-stock pruning; `4680d3a` Treffpunkt description `pre-line`;
+`27bb3bd` media contract alignment; `83b1056` overall-fix-report SHA fix.
+
+**Approved** at HEAD `83b1056` — frontier overall review, no Critical/Important.
+
+### Task 9 final gates (2026-09-09, verified after overall fixes)
 
 | Gate | Result |
 | --- | --- |
 | `ruff check` | pass |
-| `ruff format --check` | pass (82 files; fixed Task 8 wrap in `test_e2e_beispiel_stadt.py`) |
-| `pytest -v tests/test_e2e_beispiel_stadt.py` | **12 passed**, 0.89s |
-| `pytest -v` | **394 passed**, 1 skipped, 10.81s |
+| `ruff format --check` | pass |
+| `pytest -v` | **403 passed**, 1 skipped |
 | `chreisplus run --instance beispiel-stadt --force` | exit 0 |
-| `npm test` | **777 passed**, 1 skipped, 69.4s |
+| `npm test` | **779 passed**, 1 skipped |
 | `npm run typecheck` | exit 0 |
 | `npm run lint` | exit 0 (25 warnings, 0 errors) |
 | `CHREISPLUS_INSTANCE=../beispiel-stadt npm run build` | exit 0 (9 detail pages, Pagefind 9 pages) |
 | `npm run test:apca` | 13 passed |
-| `npm run test:a11y` | **30 passed**, 6.5s (after `playwright install chromium`; preview on :4321) |
+| `npm run test:a11y` | **30 passed** |
 
-Live smoke (`CHREISPLUS_LIVE_OPENDATA=1`, 9.75s): Quartiertreffs 29, Spielplätze 188, Spielplätze mit Bild 128; media `updated` matched 1019 selected 128 missing 60 orphaned 13 invalid 0.
+Live smoke (Task 9 prior run, not re-run after overall fixes): Quartiertreffs
+29, Spielplätze 188, Spielplätze mit Bild 128; media `updated` matched 1019
+selected 128 missing 60 orphaned 13 invalid 0. Final healthy selection path
+unchanged — overall fixes did not alter archive join or image selection logic.
 
-Export boundaries: no Zürich catalogue field names in `core/src` or `core/schemas/treffpunkt.json`; no `kontakt`/`oeffnungszeiten`/`merkmale`/`bilder` in `core/web/dist/export`.
+Export boundaries: no Zürich catalogue field names in `core/src` or
+`core/schemas/treffpunkt.json`; no `kontakt`/`oeffnungszeiten`/`merkmale`/`bilder`
+in `core/web/dist/export`.
 
-Git status after runs: clean except docs; no downloaded/generated live artifacts committed. Cleaned `core/web/test-results/` from failed sandbox a11y attempt.
+Worktree clean at HEAD `83b1056`; no generated or live artifacts tracked or
+committed.
 
-Design spec updated for adapter-independent media, hash-based filenames, ZIP codec boundaries, mapping expression chains, preserved/timeout media states, Spielplatz field cleanup, Astro build media publication.
+Design spec updated for adapter-independent media, hash-based filenames, ZIP
+codec boundaries, mapping expression chains, preserved/timeout media states,
+Spielplatz field cleanup, Astro build media publication (approved at review).
 
 ## Minor findings
 
@@ -68,8 +86,6 @@ Design spec updated for adapter-independent media, hash-based filenames, ZIP cod
 - Task 3: quelle transform should eventually enum `html_text`; programmatic malformed expressions raise TypeError.
 - Task 3: missing-when omission and invalid-when type branches lack direct tests.
 - Task 4: unsupported compression on any entry, including non-images, preserves old media for the whole run.
-- Task 4: records without usable media join keys are absent from `missing`.
-- Task 4: MediaStats semantics are undocumented; unknown-key junk can increment `invalid`.
 - Task 4: stale staging/backup siblings are not swept after hard process death.
 - Task 4: all valid candidate bodies are retained before the per-key limit, increasing peak memory.
 - Task 4: legal directory/file normalized-name collisions fail the media run.
@@ -78,7 +94,7 @@ Design spec updated for adapter-independent media, hash-based filenames, ZIP cod
 - Task 4: rollback test monkeypatches the shared os.replace module function.
 - Task 5: publish-failure fallback can restore already-invalid stored bilder without revalidation.
 - Task 5: failed backup restore is suppressed behind a generic media warning.
-- Task 5: fixed 60-second media budget may be tight; Task 6 live smoke must require media updated.
+- Task 5: fixed 60-second media budget may be tight for very slow archives.
 - Task 5: timed-out media workers are joined by Python at interpreter exit.
 - Task 5: media paths re-read canonical JSON several times.
 - Task 5: prune-failure test patches Path.unlink globally with a filename filter.
@@ -88,8 +104,8 @@ Design spec updated for adapter-independent media, hash-based filenames, ZIP cod
 - Task 5: media_failed messages may expose raw URLs/paths and may occur more than once.
 - Task 5: preserved reports do not include a preserved-image volume.
 - Task 5: organisation-source media pruning is not implemented.
-- Task 6: hindernisfreiheit remains lossless raw source codes; Task 8 must present URLs safely.
-- Task 6: ZVV merkmale include bare URLs and Quartiertreff labels may duplicate addresses.
+- Task 6: hindernisfreiheit remains lossless raw source codes without codelist labels.
+- Task 6: Quartiertreff labels may duplicate addresses.
 - Task 6: underscore-joined catalogue values remain one lossless string.
 - Task 6: live smoke has structural but no population floor for opening hours.
 - Task 6: monthly Betriebsferien flags may become stale between imports.
@@ -97,11 +113,14 @@ Design spec updated for adapter-independent media, hash-based filenames, ZIP cod
 - Task 7: build-media tests perform an extra full cleanup rebuild.
 - Task 7: filesystem sync helper lives under the Astro integrations directory.
 - Task 7: near-canonical relative/case-variant bilder paths pass through unchanged but producer never emits them.
-- Task 8: README a11y commands are not fully cwd-independent.
 - Task 8: ICS negative assertion for German weekday text is weak.
 - Task 8: mini fixture lacks a real image file and one suite label does not read the named fixture.
 - Task 8: bare-DNS merkmal behavior is unit-tested but not in built fixture HTML.
 - Task 8: component repeats merkmal link rendering and parses parts at template time.
 - Task 8: exact `www.` can normalize despite lacking a host.
 - Pre-existing: beispiel-stadt Quelle link can expose a file: source_url.
-
+- Overall review: `media_preserved` / archive-failure report wording does not distinguish zero-record hold, zero-selection hold, and archive failure.
+- Overall review: spec counter sentence grammar and publish-failure enumeration could be clearer.
+- Overall review: source-level `pre-line` on Treffpunkt description lacks a dedicated YAML/integration test.
+- Overall review: hard-kill between preserve-stock prune and entity delete leaves a narrow inconsistent window.
+- Overall review: bool/float external IDs coerce to strings but odd types (e.g. nested values) still behave inconsistently at media join.
