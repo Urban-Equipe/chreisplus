@@ -111,7 +111,7 @@ def transform_record(
         doc["ausserhalb_perimeter"] = ausserhalb
 
     doc["source"] = source.id
-    doc["source_url"] = source.url
+    doc["source_url"] = source.public_url or source.url
     doc["lizenz"] = source.lizenz
     doc["first_seen"] = now_iso
     doc["manuell_bearbeitet"] = False

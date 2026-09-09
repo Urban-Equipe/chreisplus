@@ -14,7 +14,24 @@ def source_report(
     errors: list | None = None,
     alerts: list | None = None,
     geo: dict[str, int] | None = None,
+    media: dict[str, object] | None = None,
 ) -> dict:
+    """Build one source entry of the run report.
+
+    ``media`` is present only for sources that configure media enrichment and
+    always carries the same keys, so consumers can diff runs without special
+    casing. ``status`` is ``updated`` when a fresh archive plan was published,
+    ``preserved`` when the archive run failed and the previous image stock was
+    kept for currently observed records, and ``none`` when this run applied no
+    media change at all. A dry run reports the plan it would publish.
+
+    The counters describe that plan: ``matched`` archive images joined to a
+    current record, ``selected`` images published after the per-record limit,
+    ``missing`` current records left without an image, ``orphaned`` valid
+    archive images without a current record, and ``invalid`` archive entries
+    rejected as non-images. They are zero unless ``status`` is ``updated``,
+    because a discarded plan published nothing.
+    """
     report = {
         "id": id,
         "status": status,
@@ -27,6 +44,8 @@ def source_report(
     }
     if geo is not None:
         report["geo"] = geo
+    if media is not None:
+        report["media"] = media
     return report
 
 

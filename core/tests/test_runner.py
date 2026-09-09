@@ -1,7 +1,9 @@
 import json
 import shutil
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZIP_STORED, ZipFile
 
 import pytest
 
@@ -952,3 +954,319 @@ def test_http_yml_user_agent_is_used(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert code == 0
     assert source_by_id(report, "orte")["status"] == "ok"
     assert seen["ua"] == "ua-from-yml"
+
+
+JPEG = b"\xff\xd8\xff\xe0" + b"runner-jpeg"
+PLACES_PUBLIC_URL = "https://data.example.org/dataset/places"
+
+PLACES_YML = """\
+id: places
+name: Test Places
+organisation:
+  name: City
+  website: https://example.org
+adapter: geojson
+url: file:places.geojson
+public_url: https://data.example.org/dataset/places
+frequenz: taeglich
+entitaet: treffpunkt
+external_id: properties.poi_id
+mapping:
+  titel: properties.name
+  adresse: properties.adresse
+  lat: _geojson.lat
+  lon: _geojson.lon
+  bilder:
+    path: _media.bilder
+media:
+  type: zip_images
+  url: file:images.zip
+  record_key: properties.poi_id
+  path_regex: "^(?P<key>[^/]+)/.+$"
+  limit: 1
+  bild_herkunft: open_data
+  source_url: https://data.example.org/images.zip
+  limits:
+    max_archive_bytes: 100000
+    max_entries: 50
+    max_file_bytes: 10000
+    max_total_uncompressed_bytes: 50000
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def write_places_geojson(fixtures: Path, features: list[tuple[str, str]]) -> None:
+    fixtures.mkdir(exist_ok=True)
+    payload = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "id": poi_id,
+                "geometry": {"type": "Point", "coordinates": [8.50, 47.40]},
+                "properties": {
+                    "poi_id": poi_id,
+                    "name": name,
+                    "adresse": "Platzweg 1",
+                },
+            }
+            for poi_id, name in features
+        ],
+    }
+    (fixtures / "places.geojson").write_text(json.dumps(payload), encoding="utf-8")
+
+
+def write_images_zip(fixtures: Path, entries: dict[str, bytes]) -> None:
+    fixtures.mkdir(exist_ok=True)
+    out = BytesIO()
+    with ZipFile(out, "w", compression=ZIP_STORED) as archive:
+        for name, body in entries.items():
+            archive.writestr(name, body)
+    (fixtures / "images.zip").write_bytes(out.getvalue())
+
+
+def break_media_url(instance: Path) -> None:
+    write_quelle(
+        instance,
+        "places.yml",
+        PLACES_YML.replace("url: file:images.zip", "url: file:fehlt.zip"),
+    )
+
+
+def image_files(instance: Path) -> list[Path]:
+    folder = instance / "data" / "bilder" / "places"
+    if not folder.is_dir():
+        return []
+    return sorted(p for p in folder.iterdir() if p.is_file())
+
+
+def seed_places(tmp_path: Path, features: list[tuple[str, str]], images: dict) -> tuple:
+    fixtures = tmp_path / "fixtures"
+    write_places_geojson(fixtures, features)
+    write_images_zip(fixtures, images)
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "places.yml", PLACES_YML)
+    return fixtures, instance
+
+
+def test_media_run_publishes_images_and_reports_counts(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A"), ("p2", "Platz B")],
+        {"p1/image1.jpg": JPEG},
+    )
+
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 0
+    entry = source_by_id(report, "places")
+    assert entry["status"] == "ok"
+    assert entry["media"] == {
+        "status": "updated",
+        "matched": 1,
+        "selected": 1,
+        "missing": 1,
+        "orphaned": 0,
+        "invalid": 0,
+    }
+    doc = read_document(instance, "places:p1")
+    assert doc["bilder"][0]["bild_url"].startswith("/bilder/places/")
+    assert doc["bilder"][0]["bild_quelle_url"] == "https://data.example.org/images.zip"
+    assert doc["bilder"][0]["bild_herkunft"] == "open_data"
+    assert "bilder" not in read_document(instance, "places:p2")
+    assert len(list((instance / "data" / "bilder" / "places").glob("*.jpg"))) == 1
+
+
+def test_public_url_is_the_canonical_source_link(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A")],
+        {"p1/image1.jpg": JPEG},
+    )
+
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert read_document(instance, "places:p1")["source_url"] == PLACES_PUBLIC_URL
+    org = json.loads(
+        (instance / "data" / "organisationen" / "places.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert org["source_url"] == PLACES_PUBLIC_URL
+
+
+def test_media_dry_run_plans_counts_without_writing_bytes(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A"), ("p2", "Platz B")],
+        {"p1/image1.jpg": JPEG},
+    )
+
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        dry_run=True,
+        now=NOW,
+    )
+
+    assert code == 0
+    entry = source_by_id(report, "places")
+    assert entry["status"] == "ok"
+    assert entry["media"] == {
+        "status": "updated",
+        "matched": 1,
+        "selected": 1,
+        "missing": 1,
+        "orphaned": 0,
+        "invalid": 0,
+    }
+    assert not (instance / "data").exists()
+    assert not (instance / "state").exists()
+
+
+def test_media_failure_preserves_images_and_continues_import(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A"), ("p2", "Platz B")],
+        {"p1/image1.jpg": JPEG},
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    old_bilder = read_document(instance, "places:p1")["bilder"]
+    existing_image = image_files(instance)[0]
+    old_image_bytes = existing_image.read_bytes()
+
+    write_places_geojson(fixtures, [("p1", "Updated title"), ("p2", "Platz B")])
+    break_media_url(instance)
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 0
+    entry = source_by_id(report, "places")
+    assert entry["status"] == "ok"
+    assert entry["changed"] == 1
+    assert entry["media"]["status"] == "preserved"
+    assert entry["media"]["selected"] == 0
+    assert any(a["kind"] == "media_failed" for a in entry["alerts"])
+    updated = read_document(instance, "places:p1")
+    assert updated["titel"]["de"] == "Updated title"
+    assert updated["bilder"] == old_bilder
+    assert existing_image.read_bytes() == old_image_bytes
+
+
+def test_media_failure_imports_new_record_without_bilder(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A")],
+        {"p1/image1.jpg": JPEG},
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    old_bilder = read_document(instance, "places:p1")["bilder"]
+
+    write_places_geojson(fixtures, [("p1", "Platz A"), ("p2", "Platz B")])
+    break_media_url(instance)
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 0
+    entry = source_by_id(report, "places")
+    assert entry["new"] == 1
+    assert entry["media"]["status"] == "preserved"
+    assert "bilder" not in read_document(instance, "places:p2")
+    assert read_document(instance, "places:p1")["bilder"] == old_bilder
+    assert len(image_files(instance)) == 1
+
+
+def test_media_failure_drops_images_of_removed_records(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A"), ("p2", "Platz B")],
+        {"p1/image1.jpg": JPEG, "p2/image1.jpg": JPEG},
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    kept = read_document(instance, "places:p1")["bilder"][0]["bild_url"]
+    assert len(image_files(instance)) == 2
+
+    write_places_geojson(fixtures, [("p1", "Platz A")])
+    break_media_url(instance)
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 0
+    entry = source_by_id(report, "places")
+    assert entry["removed"] == 1
+    assert entry["media"]["status"] == "preserved"
+    assert read_document(instance, "places:p1")["bilder"][0]["bild_url"] == kept
+    assert [f"/bilder/places/{p.name}" for p in image_files(instance)] == [kept]
+
+
+def test_media_failure_leaves_no_staging_or_backup_artifacts(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A")],
+        {"p1/image1.jpg": JPEG},
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    break_media_url(instance)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1))
+
+    assert [p.name for p in sorted((instance / "data" / "bilder").iterdir())] == [
+        "places"
+    ]
+
+
+def test_source_without_media_reports_no_media_section(tmp_path: Path):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    _, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+
+    assert "media" not in source_by_id(report, "orte")
+
+
+def test_media_source_failure_reports_no_media_change(tmp_path: Path):
+    fixtures, instance = seed_places(
+        tmp_path,
+        [("p1", "Platz A")],
+        {"p1/image1.jpg": JPEG},
+    )
+    (fixtures / "places.geojson").write_text("{}\n", encoding="utf-8")
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 1
+    entry = source_by_id(report, "places")
+    assert entry["status"] == "failed"
+    assert entry["media"] == {
+        "status": "none",
+        "matched": 0,
+        "selected": 0,
+        "missing": 0,
+        "orphaned": 0,
+        "invalid": 0,
+    }
+    assert image_files(instance) == []
