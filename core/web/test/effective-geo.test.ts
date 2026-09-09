@@ -9,6 +9,7 @@ function entity(
   return {
     external_id: "x",
     source: "src-a",
+    first_seen: "2026-08-28T12:00:00+02:00",
     last_seen: null,
     entitaet: "treffpunkt",
     slug: "s",
