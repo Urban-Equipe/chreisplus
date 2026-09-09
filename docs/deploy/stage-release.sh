@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+IFS=$'\n\t'
+
+SOURCE=/srv/chreisplus-source
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+STAGED=/var/www/chreisplus/releases/$STAMP
+CURRENT=/var/www/chreisplus/current
+mkdir -p "$STAGED/instance"
+
+if [ -L "$CURRENT" ] && [ -d "$CURRENT/instance" ]; then
+  rsync -a --delete "$CURRENT/instance/" "$STAGED/instance/"
+else
+  # First deploy: complete prior instance snapshot when historical data exists —
+  # data/ entity JSON (first_seen preserved), kategorien.yml, quellen/, geo/, state/.
+  # For a truly new site: complete source/config seed required to build.
+  # Probe: seed from the Zürich checkout when instance-seed is missing.
+  if [ -d /var/www/chreisplus/instance-seed ]; then
+    rsync -a /var/www/chreisplus/instance-seed/ "$STAGED/instance/"
+  else
+    rsync -a "$SOURCE/instance-zuerich/" "$STAGED/instance/"
+  fi
+fi
+
+rm -f "$STAGED/instance/state/build-meta.json"
+
+rsync -a "$SOURCE/core/" "$STAGED/core/"   # includes core/web/src/scripts/validate-build-meta.mjs
+
+uv run --project "$STAGED/core" chreisplus run --instance "$STAGED/instance" --force
+
+cd "$STAGED/core/web"
+npm ci                                    # all deps incl. pagefind devDependency for build
+BUILD_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
+CHREISPLUS_INSTANCE="$STAGED/instance" \
+CHREISPLUS_SCHEMAS="$STAGED/core/web/dist/schemas" \
+CHREISPLUS_BASE=/ \
+CHREISPLUS_SITE=https://example.org \
+  npm run build
+BUILD_META_PATH="$STAGED/instance/state/build-meta.json"
+BUILD_STARTED_AT="$BUILD_STARTED_AT" BUILD_META_PATH="$BUILD_META_PATH" \
+  node src/scripts/validate-build-meta.mjs
+npm prune --omit=dev
+test -x node_modules/.bin/tsx
+test -s dist/client/karte/basemap.pmtiles
+
+ln -sfn "$STAGED" "$CURRENT"
+systemctl reload-or-restart chreisplus-node.service

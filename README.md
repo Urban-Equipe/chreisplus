@@ -12,20 +12,65 @@ Massgebliche Produktdokumentation: [Technisches Konzept](https://app.notion.com/
 
 Kein GitHub Pages, kein Netlify, kein Cloudflare Pages, kein Vercel.
 
+Es gibt keinen GitHub-Pages-Workflow und keine andere Managed-Hosting-Pipeline in diesem Repo. CI testet nur und legt kein Artefakt ab. Auslieferung läuft über den eigenen Server (Caddy): Operator-Skript [`docs/deploy/stage-release.sh`](docs/deploy/stage-release.sh), atomarer Symlink-Wechsel.
+
+### Internes Probe-Deployment
+
+Ziel dieses ersten Laufs: Adapter gegen die echten Zürich-Quellen sehen, Pipeline- und Seitenzeiten messen, die Site hinter Caddy ausliefern. HTTP Auth kommt später (`basic_auth` in der Caddyfile ist vorbereitet, aber auskommentiert). Mail-Abo, SMTP, IMAP und der tägliche Batch sind für die Probe **nicht** nötig; Node-SSR braucht nur Instanz, Schemas, Site und `HOST`/`PORT`. PocketBase kann später unter `/pb/` dazukommen.
+
+**Voraussetzungen auf dem Server:** Python ≥ 3.12, [uv](https://docs.astral.sh/uv/), Node.js 22, npm, Caddy, `rsync`, systemd. DNS A/AAAA auf den Server; Ports 80 und 443 erreichbar, damit Caddy per ACME ein Zertifikat holt. In der Caddyfile steht ein Hostname (`example.org` ersetzen), nicht nur `:443`.
+
+**Einmalig anlegen:**
+
+```bash
+sudo mkdir -p /srv /var/www/chreisplus/releases
+sudo git clone <dieses-repo> /srv/chreisplus-source
+# optionaler Seed, sonst nimmt stage-release.sh instance-zuerich aus dem Checkout
+sudo rsync -a /srv/chreisplus-source/instance-zuerich/ /var/www/chreisplus/instance-seed/
+```
+
+Caddyfile aus [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile) kopieren, Hostname und später `basic_auth` setzen. Node-Unit wie im selben File, für die Probe mindestens:
+
+```text
+WorkingDirectory=/var/www/chreisplus/current/core/web
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=4321
+Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance
+Environment=CHREISPLUS_SCHEMAS=/var/www/chreisplus/current/core/web/dist/schemas
+Environment=CHREISPLUS_SITE=https://example.org
+Environment=CHREISPLUS_BASE=/
+ExecStart=/usr/bin/node /var/www/chreisplus/current/core/web/dist/server/entry.mjs
+```
+
+Dann `CHREISPLUS_SITE` in `stage-release.sh` auf dieselbe HTTPS-Origin setzen und ausführen (`bash docs/deploy/stage-release.sh`). Das Skript startet die Pipeline mit `--force` gegen die gestagte Instanz (Adapter in Aktion), baut die Site und aktiviert `current/`.
+
+**Adapter sehen:** nach dem Lauf `{instance}/state/run-report.json` — pro Quelle `status`, `new`, `changed`, `removed`, `errors`. Die Diagnose-Seite `/de/` zeigt denselben Stand. Ein zweiter Lauf ohne `--force` überspringt nicht fällige Quellen.
+
+**Performance messen:** `"duration"` in `run-report.json` ist die Pipeline-Gesamtzeit in Sekunden. Zusätzlich `time` um `npm run build` im Skript bzw. nach dem Deploy:
+
+```bash
+curl -o /dev/null -s -w 'dns=%{time_namelookup} ttfb=%{time_starttransfer} total=%{time_total}\n' \
+  https://example.org/de/
+curl -o /dev/null -s -w 'total=%{time_total} size=%{size_download}\n' \
+  https://example.org/de/karte/
+```
+
+HTTP Auth: `caddy hash-password`, dann den auskommentierten `basic_auth`-Block in der Caddyfile aktivieren und Caddy reloaden. Bis dahin ist die Probe nur über Netzrestriktion intern.
+
 | Punkt | Vorgabe |
 |---|---|
 | `base` | `/` — eigene Domain im Wurzelverzeichnis, nie ein Repo-/Projektpräfix |
 | `site` | echte Domain über `CHREISPLUS_SITE` |
 | `trailingSlash` | `always`; Caddy löst Verzeichnis-URLs auf `index.html` auf und leitet die Variante ohne Schrägstrich dorthin um |
 | 404 | Caddy `handle_errors` auf die gebaute 404-Seite |
-| HTTPS / HSTS | Caddy, automatisch via ACME |
+| HTTPS | Caddy ACME, sobald die Caddyfile einen Hostnamen hat |
+| HSTS | expliziter `Strict-Transport-Security`-Header in der Caddyfile, nicht automatisch |
 | Sicherheits-Header | CSP und übrige Header in der **Caddyfile**, nicht als `<meta>` im HTML |
 | PocketBase | `/pb/` hinter derselben Caddy-Instanz, **gleiche Herkunft** wie die Website — kein CORS, kein fremder Host |
 | Meldungs-Relay | `POST /de/meldung/senden/` geht immer an den bestehenden Node-SSR-Prozess |
 | Mail-Abo-Relay | `POST /de/abo/*` und alle Abo-Verwaltungsseiten gehen immer an denselben Node-SSR-Prozess |
-| Veröffentlichung | CI legt das Build-Artefakt ab und schaltet **atomar** um (Symlink-Wechsel) |
-
-Es gibt keinen GitHub-Pages-Workflow und keine andere Managed-Hosting-Pipeline in diesem Repo. Auslieferung läuft über den eigenen Server (Caddy).
+| Veröffentlichung | `docs/deploy/stage-release.sh` schaltet **atomar** um (Symlink-Wechsel); CI testet nur |
 
 ### PocketBase und Meldungs-Relay
 
@@ -106,15 +151,16 @@ Adresse schon existiert.
   core/web/dist/server/entry.mjs            # Node SSR + Batch (tsx in dependencies)
 ```
 
-**Gestaffeltes Deploy** (ausführbares Shell-Skript mit `set -euo pipefail` in
-[`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile),
-Abschnitt *Staged release procedure* — jeder Fehler stoppt vor `ln -sfn`):
+**Gestaffeltes Deploy** (ausführbares Shell-Skript mit `set -euo pipefail`:
+[`docs/deploy/stage-release.sh`](docs/deploy/stage-release.sh), identisch im
+Abschnitt *Staged release procedure* der Beispiel-Caddyfile — jeder Fehler stoppt vor `ln -sfn`):
 
 1. `SOURCE=/srv/chreisplus-source`, `STAGED=releases/$STAMP/` — **nicht** durch `current/` schreiben.
 2. `$STAGED/instance/` aus `$CURRENT/instance/` seeden (`if [ -L "$CURRENT" ]`); sonst
    **vollständiger Instanz-Snapshot** in `instance-seed/` wenn historische Daten existieren:
    `data/` mit Entity-JSON (`first_seen` erhalten), `kategorien.yml`, `quellen/`, `geo/`, `state/`.
    Bei einer wirklich neuen Site: vollständiger Quell-/Config-Seed zum Bauen.
+   Fehlt `instance-seed/`, seeden die Probe aus `$SOURCE/instance-zuerich/`.
    Die aktive Instanz unter `current/` wird **nie** in-place mutiert.
 3. `rm -f "$STAGED/instance/state/build-meta.json"` — veraltete Metadaten vor dem Build entfernen.
 4. `rsync -a "$SOURCE/core/" "$STAGED/core/"` — vollständige Build-/Runtime-Closure.

@@ -113,7 +113,7 @@ Die sieben Regeln, gegen die am ehesten unbeabsichtigt verstossen wird:
 
 | Frage | Quelle |
 |---|---|
-| Hosting, Deployment | `README.md` → *Deployment*. Eigener Server, Infomaniak Public Cloud, Caddy. **Kein GitHub Pages.** |
+| Hosting, Deployment | `README.md` → *Deployment* (internes Probe-Deployment zuerst). Eigener Server, Infomaniak Public Cloud, Caddy. **Kein GitHub Pages.** |
 | Framework- und Paketversionen | die jeweilige `package.json` / `pyproject.toml` |
 | Produktverhalten, Feldsemantik, Abnahmekriterien | Notion (Links oben) |
 

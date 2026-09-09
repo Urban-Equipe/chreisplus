@@ -383,6 +383,53 @@ describe("Abo deployment policy", () => {
     expect(pocketbaseReadme).toMatch(/bestaetigt_am/);
   });
 
+  it("does not claim CI publishes the site", () => {
+    expect(rootReadme).not.toMatch(/CI legt das Build-Artefakt/);
+    expect(rootReadme).toMatch(/CI testet nur/);
+    expect(rootReadme).toMatch(/kein Artefakt/i);
+  });
+
+  it("does not claim HSTS is automatic and puts the header in Caddy", () => {
+    expect(rootReadme).not.toMatch(
+      /HTTPS \/ HSTS\s*\|\s*Caddy, automatisch via ACME/,
+    );
+    expect(caddy).toMatch(/Strict-Transport-Security/);
+    expect(caddy).toMatch(/Content-Security-Policy/);
+    expect(caddy).toMatch(/form-action 'self'/);
+  });
+
+  it("uses a hostname site address so ACME can issue a certificate", () => {
+    expect(caddy).toMatch(/^example\.org \{/m);
+    expect(caddy).not.toMatch(/^:443 \{/m);
+  });
+
+  it("documents an internal probe: adapters, timing, HTTP auth later", () => {
+    expect(rootReadme).toMatch(
+      /internes Probe-Deployment|Internes Probe-Deployment/,
+    );
+    expect(rootReadme).toMatch(/instance-zuerich/);
+    expect(rootReadme).toMatch(/run-report\.json/);
+    expect(rootReadme).toMatch(/"duration"/);
+    expect(rootReadme).toMatch(/HTTP Auth|basic_auth/i);
+    expect(caddy).toMatch(/basic_auth/);
+  });
+
+  it("ships a copyable stage-release.sh matching the documented procedure", () => {
+    const script = readRepo("docs/deploy/stage-release.sh");
+    expect(script).toMatch(/^#!\/usr\/bin\/env bash/);
+    expect(script).toContain('uv run --project "$STAGED/core"');
+    expect(script).toContain("instance-zuerich");
+    expect(script).toContain("basemap.pmtiles");
+    expect(script).toContain('ln -sfn "$STAGED" "$CURRENT"');
+    const extracted = `${commands.trimEnd()}\n`;
+    expect(script).toBe(extracted);
+  });
+
+  it("binds Node SSR to localhost in the systemd example", () => {
+    expect(nodeSsrSection).toContain("Environment=HOST=127.0.0.1");
+    expect(nodeSsrSection).toContain("Environment=PORT=4321");
+  });
+
   for (const suffix of ABO_A11Y_INVENTORY) {
     it(`includes exactly one ${suffix} entry in the a11y inventory`, () => {
       expect(a11yPaths().filter((path) => path.endsWith(suffix)).length).toBe(
