@@ -24,7 +24,7 @@ function readSource(rel: string): string {
   return readFileSync(join(webRoot, "src", rel), "utf8");
 }
 
-describe.sequential("AboPanel integration", () => {
+describe("AboPanel integration", () => {
   beforeAll(() => {
     buildWithGermanSeriesFixture();
   });
