@@ -557,6 +557,18 @@ describe("detail.css grid contract", () => {
       /\.detail-zusatz__value\s*\{[^}]*white-space:\s*pre-line;/su,
     );
   });
+
+  it("preserves html_text line breaks in Treffpunkt description", () => {
+    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    expect(css).toMatch(
+      /\.detail-prose__beschreibung\s*\{[^}]*white-space:\s*pre-line;/su,
+    );
+    const page = readFileSync(
+      join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
+      "utf8",
+    );
+    expect(page).toContain('class="detail-prose__beschreibung"');
+  });
 });
 
 describe("formatMerkmalValueParts", () => {

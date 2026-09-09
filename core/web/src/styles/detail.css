@@ -57,3 +57,7 @@
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+.detail-prose__beschreibung {
+  white-space: pre-line;
+}
