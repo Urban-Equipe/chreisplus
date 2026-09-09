@@ -212,11 +212,24 @@ filter pages exist in `dist/client`.
 
 - [ ] **Step 5: Run Playwright/axe against the Astro 6 standalone build**
 
+The a11y inventory in `test/a11y/inventory.ts` includes three detail routes whose
+entities exist only in `core/beispiel-stadt`, not in the mini-instance fixture. Rebuild
+and preview with that instance so all inventory paths return HTTP 200.
+
+Rebuild:
+
+```bash
+cd core/web
+CHREISPLUS_INSTANCE="$PWD/../beispiel-stadt" \
+CHREISPLUS_BUILD_TIME="2026-09-01T10:30:00+02:00" \
+npm run build
+```
+
 In one terminal:
 
 ```bash
 cd core/web
-CHREISPLUS_INSTANCE="$PWD/test/fixtures/mini-instance" \
+CHREISPLUS_INSTANCE="$PWD/../beispiel-stadt" \
 CHREISPLUS_BUILD_TIME="2026-09-01T10:30:00+02:00" \
 HOST=127.0.0.1 PORT=4321 npm run preview:node
 ```
@@ -228,7 +241,7 @@ cd core/web
 A11Y_BASE_URL=http://127.0.0.1:4321 npm run test:a11y
 ```
 
-Expected: all axe tests pass. Stop the preview process cleanly afterwards.
+Expected: all axe tests pass (29/29). Stop the preview process cleanly afterwards.
 
 - [ ] **Step 6: Compare Astro 6 output with the Astro 5 baseline**
 
