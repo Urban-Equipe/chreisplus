@@ -19,6 +19,7 @@ core/web/node_modules/
 core/web/dist/
 core/web/.astro/
 core/web/public/theme-assets/
+/core/web/public/bilder/
 
 # generated pipeline output (keep dirs via .gitkeep)
 core/beispiel-stadt/data/**/*.json

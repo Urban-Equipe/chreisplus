@@ -14,6 +14,7 @@ import { indexById, resolveRef } from "../detail/related";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
+import { entityMediaUrl } from "../media-url";
 import { themeAssetUrl } from "../theme/asset-url";
 import {
   type Bild,
@@ -65,6 +66,14 @@ const EMPTY_THEME_ASSETS: CardThemeAssets = {
   icons: {},
   fallbacks: {},
 };
+
+function cardImageSrc(src: string, base: string): string {
+  const entity = entityMediaUrl(src, base);
+  if (entity !== null) {
+    return entity;
+  }
+  return themeAssetUrl(src, base);
+}
 
 function resolveConfiguredIconSrc(
   configuredPath: string | undefined,
@@ -195,7 +204,7 @@ export function cardModel(
     resolvedImage.kind === "url"
       ? {
           ...resolvedImage,
-          src: themeAssetUrl(resolvedImage.src, base),
+          src: cardImageSrc(resolvedImage.src, base),
         }
       : resolvedImage;
   const categories: CardCategory[] = keys.map((key) => {

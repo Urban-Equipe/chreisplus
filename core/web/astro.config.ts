@@ -1,5 +1,5 @@
 import { cpSync, existsSync, rmSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import node from "@astrojs/node";
 import { defineConfig } from "astro/config";
@@ -7,6 +7,7 @@ import { defineConfig } from "astro/config";
 import { buildMeta } from "./src/integrations/build-meta";
 import { detailSeo } from "./src/integrations/detail-seo";
 import { filterPrerender } from "./src/integrations/filter-prerender";
+import { syncInstanceMedia } from "./src/integrations/instance-media";
 import { offeneExporte } from "./src/integrations/offene-exporte";
 import { assertUniqueSlugs } from "./src/lib/detail/collisions";
 import { parseSiteOrigin } from "./src/lib/detail/site";
@@ -27,14 +28,14 @@ const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
 );
+const publicDir = fileURLToPath(new URL("public", import.meta.url));
 const themeAssetsDir = resolve(instanceDir, "theme/assets");
-const publicThemeAssetsDir = fileURLToPath(
-  new URL("public/theme-assets", import.meta.url),
-);
+const publicThemeAssetsDir = join(publicDir, "theme-assets");
 rmSync(publicThemeAssetsDir, { recursive: true, force: true });
 if (existsSync(themeAssetsDir)) {
   cpSync(themeAssetsDir, publicThemeAssetsDir, { recursive: true });
 }
+syncInstanceMedia(instanceDir, publicDir);
 assertUniqueSlugs(loadEntities(instanceDir));
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 
