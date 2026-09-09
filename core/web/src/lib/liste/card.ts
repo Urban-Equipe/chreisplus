@@ -14,6 +14,7 @@ import { indexById, resolveRef } from "../detail/related";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
+import { ENTITY_MEDIA_PREFIX, entityMediaUrl } from "../media-url";
 import { themeAssetUrl } from "../theme/asset-url";
 import {
   type Bild,
@@ -65,6 +66,13 @@ const EMPTY_THEME_ASSETS: CardThemeAssets = {
   icons: {},
   fallbacks: {},
 };
+
+function cardImageSrc(src: string, base: string): string | null {
+  if (src.startsWith(ENTITY_MEDIA_PREFIX)) {
+    return entityMediaUrl(src, base);
+  }
+  return themeAssetUrl(src, base);
+}
 
 function resolveConfiguredIconSrc(
   configuredPath: string | undefined,
@@ -191,13 +199,16 @@ export function cardModel(
     alt: titelDe(entity),
     context: imageContext,
   });
-  const image =
-    resolvedImage.kind === "url"
-      ? {
-          ...resolvedImage,
-          src: themeAssetUrl(resolvedImage.src, base),
-        }
-      : resolvedImage;
+  let image: CardImage = resolvedImage;
+  if (resolvedImage.kind === "url") {
+    const src = cardImageSrc(resolvedImage.src, base);
+    image =
+      src === null
+        ? imageContext === "detail"
+          ? { kind: "none" }
+          : { kind: "tint" }
+        : { ...resolvedImage, src };
+  }
   const categories: CardCategory[] = keys.map((key) => {
     const label = labelByKey.get(key) ?? key;
     if (!labelByKey.has(key) || filter?.kategorien.includes(key)) {

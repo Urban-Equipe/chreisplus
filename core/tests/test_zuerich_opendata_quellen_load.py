@@ -1,0 +1,237 @@
+from pathlib import Path
+
+import pytest
+
+from chreisplus.register.loader import load_quelle_file
+
+INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
+QUARTIERTREFF = INSTANCE / "quellen" / "stadt-zuerich-quartiertreff.yml"
+SPIELPLAETZE = INSTANCE / "quellen" / "stadt-zuerich-spielplaetze.yml"
+
+QUARTIERTREFF_URL = (
+    "https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Quartiertreff"
+    "?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature"
+    "&TYPENAME=poi_quartiertreffhaus_view"
+    "&OUTPUTFORMAT=geojson&SRSNAME=EPSG%3A4326"
+)
+SPIELPLAETZE_URL = (
+    "https://www.ogd.stadt-zuerich.ch/wfs/geoportal/POI_oeffentliche_Spielplaetze"
+    "?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature"
+    "&TYPENAME=poi_spielplatz_view"
+    "&OUTPUTFORMAT=geojson&SRSNAME=EPSG%3A4326"
+)
+ARCHIVE_URL = (
+    "https://www.ogd.stadt-zuerich.ch/geoportal_data_static/fotos-der-spielplaetze.zip"
+)
+
+WEEKDAYS = (
+    ("montag", "mo"),
+    ("dienstag", "di"),
+    ("mittwoch", "mi"),
+    ("donnerstag", "do"),
+    ("freitag", "fr"),
+    ("samstag", "sa"),
+    ("sonntag", "so"),
+)
+BEREICHE = (("Gebäude", "gebaeude"), ("Schalter", "schalter"))
+TEXT_CLEANUP = ["html_text", "drop_null_segments"]
+
+ADDRESS_EXPRESSION = {
+    "join": [
+        {"coalesce": ["properties.adresse", "properties.strasse"]},
+        {"join": ["properties.plz", "properties.ort"], "separator": " "},
+    ],
+    "separator": ", ",
+}
+
+
+def merkmale(source) -> dict[tuple[str, str], list]:
+    """Group and label of every Merkmal mapped to its ``werte`` expressions."""
+    out: dict[tuple[str, str], list] = {}
+    for entry in source.mapping["merkmale"]["list"]:
+        fields = entry["object"]
+        key = (
+            fields["gruppe"]["const"],
+            fields["bezeichnung"]["object"]["de"]["const"],
+        )
+        out[key] = list(fields["werte"]["list"])
+    return out
+
+
+def test_both_zuerich_opendata_sources_load_without_network():
+    quartiertreff = load_quelle_file(QUARTIERTREFF)
+    spielplaetze = load_quelle_file(SPIELPLAETZE)
+
+    for source in (quartiertreff, spielplaetze):
+        assert source.adapter == "geojson"
+        assert source.entitaet == "treffpunkt"
+        assert source.aktiv is True
+        assert source.frequenz == "monatlich"
+        assert source.lizenz == "cc0"
+        assert source.external_id_path == "properties.poi_id"
+        assert source.mapping["lat"] == "_geojson.lat"
+        assert source.mapping["lon"] == "_geojson.lon"
+        assert source.geo is not None
+        assert source.geo.required is True
+        assert source.geo.bounds.min_lat == 47.30
+        assert source.geo.bounds.max_lat == 47.45
+        assert source.geo.bounds.min_lon == 8.44
+        assert source.geo.bounds.max_lon == 8.63
+
+    assert quartiertreff.id == "stadt-zuerich-quartiertreff"
+    assert quartiertreff.url == QUARTIERTREFF_URL
+    assert quartiertreff.public_url == (
+        "https://data.stadt-zuerich.ch/dataset/geo_quartiertreff"
+    )
+    assert quartiertreff.media is None
+
+    assert spielplaetze.id == "stadt-zuerich-spielplaetze"
+    assert spielplaetze.url == SPIELPLAETZE_URL
+    assert spielplaetze.public_url == (
+        "https://data.stadt-zuerich.ch/dataset/geo_poi_oeffentliche_spielplaetze"
+    )
+
+
+@pytest.mark.parametrize(
+    ("path", "kategorie"),
+    [(QUARTIERTREFF, "treffen"), (SPIELPLAETZE, "spielen")],
+)
+def test_address_is_composed_generically_and_stays_a_present_field(path, kategorie):
+    source = load_quelle_file(path)
+
+    assert source.mapping["adresse"] == ADDRESS_EXPRESSION
+    # ``adresse`` is a required entity field, so the composed expression needs a
+    # declared empty value for records without any address component.
+    assert source.defaults == {"kategorien": [kategorie], "adresse": None}
+
+
+def test_only_the_playground_titles_are_folded():
+    assert load_quelle_file(QUARTIERTREFF).mapping["titel"] == "properties.name"
+    assert load_quelle_file(SPIELPLAETZE).mapping["titel"] == {
+        "path": "properties.name",
+        "transform": "collapse_doubled_text",
+    }
+
+
+def test_kontakt_and_beschreibung_come_from_shared_source_fields():
+    for path in (QUARTIERTREFF, SPIELPLAETZE):
+        source = load_quelle_file(path)
+        assert source.mapping["kontakt"]["object"] == {
+            "website": "properties.www",
+            "email": "properties.mail",
+            "telefonnummern": {"list": ["properties.tel", "properties.tel2"]},
+        }
+        assert source.mapping["beschreibung"] == {
+            "path": "properties.bemerkung",
+            "transform": TEXT_CLEANUP,
+        }
+
+
+def test_every_weekday_field_is_mapped_and_guards_its_own_schedule():
+    for path in (QUARTIERTREFF, SPIELPLAETZE):
+        source = load_quelle_file(path)
+        schedules = source.mapping["oeffnungszeiten"]["list"]
+        assert len(schedules) == len(BEREICHE)
+        for schedule, (label, bereich) in zip(schedules, BEREICHE, strict=True):
+            fields = schedule["object"]
+            assert fields["bezeichnung"]["object"]["de"]["const"] == label
+            expected = {
+                tag: f"properties.oeffnungszeiten_{bereich}_{kurz}"
+                for tag, kurz in WEEKDAYS
+            }
+            assert fields["wochentage"]["object"] == expected
+            assert set(schedule["when"]) == set(expected.values())
+
+
+def test_zuerich_catalogue_values_map_onto_generic_merkmale_groups():
+    quartiertreff = merkmale(load_quelle_file(QUARTIERTREFF))
+    spielplaetze = merkmale(load_quelle_file(SPIELPLAETZE))
+
+    behindertenparkplatz = {
+        "lookup": "properties.behindertenparkplatz",
+        "values": {"-1": "Vorhanden", "0": None},
+    }
+    assert quartiertreff == {
+        ("zugaenglichkeit", "Hindernisfreiheit"): ["properties.hindernisfreiheit"],
+        ("zugaenglichkeit", "Behindertenparkplatz"): [behindertenparkplatz],
+        ("ausstattung", "Infrastruktur"): [
+            {"path": "properties.infrastruktur", "transform": TEXT_CLEANUP}
+        ],
+        ("hinweis", "Betriebsferien Gebäude"): [
+            {
+                "lookup": "properties.isbetriebsferien_gebaeude",
+                "values": {"1": "Ja", "0": None},
+            }
+        ],
+        ("hinweis", "Anreise (ZVV)"): [
+            "properties.zvv_label",
+            "properties.zvv_link",
+        ],
+    }
+
+    assert spielplaetze == {
+        ("zielgruppe", "Eignung"): ["properties.eignung"],
+        ("hinweis", "Art der Anlage"): ["properties.typ"],
+        ("ausstattung", "Spielgeräte"): [
+            {"path": "properties.geraete", "transform": TEXT_CLEANUP}
+        ],
+        ("ausstattung", "Elemente"): [
+            {"path": "properties.elemente", "transform": TEXT_CLEANUP}
+        ],
+        ("ausstattung", "Infrastruktur"): [
+            {"path": "properties.infrastruk", "transform": TEXT_CLEANUP},
+            {"path": "properties.infrastruktur", "transform": TEXT_CLEANUP},
+        ],
+        ("hinweis", "Besonderes"): [
+            {"path": "properties.besonderes", "transform": TEXT_CLEANUP}
+        ],
+        ("zugaenglichkeit", "Hindernisfreiheit"): ["properties.hindernisfreiheit"],
+        ("hinweis", "Anreise (ZVV)"): [
+            "properties.zvv_label",
+            "properties.zvv_link",
+        ],
+    }
+
+
+def test_playgrounds_drop_the_disabled_parking_field_that_carries_no_value():
+    # All 188 live features leave `behindertenparkplatz` empty, so mapping it
+    # would only add a permanently dead branch.
+    assert ("zugaenglichkeit", "Behindertenparkplatz") not in merkmale(
+        load_quelle_file(SPIELPLAETZE)
+    )
+    text = SPIELPLAETZE.read_text(encoding="utf-8")
+    assert "properties.behindertenparkplatz" not in text
+
+
+def test_every_merkmal_guard_repeats_its_own_value_expression():
+    for path in (QUARTIERTREFF, SPIELPLAETZE):
+        source = load_quelle_file(path)
+        for entry in source.mapping["merkmale"]["list"]:
+            assert entry["when"] == entry["object"]["werte"]["list"]
+
+
+def test_playground_media_joins_the_archive_on_poi_id():
+    spielplaetze = load_quelle_file(SPIELPLAETZE)
+    media = spielplaetze.media
+
+    assert media is not None
+    assert media.type == "zip_images"
+    assert media.url == ARCHIVE_URL
+    assert media.source_url == ARCHIVE_URL
+    assert media.record_key == "properties.poi_id"
+    assert media.path_regex == r"^(?P<key>[^/]+)/image/.+$"
+    assert media.limit == 1
+    assert media.bild_herkunft == "open_data"
+    # A path expression, so a playground without an archive folder drops the
+    # field instead of writing a schema-invalid ``bilder: null``.
+    assert spielplaetze.mapping["bilder"] == {"path": "_media.bilder"}
+    # The published archive is ~95 MiB across ~1300 entries, so the limits have
+    # to clear the real download instead of only the fixture.
+    assert media.limits.max_archive_bytes >= 150 * 1024 * 1024
+    assert media.limits.max_entries >= 5_000
+    assert media.limits.max_total_uncompressed_bytes >= 200 * 1024 * 1024
+
+
+def test_publish_internet_never_filters_either_source():
+    for path in (QUARTIERTREFF, SPIELPLAETZE):
+        assert "publish_internet" not in path.read_text(encoding="utf-8")

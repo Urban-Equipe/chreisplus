@@ -14,18 +14,31 @@ state/run-report.json
 .worktrees/
 
 node_modules/
-.cursor/
+# .cursor/ bleibt lokal — ausser der verbindlichen Modellwahl-Regel (AGENTS.md).
+.cursor/*
+!.cursor/rules/
+.cursor/rules/*
+!.cursor/rules/modellwahl.mdc
 core/web/node_modules/
 core/web/dist/
 core/web/.astro/
 core/web/public/theme-assets/
+/core/web/public/bilder/
 
 # generated pipeline output (keep dirs via .gitkeep)
 core/beispiel-stadt/data/**/*.json
+core/beispiel-stadt/data/bilder/
 core/beispiel-stadt/state/*.json
 instance-zuerich/data/**/*.json
+instance-zuerich/data/bilder/
 instance-zuerich/state/*.json
 
 # local SDD working notes
 .superpowers/sdd/task-9-report.md
 .superpowers/sdd/final-fix-report.md
+
+# local agent/tool artifacts (not versioned)
+.superpowers/brainstorm/
+graphify-out/
+core/web/test-results/
+core/web/test/fixtures/mini-instance/state/build-meta.json

@@ -237,6 +237,39 @@ def test_manuell_adapter_keeps_existing_files_and_alerts(tmp_path: Path):
     assert code == 1
 
 
+def test_orte_nullpunkt_maps_structured_zusatzangaben(tmp_path: Path):
+    instance = copy_instance(tmp_path)
+    run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+
+    path = instance / "data" / "treffpunkte" / "orte" / "tp_nullpunkt-d989c64a.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+
+    assert doc["slug"] == "nullpunkt-d989c64a"
+    assert doc["kontakt"] == {
+        "website": "https://beispiel.test/nullpunkt-info",
+        "email": "nullpunkt@beispiel.test",
+        "telefonnummern": ["+41 44 000 00 01", "Tel. nur werktags 9–12"],
+    }
+    assert doc["oeffnungszeiten"] == [
+        {
+            "bezeichnung": {"de": "Gebäude"},
+            "wochentage": {"dienstag": "09:00–17:00"},
+        }
+    ]
+    assert doc["merkmale"] == [
+        {
+            "bezeichnung": {"de": "Hindernisfreiheit"},
+            "gruppe": "zugaenglichkeit",
+            "werte": ["Code 3 (https://beispiel.test/barrierefreiheit)"],
+        },
+        {
+            "bezeichnung": {"de": "ÖV-Anbindung"},
+            "gruppe": "hinweis",
+            "werte": ["www.beispiel.test/oev"],
+        },
+    ]
+
+
 def test_inside_point_gets_quartier_outside_still_written(tmp_path: Path):
     instance = copy_instance(tmp_path)
     run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)

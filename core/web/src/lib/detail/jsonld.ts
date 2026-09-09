@@ -2,6 +2,7 @@ import type { JoinedEntity } from "../types";
 import { slugOf, stringField, titelDe } from "./accessors";
 import { canonicalUrl, entityPath, type RoutedType } from "./paths";
 import { indexById, resolveRef } from "./related";
+import { treffpunktDetails } from "./treffpunkt-model";
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -109,6 +110,19 @@ export function buildJsonLd(input: {
         latitude: entity.lat,
         longitude: entity.lon,
       };
+    }
+    const details = treffpunktDetails(entity);
+    if (details?.kontakt?.website != null) {
+      ld.sameAs = details.kontakt.website.href;
+    }
+    if (details?.kontakt?.email != null) {
+      ld.email = details.kontakt.email.label;
+    }
+    const firstPhone = details?.kontakt?.telefone.find(
+      (entry) => entry.kind === "link",
+    );
+    if (firstPhone !== undefined && firstPhone.kind === "link") {
+      ld.telephone = firstPhone.label;
     }
     return ld;
   }

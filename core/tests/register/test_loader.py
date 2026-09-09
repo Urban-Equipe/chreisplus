@@ -106,6 +106,59 @@ def _enriched_crawl_raw() -> dict:
     return yaml.safe_load(ENRICHED_CRAWL)
 
 
+def _mapped(expression: object) -> dict:
+    raw = yaml.safe_load(MIN)
+    raw["mapping"]["titel"] = expression
+    return raw
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        {"path": "summary", "transform": "html_text"},
+        {"path": "summary", "transform": "collapse_doubled_text"},
+        {"path": "summary", "transform": "drop_null_segments"},
+        {"path": "summary", "transform": ["html_text", "drop_null_segments"]},
+        {"coalesce": ["summary", {"const": "Ohne Titel"}]},
+        {"join": ["summary", "location"], "separator": ", "},
+        {"lookup": "summary", "values": {"-1": "Vorhanden", "0": None}},
+        {"lookup": "summary", "values": {"1": "Ja"}, "default": None},
+        {
+            "when": [{"path": "summary", "transform": "drop_null_segments"}],
+            "object": {"de": "summary"},
+        },
+    ],
+)
+def test_schema_accepts_the_generic_mapping_grammar(expression):
+    assert validate_quelle(_mapped(expression)) == []
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        {"path": "summary", "transform": "template"},
+        {"path": "summary", "transform": []},
+        {"path": "summary", "transform": ["html_text", "template"]},
+        {"coalesce": []},
+        {"coalesce": "summary"},
+        {"coalesce": ["summary"], "separator": ", "},
+        {"join": ["summary"]},
+        {"join": [], "separator": ", "},
+        {"join": ["summary"], "separator": 3},
+        {"separator": ", "},
+        {"lookup": "summary"},
+        {"values": {"a": "b"}},
+        {"lookup": "summary", "values": {}},
+        {"lookup": "summary", "values": {"a": ["b"]}},
+        {"lookup": "summary", "values": {"a": "b"}, "unexpected": True},
+        {"lookup": "summary", "values": {"a": "b"}, "default": ["x"]},
+        {"coalesce": ["summary"], "lookup": "summary"},
+    ],
+)
+def test_schema_rejects_unknown_or_conflicting_mapping_keys(expression):
+    assert validate_quelle(_mapped(expression))
+
+
 def test_crawl_enrichment_fields_must_not_be_empty():
     raw = _enriched_crawl_raw()
     raw["enrichments"][0]["fields"] = []
@@ -279,6 +332,107 @@ def test_pagination_wordpress_ajax_and_rel_is_invalid():
         },
     }
     assert validate_quelle(raw)
+
+
+GEOJSON_MEDIA_YML = """\
+id: places
+name: Places
+organisation:
+  name: City
+adapter: geojson
+url: file:places.geojson
+public_url: https://data.example.org/places
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: properties.id
+mapping:
+  titel: properties.name
+media:
+  type: zip_images
+  url: file:images.zip
+  record_key: properties.id
+  path_regex: ^images/(?P<key>[^/]+)/.+$
+  limit: 1
+  bild_herkunft: open_data
+  source_url: https://data.example.org/images.zip
+  limits:
+    max_archive_bytes: 250000000
+    max_entries: 5000
+    max_file_bytes: 20000000
+    max_total_uncompressed_bytes: 500000000
+lizenz: cc0
+bildrechte: cc0
+aktiv: true
+"""
+
+
+def test_loads_geojson_public_url_and_zip_media(tmp_path: Path):
+    path = tmp_path / "places.yml"
+    path.write_text(GEOJSON_MEDIA_YML, encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.adapter == "geojson"
+    assert source.public_url == "https://data.example.org/places"
+    assert source.media is not None
+    assert source.media.record_key == "properties.id"
+    assert source.media.limit == 1
+    assert source.media.limits.max_entries == 5000
+
+
+@pytest.mark.parametrize(
+    "needle,replacement,message",
+    [
+        ("(?P<key>[^/]+)", "([^/]+)", "named group 'key'"),
+        ("max_entries: 5000", "max_entries: 0", r"less than the minimum of 1"),
+        ("  source_url:", "  unexpected: true\n  source_url:", "unexpected"),
+    ],
+)
+def test_rejects_invalid_media_contract(
+    tmp_path: Path, needle: str, replacement: str, message: str
+):
+    path = tmp_path / "places.yml"
+    path.write_text(GEOJSON_MEDIA_YML.replace(needle, replacement), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        load_quelle_file(path)
+
+
+REST_MEDIA_YML = """\
+id: api-places
+name: API Places
+organisation:
+  name: City
+adapter: rest
+url: https://example.org/api/places
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+mapping:
+  titel: name
+media:
+  type: zip_images
+  url: file:images.zip
+  record_key: id
+  path_regex: ^images/(?P<key>[^/]+)/.+$
+  limit: 1
+  bild_herkunft: open_data
+  source_url: https://data.example.org/images.zip
+  limits:
+    max_archive_bytes: 250000000
+    max_entries: 5000
+    max_file_bytes: 20000000
+    max_total_uncompressed_bytes: 500000000
+lizenz: cc0
+bildrechte: cc0
+aktiv: true
+"""
+
+
+def test_loads_rest_source_with_media(tmp_path: Path):
+    path = tmp_path / "rest.yml"
+    path.write_text(REST_MEDIA_YML, encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.adapter == "rest"
+    assert source.media is not None
+    assert source.media.type == "zip_images"
 
 
 def test_wordpress_ajax_requires_action_and_type():

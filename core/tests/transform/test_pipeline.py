@@ -223,6 +223,79 @@ def test_treffpunkt_without_coordinates_sets_ausserhalb_perimeter_null():
     assert result.document["ausserhalb_perimeter"] is None
 
 
+def test_pipeline_maps_and_normalizes_generic_treffpunkt_details():
+    source = Source(
+        id="orte",
+        name="Test Orte",
+        organisation={"id": "og_orte", "name": "Test Org"},
+        adapter="geojson",
+        url="file:fixtures/treffpunkte.geojson",
+        frequenz="monatlich",
+        entitaet="treffpunkt",
+        external_id_path="properties.id",
+        mapping={
+            "titel": "properties.name",
+            "adresse": "properties.address",
+            "lat": "_geojson.lat",
+            "lon": "_geojson.lon",
+            "kontakt": {
+                "object": {
+                    "website": "properties.website",
+                    "telefonnummern": {
+                        "list": ["properties.phone", "properties.phone_2"]
+                    },
+                }
+            },
+            "merkmale": {
+                "list": [
+                    {
+                        "when": "properties.audience",
+                        "object": {
+                            "gruppe": {"const": "zielgruppe"},
+                            "bezeichnung": {
+                                "object": {"de": {"const": "Altersgruppe"}}
+                            },
+                            "werte": {"list": ["properties.audience"]},
+                        },
+                    }
+                ]
+            },
+        },
+        kategorien_mapping=None,
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="cc0",
+        aktiv=True,
+    )
+    raw = {
+        "properties": {
+            "id": "ort-1",
+            "name": "Treffpunkt",
+            "address": "Teststrasse 1",
+            "website": "https://example.org",
+            "phone": "+41 44 111 22 33",
+            "phone_2": ";null",
+            "audience": "0 - 5 Jahre",
+        },
+        "_geojson": {"lat": 47.38, "lon": 8.54},
+    }
+
+    result = transform_record(raw, source, INSTANCE, now_iso=NOW)
+
+    assert isinstance(result, TransformOutcome)
+    assert result.document["kontakt"] == {
+        "website": "https://example.org",
+        "telefonnummern": ["+41 44 111 22 33"],
+    }
+    assert result.document["merkmale"] == [
+        {
+            "gruppe": "zielgruppe",
+            "bezeichnung": {"de": "Altersgruppe"},
+            "werte": ["0 - 5 Jahre"],
+        }
+    ]
+
+
 def test_organisation_id_uses_name_not_empty_titel():
     source = Source(
         id="verein",

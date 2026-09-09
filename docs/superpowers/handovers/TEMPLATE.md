@@ -1,5 +1,10 @@
 # Handover — <slice>
 
+**Modellklasse:** Cursor-Modell · Frontier (extern) — *eine Variante löschen*. Siehe [`AGENTS.md`](../../../AGENTS.md).
+
+> **Veraltet.** Für neue Handovers [`_vorlage.md`](_vorlage.md) verwenden — diese
+> Datei bleibt als historische englische Vorlage erhalten.
+
 Paste this into a new Cursor chat on repo `<owner>/<repo>`, branch `<branch>`.
 
 ## Required working method

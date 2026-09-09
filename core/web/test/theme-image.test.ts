@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { cardModel } from "../src/lib/liste/card";
 import {
   isLocalImageSrc,
   resolveCardImage,
 } from "../src/lib/theme/resolve-image";
+import type { JoinedEntity } from "../src/lib/types";
 
 const fallbacks = {
   food: "theme/assets/fallbacks/food.webp",
@@ -265,5 +267,108 @@ describe("isLocalImageSrc", () => {
 
   it.each([null, undefined, 42, {}])("rejects non-string source %j", (src) => {
     expect(isLocalImageSrc(src)).toBe(false);
+  });
+});
+
+describe("cardModel entity image URLs", () => {
+  function treffpunkt(
+    over: Partial<JoinedEntity> & Pick<JoinedEntity, "id">,
+  ): JoinedEntity {
+    return {
+      external_id: "x",
+      source: "src-a",
+      last_seen: null,
+      first_seen: "2026-08-28T12:00:00+02:00",
+      entitaet: "treffpunkt",
+      slug: "s",
+      titel: { de: "T" },
+      ...over,
+    };
+  }
+
+  it("rebases canonical /bilder/ entity images under CHREISPLUS_BASE", () => {
+    const entity = treffpunkt({
+      id: "tp_img",
+      slug: "img",
+      titel: { de: "Bild" },
+      bilder: [{ bild_url: "/bilder/source/a.jpg" }],
+    });
+    expect(cardModel(entity, [entity], new Map(), "/").image).toEqual({
+      kind: "url",
+      src: "/bilder/source/a.jpg",
+      alt: "Bild",
+    });
+    expect(cardModel(entity, [entity], new Map(), "/portal/").image).toEqual({
+      kind: "url",
+      src: "/portal/bilder/source/a.jpg",
+      alt: "Bild",
+    });
+  });
+
+  it("rebases nested canonical /bilder/ subpaths under CHREISPLUS_BASE", () => {
+    const entity = treffpunkt({
+      id: "tp_sub",
+      slug: "sub",
+      titel: { de: "Sub" },
+      bilder: [{ bild_url: "/bilder/src-a/nested/image.jpg" }],
+    });
+    expect(cardModel(entity, [entity], new Map(), "/portal/").image).toEqual({
+      kind: "url",
+      src: "/portal/bilder/src-a/nested/image.jpg",
+      alt: "Sub",
+    });
+  });
+
+  it("tints rejected canonical /bilder/ URLs instead of passing them through themeAssetUrl", () => {
+    const entity = treffpunkt({
+      id: "tp_bad",
+      slug: "bad",
+      titel: { de: "Bad" },
+      bilder: [{ bild_url: "/bilder/../etc/passwd" }],
+    });
+    expect(cardModel(entity, [entity], new Map(), "/").image).toEqual({
+      kind: "tint",
+    });
+    expect(
+      cardModel(entity, [entity], new Map(), "/", null, undefined, "detail")
+        .image,
+    ).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("tints when a canonical /bilder/ URL contains a backslash", () => {
+    const entity = treffpunkt({
+      id: "tp_bs",
+      slug: "bs",
+      titel: { de: "Backslash" },
+      bilder: [{ bild_url: "/bilder/x\\y.jpg" }],
+    });
+    expect(cardModel(entity, [entity], new Map(), "/").image).toEqual({
+      kind: "tint",
+    });
+  });
+
+  it("still rebases theme fallbacks through themeAssetUrl", () => {
+    const entity: JoinedEntity = {
+      ...treffpunkt({
+        id: "ak_fb",
+        slug: "fb",
+        titel: { de: "Fallback" },
+        kategorien: ["meet"],
+      }),
+      entitaet: "aktivitaet",
+    };
+    const assets = {
+      icons: {},
+      fallbacks: { meet: "theme/assets/fallbacks/meet.webp" },
+    };
+    expect(
+      cardModel(entity, [entity], new Map(), "/portal/", null, assets).image,
+    ).toEqual({
+      kind: "url",
+      src: "/portal/theme-assets/fallbacks/meet.webp",
+      alt: "",
+    });
   });
 });

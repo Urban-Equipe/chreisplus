@@ -168,6 +168,40 @@ describe("buildTreffpunkteGeojson", () => {
     expect(json.features[0].properties).not.toHaveProperty("beschreibung");
     expect(json.features[0].properties).not.toHaveProperty("entitaet");
   });
+
+  it("does not export kontakt, oeffnungszeiten, merkmale or bilder", () => {
+    const json = JSON.parse(
+      buildTreffpunkteGeojson([
+        tp({
+          id: "tp_full",
+          kontakt: {
+            website: "https://example.org",
+            email: "park@example.org",
+            telefonnummern: ["+41 44 111 22 33"],
+          },
+          oeffnungszeiten: [
+            {
+              bezeichnung: { de: "Gebäude" },
+              wochentage: { montag: "09:00–17:00" },
+            },
+          ],
+          merkmale: [
+            {
+              gruppe: "ausstattung",
+              bezeichnung: { de: "Spielgeräte" },
+              werte: ["Schaukel"],
+            },
+          ],
+          bilder: [{ bild_url: "/bilder/src-a/park.jpg" }],
+        }),
+      ]),
+    );
+    const properties = json.features[0].properties as Record<string, unknown>;
+    expect(properties).not.toHaveProperty("kontakt");
+    expect(properties).not.toHaveProperty("oeffnungszeiten");
+    expect(properties).not.toHaveProperty("merkmale");
+    expect(properties).not.toHaveProperty("bilder");
+  });
 });
 
 describe("buildCalendarIcs", () => {
@@ -383,6 +417,20 @@ describe("buildExports", () => {
     expect(quartierIcs(entities, "anderes-quartier")).toContain(
       "ak_inherited@chreisplus",
     );
+  });
+
+  it("keeps aktivitaeten.ics free of treffpunkt Zusatzangaben", () => {
+    const files = buildExports({
+      entities: loadEntities(mini),
+      kategorien: loadKategorien(mini),
+      quartiere: loadQuartiere(mini),
+    });
+    const all = files.get("export/aktivitaeten.ics") ?? "";
+    expect(all).toContain("ak_kurs@chreisplus");
+    expect(all).toContain("ak_woche@chreisplus");
+    expect(all).not.toContain("park@example.org");
+    expect(all).not.toContain("kontakt");
+    expect(all).not.toContain("RRULE:montag");
   });
 
   it("writes geojson, all ICS slices, and lizenz.txt", () => {

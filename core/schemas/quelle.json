@@ -1,5 +1,117 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "transformName": {
+      "type": "string",
+      "description": "Generic, source-independent value transforms. html_text turns markup into plain text lines, collapse_doubled_text folds a value that is exactly its own first half repeated twice, drop_null_segments removes semicolon-separated segments that are exact null placeholders.",
+      "enum": ["html_text", "collapse_doubled_text", "drop_null_segments"]
+    },
+    "scalarOrNull": {"type": ["string", "number", "boolean", "null"]},
+    "mappingExpression": {
+      "oneOf": [
+        {"type": "string"},
+        {
+          "type": "object",
+          "required": ["const"],
+          "properties": {"const": true},
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["path"],
+          "properties": {
+            "path": {"type": "string"},
+            "transform": {
+              "oneOf": [
+                {"$ref": "#/$defs/transformName"},
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {"$ref": "#/$defs/transformName"}
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["object"],
+          "properties": {
+            "object": {
+              "type": "object",
+              "additionalProperties": {"$ref": "#/$defs/mappingExpression"}
+            },
+            "when": {
+              "description": "Usability guard. Every item is a mapping expression, so a bare string keeps its meaning as a source path.",
+              "oneOf": [
+                {"$ref": "#/$defs/mappingExpression"},
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {"$ref": "#/$defs/mappingExpression"}
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["list"],
+          "properties": {
+            "list": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/mappingExpression"}
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "First usable branch wins; null when no branch is usable.",
+          "required": ["coalesce"],
+          "properties": {
+            "coalesce": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/mappingExpression"}
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Joins the usable scalar branches with the configured separator; null when none is usable.",
+          "required": ["join", "separator"],
+          "properties": {
+            "join": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/mappingExpression"}
+            },
+            "separator": {"type": "string"}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Declarative code table. An unusable source is null, a listed code yields its configured output, and an unlisted code falls back to `default` when present and otherwise passes through unchanged.",
+          "required": ["lookup", "values"],
+          "properties": {
+            "lookup": {"$ref": "#/$defs/mappingExpression"},
+            "values": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {"$ref": "#/$defs/scalarOrNull"}
+            },
+            "default": {"$ref": "#/$defs/scalarOrNull"}
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -30,9 +142,10 @@
     },
     "adapter": {
       "type": "string",
-      "enum": ["ics", "rss", "jsonld", "rest", "crawl", "manuell"]
+      "enum": ["ics", "rss", "jsonld", "rest", "crawl", "manuell", "geojson"]
     },
     "url": {"type": "string"},
+    "public_url": {"type": "string"},
     "frequenz": {
       "type": "string",
       "enum": ["taeglich", "woechentlich", "monatlich", "manuell"]
@@ -42,7 +155,49 @@
       "enum": ["treffpunkt", "aktivitaet", "ressource", "organisation"]
     },
     "external_id": {"type": "string"},
-    "mapping": {"type": "object"},
+    "mapping": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/mappingExpression"}
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "url",
+        "record_key",
+        "path_regex",
+        "limit",
+        "bild_herkunft",
+        "source_url",
+        "limits"
+      ],
+      "properties": {
+        "type": {"const": "zip_images"},
+        "url": {"type": "string"},
+        "record_key": {"type": "string"},
+        "path_regex": {"type": "string"},
+        "limit": {"type": "integer", "minimum": 1},
+        "bild_herkunft": {"type": "string"},
+        "source_url": {"type": "string"},
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_archive_bytes",
+            "max_entries",
+            "max_file_bytes",
+            "max_total_uncompressed_bytes"
+          ],
+          "properties": {
+            "max_archive_bytes": {"type": "integer", "minimum": 1},
+            "max_entries": {"type": "integer", "minimum": 1},
+            "max_file_bytes": {"type": "integer", "minimum": 1},
+            "max_total_uncompressed_bytes": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
     "kategorien_mapping": {"type": "object"},
     "defaults": {"type": "object"},
     "lizenz": {"type": "string"},

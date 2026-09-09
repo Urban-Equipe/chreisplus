@@ -1,0 +1,214 @@
+---
+import {
+  formatMerkmalValueParts,
+  type MerkmalValuePart,
+  merkmaleForSection,
+  type TelefonEntry,
+  type TreffpunktDetailModel,
+} from "../lib/detail/treffpunkt-model";
+
+interface Props {
+  model: TreffpunktDetailModel;
+}
+
+const { model } = Astro.props;
+const zugaenglichkeit = merkmaleForSection(model, "zugaenglichkeit");
+const ausstattung = merkmaleForSection(model, "ausstattung-und-angebote");
+---
+
+{model.kontakt !== null && (
+  <section class="detail-zusatz detail-zusatz--kontakt">
+    <h2>Kontakt</h2>
+    <dl class="detail-zusatz__dl">
+      {model.kontakt.website !== null && (
+        <div class="detail-zusatz__row">
+          <dt>Website</dt>
+          <dd>
+            <a
+              class="marker-link detail-zusatz__link"
+              href={model.kontakt.website.href}
+            >
+              {model.kontakt.website.label}
+            </a>
+          </dd>
+        </div>
+      )}
+      {model.kontakt.email !== null && (
+        <div class="detail-zusatz__row">
+          <dt>E-Mail</dt>
+          <dd>
+            <a
+              class="marker-link detail-zusatz__link"
+              href={model.kontakt.email.href}
+            >
+              {model.kontakt.email.label}
+            </a>
+          </dd>
+        </div>
+      )}
+      {model.kontakt.telefone.length > 0 && (
+        <div class="detail-zusatz__row">
+          <dt>
+            {model.kontakt.telefone.length === 1 ? "Telefon" : "Telefonnummern"}
+          </dt>
+          <dd>
+            {model.kontakt.telefone.length === 1 ? (
+              model.kontakt.telefone[0].kind === "link" ? (
+                <a
+                  class="marker-link detail-zusatz__link"
+                  href={model.kontakt.telefone[0].href}
+                >
+                  {model.kontakt.telefone[0].label}
+                </a>
+              ) : (
+                <span class="detail-zusatz__value">
+                  {model.kontakt.telefone[0].text}
+                </span>
+              )
+            ) : (
+              <ul class="detail-zusatz__list">
+                {model.kontakt.telefone.map((telefon: TelefonEntry) => (
+                  <li>
+                    {telefon.kind === "link" ? (
+                      <a
+                        class="marker-link detail-zusatz__link"
+                        href={telefon.href}
+                      >
+                        {telefon.label}
+                      </a>
+                    ) : (
+                      <span class="detail-zusatz__value">{telefon.text}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
+        </div>
+      )}
+    </dl>
+  </section>
+)}
+
+{model.oeffnungszeiten.length > 0 && (
+  <section class="detail-zusatz detail-zusatz--oeffnungszeiten">
+    <h2>Öffnungszeiten</h2>
+    {model.oeffnungszeiten.map((plan) => (
+      <div class="detail-zusatz__block">
+        <h3>{plan.label}</h3>
+        <dl class="detail-zusatz__dl">
+          {plan.tage.map((tag) => (
+            <div class="detail-zusatz__row">
+              <dt>{tag.label}</dt>
+              <dd>{tag.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    ))}
+  </section>
+)}
+
+{zugaenglichkeit.length > 0 && (
+  <section class="detail-zusatz detail-zusatz--zugaenglichkeit">
+    <h2>Zugänglichkeit</h2>
+    <dl class="detail-zusatz__dl">
+      {zugaenglichkeit.map((merkmal) => (
+        <div class="detail-zusatz__row">
+          <dt>{merkmal.label}</dt>
+          <dd>
+            {merkmal.values.length === 1 ? (
+              <span class="detail-zusatz__value">
+                {formatMerkmalValueParts(merkmal.values[0]).map(
+                  (part: MerkmalValuePart) =>
+                    part.kind === "text" ? (
+                      part.text
+                    ) : (
+                      <a
+                        class="marker-link detail-zusatz__link"
+                        href={part.href}
+                      >
+                        {part.label}
+                      </a>
+                    ),
+                )}
+              </span>
+            ) : (
+              <ul class="detail-zusatz__list">
+                {merkmal.values.map((value) => (
+                  <li class="detail-zusatz__value">
+                    {formatMerkmalValueParts(value).map(
+                      (part: MerkmalValuePart) =>
+                        part.kind === "text" ? (
+                          part.text
+                        ) : (
+                          <a
+                            class="marker-link detail-zusatz__link"
+                            href={part.href}
+                          >
+                            {part.label}
+                          </a>
+                        ),
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+)}
+
+{ausstattung.length > 0 && (
+  <section class="detail-zusatz detail-zusatz--ausstattung">
+    <h2>Ausstattung und Angebote</h2>
+    <dl class="detail-zusatz__dl">
+      {ausstattung.map((merkmal) => (
+        <div class="detail-zusatz__row">
+          <dt>{merkmal.label}</dt>
+          <dd>
+            {merkmal.values.length === 1 ? (
+              <span class="detail-zusatz__value">
+                {formatMerkmalValueParts(merkmal.values[0]).map(
+                  (part: MerkmalValuePart) =>
+                    part.kind === "text" ? (
+                      part.text
+                    ) : (
+                      <a
+                        class="marker-link detail-zusatz__link"
+                        href={part.href}
+                      >
+                        {part.label}
+                      </a>
+                    ),
+                )}
+              </span>
+            ) : (
+              <ul class="detail-zusatz__list">
+                {merkmal.values.map((value) => (
+                  <li class="detail-zusatz__value">
+                    {formatMerkmalValueParts(value).map(
+                      (part: MerkmalValuePart) =>
+                        part.kind === "text" ? (
+                          part.text
+                        ) : (
+                          <a
+                            class="marker-link detail-zusatz__link"
+                            href={part.href}
+                          >
+                            {part.label}
+                          </a>
+                        ),
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+)}

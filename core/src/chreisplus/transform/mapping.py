@@ -1,8 +1,75 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
-from chreisplus.register.models import Source
+from selectolax.parser import HTMLParser
+
+from chreisplus.register.models import MappingExpression, Source
+from chreisplus.transform.normalize import is_usable, normalize_value
+
+_LINE_BREAK_TAG = re.compile(r"<br\s*/?>", flags=re.IGNORECASE)
+_BLOCK_BOUNDARY_TAG = re.compile(
+    r"</?(?:p|li|div)\b[^>]*>",
+    flags=re.IGNORECASE,
+)
+_WHITESPACE = re.compile(r"\s")
+
+
+def html_text(value: Any) -> str:
+    with_boundaries = _LINE_BREAK_TAG.sub("\n", str(value))
+    with_boundaries = _BLOCK_BOUNDARY_TAG.sub("\n", with_boundaries)
+    text = HTMLParser(with_boundaries).text(separator="", strip=False)
+    lines = (line.strip() for line in text.splitlines())
+    return "\n".join(line for line in lines if line)
+
+
+def collapse_doubled_text(value: Any) -> str:
+    """Fold a value that is exactly its own first half repeated twice.
+
+    Exports sometimes concatenate a label with itself. Only an exact repetition
+    folds. A repetition separated by whitespace additionally requires the
+    repeated unit to contain whitespace itself, so genuine reduplications such
+    as "Tam Tam" survive.
+    """
+    text = str(value)
+    stripped = text.strip()
+    if not stripped:
+        return text
+    length = len(stripped)
+    half, remainder = divmod(length, 2)
+    if remainder == 0 and stripped[:half] == stripped[half:]:
+        return stripped[:half]
+    for unit_length in range((length - 1) // 2, 0, -1):
+        unit = stripped[:unit_length]
+        if not stripped.endswith(unit) or not _WHITESPACE.search(unit):
+            continue
+        if stripped[unit_length:-unit_length].strip() == "":
+            return unit
+    return text
+
+
+def drop_null_segments(value: Any) -> str:
+    """Remove semicolon-separated segments that are exact null placeholders.
+
+    Real segments keep their position and spelling, so
+    "Restaurant_Raumvermietung;NULL" becomes "Restaurant_Raumvermietung" while
+    "Restaurant; Kiosk" is returned unchanged.
+    """
+    text = str(value)
+    if ";" not in text:
+        return text
+    segments = text.split(";")
+    return ";".join(
+        segment for segment in segments if normalize_value(segment) is not None
+    )
+
+
+TRANSFORMS = {
+    "html_text": html_text,
+    "collapse_doubled_text": collapse_doubled_text,
+    "drop_null_segments": drop_null_segments,
+}
 
 
 def get_by_dotted_path(record: dict, path: str) -> Any:
@@ -14,10 +81,175 @@ def get_by_dotted_path(record: dict, path: str) -> Any:
     return current
 
 
+def _invalid_keys(expression: dict) -> ValueError:
+    keys = ", ".join(sorted(str(key) for key in expression))
+    return ValueError(f"invalid mapping expression keys: [{keys}]")
+
+
+def _resolve_transforms(value: Any) -> list[Any]:
+    """Resolve one transform name or an ordered list of names.
+
+    All names are resolved before any of them runs, so an unknown name fails
+    the configuration even when the value at hand is empty.
+    """
+    if isinstance(value, str):
+        names = [value]
+    elif (
+        isinstance(value, list)
+        and value
+        and all(isinstance(name, str) for name in value)
+    ):
+        names = value
+    else:
+        raise ValueError(
+            "mapping expression transform must be a name or a non-empty list of names"
+        )
+    transforms = []
+    for name in names:
+        transform = TRANSFORMS.get(name)
+        if transform is None:
+            raise ValueError(f"unknown mapping transform: {name!r}")
+        transforms.append(transform)
+    return transforms
+
+
+def _condition_matches(raw: dict, condition: Any) -> bool:
+    """Guard on mapping expressions, not only on raw paths.
+
+    A bare string is a path expression, so existing configurations keep their
+    meaning. Allowing full expressions lets a guard evaluate exactly what the
+    guarded body will produce, which is what keeps a transformed value from
+    passing its guard and then emitting an object without a required field.
+    """
+    if isinstance(condition, list):
+        conditions = condition
+    else:
+        conditions = [condition]
+    if not conditions:
+        raise ValueError("invalid mapping when condition")
+    return any(
+        is_usable(normalize_value(evaluate_expression(raw, condition)))
+        for condition in conditions
+    )
+
+
+def _scalar(value: Any, message: str) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)
+    raise ValueError(message)
+
+
+def evaluate_expression(raw: dict, expression: MappingExpression) -> Any:
+    if isinstance(expression, str):
+        return get_by_dotted_path(raw, expression)
+    if not isinstance(expression, dict):
+        raise TypeError(
+            f"mapping expression must be a string or object, got "
+            f"{type(expression).__name__}"
+        )
+
+    keys = set(expression)
+    if keys == {"const"}:
+        return expression["const"]
+
+    if keys in ({"path"}, {"path", "transform"}):
+        path = expression["path"]
+        if not isinstance(path, str):
+            raise ValueError("mapping expression path must be a string")
+        value = get_by_dotted_path(raw, path)
+        if "transform" in expression:
+            for transform in _resolve_transforms(expression["transform"]):
+                if value is None:
+                    break
+                value = transform(value)
+        return value
+
+    if keys == {"coalesce"}:
+        branches = expression["coalesce"]
+        if not isinstance(branches, list) or not branches:
+            raise ValueError("mapping coalesce must be a non-empty list")
+        for branch in branches:
+            value = normalize_value(evaluate_expression(raw, branch))
+            if is_usable(value):
+                return value
+        return None
+
+    if keys == {"join", "separator"}:
+        parts = expression["join"]
+        separator = expression["separator"]
+        if not isinstance(parts, list) or not parts:
+            raise ValueError("mapping join must be a non-empty list")
+        if not isinstance(separator, str):
+            raise ValueError("mapping join separator must be a string")
+        values = []
+        for part in parts:
+            value = _scalar(
+                normalize_value(evaluate_expression(raw, part)),
+                "mapping join values must be scalars",
+            )
+            if value is not None and value != "":
+                values.append(value)
+        return separator.join(values) if values else None
+
+    if keys in ({"lookup", "values"}, {"lookup", "values", "default"}):
+        table = expression["values"]
+        if (
+            not isinstance(table, dict)
+            or not table
+            or not all(isinstance(code, str) for code in table)
+        ):
+            raise ValueError(
+                "mapping lookup values must be a non-empty object keyed by strings"
+            )
+        code = _scalar(
+            normalize_value(evaluate_expression(raw, expression["lookup"])),
+            "mapping lookup source must be a scalar",
+        )
+        if code is None or code == "":
+            return None
+        if code in table:
+            return table[code]
+        return expression.get("default", code)
+
+    if keys in ({"object"}, {"object", "when"}):
+        fields = expression["object"]
+        if not isinstance(fields, dict) or not all(
+            isinstance(field, str) for field in fields
+        ):
+            raise ValueError("mapping object must contain string field names")
+        if "when" in expression and not _condition_matches(raw, expression["when"]):
+            return None
+        values = (
+            (field, normalize_value(evaluate_expression(raw, nested)))
+            for field, nested in fields.items()
+        )
+        return {field: value for field, value in values if is_usable(value)}
+
+    if keys == {"list"}:
+        entries = expression["list"]
+        if not isinstance(entries, list):
+            raise ValueError("mapping list must be a list")
+        values = (normalize_value(evaluate_expression(raw, entry)) for entry in entries)
+        result: list[Any] = []
+        for value in values:
+            if is_usable(value) and not any(value == seen for seen in result):
+                result.append(value)
+        return result
+
+    raise _invalid_keys(expression)
+
+
 def map_record(raw: dict, source: Source) -> dict:
     out: dict = {}
-    for field, path in source.mapping.items():
-        out[field] = get_by_dotted_path(raw, path)
+    for field, expression in source.mapping.items():
+        value = evaluate_expression(raw, expression)
+        if isinstance(expression, dict) and not is_usable(value):
+            continue
+        out[field] = value
 
     if source.defaults:
         for key, value in source.defaults.items():

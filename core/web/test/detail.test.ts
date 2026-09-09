@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { beschreibungDe, slugOf, titelDe } from "../src/lib/detail/accessors";
@@ -21,8 +23,23 @@ import {
 } from "../src/lib/detail/related";
 import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import { parseSiteOrigin } from "../src/lib/detail/site";
+import {
+  externalLinkLabel,
+  formatMerkmalValueParts,
+  normalizeWebsiteInput,
+  safeTelefon,
+  treffpunktDetails,
+} from "../src/lib/detail/treffpunkt-model";
 import { cardModel } from "../src/lib/liste/card";
+import { entityMediaUrl } from "../src/lib/media-url";
 import type { JoinedEntity } from "../src/lib/types";
+import {
+  BUILD_TEST_TIMEOUT,
+  buildWithSanitizedEnv,
+  clientDist,
+  mini,
+  webRoot,
+} from "./helpers/build-harness";
 
 function entity(over: Partial<JoinedEntity> = {}): JoinedEntity {
   return {
@@ -313,6 +330,369 @@ describe("related lookups", () => {
   });
 });
 
+describe("treffpunktDetails", () => {
+  it("omits unsafe website schemes", () => {
+    const details = treffpunktDetails(
+      entity({
+        kontakt: {
+          website: "javascript:alert(1)",
+          email: "park@example.org",
+          telefonnummern: ["+41 44 111 22 33"],
+        },
+      }),
+    );
+    expect(details?.kontakt?.website).toBeNull();
+    expect(details?.kontakt?.email?.href).toBe("mailto:park@example.org");
+  });
+
+  it("normalizes scheme-less DNS hosts for kontakt.website only", () => {
+    const details = treffpunktDetails(
+      entity({
+        kontakt: {
+          website: "beispiel.test/nullpunkt-info",
+          email: null,
+          telefonnummern: [],
+        },
+      }),
+    );
+    expect(details?.kontakt?.website).toEqual({
+      href: "https://beispiel.test/nullpunkt-info",
+      label: "beispiel.test/nullpunkt-info",
+    });
+  });
+
+  it("produces valid website, mail and telephone links", () => {
+    const details = treffpunktDetails(
+      entity({
+        kontakt: {
+          website: "www.example.org/park-info",
+          email: "park@example.org",
+          telefonnummern: ["+41 44 111 22 33", "ohne ziffern"],
+        },
+      }),
+    );
+    expect(details?.kontakt?.website).toEqual({
+      href: "https://www.example.org/park-info",
+      label: "www.example.org/park-info",
+    });
+    expect(details?.kontakt?.email).toEqual({
+      href: "mailto:park@example.org",
+      label: "park@example.org",
+    });
+    expect(details?.kontakt?.telefone).toEqual([
+      { kind: "link", href: "tel:+41441112233", label: "+41 44 111 22 33" },
+      { kind: "text", text: "ohne ziffern" },
+    ]);
+  });
+
+  it("skips oeffnungszeiten with null or empty bezeichnung.de", () => {
+    const details = treffpunktDetails(
+      entity({
+        oeffnungszeiten: [
+          {
+            bezeichnung: { de: null },
+            wochentage: { montag: "09:00–17:00" },
+          },
+          {
+            bezeichnung: {},
+            wochentage: { dienstag: "10:00–16:00" },
+          },
+          {
+            bezeichnung: { de: "Schalter" },
+            wochentage: { mittwoch: "10:00–16:00" },
+          },
+        ],
+      }),
+    );
+    expect(details?.oeffnungszeiten.map((plan) => plan.label)).toEqual([
+      "Schalter",
+    ]);
+  });
+
+  it("drops empty weekdays and empty feature values", () => {
+    const details = treffpunktDetails(
+      entity({
+        oeffnungszeiten: [
+          {
+            bezeichnung: { de: "Gebäude" },
+            wochentage: {
+              montag: null,
+              dienstag: "09:00–17:00",
+              samstag: "",
+            },
+          },
+        ],
+        merkmale: [
+          {
+            gruppe: "ausstattung",
+            bezeichnung: { de: "Leer" },
+            werte: ["", "  "],
+          },
+          {
+            gruppe: "hinweis",
+            bezeichnung: { de: "Hinweis" },
+            werte: ["sichtbar"],
+          },
+        ],
+      }),
+    );
+    expect(details?.oeffnungszeiten[0]?.tage).toEqual([
+      { label: "Dienstag", value: "09:00–17:00" },
+    ]);
+    expect(details?.merkmale.ausstattung).toEqual([]);
+    expect(details?.merkmale.hinweis).toEqual([
+      { label: "Hinweis", values: ["sichtbar"] },
+    ]);
+  });
+
+  it("preserves configured labels and source order within groups", () => {
+    const details = treffpunktDetails(
+      entity({
+        merkmale: [
+          {
+            gruppe: "ausstattung",
+            bezeichnung: { de: "Erstes Merkmal" },
+            werte: ["A"],
+          },
+          {
+            gruppe: "zielgruppe",
+            bezeichnung: { de: "Zielgruppe" },
+            werte: ["Kinder"],
+          },
+          {
+            gruppe: "ausstattung",
+            bezeichnung: { de: "Zweites Merkmal" },
+            werte: ["B"],
+          },
+        ],
+      }),
+    );
+    expect(details?.merkmale.ausstattung.map((item) => item.label)).toEqual([
+      "Erstes Merkmal",
+      "Zweites Merkmal",
+    ]);
+    expect(details?.merkmale.zielgruppe[0]?.label).toBe("Zielgruppe");
+  });
+
+  it("returns null when all structures are empty", () => {
+    expect(
+      treffpunktDetails(
+        entity({
+          kontakt: { website: "mailto:nope@example.org" },
+          oeffnungszeiten: [
+            {
+              bezeichnung: { de: "Leer" },
+              wochentage: { montag: null },
+            },
+          ],
+          merkmale: [],
+        }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("normalizeWebsiteInput", () => {
+  it("accepts scheme-less www and DNS host forms", () => {
+    expect(normalizeWebsiteInput("www.example.org/park-info")).toBe(
+      "https://www.example.org/park-info",
+    );
+    expect(normalizeWebsiteInput("beispiel.test/oev")).toBe(
+      "https://beispiel.test/oev",
+    );
+  });
+
+  it("rejects unsafe schemes and prose", () => {
+    expect(normalizeWebsiteInput("javascript:alert(1)")).toBeNull();
+    expect(normalizeWebsiteInput("not a host")).toBeNull();
+  });
+});
+
+describe("externalLinkLabel", () => {
+  it("distinguishes destinations by host and path", () => {
+    expect(externalLinkLabel("https://example.org/park-info")).toBe(
+      "example.org/park-info",
+    );
+    expect(externalLinkLabel("https://example.org/barrierefreiheit")).toBe(
+      "example.org/barrierefreiheit",
+    );
+    expect(
+      externalLinkLabel("https://example.org/search?q=barrierefreiheit"),
+    ).toBe("example.org/search?q=barrierefreiheit");
+  });
+});
+
+describe("safeTelefon", () => {
+  it("accepts common formatting within digit bounds", () => {
+    expect(safeTelefon("+41 (44) 111-22-33")).toEqual({
+      href: "tel:+41441112233",
+      label: "+41 (44) 111-22-33",
+    });
+    expect(safeTelefon("044 111 22 33")).toEqual({
+      href: "tel:0441112233",
+      label: "044 111 22 33",
+    });
+  });
+
+  it("rejects prose, multiples and out-of-range digit counts", () => {
+    expect(safeTelefon("Tel. nur werktags 9–12")).toBeNull();
+    expect(safeTelefon("+41 44 111 22 33 / +41 44 999 88 77")).toBeNull();
+    expect(safeTelefon("12345")).toBeNull();
+    expect(safeTelefon("+41 44 111 22 33 44 556")).toBeNull();
+  });
+});
+
+describe("detail.css grid contract", () => {
+  it("uses valid minmax track sizes without nested minmax", () => {
+    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    expect(css).toContain(
+      "grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);",
+    );
+    expect(css).not.toMatch(/minmax\(\s*6rem\s*,\s*minmax\(/u);
+  });
+
+  it("preserves cleaned BR line breaks in detail values", () => {
+    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    expect(css).toMatch(
+      /\.detail-zusatz__value\s*\{[^}]*white-space:\s*pre-line;/su,
+    );
+  });
+
+  it("preserves html_text line breaks in Treffpunkt description", () => {
+    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    expect(css).toMatch(
+      /\.detail-prose__beschreibung\s*\{[^}]*white-space:\s*pre-line;/su,
+    );
+    const page = readFileSync(
+      join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
+      "utf8",
+    );
+    expect(page).toContain('class="detail-prose__beschreibung"');
+  });
+});
+
+describe("formatMerkmalValueParts", () => {
+  it("turns pure external URLs into host-and-path labels", () => {
+    expect(formatMerkmalValueParts("https://www.zvv.ch/de/index.html")).toEqual(
+      [
+        {
+          kind: "link",
+          href: "https://www.zvv.ch/de/index.html",
+          label: "www.zvv.ch/de/index.html",
+        },
+      ],
+    );
+    expect(formatMerkmalValueParts("www.beispiel.test/oev")).toEqual([
+      {
+        kind: "link",
+        href: "https://www.beispiel.test/oev",
+        label: "www.beispiel.test/oev",
+      },
+    ]);
+  });
+
+  it("preserves surrounding text for embedded URLs", () => {
+    expect(
+      formatMerkmalValueParts(
+        "Code 3 - teilweise (https://example.org/barrierefreiheit)",
+      ),
+    ).toEqual([
+      { kind: "text", text: "Code 3 - teilweise (" },
+      {
+        kind: "link",
+        href: "https://example.org/barrierefreiheit",
+        label: "example.org/barrierefreiheit",
+      },
+      { kind: "text", text: ")" },
+    ]);
+  });
+
+  it("labels same host with different paths distinctly", () => {
+    const a = formatMerkmalValueParts("https://example.org/park-info");
+    const b = formatMerkmalValueParts("https://example.org/barrierefreiheit");
+    expect(a[0]).toMatchObject({
+      kind: "link",
+      label: "example.org/park-info",
+    });
+    expect(b[0]).toMatchObject({
+      kind: "link",
+      label: "example.org/barrierefreiheit",
+    });
+  });
+
+  it("never emits unsafe URL schemes as links", () => {
+    expect(formatMerkmalValueParts("javascript:alert(1)")).toEqual([
+      { kind: "text", text: "javascript:alert(1)" },
+    ]);
+  });
+
+  it("keeps numeric, dimensional, and filename tokens as plain text", () => {
+    for (const value of ["3.2", "2.5", "1.5m", "Spielplatz.jpg"]) {
+      expect(formatMerkmalValueParts(value)).toEqual([
+        { kind: "text", text: value },
+      ]);
+    }
+  });
+
+  it("rejects scheme-less DNS hosts outside explicit www prefix", () => {
+    expect(formatMerkmalValueParts("beispiel.test/oev")).toEqual([
+      { kind: "text", text: "beispiel.test/oev" },
+    ]);
+    expect(
+      formatMerkmalValueParts("Code 3 (beispiel.test/barrierefreiheit)"),
+    ).toEqual([
+      { kind: "text", text: "Code 3 (beispiel.test/barrierefreiheit)" },
+    ]);
+  });
+});
+
+describe("TreffpunktZusatzangaben component", () => {
+  it("renders semantic sections with grouped definition rows", () => {
+    const component = readFileSync(
+      join(webRoot, "src/components/TreffpunktZusatzangaben.astro"),
+      "utf8",
+    );
+    expect(component).toContain(
+      '<section class="detail-zusatz detail-zusatz--kontakt">',
+    );
+    expect(component).toContain("<h2>Kontakt</h2>");
+    expect(component).toContain("<h2>Öffnungszeiten</h2>");
+    expect(component).toContain("<h2>Zugänglichkeit</h2>");
+    expect(component).toContain("<h2>Ausstattung und Angebote</h2>");
+    expect(component).toContain('class="detail-zusatz__row"');
+    expect(component).toContain('class="detail-zusatz__value"');
+    expect(component).not.toContain('target="_blank"');
+    expect(component).not.toContain('rel="noopener noreferrer"');
+  });
+});
+
+describe("Treffpunkt detail build output", {
+  timeout: BUILD_TEST_TIMEOUT,
+}, () => {
+  it("renders committed tp_park Zusatzangaben in generated HTML", () => {
+    buildWithSanitizedEnv(mini);
+    const html = readFileSync(
+      join(clientDist, "de/treffpunkt/park/index.html"),
+      "utf8",
+    );
+    expect(html).toContain("<h2>Kontakt</h2>");
+    expect(html).toContain("<h2>Öffnungszeiten</h2>");
+    expect(html).toContain("<h2>Zugänglichkeit</h2>");
+    expect(html).toContain("<h2>Ausstattung und Angebote</h2>");
+    expect(html).toContain('href="https://www.example.org/park-info"');
+    expect(html).toContain("www.example.org/park-info</a>");
+    expect(html).toContain('href="mailto:park@example.org"');
+    expect(html).toContain('href="tel:+41441112233"');
+    expect(html).toContain("Tel. nur werktags 9–12");
+    expect(html).toContain("<dt>Dienstag</dt>");
+    expect(html).toContain("example.org/barrierefreiheit");
+    expect(html).toContain("www.zvv.ch/de/index.html");
+    expect(html).not.toContain('href="javascript:');
+    expect(html).toContain('class="detail-zusatz__row"');
+    expect(html).not.toMatch(/href="mailto:[^"]*javascript/);
+  });
+});
+
 describe("buildJsonLd", () => {
   const base = "/";
   const site = null;
@@ -327,6 +707,27 @@ describe("buildJsonLd", () => {
     expect(ld.name).toBe("Park");
     expect(JSON.stringify(ld)).not.toContain("description");
     expect((ld.geo as { latitude: number }).latitude).toBe(47.38);
+  });
+
+  it("adds sameAs, email and telephone from structured kontakt", () => {
+    const ld = buildJsonLd({
+      entity: entity({
+        kontakt: {
+          website: "https://example.org/park-info",
+          email: "park@example.org",
+          telefonnummern: ["+41 44 111 22 33"],
+        },
+      }),
+      entities: allEntities,
+      base,
+      site,
+    });
+    expect(ld.url).toBe(parkCanonical);
+    expect(ld.sameAs).toBe("https://example.org/park-info");
+    expect(ld.email).toBe("park@example.org");
+    expect(ld.telephone).toBe("+41 44 111 22 33");
+    expect(JSON.stringify(ld)).not.toContain("merkmale");
+    expect(JSON.stringify(ld)).not.toContain("montag");
   });
 
   it("prefers Treffpunkt @id for Aktivität location", () => {
@@ -401,6 +802,70 @@ describe("buildJsonLd", () => {
     const serialized = serializeJsonLd(ld);
     expect(serialized).toContain("\\u003c");
     expect(serialized).not.toContain("</script>");
+  });
+});
+
+describe("mini-instance Treffpunkt fixture", () => {
+  it("exposes every Zusatzangaben section and a canonical hero image URL", () => {
+    const loaded = entity({
+      kontakt: {
+        website: "https://example.org/park-info",
+        email: "park@example.org",
+        telefonnummern: ["+41 44 111 22 33", "+41 44 999 88 77"],
+      },
+      oeffnungszeiten: [
+        {
+          bezeichnung: { de: "Gebäude" },
+          wochentage: { dienstag: "09:00–17:00", freitag: "09:00–12:00" },
+        },
+        {
+          bezeichnung: { de: "Schalter" },
+          wochentage: { mittwoch: "10:00–16:00" },
+        },
+      ],
+      merkmale: [
+        {
+          gruppe: "zielgruppe",
+          bezeichnung: { de: "Altersgruppe" },
+          werte: ["0 - 5 Jahre"],
+        },
+        {
+          gruppe: "ausstattung",
+          bezeichnung: { de: "Spielgeräte" },
+          werte: ["schaukel_rutsche"],
+        },
+        {
+          gruppe: "zugaenglichkeit",
+          bezeichnung: { de: "Hindernisfreiheit" },
+          werte: ["Code 3 (https://example.org/barrierefreiheit)"],
+        },
+      ],
+      bilder: [{ bild_url: "/bilder/src-a/park.jpg" }],
+    });
+    const details = treffpunktDetails(loaded);
+    expect(details?.kontakt?.website?.label).toBe("example.org/park-info");
+    expect(details?.oeffnungszeiten.map((plan) => plan.label)).toEqual([
+      "Gebäude",
+      "Schalter",
+    ]);
+    expect(details?.merkmale.zielgruppe[0]?.label).toBe("Altersgruppe");
+    const image = cardModel(
+      loaded,
+      allEntities,
+      new Map(),
+      "/",
+      null,
+      undefined,
+      "detail",
+    ).image;
+    expect(image).toEqual({
+      kind: "url",
+      src: "/bilder/src-a/park.jpg",
+      alt: "Park",
+    });
+    expect(entityMediaUrl("/bilder/src-a/park.jpg", "/")).toBe(
+      "/bilder/src-a/park.jpg",
+    );
   });
 });
 

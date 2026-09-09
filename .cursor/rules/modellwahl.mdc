@@ -1,0 +1,66 @@
+---
+description: Verbindliche Modellwahl je Arbeitsphase — externe Frontier-Modelle nur für Denk- und Prüfarbeit, Cursor-Modelle für die Umsetzung
+alwaysApply: true
+---
+
+# Modellwahl je Arbeitsphase
+
+**Diese Regel gilt in jeder Session, ohne Ausnahme, und überdauert jeden Kontextwechsel.**
+Sie wurde festgelegt, weil der Hinweis bisher in einzelnen Chats gegeben wurde und
+zwischen den Sessions verloren ging.
+
+## Zuordnung
+
+| Phase | Modellklasse |
+|---|---|
+| Brainstorm, Konzeptarbeit | **Frontier** (extern) |
+| Spec schreiben oder überarbeiten | **Frontier** (extern) |
+| Plan schreiben oder überarbeiten | **Frontier** (extern) |
+| **Umsetzung: Code, Tests, Fixtures, Migrationen, Lint, Refactoring** | **Cursor-Modell** |
+| **Iteration innerhalb der Umsetzung** (rote Tests, Debugging, Nacharbeit) | **Cursor-Modell** |
+| Review, Abnahme, Architektur-Gegenlesen | **Frontier** (extern) |
+| **Beheben der im Review gefundenen Mängel** | **Cursor-Modell** |
+
+Die beiden fett markierten Umsetzungszeilen sind die eigentliche Regel. Dort
+entsteht das Volumen — nicht in der Spec, sondern in den Dutzenden Iterationen
+danach.
+
+**Ein Review, das Mängel findet, schaltet nicht auf Frontier um.** Der Befund
+kommt vom Frontier-Modell, die Behebung gehört zurück ans Cursor-Modell. Diese
+Übergabe ist die häufigste Stelle, an der die Regel unbemerkt kippt.
+
+## Verhalten des Agenten
+
+Du kannst das Modell nicht selbst wechseln — es wird von der Person vor dem
+Start gewählt. Deine Aufgabe ist deshalb, eine falsche Wahl **sichtbar** zu
+machen, statt sie stillschweigend auszuführen:
+
+1. **Erste Antwort einer Session:** Nenne in einer Zeile die Phase und die dafür
+   vorgesehene Modellklasse. Beispiel: `Phase: Umsetzung → Cursor-Modell.`
+2. **Wenn du ein externes Frontier-Modell bist und Umsetzungsarbeit erhältst:**
+   Sag es in einem Satz und warte auf Bestätigung. Beginne nicht mit dem Code.
+   Beispiel: *«Das ist Umsetzungsarbeit; laut `.cursor/rules/modellwahl.mdc`
+   gehört sie auf ein Cursor-Modell. Soll ich trotzdem weitermachen?»*
+3. **Wenn du ein Cursor-Modell bist und eine Spec oder einen Plan schreiben
+   sollst:** derselbe Hinweis in die Gegenrichtung.
+4. **Schlage nie vor, auf ein stärkeres Modell zu wechseln, um ein
+   Umsetzungsproblem zu lösen.** Wenn du nicht weiterkommst, beschreibe das
+   Problem und übergib an die Person. Ein festgefahrener Zustand ist ein
+   Hinweis auf eine unklare Spec, nicht auf ein zu schwaches Modell.
+5. **Subagenten erben die Phase der aufrufenden Session.** Ein Subagent in einer
+   Umsetzungssession ist Umsetzung, auch wenn seine Teilaufgabe nach Analyse
+   aussieht.
+6. **Halte den Kontext klein.** Lies gezielt einzelne Dateien statt ganze
+   Verzeichnisse; verzichte auf Zusammenfassungen von Werkzeugergebnissen, die
+   niemand liest. Verbrauch entsteht auch bei Cursor-Modellen.
+
+## Bei Superpowers
+
+Der Ablauf `brainstorm → spec → plan → implementieren → review` überschreitet die
+Modellgrenze **zwischen `plan` und `implementieren`** und noch einmal
+**zwischen `review` und der Mängelbehebung**. An beiden Stellen wird eine neue
+Session eröffnet. Ein Handover, der zur Umsetzung auffordert, gehört in eine
+Session mit Cursor-Modell.
+
+Jeder Handover unter `docs/superpowers/handovers/` beginnt mit einer Zeile
+`**Modellklasse:** …`. Fehlt sie, ergänze sie, bevor du mit der Arbeit beginnst.

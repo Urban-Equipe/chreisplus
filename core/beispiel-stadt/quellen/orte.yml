@@ -13,6 +13,57 @@ mapping:
   adresse: address
   lat: lat
   lon: lon
+  kontakt:
+    object:
+      website: website
+      email: email
+      telefonnummern:
+        list:
+          - tel
+          - tel_note
+  oeffnungszeiten:
+    list:
+      - object:
+          bezeichnung:
+            object:
+              de: { const: Gebäude }
+          wochentage:
+            object:
+              montag: montag
+              dienstag: dienstag
+              mittwoch: mittwoch
+              donnerstag: donnerstag
+              freitag: freitag
+              samstag: samstag
+              sonntag: sonntag
+        when:
+          - montag
+          - dienstag
+          - mittwoch
+          - donnerstag
+          - freitag
+          - samstag
+          - sonntag
+  merkmale:
+    list:
+      - when: hindernisfreiheit
+        object:
+          gruppe: { const: zugaenglichkeit }
+          bezeichnung:
+            object:
+              de: { const: Hindernisfreiheit }
+          werte:
+            list:
+              - hindernisfreiheit
+      - when: oev
+        object:
+          gruppe: { const: hinweis }
+          bezeichnung:
+            object:
+              de: { const: ÖV-Anbindung }
+          werte:
+            list:
+              - oev
 defaults:
   kategorien:
     - meet

@@ -1,5 +1,7 @@
 # Handover — Crawl-Adapter (Block 1 follow-up)
 
+**Modellklasse:** Frontier (extern) für die Entscheidung und die Spec in §0 — die anschliessende Implementierung gehört in eine neue Session auf einem Cursor-Modell. Siehe [`AGENTS.md`](../../../AGENTS.md).
+
 Paste this into a **new** Cursor chat on repo `Urban-Equipe/chreisplus`, branch `main`. Invoke Superpowers (brainstorm → spec → plan) before writing code. This is **not** a Block 2 package: it completes a Block 1 stub. Do not touch `core/web/` in this slice.
 
 **Read §0 first. This slice may correctly end with "do not build it yet".**

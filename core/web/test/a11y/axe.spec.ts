@@ -317,6 +317,28 @@ for (const path of ABO_TOKENLESS_ROUTES) {
   });
 }
 
+const NULLPUNKT_ROUTE = "/de/treffpunkt/nullpunkt-d989c64a/";
+
+test(`${NULLPUNKT_ROUTE} exposes keyboard focus on Kontakt links`, async ({
+  page,
+}) => {
+  await page.goto(new URL(NULLPUNKT_ROUTE, baseUrl).toString());
+  const kontakt = page.locator(".detail-zusatz--kontakt");
+  await expect(kontakt).toBeVisible();
+  const website = kontakt.locator(
+    'a[href="https://beispiel.test/nullpunkt-info"]',
+  );
+  const email = kontakt.getByRole("link", { name: "nullpunkt@beispiel.test" });
+  const phone = kontakt.getByRole("link", { name: "+41 44 000 00 01" });
+
+  await expect(website).toBeVisible();
+  await expect(email).toBeVisible();
+  await expect(phone).toBeVisible();
+  await expectKeyboardFocusVisible(page, website);
+  await expectKeyboardFocusVisible(page, email);
+  await expectKeyboardFocusVisible(page, phone);
+});
+
 for (const path of a11yPaths()) {
   test(`${path} has no axe violations`, async ({ page }) => {
     const response = await page.goto(new URL(path, baseUrl).toString());
