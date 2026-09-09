@@ -16,7 +16,7 @@ import {
 } from "./helpers/build-harness";
 import { writePagingFixture } from "./helpers/paging-fixture";
 
-describe.sequential("AboPanel pager build", () => {
+describe("AboPanel pager build", () => {
   it("places panel after results, pager, and before SiteFuss on liste page 1", {
     timeout: BUILD_TEST_TIMEOUT,
   }, () => {
