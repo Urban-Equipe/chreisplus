@@ -14,7 +14,10 @@ state/run-report.json
 .worktrees/
 
 node_modules/
-.cursor/
+# .cursor/ bleibt lokal — ausser den versionierten Projektregeln,
+# die für alle Agenten verbindlich sind (siehe AGENTS.md).
+.cursor/*
+!.cursor/rules/
 core/web/node_modules/
 core/web/dist/
 core/web/.astro/
@@ -32,3 +35,9 @@ instance-zuerich/state/*.json
 # local SDD working notes
 .superpowers/sdd/task-9-report.md
 .superpowers/sdd/final-fix-report.md
+
+# local agent/tool artifacts (not versioned)
+.superpowers/brainstorm/
+graphify-out/
+core/web/test-results/
+core/web/test/fixtures/mini-instance/state/build-meta.json
