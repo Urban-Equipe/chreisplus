@@ -102,6 +102,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expectDiagnoseShell(html);
     expect(html).toContain('lang="de"');
     expect(html).toContain("Einträge je Entität");
+    expect(html).toMatch(/last_seen gesetzt: \d+ von \d+ \(fehlend: \d+\)/);
+    expect(html).not.toMatch(/von\d+\(fehlend:/);
     expect(html).toMatch(/Treffpunkt[\s\S]*?>1</);
     expect(html).toMatch(/new[\s\S]*?>3</);
     expect(html).not.toContain("fonts.googleapis.com");
@@ -397,10 +399,19 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(parkHtml).toContain('lang="de"');
     expect(parkHtml).toContain("<h1>Park</h1>");
     expect(parkHtml).toContain("https://example.org/park");
+    expect(parkHtml).toMatch(/<p>Quelle: <a class="marker-link"/);
     expect(parkHtml).toContain(">example.org</a>");
     expect(parkHtml).not.toContain(">https://example.org/park</a>");
     expect(parkHtml).toContain("28.08.2026");
     expect(parkHtml).toContain("Stimmt etwas nicht?");
+    const parkKorrektur = parkHtml.slice(
+      parkHtml.indexOf("Stimmt etwas nicht?"),
+      parkHtml.indexOf('<form class="meldung-form"'),
+    );
+    expect(parkKorrektur).toMatch(
+      /Quelle: <a href="https:\/\/example\.org\/park">src-a<\/a>/,
+    );
+    expect(parkKorrektur).not.toMatch(/Quelle:<a/);
     expect(parkHtml).not.toContain('href="#"');
     expect(parkHtml).not.toContain("Das Formular ist noch nicht verfügbar.");
     expect(parkHtml).toContain('role="search"');
@@ -552,6 +563,27 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(sucheHtml).toContain('method="get"');
     expect(sucheHtml).toContain('action="/de/suche/"');
     expect(sucheHtml).toContain('name="q"');
+    const sucheHint = sucheHtml.slice(
+      sucheHtml.indexOf('id="suche-js-hinweis"'),
+      sucheHtml.indexOf('id="suche-leer"'),
+    );
+    expect(sucheHint).toMatch(
+      /weiterhin über <a href="\/de\/liste\/">Liste<\/a>/,
+    );
+    expect(sucheHint).toMatch(
+      />Liste<\/a>, <a href="\/de\/liste\/treffpunkt\/">Treffpunkte<\/a>/,
+    );
+    expect(sucheHint).toMatch(
+      />Treffpunkte<\/a>, <a href="\/de\/liste\/aktivitaet\/">Aktivitäten<\/a>/,
+    );
+    expect(sucheHint).toMatch(
+      />Aktivitäten<\/a> und <a href="\/de\/liste\/ressource\/">Ressourcen<\/a>/,
+    );
+    expect(sucheHint).toMatch(/>Ressourcen<\/a> stöbern\./);
+    const sucheHintText = sucheHint.replace(/<[^>]+>/g, "");
+    expect(sucheHintText).toContain(
+      "Sie können weiterhin über Liste, Treffpunkte, Aktivitäten und Ressourcen stöbern.",
+    );
 
     const listHtml = readFileSync(
       join(clientDist, "de/liste/treffpunkt/index.html"),

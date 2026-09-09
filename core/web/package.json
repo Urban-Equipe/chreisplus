@@ -29,11 +29,11 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
-    "@astrojs/node": "^10.1.4",
+    "@astrojs/node": "^11.1.5",
     "@js-temporal/polyfill": "^0.5.1",
     "ajv": "^8.20.0",
     "apca-w3": "^0.1.9",
-    "astro": "^6.4.8",
+    "astro": "^7.3.2",
     "imapflow": "^2.0.0",
     "mailparser": "^3.9.23",
     "maplibre-gl": "^6.6.0",
