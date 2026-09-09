@@ -36,33 +36,35 @@ def fetch_batch(
     raw = read_payload(source, fixtures_dir, http)
     data = json.loads(raw)
     if not isinstance(data, dict):
-        raise ValueError("GeoJSON payload must be a FeatureCollection object")
+        raise TypeError("GeoJSON payload must be a FeatureCollection object")
     if data.get("type") != "FeatureCollection":
         raise ValueError("GeoJSON payload must be a FeatureCollection object")
     features = data.get("features")
     if not isinstance(features, list):
-        raise ValueError("GeoJSON FeatureCollection requires a features list")
+        raise TypeError("GeoJSON FeatureCollection requires a features list")
 
     records: list[dict[str, Any]] = []
     issues: list[RecordIssue] = []
     for feature in features:
         if not isinstance(feature, dict):
-            raise ValueError("GeoJSON features must be objects")
+            raise TypeError("GeoJSON features must be objects")
         properties = feature.get("properties", {})
         if not isinstance(properties, dict):
-            raise ValueError("GeoJSON feature properties must be an object")
+            raise TypeError("GeoJSON feature properties must be an object")
         lon, lat, geometry_type, geometry_issue = _parse_point_geometry(feature)
         if geometry_issue is not None:
             issues.append(geometry_issue)
-        records.append({
-            "properties": dict(properties),
-            "_geojson": {
-                "feature_id": feature.get("id"),
-                "geometry_type": geometry_type,
-                "lon": lon,
-                "lat": lat,
-            },
-        })
+        records.append(
+            {
+                "properties": dict(properties),
+                "_geojson": {
+                    "feature_id": feature.get("id"),
+                    "geometry_type": geometry_type,
+                    "lon": lon,
+                    "lat": lat,
+                },
+            }
+        )
     return AdapterBatch(records=records, issues=issues)
 
 

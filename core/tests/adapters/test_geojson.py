@@ -35,36 +35,42 @@ def _write(tmp_path: Path, payload: object) -> None:
 def test_normalizes_point_feature(tmp_path: Path):
     payload = {
         "type": "FeatureCollection",
-        "features": [{
-            "type": "Feature",
-            "id": "places.1",
-            "properties": {"id": "p1", "name": "Park"},
-            "geometry": {"type": "Point", "coordinates": [8.52, 47.37]},
-        }],
+        "features": [
+            {
+                "type": "Feature",
+                "id": "places.1",
+                "properties": {"id": "p1", "name": "Park"},
+                "geometry": {"type": "Point", "coordinates": [8.52, 47.37]},
+            }
+        ],
     }
     _write(tmp_path, payload)
     batch = fetch_batch(source(), tmp_path)
-    assert batch.records == [{
-        "properties": {"id": "p1", "name": "Park"},
-        "_geojson": {
-            "feature_id": "places.1",
-            "geometry_type": "Point",
-            "lon": 8.52,
-            "lat": 47.37,
-        },
-    }]
+    assert batch.records == [
+        {
+            "properties": {"id": "p1", "name": "Park"},
+            "_geojson": {
+                "feature_id": "places.1",
+                "geometry_type": "Point",
+                "lon": 8.52,
+                "lat": 47.37,
+            },
+        }
+    ]
     assert batch.issues == []
 
 
 def test_keeps_non_point_as_record_issue(tmp_path: Path):
     payload = {
         "type": "FeatureCollection",
-        "features": [{
-            "type": "Feature",
-            "id": "places.2",
-            "properties": {"id": "p2", "name": "Area"},
-            "geometry": {"type": "Polygon", "coordinates": []},
-        }],
+        "features": [
+            {
+                "type": "Feature",
+                "id": "places.2",
+                "properties": {"id": "p2", "name": "Area"},
+                "geometry": {"type": "Polygon", "coordinates": []},
+            }
+        ],
     }
     _write(tmp_path, payload)
     batch = fetch_batch(source(), tmp_path)
@@ -76,12 +82,14 @@ def test_keeps_non_point_as_record_issue(tmp_path: Path):
 def test_rejects_three_dimensional_point_coordinates(tmp_path: Path):
     payload = {
         "type": "FeatureCollection",
-        "features": [{
-            "type": "Feature",
-            "id": "places.3d",
-            "properties": {"id": "p3d"},
-            "geometry": {"type": "Point", "coordinates": [8.52, 47.37, 500]},
-        }],
+        "features": [
+            {
+                "type": "Feature",
+                "id": "places.3d",
+                "properties": {"id": "p3d"},
+                "geometry": {"type": "Point", "coordinates": [8.52, 47.37, 500]},
+            }
+        ],
     }
     _write(tmp_path, payload)
     batch = fetch_batch(source(), tmp_path)
@@ -94,12 +102,14 @@ def test_rejects_three_dimensional_point_coordinates(tmp_path: Path):
 def test_rejects_boolean_point_coordinates(tmp_path: Path):
     payload = {
         "type": "FeatureCollection",
-        "features": [{
-            "type": "Feature",
-            "id": "places.3",
-            "properties": {"id": "p3"},
-            "geometry": {"type": "Point", "coordinates": [True, False]},
-        }],
+        "features": [
+            {
+                "type": "Feature",
+                "id": "places.3",
+                "properties": {"id": "p3"},
+                "geometry": {"type": "Point", "coordinates": [True, False]},
+            }
+        ],
     }
     _write(tmp_path, payload)
     batch = fetch_batch(source(), tmp_path)
@@ -111,11 +121,13 @@ def test_rejects_boolean_point_coordinates(tmp_path: Path):
 def test_missing_properties_defaults_to_empty_dict(tmp_path: Path):
     payload = {
         "type": "FeatureCollection",
-        "features": [{
-            "type": "Feature",
-            "id": "places.4",
-            "geometry": {"type": "Point", "coordinates": [8.0, 47.0]},
-        }],
+        "features": [
+            {
+                "type": "Feature",
+                "id": "places.4",
+                "geometry": {"type": "Point", "coordinates": [8.0, 47.0]},
+            }
+        ],
     }
     _write(tmp_path, payload)
     batch = fetch_batch(source(), tmp_path)
@@ -126,14 +138,14 @@ def test_missing_properties_defaults_to_empty_dict(tmp_path: Path):
     ("raw", "exc_type", "match"),
     [
         ("not json", json.JSONDecodeError, None),
-        ("[]", ValueError, "FeatureCollection"),
+        ("[]", TypeError, "FeatureCollection"),
         ('{"type":"Feature"}', ValueError, "FeatureCollection"),
-        ('{"type":"FeatureCollection"}', ValueError, "features"),
-        ('{"type":"FeatureCollection","features":"x"}', ValueError, "features"),
-        ('{"type":"FeatureCollection","features":["x"]}', ValueError, "feature"),
+        ('{"type":"FeatureCollection"}', TypeError, "features"),
+        ('{"type":"FeatureCollection","features":"x"}', TypeError, "features"),
+        ('{"type":"FeatureCollection","features":["x"]}', TypeError, "feature"),
         (
             '{"type":"FeatureCollection","features":[{"type":"Feature","properties":"x"}]}',
-            ValueError,
+            TypeError,
             "properties",
         ),
     ],
