@@ -13,7 +13,7 @@ import {
   webRoot,
 } from "./helpers/build-harness";
 
-describe.sequential("AboPanel non-root build", () => {
+describe("AboPanel non-root build", () => {
   it("uses non-root base in form action when CHREISPLUS_BASE is set", {
     timeout: BUILD_TEST_TIMEOUT,
   }, () => {

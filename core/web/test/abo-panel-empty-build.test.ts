@@ -16,7 +16,7 @@ import {
 } from "./helpers/build-harness";
 import { writePagingFixture } from "./helpers/paging-fixture";
 
-describe.sequential("AboPanel zero-result build", () => {
+describe("AboPanel zero-result build", () => {
   it("places panel after zero-hit message on valid empty liste filter", {
     timeout: BUILD_TEST_TIMEOUT,
   }, () => {
