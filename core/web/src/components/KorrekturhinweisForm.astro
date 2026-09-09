@@ -27,7 +27,7 @@ const options = [
 <section aria-labelledby={`korrektur-${eintragId}`}>
   <h2 id={`korrektur-${eintragId}`}>Stimmt etwas nicht?</h2>
   <p>
-    Gemeldeter Eintrag: <strong>{titel}</strong>, Quelle:
+    Gemeldeter Eintrag: <strong>{titel}</strong>, Quelle:{" "}
     {sourceUrl === null ? sourceLabel : <a href={sourceUrl}>{sourceLabel}</a>},
     Stand: {standVisible}.
   </p>

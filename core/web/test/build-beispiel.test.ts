@@ -63,6 +63,22 @@ describe.skipIf(!beispiel)(
       expect(html).toContain(`>${report.new}<`);
       expect(html).toContain(`>${report.changed}<`);
       expect(html).toContain(`>${report.removed}<`);
+      expect(html).toMatch(/last_seen gesetzt: \d+ von \d+ \(fehlend: \d+\)/);
+      expect(html).not.toMatch(/von\d+\(fehlend:/);
+
+      const nullpunktHtml = readFileSync(
+        join(clientDist, "de/treffpunkt/nullpunkt-d989c64a/index.html"),
+        "utf8",
+      );
+      expect(nullpunktHtml).toMatch(/<p>Quelle: <a class="marker-link"/);
+      const nullpunktKorrektur = nullpunktHtml.slice(
+        nullpunktHtml.indexOf("Stimmt etwas nicht?"),
+        nullpunktHtml.indexOf('<form class="meldung-form"'),
+      );
+      expect(nullpunktKorrektur).toMatch(
+        /Quelle: <a href="file:treffpunkte\.json">orte<\/a>/,
+      );
+      expect(nullpunktKorrektur).not.toMatch(/Quelle:<a/);
 
       const exportDir = join(clientDist, "export");
       expect(existsSync(join(exportDir, "treffpunkte.geojson"))).toBe(true);

@@ -31,13 +31,13 @@ const jsonLd = buildSucheJsonLd(base, site);
       <Header base={base} activeType={null} searchFormId="suche-hauptform" />
       <h1>Suche</h1>
       <p class="suche-js-hinweis" id="suche-js-hinweis">
-        Die Suchergebnisse benötigen JavaScript. Sie können weiterhin über
-        <a href={`${base}de/liste/`}>Liste</a>,
-        <a href={`${base}de/liste/treffpunkt/`}>Treffpunkte</a>,
+        Die Suchergebnisse benötigen JavaScript. Sie können weiterhin über{" "}
+        <a href={`${base}de/liste/`}>Liste</a>,{" "}
+        <a href={`${base}de/liste/treffpunkt/`}>Treffpunkte</a>,{" "}
         <a href={`${base}de/liste/aktivitaet/`}>Aktivitäten</a>
-        und
+        {" "}und{" "}
         <a href={`${base}de/liste/ressource/`}>Ressourcen</a>
-        stöbern.
+        {" "}stöbern.
       </p>
       <p class="suche-leer" id="suche-leer" hidden>Suchbegriff eingeben.</p>
       <p class="suche-keine" id="suche-keine" hidden></p>

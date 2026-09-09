@@ -217,9 +217,14 @@ for production SSR (`CHREISPLUS_SCHEMAS` overrides the path if needed).
 `npm run preview:node` startet den SSR-Handler auf Port 4321 (localhost). Für lokale Abnahme
 ohne Caddy: statische Dateien aus `dist/client/` und Filter-SSR über den Node-Prozess.
 
-**Astro 5 + hit-only:** Catch-all-Routen haben `prerender = false`; Treffer-Seiten werden nach
+**Astro 7 + hit-only:** Catch-all-Routen haben `prerender = false`; Treffer-Seiten werden nach
 `astro build` per SSR-Snapshot nach `dist/client/` kopiert (`filter-prerender`-Integration).
 Leere gültige Filter existieren nur on demand — `astro preview` allein zeigt dafür 404, bis Node läuft.
+
+**Gemessen 2026-09-09 (Astro-only Diagnose-Build):** Ohne `filterPrerender()` fehlen
+repräsentative Treffer-HTML-Dateien unter `dist/client/` für Liste
+(`de/liste/treffpunkt/`), Karte (`de/karte/treffpunkt/`) und Agenda
+(`de/agenda/zeit/heute/`). Die Integration bleibt daher erforderlich und wird beibehalten.
 
 Invalid filter grammar on the three mounts returns HTTP 404 from Node (`Response(null, 404)` in the catch-alls). The `@astrojs/node` adapter renders `404.astro`, not the static `dist/404.html` Caddy uses elsewhere.
 

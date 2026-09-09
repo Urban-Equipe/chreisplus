@@ -74,7 +74,8 @@ Apply separately per mount (`liste`, `karte`, `agenda`) because `applyFilter` an
 
 For `[...pfad].astro` on each mount:
 
-1. Set **`export const prerender = false`** (Astro 5: keep `output: "static"`; hybrid mode is expressed via per-route prerender — see §3.5).
+1. Set **`export const prerender = false`** while keeping `output: "static"`; per-route
+   prerender flags express hybrid delivery (see §3.5).
 2. At request: `parseFilterPath(segments)` → if `null`, return **404**.
 3. Else: `applyFilter` → render same `ListeSeite` / `KarteSeite` / `AgendaSeite` as build.
 4. If hits.length === 0: body **Keine Einträge.** (and map/agenda empty variants per 2.6/2.7); set **`noindex`** (§3.6).
@@ -98,7 +99,11 @@ Daily build remains mandatory (2.7 / product Abnahme).
 | Prerender | default `true`; **`prerender = false`** only on `de/liste/[...pfad].astro`, `de/karte/[...pfad].astro`, `de/agenda/[...pfad].astro` |
 | CI | `beispiel-stadt`: may run Node in test for parity spot-check; primary proof remains Vitest + build time assertion for Zürich when enabled |
 
-**Astro 5 deviation.** With `output: "static"` and `prerender = false` on the catch-alls, Astro does not emit hit filter HTML to `dist/client/` during the main build. A post-build **filter-prerender** step SSR-snapshots every hit path from the Node handler into `dist/client/` (see `core/web/src/integrations/filter-prerender.ts`). On-demand zero-hit URLs are never snapshotted.
+**Astro 7 build behavior (verified 2026-09-09).** With `output: "static"` and
+`prerender = false` on the catch-alls, Astro does not emit hit-filter HTML to
+`dist/client/` during the main build. A post-build **filter-prerender** step
+SSR-snapshots every hit path from the Node handler into `dist/client/`. On-demand
+zero-hit URLs are never snapshotted.
 
 **Invalid grammar.** Catch-alls return `Response(null, { status: 404 })` for parser failures. In standalone mode the Node adapter renders `404.astro` rather than Caddy’s static `404.html` — a known UX gap vs `Astro.rewrite("/404")`.
 

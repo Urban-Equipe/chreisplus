@@ -145,7 +145,7 @@ export function pagefindBundleText(distRoot: string): string {
     .join("\n");
 }
 
-export function buildWithGermanSeriesFixture(): void {
+export function buildWithGermanSeriesFixture(): string {
   const dir = mkdtempSync(join(tmpdir(), "chreisplus-agenda-"));
   try {
     cpSync(mini, dir, { recursive: true });
@@ -153,7 +153,7 @@ export function buildWithGermanSeriesFixture(): void {
       germanSeries,
       join(dir, "data", "aktivitaeten", "src-a", "ak_deutsche_reihe.json"),
     );
-    build(dir);
+    return build(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
