@@ -419,9 +419,11 @@ do
 done
 ```
 
-Start `npm run preview:node` with the same instance and build time. Confirm one valid
-empty filter returns 200 with `Keine Einträge.` and `noindex`, and an invalid filter
-returns 404 using the existing SSR tests or equivalent `curl` requests.
+Start `npm run preview:node` with the same instance and build time, and set
+`CHREISPLUS_SCHEMAS="$PWD/../schemas"` because the disabled integration did not copy
+schemas into this diagnostic `dist/`. Confirm one valid empty filter returns 200 with
+`Keine Einträge.` and `noindex`, and an invalid filter returns 404 using the existing
+SSR tests or equivalent `curl` requests.
 
 - [ ] **Step 4A: Retain path — restore the integration when any hit file is absent**
 
