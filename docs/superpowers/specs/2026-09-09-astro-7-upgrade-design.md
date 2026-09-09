@@ -1,7 +1,7 @@
 # chreisplus — Astro 5 → 7 Upgrade
 
 Date: 2026-09-09  
-Status: draft for review  
+Status: approved
 Source handover: `docs/superpowers/handovers/2026-09-09-astro-upgrade.md`
 
 ## 1. Goal and scope
