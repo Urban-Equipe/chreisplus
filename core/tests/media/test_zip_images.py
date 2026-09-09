@@ -1,19 +1,23 @@
 from __future__ import annotations
 
 import hashlib
+import stat
 import struct
+import zlib
 from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_STORED, ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 import pytest
 
+from chreisplus.media import zip_images
 from chreisplus.media.zip_images import MediaArchiveError, prepare_zip_images
 from chreisplus.register.models import MediaConfig, MediaLimits, Source
 
 JPEG = b"\xff\xd8\xff\xe0" + b"test-jpeg"
 PNG = b"\x89PNG\r\n\x1a\n" + b"test-png"
+WEBP = b"RIFF\x0c\x00\x00\x00WEBP" + b"test-webp"
 
 
 def make_zip(entries: dict[str, bytes]) -> bytes:
@@ -22,6 +26,19 @@ def make_zip(entries: dict[str, bytes]) -> bytes:
         for name, body in entries.items():
             archive.writestr(name, body)
     return out.getvalue()
+
+
+def corrupt_deflate_zip(name: str, body: bytes) -> bytes:
+    out = BytesIO()
+    with ZipFile(out, "w", compression=ZIP_DEFLATED) as archive:
+        archive.writestr(name, body)
+    payload = bytearray(out.getvalue())
+    local = payload.index(b"PK\x03\x04")
+    name_length = struct.unpack_from("<H", payload, local + 26)[0]
+    extra_length = struct.unpack_from("<H", payload, local + 28)[0]
+    compressed_start = local + 30 + name_length + extra_length
+    payload[compressed_start] = payload[compressed_start] & ~0b111 | 0b110
+    return bytes(payload)
 
 
 def encrypted_zip(name: str, body: bytes) -> bytes:
@@ -273,6 +290,35 @@ def test_invalid_candidates_increment_invalid_without_failing_archive(tmp_path: 
     prepared.cleanup()
 
 
+def test_valid_webp_is_staged_with_canonical_extension(tmp_path: Path):
+    archive_path = "places/image/a.WEBP"
+    prepared = prepare_zip_images(
+        make_zip({archive_path: WEBP}),
+        [{"properties": {"poi_id": "places"}}],
+        source_with(),
+        tmp_path,
+    )
+
+    assert prepared.bilder_by_key["places"][0]["bild_url"] == expected_url(
+        "places", archive_path, ".webp"
+    )
+    assert next(prepared.staging_dir.iterdir()).read_bytes() == WEBP
+    prepared.cleanup()
+
+
+def test_fake_webp_increments_invalid(tmp_path: Path):
+    prepared = prepare_zip_images(
+        make_zip({"places/image/a.webp": b"RIFF\x0c\x00\x00\x00NOPE"}),
+        [{"properties": {"poi_id": "places"}}],
+        source_with(),
+        tmp_path,
+    )
+
+    assert prepared.stats.invalid == 1
+    assert prepared.stats.selected == 0
+    prepared.cleanup()
+
+
 def test_valid_image_for_unknown_key_is_orphaned(tmp_path: Path):
     prepared = prepare_zip_images(
         make_zip({"unknown/image/a.jpg": JPEG}),
@@ -349,6 +395,21 @@ def test_malformed_archive_raises_without_staging(tmp_path: Path):
     assert_no_staging(tmp_path)
 
 
+def test_corrupt_deflate_is_wrapped_as_media_archive_error(tmp_path: Path):
+    payload = corrupt_deflate_zip("places/image/a.jpg", JPEG + b"A" * 100)
+
+    with pytest.raises(MediaArchiveError, match="invalid ZIP entry data") as caught:
+        prepare_zip_images(
+            payload,
+            [{"properties": {"poi_id": "places"}}],
+            source_with(),
+            tmp_path,
+        )
+
+    assert isinstance(caught.value.__cause__, zlib.error)
+    assert_no_staging(tmp_path)
+
+
 def test_commit_replaces_target_and_cleanup_removes_uncommitted_staging(
     tmp_path: Path,
 ):
@@ -362,11 +423,13 @@ def test_commit_replaces_target_and_cleanup_removes_uncommitted_staging(
         tmp_path,
     )
     staged_files = {path.name for path in prepared.staging_dir.iterdir()}
+    assert stat.S_IMODE(prepared.staging_dir.stat().st_mode) == 0o755
 
     prepared.commit()
 
     assert prepared.target_dir == target
     assert {path.name for path in target.iterdir()} == staged_files
+    assert stat.S_IMODE(target.stat().st_mode) == 0o755
     assert not (target.parent / ".places.backup").exists()
 
     uncommitted = prepare_zip_images(
@@ -377,4 +440,40 @@ def test_commit_replaces_target_and_cleanup_removes_uncommitted_staging(
     )
     staging_dir = uncommitted.staging_dir
     uncommitted.cleanup()
+    assert not staging_dir.exists()
+
+
+def test_commit_failure_restores_target_and_propagates_then_cleanup(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    target = tmp_path / "data" / "bilder" / "places"
+    target.mkdir(parents=True)
+    old_file = target / "old.jpg"
+    old_file.write_bytes(JPEG)
+    prepared = prepare_zip_images(
+        make_zip({"places/image/new.png": PNG}),
+        [{"properties": {"poi_id": "places"}}],
+        source_with(),
+        tmp_path,
+    )
+    staging_dir = prepared.staging_dir
+    original_replace = zip_images.os.replace
+    failure = OSError("forced staging replace failure")
+
+    def fail_staging_replace(source: Path, destination: Path) -> None:
+        if Path(source) == staging_dir and Path(destination) == target:
+            raise failure
+        original_replace(source, destination)
+
+    monkeypatch.setattr(zip_images.os, "replace", fail_staging_replace)
+
+    with pytest.raises(OSError) as caught:
+        prepared.commit()
+
+    assert caught.value is failure
+    assert old_file.read_bytes() == JPEG
+    assert staging_dir.exists()
+    assert not (target.parent / ".places.backup").exists()
+    prepared.cleanup()
     assert not staging_dir.exists()

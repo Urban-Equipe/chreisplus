@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import tempfile
+import zlib
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path, PurePosixPath
@@ -101,13 +102,19 @@ def _canonical_extension(path: str) -> str | None:
         return ".jpg"
     if suffix == ".png":
         return ".png"
+    if suffix == ".webp":
+        return ".webp"
     return None
 
 
 def _has_image_signature(body: bytes, extension: str) -> bool:
     if extension == ".jpg":
         return body.startswith(b"\xff\xd8\xff")
-    return body.startswith(b"\x89PNG\r\n\x1a\n")
+    if extension == ".png":
+        return body.startswith(b"\x89PNG\r\n\x1a\n")
+    if extension == ".webp":
+        return len(body) >= 12 and body.startswith(b"RIFF") and body[8:12] == b"WEBP"
+    return False
 
 
 def _natural_key(value: str) -> tuple[tuple[int, object], ...]:
@@ -181,7 +188,14 @@ def _read_candidates(
                 continue
             try:
                 body = archive.read(info)
-            except (BadZipFile, LargeZipFile, NotImplementedError, RuntimeError) as exc:
+            except (
+                BadZipFile,
+                EOFError,
+                LargeZipFile,
+                NotImplementedError,
+                RuntimeError,
+                zlib.error,
+            ) as exc:
                 raise MediaArchiveError(
                     f"invalid ZIP entry data: {archive_path!r}"
                 ) from exc
@@ -247,6 +261,7 @@ def prepare_zip_images(
             dir=target_dir.parent,
         )
     )
+    staging_dir.chmod(0o755)
     bilder_by_key: dict[str, list[dict[str, object]]] = {key: [] for key in record_keys}
     try:
         filenames: set[str] = set()
