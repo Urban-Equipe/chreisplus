@@ -234,15 +234,16 @@ Invalid filter grammar on the three mounts returns HTTP 404 from Node (`Response
 The map runtime and basemap are self-hosted. Source assets live in `public/karte/`; builds copy them to `dist/karte/`. No third-party map script, style, font, or tile endpoint is required at runtime.
 
 `public/karte/basemap.fixture.pmtiles` is only a tiny offline CI smoke fixture
-(`Protomaps/basemaps` `test_fixture`), not a Zürich or Switzerland basemap extract.
-Operators must replace it with their own PMTiles archive before deployment and
-update the archive filename in `src/scripts/karte-client.ts`,
-`public/karte/basemap-style.json`, and `astro.config.ts` if it changes. The
-`source-layer` values in `basemap-style.json` must also match the layer IDs in
-the replacement extract; the current `test_fixture_1pmtiles` layer ID is
-fixture-specific. Keep the placeholder attribution until replacement. For a
-real OpenStreetMap/Protomaps-derived extract, replace it with the attribution
-required by that dataset, including `© OpenStreetMap contributors`.
+(`Protomaps/basemaps` `test_fixture`). Production uses `public/karte/basemap.pmtiles`
+(a self-hosted Protomaps extract). The checked-in `basemap-style.json` is the
+Protomaps **grayscale** data-viz flavour, with German labels in Roboto Regular
+and Black. Glyph PBFs live under `public/karte/fonts/` and are generated from
+the same instance Roboto `woff2` files as the website (`npm run karte:fonts`).
+Regenerate the style with `npm run karte:style` after changing flavour or language.
+
+If the archive filename changes, update `public/karte/basemap-style.json`; the
+client reads the filename from the style source URL. Attribution is
+`© OpenStreetMap-Mitwirkende · Protomaps`.
 
 When a map has no pins, its initial bounds come from the instance's
 `geo/quartiere.geojson`. If that file contains no usable coordinates, the

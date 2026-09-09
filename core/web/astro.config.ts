@@ -17,6 +17,8 @@ import { resolveInstanceDir } from "./src/lib/paths";
 const karteAssets = [
   "public/karte/basemap-style.json",
   "public/karte/basemap.fixture.pmtiles",
+  "public/karte/fonts/Roboto Regular/0-255.pbf",
+  "public/karte/fonts/Roboto Black/0-255.pbf",
 ];
 for (const asset of karteAssets) {
   if (!existsSync(fileURLToPath(new URL(asset, import.meta.url)))) {
