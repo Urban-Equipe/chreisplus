@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -19,7 +20,7 @@ from chreisplus.issues import RecordIssue
 from chreisplus.media.zip_images import PreparedMedia, prepare_zip_images
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
-from chreisplus.register.models import Source
+from chreisplus.register.models import MediaConfig, Source
 from chreisplus.report import (
     alert,
     build_report,
@@ -43,6 +44,10 @@ from chreisplus.transform.pipeline import TransformError, transform_record
 from chreisplus.transform.validate import validate_entity
 
 ADAPTER_TIMEOUT_S = 30
+# A media archive is a bulk download, not a record batch: the Zurich playground
+# photo archive alone is around 105 MB, so it gets a wider budget than the
+# adapter instead of sharing one.
+MEDIA_TIMEOUT_S = 60
 SOURCE_RUNS_PATH = Path("state") / "source_runs.json"
 RUN_REPORT_PATH = Path("state") / "run-report.json"
 GEO_REQUIRED_UNRESOLVED = "geo required: source resolved no usable coordinates"
@@ -252,13 +257,15 @@ def _import_batch(
                 }
             )
             continue
-        observed.add(upsert_key(source.id, raw_id))
+        external_id = upsert_key(source.id, raw_id)
+        observed.add(external_id)
+        _inject_preserved_bilder(rec, external_id, media)
         try:
             result = transform_record(rec, source, instance_dir, now_iso=now_iso)
         except Exception as exc:  # noqa: BLE001
             errors.append(
                 {
-                    "external_id": upsert_key(source.id, raw_id),
+                    "external_id": external_id,
                     "message": str(exc),
                 }
             )
@@ -281,7 +288,6 @@ def _import_batch(
             )
         )
         document = result.document
-        _restore_preserved_bilder(document, media)
         if geo is not None:
             resolved = _finite_geo(document)
             geo["resolved"] += int(resolved)
@@ -299,11 +305,25 @@ def _import_batch(
             media=media.report(),
         )
 
+    if not observed and media.status == MEDIA_UPDATED:
+        media.hold()
+        alerts.append(
+            alert(
+                "media_preserved",
+                "warn",
+                message=(
+                    "zero records: kept the existing image stock because "
+                    "entity deletion is suppressed"
+                ),
+            )
+        )
+
     _publish_media(
         instance_dir,
         source,
         media,
         observed,
+        index=entity_index,
         dry_run=dry_run,
         prunes_removed=bool(observed) and source.entitaet != "organisation",
     )
@@ -385,13 +405,22 @@ def _import_batch(
     )
 
 
-def _restore_preserved_bilder(document: dict, media: _MediaRun) -> None:
-    """Carry the previously published images over a failed archive run."""
+def _inject_preserved_bilder(
+    record: dict,
+    external_id: str,
+    media: _MediaRun,
+) -> None:
+    """Feed the previous images back into the record before it is mapped.
+
+    Preserved images take the same route as freshly staged ones, so both are
+    mapped, normalized and validated identically instead of being grafted onto
+    a document that validation has already passed.
+    """
     if media.status != MEDIA_PRESERVED:
         return
-    bilder = media.preserved_bilder.get(document.get("external_id"))
+    bilder = media.preserved_bilder.get(external_id)
     if bilder:
-        document["bilder"] = bilder
+        record["_media"] = {"bilder": bilder}
 
 
 @dataclass
@@ -412,6 +441,10 @@ class _MediaRun:
     def discard(self) -> None:
         """Give up the prepared plan; the previous stock stays untouched."""
         self.status = MEDIA_NONE
+
+    def hold(self) -> None:
+        """Keep the previous stock instead of publishing a healthy plan."""
+        self.status = MEDIA_PRESERVED
 
     def cleanup(self) -> None:
         if self.prepared is not None:
@@ -446,7 +479,7 @@ def _start_media(
     if source.media is None:
         return _MediaRun(configured=False), []
     try:
-        payload = get_payload(source.media.url, fixtures_dir, http)
+        payload = _fetch_media_with_timeout(source.media, fixtures_dir, http)
         prepared = prepare_zip_images(payload, records, source, instance_dir)
     except Exception as exc:  # noqa: BLE001
         preserved = _MediaRun(
@@ -465,6 +498,29 @@ def _start_media(
         _MediaRun(configured=True, status=MEDIA_UPDATED, prepared=prepared),
         [],
     )
+
+
+def _fetch_media_with_timeout(
+    media: MediaConfig,
+    fixtures_dir: Path,
+    http: HttpConfig | None,
+) -> bytes:
+    """Bound the archive download on its own clock.
+
+    The download runs in its own executor so a stalled archive cannot eat the
+    adapter budget, and the timed-out worker is abandoned rather than joined:
+    the source must finish its import even while the socket is still open.
+    """
+    executor = ThreadPoolExecutor(max_workers=1)
+    try:
+        future = executor.submit(get_payload, media.url, fixtures_dir, http)
+        return future.result(timeout=MEDIA_TIMEOUT_S)
+    except FuturesTimeout as exc:
+        raise TimeoutError(
+            f"media archive download timed out after {MEDIA_TIMEOUT_S}s"
+        ) from exc
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
 
 
 def _existing_bilder(index: dict[str, Path]) -> dict[str, list]:
@@ -490,15 +546,43 @@ def _publish_media(
     media: _MediaRun,
     observed: set[str],
     *,
+    index: dict[str, Path],
     dry_run: bool,
     prunes_removed: bool,
 ) -> None:
     if dry_run or not media.configured:
         return
     if media.status == MEDIA_UPDATED and media.prepared is not None:
+        _protect_manual_images(source, media.prepared, index, observed)
         media.prepared.commit()
     elif media.status == MEDIA_PRESERVED and prunes_removed:
         _prune_preserved_images(instance_dir, source, media, observed)
+
+
+def _protect_manual_images(
+    source: Source,
+    prepared: PreparedMedia,
+    index: dict[str, Path],
+    observed: set[str],
+) -> None:
+    """Carry the images of manually edited entities into the staged plan.
+
+    An upsert never rewrites a manually edited entity, so its ``bilder``
+    survive the swap and the bytes they point at have to survive it too. The
+    copy runs last and overwrites, which keeps the manual bytes even when the
+    archive still ships the same path with different content.
+    """
+    for external_id in sorted(observed):
+        path = index.get(external_id)
+        if path is None:
+            continue
+        document = json.loads(path.read_text(encoding="utf-8"))
+        if not document.get("manuell_bearbeitet"):
+            continue
+        for name in _local_image_names(source.id, document.get("bilder")):
+            published = prepared.target_dir / name
+            if published.is_file():
+                shutil.copyfile(published, prepared.staging_dir / name)
 
 
 def _prune_preserved_images(
@@ -515,19 +599,32 @@ def _prune_preserved_images(
     target = instance_dir / "data" / "bilder" / source.id
     if not target.is_dir():
         return
-    prefix = f"/bilder/{source.id}/"
-    keep: set[str] = set()
-    for external_id in observed:
-        for image in media.preserved_bilder.get(external_id, []):
-            url = image.get("bild_url") if isinstance(image, dict) else None
-            if not isinstance(url, str) or not url.startswith(prefix):
-                continue
-            name = url.removeprefix(prefix)
-            if name and "/" not in name:
-                keep.add(name)
+    keep = {
+        name
+        for external_id in observed
+        for name in _local_image_names(
+            source.id, media.preserved_bilder.get(external_id)
+        )
+    }
     for path in sorted(target.iterdir()):
         if path.is_file() and path.name not in keep:
             path.unlink()
+
+
+def _local_image_names(source_id: str, bilder: object) -> list[str]:
+    """Filenames of the images a document holds inside its own source folder."""
+    if not isinstance(bilder, list):
+        return []
+    prefix = f"/bilder/{source_id}/"
+    names: list[str] = []
+    for image in bilder:
+        url = image.get("bild_url") if isinstance(image, dict) else None
+        if not isinstance(url, str) or not url.startswith(prefix):
+            continue
+        name = url.removeprefix(prefix)
+        if name and "/" not in name:
+            names.append(name)
+    return names
 
 
 def _fetch_with_timeout(

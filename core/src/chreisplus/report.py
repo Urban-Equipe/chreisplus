@@ -21,9 +21,11 @@ def source_report(
     ``media`` is present only for sources that configure media enrichment and
     always carries the same keys, so consumers can diff runs without special
     casing. ``status`` is ``updated`` when a fresh archive plan was published,
-    ``preserved`` when the archive run failed and the previous image stock was
-    kept for currently observed records, and ``none`` when this run applied no
-    media change at all. A dry run reports the plan it would publish.
+    ``preserved`` when the previous image stock was kept for the currently
+    observed records instead — because the archive run failed, or because an
+    empty batch suppressed entity deletion and a healthy plan would have
+    orphaned live references — and ``none`` when this run applied no media
+    change at all. A dry run reports the plan it would publish.
 
     The counters describe that plan: ``matched`` archive images joined to a
     current record, ``selected`` images published after the per-record limit,
