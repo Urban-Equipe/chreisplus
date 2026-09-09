@@ -42,8 +42,9 @@ diese drei Punkte immer an der Quelle:
 | Framework- und Paketversionen | die jeweilige `package.json` bzw. `pyproject.toml`. Nenne in Plänen keine Versionsnummern aus dem Gedächtnis. |
 | Produktverhalten, Datenmodell, Abnahmekriterien | [Technisches Konzept](https://app.notion.com/p/3746f6354c4d807abaa5e9ef7efef406) · [Datenmodell – Feldreferenz](https://app.notion.com/p/3c96f6354c4d81438bfee4c3bd173403) |
 
-`.github/workflows/pages.yml` ist **nicht** das Deployment-Ziel; die Datei trägt
-oben einen entsprechenden Vermerk.
+Es gibt **keinen** GitHub-Pages-Workflow in diesem Repository. Deployment und
+Betrieb stehen ausschliesslich in [`README.md`](README.md) → *Deployment*
+(Eigener Server, Infomaniak Public Cloud, Caddy).
 
 ## 3. Arbeitsweise
 

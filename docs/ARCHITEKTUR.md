@@ -14,7 +14,8 @@ Diese Seite erklärt, wie die Teile zueinander stehen.
 ## In einem Satz
 
 chreisplus sammelt soziokulturelle Angebote aus fremden Quellen ein,
-normalisiert sie zu vier Entitäten und veröffentlicht sie als statische Website.
+normalisiert sie zu vier Entitäten und veröffentlicht sie als Website — überwiegend
+statisch vorgerendert, mit dauerhaftem Node-SSR für ausgewählte Routen hinter Caddy.
 
 ## Drei Teile
 
@@ -31,19 +32,38 @@ Konfiguration. Was alle Städte teilen, ist Code.**
 
 ```
 quellen/*.yml  →  Adapter        →  transform          →  store        →  Astro-Build
-(Quellregister)   (fetch, rohe      (mapping, normalize,   (eine JSON-     (statische
-                   Records)          kategorien, geo,       Datei je        Seite)
-                                     validate)              Eintrag)
+(Quellregister)   (fetch, rohe      (mapping, normalize,   (eine JSON-     (dist/client/
+                   Records)          kategorien, geo,       Datei je        statisch +
+                                     validate)              Eintrag)        dist/server/
+                                                                               Node-SSR)
 ```
 
-Ein Lauf: `chreisplus run --instance instance-zuerich [--force] [--dry-run]`
+Ein Lauf: `uv run --project core chreisplus run --instance instance-zuerich [--force] [--dry-run]`
 
 Adapter (`core/src/chreisplus/adapters/`): `ics` · `rss` · `jsonld` · `rest` ·
 `crawl` · `geojson` · `manuell`. Ein Adapter liefert **rohe Records**, keine
 fertigen Entitäten — die Übersetzung in das Datenmodell macht `transform/`,
 gesteuert über den `mapping`-Block der Quell-YAML.
 
-Nur `PocketBase` ist schreibbar (Meldungen, Abos); alles andere ist statisch.
+## Veröffentlichung (statisch + Node-SSR)
+
+Der Astro-Build ist **static-first**: Hubs, Detailseiten, Exporte und Filter mit
+Treffern landen in `dist/client/`. Caddy liefert diese Dateien direkt aus.
+
+**Dauerhaft serverseitig** (Node-Prozess, `@astrojs/node`) bleiben u. a.:
+
+- Filter unter `/de/liste/*`, `/de/karte/*`, `/de/agenda/*` ohne statischen Treffer
+  (`prerender = false`)
+- Meldungs-Relay `POST /de/meldung/senden/`
+- Mail-Abo-Routen unter `/de/abo/*` und zugehörige Verwaltungsseiten
+
+Caddy: statische Datei zuerst; für die betroffenen Prefixe bei Fehltreffer
+`reverse_proxy` zum Node-Prozess. Details und Beispiel-Caddyfile:
+[`README.md`](../README.md) → *Deployment* und
+[`docs/deploy/caddy-node.example.caddyfile`](deploy/caddy-node.example.caddyfile).
+
+PocketBase (`/pb/`) ist der schreibbare Admin-/API-Pfad für Meldungen und Abos;
+Entitätsdaten und die öffentliche Site bleiben dateibasiert.
 
 ## Medien (adapter-unabhängig)
 

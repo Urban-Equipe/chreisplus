@@ -303,37 +303,16 @@ Ask one question at a time. Resolve these before locking the spec:
    fonts or spacing outside its tokens/components.
 7. Keep tests deterministic and offline. Use real PocketBase only for a bounded
    local integration smoke; mock SMTP and PB in the normal test suite.
-8. Keep commits small and do not commit `.cursor/`, `.superpowers/sdd/`,
-   `graphify-out/`, browser/test output, `pb_data/`, secrets or generated
-   instance state.
+8. Keep commits small and do not commit lokal generierte Artefakte (siehe
+   `.gitignore`: u. a. `.superpowers/brainstorm/`, `graphify-out/`,
+   `core/web/test-results/`, `build-meta.json`), `pb_data/`, Secrets oder
+   generierten Instanz-State. `.cursor/rules/modellwahl.mdc` ist die einzige
+   versionierte Cursor-Regel.
 
-### Model policy
-
-- Dispatch ordinary implementation tasks with Cursor-owned models; default to
-  **Composer** where available.
-- Switch to Frontier models only for concept work, independent reviews or a
-  concrete technically difficult blocker that the Cursor-owned implementation
-  pass could not resolve.
-- Keep implementer and reviewer independent. A Frontier reviewer is justified
-  for security-sensitive token lifecycle, privacy, mail idempotency and final
-  architecture review; it is not the default implementer.
-- Never substitute an unavailable requested model silently. Use only models
-  exposed by the current Cursor session.
-
-## Current workspace caution
-
-At handover creation, `main` itself is up to date, but the working tree already
-contains unrelated uncommitted/generated files:
-
-- modified `.superpowers/sdd/progress.md`
-- `.superpowers/brainstorm/`
-- `core/web/test-results/`
-- `core/web/test/fixtures/mini-instance/state/build-meta.json`
-- existing untracked handovers under `docs/superpowers/handovers/`
-- `graphify-out/`
-
-Do not delete, stage or commit these blindly. Recheck `git status` before
-creating the Block 4 branch and preserve user-owned files.
+Modellwahl je Phase: [`AGENTS.md`](../../../AGENTS.md) und
+[`.cursor/rules/modellwahl.mdc`](../../../../.cursor/rules/modellwahl.mdc).
+Umsetzung auf Cursor-Modell; Review auf Frontier — kein Frontier-Umschalten bei
+Implementierungsblockern.
 
 ## Suggested first message in the new chat
 
@@ -343,9 +322,8 @@ creating the Block 4 branch and preserve user-owned files.
 > brainstorming one question at a time; no code until the Block 4 spec is
 > accepted. Treat ICS, Block 2 filters/theming and Block 3
 > PocketBase/SMTP/relay as completed dependencies, not work to rebuild. Use
-> Graphify and Impeccable as required by the handover. Default implementation
-> to Cursor-owned models and reserve Frontier models for concept, independent
-> review or a genuinely difficult blocker.
+> Graphify and Impeccable as required by the handover. Implementation on a
+> Cursor model per `modellwahl.mdc`.
 
 Start by confirming Block 4 means **existing ICS entry points + filter-based
 Mail-Abos with Double Opt-in, signed management links, weekly/monthly no-empty

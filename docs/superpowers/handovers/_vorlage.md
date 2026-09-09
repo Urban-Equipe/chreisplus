@@ -1,5 +1,7 @@
 # Handover — <Titel>
 
+**Kanonical template.** Für neue Handovers diese Datei kopieren, nicht `TEMPLATE.md`.
+
 **Modellklasse:** Cursor-Modell · Frontier (extern) — *eine Variante löschen*
 
 > Umsetzung, Tests, Debugging und die Behebung von Review-Mängeln laufen auf
