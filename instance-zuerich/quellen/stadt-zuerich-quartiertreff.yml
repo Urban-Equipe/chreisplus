@@ -11,12 +11,23 @@ entitaet: treffpunkt
 external_id: properties.poi_id
 mapping:
   titel: properties.name
-  adresse: properties.adresse
   lat: _geojson.lat
   lon: _geojson.lon
+  # Strasse als Rückfall, danach PLZ und Ort. Fehlt alles, greift der
+  # `adresse: null`-Default weiter unten, damit das Pflichtfeld gesetzt bleibt.
+  adresse:
+    join:
+      - coalesce:
+          - properties.adresse
+          - properties.strasse
+      - join:
+          - properties.plz
+          - properties.ort
+        separator: " "
+    separator: ", "
   beschreibung:
     path: properties.bemerkung
-    transform: html_text
+    transform: [html_text, drop_null_segments]
   kontakt:
     object:
       website: properties.www
@@ -72,9 +83,11 @@ mapping:
           - properties.oeffnungszeiten_schalter_sa
           - properties.oeffnungszeiten_schalter_so
   merkmale:
+    # Jedes `when` wiederholt exakt den Ausdruck aus `werte`, damit ein Merkmal
+    # nie ohne seine Pflichtwerte entsteht.
     list:
-      # Zürcher Katalogwerte, insbesondere die undokumentierten Codes in
-      # `hindernisfreiheit`, werden verlustfrei übernommen und nicht gedeutet.
+      # Die undokumentierten Codes in `hindernisfreiheit` werden verlustfrei
+      # übernommen und nicht gedeutet.
       - object:
           gruppe: {const: zugaenglichkeit}
           bezeichnung:
@@ -85,6 +98,9 @@ mapping:
               - properties.hindernisfreiheit
         when:
           - properties.hindernisfreiheit
+      # "0" heisst im Datensatz "kein Behindertenparkplatz" und ist damit keine
+      # Angabe; "-1" ist der einzige positive Wert. Unbekannte Codes bleiben
+      # sichtbar, statt still zu verschwinden.
       - object:
           gruppe: {const: zugaenglichkeit}
           bezeichnung:
@@ -92,9 +108,15 @@ mapping:
               de: {const: Behindertenparkplatz}
           werte:
             list:
-              - properties.behindertenparkplatz
+              - lookup: properties.behindertenparkplatz
+                values:
+                  "-1": Vorhanden
+                  "0": null
         when:
-          - properties.behindertenparkplatz
+          - lookup: properties.behindertenparkplatz
+            values:
+              "-1": Vorhanden
+              "0": null
       - object:
           gruppe: {const: ausstattung}
           bezeichnung:
@@ -102,11 +124,44 @@ mapping:
               de: {const: Infrastruktur}
           werte:
             list:
-              - properties.infrastruktur
+              - path: properties.infrastruktur
+                transform: [html_text, drop_null_segments]
         when:
-          - properties.infrastruktur
+          - path: properties.infrastruktur
+            transform: [html_text, drop_null_segments]
+      - object:
+          gruppe: {const: hinweis}
+          bezeichnung:
+            object:
+              de: {const: Betriebsferien Gebäude}
+          werte:
+            list:
+              - lookup: properties.isbetriebsferien_gebaeude
+                values:
+                  "1": Ja
+                  "0": null
+        when:
+          - lookup: properties.isbetriebsferien_gebaeude
+            values:
+              "1": Ja
+              "0": null
+      - object:
+          gruppe: {const: hinweis}
+          bezeichnung:
+            object:
+              de: {const: Anreise (ZVV)}
+          werte:
+            list:
+              - properties.zvv_label
+              - properties.zvv_link
+        when:
+          - properties.zvv_label
+          - properties.zvv_link
 defaults:
   kategorien: [treffen]
+  # `adresse` ist Pflichtfeld; ohne jede Adresskomponente bleibt es explizit
+  # leer, statt aus dem Dokument zu verschwinden.
+  adresse: null
 geo:
   required: true
   bounds:

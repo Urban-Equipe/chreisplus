@@ -18,6 +18,10 @@ QUELLEN = REPO / "instance-zuerich" / "quellen"
 QUARTIERE = FIXTURES / "gz-zh-quartiere.geojson"
 NOW = datetime(2026, 9, 9, 12, 0, tzinfo=timezone(timedelta(hours=2)))
 
+ARCHIVE_URL = (
+    "https://www.ogd.stadt-zuerich.ch/geoportal_data_static/fotos-der-spielplaetze.zip"
+)
+
 # Only the three network endpoints are swapped; everything else in the two
 # production YAMLs is exercised verbatim. Matching on the whole indented key
 # keeps the media ``source_url`` — which carries the same archive URL — intact.
@@ -31,7 +35,7 @@ FETCH_URL_REPLACEMENTS = {
         "url: https://www.ogd.stadt-zuerich.ch/wfs/geoportal/"
         "POI_oeffentliche_Spielplaetze": "url: file:opendata/spielplaetze.geojson",
         "  url: https://www.ogd.stadt-zuerich.ch/geoportal_data_static/"
-        "fotos-der-spielplaetze.zip": ("  url: file:opendata/spielplaetze-bilder.zip"),
+        "fotos-der-spielplaetze.zip": "  url: file:opendata/spielplaetze-bilder.zip",
     },
 }
 
@@ -96,6 +100,13 @@ def archive_image_name(source_id: str, key: str, archive_path: str) -> str:
     return f"{digest}.jpg"
 
 
+def merkmal(doc: dict, gruppe: str, label: str) -> list[str] | None:
+    for entry in doc.get("merkmale", []):
+        if entry["gruppe"] == gruppe and entry["bezeichnung"]["de"] == label:
+            return entry["werte"]
+    return None
+
+
 def test_opendata_fixtures_are_self_contained():
     assert (OPENDATA / "quartiertreff.geojson").is_file()
     assert (OPENDATA / "spielplaetze.geojson").is_file()
@@ -140,7 +151,7 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
         "status": "updated",
         "matched": 3,
         "selected": 2,
-        "missing": 1,
+        "missing": 2,
         "orphaned": 1,
         "invalid": 0,
     }
@@ -176,7 +187,7 @@ def test_offline_quartiertreff_record_keeps_every_structured_detail(tmp_path: Pa
 
     private = docs["stadt-zuerich-quartiertreff:qt-private"]
     assert private["titel"] == {"de": "Quartiertreff Baumgarten"}
-    assert private["adresse"] == "Baumgartenstrasse 12"
+    assert private["adresse"] == "Baumgartenstrasse 12, 8003 Zürich"
     assert private["lat"] == 47.371559
     assert private["lon"] == 8.519942
     assert private["source_url"] == (
@@ -234,16 +245,35 @@ def test_offline_quartiertreff_record_keeps_every_structured_detail(tmp_path: Pa
         {
             "gruppe": "zugaenglichkeit",
             "bezeichnung": {"de": "Behindertenparkplatz"},
-            "werte": ["0"],
+            "werte": ["Vorhanden"],
         },
         {
             "gruppe": "ausstattung",
             "bezeichnung": {"de": "Infrastruktur"},
-            "werte": ["Restaurant_Besuchenden-WC_Behinderten-WC_Raumvermietung;NULL"],
+            # The trailing ";NULL" sentinel segment is gone, the real segment
+            # keeps its exact spelling.
+            "werte": ["Restaurant_Besuchenden-WC_Behinderten-WC_Raumvermietung"],
+        },
+        {
+            "gruppe": "hinweis",
+            "bezeichnung": {"de": "Betriebsferien Gebäude"},
+            "werte": ["Ja"],
+        },
+        {
+            "gruppe": "hinweis",
+            "bezeichnung": {"de": "Anreise (ZVV)"},
+            "werte": [
+                "Baumgartenstrasse 12",
+                (
+                    "https://www.zvv.ch/de/fahrplan-und-informationen/fahrplan.html"
+                    "?toname=Baumgartenstrasse%2012"
+                ),
+            ],
         },
     ]
 
     teilzeit = docs["stadt-zuerich-quartiertreff:qt-teilzeit"]
+    assert teilzeit["adresse"] == "Nordhaldenstrasse 4, 8050 Zürich"
     assert teilzeit["oeffnungszeiten"] == [
         {
             "bezeichnung": {"de": "Gebäude"},
@@ -254,19 +284,20 @@ def test_offline_quartiertreff_record_keeps_every_structured_detail(tmp_path: Pa
         "email": "qt.nordhalde@example.org",
         "telefonnummern": ["+41 44 415 68 68"],
     }
-    assert teilzeit["merkmale"] == [
-        {
-            "gruppe": "zugaenglichkeit",
-            "bezeichnung": {"de": "Hindernisfreiheit"},
-            "werte": ["0_"],
-        }
-    ]
+    # "0" means "no disabled parking" and ";NULL" means "no infrastructure", so
+    # neither leaves a noisy entry behind.
+    assert merkmal(teilzeit, "zugaenglichkeit", "Behindertenparkplatz") is None
+    assert merkmal(teilzeit, "ausstattung", "Infrastruktur") is None
+    assert merkmal(teilzeit, "hinweis", "Betriebsferien Gebäude") is None
+    assert merkmal(teilzeit, "zugaenglichkeit", "Hindernisfreiheit") == ["0_"]
 
     leer = docs["stadt-zuerich-quartiertreff:qt-leer"]
+    assert leer["adresse"] == "Rebenweg 6, 8041 Zürich"
     assert "oeffnungszeiten" not in leer
     assert "kontakt" not in leer
-    assert "merkmale" not in leer
     assert "beschreibung" not in leer
+    # "NULL;NULL" is a placeholder spelling, not content.
+    assert "merkmale" not in leer
 
 
 def test_offline_playground_media_lands_next_to_the_matching_records(tmp_path: Path):
@@ -285,18 +316,44 @@ def test_offline_playground_media_lands_next_to_the_matching_records(tmp_path: P
     assert private["bilder"] == [
         {
             "bild_url": f"/bilder/stadt-zuerich-spielplaetze/{expected_name}",
-            "bild_quelle_url": (
-                "https://www.ogd.stadt-zuerich.ch/geoportal_data_static/"
-                "fotos-der-spielplaetze.zip"
-            ),
+            "bild_quelle_url": ARCHIVE_URL,
             "bild_herkunft": "open_data",
         }
     ]
+
+    ohne_adresse = docs["stadt-zuerich-spielplaetze:sp-ohne-adresse"]
+    assert len(ohne_adresse["bilder"]) == 1
+
+    ohne_bild = docs["stadt-zuerich-spielplaetze:sp-ohne-bild"]
+    assert "bilder" not in ohne_bild
+
+    bilder = instance / "data" / "bilder" / "stadt-zuerich-spielplaetze"
+    stored = sorted(path.name for path in bilder.iterdir())
+    assert len(stored) == 2
+    assert expected_name in stored
+    assert all(
+        (bilder / name).read_bytes().startswith(b"\xff\xd8\xff") for name in stored
+    )
+
+
+def test_offline_playground_details_are_cleaned_and_merged(tmp_path: Path):
+    instance, fixtures = build_instance(tmp_path)
+
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    docs = load_docs(instance, "stadt-zuerich-spielplaetze")
+
+    private = docs["stadt-zuerich-spielplaetze:sp-private"]
+    assert private["adresse"] == "Erismannstrasse 2-16, 8004"
     assert private["merkmale"] == [
         {
             "gruppe": "zielgruppe",
             "bezeichnung": {"de": "Eignung"},
             "werte": ["0 - 5 Jahre"],
+        },
+        {
+            "gruppe": "hinweis",
+            "bezeichnung": {"de": "Art der Anlage"},
+            "werte": ["Spielplatz"],
         },
         {
             "gruppe": "ausstattung",
@@ -311,7 +368,9 @@ def test_offline_playground_media_lands_next_to_the_matching_records(tmp_path: P
         {
             "gruppe": "ausstattung",
             "bezeichnung": {"de": "Infrastruktur"},
-            "werte": ["Spielplatz"],
+            # Both source fields feed one label, the markup became a line break
+            # and the ";NULL" segment is gone.
+            "werte": ["Parkplatz", "Kiosk\nBancomat"],
         },
         {
             "gruppe": "hinweis",
@@ -323,29 +382,59 @@ def test_offline_playground_media_lands_next_to_the_matching_records(tmp_path: P
             "bezeichnung": {"de": "Hindernisfreiheit"},
             "werte": ["0__"],
         },
-    ]
-
-    ohne_adresse = docs["stadt-zuerich-spielplaetze:sp-ohne-adresse"]
-    assert ohne_adresse["adresse"] is None
-    assert ohne_adresse["lat"] == 47.360010
-    assert len(ohne_adresse["bilder"]) == 1
-
-    ohne_bild = docs["stadt-zuerich-spielplaetze:sp-ohne-bild"]
-    assert "bilder" not in ohne_bild
-    # ``_NULL`` is not a placeholder the shared normalisation knows, so the raw
-    # source value is kept instead of being invented away.
-    assert ohne_bild["merkmale"] == [
         {
-            "gruppe": "ausstattung",
-            "bezeichnung": {"de": "Infrastruktur"},
-            "werte": ["_NULL"],
-        }
+            "gruppe": "hinweis",
+            "bezeichnung": {"de": "Anreise (ZVV)"},
+            "werte": [
+                (
+                    "https://www.zvv.ch/de/fahrplan-und-informationen/fahrplan.html"
+                    "?toname=Erismannstrasse%202-16"
+                )
+            ],
+        },
     ]
 
-    bilder = instance / "data" / "bilder" / "stadt-zuerich-spielplaetze"
-    stored = sorted(path.name for path in bilder.iterdir())
-    assert len(stored) == 2
-    assert expected_name in stored
-    assert all(
-        (bilder / name).read_bytes().startswith(b"\xff\xd8\xff") for name in stored
+    # Without its own ``adresse`` the street plus postcode and place still give
+    # a usable full address.
+    ohne_adresse = docs["stadt-zuerich-spielplaetze:sp-ohne-adresse"]
+    assert ohne_adresse["adresse"] == "Waldrandweg, 8053 Zürich"
+    assert ohne_adresse["lat"] == 47.360010
+    assert merkmal(ohne_adresse, "hinweis", "Art der Anlage") == [
+        "Spielplatz in Badeanlage"
+    ]
+
+    # "_NULL" is a placeholder spelling, so nothing is left to show.
+    ohne_bild = docs["stadt-zuerich-spielplaetze:sp-ohne-bild"]
+    assert ohne_bild["adresse"] == "Bodenacker 25, 8046"
+    assert "merkmale" not in ohne_bild
+
+
+def test_offline_doubled_playground_name_is_folded_before_title_and_slug(
+    tmp_path: Path,
+):
+    instance, fixtures = build_instance(tmp_path)
+
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    docs = load_docs(instance, "stadt-zuerich-spielplaetze")
+
+    doppelt = docs["stadt-zuerich-spielplaetze:sp-doppelt"]
+    digest = hashlib.sha256(b"stadt-zuerich-spielplaetze:sp-doppelt").hexdigest()[:8]
+    assert doppelt["titel"] == {"de": "TC Mythenquai 2"}
+    assert doppelt["slug"] == f"tc-mythenquai-2-{digest}"
+    assert doppelt["id"] == f"tp_tc-mythenquai-2-{digest}"
+    # Without any address component the required field stays present and empty
+    # instead of dropping out of the document.
+    assert doppelt["adresse"] is None
+    assert merkmal(doppelt, "hinweis", "Art der Anlage") == ["Spielplatz"]
+
+    second_code, _ = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(days=1),
     )
+    after = load_docs(instance, "stadt-zuerich-spielplaetze")
+
+    assert second_code == 0
+    assert after["stadt-zuerich-spielplaetze:sp-doppelt"]["id"] == doppelt["id"]
+    assert after["stadt-zuerich-spielplaetze:sp-doppelt"]["slug"] == doppelt["slug"]

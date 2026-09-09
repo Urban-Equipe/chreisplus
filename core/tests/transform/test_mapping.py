@@ -224,7 +224,7 @@ def test_rejects_unknown_transform():
 
 
 def test_rejects_non_string_transform():
-    with pytest.raises(ValueError, match="transform must be a string"):
+    with pytest.raises(ValueError, match="transform must be a name"):
         evaluate_expression(
             {"properties": {"note": "x"}},
             {"path": "properties.note", "transform": None},

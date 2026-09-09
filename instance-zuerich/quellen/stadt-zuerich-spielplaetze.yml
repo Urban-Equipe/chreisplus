@@ -10,17 +10,32 @@ frequenz: monatlich
 entitaet: treffpunkt
 external_id: properties.poi_id
 mapping:
-  titel: properties.name
-  adresse: properties.adresse
+  # 37 Namen sind im Datensatz mit sich selbst verkettet; das wird vor Titel,
+  # ID und Slug zurückgefaltet.
+  titel:
+    path: properties.name
+    transform: collapse_doubled_text
   lat: _geojson.lat
   lon: _geojson.lon
+  # Strasse als Rückfall, danach PLZ und Ort. Fehlt alles, greift der
+  # `adresse: null`-Default weiter unten, damit das Pflichtfeld gesetzt bleibt.
+  adresse:
+    join:
+      - coalesce:
+          - properties.adresse
+          - properties.strasse
+      - join:
+          - properties.plz
+          - properties.ort
+        separator: " "
+    separator: ", "
   # Path expression on purpose: a Spielplatz without archive folder drops the
   # field instead of writing a schema-invalid `bilder: null`.
   bilder:
     path: _media.bilder
   beschreibung:
     path: properties.bemerkung
-    transform: html_text
+    transform: [html_text, drop_null_segments]
   kontakt:
     object:
       website: properties.www
@@ -76,9 +91,11 @@ mapping:
           - properties.oeffnungszeiten_schalter_sa
           - properties.oeffnungszeiten_schalter_so
   merkmale:
+    # Jedes `when` wiederholt exakt den Ausdruck aus `werte`, damit ein Merkmal
+    # nie ohne seine Pflichtwerte entsteht.
+    # `behindertenparkplatz` ist in allen 188 Features leer und wird deshalb
+    # hier bewusst nicht gemappt.
     list:
-      # Zürcher Katalogwerte, insbesondere die undokumentierten Codes in
-      # `hindernisfreiheit`, werden verlustfrei übernommen und nicht gedeutet.
       - object:
           gruppe: {const: zielgruppe}
           bezeichnung:
@@ -90,15 +107,27 @@ mapping:
         when:
           - properties.eignung
       - object:
+          gruppe: {const: hinweis}
+          bezeichnung:
+            object:
+              de: {const: Art der Anlage}
+          werte:
+            list:
+              - properties.typ
+        when:
+          - properties.typ
+      - object:
           gruppe: {const: ausstattung}
           bezeichnung:
             object:
               de: {const: Spielgeräte}
           werte:
             list:
-              - properties.geraete
+              - path: properties.geraete
+                transform: [html_text, drop_null_segments]
         when:
-          - properties.geraete
+          - path: properties.geraete
+            transform: [html_text, drop_null_segments]
       - object:
           gruppe: {const: ausstattung}
           bezeichnung:
@@ -106,9 +135,11 @@ mapping:
               de: {const: Elemente}
           werte:
             list:
-              - properties.elemente
+              - path: properties.elemente
+                transform: [html_text, drop_null_segments]
         when:
-          - properties.elemente
+          - path: properties.elemente
+            transform: [html_text, drop_null_segments]
       # Der Datensatz führt zwei Infrastrukturfelder; beide tragen dieselbe
       # Bedeutung und werden unter einer Bezeichnung zusammengeführt.
       - object:
@@ -118,11 +149,15 @@ mapping:
               de: {const: Infrastruktur}
           werte:
             list:
-              - properties.infrastruk
-              - properties.infrastruktur
+              - path: properties.infrastruk
+                transform: [html_text, drop_null_segments]
+              - path: properties.infrastruktur
+                transform: [html_text, drop_null_segments]
         when:
-          - properties.infrastruk
-          - properties.infrastruktur
+          - path: properties.infrastruk
+            transform: [html_text, drop_null_segments]
+          - path: properties.infrastruktur
+            transform: [html_text, drop_null_segments]
       - object:
           gruppe: {const: hinweis}
           bezeichnung:
@@ -130,9 +165,13 @@ mapping:
               de: {const: Besonderes}
           werte:
             list:
-              - properties.besonderes
+              - path: properties.besonderes
+                transform: [html_text, drop_null_segments]
         when:
-          - properties.besonderes
+          - path: properties.besonderes
+            transform: [html_text, drop_null_segments]
+      # Die undokumentierten Codes in `hindernisfreiheit` werden verlustfrei
+      # übernommen und nicht gedeutet.
       - object:
           gruppe: {const: zugaenglichkeit}
           bezeichnung:
@@ -144,17 +183,22 @@ mapping:
         when:
           - properties.hindernisfreiheit
       - object:
-          gruppe: {const: zugaenglichkeit}
+          gruppe: {const: hinweis}
           bezeichnung:
             object:
-              de: {const: Behindertenparkplatz}
+              de: {const: Anreise (ZVV)}
           werte:
             list:
-              - properties.behindertenparkplatz
+              - properties.zvv_label
+              - properties.zvv_link
         when:
-          - properties.behindertenparkplatz
+          - properties.zvv_label
+          - properties.zvv_link
 defaults:
   kategorien: [spielen]
+  # `adresse` ist Pflichtfeld; ohne jede Adresskomponente bleibt es explizit
+  # leer, statt aus dem Dokument zu verschwinden.
+  adresse: null
 media:
   type: zip_images
   url: https://www.ogd.stadt-zuerich.ch/geoportal_data_static/fotos-der-spielplaetze.zip

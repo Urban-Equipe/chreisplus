@@ -106,6 +106,59 @@ def _enriched_crawl_raw() -> dict:
     return yaml.safe_load(ENRICHED_CRAWL)
 
 
+def _mapped(expression: object) -> dict:
+    raw = yaml.safe_load(MIN)
+    raw["mapping"]["titel"] = expression
+    return raw
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        {"path": "summary", "transform": "html_text"},
+        {"path": "summary", "transform": "collapse_doubled_text"},
+        {"path": "summary", "transform": "drop_null_segments"},
+        {"path": "summary", "transform": ["html_text", "drop_null_segments"]},
+        {"coalesce": ["summary", {"const": "Ohne Titel"}]},
+        {"join": ["summary", "location"], "separator": ", "},
+        {"lookup": "summary", "values": {"-1": "Vorhanden", "0": None}},
+        {"lookup": "summary", "values": {"1": "Ja"}, "default": None},
+        {
+            "when": [{"path": "summary", "transform": "drop_null_segments"}],
+            "object": {"de": "summary"},
+        },
+    ],
+)
+def test_schema_accepts_the_generic_mapping_grammar(expression):
+    assert validate_quelle(_mapped(expression)) == []
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        {"path": "summary", "transform": "template"},
+        {"path": "summary", "transform": []},
+        {"path": "summary", "transform": ["html_text", "template"]},
+        {"coalesce": []},
+        {"coalesce": "summary"},
+        {"coalesce": ["summary"], "separator": ", "},
+        {"join": ["summary"]},
+        {"join": [], "separator": ", "},
+        {"join": ["summary"], "separator": 3},
+        {"separator": ", "},
+        {"lookup": "summary"},
+        {"values": {"a": "b"}},
+        {"lookup": "summary", "values": {}},
+        {"lookup": "summary", "values": {"a": ["b"]}},
+        {"lookup": "summary", "values": {"a": "b"}, "unexpected": True},
+        {"lookup": "summary", "values": {"a": "b"}, "default": ["x"]},
+        {"coalesce": ["summary"], "lookup": "summary"},
+    ],
+)
+def test_schema_rejects_unknown_or_conflicting_mapping_keys(expression):
+    assert validate_quelle(_mapped(expression))
+
+
 def test_crawl_enrichment_fields_must_not_be_empty():
     raw = _enriched_crawl_raw()
     raw["enrichments"][0]["fields"] = []

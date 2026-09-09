@@ -10,16 +10,31 @@ class ConstMappingExpression(TypedDict):
 
 class PathMappingExpression(TypedDict):
     path: str
-    transform: NotRequired[str]
+    transform: NotRequired[str | list[str]]
 
 
 class ObjectMappingExpression(TypedDict):
     object: dict[str, MappingExpression]
-    when: NotRequired[str | list[str]]
+    when: NotRequired[MappingExpression | list[MappingExpression]]
 
 
 class ListMappingExpression(TypedDict):
     list: list[MappingExpression]
+
+
+class CoalesceMappingExpression(TypedDict):
+    coalesce: list[MappingExpression]
+
+
+class JoinMappingExpression(TypedDict):
+    join: list[MappingExpression]
+    separator: str
+
+
+class LookupMappingExpression(TypedDict):
+    lookup: MappingExpression
+    values: dict[str, str | float | bool | None]
+    default: NotRequired[str | float | bool | None]
 
 
 type MappingExpression = (
@@ -28,6 +43,9 @@ type MappingExpression = (
     | PathMappingExpression
     | ObjectMappingExpression
     | ListMappingExpression
+    | CoalesceMappingExpression
+    | JoinMappingExpression
+    | LookupMappingExpression
 )
 
 

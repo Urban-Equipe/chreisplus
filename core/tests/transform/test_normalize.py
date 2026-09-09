@@ -44,6 +44,26 @@ def test_normalize_recursively_prunes_exact_null_markers():
     }
 
 
+def test_normalize_prunes_observed_underscore_and_doubled_null_spellings():
+    out = normalize(
+        {
+            "merkmale": [
+                {"werte": ["_NULL", " null;null ", "NULL;NULL", "Kiosk"]},
+                {"werte": ["_null"]},
+            ],
+            "beschreibung": "_NULL",
+        }
+    )
+
+    assert out == {"merkmale": [{"werte": ["Kiosk"]}], "beschreibung": None}
+
+
+def test_normalize_keeps_values_that_only_contain_a_null_spelling():
+    out = normalize({"merkmale": [{"werte": ["Kiosk_NULL", "NULL;NULL;NULL"]}]})
+
+    assert out == {"merkmale": [{"werte": ["Kiosk_NULL", "NULL;NULL;NULL"]}]}
+
+
 def test_normalize_preserves_top_level_null_keys():
     assert normalize({"adresse": "", "lat": None}) == {
         "adresse": None,

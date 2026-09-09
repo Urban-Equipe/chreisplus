@@ -2,7 +2,19 @@ from __future__ import annotations
 
 from typing import Any
 
-NULL_MARKERS = {"", "null", ";null", "null;", "null;null;", "n.a."}
+# Whole-string technical placeholders observed in open data exports. Only exact
+# matches are pruned: a value that merely contains one of these spellings, such
+# as "Kiosk_NULL", stays untouched.
+NULL_MARKERS = {
+    "",
+    "null",
+    ";null",
+    "null;",
+    "null;null",
+    "null;null;",
+    "_null",
+    "n.a.",
+}
 
 
 def is_usable(value: Any) -> bool:

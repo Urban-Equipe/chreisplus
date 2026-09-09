@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from chreisplus.register.loader import load_quelle_file
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
@@ -32,17 +34,28 @@ WEEKDAYS = (
     ("sonntag", "so"),
 )
 BEREICHE = (("Gebäude", "gebaeude"), ("Schalter", "schalter"))
+TEXT_CLEANUP = ["html_text", "drop_null_segments"]
+
+ADDRESS_EXPRESSION = {
+    "join": [
+        {"coalesce": ["properties.adresse", "properties.strasse"]},
+        {"join": ["properties.plz", "properties.ort"], "separator": " "},
+    ],
+    "separator": ", ",
+}
 
 
-def merkmal_labels(source, gruppe: str) -> dict[str, list[str]]:
-    labels: dict[str, list[str]] = {}
+def merkmale(source) -> dict[tuple[str, str], list]:
+    """Group and label of every Merkmal mapped to its ``werte`` expressions."""
+    out: dict[tuple[str, str], list] = {}
     for entry in source.mapping["merkmale"]["list"]:
         fields = entry["object"]
-        if fields["gruppe"]["const"] != gruppe:
-            continue
-        label = fields["bezeichnung"]["object"]["de"]["const"]
-        labels[label] = list(fields["werte"]["list"])
-    return labels
+        key = (
+            fields["gruppe"]["const"],
+            fields["bezeichnung"]["object"]["de"]["const"],
+        )
+        out[key] = list(fields["werte"]["list"])
+    return out
 
 
 def test_both_zuerich_opendata_sources_load_without_network():
@@ -56,8 +69,6 @@ def test_both_zuerich_opendata_sources_load_without_network():
         assert source.frequenz == "monatlich"
         assert source.lizenz == "cc0"
         assert source.external_id_path == "properties.poi_id"
-        assert source.mapping["titel"] == "properties.name"
-        assert source.mapping["adresse"] == "properties.adresse"
         assert source.mapping["lat"] == "_geojson.lat"
         assert source.mapping["lon"] == "_geojson.lon"
         assert source.geo is not None
@@ -72,7 +83,6 @@ def test_both_zuerich_opendata_sources_load_without_network():
     assert quartiertreff.public_url == (
         "https://data.stadt-zuerich.ch/dataset/geo_quartiertreff"
     )
-    assert quartiertreff.defaults == {"kategorien": ["treffen"]}
     assert quartiertreff.media is None
 
     assert spielplaetze.id == "stadt-zuerich-spielplaetze"
@@ -80,7 +90,27 @@ def test_both_zuerich_opendata_sources_load_without_network():
     assert spielplaetze.public_url == (
         "https://data.stadt-zuerich.ch/dataset/geo_poi_oeffentliche_spielplaetze"
     )
-    assert spielplaetze.defaults == {"kategorien": ["spielen"]}
+
+
+@pytest.mark.parametrize(
+    ("path", "kategorie"),
+    [(QUARTIERTREFF, "treffen"), (SPIELPLAETZE, "spielen")],
+)
+def test_address_is_composed_generically_and_stays_a_present_field(path, kategorie):
+    source = load_quelle_file(path)
+
+    assert source.mapping["adresse"] == ADDRESS_EXPRESSION
+    # ``adresse`` is a required entity field, so the composed expression needs a
+    # declared empty value for records without any address component.
+    assert source.defaults == {"kategorien": [kategorie], "adresse": None}
+
+
+def test_only_the_playground_titles_are_folded():
+    assert load_quelle_file(QUARTIERTREFF).mapping["titel"] == "properties.name"
+    assert load_quelle_file(SPIELPLAETZE).mapping["titel"] == {
+        "path": "properties.name",
+        "transform": "collapse_doubled_text",
+    }
 
 
 def test_kontakt_and_beschreibung_come_from_shared_source_fields():
@@ -93,7 +123,7 @@ def test_kontakt_and_beschreibung_come_from_shared_source_fields():
         }
         assert source.mapping["beschreibung"] == {
             "path": "properties.bemerkung",
-            "transform": "html_text",
+            "transform": TEXT_CLEANUP,
         }
 
 
@@ -110,45 +140,74 @@ def test_every_weekday_field_is_mapped_and_guards_its_own_schedule():
                 for tag, kurz in WEEKDAYS
             }
             assert fields["wochentage"]["object"] == expected
-            # Every weekday used inside the schedule has to guard it, otherwise
-            # a record whose only usable day is missing from ``when`` would
-            # emit a schedule without ``wochentage``.
             assert set(schedule["when"]) == set(expected.values())
 
 
 def test_zuerich_catalogue_values_map_onto_generic_merkmale_groups():
-    quartiertreff = load_quelle_file(QUARTIERTREFF)
-    spielplaetze = load_quelle_file(SPIELPLAETZE)
+    quartiertreff = merkmale(load_quelle_file(QUARTIERTREFF))
+    spielplaetze = merkmale(load_quelle_file(SPIELPLAETZE))
 
-    assert merkmal_labels(quartiertreff, "zugaenglichkeit") == {
-        "Hindernisfreiheit": ["properties.hindernisfreiheit"],
-        "Behindertenparkplatz": ["properties.behindertenparkplatz"],
+    behindertenparkplatz = {
+        "lookup": "properties.behindertenparkplatz",
+        "values": {"-1": "Vorhanden", "0": None},
     }
-    assert merkmal_labels(quartiertreff, "ausstattung") == {
-        "Infrastruktur": ["properties.infrastruktur"],
-    }
-    assert merkmal_labels(quartiertreff, "zielgruppe") == {}
-    assert merkmal_labels(quartiertreff, "hinweis") == {}
-
-    assert merkmal_labels(spielplaetze, "zielgruppe") == {
-        "Eignung": ["properties.eignung"],
-    }
-    assert merkmal_labels(spielplaetze, "ausstattung") == {
-        "Spielgeräte": ["properties.geraete"],
-        "Elemente": ["properties.elemente"],
-        "Infrastruktur": ["properties.infrastruk", "properties.infrastruktur"],
-    }
-    assert merkmal_labels(spielplaetze, "hinweis") == {
-        "Besonderes": ["properties.besonderes"],
-    }
-    assert merkmal_labels(spielplaetze, "zugaenglichkeit") == {
-        "Hindernisfreiheit": ["properties.hindernisfreiheit"],
-        "Behindertenparkplatz": ["properties.behindertenparkplatz"],
+    assert quartiertreff == {
+        ("zugaenglichkeit", "Hindernisfreiheit"): ["properties.hindernisfreiheit"],
+        ("zugaenglichkeit", "Behindertenparkplatz"): [behindertenparkplatz],
+        ("ausstattung", "Infrastruktur"): [
+            {"path": "properties.infrastruktur", "transform": TEXT_CLEANUP}
+        ],
+        ("hinweis", "Betriebsferien Gebäude"): [
+            {
+                "lookup": "properties.isbetriebsferien_gebaeude",
+                "values": {"1": "Ja", "0": None},
+            }
+        ],
+        ("hinweis", "Anreise (ZVV)"): [
+            "properties.zvv_label",
+            "properties.zvv_link",
+        ],
     }
 
-    for source in (quartiertreff, spielplaetze):
+    assert spielplaetze == {
+        ("zielgruppe", "Eignung"): ["properties.eignung"],
+        ("hinweis", "Art der Anlage"): ["properties.typ"],
+        ("ausstattung", "Spielgeräte"): [
+            {"path": "properties.geraete", "transform": TEXT_CLEANUP}
+        ],
+        ("ausstattung", "Elemente"): [
+            {"path": "properties.elemente", "transform": TEXT_CLEANUP}
+        ],
+        ("ausstattung", "Infrastruktur"): [
+            {"path": "properties.infrastruk", "transform": TEXT_CLEANUP},
+            {"path": "properties.infrastruktur", "transform": TEXT_CLEANUP},
+        ],
+        ("hinweis", "Besonderes"): [
+            {"path": "properties.besonderes", "transform": TEXT_CLEANUP}
+        ],
+        ("zugaenglichkeit", "Hindernisfreiheit"): ["properties.hindernisfreiheit"],
+        ("hinweis", "Anreise (ZVV)"): [
+            "properties.zvv_label",
+            "properties.zvv_link",
+        ],
+    }
+
+
+def test_playgrounds_drop_the_disabled_parking_field_that_carries_no_value():
+    # All 188 live features leave `behindertenparkplatz` empty, so mapping it
+    # would only add a permanently dead branch.
+    assert ("zugaenglichkeit", "Behindertenparkplatz") not in merkmale(
+        load_quelle_file(SPIELPLAETZE)
+    )
+    text = SPIELPLAETZE.read_text(encoding="utf-8")
+    assert "properties.behindertenparkplatz" not in text
+
+
+def test_every_merkmal_guard_repeats_its_own_value_expression():
+    for path in (QUARTIERTREFF, SPIELPLAETZE):
+        source = load_quelle_file(path)
         for entry in source.mapping["merkmale"]["list"]:
-            assert set(entry["when"]) == set(entry["object"]["werte"]["list"])
+            assert entry["when"] == entry["object"]["werte"]["list"]
 
 
 def test_playground_media_joins_the_archive_on_poi_id():
