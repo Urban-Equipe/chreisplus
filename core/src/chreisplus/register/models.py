@@ -4,6 +4,49 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class CrawlEnrichment:
+    """Declarative join against a second crawl page.
+
+    ``required`` is an aggregate guard, not a per-record flag: it fails the
+    whole source before any upsert when the enrichment page yields no rows, no
+    usable join key at all, or matches no primary record. Individual unmatched
+    or ambiguous records stay non-fatal warnings.
+    """
+
+    url: str
+    item_selector: str
+    selectors: dict[str, str]
+    primary_key: str
+    enrichment_key: str
+    fields: tuple[str, ...]
+    required: bool
+
+
+@dataclass(frozen=True)
+class GeoBounds:
+    min_lat: float
+    max_lat: float
+    min_lon: float
+    max_lon: float
+
+
+@dataclass(frozen=True)
+class GeoConfig:
+    """Source coordinate policy.
+
+    ``required`` is an aggregate guard, not a per-record flag: a non-empty
+    batch that resolves zero coordinates while at least one record stays
+    unresolved fails the source before any upsert or state write. A mix of
+    resolved and unresolved records stays ok with warnings and geo counts,
+    and ``required: false`` writes a fully unresolved batch with null
+    coordinates.
+    """
+
+    required: bool
+    bounds: GeoBounds
+
+
+@dataclass(frozen=True)
 class Source:
     id: str
     name: str
@@ -22,3 +65,5 @@ class Source:
     item_selector: str | None = None
     selectors: dict[str, str] | None = None
     pagination: dict | None = None
+    enrichments: tuple[CrawlEnrichment, ...] = ()
+    geo: GeoConfig | None = None

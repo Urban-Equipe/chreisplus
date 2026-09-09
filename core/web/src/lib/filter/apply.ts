@@ -1,6 +1,5 @@
-import { stringField } from "../detail/accessors";
-import { resolveRef } from "../detail/related";
 import { slugifyQuartier } from "../export/slug";
+import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
 import { resolveBuildInstant } from "../zeit/build-instant";
 import { occurrences } from "../zeit/occurrences";
@@ -12,25 +11,7 @@ export type ApplyFilterOptions = {
   buildInstant: Date;
 };
 
-export function entityQuartier(
-  entity: JoinedEntity,
-  byId: Map<string, JoinedEntity>,
-): string | null {
-  if (entity.entitaet === "treffpunkt") {
-    return stringField(entity, "quartier");
-  }
-  if (entity.entitaet === "aktivitaet") {
-    const own = stringField(entity, "quartier");
-    if (own !== null) {
-      return own;
-    }
-  }
-  const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
-  if (treffpunkt === null || treffpunkt.entitaet !== "treffpunkt") {
-    return null;
-  }
-  return stringField(treffpunkt, "quartier");
-}
+export const entityQuartier = effectiveQuartier;
 
 function matchesKategorien(entity: JoinedEntity, keys: string[]): boolean {
   if (keys.length === 0) {
@@ -83,7 +64,7 @@ export function applyFilter(
       return false;
     }
     if (state.quartier !== null) {
-      const name = entityQuartier(entity, byId);
+      const name = effectiveQuartier(entity, byId);
       if (name === null || slugifyQuartier(name) !== state.quartier) {
         return false;
       }

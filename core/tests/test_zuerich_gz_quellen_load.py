@@ -26,3 +26,26 @@ def test_gz_quellen_load():
     assert treffpunkt.external_id_path == "url"
     assert treffpunkt.item_selector == 'article.gz-item[data-link^="/gz-"]'
     assert "weblokalisierung" not in treffpunkt.mapping
+    assert treffpunkt.mapping["titel"] == "name"
+    assert treffpunkt.mapping["adresse"] == "address"
+    assert treffpunkt.mapping["lat"] == "lat"
+    assert treffpunkt.mapping["lon"] == "lon"
+    assert len(treffpunkt.enrichments) == 1
+    enrichment = treffpunkt.enrichments[0]
+    assert enrichment.url == "https://gz-zh.ch/standorte/"
+    assert enrichment.item_selector == "#map .marker[data-lat][data-lng]"
+    assert enrichment.selectors == {
+        "url": "a::attr(href)",
+        "lat": "::attr(data-lat)",
+        "lon": "::attr(data-lng)",
+    }
+    assert enrichment.primary_key == "url"
+    assert enrichment.enrichment_key == "url"
+    assert enrichment.fields == ("lat", "lon")
+    assert enrichment.required is True
+    assert treffpunkt.geo is not None
+    assert treffpunkt.geo.required is True
+    assert treffpunkt.geo.bounds.min_lat == 47.30
+    assert treffpunkt.geo.bounds.max_lat == 47.45
+    assert treffpunkt.geo.bounds.min_lon == 8.44
+    assert treffpunkt.geo.bounds.max_lon == 8.63

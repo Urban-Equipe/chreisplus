@@ -1,6 +1,9 @@
 import type { FeatureCollection } from "geojson";
 import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
 import * as maplibregl from "maplibre-gl";
+// MapLibre derives its worker URL from import.meta.url at runtime, which no
+// bundler can discover, so point it at a worker Vite actually emits.
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import { resolveMapPinColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
@@ -15,28 +18,49 @@ function registerPmtilesProtocol(): void {
   protocolRegistered = true;
 }
 
+export function transformStyleWithLocalPmtiles(
+  previous: StyleSpecification | undefined,
+  next: StyleSpecification,
+  archiveHref: string,
+): StyleSpecification {
+  const source = next.sources.basemap;
+  if (source?.type !== "vector") return next;
+
+  const sources: StyleSpecification["sources"] = {
+    ...next.sources,
+    basemap: {
+      ...source,
+      url: `pmtiles://${archiveHref}`,
+    },
+  };
+  for (const [id, previousSource] of Object.entries(previous?.sources ?? {})) {
+    if (id !== "basemap" && !(id in sources)) sources[id] = previousSource;
+  }
+
+  const layerIds = new Set(next.layers.map(({ id }) => id));
+  const runtimeLayers = (previous?.layers ?? []).filter(
+    (layer) =>
+      "source" in layer &&
+      layer.source !== "basemap" &&
+      !layerIds.has(layer.id),
+  );
+
+  return {
+    ...next,
+    sources,
+    layers: [...next.layers, ...runtimeLayers],
+  };
+}
+
 function styleWithLocalPmtiles(styleUrl: string) {
   const absoluteStyleUrl = new URL(styleUrl, window.location.href);
   const archiveUrl = new URL("basemap.fixture.pmtiles", absoluteStyleUrl);
 
   return (
-    _previous: StyleSpecification | undefined,
+    previous: StyleSpecification | undefined,
     next: StyleSpecification,
-  ): StyleSpecification => {
-    const source = next.sources.basemap;
-    if (source?.type !== "vector") return next;
-
-    return {
-      ...next,
-      sources: {
-        ...next.sources,
-        basemap: {
-          ...source,
-          url: `pmtiles://${archiveUrl.href}`,
-        },
-      },
-    };
-  };
+  ): StyleSpecification =>
+    transformStyleWithLocalPmtiles(previous, next, archiveUrl.href);
 }
 
 export function mountKarte(opts: {
@@ -46,6 +70,7 @@ export function mountKarte(opts: {
   attribution?: string;
   initialBounds?: [[number, number], [number, number]];
 }): maplibregl.Map {
+  maplibregl.setWorkerUrl(workerUrl);
   registerPmtilesProtocol();
 
   const rootStyle = getComputedStyle(document.documentElement);

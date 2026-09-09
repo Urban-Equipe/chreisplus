@@ -292,6 +292,99 @@ describe("buildCalendarIcs", () => {
 });
 
 describe("buildExports", () => {
+  const oneOff: JoinedEntity = {
+    id: "ak_kurs",
+    external_id: "src-a:event-1",
+    source: "src-a",
+    last_seen: "2026-08-28T10:00:00Z",
+    entitaet: "aktivitaet",
+    titel: { de: "Kurs" },
+    start: "2026-09-01T18:00:00+02:00",
+    source_url: "https://example.org/kurs",
+    first_seen: "2026-08-28T12:00:00+02:00",
+  };
+
+  const quartierDefs = [
+    { name: "Testquartier", slug: "testquartier" },
+    { name: "Anderes Quartier", slug: "anderes-quartier" },
+  ];
+
+  function quartierIcs(
+    entities: JoinedEntity[],
+    slug = "testquartier",
+  ): string {
+    return (
+      buildExports({
+        entities,
+        kategorien: [],
+        quartiere: quartierDefs,
+      }).get(`export/quartier/${slug}.ics`) ?? ""
+    );
+  }
+
+  it("inherits Treffpunkt quartier in quartier ICS slices", () => {
+    const place = tp({ id: "tp_q", quartier: "Testquartier" });
+    const inherited = {
+      ...oneOff,
+      id: "ak_inherited",
+      external_id: "src:event-inherited",
+      quartier: null,
+      treffpunkt_id: "tp_q",
+    };
+    const ownElsewhere = {
+      ...oneOff,
+      id: "ak_own",
+      external_id: "src:event-own",
+      quartier: "Anderes Quartier",
+      treffpunkt_id: "tp_q",
+    };
+    const entities = [place, inherited, ownElsewhere];
+
+    const testquartier = quartierIcs(entities);
+    expect(testquartier).toContain("ak_inherited@chreisplus");
+    expect(testquartier).not.toContain("ak_own@chreisplus");
+
+    const anderes = quartierIcs(entities, "anderes-quartier");
+    expect(anderes).toContain("ak_own@chreisplus");
+    expect(anderes).not.toContain("ak_inherited@chreisplus");
+  });
+
+  it("excludes activities with missing Treffpunkt from quartier ICS", () => {
+    const orphaned = {
+      ...oneOff,
+      id: "ak_orphan",
+      external_id: "src:event-orphan",
+      quartier: null,
+      treffpunkt_id: "tp_missing",
+    };
+
+    const testquartier = quartierIcs([orphaned]);
+    expect(testquartier).not.toContain("ak_orphan@chreisplus");
+  });
+
+  it("moves inherited activity when Treffpunkt quartier changes", () => {
+    const place = tp({ id: "tp_q", quartier: "Testquartier" });
+    const inherited = {
+      ...oneOff,
+      id: "ak_inherited",
+      external_id: "src:event-inherited",
+      quartier: null,
+      treffpunkt_id: "tp_q",
+    };
+    const entities = [place, inherited];
+
+    expect(quartierIcs(entities)).toContain("ak_inherited@chreisplus");
+    expect(quartierIcs(entities, "anderes-quartier")).not.toContain(
+      "ak_inherited@chreisplus",
+    );
+
+    place.quartier = "Anderes Quartier";
+    expect(quartierIcs(entities)).not.toContain("ak_inherited@chreisplus");
+    expect(quartierIcs(entities, "anderes-quartier")).toContain(
+      "ak_inherited@chreisplus",
+    );
+  });
+
   it("writes geojson, all ICS slices, and lizenz.txt", () => {
     const files = buildExports({
       entities: loadEntities(mini),

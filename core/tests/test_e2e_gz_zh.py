@@ -12,6 +12,7 @@ from chreisplus.transform.validate import validate_entity, validate_quelle
 CORE = Path(__file__).resolve().parents[1]
 BEISPIEL = CORE / "beispiel-stadt"
 FIXTURES = CORE / "fixtures"
+GZ_QUARTIERE = FIXTURES / "gz-zh-quartiere.geojson"
 NOW = datetime(2026, 8, 31, 12, 0, tzinfo=timezone(timedelta(hours=2)))
 
 AKTIVITAET_QUELLE = """\
@@ -64,16 +65,36 @@ external_id: gz_slug
 item_selector: li.standort
 selectors:
   name: a.name
+  url: a::attr(href)
   gz_slug: ::attr(data-slug)
   address: .address
 mapping:
   titel: name
   slug: gz_slug
   adresse: address
+  lat: lat
+  lon: lon
 defaults:
   kategorien: [meet]
-  lat: null
-  lon: null
+enrichments:
+  - url: file:gz-zh-standorte-map.html
+    item_selector: "#map .marker[data-lat][data-lng]"
+    selectors:
+      url: a::attr(href)
+      lat: ::attr(data-lat)
+      lon: ::attr(data-lng)
+    join:
+      primary: url
+      enrichment: url
+    fields: [lat, lon]
+    required: true
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
 lizenz: cc0
 bildrechte: keine
 aktiv: true
@@ -86,6 +107,10 @@ FOLDER_TO_ENTITAET = {
 }
 
 
+def test_offline_gz_geo_fixture_is_self_contained():
+    assert GZ_QUARTIERE.is_file()
+
+
 def build_instance(tmp_path: Path) -> tuple[Path, Path]:
     instance = tmp_path / "instance"
     fixtures = tmp_path / "fixtures"
@@ -93,7 +118,7 @@ def build_instance(tmp_path: Path) -> tuple[Path, Path]:
     (instance / "quellen").mkdir()
     shutil.copy2(BEISPIEL / "kategorien.yml", instance / "kategorien.yml")
     shutil.copy2(
-        BEISPIEL / "geo" / "quartiere.geojson",
+        GZ_QUARTIERE,
         instance / "geo" / "quartiere.geojson",
     )
     shutil.copytree(FIXTURES, fixtures)
@@ -129,14 +154,54 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
         json.loads(path.read_text(encoding="utf-8"))
         for path in (data / "aktivitaeten" / "gz-zh").glob("*.json")
     ]
-    assert any(treffpunkt["id"] == "tp_gz-oerlikon" for treffpunkt in treffpunkte)
-    assert aktivitaeten
+    src = next(item for item in report["sources"] if item["id"] == "gz-zh-standorte")
+    assert src["geo"] == {"resolved": 17, "unresolved": 0}
+    assert src["alerts"] == []
+    assert len(treffpunkte) == 17
+    assert all(isinstance(treffpunkt["lat"], float) for treffpunkt in treffpunkte)
+    assert all(
+        treffpunkt["quartier"] == "GZ Testquartier" and treffpunkt["kreis"] == 99
+        for treffpunkt in treffpunkte
+    )
+    treffpunkte_by_id = {treffpunkt["id"]: treffpunkt for treffpunkt in treffpunkte}
+    expected_representatives = {
+        "tp_gz-affoltern": {
+            "titel": {"de": "GZ Affoltern"},
+            "adresse": "Bodenacker 25, 8046 Zürich",
+            "lat": 47.4245125,
+            "lon": 8.510871899999984,
+        },
+        "tp_gz-leimbach": {
+            "titel": {"de": "GZ Leimbach"},
+            "adresse": "Rebenweg 6, 8041 Zürich",
+            "lat": 47.32626760000001,
+            "lon": 8.514247800000021,
+        },
+        "tp_gz-oerlikon": {
+            "titel": {"de": "GZ Oerlikon"},
+            "adresse": "Gubelstrasse 10, 8050 Zürich",
+            "lat": 47.4078169,
+            "lon": 8.545733700000028,
+        },
+        "tp_gz-witikon": {
+            "titel": {"de": "GZ Witikon"},
+            "adresse": "Witikonerstrasse 405, 8053 Zürich",
+            "lat": 47.3600097,
+            "lon": 8.594199300000014,
+        },
+    }
+    for treffpunkt_id, expected in expected_representatives.items():
+        assert {
+            field: treffpunkte_by_id[treffpunkt_id][field] for field in expected
+        } == expected
+
+    aktivitaeten_by_title = {
+        aktivitaet["titel"]["de"]: aktivitaet for aktivitaet in aktivitaeten
+    }
+    assert aktivitaeten_by_title["Yoga"]["treffpunkt_id"] == "tp_gz-oerlikon"
+    assert aktivitaeten_by_title["Spieltreff"]["treffpunkt_id"] == "tp_gz-affoltern"
     assert any(
         aktivitaet.get("wiederholung") or aktivitaet.get("start")
-        for aktivitaet in aktivitaeten
-    )
-    assert any(
-        aktivitaet.get("treffpunkt_id") == "tp_gz-oerlikon"
         for aktivitaet in aktivitaeten
     )
 

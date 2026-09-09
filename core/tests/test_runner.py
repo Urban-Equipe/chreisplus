@@ -55,6 +55,59 @@ bildrechte: keine
 aktiv: true
 """
 
+CRAWL_GEO_YML = """\
+id: orte
+name: Test Orte
+organisation:
+  name: Test Org
+  website: https://example.org
+adapter: crawl
+url: file:primary.html
+frequenz: taeglich
+entitaet: treffpunkt
+external_id: url
+item_selector: article.place
+selectors:
+  title: h2
+  url: ::attr(data-link)
+  address: .address
+mapping:
+  titel: title
+  adresse: address
+  lat: lat
+  lon: lon
+defaults:
+  kategorien:
+    - meet
+enrichments:
+  - url: file:map.html
+    item_selector: .marker
+    selectors:
+      url: ::attr(data-link)
+      lat: ::attr(data-lat)
+      lon: ::attr(data-lon)
+    join:
+      primary: url
+      enrichment: url
+    fields: [lat, lon]
+    required: true
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+CRAWL_GEO_OPTIONAL_YML = CRAWL_GEO_YML.replace(
+    "geo:\n  required: true",
+    "geo:\n  required: false",
+)
+
 INACTIVE_YML = """\
 id: ruhend
 name: Ruhend
@@ -97,6 +150,54 @@ def tree_bytes(root: Path) -> dict[str, bytes]:
 
 def source_by_id(report: dict, source_id: str) -> dict:
     return next(s for s in report["sources"] if s["id"] == source_id)
+
+
+def write_geo_pages(fixtures: Path, map_rows: str) -> None:
+    fixtures.mkdir(exist_ok=True)
+    (fixtures / "primary.html").write_text(
+        (
+            "<article class='place' data-link='https://example.org/gz-a/'>"
+            "<h2>GZ A</h2><span class='address'>A-Strasse 1</span></article>"
+            "<article class='place' data-link='https://example.org/gz-b/'>"
+            "<h2>GZ B</h2><span class='address'>B-Strasse 2</span></article>"
+        ),
+        encoding="utf-8",
+    )
+    (fixtures / "map.html").write_text(map_rows, encoding="utf-8")
+
+
+def geo_marker(slug: str = "gz-a", *, lat: str = "47.40", lon: str = "8.50") -> str:
+    return (
+        f"<div class='marker' data-link='https://example.org/{slug}/' "
+        f"data-lat='{lat}' data-lon='{lon}'></div>"
+    )
+
+
+def run_state_bytes(instance: Path) -> dict[str, bytes]:
+    state = instance / "state"
+    return {
+        name: (state / name).read_bytes()
+        for name in ("source_runs.json", "last_seen.json")
+    }
+
+
+def divergent_identity_geo_yml() -> str:
+    return CRAWL_GEO_YML.replace(
+        "external_id: url",
+        "external_id: identity",
+    ).replace(
+        "  url: ::attr(data-link)\n",
+        "  url: ::attr(data-link)\n  identity: ::attr(data-identity)\n",
+        1,
+    )
+
+
+def read_document(instance: Path, external_id: str) -> dict:
+    for path in (instance / "data" / "treffpunkte").rglob("*.json"):
+        document = json.loads(path.read_text(encoding="utf-8"))
+        if document["external_id"] == external_id:
+            return document
+    raise AssertionError(f"document not found: {external_id}")
 
 
 def test_force_run_creates_files(tmp_path: Path):
@@ -346,6 +447,359 @@ def test_adapter_error_leaves_files_and_skips_source_runs(tmp_path: Path):
     assert (instance / "state" / "source_runs.json").read_bytes() == runs_before
     assert (instance / "state" / "last_seen.json").read_bytes() == last_seen_before
     assert code == 1
+
+
+def test_geo_source_reports_resolution_counts_and_detailed_alerts(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker())
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["status"] == "ok"
+    assert src["geo"] == {"resolved": 1, "unresolved": 1}
+    assert src["alerts"] == [
+        {
+            "kind": "geo_missing",
+            "severity": "warn",
+            "external_id": "orte:https://example.org/gz-b/",
+            "fields": ["lat", "lon"],
+            "message": "source coordinates are missing",
+        }
+    ]
+    missing = read_document(instance, "orte:https://example.org/gz-b/")
+    assert missing["lat"] is None
+    assert missing["lon"] is None
+
+
+def test_geo_source_preserves_ambiguous_enrichment_as_only_record_alert(
+    tmp_path: Path,
+):
+    fixtures = tmp_path / "fixtures"
+    marker = geo_marker()
+    write_geo_pages(fixtures, marker + marker + geo_marker("gz-b"))
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["alerts"] == [
+        {
+            "kind": "enrichment_ambiguous",
+            "severity": "warn",
+            "external_id": "orte:https://example.org/gz-a/",
+            "fields": ["lat", "lon"],
+            "message": "multiple enrichment rows matched the primary record",
+        }
+    ]
+
+
+def test_geo_missing_with_distinct_join_key_uses_one_canonical_alert(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker())
+    (fixtures / "primary.html").write_text(
+        (
+            "<article class='place' data-link='https://example.org/gz-a/' "
+            "data-identity='entity-a'>"
+            "<h2>GZ A</h2><span class='address'>A-Strasse 1</span></article>"
+            "<article class='place' data-link='https://example.org/gz-b/' "
+            "data-identity='entity-b'>"
+            "<h2>GZ B</h2><span class='address'>B-Strasse 2</span></article>"
+        ),
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", divergent_identity_geo_yml())
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["alerts"] == [
+        {
+            "kind": "geo_missing",
+            "severity": "warn",
+            "external_id": "orte:entity-b",
+            "fields": ["lat", "lon"],
+            "message": "source coordinates are missing",
+        }
+    ]
+
+
+def test_ambiguous_geo_with_distinct_join_key_suppresses_generic_missing(
+    tmp_path: Path,
+):
+    fixtures = tmp_path / "fixtures"
+    marker = geo_marker()
+    write_geo_pages(fixtures, marker + marker + geo_marker("gz-b"))
+    (fixtures / "primary.html").write_text(
+        (
+            "<article class='place' data-link='https://example.org/gz-a/' "
+            "data-identity='entity-a'>"
+            "<h2>GZ A</h2><span class='address'>A-Strasse 1</span></article>"
+            "<article class='place' data-link='https://example.org/gz-b/' "
+            "data-identity='entity-b'>"
+            "<h2>GZ B</h2><span class='address'>B-Strasse 2</span></article>"
+        ),
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", divergent_identity_geo_yml())
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["alerts"] == [
+        {
+            "kind": "enrichment_ambiguous",
+            "severity": "warn",
+            "external_id": "orte:entity-a",
+            "fields": ["lat", "lon"],
+            "message": "multiple enrichment rows matched the primary record",
+        }
+    ]
+
+
+def test_non_geo_enrichment_missing_stays_visible_with_canonical_id(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker("gz-c"))
+    (fixtures / "primary.html").write_text(
+        (
+            "<article class='place' data-link='https://example.org/gz-a/'>"
+            "<h2>GZ A</h2><span class='address'>A-Strasse 1</span></article>"
+        ),
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    source_yml = CRAWL_GEO_YML.replace(
+        """\
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+""",
+        "",
+    ).replace("    required: true", "    required: false")
+    write_quelle(instance, "orte.yml", source_yml)
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["alerts"] == [
+        {
+            "kind": "enrichment_missing",
+            "severity": "warn",
+            "external_id": "orte:https://example.org/gz-a/",
+            "fields": ["lat", "lon"],
+            "message": "no enrichment row matched the primary record",
+        }
+    ]
+
+
+def test_required_geo_enrichment_failure_preserves_data_and_run_state(
+    tmp_path: Path,
+):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker())
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before_data = tree_bytes(instance / "data")
+    runs_before = (instance / "state" / "source_runs.json").read_bytes()
+    last_seen_before = (instance / "state" / "last_seen.json").read_bytes()
+    (fixtures / "map.html").write_text("<div class='other'></div>", encoding="utf-8")
+
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 1
+    src = source_by_id(report, "orte")
+    assert src["status"] == "failed"
+    assert tree_bytes(instance / "data") == before_data
+    assert (instance / "state" / "source_runs.json").read_bytes() == runs_before
+    assert (instance / "state" / "last_seen.json").read_bytes() == last_seen_before
+
+
+def test_required_enrichment_without_join_keys_preserves_data_and_run_state(
+    tmp_path: Path,
+):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker())
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before_data = tree_bytes(instance / "data")
+    before_state = run_state_bytes(instance)
+    (fixtures / "map.html").write_text(
+        "<div class='marker' data-lat='47.40' data-lon='8.50'></div>",
+        encoding="utf-8",
+    )
+
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 1
+    src = source_by_id(report, "orte")
+    assert src["status"] == "failed"
+    assert src["errors"] == [
+        {"message": "required enrichment extracted zero usable join keys"}
+    ]
+    assert tree_bytes(instance / "data") == before_data
+    assert run_state_bytes(instance) == before_state
+
+
+def test_required_enrichment_without_primary_match_preserves_data_and_run_state(
+    tmp_path: Path,
+):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker())
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before_data = tree_bytes(instance / "data")
+    before_state = run_state_bytes(instance)
+    (fixtures / "map.html").write_text(geo_marker("gz-umbenannt"), encoding="utf-8")
+
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 1
+    src = source_by_id(report, "orte")
+    assert src["status"] == "failed"
+    assert src["errors"] == [
+        {"message": "required enrichment matched zero primary records"}
+    ]
+    assert tree_bytes(instance / "data") == before_data
+    assert run_state_bytes(instance) == before_state
+
+
+def test_required_geo_without_any_resolution_fails_before_writes(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker() + geo_marker("gz-b"))
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before_data = tree_bytes(instance / "data")
+    before_state = run_state_bytes(instance)
+    write_geo_pages(
+        fixtures,
+        geo_marker(lat="10.00") + geo_marker("gz-b", lat="10.00"),
+    )
+
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 1
+    src = source_by_id(report, "orte")
+    assert src["status"] == "failed"
+    assert src["geo"] == {"resolved": 0, "unresolved": 2}
+    assert src["errors"] == [
+        {"message": "geo required: source resolved no usable coordinates"}
+    ]
+    assert any(
+        a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"]
+    )
+    assert tree_bytes(instance / "data") == before_data
+    assert run_state_bytes(instance) == before_state
+
+
+def test_required_geo_partial_resolution_writes_records_and_counts(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker() + geo_marker("gz-b", lat="10.00"))
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["status"] == "ok"
+    assert src["geo"] == {"resolved": 1, "unresolved": 1}
+    assert src["new"] == 2
+    assert [item["kind"] for item in src["alerts"]] == ["geo_implausible"]
+    assert read_document(instance, "orte:https://example.org/gz-a/")["lat"] == 47.40
+    assert read_document(instance, "orte:https://example.org/gz-b/")["lat"] is None
+
+
+def test_optional_geo_writes_fully_unresolved_batch(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(
+        fixtures,
+        geo_marker(lat="10.00") + geo_marker("gz-b", lat="10.00"),
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_OPTIONAL_YML)
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["status"] == "ok"
+    assert src["geo"] == {"resolved": 0, "unresolved": 2}
+    assert src["new"] == 2
+    assert read_document(instance, "orte:https://example.org/gz-a/")["lat"] is None
+    assert read_document(instance, "orte:https://example.org/gz-b/")["lat"] is None
+
+
+def test_geo_dry_run_matches_real_report_without_writes(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker())
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before_data = tree_bytes(instance / "data")
+    before_state = tree_bytes(instance / "state")
+    later = NOW + timedelta(hours=1)
+
+    dry_code, dry_report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        dry_run=True,
+        now=later,
+    )
+
+    assert tree_bytes(instance / "data") == before_data
+    assert tree_bytes(instance / "state") == before_state
+    real_code, real_report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=later,
+    )
+    dry_src = source_by_id(dry_report, "orte")
+    real_src = source_by_id(real_report, "orte")
+    assert dry_code == real_code == 0
+    assert dry_src["geo"] == real_src["geo"] == {"resolved": 1, "unresolved": 1}
+    assert [item["kind"] for item in dry_src["alerts"]] == [
+        item["kind"] for item in real_src["alerts"]
+    ]
 
 
 ORG_YML = """\

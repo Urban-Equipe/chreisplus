@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +10,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from chreisplus.adapters.http import HttpConfig, load_http_config
-from chreisplus.adapters.registry import fetch
+from chreisplus.adapters.registry import fetch_batch
+from chreisplus.adapters.result import AdapterBatch
+from chreisplus.issues import RecordIssue
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
 from chreisplus.register.models import Source
@@ -38,6 +41,7 @@ from chreisplus.transform.validate import validate_entity
 ADAPTER_TIMEOUT_S = 30
 SOURCE_RUNS_PATH = Path("state") / "source_runs.json"
 RUN_REPORT_PATH = Path("state") / "run-report.json"
+GEO_REQUIRED_UNRESOLVED = "geo required: source resolved no usable coordinates"
 
 
 def load_source_runs(instance_dir: Path) -> dict[str, str]:
@@ -112,28 +116,51 @@ def _run_source(
     now_iso: str,
     http: HttpConfig | None,
 ) -> dict:
+    geo = {"resolved": 0, "unresolved": 0} if source.geo is not None else None
     if not source.aktiv:
-        return source_report(id=source.id, status="skipped", skip_reason="inactive")
+        return source_report(
+            id=source.id,
+            status="skipped",
+            skip_reason="inactive",
+            geo=geo,
+        )
 
     if not force:
         last_success = _parse_last_success(
             load_source_runs(instance_dir).get(source.id)
         )
         if not is_due(source.frequenz, last_success, now):
-            return source_report(id=source.id, status="skipped", skip_reason="not due")
+            return source_report(
+                id=source.id,
+                status="skipped",
+                skip_reason="not due",
+                geo=geo,
+            )
 
     had_files = _had_entity_files(instance_dir, source)
     try:
-        raw = _fetch_with_timeout(source, fixtures_dir, http)
+        batch = _fetch_with_timeout(source, fixtures_dir, http)
     except Exception as exc:  # noqa: BLE001
         return source_report(
             id=source.id,
             status="failed",
             errors=[{"message": str(exc)}],
             alerts=[alert("source_failed", "alert")],
+            geo=geo,
         )
 
-    if source.entitaet == "organisation" and len(raw) > 1:
+    specific_geo_issue_ids = {
+        issue.external_id
+        for issue in batch.issues
+        if _is_specific_geo_enrichment_issue(issue, source)
+        and issue.external_id is not None
+    }
+    adapter_alerts = [
+        _issue_alert(issue)
+        for issue in batch.issues
+        if not _is_redundant_geo_enrichment_missing(issue, source)
+    ]
+    if source.entitaet == "organisation" and len(batch.records) > 1:
         return source_report(
             id=source.id,
             status="failed",
@@ -145,20 +172,22 @@ def _run_source(
                     )
                 }
             ],
-            alerts=[alert("source_failed", "alert")],
+            alerts=[*adapter_alerts, alert("source_failed", "alert")],
+            geo=geo,
         )
 
     new = 0
     changed = 0
     removed = 0
     errors: list[dict] = []
-    alerts: list[dict] = []
+    alerts = adapter_alerts
     observed: set[str] = set()
     last_seen_keys: list[str] = []
     entity_index = load_index(instance_dir, source.entitaet, source.id)
     seen_outcomes = {"new", "changed", "skipped_manual", "unchanged"}
+    documents: list[dict] = []
 
-    for rec in raw:
+    for rec in batch.records:
         raw_id = _usable_external_id(rec, source)
         if raw_id is None:
             errors.append(
@@ -189,16 +218,41 @@ def _run_source(
                 }
             )
             continue
+        alerts.extend(
+            _issue_alert(issue)
+            for issue in result.issues
+            if not (
+                issue.kind == "geo_missing"
+                and issue.external_id in specific_geo_issue_ids
+            )
+        )
+        document = result.document
+        if geo is not None:
+            resolved = _finite_geo(document)
+            geo["resolved"] += int(resolved)
+            geo["unresolved"] += int(not resolved)
+        documents.append(document)
+
+    if _geo_required_without_resolution(source, geo):
+        return source_report(
+            id=source.id,
+            status="failed",
+            errors=[*errors, {"message": GEO_REQUIRED_UNRESOLVED}],
+            alerts=[*alerts, alert("source_failed", "alert")],
+            geo=geo,
+        )
+
+    for document in documents:
         outcome = _upsert(
             instance_dir,
-            result,
+            document,
             source.entitaet,
             source.id,
             dry_run=dry_run,
             index=entity_index,
         )
         if outcome in seen_outcomes:
-            last_seen_keys.append(result["external_id"])
+            last_seen_keys.append(document["external_id"])
         if outcome == "new":
             new += 1
         elif outcome == "changed":
@@ -260,15 +314,16 @@ def _run_source(
         removed=removed,
         errors=errors,
         alerts=alerts,
+        geo=geo,
     )
 
 
 def _fetch_with_timeout(
     source: Source, fixtures_dir: Path, http: HttpConfig | None
-) -> list[dict]:
+) -> AdapterBatch:
     executor = ThreadPoolExecutor(max_workers=1)
     try:
-        future = executor.submit(fetch, source, fixtures_dir, http)
+        future = executor.submit(fetch_batch, source, fixtures_dir, http)
         return future.result(timeout=ADAPTER_TIMEOUT_S)
     except FuturesTimeout as exc:
         raise TimeoutError(
@@ -276,6 +331,67 @@ def _fetch_with_timeout(
         ) from exc
     finally:
         executor.shutdown(wait=False, cancel_futures=True)
+
+
+def _issue_alert(issue: RecordIssue) -> dict:
+    return alert(
+        issue.kind,
+        issue.severity,
+        external_id=issue.external_id,
+        fields=list(issue.fields),
+        message=issue.message,
+    )
+
+
+def _is_geo_only_enrichment_issue(issue: RecordIssue, source: Source) -> bool:
+    fields = set(issue.fields)
+    return source.geo is not None and bool(fields) and fields <= {"lat", "lon"}
+
+
+def _is_redundant_geo_enrichment_missing(
+    issue: RecordIssue,
+    source: Source,
+) -> bool:
+    return issue.kind == "enrichment_missing" and _is_geo_only_enrichment_issue(
+        issue, source
+    )
+
+
+def _is_specific_geo_enrichment_issue(
+    issue: RecordIssue,
+    source: Source,
+) -> bool:
+    return issue.kind in {
+        "enrichment_ambiguous",
+        "enrichment_conflict",
+    } and _is_geo_only_enrichment_issue(issue, source)
+
+
+def _geo_required_without_resolution(
+    source: Source,
+    geo: dict[str, int] | None,
+) -> bool:
+    """Aggregate guard: a batch that resolves nothing at all is a source failure.
+
+    Individual unresolved records stay non-fatal as long as at least one
+    sibling resolved, so only a total loss of coordinates aborts the source.
+    """
+    if source.geo is None or not source.geo.required or geo is None:
+        return False
+    return geo["resolved"] == 0 and geo["unresolved"] > 0
+
+
+def _finite_geo(document: dict) -> bool:
+    lat = document.get("lat")
+    lon = document.get("lon")
+    return (
+        not isinstance(lat, bool)
+        and isinstance(lat, (int, float))
+        and math.isfinite(lat)
+        and not isinstance(lon, bool)
+        and isinstance(lon, (int, float))
+        and math.isfinite(lon)
+    )
 
 
 def _had_entity_files(instance_dir: Path, source: Source) -> bool:

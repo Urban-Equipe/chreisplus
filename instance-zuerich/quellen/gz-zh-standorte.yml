@@ -16,10 +16,29 @@ selectors:
 mapping:
   titel: name
   adresse: address
+  lat: lat
+  lon: lon
 defaults:
   kategorien: [treffen]
-  lat: null
-  lon: null
+enrichments:
+  - url: https://gz-zh.ch/standorte/
+    item_selector: "#map .marker[data-lat][data-lng]"
+    selectors:
+      url: a::attr(href)
+      lat: ::attr(data-lat)
+      lon: ::attr(data-lng)
+    join:
+      primary: url
+      enrichment: url
+    fields: [lat, lon]
+    required: true
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
 lizenz: urheberrecht-vorbehalten
 bildrechte: keine
 aktiv: true
