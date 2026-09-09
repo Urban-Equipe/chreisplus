@@ -22,6 +22,7 @@ describe("transformStyleWithLocalPmtiles", () => {
     } satisfies StyleSpecification;
     const next = {
       version: 8,
+      glyphs: "fonts/{fontstack}/{range}.pbf",
       sources: {
         basemap: { type: "vector", url: "https://example.test/basemap.json" },
       },
@@ -34,13 +35,17 @@ describe("transformStyleWithLocalPmtiles", () => {
     const transformed = transformStyleWithLocalPmtiles(
       previous,
       next,
-      "https://example.test/karte/basemap.fixture.pmtiles",
+      "https://example.test/karte/basemap.pmtiles",
+      "https://example.test/karte/basemap-style.json",
     );
 
+    expect(transformed.glyphs).toBe(
+      "https://example.test/karte/fonts/{fontstack}/{range}.pbf",
+    );
     expect(transformed.sources).toEqual({
       basemap: {
         type: "vector",
-        url: "pmtiles://https://example.test/karte/basemap.fixture.pmtiles",
+        url: "pmtiles://https://example.test/karte/basemap.pmtiles",
       },
       pins: previous.sources.pins,
     });

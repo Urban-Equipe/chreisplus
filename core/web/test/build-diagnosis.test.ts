@@ -201,7 +201,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(treffKarte).toContain('data-pin-stroke-color="#FFFFFF"');
     expect(treffKarte).toContain("data-initial-bounds=");
     expect(treffKarte).toContain(
-      "Kartenhintergrund: Platzhalter-Testdaten (ersetzen)",
+      "Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps",
     );
     expect(treffKarte).toContain('href="/de/treffpunkt/park/"');
     expect(treffKarte).not.toContain('aria-label="Blättern"');

@@ -22,6 +22,7 @@ export function transformStyleWithLocalPmtiles(
   previous: StyleSpecification | undefined,
   next: StyleSpecification,
   archiveHref: string,
+  styleHref?: string,
 ): StyleSpecification {
   const source = next.sources.basemap;
   if (source?.type !== "vector") return next;
@@ -45,22 +46,41 @@ export function transformStyleWithLocalPmtiles(
       !layerIds.has(layer.id),
   );
 
+  const glyphs =
+    styleHref && next.glyphs
+      ? `${new URL(".", styleHref).href}${next.glyphs}`
+      : next.glyphs;
+
   return {
     ...next,
+    glyphs,
     sources,
     layers: [...next.layers, ...runtimeLayers],
   };
 }
 
+function archiveFileName(sourceUrl: string | undefined): string {
+  const name = sourceUrl?.split("/").pop();
+  return name && name.length > 0 ? name : "basemap.pmtiles";
+}
+
 function styleWithLocalPmtiles(styleUrl: string) {
   const absoluteStyleUrl = new URL(styleUrl, window.location.href);
-  const archiveUrl = new URL("basemap.fixture.pmtiles", absoluteStyleUrl);
 
   return (
     previous: StyleSpecification | undefined,
     next: StyleSpecification,
-  ): StyleSpecification =>
-    transformStyleWithLocalPmtiles(previous, next, archiveUrl.href);
+  ): StyleSpecification => {
+    const source = next.sources.basemap;
+    const sourceUrl = source?.type === "vector" ? source.url : undefined;
+    const archiveUrl = new URL(archiveFileName(sourceUrl), absoluteStyleUrl);
+    return transformStyleWithLocalPmtiles(
+      previous,
+      next,
+      archiveUrl.href,
+      absoluteStyleUrl.href,
+    );
+  };
 }
 
 export function mountKarte(opts: {
