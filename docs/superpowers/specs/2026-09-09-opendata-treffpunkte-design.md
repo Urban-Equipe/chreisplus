@@ -106,8 +106,9 @@ Die Quartiertreffs erhalten die Kategorie `treffen`, die Spielplätze
 
 ### 4.3 Begrenzte ZIP-Medienanreicherung
 
-Eine optionale Medienkonfiguration ergänzt eine Quelle um ein ZIP-Archiv. Sie
-enthält mindestens:
+Eine optionale Medienkonfiguration ergänzt eine Quelle auf YAML-Ebene um ein
+ZIP-Archiv. Sie ist adapterunabhängig: jeder Quellentyp darf `media` deklarieren,
+nicht nur `geojson`. Sie enthält mindestens:
 
 - Archiv-URL,
 - Pfad oder Feld des Join-Schlüssels im Adapter-Record,
@@ -122,8 +123,12 @@ sortiert; genau die erste Datei je Spielplatz wird gewählt. Ein Treffpunkt
 ohne passendes Bild bleibt gültig. Archivschlüssel ohne aktuellen Record
 werden ignoriert und im Laufbericht gezählt.
 
-Das Titelbild wird unter einem stabilen lokalen Pfad aus Quellen-ID und
-`poi_id` gespeichert. Der kanonische Record erhält:
+Lokale Dateinamen sind stabil über mehrere Bilder je Record hinweg: Der erste
+20-stellige SHA-256-Präfix aus Join-Schlüssel, `\0` und normalisiertem
+Archivpfad plus kanonischer Endung (`.jpg`, `.png`, `.webp`) identifiziert die
+Datei. Ein neu eingefügtes, natürlich früheres Bild benennt bestehende Dateien
+nicht um. Bei gleicher natürlicher Sortierung entscheidet der exakte
+Archivpfad. Der kanonische Record erhält:
 
 - lokales `bild_url`,
 - die ZIP-Ressource als `bild_quelle_url`,
@@ -161,8 +166,16 @@ Die Medienanreicherung ist für den GeoJSON-Import nicht verbindlich. Ist das
 Archiv nicht abrufbar, beschädigt oder sicherheitswidrig, läuft der
 Treffpunkt-Import weiter und meldet eine Warnung. Der bisherige Bildbestand
 und dessen Referenzen werden in diesem Fall für weiterhin vorhandene
-`poi_id`s übernommen. Neue Treffpunkte werden ohne Bild importiert. Ein
-erfolgreicher späterer Lauf ergänzt sie.
+externen IDs übernommen und über denselben Mapping- und Validierungspfad
+wie frische Bilder injiziert. Neue Treffpunkte werden ohne Bild importiert.
+Ein erfolgreicher späterer Lauf ergänzt sie.
+
+Der Archiv-Download läuft in einem separaten 60-Sekunden-Budget, unabhängig
+vom Adapter-Timeout. Der Quellenbericht trägt bei konfigurierter Medienanreicherung
+`media.status` mit `updated` (Plan veröffentlicht oder Dry-Run geplant),
+`preserved` (Archivlauf fehlgeschlagen, Bestand für beobachtete IDs behalten)
+oder `none` (keine Medienänderung). Zähler `matched`, `selected`, `missing`,
+`orphaned` und `invalid` sind nur bei `updated` von null verschieden.
 
 Stabile Dateinamen und Inhaltsvergleiche vermeiden Änderungen an
 unveränderten Binärdateien. Nach einem erfolgreichen Lauf verschwinden Bilder
@@ -215,10 +228,22 @@ Quartiertreff-spezifische Konfiguration mappt:
 Spielplatz-spezifische Konfiguration mappt:
 
 - `eignung` als Merkmal der Gruppe `zielgruppe`,
-- `geraete`, `elemente` und `infrastruk` als getrennt beschriftete Merkmale
-  der Gruppe `ausstattung`,
-- `besonderes` als Merkmal der Gruppe `hinweis`,
+- `geraete`, `elemente` und `besonderes` als getrennt beschriftete Merkmale,
+- `infrastruk` und `infrastruktur` unter einer Bezeichnung «Infrastruktur»
+  (im aktuellen Bestand ist `infrastruk` leer, `infrastruktur` teilweise
+  gefüllt),
+- `typ`, `zvv_label` und `zvv_link` als weitere Merkmale,
 - das angereicherte Titelbild.
+
+`behindertenparkplatz` ist im aktuellen Spielplatzbestand durchgehend leer und
+wird nicht gemappt. Verkettete Doppeltitel in `name` werden vor Slug-Bildung
+zusammengefaltet. Adressen nutzen `coalesce`/`join` über Strasse, PLZ und Ort.
+
+Die Quellenkonfigurationen verwenden rekursive Mapping-Ausdrücke mit
+`coalesce`, `join`, `lookup`, `list`, `object`, `const`, verschachtelten
+Transform-Ketten (z. B. `html_text`, `drop_null_segments`) und
+ausdruckswertigen `when`-Zweigen, die dieselben Ausdrücke wie die Zielwerte
+wiederholen.
 
 Die Mapping-Pipeline normalisiert leere Werte und bekannte technische
 Platzhalter wie `NULL`, `;NULL` und `n.a.` zu `null`. HTML-Zeilenumbrüche in
@@ -250,6 +275,13 @@ Felder werden nicht zusätzlich in die Kurzbeschreibung kopiert.
 Listen und Karten bleiben kompakt und verwenden nur ihr bisheriges
 Informationsmodell plus das bereits unterstützte Titelbild.
 
+Der Astro-Build synchronisiert `{instance}/data/bilder/` nach
+`public/bilder/` und kopiert die Dateien in `dist/client/bilder/`.
+`entityMediaUrl` akzeptiert nur kanonische Pfade unter `/bilder/` und lehnt
+Traversals sowie unsichere Whitespace-Zeichen ab; abgelehnte Pfade fallen auf
+den Typ-Fallback zurück. Externe Links in Kontakt und Merkmalen werden auf
+sichere `http(s):`, `mailto:` und `tel:`-Ziele normalisiert.
+
 JSON-LD übernimmt standardisierte `Place`-Eigenschaften wie URL, Telefon und
 E-Mail. Quellspezifische Rohcodes ohne passende Schema.org-Semantik werden
 nicht ausgegeben.
@@ -268,13 +300,18 @@ Für ZIP-Archive gelten folgende Grenzen:
 
 - keine absoluten Pfade,
 - keine `..`-Segmente oder Pfadtraversierung,
-- nur anhand Inhalt und Endung validierte JPEG-, PNG- oder WebP-Dateien,
+- nur `ZIP_STORED` und `ZIP_DEFLATED`; verschlüsselte Einträge oder andere
+  Kompressionsverfahren machen das Archiv unbrauchbar,
+- keine doppelten normalisierten Archivpfade,
+- nur anhand Inhalt und Endung validierte JPEG-, PNG- oder WebP-Dateien
+  (`.jpg`/`.jpeg` werden zu `.jpg` kanonisiert),
 - Obergrenzen für Anzahl, einzelne Dateigrösse und entpackte Gesamtgrösse,
 - keine vollständige Extraktion des Archivs auf die Platte.
 
-Ungültige Kandidaten werden nicht als Bild übernommen. Liefert ein passender
-Ordner keinen gültigen Kandidaten, bleibt der Treffpunkt ohne Bild und der
-Fall wird gezählt. Ein strukturell ungültiges oder sicherheitswidriges Archiv
+Pfadregex-Treffer mit ungültiger Endung oder Signatur zählen als `invalid`,
+blockieren aber nicht den gesamten Lauf. Liefert ein passender Ordner keinen
+gültigen Kandidaten, bleibt der Treffpunkt ohne Bild und der Fall wird als
+`missing` gezählt. Ein strukturell ungültiges oder sicherheitswidriges Archiv
 verwirft den gesamten vorbereiteten Medienlauf, erhält den bisherigen
 Bildbestand und blockiert den GeoJSON-Import nicht.
 
