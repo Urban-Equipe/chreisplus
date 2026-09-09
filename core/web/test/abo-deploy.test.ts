@@ -396,6 +396,7 @@ describe("Abo deployment policy", () => {
     expect(caddy).toMatch(/Strict-Transport-Security/);
     expect(caddy).toMatch(/Content-Security-Policy/);
     expect(caddy).toMatch(/form-action 'self'/);
+    expect(caddy).toMatch(/script-src 'self' 'wasm-unsafe-eval'/);
   });
 
   it("uses a hostname site address so ACME can issue a certificate", () => {
