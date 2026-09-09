@@ -67,10 +67,9 @@ const EMPTY_THEME_ASSETS: CardThemeAssets = {
   fallbacks: {},
 };
 
-function cardImageSrc(src: string, base: string): string {
-  const entity = entityMediaUrl(src, base);
-  if (entity !== null) {
-    return entity;
+function cardImageSrc(src: string, base: string): string | null {
+  if (src.startsWith("/bilder/")) {
+    return entityMediaUrl(src, base);
   }
   return themeAssetUrl(src, base);
 }
@@ -200,13 +199,16 @@ export function cardModel(
     alt: titelDe(entity),
     context: imageContext,
   });
-  const image =
-    resolvedImage.kind === "url"
-      ? {
-          ...resolvedImage,
-          src: cardImageSrc(resolvedImage.src, base),
-        }
-      : resolvedImage;
+  let image: CardImage = resolvedImage;
+  if (resolvedImage.kind === "url") {
+    const src = cardImageSrc(resolvedImage.src, base);
+    image =
+      src === null
+        ? imageContext === "detail"
+          ? { kind: "none" }
+          : { kind: "tint" }
+        : { ...resolvedImage, src };
+  }
   const categories: CardCategory[] = keys.map((key) => {
     const label = labelByKey.get(key) ?? key;
     if (!labelByKey.has(key) || filter?.kategorien.includes(key)) {

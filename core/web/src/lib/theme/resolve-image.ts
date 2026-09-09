@@ -23,7 +23,7 @@ export type ResolveCardImageArgs = {
 
 const URI_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 
-function hasUnsafeAsciiWhitespaceOrControl(src: string): boolean {
+export function hasUnsafeAsciiWhitespaceOrControl(src: string): boolean {
   for (let index = 0; index < src.length; index++) {
     const code = src.charCodeAt(index);
     const isEdge = index === 0 || index === src.length - 1;

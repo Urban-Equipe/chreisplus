@@ -1,0 +1,84 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+  BUILD_TEST_TIMEOUT,
+  bilderImageRelPath,
+  buildWithBilderFixture,
+  buildWithGermanSeriesFixture,
+  buildWithSanitizedEnv,
+  clientDist,
+  prepareMiniInstanceWithBilder,
+  webRoot,
+} from "./helpers/build-harness";
+
+describe.sequential("astro build instance media", () => {
+  let tempInstanceDir: string | undefined;
+
+  afterEach(() => {
+    if (tempInstanceDir !== undefined) {
+      rmSync(tempInstanceDir, { recursive: true, force: true });
+      tempInstanceDir = undefined;
+    }
+    buildWithGermanSeriesFixture();
+  });
+
+  it("publishes canonical bilder at root and references them in HTML", {
+    timeout: BUILD_TEST_TIMEOUT,
+  }, () => {
+    const { instanceDir, output } = buildWithBilderFixture();
+    tempInstanceDir = instanceDir;
+    expect(output).toMatch(/Indexed [1-9]\d* pages/);
+
+    const rel = bilderImageRelPath();
+    expect(existsSync(join(clientDist, rel))).toBe(true);
+    expect(readFileSync(join(clientDist, rel), "utf8")).toBe("img");
+    expect(existsSync(join(clientDist, "karte", "basemap-style.json"))).toBe(
+      true,
+    );
+
+    const html = readFileSync(
+      join(clientDist, "de/liste/treffpunkt/kategorie/meet/index.html"),
+      "utf8",
+    );
+    expect(html).toContain(`src="/${rel}"`);
+    expect(html).not.toContain(`src="/portal/${rel}"`);
+  });
+
+  it("rebases bilder URLs under CHREISPLUS_BASE while keeping files in dist/client/bilder", {
+    timeout: BUILD_TEST_TIMEOUT,
+  }, () => {
+      tempInstanceDir = mkdtempSync(join(tmpdir(), "chreisplus-bilder-portal-"));
+      prepareMiniInstanceWithBilder(tempInstanceDir);
+      const stalePath = join(webRoot, "public/bilder/stale.jpg");
+      mkdirSync(join(webRoot, "public/bilder"), { recursive: true });
+      writeFileSync(stalePath, "stale-should-be-removed");
+    const output = buildWithSanitizedEnv(tempInstanceDir, {
+      CHREISPLUS_BASE: "/portal/",
+    });
+    expect(output).toMatch(/Indexed [1-9]\d* pages/);
+
+    const rel = bilderImageRelPath();
+    expect(existsSync(join(clientDist, rel))).toBe(true);
+    expect(existsSync(join(webRoot, "public/bilder/stale.jpg"))).toBe(false);
+    expect(existsSync(join(clientDist, "karte", "basemap-style.json"))).toBe(
+      true,
+    );
+
+    const html = readFileSync(
+      join(clientDist, "de/liste/treffpunkt/kategorie/meet/index.html"),
+      "utf8",
+    );
+    expect(html).toContain(`src="/portal/${rel}"`);
+    expect(html).not.toContain(`src="/${rel}"`);
+  });
+});

@@ -25,6 +25,7 @@ core/web/public/theme-assets/
 core/beispiel-stadt/data/**/*.json
 core/beispiel-stadt/state/*.json
 instance-zuerich/data/**/*.json
+instance-zuerich/data/bilder/
 instance-zuerich/state/*.json
 
 # local SDD working notes

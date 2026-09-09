@@ -305,6 +305,50 @@ describe("cardModel entity image URLs", () => {
     });
   });
 
+  it("rebases nested canonical /bilder/ subpaths under CHREISPLUS_BASE", () => {
+    const entity = treffpunkt({
+      id: "tp_sub",
+      slug: "sub",
+      titel: { de: "Sub" },
+      bilder: [{ bild_url: "/bilder/src-a/nested/image.jpg" }],
+    });
+    expect(cardModel(entity, [entity], new Map(), "/portal/").image).toEqual({
+      kind: "url",
+      src: "/portal/bilder/src-a/nested/image.jpg",
+      alt: "Sub",
+    });
+  });
+
+  it("tints rejected canonical /bilder/ URLs instead of passing them through themeAssetUrl", () => {
+    const entity = treffpunkt({
+      id: "tp_bad",
+      slug: "bad",
+      titel: { de: "Bad" },
+      bilder: [{ bild_url: "/bilder/../etc/passwd" }],
+    });
+    expect(cardModel(entity, [entity], new Map(), "/").image).toEqual({
+      kind: "tint",
+    });
+    expect(
+      cardModel(entity, [entity], new Map(), "/", null, undefined, "detail")
+        .image,
+    ).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("tints when a canonical /bilder/ URL contains a backslash", () => {
+    const entity = treffpunkt({
+      id: "tp_bs",
+      slug: "bs",
+      titel: { de: "Backslash" },
+      bilder: [{ bild_url: "/bilder/x\\y.jpg" }],
+    });
+    expect(cardModel(entity, [entity], new Map(), "/").image).toEqual({
+      kind: "tint",
+    });
+  });
+
   it("still rebases theme fallbacks through themeAssetUrl", () => {
     const entity: JoinedEntity = {
       ...treffpunkt({

@@ -145,6 +145,50 @@ export function pagefindBundleText(distRoot: string): string {
     .join("\n");
 }
 
+const BILDER_IMAGE_REL = "bilder/src-a/image.jpg";
+
+export function prepareMiniInstanceWithBilder(destDir: string): void {
+  cpSync(mini, destDir, { recursive: true });
+  mkdirSync(join(destDir, "data", "bilder", "src-a"), { recursive: true });
+  writeFileSync(join(destDir, "data", "bilder", "src-a", "image.jpg"), "img");
+  const parkPath = join(
+    destDir,
+    "data",
+    "treffpunkte",
+    "src-a",
+    "tp_park.json",
+  );
+  const park = JSON.parse(readFileSync(parkPath, "utf8")) as Record<
+    string,
+    unknown
+  >;
+  park.bilder = [
+    {
+      bild_url: `/${BILDER_IMAGE_REL}`,
+      bild_herkunft: "eigen",
+    },
+  ];
+  writeJson(parkPath, park);
+}
+
+export function buildWithBilderFixture(extraEnv: NodeJS.ProcessEnv = {}): {
+  instanceDir: string;
+  output: string;
+} {
+  const dir = mkdtempSync(join(tmpdir(), "chreisplus-bilder-"));
+  prepareMiniInstanceWithBilder(dir);
+  try {
+    return { instanceDir: dir, output: buildWithSanitizedEnv(dir, extraEnv) };
+  } catch (error) {
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+export function bilderImageRelPath(): string {
+  return BILDER_IMAGE_REL;
+}
+
 export function buildWithGermanSeriesFixture(): string {
   const dir = mkdtempSync(join(tmpdir(), "chreisplus-agenda-"));
   try {

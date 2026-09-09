@@ -56,7 +56,7 @@ describe("syncInstanceMedia", () => {
     ).toBe("map");
   });
 
-  it("does nothing when the instance has no bilder directory", () => {
+  it("removes stale generated public/bilder when the instance has no source directory", () => {
     setup();
     writeTestFile(join(publicDir, "bilder/stale.jpg"), "stale");
     syncInstanceMedia(instanceDir, publicDir);
@@ -80,6 +80,23 @@ describe("entityMediaUrl", () => {
     expect(entityMediaUrl("javascript:alert(1)", "/")).toBeNull();
     expect(entityMediaUrl("/bilder/../etc/passwd", "/")).toBeNull();
     expect(entityMediaUrl("/bilder/x\\y.jpg", "/")).toBeNull();
+    expect(entityMediaUrl("/bilder/%2e%2e/secret.jpg", "/")).toBeNull();
+    expect(entityMediaUrl("/bilder/%252e%252e/secret.jpg", "/")).toBeNull();
+  });
+
+  it("rejects edge whitespace and control characters like local-image gating", () => {
+    expect(entityMediaUrl(" /bilder/x.jpg", "/")).toBeNull();
+    expect(entityMediaUrl("/bilder/x.jpg ", "/")).toBeNull();
+    expect(entityMediaUrl("/bilder/x\t.jpg", "/")).toBeNull();
+  });
+
+  it("accepts harmless encoded filename dots but not encoded parent traversal", () => {
+    expect(entityMediaUrl("/bilder/file%2ename.jpg", "/")).toBe(
+      "/bilder/file%2ename.jpg",
+    );
+    expect(entityMediaUrl("/bilder/gr%C3%BCn.jpg", "/")).toBe(
+      "/bilder/gr%C3%BCn.jpg",
+    );
     expect(entityMediaUrl("/bilder/%2e%2e/secret.jpg", "/")).toBeNull();
   });
 });
