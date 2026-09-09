@@ -108,6 +108,64 @@ def test_html_text_replaces_breaks_and_removes_tags():
     )
 
 
+def test_html_text_preserves_paragraph_boundaries():
+    expression = {"path": "properties.note", "transform": "html_text"}
+
+    assert (
+        evaluate_expression(
+            {
+                "properties": {
+                    "note": "<p>Erster <b>Absatz</b></p><p>Zweiter Absatz</p>"
+                }
+            },
+            expression,
+        )
+        == "Erster Absatz\nZweiter Absatz"
+    )
+
+
+def test_html_text_preserves_list_item_boundaries():
+    expression = {"path": "properties.note", "transform": "html_text"}
+
+    assert (
+        evaluate_expression(
+            {
+                "properties": {
+                    "note": "<ul><li>Erster Eintrag</li><li>Zweiter <b>Eintrag</b></li></ul>"
+                }
+            },
+            expression,
+        )
+        == "Erster Eintrag\nZweiter Eintrag"
+    )
+
+
+def test_list_expression_deduplicates_primitive_values_in_order():
+    expression = {
+        "list": [
+            {"const": "+41 44 111 22 33"},
+            {"const": "+41 44 222 33 44"},
+            {"const": "+41 44 111 22 33"},
+        ]
+    }
+
+    assert evaluate_expression({}, expression) == [
+        "+41 44 111 22 33",
+        "+41 44 222 33 44",
+    ]
+
+
+def test_list_expression_deduplicates_nested_objects():
+    expression = {
+        "list": [
+            {"object": {"de": {"const": "Spielplatz"}}},
+            {"object": {"de": {"const": "Spielplatz"}}},
+        ]
+    }
+
+    assert evaluate_expression({}, expression) == [{"de": "Spielplatz"}]
+
+
 def test_when_path_list_keeps_expression_if_any_value_is_usable():
     expression = {
         "when": ["properties.montag", "properties.dienstag"],

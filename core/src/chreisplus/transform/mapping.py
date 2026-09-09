@@ -8,10 +8,19 @@ from selectolax.parser import HTMLParser
 from chreisplus.register.models import MappingExpression, Source
 from chreisplus.transform.normalize import is_usable, normalize_value
 
+_LINE_BREAK_TAG = re.compile(r"<br\s*/?>", flags=re.IGNORECASE)
+_BLOCK_BOUNDARY_TAG = re.compile(
+    r"</?(?:p|li|div)\b[^>]*>",
+    flags=re.IGNORECASE,
+)
+
 
 def html_text(value: Any) -> str:
-    with_breaks = re.sub(r"<br\s*/?>", "\n", str(value), flags=re.IGNORECASE)
-    return HTMLParser(with_breaks).text(separator="", strip=False).strip()
+    with_boundaries = _LINE_BREAK_TAG.sub("\n", str(value))
+    with_boundaries = _BLOCK_BOUNDARY_TAG.sub("\n", with_boundaries)
+    text = HTMLParser(with_boundaries).text(separator="", strip=False)
+    lines = (line.strip() for line in text.splitlines())
+    return "\n".join(line for line in lines if line)
 
 
 TRANSFORMS = {
@@ -94,10 +103,12 @@ def evaluate_expression(raw: dict, expression: MappingExpression) -> Any:
         entries = expression["list"]
         if not isinstance(entries, list):
             raise ValueError("mapping list must be a list")
-        values = (
-            normalize_value(evaluate_expression(raw, entry)) for entry in entries
-        )
-        return [value for value in values if is_usable(value)]
+        values = (normalize_value(evaluate_expression(raw, entry)) for entry in entries)
+        result: list[Any] = []
+        for value in values:
+            if is_usable(value) and not any(value == seen for seen in result):
+                result.append(value)
+        return result
 
     raise _invalid_keys(expression)
 

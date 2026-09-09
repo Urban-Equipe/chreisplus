@@ -18,10 +18,7 @@ def normalize_value(value: Any) -> Any:
         normalized = (normalize_value(item) for item in value)
         return [item for item in normalized if is_usable(item)]
     if isinstance(value, dict):
-        normalized = (
-            (key, normalize_value(item))
-            for key, item in value.items()
-        )
+        normalized = ((key, normalize_value(item)) for key, item in value.items())
         return {key: item for key, item in normalized if is_usable(item)}
     return value
 
