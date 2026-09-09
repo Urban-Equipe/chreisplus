@@ -132,8 +132,10 @@ Archivpfad. Der kanonische Record erhält:
 
 - lokales `bild_url`,
 - die ZIP-Ressource als `bild_quelle_url`,
-- `bild_herkunft: open_data`,
-- `bild_urheber: null`.
+- `bild_herkunft: open_data`.
+
+`bild_urheber` bleibt weg: Die Normalisierung lässt fehlende und
+`null`-optionale Felder nicht im kanonischen JSON.
 
 Die Paketlizenz ist CC0 und gilt für die Datensatzressourcen. Es wird kein
 abweichender Urheber erfunden.
