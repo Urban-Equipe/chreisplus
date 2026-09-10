@@ -1043,6 +1043,8 @@ describe("buildSeoFiles", () => {
       "/de/agenda/zeit/woche/",
       "/de/suche/",
       "/de/quelle-melden/",
+      "/de/rechtliches/",
+      "/de/open-data/",
       "/de/aktivitaet/kurs/",
       "/de/ressource/kueche/",
       "/de/ressource/wissen/",
