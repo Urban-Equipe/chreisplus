@@ -1,6 +1,37 @@
 import type { StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
-import { transformStyleWithLocalPmtiles } from "../src/scripts/karte-client";
+import {
+  initialCameraOptions,
+  transformStyleWithLocalPmtiles,
+  zoomForDefaultView,
+} from "../src/scripts/karte-client";
+
+describe("initialCameraOptions", () => {
+  it("opens on quartier bounds instead of the world", () => {
+    const zurich: [[number, number], [number, number]] = [
+      [8.4, 47.3],
+      [8.6, 47.45],
+    ];
+    expect(initialCameraOptions(zurich)).toEqual({
+      bounds: zurich,
+      fitBoundsOptions: { padding: 48, maxZoom: 15, duration: 0 },
+    });
+  });
+
+  it("falls back to a world view only without bounds", () => {
+    expect(initialCameraOptions()).toEqual({ center: [0, 0], zoom: 1 });
+  });
+});
+
+describe("zoomForDefaultView", () => {
+  it("pulls the fitted camera back two zoom levels", () => {
+    expect(zoomForDefaultView(12)).toBe(10);
+  });
+
+  it("does not go below zero", () => {
+    expect(zoomForDefaultView(1)).toBe(0);
+  });
+});
 
 describe("transformStyleWithLocalPmtiles", () => {
   it("retains runtime pin elements above the rewritten next basemap", () => {

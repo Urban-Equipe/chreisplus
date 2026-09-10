@@ -83,6 +83,43 @@ function styleWithLocalPmtiles(styleUrl: string) {
   };
 }
 
+const FIT_BOUNDS = { padding: 48, maxZoom: 15 } as const;
+const DEFAULT_VIEW_ZOOM_PULLBACK = 2;
+
+export function zoomForDefaultView(fittedZoom: number): number {
+  return Math.max(0, fittedZoom - DEFAULT_VIEW_ZOOM_PULLBACK);
+}
+
+function jumpToDefaultBounds(
+  map: maplibregl.Map,
+  bounds: maplibregl.LngLatBoundsLike,
+): void {
+  const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
+  if (camera && typeof camera.zoom === "number") {
+    map.jumpTo({ ...camera, zoom: zoomForDefaultView(camera.zoom) });
+    return;
+  }
+  map.fitBounds(bounds, { ...FIT_BOUNDS, duration: 0 });
+  map.setZoom(zoomForDefaultView(map.getZoom()));
+}
+
+export function initialCameraOptions(
+  initialBounds?: [[number, number], [number, number]],
+): {
+  center?: [number, number];
+  zoom?: number;
+  bounds?: [[number, number], [number, number]];
+  fitBoundsOptions?: { padding: number; maxZoom: number; duration: number };
+} {
+  if (initialBounds) {
+    return {
+      bounds: initialBounds,
+      fitBoundsOptions: { ...FIT_BOUNDS, duration: 0 },
+    };
+  }
+  return { center: [0, 0], zoom: 1 };
+}
+
 export function mountKarte(opts: {
   container: HTMLElement;
   features: FeatureCollection;
@@ -104,13 +141,14 @@ export function mountKarte(opts: {
   const map = new maplibregl.Map({
     container: opts.container,
     style: { version: 8, sources: {}, layers: [] },
-    center: [0, 0],
-    zoom: 1,
+    ...initialCameraOptions(opts.initialBounds),
     attributionControl: {
       compact: true,
       customAttribution: opts.attribution,
     },
   });
+
+  if (opts.initialBounds) jumpToDefaultBounds(map, opts.initialBounds);
 
   map.setStyle(opts.styleUrl, {
     transformStyle: styleWithLocalPmtiles(opts.styleUrl),
@@ -161,9 +199,14 @@ export function mountKarte(opts: {
       }
     }
     if (!bounds.isEmpty()) {
-      map.fitBounds(bounds, { padding: 48, maxZoom: 15 });
+      const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
+      if (camera && typeof camera.zoom === "number") {
+        map.easeTo({ ...camera, zoom: zoomForDefaultView(camera.zoom) });
+      } else {
+        map.fitBounds(bounds, FIT_BOUNDS);
+      }
     } else if (opts.initialBounds) {
-      map.fitBounds(opts.initialBounds, { padding: 48, maxZoom: 15 });
+      jumpToDefaultBounds(map, opts.initialBounds);
     }
   });
 
