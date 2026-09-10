@@ -44,6 +44,15 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(html).toContain('name="firma"');
       expect(html).not.toContain("Das Formular ist noch nicht verfügbar.");
       expect(html).toContain('href="/de/quelle-melden/"');
+      expect(html).toContain('href="/de/rechtliches/"');
+      expect(html).toContain('href="/de/open-data/"');
+      expect(html).toContain("https://creativecommons.org/licenses/by-sa/4.0/");
+      expect(html).toContain("https://github.com/Urban-Equipe/chreisplus");
+      expect(html).toContain('alt="Urban Equipe"');
+      expect(html).toContain('alt="Stadt Zürich Sozialdepartement"');
+      expect(html).toContain(
+        "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html",
+      );
     }
 
     const quellePath = join(clientDist, "de", "quelle-melden", "index.html");
@@ -57,6 +66,36 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(quelle).toContain('name="firma"');
     expect(quelle).toContain('href="/de/quelle-melden/"');
 
+    const rechtlichesPath = join(clientDist, "de", "rechtliches", "index.html");
+    expect(existsSync(rechtlichesPath)).toBe(true);
+    const rechtliches = readFileSync(rechtlichesPath, "utf8");
+    expect(rechtliches).toContain("<h1>Rechtliches</h1>");
+    expect(rechtliches).toContain(
+      'class="page-shell page-shell--detail-prose"',
+    );
+    expect(rechtliches).toContain("https://urban-equipe.ch");
+    expect(rechtliches).toContain(
+      "https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE",
+    );
+    expect(rechtliches).toContain('href="/de/open-data/"');
+    expect(rechtliches).not.toContain("Datenschutzerklärung");
+    expect(rechtliches).not.toContain("Impressum");
+
+    const openDataPath = join(clientDist, "de", "open-data", "index.html");
+    expect(existsSync(openDataPath)).toBe(true);
+    const openData = readFileSync(openDataPath, "utf8");
+    expect(openData).toContain("<h1>Open Data</h1>");
+    expect(openData).toContain("Chreis+");
+    expect(openData).toContain(
+      "Diese Datei enthält von Chreis+ erhobene und aufbereitete Daten",
+    );
+    expect(openData).toContain("/export/treffpunkte.geojson");
+    expect(openData).toContain("/export/aktivitaeten.ics");
+    expect(openData).toContain("/export/lizenz.txt");
+    expect(openData).toContain(
+      "https://creativecommons.org/licenses/by-sa/4.0/",
+    );
+
     for (const page of ["danke", "fehler"]) {
       expect(
         existsSync(join(clientDist, "de", "meldung", page, "index.html")),
@@ -65,6 +104,8 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
 
     const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
     expect(sitemap).toContain("<loc>/de/quelle-melden/</loc>");
+    expect(sitemap).toContain("<loc>/de/rechtliches/</loc>");
+    expect(sitemap).toContain("<loc>/de/open-data/</loc>");
     // danke/fehler are noindex and must not be listed
     expect(sitemap).not.toContain("<loc>/de/meldung/danke/</loc>");
     expect(sitemap).not.toContain("<loc>/de/meldung/fehler/</loc>");

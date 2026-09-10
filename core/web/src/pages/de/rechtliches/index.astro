@@ -1,0 +1,64 @@
+---
+import DetailHead from "../../../components/DetailHead.astro";
+import Header from "../../../components/Header.astro";
+import SiteFuss from "../../../components/SiteFuss.astro";
+import ThemeStyles from "../../../components/ThemeStyles.astro";
+import { canonicalUrl } from "../../../lib/detail/paths";
+import { parseSiteOrigin } from "../../../lib/detail/site";
+import "../../../styles/theme.css";
+
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const canonical = canonicalUrl(`${base}de/rechtliches/`, site);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": canonical,
+  url: canonical,
+  name: "Rechtliches",
+};
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead
+      title="Rechtliches"
+      description="Betreiber, Kooperation und Lizenzen von Chreisplus."
+      canonical={canonical}
+      jsonLd={jsonLd}
+    />
+    <ThemeStyles />
+  </head>
+  <body>
+    <main class="page-shell page-shell--detail-prose">
+      <Header base={base} activeType={null} />
+      <h1>Rechtliches</h1>
+      <p>
+        Chreisplus wird betrieben von
+        <a href="https://urban-equipe.ch">Urban Equipe</a>.
+      </p>
+      <p>
+        Das Angebot entsteht in Kooperation mit dem
+        <a
+          href="https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html"
+        >
+          Stadt Zürich Sozialdepartement
+        </a
+        >.
+      </p>
+      <p>
+        Die Software steht unter der
+        <a href="https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE">
+          Apache License 2.0
+        </a
+        >.
+      </p>
+      <p>
+        Die veröffentlichten Daten stehen unter CC BY-SA 4.0. Details und
+        Downloads: <a href={`${base}de/open-data/`}>Open Data</a>.
+      </p>
+      <SiteFuss base={base} />
+    </main>
+  </body>
+</html>

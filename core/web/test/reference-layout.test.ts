@@ -288,6 +288,8 @@ describe("reference layout", () => {
         "pages/de/treffpunkt/[slug].astro",
         "pages/de/aktivitaet/[slug].astro",
         "pages/de/ressource/[slug].astro",
+        "pages/de/rechtliches/index.astro",
+        "pages/de/open-data/index.astro",
       ],
     });
 

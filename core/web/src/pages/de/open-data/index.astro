@@ -1,0 +1,95 @@
+---
+import DetailHead from "../../../components/DetailHead.astro";
+import Header from "../../../components/Header.astro";
+import SiteFuss from "../../../components/SiteFuss.astro";
+import ThemeStyles from "../../../components/ThemeStyles.astro";
+import { canonicalUrl } from "../../../lib/detail/paths";
+import { parseSiteOrigin } from "../../../lib/detail/site";
+import { exportHref, exportManifest } from "../../../lib/export/build";
+import { LICENSE_SCOPE } from "../../../lib/export/constants";
+import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
+import { resolveInstanceDir } from "../../../lib/paths";
+import "../../../styles/theme.css";
+
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const exportLinks = exportManifest(kategorien, quartiere);
+const geojsonLinks = exportLinks.filter((l) => l.group === "geojson");
+const kalenderLinks = exportLinks.filter((l) => l.group === "kalender");
+const lizenzLinks = exportLinks.filter((l) => l.group === "lizenz");
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const canonical = canonicalUrl(`${base}de/open-data/`, site);
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": canonical,
+  url: canonical,
+  name: "Open Data",
+};
+
+function fileLabel(relPath: string): string {
+  return relPath.replace(/^export\//, "");
+}
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead
+      title="Open Data"
+      description="Datenexporte von Chreisplus unter CC BY-SA 4.0."
+      canonical={canonical}
+      jsonLd={jsonLd}
+    />
+    <ThemeStyles />
+  </head>
+  <body>
+    <main class="page-shell page-shell--detail-prose">
+      <Header base={base} activeType={null} />
+      <h1>Open Data</h1>
+      <p>
+        Die von Chreis+ veröffentlichten Daten (GeoJSON, Kalender-ICS,
+        lizenz.txt) stehen unter der Lizenz Creative Commons
+        Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+      </p>
+      <p>Namensnennung: Chreis+.</p>
+      <p>{LICENSE_SCOPE}</p>
+      <p>
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+          CC BY-SA 4.0
+        </a>
+      </p>
+      <h2>Dateien</h2>
+      <p>GeoJSON</p>
+      <ul>
+        {geojsonLinks.map((link) => (
+          <li>
+            <a href={exportHref(base, link.relPath)}>{fileLabel(link.relPath)}</a>
+          </li>
+        ))}
+      </ul>
+      <p>Kalender</p>
+      <ul>
+        {kalenderLinks.map((link) => (
+          <li>
+            <a href={exportHref(base, link.relPath)}>{fileLabel(link.relPath)}</a>
+          </li>
+        ))}
+      </ul>
+      <p>Lizenz</p>
+      <ul>
+        {lizenzLinks.map((link) => (
+          <li>
+            <a href={exportHref(base, link.relPath)}>{fileLabel(link.relPath)}</a>
+          </li>
+        ))}
+      </ul>
+      <SiteFuss base={base} />
+    </main>
+  </body>
+</html>
