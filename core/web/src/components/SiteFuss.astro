@@ -1,6 +1,6 @@
 ---
-import urbanEquipeLogo from "../assets/fuss/urban-equipe.png";
 import stadtZuerichLogo from "../assets/fuss/stadt-zuerich-sozialdepartement.png";
+import urbanEquipeLogo from "../assets/fuss/urban-equipe.png";
 import "../styles/fuss.css";
 
 interface Props {
@@ -37,14 +37,18 @@ const { base } = Astro.props;
               r="11"
               fill="none"
               stroke="currentColor"
-              stroke-width="2"></circle>
+              stroke-width="2"
+            ></circle>
             <text
               x="12"
               y="16"
               text-anchor="middle"
               fill="currentColor"
               font-size="8"
-              font-weight="700">CC</text>
+              font-weight="700"
+            >
+              CC
+            </text>
           </svg>
           BY-SA 4.0
         </a>
@@ -76,7 +80,7 @@ const { base } = Astro.props;
             alt="Urban Equipe"
             width={urbanEquipeLogo.width}
             height={urbanEquipeLogo.height}
-          />
+          >
         </a>
         <span class="site-fuss__koop">in Kooperation mit</span>
         <a
@@ -88,7 +92,7 @@ const { base } = Astro.props;
             alt="Stadt Zürich Sozialdepartement"
             width={stadtZuerichLogo.width}
             height={stadtZuerichLogo.height}
-          />
+          >
         </a>
       </div>
     </div>

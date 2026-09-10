@@ -1,9 +1,9 @@
 import { agendaLocs } from "../agenda/sitemap";
 import { exportHref } from "../export/build";
 import type { KategorieDef, QuartierDef } from "../export/load-config";
+import { fussLocs } from "../fuss/sitemap";
 import { karteLocs } from "../karte/sitemap";
 import { listLocs } from "../liste/sitemap";
-import { fussLocs } from "../fuss/sitemap";
 import { meldungLocs } from "../meldung/sitemap";
 import { sucheLocs } from "../suche/sitemap";
 import type { JoinedEntity } from "../types";

@@ -40,16 +40,18 @@ describe("SiteFuss", () => {
   });
 
   it("keeps partner logos in core assets, not instance theme", () => {
-    expect(
-      existsSync(join(webRoot, "src/assets/fuss/urban-equipe.png")),
-    ).toBe(true);
+    expect(existsSync(join(webRoot, "src/assets/fuss/urban-equipe.png"))).toBe(
+      true,
+    );
     expect(
       existsSync(
         join(webRoot, "src/assets/fuss/stadt-zuerich-sozialdepartement.png"),
       ),
     ).toBe(true);
     expect(readSrc("components/SiteFuss.astro")).not.toContain("theme-assets");
-    expect(readSrc("components/SiteFuss.astro")).not.toContain("instance-zuerich");
+    expect(readSrc("components/SiteFuss.astro")).not.toContain(
+      "instance-zuerich",
+    );
   });
 
   it("splits links left and the rest right on desktop, centers three blocks on mobile", () => {
@@ -69,14 +71,8 @@ describe("SiteFuss", () => {
     expect(css).toMatch(
       /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*gap:\s*1\.75rem/s,
     );
-    expect(mobileCss).toMatch(
-      /\.site-fuss__sep\s*\{([^}]*)display:\s*none/,
-    );
-    expect(css).toMatch(
-      /\.site-fuss__logo--ue\s*\{[^}]*height:\s*44px/s,
-    );
-    expect(css).toMatch(
-      /\.site-fuss__logo--stzh\s*\{[^}]*height:\s*48px/s,
-    );
+    expect(mobileCss).toMatch(/\.site-fuss__sep\s*\{([^}]*)display:\s*none/);
+    expect(css).toMatch(/\.site-fuss__logo--ue\s*\{[^}]*height:\s*44px/s);
+    expect(css).toMatch(/\.site-fuss__logo--stzh\s*\{[^}]*height:\s*48px/s);
   });
 });

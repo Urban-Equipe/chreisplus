@@ -70,7 +70,9 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(existsSync(rechtlichesPath)).toBe(true);
     const rechtliches = readFileSync(rechtlichesPath, "utf8");
     expect(rechtliches).toContain("<h1>Rechtliches</h1>");
-    expect(rechtliches).toContain('class="page-shell page-shell--detail-prose"');
+    expect(rechtliches).toContain(
+      'class="page-shell page-shell--detail-prose"',
+    );
     expect(rechtliches).toContain("https://urban-equipe.ch");
     expect(rechtliches).toContain(
       "https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE",
@@ -90,7 +92,9 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(openData).toContain("/export/treffpunkte.geojson");
     expect(openData).toContain("/export/aktivitaeten.ics");
     expect(openData).toContain("/export/lizenz.txt");
-    expect(openData).toContain("https://creativecommons.org/licenses/by-sa/4.0/");
+    expect(openData).toContain(
+      "https://creativecommons.org/licenses/by-sa/4.0/",
+    );
 
     for (const page of ["danke", "fehler"]) {
       expect(
