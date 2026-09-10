@@ -32,9 +32,7 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toMatch(
       /\.site-header__links a\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
-    expect(css).toMatch(
-      /border-block-end: 2px solid var\(--group-color\)/,
-    );
+    expect(css).toMatch(/border-block-end: 2px solid var\(--group-color\)/);
     expect(css).toMatch(
       /\.site-header__links a\s*\{[^}]*border-block-end:\s*1px solid var\(--group-color\)/s,
     );
