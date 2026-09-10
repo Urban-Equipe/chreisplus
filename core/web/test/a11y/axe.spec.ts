@@ -224,35 +224,30 @@ test("dedicated search page shows the search field on arrival", async ({
   await expect(page.locator("#site-suche")).toBeVisible();
 });
 
-test("reduced motion keeps static arrow rotation without transitions", async ({
+test("reduced motion keeps nav arrows still without item transitions", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(new URL("/de/liste/", baseUrl).toString());
-  const summary = page
-    .locator(".site-header__group")
-    .first()
-    .locator("summary");
+  const group = page.locator(".site-header__group").first();
+  const arrow = group.locator("summary .site-header__arrow");
+  await expect(arrow).toBeVisible();
 
-  const closed = await summary.evaluate((element) => {
-    const styles = getComputedStyle(element, "::after");
+  const closedTransform = await arrow.evaluate(
+    (element) => getComputedStyle(element).transform,
+  );
+  await group.locator("summary").click();
+  const open = await group.evaluate((element) => {
+    const arrowEl = element.querySelector("summary .site-header__arrow");
+    const item = element.querySelector(".site-header__links li");
     return {
-      transform: styles.transform,
-      transitionDuration: styles.transitionDuration,
+      arrowTransform: arrowEl ? getComputedStyle(arrowEl).transform : null,
+      itemTransition: item ? getComputedStyle(item).transitionDuration : null,
     };
   });
-  expect(closed.transitionDuration).toBe("0s");
-  await summary.click();
-  const open = await summary.evaluate((element) => {
-    const styles = getComputedStyle(element, "::after");
-    return {
-      transform: styles.transform,
-      transitionDuration: styles.transitionDuration,
-    };
-  });
-  expect(open.transitionDuration).toBe("0s");
-  expect(open.transform).not.toBe(closed.transform);
+  expect(open.arrowTransform).toBe(closedTransform);
+  expect(open.itemTransition).toBe("0s");
 });
 
 const ABO_PANEL_ROUTE = "/de/liste/aktivitaet/kategorie/food/";
