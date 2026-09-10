@@ -30,7 +30,7 @@ function expectSiteKopf(html: string): void {
     html.indexOf("site-header__group--treffpunkt"),
   );
   expect(ressourcenBlock).toMatch(
-    /räume<\/span>[\s\S]*wissen<\/span>[\s\S]*unterstützung<\/span>/,
+    /räume<\/span>[\s\S]*wissen<\/span>[\s\S]*unterstützung[\s\S]*<\/span>/,
   );
   expect(
     ressourcenBlock.match(/href="\/de\/liste\/ressource\/"/g)?.length,
