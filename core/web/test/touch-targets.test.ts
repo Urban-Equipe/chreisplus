@@ -14,10 +14,20 @@ describe("touch targets (44×44 / 2.75rem)", () => {
 
   it("requires at least 2.75rem for hub, card category, filter, and view controls", () => {
     expect(listeCss).toMatch(
-      /\.hub-links > li > a,\s*\.entry-card li > a\s*\{[^}]*min-height:\s*2\.75rem/s,
+      /\.hub-links > li > a\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(listeCss).not.toMatch(/\.entry-card li > a/);
+    expect(listeCss).toMatch(
+      /nav\[aria-label="Filter"\] a,\s*nav\[aria-label="Filter"\] span\[aria-current="true"\],\s*nav\[aria-label="Filter"\] span\[aria-current="page"\]\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
     expect(listeCss).toMatch(
-      /nav\[aria-label="Filter"\] a,\s*nav\[aria-label="Filter"\] span\[aria-current="page"\]\s*\{[^}]*min-height:\s*2\.75rem/s,
+      /\.filter-bar__kategorie\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(listeCss).toMatch(
+      /\.filter-bar__kategorie\s*\{[^}]*min-width:\s*2\.75rem/s,
+    );
+    expect(listeCss).toMatch(
+      /\.filter-bar__quartier summary\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
     expect(listeCss).toMatch(
       /nav\[aria-label="Ansicht"\] a,\s*nav\[aria-label="Ansicht"\] span\[aria-current="page"\]\s*\{[^}]*min-height:\s*2\.75rem/s,

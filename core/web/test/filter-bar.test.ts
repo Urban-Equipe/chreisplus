@@ -1,0 +1,79 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { webRoot } from "./helpers/build-harness";
+
+describe("FilterBar", () => {
+  const path = join(webRoot, "src/components/FilterBar.astro");
+  const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
+
+  it("exists and composes Ansicht, icon categories, time, and quartier details", () => {
+    expect(existsSync(path)).toBe(true);
+    const src = readFileSync(path, "utf8");
+    expect(src).toContain('class="filter-bar"');
+    expect(src).toContain("<AnsichtNav");
+    expect(src).toContain("CategoryIconChip");
+    expect(src).toContain("toggleKategorie");
+    expect(src).toContain("withZeit");
+    expect(src).toContain('aria-label="Filter"');
+    expect(src).toContain("<details");
+    expect(src).toContain("Alle Quartiere");
+    expect(src).toContain("Heute");
+    expect(src).toContain("Dieses Wochenende");
+    expect(src).toContain("Diese Woche");
+    expect(src).not.toContain("LIST_HEADING");
+    expect(src).not.toContain("withTyp");
+  });
+
+  it("styles a wrapping toolbar with quartier at the end", () => {
+    expect(css).toMatch(/\.filter-bar\s*\{[^}]*flex-wrap:\s*wrap/s);
+    expect(css).toMatch(
+      /\.filter-bar__quartier\s*\{[^}]*margin-inline-start:\s*auto/s,
+    );
+    expect(css).toMatch(
+      /\.filter-bar__quartier summary\s*\{[^}]*border-radius:\s*0 0\.75rem 0\.75rem 0\.75rem/s,
+    );
+  });
+
+  it("paints inactive category chips with on-paper colour, not marker-text", () => {
+    const src = readFileSync(path, "utf8");
+    const inactive =
+      /\.filter-bar__kategorie \.category-icon-chip\s*\{([^}]*)\}/.exec(
+        css,
+      )?.[1] ?? "";
+
+    expect(inactive).not.toMatch(/color:[^;]*--marker-text/);
+    expect(inactive).not.toMatch(/border:[^;]*--marker-text/);
+    expect(inactive).toMatch(
+      /border:\s*2px solid var\(--filter-ink, var\(--color-ink\)\)/,
+    );
+    expect(inactive).toMatch(
+      /color:\s*var\(--filter-ink, var\(--color-ink\)\)/,
+    );
+    expect(src).toMatch(
+      /--filter-ink: var\(--color-type-\$\{state\.typ\}-text\);/,
+    );
+    expect(src).toContain("--filter-ink: var(--color-ink);");
+    expect(src).not.toContain("--marker-bg");
+  });
+
+  it("styles the open quartier details as a select overlay", () => {
+    const src = readFileSync(path, "utf8");
+    expect(src).toContain("<details");
+    expect(src).not.toContain("<script");
+    expect(css).toMatch(
+      /\.filter-bar__quartier\s*\{[^}]*position:\s*relative/s,
+    );
+    expect(css).toMatch(
+      /\.filter-bar__quartier ul\s*\{[^}]*position:\s*absolute/s,
+    );
+    expect(css).toMatch(
+      /\.filter-bar__quartier ul\s*\{[^}]*background:\s*var\(--color-paper/s,
+    );
+    expect(css).toMatch(
+      /\.filter-bar__quartier ul\s*\{[^}]*border:[^;]*var\(--color-ink/s,
+    );
+    expect(css).toMatch(/\.filter-bar__quartier ul\s*\{[^}]*z-index:/s);
+  });
+});

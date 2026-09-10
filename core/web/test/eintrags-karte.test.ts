@@ -49,6 +49,36 @@ describe("EintragsKarte theming", () => {
     expect(component).toContain("model.categoryIcons.length > 0");
     expect(component).not.toContain("eintrags-karte__badge");
     expect(component).toContain('class="marker-link"');
+    expect(component).not.toContain("Quelle:");
+    expect(component).not.toContain("model.categories");
+    expect(component).not.toContain("model.place");
+    expect(component).not.toContain("model.times");
+    expect(component).not.toContain("wiederholung");
+    expect(component).toContain("model.quelleHref");
+    expect(component).toContain("model.quelleText");
+  });
+
+  it("stretches the title link across the card and stacks the hostname above it", () => {
+    const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
+    const cardRule = /\.entry-card\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const bodyRule = /\.entry-card__body\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const overlayRule =
+      /\.entry-card__body\s+:is\(h2,\s*h3\)\s+a::after\s*\{([^}]*)\}/.exec(
+        css,
+      )?.[1] ?? "";
+    const markerRule =
+      /\.entry-card\s+\.marker-link\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const chipsRule = /\.entry-card__chips\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+
+    expect(cardRule).toContain("position: relative;");
+    expect(bodyRule).toContain("gap: 0.25rem;");
+    expect(overlayRule).toContain('content: "";');
+    expect(overlayRule).toContain("position: absolute;");
+    expect(overlayRule).toContain("inset: 0;");
+    expect(overlayRule).toContain("z-index: 1;");
+    expect(markerRule).toContain("position: relative;");
+    expect(markerRule).toContain("z-index: 2;");
+    expect(chipsRule).toContain("pointer-events: none;");
   });
 
   it("renders the gated marker pair: --marker-bg behind --marker-text", () => {

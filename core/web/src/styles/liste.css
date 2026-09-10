@@ -4,8 +4,7 @@ html {
   background: var(--color-paper, #fff);
 }
 
-.hub-links > li > a,
-.entry-card li > a {
+.hub-links > li > a {
   align-items: center;
   display: inline-flex;
   min-height: 2.75rem;
@@ -26,6 +25,7 @@ html {
   --card-type: var(--color-type-aktivitaet);
   display: grid;
   gap: 0.75rem;
+  position: relative;
 }
 
 .entry-card__media {
@@ -54,6 +54,7 @@ html {
   list-style: none;
   margin: 0;
   padding: 0;
+  pointer-events: none;
   position: absolute;
   z-index: 1;
 }
@@ -77,7 +78,7 @@ html {
 
 .entry-card__body {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.25rem;
   overflow-wrap: anywhere;
 }
 
@@ -101,30 +102,11 @@ html {
   text-underline-offset: 0.16em;
 }
 
-.liste-page-heading {
-  --page-type: var(--color-type-aktivitaet);
-  --page-type-text: var(--color-type-aktivitaet-text);
-  align-items: center;
-  border-bottom: 4px solid var(--page-type);
-  color: var(--page-type-text);
-  display: inline-flex;
-  font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
-  font-weight: 900;
-  gap: 0.5rem;
-  line-height: 0.95;
-  margin-block: 0 0.75rem;
-  padding-bottom: 0.35rem;
-  text-transform: uppercase;
-}
-
-.liste-page-heading::after {
-  border-left: 0.45em solid transparent;
-  border-right: 0.45em solid transparent;
-  border-top: 0.55em solid var(--page-type-text);
+.entry-card__body :is(h2, h3) a::after {
   content: "";
-  flex-shrink: 0;
-  height: 0;
-  width: 0;
+  inset: 0;
+  position: absolute;
+  z-index: 1;
 }
 
 .detail-hero__bild {
@@ -175,6 +157,11 @@ html {
   outline-offset: 3px;
 }
 
+.entry-card .marker-link {
+  position: relative;
+  z-index: 2;
+}
+
 .badge-eigenschaft {
   align-items: center;
   background: color-mix(
@@ -203,19 +190,128 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   margin-right: 0.5rem;
 }
 
-nav[aria-label="Filter"] a,
-nav[aria-label="Filter"] span[aria-current="page"] {
-  display: inline-block;
-  margin-right: 0.5rem;
-  min-height: 2.75rem;
-  padding-block: 0.35rem;
-}
-
 .ansicht-toggle {
   display: inline-flex;
   margin-block: 0.15rem 1rem;
   border: 2px solid var(--color-ink, #231f20);
   border-radius: 0.75rem;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.filter-bar .ansicht-toggle {
+  margin-block: 0;
+}
+
+.filter-bar > nav[aria-label="Filter"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.filter-bar__kategorien {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.filter-bar__kategorie {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+.filter-bar__kategorie .category-icon-chip {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--filter-ink, var(--color-ink));
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--filter-ink, var(--color-ink));
+  display: inline-flex;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+}
+
+.filter-bar__kategorie[aria-current="true"] .category-icon-chip {
+  background: var(--filter-type);
+  border-color: var(--filter-on);
+  color: var(--filter-on);
+}
+
+.filter-bar__zeit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.filter-bar__quartier {
+  margin-inline-start: auto;
+  position: relative;
+}
+
+.filter-bar__quartier summary {
+  align-items: center;
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 900;
+  gap: 0.5rem;
+  list-style: none;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+}
+
+.filter-bar__quartier summary::-webkit-details-marker {
+  display: none;
+}
+
+.filter-bar__quartier .site-header__arrow {
+  color: var(--color-ink, #231f20);
+}
+
+.filter-bar__quartier ul {
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #231f20);
+  inset-inline-end: 0;
+  list-style: none;
+  margin: 0;
+  min-inline-size: 12rem;
+  padding: 0.35rem 0.75rem;
+  position: absolute;
+  z-index: 3;
+}
+
+nav[aria-label="Filter"] a,
+nav[aria-label="Filter"] span[aria-current="true"],
+nav[aria-label="Filter"] span[aria-current="page"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-block: 0.35rem;
+}
+
+.filter-bar__zeit a[aria-current="true"] {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+  padding-inline: 0.35rem;
 }
 
 nav[aria-label="Ansicht"] a,

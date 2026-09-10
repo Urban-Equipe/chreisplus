@@ -139,7 +139,7 @@ test("mobile touch targets meet 44px for filter, view, and card links", async ({
   for (const selector of [
     'nav[aria-label="Filter"] a',
     'nav[aria-label="Ansicht"] a',
-    ".entry-card li > a",
+    ".entry-card",
   ]) {
     const target = page.locator(selector).first();
     await expect(target).toBeVisible();

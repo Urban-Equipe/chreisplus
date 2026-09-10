@@ -83,7 +83,7 @@ function astroSources(): string {
 }
 
 describe("reference layout", () => {
-  it("uses English Astro component filenames and activeType wiring", () => {
+  it("uses English Astro component filenames and Header filterState", () => {
     expect(existsSync(join(components, "Header.astro"))).toBe(true);
     expect(existsSync(join(components, "EntryCard.astro"))).toBe(true);
     expect(existsSync(join(components, "CategoryIconChip.astro"))).toBe(true);
@@ -94,13 +94,13 @@ describe("reference layout", () => {
     expect(sources).not.toMatch(/SiteKopf|EintragsKarte/);
 
     expect(read("components/ListeSeite.astro")).toContain(
-      "<Header base={base} activeType={state.typ}",
+      "<Header base={base} filterState={state}",
     );
     expect(read("components/KarteSeite.astro")).toContain(
-      "<Header base={base} activeType={state.typ}",
+      "<Header base={base} filterState={state}",
     );
     expect(read("components/AgendaSeite.astro")).toContain(
-      "<Header base={base} activeType={state.typ}",
+      "<Header base={base} filterState={state}",
     );
 
     expect(read("pages/de/aktivitaet/[slug].astro")).toContain(
@@ -114,15 +114,12 @@ describe("reference layout", () => {
     );
 
     expect(existsSync(join(components, "AnsichtNav.astro"))).toBe(true);
-    expect(read("components/ListeSeite.astro")).toContain(
-      '<AnsichtNav current="liste"',
-    );
-    expect(read("components/KarteSeite.astro")).toContain(
-      '<AnsichtNav current="karte"',
-    );
-    expect(read("components/AgendaSeite.astro")).toContain(
-      '<AnsichtNav current="agenda"',
-    );
+    expect(read("components/ListeSeite.astro")).toContain("<FilterBar");
+    expect(read("components/ListeSeite.astro")).toContain('current="liste"');
+    expect(read("components/KarteSeite.astro")).toContain("<FilterBar");
+    expect(read("components/KarteSeite.astro")).toContain('current="karte"');
+    expect(read("components/AgendaSeite.astro")).toContain("<FilterBar");
+    expect(read("components/AgendaSeite.astro")).toContain('current="agenda"');
     expect(read("components/AnsichtNav.astro")).toContain(
       'class="ansicht-toggle"',
     );
@@ -228,31 +225,13 @@ describe("reference layout", () => {
   it("wraps long card body copy without overflow", () => {
     const css = read("styles/liste.css");
     expect(css).toMatch(
-      /\.entry-card__body\s*\{[^}]*overflow-wrap:\s*anywhere;/s,
+      /\.entry-card__body\s*\{[^}]*gap:\s*0\.25rem;[^}]*overflow-wrap:\s*anywhere;/s,
     );
   });
 
-  it("styles single-type list, map and agenda headings but keeps mixed hubs neutral", () => {
+  it("hides browse headings and uses FilterBar instead of liste-page-heading", () => {
     const css = read("styles/liste.css");
-
-    expect(css).toContain(".liste-page-heading");
-    expect(css).toMatch(/\.liste-page-heading\s*\{[^}]*--page-type:/s);
-    expect(css).toMatch(/\.liste-page-heading\s*\{[^}]*--page-type-text:/s);
-    expect(css).toMatch(
-      /\.liste-page-heading\s*\{[^}]*border-bottom:\s*4px\s+solid\s+var\(--page-type\);/s,
-    );
-    expect(css).toMatch(
-      /\.liste-page-heading\s*\{[^}]*color:\s*var\(--page-type-text\);/s,
-    );
-    expect(css).not.toMatch(
-      /\.liste-page-heading\s*\{[^}]*color:\s*var\(--page-type\);/s,
-    );
-    expect(css).toMatch(
-      /\.liste-page-heading::after\s*\{[^}]*border-top:[^;]*var\(--page-type-text\);/s,
-    );
-    expect(css).not.toMatch(
-      /\.liste-page-heading::after\s*\{[^}]*var\(--page-type\);/s,
-    );
+    expect(css).not.toContain(".liste-page-heading");
 
     for (const page of [
       "components/ListeSeite.astro",
@@ -260,19 +239,22 @@ describe("reference layout", () => {
       "components/AgendaSeite.astro",
     ]) {
       const source = read(page);
-      expect(source).toContain('class="liste-page-heading"');
-      expect(source).toContain("state.typ");
-      expect(source).toContain("--page-type: var(--color-type-${state.typ})");
-      expect(source).toContain(
-        "--page-type-text: var(--color-type-${state.typ}-text)",
-      );
+      expect(source).not.toContain("liste-page-heading");
+      expect(source).toContain('class="visually-hidden"');
+      expect(source).toContain("<FilterBar");
+      expect(source).toContain("filterState={state}");
+      expect(source).not.toContain("LIST_TYPES");
+      expect(source).not.toContain("withTyp");
     }
 
     expect(read("pages/de/liste/index.astro")).toContain("<h1>Liste</h1>");
     expect(read("pages/de/karte/index.astro")).toContain("<h1>Karte</h1>");
-    expect(read("pages/de/liste/index.astro")).not.toContain(
-      "liste-page-heading",
-    );
+    expect(read("pages/de/liste/index.astro")).not.toContain("FilterBar");
+
+    const agenda = read("components/AgendaSeite.astro");
+    expect(agenda).toContain("heading.length === 0");
+    expect(agenda).toContain("<h1>Agenda</h1>");
+    expect(agenda).not.toContain("<h1>Liste</h1>");
   });
 
   it("uses explicit page shells without competing body max widths", () => {

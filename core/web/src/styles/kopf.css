@@ -64,14 +64,17 @@
 
 .site-header__group--aktivitaet {
   --group-color: var(--color-type-aktivitaet);
+  --group-on-fill: var(--color-type-aktivitaet-marker-text);
 }
 
 .site-header__group--ressource {
   --group-color: var(--color-type-ressource);
+  --group-on-fill: var(--color-type-ressource-marker-text);
 }
 
 .site-header__group--treffpunkt {
   --group-color: var(--color-type-treffpunkt);
+  --group-on-fill: var(--color-type-treffpunkt-marker-text);
 }
 
 .site-header__group summary {
@@ -115,6 +118,19 @@
   flex-shrink: 0;
   height: 0.9rem;
   width: 0.7rem;
+}
+
+.site-header__group--current summary {
+  background: var(--group-color);
+  color: var(--group-on-fill);
+}
+
+.site-header__group--current summary::before {
+  display: none;
+}
+
+.site-header__group--current .site-header__arrow {
+  color: var(--group-on-fill);
 }
 
 .site-header__links {

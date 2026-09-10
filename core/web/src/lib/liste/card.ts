@@ -74,7 +74,7 @@ function cardImageSrc(src: string, base: string): string | null {
   return themeAssetUrl(src, base);
 }
 
-function resolveConfiguredIconSrc(
+export function resolveConfiguredIconSrc(
   configuredPath: string | undefined,
   base: string,
 ): string | null {

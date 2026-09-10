@@ -1,0 +1,110 @@
+---
+import { agendaFilterPath } from "../lib/agenda/paths";
+import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
+import { toggleKategorie, withQuartier, withZeit } from "../lib/filter/hrefs";
+import { filterPagePath } from "../lib/filter/paths";
+import type { FilterState } from "../lib/filter/state";
+import { karteFilterPath } from "../lib/karte/paths";
+import { resolveConfiguredIconSrc } from "../lib/liste/card";
+import { resolveInstanceDir } from "../lib/paths";
+import { loadTheme } from "../lib/theme/load-theme";
+import type { ZeitFacette } from "../lib/zeit/windows";
+import AnsichtNav from "./AnsichtNav.astro";
+import CategoryIconChip from "./CategoryIconChip.astro";
+import NavArrow from "./NavArrow.astro";
+
+interface Props {
+  state: FilterState;
+  base: string;
+  current: "liste" | "karte" | "agenda";
+}
+
+const { state, base, current } = Astro.props;
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const themeAssets = loadTheme(instanceDir).assets;
+const hrefFor =
+  current === "karte"
+    ? (next: FilterState) => karteFilterPath(next, base)
+    : current === "agenda"
+      ? (next: FilterState) => agendaFilterPath(next, base)
+      : (next: FilterState) => filterPagePath(next, base);
+const quartierName =
+  state.quartier === null
+    ? null
+    : (quartiere.find((q) => q.slug === state.quartier)?.name ??
+      state.quartier);
+const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
+  { value: "heute", label: "Heute" },
+  { value: "wochenende", label: "Dieses Wochenende" },
+  { value: "woche", label: "Diese Woche" },
+];
+const typeVars =
+  state.typ === null
+    ? "--filter-type: var(--color-ink); --filter-on: var(--color-paper); --filter-ink: var(--color-ink);"
+    : `--filter-type: var(--color-type-${state.typ}); --filter-on: var(--color-type-${state.typ}-marker-text); --filter-ink: var(--color-type-${state.typ}-text);`;
+---
+
+<div class="filter-bar" style={typeVars}>
+  <AnsichtNav current={current} state={state} base={base} />
+  <nav aria-label="Filter">
+    <ul class="filter-bar__kategorien">
+      {kategorien.map((kat) => {
+        const selected = state.kategorien.includes(kat.key);
+        return (
+          <li>
+            <a
+              class="filter-bar__kategorie"
+              href={hrefFor(toggleKategorie(state, kat.key))}
+              aria-current={selected ? "true" : undefined}
+            >
+              <CategoryIconChip
+                icon={{
+                  key: kat.key,
+                  label: kat.labelDe,
+                  src: resolveConfiguredIconSrc(themeAssets.icons[kat.key], base),
+                }}
+              />
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+    <p class="filter-bar__zeit">
+      {ZEIT_LABELS.map(({ value, label }) => (
+        <a
+          href={hrefFor(withZeit(state, state.zeit === value ? null : value))}
+          aria-current={state.zeit === value ? "true" : undefined}
+        >
+          {label}
+        </a>
+      ))}
+    </p>
+    <details class="filter-bar__quartier">
+      <summary>
+        {quartierName ?? "Quartier"}
+        <NavArrow />
+      </summary>
+      <ul>
+        <li>
+          <a href={hrefFor(withQuartier(state, null))}>Alle Quartiere</a>
+        </li>
+        {quartiere.map((q) =>
+          state.quartier === q.slug ? (
+            <li>
+              <span aria-current="true">{q.name}</span>
+            </li>
+          ) : (
+            <li>
+              <a href={hrefFor(withQuartier(state, q.slug))}>{q.name}</a>
+            </li>
+          ),
+        )}
+      </ul>
+    </details>
+  </nav>
+</div>
