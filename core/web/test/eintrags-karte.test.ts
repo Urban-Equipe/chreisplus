@@ -78,6 +78,7 @@ describe("EintragsKarte theming", () => {
 
     expect(svg).toContain('viewBox="0 0 945 358"');
     expect(svg).toContain('fill-rule="evenodd"');
+    expect(svg).not.toContain('fill-rule="nonzero"');
     expect(svg).toContain('preserveAspectRatio="none"');
     expect(svg).not.toContain("s2.svgbox.net");
   });
