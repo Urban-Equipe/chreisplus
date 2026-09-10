@@ -238,10 +238,10 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 .filter-bar__kategorie .category-icon-chip {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--marker-text, var(--color-ink));
+  border: 2px solid var(--filter-ink, var(--color-ink));
   border-radius: 50%;
   box-sizing: border-box;
-  color: var(--marker-text, var(--color-ink));
+  color: var(--filter-ink, var(--color-ink));
   display: inline-flex;
   height: 44px;
   justify-content: center;
@@ -263,6 +263,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 
 .filter-bar__quartier {
   margin-inline-start: auto;
+  position: relative;
 }
 
 .filter-bar__quartier summary {
@@ -287,9 +288,15 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 }
 
 .filter-bar__quartier ul {
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #231f20);
+  inset-inline-end: 0;
   list-style: none;
   margin: 0;
-  padding: 0.35rem 0 0;
+  min-inline-size: 12rem;
+  padding: 0.35rem 0.75rem;
+  position: absolute;
+  z-index: 3;
 }
 
 nav[aria-label="Filter"] a,

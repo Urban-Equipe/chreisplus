@@ -69,25 +69,19 @@ const uniqueEntities = rows.flatMap((row) => {
   return [row.entity];
 });
 
-const hasFilters =
-  state.typ !== null ||
-  state.kategorien.length > 0 ||
-  state.quartier !== null ||
-  state.zeit !== null;
-const heading = hasFilters
-  ? filterHeading(state, labelByKey, quartierNameBySlug)
-  : "Agenda";
-const title = hasFilters
-  ? agendaPageTitle(state, labelByKey, quartierNameBySlug)
-  : "Agenda";
-const description = `${heading}: Aktivitäten und Termine im gewählten Zeitraum.`;
+const heading = filterHeading(state, labelByKey, quartierNameBySlug);
+const title =
+  heading.length === 0
+    ? "Agenda"
+    : agendaPageTitle(state, labelByKey, quartierNameBySlug);
+const description = `${heading.length === 0 ? "Agenda" : heading}: Aktivitäten und Termine im gewählten Zeitraum.`;
 const stand = formatAgendaPageStand(buildInstant);
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const canonical = canonicalUrl(agendaFilterPath(state, base), site);
 const listJsonLd = buildListJsonLd({
   state: { ...state, page: 1 },
-  heading,
+  heading: heading.length === 0 ? "Agenda" : heading,
   totalItems: uniqueEntities.length,
   items: uniqueEntities,
   base,
@@ -126,7 +120,11 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
   <body>
     <main class="page-shell page-shell--wide">
       <Header base={base} filterState={state} />
-      <h1 class="visually-hidden">{heading}</h1>
+      {heading.length === 0 ? (
+        <h1>Agenda</h1>
+      ) : (
+        <h1 class="visually-hidden">{heading}</h1>
+      )}
       <FilterBar state={state} base={base} current="agenda" />
       <p class="agenda-stand">
         <time datetime={stand.datetime}>{stand.visible}</time>

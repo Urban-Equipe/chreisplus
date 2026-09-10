@@ -295,6 +295,10 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(existsSync(agendaPath)).toBe(true);
     const agenda = readFileSync(agendaPath, "utf8");
     expectSiteKopf(agenda);
+    expect(agenda).toMatch(/<h1>\s*Agenda\s*<\/h1>/);
+    expect(agenda).not.toMatch(
+      /<h1 class="visually-hidden">\s*Agenda\s*<\/h1>/,
+    );
     expect(agenda).toContain("Stand: 01.09.2026, 10:30");
     expect(agenda).toMatch(/<time datetime="2026-09-01T08:30:00\.000Z"/);
     expect(agenda).toContain(">Wöchentlich</a>");
@@ -312,6 +316,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     );
     expect(existsSync(heuteAgendaPath)).toBe(true);
     const heuteAgenda = readFileSync(heuteAgendaPath, "utf8");
+    expectHiddenFilterHeading(heuteAgenda, "Aktivitäten – Heute");
     expect(heuteAgenda).toContain(">Kurs</a>");
     expect(heuteAgenda).not.toContain("Deutsche Reihe ohne Start");
     expect(heuteAgenda).toContain('href="/de/liste/aktivitaet/zeit/heute/"');
@@ -332,7 +337,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       heuteAgenda.indexOf('aria-label="Filter"'),
     );
     expect(heuteAgendaFilter).toMatch(
-      /<a[^>]*href="\/de\/agenda\/aktivitaet\/"[^>]*aria-current="true"/,
+      /<a(?=[^>]*href="\/de\/agenda\/aktivitaet\/")(?=[^>]*aria-current="true")[^>]*>/,
     );
     expect(heuteAgendaFilter).not.toContain('<span aria-current="page">');
 
@@ -384,7 +389,16 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(meetFilter).toContain("Alle Quartiere");
     expect(meetFilter).toContain("Heute");
     expect(meetListe).toContain('class="filter-bar"');
-    expect(meetListe).toContain("site-header__group--current");
+    expect(meetPortal).toContain("site-header__group--current");
+    expect(meetFilter).toMatch(
+      /<a(?=[^>]*class="filter-bar__kategorie")(?=[^>]*aria-current="true")(?=[^>]*href="\/de\/liste\/treffpunkt\/")[^>]*>/,
+    );
+    expect(meetFilter).toContain(
+      'href="/de/liste/treffpunkt/kategorie/food+meet/"',
+    );
+    expect(meetFilter).toMatch(
+      /<span class="visually-hidden"[^>]*>\s*Treffen\s*<\/span>/,
+    );
 
     expect(
       existsSync(
@@ -418,6 +432,10 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
     expectHiddenFilterHeading(mixedQ, "In Testquartier");
+    const mixedPortal = portalNavHtml(mixedQ);
+    expect(mixedPortal).toMatch(
+      /<a(?=[^>]*href="\/de\/agenda\/aktivitaet\/quartier\/testquartier\/")[^>]*>Alle Aktivitäten<\/a>/,
+    );
     expect(mixedQ).toContain("Wöchentlich");
     expect(mixedQ).not.toContain("Vereinsanlass");
     expect(mixedQ).not.toContain("eintrags-karte__badge");

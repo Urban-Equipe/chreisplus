@@ -83,7 +83,7 @@ function astroSources(): string {
 }
 
 describe("reference layout", () => {
-  it("uses English Astro component filenames and activeType wiring", () => {
+  it("uses English Astro component filenames and Header filterState", () => {
     expect(existsSync(join(components, "Header.astro"))).toBe(true);
     expect(existsSync(join(components, "EntryCard.astro"))).toBe(true);
     expect(existsSync(join(components, "CategoryIconChip.astro"))).toBe(true);
@@ -250,6 +250,11 @@ describe("reference layout", () => {
     expect(read("pages/de/liste/index.astro")).toContain("<h1>Liste</h1>");
     expect(read("pages/de/karte/index.astro")).toContain("<h1>Karte</h1>");
     expect(read("pages/de/liste/index.astro")).not.toContain("FilterBar");
+
+    const agenda = read("components/AgendaSeite.astro");
+    expect(agenda).toContain("heading.length === 0");
+    expect(agenda).toContain("<h1>Agenda</h1>");
+    expect(agenda).not.toContain("<h1>Liste</h1>");
   });
 
   it("uses explicit page shells without competing body max widths", () => {

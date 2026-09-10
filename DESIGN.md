@@ -186,7 +186,7 @@ Instances currently set `active_season: herbst`. Organisation is not a typed col
 
 ### Hierarchy
 
-- **Display / HL1** (Black 900, about 1.125rem in the header, uppercase, line-height 0.95): type-group titles (Aktivitäten, Ressourcen, Treffpunkte) and page headings with a 4px type-colour underline. Card titles use the same cut and casing without a separate size token (browser heading size + `line-height: 0.95`).
+- **Display / HL1** (Black 900, about 1.125rem in the header, uppercase, line-height 0.95): type-group titles (Aktivitäten, Ressourcen, Treffpunkte). Browse page headings are visually hidden (the agenda hub keeps a visible Agenda `h1`). Card titles use the same cut and casing without a separate size token (browser heading size + `line-height: 0.95`).
 - **Headline / HL2** (Black 900, lowercase): nav category items (essen, machen, lernen, spielen, treffen) and other subheads. Distinguish from HL1 by casing, not by inventing a serif or a third weight.
 - **Title** (Black 900, uppercase, line-height 0.95): Eintrags-Karte titles linking to detail.
 - **Body** (Regular 400, sentence case, 1rem / 1.4): descriptions, addresses, times, form copy. Detail prose max inline size 48rem.
@@ -204,7 +204,7 @@ Wordmark (Designkonzept): two-line **chreis / plus**, Roboto Black 900, lowercas
 
 Mobile-first. Logo and search sit above three stacked `<details>` type groups. Below 40rem, listing cards are one column; from 40rem to 64rem, two columns; from 64rem, three columns in a wide shell (`max-inline-size: 90rem`, inline padding `clamp(1rem, 3vw, 1.5rem)`). From 64rem the header becomes a five-column grid: wordmark, three type columns (subgrid when supported), search. That desktop row is an expansion of the accordion, not a always-open three-column mega-menu.
 
-Rhythm is a 0.25rem-based stack: 0.25 / 0.35 / 0.5 / 0.75 / 1 / 1.5 / 2rem, with header block-end `clamp(1.5rem, 4vw, 3rem)` and card grid gap `clamp(1.25rem, 2.4vw, 2rem)`. Interactive hits are at least 2.75rem (44px). Filter state is URL-native; chrome must not invent a FILTER mega-dropdown. Liste / Karte / Agenda share the same filter dialect and switch via `AnsichtNav`.
+Rhythm is a 0.25rem-based stack: 0.25 / 0.35 / 0.5 / 0.75 / 1 / 1.5 / 2rem, with header block-end `clamp(1.5rem, 4vw, 3rem)` and card grid gap `clamp(1.25rem, 2.4vw, 2rem)`. Interactive hits are at least 2.75rem (44px). Filter state is URL-native. The active header type group is type-fill with marker-text; FilterBar holds icon categories, time links, and a native quartier `<details>` overlay. Liste / Karte / Agenda share the same filter dialect and switch via `AnsichtNav`.
 
 Public UI language is German (`de`). Do not add locales in chrome.
 
@@ -267,11 +267,11 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 
 ### Navigation
 
-- **Portal header:** three `<details>` groups — Aktivitäten, Ressourcen, Treffpunkte. Summaries are HL1 (Black, CSS uppercase), ink, with a type-colour down-arrow. A 1px ink-mix hairline runs the content width at the logo/title baseline; the 4px type-colour rule hangs from that hairline (top edge flush with it); drawers hang from the rail. Category rows are compact, Black 900, vertically centered, with a type-colour rule above the first item and below each row. Type colour is the title rule, the arrow, and the item rules — not the text. Desktop open/close uses a staggered folded-leaf motion (reverse on close). One group may be open; on small viewports they stack under logo + search, still on the hairline. Drawer destinations: Aktivitäten (Alle + categories) open Agenda; Treffpunkte (Alle + categories) open Karte; Alle Ressourcen opens Liste.
+- **Portal header:** three `<details>` groups — Aktivitäten, Ressourcen, Treffpunkte. Summaries are HL1 (Black, CSS uppercase), ink, with a type-colour down-arrow. The current type group’s summary is type-fill with marker-text (`site-header__group--current`). A 1px ink-mix hairline runs the content width at the logo/title baseline; the 4px type-colour rule hangs from that hairline (top edge flush with it) on inactive groups; drawers hang from the rail. Category rows are compact, Black 900, vertically centered, with a type-colour rule above the first item and below each row. Type colour is the title rule, the arrow, and the item rules — not the text. Desktop open/close uses a staggered folded-leaf motion (reverse on close). One group may be open; on small viewports they stack under logo + search, still on the hairline. Drawer destinations: Aktivitäten (Alle + categories) open Agenda; Treffpunkte (Alle + categories) open Karte; Alle Ressourcen opens Liste.
 - **Category links:** HL2 lowercase from instance `kategorien.yml` (essen, machen, lernen, spielen, treffen when present). Hover/focus: muted wash + focus outline. Desktop open state uses a staggered “folded leaf” unfold (`rotateX`, 280ms, 35ms stagger); `prefers-reduced-motion: reduce` shows items immediately. Same mounts as the parent drawer (Agenda for Aktivitäten, Karte for Treffpunkte).
 - **Ressourcen labels:** `räume · wissen · unterstützung` as orientation text (not links). Only “Alle Ressourcen” goes to the Ressource list until a Ressourcenart filter exists. Mockup labels “räume mieten” / “freiwillig engagieren” are obsolete.
-- **AnsichtNav:** icon segmented control (Liste, Karte, Agenda) with a 2px ink frame, 0.75rem outer radius, 2.75rem segments. Current page is ink fill / paper icon; others are paper with a 10% ink hover wash. Visible names are visually hidden; `title` + accessible name remain. This is the shipped view switch — not FILTER dropdowns from the desktop comps.
-- **Filter chrome:** existing facet links (`nav[aria-label="Filter"]`), wrap/stack, 2.75rem hits. Theme them; do not add a mega FILTER.
+- **AnsichtNav:** icon segmented control (Liste, Karte, Agenda) with a 2px ink frame, 0.75rem outer radius, 2.75rem segments. Current page is ink fill / paper icon; others are paper with a 10% ink hover wash. Visible names are visually hidden; `title` + accessible name remain. This is the shipped view switch.
+- **Filter chrome:** wrapping FilterBar (`AnsichtNav`, category icon chips, time links, quartier `<details>` overlay). Inactive chips use type-text (or ink) on paper; selected chips use type fill + marker-text. Browse `h1` is visually hidden except `/de/agenda/`, which shows Agenda.
 
 ### Marker-link (signature)
 
@@ -300,7 +300,7 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Don't** load Google Fonts, serif faces, or any font/script/tile/cookie from a foreign host.
 - **Don't** use pure black `#000000` for ink or wordmark.
 - **Don't** treat the desktop mockup mega-menu (three always-open columns) as the mobile or default system.
-- **Don't** invent a FILTER dropdown; keep Block 2.5 facet links and the shipped AnsichtNav.
+- **Don't** invent a FILTER mega-dropdown from the desktop comps; quartier is a native `<details>` overlay in FilterBar.
 - **Don't** revive two-letter oversized graphics or Ressource photos.
 - **Don't** invent testimonials, partner logos, usage numbers, or extra public locales.
 - **Don't** add drop shadows, a third Roboto cut, or a second type family to “enrich” the quiet atlas.

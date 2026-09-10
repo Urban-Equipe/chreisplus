@@ -35,4 +35,45 @@ describe("FilterBar", () => {
       /\.filter-bar__quartier summary\s*\{[^}]*border-radius:\s*0 0\.75rem 0\.75rem 0\.75rem/s,
     );
   });
+
+  it("paints inactive category chips with on-paper colour, not marker-text", () => {
+    const src = readFileSync(path, "utf8");
+    const inactive =
+      /\.filter-bar__kategorie \.category-icon-chip\s*\{([^}]*)\}/.exec(
+        css,
+      )?.[1] ?? "";
+
+    expect(inactive).not.toMatch(/color:[^;]*--marker-text/);
+    expect(inactive).not.toMatch(/border:[^;]*--marker-text/);
+    expect(inactive).toMatch(
+      /border:\s*2px solid var\(--filter-ink, var\(--color-ink\)\)/,
+    );
+    expect(inactive).toMatch(
+      /color:\s*var\(--filter-ink, var\(--color-ink\)\)/,
+    );
+    expect(src).toMatch(
+      /--filter-ink: var\(--color-type-\$\{state\.typ\}-text\);/,
+    );
+    expect(src).toContain("--filter-ink: var(--color-ink);");
+    expect(src).not.toContain("--marker-bg");
+  });
+
+  it("styles the open quartier details as a select overlay", () => {
+    const src = readFileSync(path, "utf8");
+    expect(src).toContain("<details");
+    expect(src).not.toContain("<script");
+    expect(css).toMatch(
+      /\.filter-bar__quartier\s*\{[^}]*position:\s*relative/s,
+    );
+    expect(css).toMatch(
+      /\.filter-bar__quartier ul\s*\{[^}]*position:\s*absolute/s,
+    );
+    expect(css).toMatch(
+      /\.filter-bar__quartier ul\s*\{[^}]*background:\s*var\(--color-paper/s,
+    );
+    expect(css).toMatch(
+      /\.filter-bar__quartier ul\s*\{[^}]*border:[^;]*var\(--color-ink/s,
+    );
+    expect(css).toMatch(/\.filter-bar__quartier ul\s*\{[^}]*z-index:/s);
+  });
 });
