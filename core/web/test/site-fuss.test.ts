@@ -50,4 +50,29 @@ describe("SiteFuss", () => {
     expect(readSrc("components/SiteFuss.astro")).not.toContain("theme-assets");
     expect(readSrc("components/SiteFuss.astro")).not.toContain("instance-zuerich");
   });
+
+  it("splits links left and the rest right on desktop, centers three blocks on mobile", () => {
+    const css = readSrc("styles/fuss.css");
+    expect(css).toMatch(
+      /\.site-fuss__end\s*\{[^}]*margin-inline-start:\s*auto/s,
+    );
+    expect(css).toMatch(
+      /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*\.site-fuss__bar\s*\{[^}]*flex-direction:\s*column/s,
+    );
+    expect(css).toMatch(
+      /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*\.site-fuss__bar\s*\{[^}]*align-items:\s*center/s,
+    );
+    expect(css).toMatch(
+      /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*gap:\s*1\.75rem/s,
+    );
+    expect(css).toMatch(
+      /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*\.site-fuss__sep\s*\{[^}]*display:\s*none/s,
+    );
+    expect(css).toMatch(
+      /\.site-fuss__logo--ue\s*\{[^}]*height:\s*44px/s,
+    );
+    expect(css).toMatch(
+      /\.site-fuss__logo--stzh\s*\{[^}]*height:\s*48px/s,
+    );
+  });
 });

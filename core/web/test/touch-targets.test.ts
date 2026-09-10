@@ -32,4 +32,14 @@ describe("touch targets (44×44 / 2.75rem)", () => {
       /\.site-header__links a\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
   });
+
+  it("keeps footer links and icon controls at 2.75rem minimum", () => {
+    const fussCss = readCss("fuss.css");
+    expect(fussCss).toMatch(
+      /\.site-fuss__links a,\s*\.site-fuss__cc,\s*\.site-fuss__github,\s*\.site-fuss__orgs a\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(fussCss).toMatch(
+      /\.site-fuss__links a,\s*\.site-fuss__cc,\s*\.site-fuss__github,\s*\.site-fuss__orgs a\s*\{[^}]*min-width:\s*2\.75rem/s,
+    );
+  });
 });
