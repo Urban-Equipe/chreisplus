@@ -18,7 +18,7 @@ Es gibt keinen GitHub-Pages-Workflow und keine andere Managed-Hosting-Pipeline i
 
 Ziel dieses ersten Laufs: Adapter gegen die echten Zürich-Quellen sehen, Pipeline- und Seitenzeiten messen, die Site hinter Caddy ausliefern. HTTP Auth kommt später (`basic_auth` in der Caddyfile ist vorbereitet, aber auskommentiert). Mail-Abo, SMTP, IMAP und der tägliche Batch sind für die Probe **nicht** nötig; Node-SSR braucht nur Instanz, Schemas, Site und `HOST`/`PORT`. PocketBase kann später unter `/pb/` dazukommen.
 
-**Voraussetzungen auf dem Server:** Python ≥ 3.12, [uv](https://docs.astral.sh/uv/), Node.js 22, npm, Caddy, `rsync`, systemd. DNS A/AAAA auf den Server; Ports 80 und 443 erreichbar, damit Caddy per ACME ein Zertifikat holt. In der Caddyfile steht ein Hostname (`example.org` ersetzen), nicht nur `:443`.
+**Voraussetzungen auf dem Server:** Python ≥ 3.12 (CI: 3.14), [uv](https://docs.astral.sh/uv/), Node.js 24 (Active LTS; CI und `core/web` `engines`), npm, Caddy, `rsync`, systemd. DNS A/AAAA auf den Server; Ports 80 und 443 erreichbar, damit Caddy per ACME ein Zertifikat holt. In der Caddyfile steht ein Hostname (`example.org` ersetzen), nicht nur `:443`.
 
 **Einmalig anlegen:**
 
