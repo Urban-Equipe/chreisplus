@@ -43,9 +43,7 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toMatch(
       /\.site-header__arrow\s*\{[^}]*color:\s*var\(--group-color/s,
     );
-    expect(css).toMatch(
-      /\.site-header__links a\s*\{[^}]*font-weight:\s*900/s,
-    );
+    expect(css).toMatch(/\.site-header__links a\s*\{[^}]*font-weight:\s*900/s);
     expect(css).toMatch(
       /\.site-header__links a\s*\{[^}]*box-shadow:\s*inset 0 -1px 0 var\(--group-color\)/s,
     );
