@@ -20,11 +20,17 @@ function expectSiteKopf(html: string): void {
   );
   expect(html).not.toContain('src="/theme-assets/');
   expect(html).toContain('aria-label="Portalnavigation"');
-  expect(html).toContain('href="/de/liste/treffpunkt/"');
-  expect(html).toContain('href="/de/liste/aktivitaet/"');
-  expect(html).toContain('href="/de/liste/ressource/"');
-  expect(html).toContain('href="/de/liste/treffpunkt/kategorie/meet/"');
-  expect(html).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
+  const portalNav = html.slice(
+    html.indexOf('aria-label="Portalnavigation"'),
+    html.indexOf("header-search"),
+  );
+  expect(portalNav).toContain('href="/de/karte/treffpunkt/"');
+  expect(portalNav).toContain('href="/de/agenda/aktivitaet/"');
+  expect(portalNav).toContain('href="/de/liste/ressource/"');
+  expect(portalNav).toContain('href="/de/karte/treffpunkt/kategorie/meet/"');
+  expect(portalNav).toContain('href="/de/agenda/aktivitaet/kategorie/meet/"');
+  expect(portalNav).not.toContain('href="/de/liste/treffpunkt/"');
+  expect(portalNav).not.toContain('href="/de/liste/aktivitaet/"');
   const ressourcenBlock = html.slice(
     html.indexOf("site-header__group--ressource"),
     html.indexOf("site-header__group--treffpunkt"),
