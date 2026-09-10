@@ -7,6 +7,7 @@ import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
 import type { EntityTypeKey } from "../lib/theme/types";
 import LogoMark from "./LogoMark.astro";
+import NavArrow from "./NavArrow.astro";
 import SiteSuche from "./SiteSuche.astro";
 import "../styles/kopf.css";
 
@@ -57,7 +58,7 @@ const ressourcenHref = typeHref("ressource");
 
   <nav class="site-header__nav" aria-label="Portalnavigation">
     <details class="site-header__group site-header__group--aktivitaet">
-      <summary>Aktivitäten</summary>
+      <summary>Aktivitäten<NavArrow /></summary>
       <ul class="site-header__links">
         <li><a href={typeHref("aktivitaet")}>Alle Aktivitäten</a></li>
         {kategorien.map((kategorie) => (
@@ -71,17 +72,21 @@ const ressourcenHref = typeHref("ressource");
     </details>
 
     <details class="site-header__group site-header__group--ressource">
-      <summary>Ressourcen</summary>
+      <summary>Ressourcen<NavArrow /></summary>
       <ul class="site-header__links">
         <li><a href={ressourcenHref}>Alle Ressourcen</a></li>
         <li><span class="site-header__label">räume</span></li>
         <li><span class="site-header__label">wissen</span></li>
-        <li><span class="site-header__label">unterstützung</span></li>
+        <li>
+          <span class="site-header__label site-header__label--more">
+            unterstützung<NavArrow />
+          </span>
+        </li>
       </ul>
     </details>
 
     <details class="site-header__group site-header__group--treffpunkt">
-      <summary>Treffpunkte</summary>
+      <summary>Treffpunkte<NavArrow /></summary>
       <ul class="site-header__links">
         <li><a href={typeHref("treffpunkt")}>Alle Treffpunkte</a></li>
         {kategorien.map((kategorie) => (

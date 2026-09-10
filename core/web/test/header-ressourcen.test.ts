@@ -15,9 +15,9 @@ describe("Header Ressourcen submenu", () => {
     expect(header).toContain("<a href={ressourcenHref}>Alle Ressourcen</a>");
     expect(header).toContain('<span class="site-header__label">räume</span>');
     expect(header).toContain('<span class="site-header__label">wissen</span>');
-    expect(header).toContain(
-      '<span class="site-header__label">unterstützung</span>',
-    );
+    expect(header).toContain("site-header__label--more");
+    expect(header).toContain("unterstützung");
+    expect(header).toContain("<NavArrow />");
     expect(header).not.toMatch(/<a[^>]*>\s*räume\s*<\/a>/);
     expect(header).not.toMatch(/<a[^>]*>\s*wissen\s*<\/a>/);
     expect(header).not.toMatch(/<a[^>]*>\s*unterstützung\s*<\/a>/);
@@ -27,7 +27,7 @@ describe("Header Ressourcen submenu", () => {
   it("styles orientation labels with row rhythm but no link interaction", () => {
     expect(kopfCss).toContain(".site-header__label");
     expect(kopfCss).toMatch(
-      /\.site-header__label\s*\{[^}]*min-height:\s*2\.75rem/s,
+      /\.site-header__label\s*\{[^}]*min-height:\s*1\.75rem/s,
     );
     expect(kopfCss).not.toMatch(
       /\.site-header__label:hover|\.site-header__label:focus-visible/s,

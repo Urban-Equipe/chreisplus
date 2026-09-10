@@ -25,19 +25,37 @@ describe("SiteKopf and card-list markup", () => {
 
     expect(css).toContain("--group-color: var(--color-type-aktivitaet)");
     expect(css).toContain(".site-header::after");
-    expect(css).toMatch(/border-block-end: 4px solid var\(--group-color\)/);
+    expect(css).toMatch(
+      /\.site-header__group summary::before\s*\{[^}]*height:\s*4px/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__group summary::before\s*\{[^}]*top:\s*calc\(100% - 1px\)/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__group summary\s*\{[^}]*font-size:\s*1\.5rem/s,
+    );
     expect(css).toMatch(
       /\.site-header__group summary\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
     expect(css).toMatch(
       /\.site-header__links a\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
-    expect(css).toMatch(/border-block-end: 2px solid var\(--group-color\)/);
     expect(css).toMatch(
-      /\.site-header__links a\s*\{[^}]*border-block-end:\s*1px solid var\(--group-color\)/s,
+      /\.site-header__arrow\s*\{[^}]*color:\s*var\(--group-color/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__links a\s*\{[^}]*font-weight:\s*900/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__links a\s*\{[^}]*box-shadow:\s*inset 0 -1px 0 var\(--group-color\)/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__links li:first-child > \*\s*\{[^}]*inset 0 1px 0 var\(--group-color\)/s,
     );
     expect(css).not.toContain("--group-text-color");
-    expect(css).not.toMatch(/summary[\s\S]*color:\s*var\(--group-color\)/);
+    expect(css).not.toMatch(
+      /\.site-header__group summary\s*\{[^}]*color:\s*var\(--group-color\)/s,
+    );
   });
 
   it("keeps portal navigation as a real desktop grid landmark", () => {
@@ -49,6 +67,9 @@ describe("SiteKopf and card-list markup", () => {
 
     expect(component).toContain('aria-label="Portalnavigation"');
     expect(css).not.toMatch(/\.site-header__nav[\s\S]*display:\s*contents/);
+    expect(css).toContain("padding-block-end: 0");
+    expect(css).toContain("margin-block-end: -0.4rem");
+    expect(css).toContain("overflow-clip-margin: 1px");
     expect(css).toContain("grid-column: 2 / span 3");
     expect(css).toContain("grid-column: 5");
     expect(css).toContain("grid-template-columns: subgrid");
@@ -63,15 +84,16 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toContain("li:nth-child(6)");
     expect(css).toContain("transition-delay: 175ms");
     expect(css).toContain("max-height: 8rem");
+    expect(css).toContain("::details-content");
+    expect(css).toContain("content-visibility: hidden");
+    expect(css).toContain("allow-discrete");
+    expect(css).toContain(".site-header__group:not([open])");
     expect(css).toMatch(/@media \(max-width: 63\.999rem\)/);
     const reducedMotionBlock = css.slice(
       css.indexOf("@media (prefers-reduced-motion: reduce)"),
     );
-    const arrowRule = reducedMotionBlock.match(
-      /\.site-header__group summary::after\s*\{([^}]*)\}/,
-    )?.[1];
-    expect(arrowRule).toContain("transition: none");
-    expect(arrowRule).not.toContain("transform: none");
+    expect(reducedMotionBlock).toContain(".site-header__links li");
+    expect(reducedMotionBlock).toContain("transition: none");
     expect(css).toContain(".header-search__page-link");
     expect(css).toMatch(/\.header-search__page-link[\s\S]*inline-flex/);
   });

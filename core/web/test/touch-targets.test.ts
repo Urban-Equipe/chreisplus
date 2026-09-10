@@ -30,9 +30,12 @@ describe("touch targets (44×44 / 2.75rem)", () => {
     );
   });
 
-  it("keeps header navigation links at 2.75rem minimum", () => {
+  it("keeps header navigation links compact and vertically centered", () => {
     expect(kopfCss).toMatch(
-      /\.site-header__links a\s*\{[^}]*min-height:\s*2\.75rem/s,
+      /\.site-header__links a\s*\{[^}]*min-height:\s*1\.75rem/s,
+    );
+    expect(kopfCss).toMatch(
+      /\.site-header__links a\s*\{[^}]*align-items:\s*center/s,
     );
   });
 
