@@ -1,0 +1,305 @@
+---
+name: Chreis+
+description: Quiet seasonal atlas for sociocultural Treffpunkte, Aktivitäten, and Ressourcen — content animates a tidy, mobile-first surface.
+colors:
+  ink: "#231F20"
+  paper: "#FFFFFF"
+  muted: "#A7A5A6"
+  brand-logo: "#48BDE8"
+  aktivitaet-fruehling: "#FBC707"
+  ressource-fruehling: "#33BBB4"
+  treffpunkt-fruehling: "#F89A83"
+  aktivitaet-sommer: "#F799D1"
+  ressource-sommer: "#6A7D98"
+  treffpunkt-sommer: "#A884C1"
+  aktivitaet-herbst: "#F1471D"
+  ressource-herbst: "#305C13"
+  treffpunkt-herbst: "#F9A70D"
+  aktivitaet-winter: "#EC008C"
+  ressource-winter: "#2E3192"
+  treffpunkt-winter: "#771014"
+typography:
+  display:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 900
+    lineHeight: 0.95
+    letterSpacing: "normal"
+  headline:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 900
+    lineHeight: 1.2
+    letterSpacing: "normal"
+  title:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 900
+    lineHeight: 0.95
+    letterSpacing: "normal"
+  body:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.4
+    letterSpacing: "normal"
+  label:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 900
+    lineHeight: 1.2
+    letterSpacing: "normal"
+rounded:
+  none: "0"
+  md: "0.75rem"
+  lg: "1rem"
+  cut: "0 0.75rem 0.75rem 0.75rem"
+  pill: "999px"
+  circle: "50%"
+spacing:
+  2xs: "0.25rem"
+  xs: "0.35rem"
+  sm: "0.5rem"
+  md: "0.75rem"
+  lg: "1rem"
+  xl: "1.5rem"
+  2xl: "2rem"
+  touch: "2.75rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.label}"
+    rounded: "{rounded.cut}"
+    padding: "0.55rem 1rem"
+    height: "{spacing.touch}"
+  input-search:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "0 0 0 0.75rem"
+    padding: "0.55rem 0.75rem"
+    height: "{spacing.touch}"
+  input-cut:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.cut}"
+    padding: "0.65rem 0.75rem"
+    height: "{spacing.touch}"
+  marker-link:
+    backgroundColor: "var(--color-type-aktivitaet-marker)"
+    textColor: "var(--color-type-aktivitaet-marker-text)"
+    typography: "{typography.body}"
+    padding: "0.05em 0.22em 0.08em"
+  category-chip:
+    backgroundColor: "var(--color-type-aktivitaet-marker)"
+    textColor: "var(--color-type-aktivitaet-marker-text)"
+    rounded: "{rounded.circle}"
+    width: "44px"
+    height: "44px"
+  ansicht-current:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.md}"
+    height: "{spacing.touch}"
+    padding: "0.35rem 0.8rem"
+  option-pill:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0.35rem 0.7rem"
+  option-pill-checked:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.pill}"
+    padding: "0.35rem 0.7rem"
+---
+
+# Design System: Chreis+
+
+## Overview
+
+**Creative North Star: "Quiet Seasonal Atlas"**
+
+Visual authority is the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.
+
+The surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows, no decorative chrome. Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Colour is reserved for the three public entity types (Aktivität · Ressource · Treffpunkt) and changes with the operator’s active season. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line **chreis / plus**.
+
+Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is an accordion of three type groups; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.
+
+**Key Characteristics:**
+- Quiet paper surface; content supplies the energy
+- Colour = entity type × season; icons = category
+- Neutrals (`ink`, paper, muted) never change with the season
+- Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase
+- Marker-link on every card and detail; hover/focus always has a non-colour cue
+- Cut-corner controls (square top-left) and 2.75rem touch targets
+- WCAG 2.2 AA + APCA gated per season
+
+## Colors
+
+Seasonal type fills on stable ink/paper. One recognisable tone per type per season («Maximale Trennung»). Unused Designkonzept swatches (Hellgrün, Mint, Koralle, Pfirsich, Pastellgelb, Rostrot, Ocker, Braun, Smaragdgrün) are not tokens — they do not appear in `theme.yml`.
+
+Build emits only the **active season** as CSS variables (`--color-type-aktivitaet`, `--color-type-ressource`, `--color-type-treffpunkt`). Changing season is an operator rebuild, not an end-user toggle. `--color-type-*-text`, `--color-type-*-marker`, and `--color-type-*-marker-text` are derived at load so type-coloured text and marker pairs meet APCA (Lc ≥ 45 text-on-paper, Lc ≥ 60 marker pair) and WCAG 2.2 contrast (4.5:1 text, 3:1 non-text). `--focus-color` is the Aktivität text-on-paper token so the focus ring clears SC 1.4.11 against paper in every season.
+
+### Primary
+
+Type fills — the only chromatic channel for listings, nav groups, card tints, agenda day rules, and page-heading underlines.
+
+| Season | Aktivität | Ressource | Treffpunkt |
+| --- | --- | --- | --- |
+| Frühling (`fruehling`) | `{colors.aktivitaet-fruehling}` | `{colors.ressource-fruehling}` | `{colors.treffpunkt-fruehling}` |
+| Sommer (`sommer`) | `{colors.aktivitaet-sommer}` | `{colors.ressource-sommer}` | `{colors.treffpunkt-sommer}` |
+| Herbst (`herbst`) | `{colors.aktivitaet-herbst}` | `{colors.ressource-herbst}` | `{colors.treffpunkt-herbst}` |
+| Winter (`winter`) | `{colors.aktivitaet-winter}` | `{colors.ressource-winter}` | `{colors.treffpunkt-winter}` |
+
+Instances currently set `active_season: herbst`. Organisation is not a typed colour.
+
+### Secondary
+
+- **Brand logo accent** (`{colors.brand-logo}`): instance `brand.logo_accent`, CSS `--color-brand-logo`. Tints the wordmark mascot mask on the home/untyped header. On a typed page the same mask uses the active type fill instead. Designkonzept specifies mascot circle `#80D6F7`; the shipped token is `{colors.brand-logo}` — do not mix the two.
+
+### Neutral
+
+- **Ink** (`{colors.ink}`): body text, wordmark, borders, primary buttons, current Ansicht segment. Not pure `#000000`.
+- **Paper** (`{colors.paper}`): page background and inverted text on ink fills.
+- **Muted** (`{colors.muted}`): season-stable grey for hairline mixes, map canvas wash, and placeholder badge fills. Not a type colour.
+
+### Named Rules
+
+**The Type-Colour Channel Rule.** Colour carries entity type / nav (Aktivität · Ressource · Treffpunkt), one tone per type per season. Categories are never hue-coded.
+
+**The Combo Identity Rule.** Combo identity is type colour + category icon. A yellow Aktivität tile with a cooking-spoon icon is “Aktivität × essen”, not a category named yellow.
+
+**The Season-Stable Neutrals Rule.** Ink `{colors.ink}`, paper white, and muted grey do not change with the season. Type fills do.
+
+## Typography
+
+**Display Font:** Roboto Black 900 (self-hosted `woff2`, `font-display: swap`; fallback `system-ui, sans-serif`)
+**Body Font:** Roboto Regular 400 (same family, same host)
+**Label/Mono Font:** none — labels are Roboto Black at smaller size
+
+**Character:** One grotesque, two cuts. Weight plus casing carry hierarchy so the surface stays quiet; there is no serif contrast and no size-spectacle display face.
+
+`@font-face` ships only weights 400 and 900. Do not introduce Regular Italic, Medium, or Bold files. CSS `font-weight: 700` on detail `<dt>` is a local defect, not a third cut.
+
+### Hierarchy
+
+- **Display / HL1** (Black 900, about 1.125rem in the header, uppercase, line-height 0.95): type-group titles (Aktivitäten, Ressourcen, Treffpunkte) and page headings with a 4px type-colour underline. Card titles use the same cut and casing without a separate size token (browser heading size + `line-height: 0.95`).
+- **Headline / HL2** (Black 900, lowercase): nav category items (essen, machen, lernen, spielen, treffen) and other subheads. Distinguish from HL1 by casing, not by inventing a serif or a third weight.
+- **Title** (Black 900, uppercase, line-height 0.95): Eintrags-Karte titles linking to detail.
+- **Body** (Regular 400, sentence case, 1rem / 1.4): descriptions, addresses, times, form copy. Detail prose max inline size 48rem.
+- **Label** (Black 900, 0.875rem): search field label, Suche typeline, header “Zur Suchseite”, compact meta. Map attribution is Regular 0.75rem, not a new family.
+
+Wordmark (Designkonzept): two-line **chreis / plus**, Roboto Black 900, lowercase, ink. The shipped header uses a raster wordmark plus an accent mask; the CSS fallback is a single-line `chreisplus` at 1.5rem Black lowercase — prefer the two-line lockup when drawing the mark in new surfaces.
+
+### Named Rules
+
+**The Two-Cut Roboto Rule.** Only self-hosted Roboto Regular and Black. No Google Fonts, no serif, no extra weights.
+
+**The Case Hierarchy Rule.** HL1 = Black ALL CAPS; HL2 = Black lowercase; body = Regular sentence case; tile subpoints lowercase Regular. Do not fake hierarchy with a second family.
+
+## Layout
+
+Mobile-first. Logo and search sit above three stacked `<details>` type groups. Below 40rem, listing cards are one column; from 40rem to 64rem, two columns; from 64rem, three columns in a wide shell (`max-inline-size: 90rem`, inline padding `clamp(1rem, 3vw, 1.5rem)`). From 64rem the header becomes a five-column grid: wordmark, three type columns (subgrid when supported), search. That desktop row is an expansion of the accordion, not a always-open three-column mega-menu.
+
+Rhythm is a 0.25rem-based stack: 0.25 / 0.35 / 0.5 / 0.75 / 1 / 1.5 / 2rem, with header block-end `clamp(1.5rem, 4vw, 3rem)` and card grid gap `clamp(1.25rem, 2.4vw, 2rem)`. Interactive hits are at least 2.75rem (44px). Filter state is URL-native; chrome must not invent a FILTER mega-dropdown. Liste / Karte / Agenda share the same filter dialect and switch via `AnsichtNav`.
+
+Public UI language is German (`de`). Do not add locales in chrome.
+
+### Named Rules
+
+**The Mobile-First Rule.** Design the narrow viewport first. Do not treat desktop mockup mega-menu, three-column-only tiles, or FILTER dropdowns as the system.
+
+**The Touch-44 Rule.** Controls, nav rows, chips, and Ansicht segments are at least 2.75rem in the hit axis.
+
+## Elevation & Depth
+
+Flat paper. No `box-shadow`. Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour underline on HL1 and desktop type titles. Type fill appears as a full-bleed media tint when there is no photo. Marker-links are highlighter slabs, not lifted pills. Map canvas is a muted wash with a cut-corner frame, not a floating card.
+
+### Named Rules
+
+**The Flat Paper Rule.** Surfaces stay flat at rest. Do not add offset drop shadows. Hairlines and type underlines are the only structural edges.
+
+## Shapes
+
+Cards and media are square-cornered. The signature control is a **cut corner**: top-left square, the other three corners at 0.75rem (inputs, primary buttons, map popups). The map canvas uses the same idea at 1rem. Search splits the pair: field rounds only the bottom-left, submit rounds the right side. Category identity chips are 44×44 circles. Frequency / option choices are pills (`999px`). Header links stay radius 0. Do not mix a global 8px Material radius onto cards.
+
+### Named Rules
+
+**The Cut-Corner Rule.** Primary fields and filled buttons use square top-left + 0.75rem on the other corners. Circles are for category icons only; pills are for selectable options.
+
+## Components
+
+Quiet, high-contrast ink controls; type colour appears on identity (nav underline, card tint, marker, chips), not as a second button style.
+
+### Buttons
+
+- **Shape:** cut-corner (`0 0.75rem 0.75rem 0.75rem`), 2px ink border, min-height 2.75rem, padding about 0.55rem 1rem, Black 900.
+- **Primary:** ink fill, paper text (Suchen, Bestätigungslink senden, Meldung submit).
+- **Hover / Focus:** hover mixes ink about 84% toward paper (search submit) or equivalent darkening; `:focus-visible` is a 3px `--focus-color` outline, offset 2px. Always a non-colour cue.
+- **Secondary / Ghost:** not a second filled style. Text links inherit ink and use underline thickness 0.12em / offset 0.16em.
+
+### Chips
+
+- **Category icon chip:** 44×44 circle on the card media, 2px ring in marker-text against marker fill (or type fill). Masked instance SVG at 24px, or a stroke fallback asterisk. Label is visually hidden; `title` carries the category name. Not hue-coded by category.
+- **Option pill:** paper fill, 1px ink border, `999px` radius; checked = ink fill / paper text (Abo frequency, Meldung options).
+- **Eigenschaften placeholder:** muted-on-paper pill, 0.8125rem Black, 1px ink-mix border — style only, no live `eigenschaften` data.
+
+### Cards / Containers
+
+- **Corner Style:** square; media `aspect-ratio: 3 / 2`, `object-fit: cover`.
+- **Background:** paper. Ressource (and missing Aktivität images after cascade) use a type-colour tint instead of a photo.
+- **Shadow Strategy:** none.
+- **Border:** none on the card; agenda rows use a hairline; map uses a mixed ink hairline.
+- **Internal Padding:** 0.75rem gap; chips inset 0.75rem from the media top-left.
+- **Title:** Black uppercase. Body Regular. Marker-link on the Quelle line.
+
+**The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → generic per-category fallback. Ressource: no image — type colour + icon only. Two-letter oversized graphics are dropped.
+
+### Inputs / Fields
+
+- **Style:** paper fill, ink border (2px on search, 1px on Abo/Meldung), cut-corner (search field is the split-radius variant), min-height 2.75rem.
+- **Focus:** 3px `--focus-color` outline, offset 2px.
+- **Error / Disabled:** no separate visual error token in 2.9 chrome; keep ink/paper and the outline.
+
+### Navigation
+
+- **Portal header:** three `<details>` groups — Aktivitäten, Ressourcen, Treffpunkte. Summaries are HL1 (Black, CSS uppercase), ink. A 1px ink-mix hairline runs the content width at the logo/title baseline; drawers hang from that rail. Type colour is the 4px title underline, the chevron, and the 1px category rules — not the text. One group may be open; on small viewports they stack under logo + search, still on the hairline.
+- **Category links:** HL2 lowercase from instance `kategorien.yml` (essen, machen, lernen, spielen, treffen when present). Hover/focus: muted wash + focus outline. Desktop open state uses a staggered “folded leaf” unfold (`rotateX`, 280ms, 35ms stagger); `prefers-reduced-motion: reduce` shows items immediately.
+- **Ressourcen labels:** `räume · wissen · unterstützung` as orientation text (not links). Only “Alle Ressourcen” goes to the Ressource list until a Ressourcenart filter exists. Mockup labels “räume mieten” / “freiwillig engagieren” are obsolete.
+- **AnsichtNav:** icon segmented control (Liste, Karte, Agenda) with a 2px ink frame, 0.75rem outer radius, 2.75rem segments. Current page is ink fill / paper icon; others are paper with a 10% ink hover wash. Visible names are visually hidden; `title` + accessible name remain. This is the shipped view switch — not FILTER dropdowns from the desktop comps.
+- **Filter chrome:** existing facet links (`nav[aria-label="Filter"]`), wrap/stack, 2.75rem hits. Theme them; do not add a mega FILTER.
+
+### Marker-link (signature)
+
+Text-marker swipe on **every** Eintrags-Karte and detail Quelle (and matching detail outbound links). Fill `--marker-bg`, text `--marker-text`, Regular 400 (not Black). The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges, `box-decoration-break: clone` across wrapped lines. No underline at rest or hover. Hover: slight brightness lift. Focus: 2px `--focus-color` outline (WCAG 1.4.1 — colour is not the only cue). Contrast/APCA is checked for all four seasons. Do not load brush artwork from a foreign host.
+
+### Logo
+
+Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circle per Designkonzept `#80D6F7`. Shipped instances paint the mascot via `logo_accent` `{colors.brand-logo}` (and type fill when a type is active). Keep the mark on-host; do not redraw it in a serif or in pure black.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** keep the surface quiet and let listing content (photos, titles, marker-links) supply energy.
+- **Do** map colour only to Aktivität / Ressource / Treffpunkt using the season × type table in Colors, then pair it with a stable category icon.
+- **Do** put a marker-link on every card and detail, with a brush-shaped fill and a focus outline (never an underline), and keep APCA/WCAG pairs green for every season.
+- **Do** self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons) on our hosts.
+- **Do** design mobile first: accordion type nav, wrapping filter links, icon AnsichtNav, cards that can stand in one column.
+- **Do** use ink `{colors.ink}` (not `#000000`), paper white, and muted `{colors.muted}` as season-stable neutrals.
+- **Do** label Ressourcen in the header as `räume · wissen · unterstützung`.
+- **Do** follow the Image Cascade Rule; Ressource stays tint + icon in this system.
+
+### Don't:
+
+- **Don't** underline marker-links; the brush fill is the highlight. Focus uses outline.
+- **Don't** load Google Fonts, serif faces, or any font/script/tile/cookie from a foreign host.
+- **Don't** use pure black `#000000` for ink or wordmark.
+- **Don't** treat the desktop mockup mega-menu (three always-open columns) as the mobile or default system.
+- **Don't** invent a FILTER dropdown; keep Block 2.5 facet links and the shipped AnsichtNav.
+- **Don't** revive two-letter oversized graphics or Ressource photos.
+- **Don't** invent testimonials, partner logos, usage numbers, or extra public locales.
+- **Don't** add drop shadows, a third Roboto cut, or a second type family to “enrich” the quiet atlas.

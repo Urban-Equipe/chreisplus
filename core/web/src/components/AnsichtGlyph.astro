@@ -1,0 +1,77 @@
+---
+interface Props {
+  name: "liste" | "karte" | "agenda";
+}
+
+const { name } = Astro.props;
+---
+
+{name === "liste" ? (
+    <svg
+      class="ansicht-toggle__icon"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M5 7h14M5 12h14M5 17h10"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      ></path>
+    </svg>
+  ) : name === "karte" ? (
+    <svg
+      class="ansicht-toggle__icon"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2v-13Z"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linejoin="round"
+      ></path>
+      <path
+        d="M9 4.5v13M15 6.5v13"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      ></path>
+    </svg>
+  ) : (
+    <svg
+      class="ansicht-toggle__icon"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect
+        x="4"
+        y="6"
+        width="16"
+        height="14"
+        rx="2"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      ></rect>
+      <path
+        d="M8 4v4M16 4v4M4 10h16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      ></path>
+    </svg>
+  )}

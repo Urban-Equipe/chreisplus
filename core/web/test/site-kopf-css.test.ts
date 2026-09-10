@@ -20,21 +20,23 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).not.toMatch(/\.site-header__group:focus-within/);
   });
 
-  it("splits type fill from contrast-gated summary text", () => {
+  it("keeps nav text in ink and uses type colour only for emphasis", () => {
     const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
 
     expect(css).toContain("--group-color: var(--color-type-aktivitaet)");
-    expect(css).toContain(
-      "--group-text-color: var(--color-type-aktivitaet-text)",
-    );
+    expect(css).toContain(".site-header::after");
     expect(css).toMatch(/border-block-end: 4px solid var\(--group-color\)/);
-    expect(css).toMatch(/color: var\(--group-text-color\)/);
     expect(css).toMatch(
-      /border-block-end: 2px solid var\(--group-text-color\)/,
+      /\.site-header__group summary\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
     expect(css).toMatch(
-      /color-mix\(in srgb, var\(--group-color\) 32%, transparent\)/,
+      /\.site-header__links a\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
+    expect(css).toMatch(/border-block-end: 2px solid var\(--group-color\)/);
+    expect(css).toMatch(
+      /\.site-header__links a\s*\{[^}]*border-block-end:\s*1px solid var\(--group-color\)/s,
+    );
+    expect(css).not.toContain("--group-text-color");
     expect(css).not.toMatch(/summary[\s\S]*color:\s*var\(--group-color\)/);
   });
 
@@ -51,6 +53,7 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toContain("grid-column: 5");
     expect(css).toContain("grid-template-columns: subgrid");
     expect(css).toContain("repeat(3, minmax(10rem, 1fr))");
+    expect(css).toContain("minmax(7rem, 8.5rem)");
   });
 
   it("covers review hardening for focus, motion, stagger, and breakpoint", () => {

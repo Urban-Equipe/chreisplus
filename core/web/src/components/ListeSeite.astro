@@ -18,7 +18,6 @@ import {
 } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
-import { toggleAgendaHref, toggleKarteHref } from "../lib/karte/paths";
 import { cardModel } from "../lib/liste/card";
 import { LIST_HEADING, LIST_TYPES, PAGE_SIZE } from "../lib/liste/constants";
 import { buildListJsonLd } from "../lib/liste/jsonld";
@@ -30,6 +29,7 @@ import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import type { ZeitFacette } from "../lib/zeit/windows";
 import AboPanel from "./AboPanel.astro";
+import AnsichtNav from "./AnsichtNav.astro";
 import DetailHead from "./DetailHead.astro";
 import EntryCard from "./EntryCard.astro";
 import Header from "./Header.astro";
@@ -112,11 +112,7 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
         ) : (
           <h1>{heading}</h1>
         )}
-      <nav aria-label="Ansicht">
-        <span aria-current="page">Liste</span>
-        <a href={toggleKarteHref(state, base)}>Karte</a>
-        <a href={toggleAgendaHref(state, base)}>Agenda</a>
-      </nav>
+      <AnsichtNav current="liste" state={state} base={base} />
       <nav aria-label="Filter">
         <p>
           {state.kategorien.length > 0 || state.quartier !== null || state.zeit !== null ? (
