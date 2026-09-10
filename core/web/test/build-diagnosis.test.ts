@@ -13,6 +13,24 @@ import {
   webRoot,
 } from "./helpers/build-harness";
 
+function portalNavHtml(html: string): string {
+  return html.slice(
+    html.indexOf('aria-label="Portalnavigation"'),
+    html.indexOf("header-search"),
+  );
+}
+
+function groupSummary(
+  portal: string,
+  typ: "aktivitaet" | "ressource" | "treffpunkt",
+): string {
+  const marker = `site-header__group--${typ}`;
+  const start = portal.indexOf(marker);
+  const summaryStart = portal.indexOf("<summary", start);
+  const summaryEnd = portal.indexOf("</summary>", summaryStart);
+  return portal.slice(summaryStart, summaryEnd + "</summary>".length);
+}
+
 function expectSiteKopf(html: string): void {
   expect(html).toContain('class="site-header"');
   expect(html).toMatch(
@@ -20,10 +38,7 @@ function expectSiteKopf(html: string): void {
   );
   expect(html).not.toContain('src="/theme-assets/');
   expect(html).toContain('aria-label="Portalnavigation"');
-  const portalNav = html.slice(
-    html.indexOf('aria-label="Portalnavigation"'),
-    html.indexOf("header-search"),
-  );
+  const portalNav = portalNavHtml(html);
   expect(portalNav).toContain('href="/de/karte/treffpunkt/"');
   expect(portalNav).toContain('href="/de/agenda/aktivitaet/"');
   expect(portalNav).toContain('href="/de/liste/ressource/"');
@@ -49,14 +64,11 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function expectTypedPageHeading(
-  html: string,
-  label: string,
-  typeKey: "aktivitaet" | "ressource" | "treffpunkt",
-): void {
+function expectHiddenFilterHeading(html: string, label: string): void {
+  expect(html).not.toContain('class="liste-page-heading"');
   expect(html).toMatch(
     new RegExp(
-      `<h1 class="liste-page-heading" style="--page-type: var\\(--color-type-${typeKey}\\); --page-type-text: var\\(--color-type-${typeKey}-text\\)"[^>]*>\\s*${escapeRegExp(label)}\\s*</h1>`,
+      `<h1 class="visually-hidden">\\s*${escapeRegExp(label)}\\s*</h1>`,
     ),
   );
 }
@@ -199,7 +211,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
     expectSiteKopf(treffKarte);
-    expectTypedPageHeading(treffKarte, "Treffpunkte", "treffpunkt");
+    expectHiddenFilterHeading(treffKarte, "Treffpunkte");
     expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
     expect(treffKarte).toContain('data-style-url="/karte/basemap-style.json"');
     // Monochrome fallback theme: ink pin, paper stroke so it stays visible.
@@ -235,7 +247,17 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
     expectSiteKopf(treffListe);
-    expectTypedPageHeading(treffListe, "Treffpunkte", "treffpunkt");
+    expectHiddenFilterHeading(treffListe, "Treffpunkte");
+    const treffPortal = portalNavHtml(treffListe);
+    expect(groupSummary(treffPortal, "treffpunkt")).toContain(
+      'aria-current="true"',
+    );
+    expect(groupSummary(treffPortal, "aktivitaet")).not.toContain(
+      'aria-current="true"',
+    );
+    expect(groupSummary(treffPortal, "ressource")).not.toContain(
+      'aria-current="true"',
+    );
     expect(treffListe).toContain('href="/de/karte/treffpunkt/"');
     expect(treffListe).toContain('href="/de/treffpunkt/park/"');
     expect(treffListe).toContain("Treffpunkt");
@@ -299,6 +321,17 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(heuteListe).not.toContain("Deutsche Reihe ohne Start");
     expect(heuteListe).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
     expect(heuteListe).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
+    const heutePortal = portalNavHtml(heuteListe);
+    expect(heutePortal).toContain('href="/de/karte/treffpunkt/zeit/heute/"');
+    expect(heutePortal).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
+    expect(heuteListe).toContain('href="/de/liste/aktivitaet/"');
+    const heuteAgendaFilter = heuteAgenda.slice(
+      heuteAgenda.indexOf('aria-label="Filter"'),
+    );
+    expect(heuteAgendaFilter).toMatch(
+      /<a[^>]*href="\/de\/agenda\/aktivitaet\/"[^>]*aria-current="true"/,
+    );
+    expect(heuteAgendaFilter).not.toContain('<span aria-current="page">');
 
     const heuteKarte = readFileSync(
       join(clientDist, "de/karte/aktivitaet/zeit/heute/index.html"),
@@ -327,7 +360,28 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     );
     expect(meetListe).toContain('href="/de/treffpunkt/park/"');
     expect(meetListe).toContain('aria-label="Filter"');
-    expectTypedPageHeading(meetListe, "Treffpunkte – Treffen", "treffpunkt");
+    expectHiddenFilterHeading(meetListe, "Treffpunkte – Treffen");
+    const meetPortal = portalNavHtml(meetListe);
+    expect(meetPortal).toContain('href="/de/agenda/aktivitaet/"');
+    expect(meetPortal).toContain('href="/de/karte/treffpunkt/"');
+    expect(meetPortal).toContain(
+      'href="/de/agenda/aktivitaet/kategorie/food+meet/"',
+    );
+    expect(meetPortal).toContain('href="/de/liste/ressource/"');
+    expect(meetPortal).toContain(
+      'href="/de/karte/treffpunkt/kategorie/food+meet/"',
+    );
+    const meetFilter = meetListe.slice(
+      meetListe.indexOf('aria-label="Filter"'),
+    );
+    expect(meetFilter).not.toContain(">Treffpunkte<");
+    expect(meetFilter).not.toContain(">Aktivitäten<");
+    expect(meetFilter).not.toContain(">Ressourcen<");
+    expect(meetFilter).not.toContain(">Alle<");
+    expect(meetFilter).toContain("Alle Quartiere");
+    expect(meetFilter).toContain("Heute");
+    expect(meetListe).toContain('class="filter-bar"');
+    expect(meetListe).toContain("site-header__group--current");
 
     expect(
       existsSync(
@@ -360,8 +414,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/liste/quartier/testquartier/index.html"),
       "utf8",
     );
-    expect(mixedQ).toContain("<h1>In Testquartier</h1>");
-    expect(mixedQ).not.toContain('class="liste-page-heading"');
+    expectHiddenFilterHeading(mixedQ, "In Testquartier");
     expect(mixedQ).toContain("Wöchentlich");
     expect(mixedQ).not.toContain("Vereinsanlass");
     expect(mixedQ).not.toContain("eintrags-karte__badge");
