@@ -83,10 +83,3 @@
   white-space: nowrap;
   width: 1px;
 }
-
-.site-fuss {
-  border-block-start: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 24%, transparent);
-  margin-block-start: 2rem;
-  padding-block-start: 1rem;
-}
