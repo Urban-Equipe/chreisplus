@@ -33,6 +33,24 @@
         "value": "1.5rem",
         "createdAt": "2026-09-10T08:20:51.899Z",
         "reason": "DESIGN.md: CSS fallback for the wordmark is 1.5rem Black lowercase when the raster lockup is missing"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/**/*.html"
+        ],
+        "createdAt": "2026-09-10T12:06:18.427Z",
+        "reason": "Scaled visual-companion wireframes, not product UI; miniature mockups cannot use the production type/radius ramp."
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/**/*.html"
+        ],
+        "createdAt": "2026-09-10T12:06:18.476Z",
+        "reason": "Scaled visual-companion wireframes, not product UI; miniature mockups cannot use the production type/radius ramp."
       }
     ]
   }
