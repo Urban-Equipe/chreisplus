@@ -537,6 +537,33 @@ describe("agendaRows", () => {
     ]);
   });
 
+  it("orders the same Zurich day by start time before slug", () => {
+    const rows = agendaRows(
+      [
+        ak({
+          id: "ak_late",
+          slug: "aaa-late",
+          start: "2026-09-02T18:00:00+02:00",
+        }),
+        ak({
+          id: "ak_early",
+          slug: "zzz-early",
+          start: "2026-09-02T10:00:00+02:00",
+        }),
+      ],
+      windowTue,
+    );
+
+    expect(rows.map((row) => row.entity.slug)).toEqual([
+      "zzz-early",
+      "aaa-late",
+    ]);
+    expect(rows.map((row) => row.dayKey)).toEqual([
+      "2026-09-02",
+      "2026-09-02",
+    ]);
+  });
+
   it("returns one row per in-window RRULE occurrence", () => {
     const rows = agendaRows(
       [
