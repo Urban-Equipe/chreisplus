@@ -32,6 +32,7 @@ describe("SiteFuss", () => {
     expect(stzh).toBeGreaterThan(koop);
     expect(fuss).toContain('alt="Urban Equipe"');
     expect(fuss).toContain('alt="Stadt Zürich Sozialdepartement"');
+    expect(fuss).toContain('aria-label="CC BY-SA 4.0"');
     expect(fuss).toContain('aria-label="GitHub"');
     expect(fuss).not.toContain('target="_blank"');
     expect(fuss).toContain('import "../styles/fuss.css"');
@@ -56,6 +57,9 @@ describe("SiteFuss", () => {
     expect(css).toMatch(
       /\.site-fuss__end\s*\{[^}]*margin-inline-start:\s*auto/s,
     );
+    const mobileCss =
+      /@media\s*\(max-width:\s*63\.999rem\)\s*\{([\s\S]*)\}/.exec(css)?.[1] ??
+      "";
     expect(css).toMatch(
       /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*\.site-fuss__bar\s*\{[^}]*flex-direction:\s*column/s,
     );
@@ -65,8 +69,8 @@ describe("SiteFuss", () => {
     expect(css).toMatch(
       /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*gap:\s*1\.75rem/s,
     );
-    expect(css).toMatch(
-      /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*\.site-fuss__sep\s*\{[^}]*display:\s*none/s,
+    expect(mobileCss).toMatch(
+      /\.site-fuss__sep\s*\{([^}]*)display:\s*none/,
     );
     expect(css).toMatch(
       /\.site-fuss__logo--ue\s*\{[^}]*height:\s*44px/s,

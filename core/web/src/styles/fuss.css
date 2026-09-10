@@ -108,9 +108,7 @@
   .site-fuss__orgs {
     justify-content: center;
   }
-}
 
-@media (max-width: 63.999rem) {
   .site-fuss__sep {
     display: none;
   }
