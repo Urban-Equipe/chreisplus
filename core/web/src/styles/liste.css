@@ -140,19 +140,39 @@ html {
 }
 
 .marker-link {
-  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
-  border: 1px solid var(--marker-bg, var(--color-type-aktivitaet-marker));
+  background-color: var(--marker-bg, var(--color-type-aktivitaet-marker));
+  background-image: none;
+  border: 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
   color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
-  font-weight: 900;
+  font-weight: 400;
+  margin: -0.06em -0.18em;
+  mask-image: url("./marker-brush.svg");
+  mask-mode: alpha;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: 128% 100%;
+  -webkit-mask-image: url("./marker-brush.svg");
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: 128% 100%;
+  padding: 0.05em 0.22em 0.08em;
   text-decoration: none;
-  padding: 0.1em 0.25em;
 }
 
 .marker-link:hover,
 .marker-link:focus-visible {
-  text-decoration: underline;
+  text-decoration: none;
+}
+
+.marker-link:hover {
+  filter: brightness(1.06);
+}
+
+.marker-link:focus-visible {
   outline: 2px solid var(--focus-color, #231f20);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .badge-eigenschaft {
@@ -167,7 +187,7 @@ html {
   border-radius: 999px;
   color: var(--color-ink, #231f20);
   display: inline-flex;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 900;
   line-height: 1;
   min-height: 1.75rem;
@@ -191,23 +211,75 @@ nav[aria-label="Filter"] span[aria-current="page"] {
   padding-block: 0.35rem;
 }
 
-nav[aria-label="Ansicht"] a,
-nav[aria-label="Ansicht"] span[aria-current="page"] {
-  margin-right: 0.5rem;
+.ansicht-toggle {
+  display: inline-flex;
+  margin-block: 0.15rem 1rem;
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0.75rem;
 }
 
 nav[aria-label="Ansicht"] a,
 nav[aria-label="Ansicht"] span[aria-current="page"] {
-  display: inline-block;
-  font-weight: 900;
+  align-items: center;
+  color: inherit;
+  display: inline-flex;
+  justify-content: center;
   min-height: 2.75rem;
-  padding: 0.35rem 0;
+  min-width: 2.75rem;
+  padding: 0.35rem 0.8rem;
+  text-decoration: none;
+}
+
+nav[aria-label="Ansicht"] a:not(:last-child),
+nav[aria-label="Ansicht"] span[aria-current="page"]:not(:last-child) {
+  border-inline-end: 2px solid var(--color-ink, #231f20);
+}
+
+nav[aria-label="Ansicht"] a:first-child,
+nav[aria-label="Ansicht"] span[aria-current="page"]:first-child {
+  border-radius: 0.75rem 0 0 0.75rem;
+}
+
+nav[aria-label="Ansicht"] a:last-child,
+nav[aria-label="Ansicht"] span[aria-current="page"]:last-child {
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+
+nav[aria-label="Ansicht"] a:hover {
+  background: color-mix(
+    in srgb,
+    var(--color-ink, #231f20) 10%,
+    var(--color-paper, #fff)
+  );
+}
+
+nav[aria-label="Ansicht"] a:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
 }
 
 nav[aria-label="Ansicht"] span[aria-current="page"] {
-  text-decoration: underline;
-  text-decoration-thickness: 0.2em;
-  text-underline-offset: 0.25em;
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+}
+
+.ansicht-toggle__icon {
+  display: block;
+}
+
+.visually-hidden {
+  block-size: 1px;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  inline-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
 }
 
 .agenda-stand {

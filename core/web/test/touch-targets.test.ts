@@ -22,6 +22,9 @@ describe("touch targets (44×44 / 2.75rem)", () => {
     expect(listeCss).toMatch(
       /nav\[aria-label="Ansicht"\] a,\s*nav\[aria-label="Ansicht"\] span\[aria-current="page"\]\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
+    expect(listeCss).toMatch(
+      /\.ansicht-toggle\s*\{[^}]*display:\s*inline-flex/s,
+    );
     expect(listeCss).not.toMatch(
       /nav\[aria-label="Ansicht"\][\s\S]*?min-height:\s*2\.25rem/,
     );

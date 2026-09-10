@@ -56,17 +56,30 @@ describe("EintragsKarte theming", () => {
     const rule = /\.marker-link\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
 
     expect(rule).toContain(
-      "background: var(--marker-bg, var(--color-type-aktivitaet-marker));",
+      "background-color: var(--marker-bg, var(--color-type-aktivitaet-marker));",
     );
     expect(rule).toContain(
       "color: var(--marker-text, var(--color-type-aktivitaet-marker-text));",
     );
-    expect(rule).toContain(
-      "border: 1px solid var(--marker-bg, var(--color-type-aktivitaet-marker));",
-    );
+    expect(rule).toContain('url("./marker-brush.svg")');
+    expect(rule).toContain("font-weight: 400");
+    expect(rule).toContain("mask-size: 128% 100%");
+    expect(rule).toContain("box-decoration-break: clone");
+    expect(rule).not.toContain("border: 1px solid");
     // No tint layer: the APCA/WCAG gate validates markerText on markerFill.
     expect(rule).not.toContain("color-mix");
-    expect(rule).not.toContain("28%");
+  });
+
+  it("uses the fibrous even-odd brush mask, not a smooth blob", () => {
+    const svg = readFileSync(
+      join(webRoot, "src/styles/marker-brush.svg"),
+      "utf8",
+    );
+
+    expect(svg).toContain('viewBox="0 0 945 358"');
+    expect(svg).toContain('fill-rule="evenodd"');
+    expect(svg).toContain('preserveAspectRatio="none"');
+    expect(svg).not.toContain("s2.svgbox.net");
   });
 
   it("outlines icon chips on tint cards with the marker-text token (WCAG 1.4.11 gated in assertSeasonPairs)", () => {
@@ -95,8 +108,10 @@ describe("EintragsKarte theming", () => {
         css,
       )?.[1] ?? "";
 
-    expect(rule).toContain("text-decoration: underline;");
-    expect(rule).toContain("outline: 2px solid var(--focus-color, #231f20);");
+    expect(rule).not.toContain("text-decoration: underline;");
+    expect(css).toMatch(
+      /\.marker-link:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--focus-color/s,
+    );
   });
 
   it("gives every detail type a themed hero and marker link", () => {

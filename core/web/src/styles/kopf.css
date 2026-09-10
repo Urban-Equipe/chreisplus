@@ -1,10 +1,17 @@
 .site-header {
-  border-block-end: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
   display: grid;
   gap: 0.75rem;
   margin-block-end: clamp(1.5rem, 4vw, 3rem);
-  padding-block: 0.75rem 1rem;
+  padding-block: 0.75rem 0;
+  position: relative;
+  z-index: 2;
+}
+
+.site-header::after {
+  border-block-end: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  content: "";
+  pointer-events: none;
 }
 
 .site-header__logo {
@@ -53,33 +60,29 @@
 
 .site-header__group {
   --group-color: var(--color-ink, #231f20);
-  --group-text-color: var(--color-ink, #231f20);
-  border-block-start: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 18%, transparent);
 }
 
 .site-header__group--aktivitaet {
   --group-color: var(--color-type-aktivitaet);
-  --group-text-color: var(--color-type-aktivitaet-text);
 }
 
 .site-header__group--ressource {
   --group-color: var(--color-type-ressource);
-  --group-text-color: var(--color-type-ressource-text);
 }
 
 .site-header__group--treffpunkt {
   --group-color: var(--color-type-treffpunkt);
-  --group-text-color: var(--color-type-treffpunkt-text);
 }
 
 .site-header__group summary {
   align-items: center;
+  color: var(--color-ink, #231f20);
   cursor: pointer;
   display: flex;
   font-size: 1.125rem;
   font-weight: 900;
   justify-content: space-between;
+  line-height: 0.95;
   list-style: none;
   min-height: 2.75rem;
   text-transform: uppercase;
@@ -119,12 +122,14 @@
 }
 
 .site-header__links a {
-  border-block-end: 1px solid
-    color-mix(in srgb, var(--group-color) 32%, transparent);
+  border-block-end: 1px solid var(--group-color);
   border-radius: 0;
+  color: var(--color-ink, #231f20);
   display: block;
   min-height: 2.75rem;
-  padding: 0.65rem 0.75rem;
+  padding: 0.65rem 0;
+  text-decoration: none;
+  text-transform: lowercase;
 }
 
 .site-header__links a:hover,
@@ -138,11 +143,11 @@
 }
 
 .site-header__label {
-  border-block-end: 1px solid
-    color-mix(in srgb, var(--group-color) 32%, transparent);
+  border-block-end: 1px solid var(--group-color);
+  color: var(--color-ink, #231f20);
   display: block;
   min-height: 2.75rem;
-  padding: 0.65rem 0.75rem;
+  padding: 0.65rem 0;
 }
 
 .header-search {
@@ -210,27 +215,42 @@
 
 @media (min-width: 64rem) {
   .site-header {
-    align-items: start;
-    gap: clamp(1rem, 2.5vw, 3rem);
+    align-items: stretch;
+    column-gap: clamp(1rem, 2.5vw, 3rem);
     grid-template-columns:
-      minmax(8rem, 0.8fr)
+      minmax(7rem, 8.5rem)
       repeat(3, minmax(10rem, 1fr))
       auto;
+    grid-template-rows: auto auto;
+    row-gap: 0;
+  }
+
+  .site-header::after {
+    align-self: end;
+    grid-column: 1 / -1;
+    grid-row: 1;
   }
 
   .site-header__logo {
+    align-self: end;
     grid-column: 1;
+    grid-row: 1;
+    padding-block-end: 0.35rem;
+    width: 8rem;
   }
 
   .site-header__nav {
+    column-gap: clamp(1rem, 2.5vw, 3rem);
     display: grid;
     grid-column: 2 / span 3;
-    gap: clamp(1rem, 2.5vw, 3rem);
+    grid-row: 1 / span 2;
+    row-gap: 0;
   }
 
   @supports (grid-template-columns: subgrid) {
     .site-header__nav {
       grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
     }
   }
 
@@ -241,25 +261,38 @@
   }
 
   .header-search {
+    align-self: end;
     grid-column: 5;
+    grid-row: 1;
     justify-self: end;
   }
 
   .site-header__group {
-    border-block-start: 0;
     perspective: 40rem;
   }
 
+  @supports (grid-template-rows: subgrid) {
+    .site-header__group {
+      display: grid;
+      grid-row: 1 / span 2;
+      grid-template-rows: subgrid;
+    }
+  }
+
   .site-header__group summary {
+    align-items: flex-end;
+    align-self: end;
     border-block-end: 4px solid var(--group-color);
-    color: var(--group-text-color);
-    padding-block-end: 0.35rem;
+    grid-row: 1;
+    padding-block-end: 0.2rem;
+    position: relative;
+    z-index: 1;
   }
 
   .site-header__group summary::after {
     background: none;
-    border-block-end: 2px solid var(--group-text-color);
-    border-inline-end: 2px solid var(--group-text-color);
+    border-block-end: 2px solid var(--group-color);
+    border-inline-end: 2px solid var(--group-color);
     height: 0.5rem;
     transform: rotate(45deg);
     transition: transform 180ms ease-out;
@@ -271,6 +304,7 @@
   }
 
   .site-header__links {
+    grid-row: 2;
     padding-block-start: 0.35rem;
   }
 
@@ -329,8 +363,17 @@
     order: 2;
   }
 
-  .site-header__nav {
+  .site-header::after {
     order: 3;
+  }
+
+  .site-header__nav {
+    margin-block-start: -0.75rem;
+    order: 4;
+  }
+
+  .site-header__group summary {
+    border-block-end: 4px solid var(--group-color);
   }
 }
 

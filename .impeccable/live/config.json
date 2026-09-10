@@ -1,0 +1,11 @@
+{
+  "files": [
+    "core/web/src/pages/**/*.astro",
+    "core/web/src/components/ListeSeite.astro",
+    "core/web/src/components/KarteSeite.astro",
+    "core/web/src/components/AgendaSeite.astro"
+  ],
+  "insertBefore": "</body>",
+  "commentSyntax": "html",
+  "cspChecked": true
+}

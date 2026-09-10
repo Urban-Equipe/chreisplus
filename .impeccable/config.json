@@ -1,4 +1,5 @@
 {
+  "buildPath": "code",
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
@@ -8,6 +9,30 @@
         "value": "roboto",
         "createdAt": "2026-09-07T15:09:01.479Z",
         "reason": "Approved Block 2.9 design specification requires self-hosted Roboto Regular and Black"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "2px",
+        "createdAt": "2026-09-10T07:12:47.682Z",
+        "reason": "task-2-brief: CC badge radius verbatim"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "0.62rem",
+        "createdAt": "2026-09-10T07:12:47.723Z",
+        "reason": "task-2-brief: CC label size verbatim"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "0.7rem",
+        "createdAt": "2026-09-10T07:12:47.764Z",
+        "reason": "task-2-brief: koop label size verbatim"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "1.5rem",
+        "createdAt": "2026-09-10T08:20:51.899Z",
+        "reason": "DESIGN.md: CSS fallback for the wordmark is 1.5rem Black lowercase when the raster lockup is missing"
       }
     ]
   }

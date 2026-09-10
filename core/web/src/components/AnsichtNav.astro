@@ -1,0 +1,51 @@
+---
+import type { FilterState } from "../lib/filter/state";
+import {
+  toggleAgendaHref,
+  toggleKarteHref,
+  toggleListeHref,
+} from "../lib/karte/paths";
+import AnsichtGlyph from "./AnsichtGlyph.astro";
+
+interface Props {
+  current: "liste" | "karte" | "agenda";
+  state: FilterState;
+  base: string;
+}
+
+const { current, state, base } = Astro.props;
+
+const views = [
+  {
+    id: "liste" as const,
+    label: "Liste",
+    href: toggleListeHref(state, base),
+  },
+  {
+    id: "karte" as const,
+    label: "Karte",
+    href: toggleKarteHref(state, base),
+  },
+  {
+    id: "agenda" as const,
+    label: "Agenda",
+    href: toggleAgendaHref(state, base),
+  },
+];
+---
+
+<nav aria-label="Ansicht" class="ansicht-toggle">
+  {views.map((view) =>
+      view.id === current ? (
+        <span aria-current="page" title={view.label}>
+          <AnsichtGlyph name={view.id} />
+          <span class="visually-hidden">{view.label}</span>
+        </span>
+      ) : (
+        <a href={view.href} title={view.label}>
+          <AnsichtGlyph name={view.id} />
+          <span class="visually-hidden">{view.label}</span>
+        </a>
+      ),
+    )}
+</nav>

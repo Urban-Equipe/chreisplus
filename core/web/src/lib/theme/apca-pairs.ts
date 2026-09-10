@@ -50,7 +50,7 @@ export function assertSeasonPairs(input: SeasonPairsInput): void {
   for (const typeKey of ENTITY_TYPE_KEYS) {
     const { fill, markerFill, markerText, textOnPaper } = input.types[typeKey];
 
-    // Rendered by .marker-link: background --marker-bg, color --marker-text.
+    // Rendered by .marker-link: fill --marker-bg, color --marker-text, brush mask.
     assertPair(
       `${typeKey} markerText/markerFill`,
       absLc(markerText, markerFill),

@@ -113,6 +113,23 @@ describe("reference layout", () => {
       '<Header base={base} activeType="treffpunkt"',
     );
 
+    expect(existsSync(join(components, "AnsichtNav.astro"))).toBe(true);
+    expect(read("components/ListeSeite.astro")).toContain(
+      '<AnsichtNav current="liste"',
+    );
+    expect(read("components/KarteSeite.astro")).toContain(
+      '<AnsichtNav current="karte"',
+    );
+    expect(read("components/AgendaSeite.astro")).toContain(
+      '<AnsichtNav current="agenda"',
+    );
+    expect(read("components/AnsichtNav.astro")).toContain(
+      'class="ansicht-toggle"',
+    );
+    expect(read("components/AnsichtNav.astro")).toContain(
+      'class="visually-hidden"',
+    );
+
     expect(read("pages/de/index.astro")).toContain(
       "<Header base={base} activeType={null}",
     );
