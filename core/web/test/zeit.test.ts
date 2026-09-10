@@ -558,10 +558,7 @@ describe("agendaRows", () => {
       "zzz-early",
       "aaa-late",
     ]);
-    expect(rows.map((row) => row.dayKey)).toEqual([
-      "2026-09-02",
-      "2026-09-02",
-    ]);
+    expect(rows.map((row) => row.dayKey)).toEqual(["2026-09-02", "2026-09-02"]);
   });
 
   it("returns one row per in-window RRULE occurrence", () => {

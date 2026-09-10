@@ -35,17 +35,11 @@ export function withPage(state: FilterState, page: number): FilterState {
   return { ...state, page };
 }
 
-export function forPortalType(
-  state: FilterState,
-  typ: ListType,
-): FilterState {
+export function forPortalType(state: FilterState, typ: ListType): FilterState {
   return resetPage({ ...state, typ, kategorien: [] });
 }
 
-export function ensureKategorie(
-  state: FilterState,
-  key: string,
-): FilterState {
+export function ensureKategorie(state: FilterState, key: string): FilterState {
   if (state.kategorien.includes(key)) {
     return resetPage(state);
   }

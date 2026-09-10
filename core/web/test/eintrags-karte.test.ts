@@ -72,7 +72,7 @@ describe("EintragsKarte theming", () => {
 
     expect(cardRule).toContain("position: relative;");
     expect(bodyRule).toContain("gap: 0.25rem;");
-    expect(overlayRule).toContain("content: \"\";");
+    expect(overlayRule).toContain('content: "";');
     expect(overlayRule).toContain("position: absolute;");
     expect(overlayRule).toContain("inset: 0;");
     expect(overlayRule).toContain("z-index: 1;");
