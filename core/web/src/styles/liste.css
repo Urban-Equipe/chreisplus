@@ -203,19 +203,121 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   margin-right: 0.5rem;
 }
 
-nav[aria-label="Filter"] a,
-nav[aria-label="Filter"] span[aria-current="page"] {
-  display: inline-block;
-  margin-right: 0.5rem;
-  min-height: 2.75rem;
-  padding-block: 0.35rem;
-}
-
 .ansicht-toggle {
   display: inline-flex;
   margin-block: 0.15rem 1rem;
   border: 2px solid var(--color-ink, #231f20);
   border-radius: 0.75rem;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.filter-bar .ansicht-toggle {
+  margin-block: 0;
+}
+
+.filter-bar > nav[aria-label="Filter"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.filter-bar__kategorien {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.filter-bar__kategorie {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+.filter-bar__kategorie .category-icon-chip {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--marker-text, var(--color-ink));
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--marker-text, var(--color-ink));
+  display: inline-flex;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+}
+
+.filter-bar__kategorie[aria-current="true"] .category-icon-chip {
+  background: var(--filter-type);
+  border-color: var(--filter-on);
+  color: var(--filter-on);
+}
+
+.filter-bar__zeit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.filter-bar__quartier {
+  margin-inline-start: auto;
+}
+
+.filter-bar__quartier summary {
+  align-items: center;
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 900;
+  gap: 0.5rem;
+  list-style: none;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+}
+
+.filter-bar__quartier summary::-webkit-details-marker {
+  display: none;
+}
+
+.filter-bar__quartier .site-header__arrow {
+  color: var(--color-ink, #231f20);
+}
+
+.filter-bar__quartier ul {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0 0;
+}
+
+nav[aria-label="Filter"] a,
+nav[aria-label="Filter"] span[aria-current="true"],
+nav[aria-label="Filter"] span[aria-current="page"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-block: 0.35rem;
+}
+
+.filter-bar__zeit a[aria-current="true"] {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+  padding-inline: 0.35rem;
 }
 
 nav[aria-label="Ansicht"] a,

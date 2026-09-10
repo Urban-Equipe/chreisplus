@@ -17,7 +17,16 @@ describe("touch targets (44×44 / 2.75rem)", () => {
       /\.hub-links > li > a,\s*\.entry-card li > a\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
     expect(listeCss).toMatch(
-      /nav\[aria-label="Filter"\] a,\s*nav\[aria-label="Filter"\] span\[aria-current="page"\]\s*\{[^}]*min-height:\s*2\.75rem/s,
+      /nav\[aria-label="Filter"\] a,\s*nav\[aria-label="Filter"\] span\[aria-current="true"\],\s*nav\[aria-label="Filter"\] span\[aria-current="page"\]\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(listeCss).toMatch(
+      /\.filter-bar__kategorie\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(listeCss).toMatch(
+      /\.filter-bar__kategorie\s*\{[^}]*min-width:\s*2\.75rem/s,
+    );
+    expect(listeCss).toMatch(
+      /\.filter-bar__quartier summary\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
     expect(listeCss).toMatch(
       /nav\[aria-label="Ansicht"\] a,\s*nav\[aria-label="Ansicht"\] span\[aria-current="page"\]\s*\{[^}]*min-height:\s*2\.75rem/s,
