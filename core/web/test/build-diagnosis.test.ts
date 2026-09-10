@@ -262,10 +262,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(treffListe).toContain('href="/de/treffpunkt/park/"');
     expect(treffListe).toContain("Treffpunkt");
     expect(treffListe).toContain("Treffen");
-    expect(treffListe).toContain("Teststrasse 1");
+    expect(treffListe).not.toContain("Teststrasse 1");
     expect(treffListe).toContain(`${"a".repeat(159)}…`);
     expect(treffListe).not.toContain("XYZPARK");
     expect(treffListe).toContain(">example.org</a>");
+    expect(treffListe).not.toMatch(
+      /<article class="entry-card"[^>]*>[\s\S]*?Quelle:/,
+    );
     expect(treffListe).not.toContain("fonts.googleapis.com");
     assertNoClientJs(treffListe);
 
@@ -273,12 +276,12 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/liste/aktivitaet/index.html"),
       "utf8",
     );
-    expect(akListe).toContain("02.09.2026 18:00");
-    expect(akListe).toContain("FREQ=WEEKLY;BYDAY=WE");
+    expect(akListe).not.toContain("02.09.2026 18:00");
+    expect(akListe).not.toContain("FREQ=WEEKLY;BYDAY=WE");
     expect(akListe).toContain("Deutsche Reihe ohne Start");
     expect(akListe).toContain('href="/de/aktivitaet/woche/"');
     expect(akListe).toContain(">Vereinsanlass</a>");
-    expect(akListe).toContain("Quelle A");
+    expect(akListe).not.toContain("Quelle A");
     expect(akListe).toContain('href="/de/aktivitaet/verein/"');
     assertNoClientJs(akListe);
 
@@ -510,8 +513,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     );
     expect(kuecheHtml).not.toContain("detail-hero__bild--tint");
     expect(kuecheHtml).not.toMatch(/class="detail-hero__bild"/);
-    expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/food/"');
-    expect(parkHtml).toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
+    expect(parkHtml).not.toContain('href="/de/liste/aktivitaet/kategorie/food/"');
+    expect(parkHtml).not.toContain('href="/de/liste/aktivitaet/kategorie/meet/"');
     const ressourcenBlock = parkHtml.slice(
       parkHtml.indexOf("<h2>Ressourcen</h2>"),
     );

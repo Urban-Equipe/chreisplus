@@ -225,7 +225,7 @@ describe("reference layout", () => {
   it("wraps long card body copy without overflow", () => {
     const css = read("styles/liste.css");
     expect(css).toMatch(
-      /\.entry-card__body\s*\{[^}]*overflow-wrap:\s*anywhere;/s,
+      /\.entry-card__body\s*\{[^}]*gap:\s*0\.25rem;[^}]*overflow-wrap:\s*anywhere;/s,
     );
   });
 
