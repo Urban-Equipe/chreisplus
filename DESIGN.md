@@ -253,8 +253,9 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 - **Background:** paper. Ressource (and missing Aktivität images after cascade) use a type-colour tint instead of a photo.
 - **Shadow Strategy:** none.
 - **Border:** none on the card; agenda rows use a hairline; map uses a mixed ink hairline.
-- **Internal Padding:** 0.75rem gap; chips inset 0.75rem from the media top-left.
-- **Title:** Black uppercase. Body Regular. Marker-link on the Quelle line.
+- **Internal Padding:** 0.75rem gap between media and body; body stack gap 0.25rem; chips inset 0.75rem from the media top-left.
+- **Body:** Black uppercase title (detail link), optional Regular description, hostname marker-link with no “Quelle:” prefix. Place, times, and category text are not on the card. Category icon chips stay on the media.
+- **Hit target:** the title link stretches across the article to open detail; the hostname stays a separate source link above that overlay. Do not wrap the article in `<a>`.
 
 **The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → generic per-category fallback. Ressource: no image — type colour + icon only. Two-letter oversized graphics are dropped.
 
