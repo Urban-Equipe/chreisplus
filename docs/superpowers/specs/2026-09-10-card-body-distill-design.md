@@ -1,7 +1,7 @@
 # chreisplus — Card body distill
 
 Date: 2026-09-10  
-Status: draft for review  
+Status: approved  
 Depends on: Block 2.4 Liste, Block 2.7 Agenda, Block 2.9 reference layout.
 
 Hard rules unchanged: `core/src/chreisplus/` and `core/web/` never import or hardcode `instance-zuerich/`. Proof instance for CI remains **`core/beispiel-stadt`**. Browse stays usable **without JavaScript**.
