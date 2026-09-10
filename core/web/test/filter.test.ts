@@ -17,6 +17,8 @@ import {
   filterPageTitle,
 } from "../src/lib/filter/heading";
 import {
+  ensureKategorie,
+  forPortalType,
   toggleKategorie,
   withPage,
   withQuartier,
@@ -592,6 +594,41 @@ describe("filter href helpers and paths", () => {
         "/",
       ),
     ).toBe("/de/liste/");
+  });
+
+  it("forPortalType clears categories and keep facets; ensureKategorie never turns a key off", () => {
+    const withPlace = {
+      ...base,
+      quartier: "testquartier",
+      zeit: "heute" as const,
+    };
+    expect(forPortalType(withPlace, "aktivitaet")).toEqual({
+      typ: "aktivitaet",
+      kategorien: [],
+      quartier: "testquartier",
+      zeit: "heute",
+      page: 1,
+    });
+    expect(ensureKategorie(withPlace, "meet")).toEqual({
+      ...withPlace,
+      page: 1,
+    });
+    expect(ensureKategorie(withPlace, "food")).toEqual({
+      typ: "treffpunkt",
+      kategorien: ["food", "meet"],
+      quartier: "testquartier",
+      zeit: "heute",
+      page: 1,
+    });
+    expect(
+      ensureKategorie({ ...withPlace, typ: "aktivitaet", page: 1 }, "meet"),
+    ).toEqual({
+      typ: "aktivitaet",
+      kategorien: ["meet"],
+      quartier: "testquartier",
+      zeit: "heute",
+      page: 1,
+    });
   });
 });
 
