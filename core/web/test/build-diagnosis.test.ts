@@ -98,6 +98,7 @@ function expectEntryCardInSection(
   const articleMatch = section.match(articlePattern);
   expect(articleMatch).not.toBeNull();
   const article = articleMatch![0];
+  expect(article).not.toMatch(/kategorie/);
 
   expect(article).toContain('class="entry-card__media"');
   expect(article).not.toContain("eintrags-karte__badge");
@@ -531,12 +532,6 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     );
     expect(kuecheHtml).not.toContain("detail-hero__bild--tint");
     expect(kuecheHtml).not.toMatch(/class="detail-hero__bild"/);
-    expect(parkHtml).not.toContain(
-      'href="/de/liste/aktivitaet/kategorie/food/"',
-    );
-    expect(parkHtml).not.toContain(
-      'href="/de/liste/aktivitaet/kategorie/meet/"',
-    );
     const ressourcenBlock = parkHtml.slice(
       parkHtml.indexOf("<h2>Ressourcen</h2>"),
     );

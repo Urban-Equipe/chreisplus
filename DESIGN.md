@@ -243,7 +243,7 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 
 ### Chips
 
-- **Category icon chip:** 44×44 circle on the card media, 2px ring in marker-text against marker fill (or type fill). Masked instance SVG at 24px, or a stroke fallback asterisk. Label is visually hidden; `title` carries the category name. Not hue-coded by category.
+- **Category icon chip:** 44×44 circle on the card media, 2px ring in marker-text against marker fill (or type fill). Masked instance SVG at 24px, or a stroke fallback asterisk. Label is visually hidden; `title` may remain on the markup for the accessible name fallback but is not a hover tooltip on listing cards because the detail hit-target covers the media. Not hue-coded by category.
 - **Option pill:** paper fill, 1px ink border, `999px` radius; checked = ink fill / paper text (Abo frequency, Meldung options).
 - **Eigenschaften placeholder:** muted-on-paper pill, 0.8125rem Black, 1px ink-mix border — style only, no live `eigenschaften` data.
 

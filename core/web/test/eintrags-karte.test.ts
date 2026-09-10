@@ -83,7 +83,7 @@ describe("EintragsKarte theming", () => {
 
   it("renders the gated marker pair: --marker-bg behind --marker-text", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
-    const rule = /\.marker-link\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const rule = /^\.marker-link\s*\{([^}]*)\}/m.exec(css)?.[1] ?? "";
 
     expect(rule).toContain(
       "background-color: var(--marker-bg, var(--color-type-aktivitaet-marker));",
