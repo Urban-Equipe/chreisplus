@@ -1,7 +1,11 @@
 ---
 import { agendaFilterPath } from "../lib/agenda/paths";
 import { loadKategorien } from "../lib/export/load-config";
-import { toggleKategorie } from "../lib/filter/hrefs";
+import {
+  ensureKategorie,
+  forPortalType,
+  toggleKategorie,
+} from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
 import { karteFilterPath } from "../lib/karte/paths";
@@ -16,10 +20,17 @@ import "../styles/kopf.css";
 interface Props {
   base: string;
   activeType?: EntityTypeKey | null;
+  filterState?: FilterState | null;
   searchFormId?: string;
 }
 
-const { base, activeType = null, searchFormId } = Astro.props;
+const {
+  base,
+  activeType: activeTypeProp = null,
+  filterState = null,
+  searchFormId,
+} = Astro.props;
+const activeType = filterState?.typ ?? activeTypeProp;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
@@ -49,11 +60,27 @@ function headerFilterPath(typ: PortalType, state: FilterState): string {
 }
 
 function typeHref(typ: PortalType): string {
-  return headerFilterPath(typ, typeState(typ));
+  const next =
+    filterState === null ? typeState(typ) : forPortalType(filterState, typ);
+  return headerFilterPath(typ, next);
 }
 
 function categoryHref(typ: "treffpunkt" | "aktivitaet", key: string): string {
-  return headerFilterPath(typ, toggleKategorie(typeState(typ), key));
+  if (filterState === null) {
+    return headerFilterPath(typ, toggleKategorie(typeState(typ), key));
+  }
+  if (filterState.typ === typ) {
+    return headerFilterPath(typ, toggleKategorie(filterState, key));
+  }
+  return headerFilterPath(
+    typ,
+    ensureKategorie({ ...filterState, typ, page: 1 }, key),
+  );
+}
+
+function groupClass(typ: PortalType): string {
+  const current = activeType === typ ? " site-header__group--current" : "";
+  return `site-header__group site-header__group--${typ}${current}`;
 }
 
 const ressourcenHref = typeHref("ressource");
@@ -69,8 +96,10 @@ const ressourcenHref = typeHref("ressource");
   </a>
 
   <nav class="site-header__nav" aria-label="Portalnavigation">
-    <details class="site-header__group site-header__group--aktivitaet">
-      <summary>Aktivitäten<NavArrow /></summary>
+    <details class={groupClass("aktivitaet")}>
+      <summary aria-current={activeType === "aktivitaet" ? "true" : undefined}>
+        Aktivitäten<NavArrow />
+      </summary>
       <ul class="site-header__links">
         <li><a href={typeHref("aktivitaet")}>Alle Aktivitäten</a></li>
         {kategorien.map((kategorie) => (
@@ -83,8 +112,10 @@ const ressourcenHref = typeHref("ressource");
       </ul>
     </details>
 
-    <details class="site-header__group site-header__group--ressource">
-      <summary>Ressourcen<NavArrow /></summary>
+    <details class={groupClass("ressource")}>
+      <summary aria-current={activeType === "ressource" ? "true" : undefined}>
+        Ressourcen<NavArrow />
+      </summary>
       <ul class="site-header__links">
         <li><a href={ressourcenHref}>Alle Ressourcen</a></li>
         <li><span class="site-header__label">räume</span></li>
@@ -97,8 +128,10 @@ const ressourcenHref = typeHref("ressource");
       </ul>
     </details>
 
-    <details class="site-header__group site-header__group--treffpunkt">
-      <summary>Treffpunkte<NavArrow /></summary>
+    <details class={groupClass("treffpunkt")}>
+      <summary aria-current={activeType === "treffpunkt" ? "true" : undefined}>
+        Treffpunkte<NavArrow />
+      </summary>
       <ul class="site-header__links">
         <li><a href={typeHref("treffpunkt")}>Alle Treffpunkte</a></li>
         {kategorien.map((kategorie) => (
