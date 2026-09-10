@@ -9,17 +9,11 @@ import {
   filterMetaDescription,
   filterPageTitle,
 } from "../lib/filter/heading";
-import {
-  toggleKategorie,
-  withPage,
-  withQuartier,
-  withTyp,
-  withZeit,
-} from "../lib/filter/hrefs";
+import { withPage } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
 import { cardModel } from "../lib/liste/card";
-import { LIST_HEADING, LIST_TYPES, PAGE_SIZE } from "../lib/liste/constants";
+import { PAGE_SIZE } from "../lib/liste/constants";
 import { buildListJsonLd } from "../lib/liste/jsonld";
 import { paginate } from "../lib/liste/paginate";
 import { sortByTitelDe } from "../lib/liste/sort";
@@ -27,11 +21,10 @@ import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
-import type { ZeitFacette } from "../lib/zeit/windows";
 import AboPanel from "./AboPanel.astro";
-import AnsichtNav from "./AnsichtNav.astro";
 import DetailHead from "./DetailHead.astro";
 import EntryCard from "./EntryCard.astro";
+import FilterBar from "./FilterBar.astro";
 import Header from "./Header.astro";
 import SiteFuss from "./SiteFuss.astro";
 import ThemeStyles from "./ThemeStyles.astro";
@@ -80,11 +73,6 @@ const jsonLd = buildListJsonLd({
 });
 const noindex = filtered.length === 0;
 const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
-const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
-  { value: "heute", label: "Heute" },
-  { value: "wochenende", label: "Dieses Wochenende" },
-  { value: "woche", label: "Diese Woche" },
-];
 ---
 
 <!doctype html>
@@ -101,72 +89,9 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   </head>
   <body>
     <main class="page-shell page-shell--wide">
-      <Header base={base} activeType={state.typ} />
-      {state.typ ? (
-          <h1
-            class="liste-page-heading"
-            style={`--page-type: var(--color-type-${state.typ}); --page-type-text: var(--color-type-${state.typ}-text)`}
-          >
-            {heading}
-          </h1>
-        ) : (
-          <h1>{heading}</h1>
-        )}
-      <AnsichtNav current="liste" state={state} base={base} />
-      <nav aria-label="Filter">
-        <p>
-          {state.kategorien.length > 0 || state.quartier !== null || state.zeit !== null ? (
-              state.typ === null ? (
-                <span aria-current="page">Alle</span>
-              ) : (
-                <a href={filterPagePath(withTyp(state, null), base)}>Alle</a>
-              )
-            ) : null}
-          {LIST_TYPES.map((typ) =>
-              state.typ === typ ? (
-                <span aria-current="page">{LIST_HEADING[typ]}</span>
-              ) : (
-                <a href={filterPagePath(withTyp(state, typ), base)}>{LIST_HEADING[typ]}</a>
-              ),
-            )}
-        </p>
-        <p>
-          {kategorien.map((kat) =>
-              state.kategorien.includes(kat.key) ? (
-                <a href={filterPagePath(toggleKategorie(state, kat.key), base)} aria-current="true">
-                  {kat.labelDe}
-                </a>
-              ) : (
-                <a href={filterPagePath(toggleKategorie(state, kat.key), base)}>
-                  {kat.labelDe}
-                </a>
-              ),
-            )}
-        </p>
-        <p>
-          {quartiere.map((q) =>
-              state.quartier === q.slug ? (
-                <a href={filterPagePath(withQuartier(state, null), base)} aria-current="true">
-                  {q.name}
-                </a>
-              ) : (
-                <a href={filterPagePath(withQuartier(state, q.slug), base)}>
-                  {q.name}
-                </a>
-              ),
-            )}
-        </p>
-        <p>
-          {ZEIT_LABELS.map(({ value, label }) => (
-              <a
-                href={filterPagePath(withZeit(state, state.zeit === value ? null : value), base)}
-                aria-current={state.zeit === value ? "true" : undefined}
-              >
-                {label}
-              </a>
-            ))}
-        </p>
-      </nav>
+      <Header base={base} filterState={state} />
+      <h1 class="visually-hidden">{heading}</h1>
+      <FilterBar state={state} base={base} current="liste" />
       {slice.items.length === 0 ? (
           <p>Keine Einträge.</p>
         ) : (

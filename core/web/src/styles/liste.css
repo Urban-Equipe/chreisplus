@@ -101,32 +101,6 @@ html {
   text-underline-offset: 0.16em;
 }
 
-.liste-page-heading {
-  --page-type: var(--color-type-aktivitaet);
-  --page-type-text: var(--color-type-aktivitaet-text);
-  align-items: center;
-  border-bottom: 4px solid var(--page-type);
-  color: var(--page-type-text);
-  display: inline-flex;
-  font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
-  font-weight: 900;
-  gap: 0.5rem;
-  line-height: 0.95;
-  margin-block: 0 0.75rem;
-  padding-bottom: 0.35rem;
-  text-transform: uppercase;
-}
-
-.liste-page-heading::after {
-  border-left: 0.45em solid transparent;
-  border-right: 0.45em solid transparent;
-  border-top: 0.55em solid var(--page-type-text);
-  content: "";
-  flex-shrink: 0;
-  height: 0;
-  width: 0;
-}
-
 .detail-hero__bild {
   display: block;
   width: 100%;
