@@ -1,8 +1,10 @@
 ---
+import { agendaFilterPath } from "../lib/agenda/paths";
 import { loadKategorien } from "../lib/export/load-config";
 import { toggleKategorie } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
+import { karteFilterPath } from "../lib/karte/paths";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
 import type { EntityTypeKey } from "../lib/theme/types";
@@ -36,12 +38,22 @@ function typeState(typ: PortalType): FilterState {
   };
 }
 
+function headerFilterPath(typ: PortalType, state: FilterState): string {
+  if (typ === "aktivitaet") {
+    return agendaFilterPath(state, base);
+  }
+  if (typ === "treffpunkt") {
+    return karteFilterPath(state, base);
+  }
+  return filterPagePath(state, base);
+}
+
 function typeHref(typ: PortalType): string {
-  return filterPagePath(typeState(typ), base);
+  return headerFilterPath(typ, typeState(typ));
 }
 
 function categoryHref(typ: "treffpunkt" | "aktivitaet", key: string): string {
-  return filterPagePath(toggleKategorie(typeState(typ), key), base);
+  return headerFilterPath(typ, toggleKategorie(typeState(typ), key));
 }
 
 const ressourcenHref = typeHref("ressource");
