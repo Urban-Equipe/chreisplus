@@ -193,3 +193,12 @@ def test_karte_datum_date_only_starts_midnight():
     )
     assert r.start == "2026-10-01T00:00:00+02:00"
     assert r.ende is None
+
+
+def test_karte_datum_overnight_range_rolls_ende_to_next_day():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Freitag, 18.09.2026,  18.00-02.00",
+    )
+    assert r.start == "2026-09-18T18:00:00+02:00"
+    assert r.ende == "2026-09-19T02:00:00+02:00"

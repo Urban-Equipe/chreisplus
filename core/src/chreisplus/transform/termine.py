@@ -169,6 +169,11 @@ def _parse_karte_datum(value: str | None) -> tuple[str, str | None] | None:
     start = _combine(date, time_match.group("start"))
     end_clock = time_match.group("end")
     ende = _combine(date, end_clock) if end_clock else None
+    if ende is not None:
+        start_dt = datetime.fromisoformat(start).astimezone(_ZURICH)
+        ende_dt = datetime.fromisoformat(ende).astimezone(_ZURICH)
+        if ende_dt < start_dt:
+            ende = (ende_dt + timedelta(days=1)).isoformat(timespec="seconds")
     return start, ende
 
 
