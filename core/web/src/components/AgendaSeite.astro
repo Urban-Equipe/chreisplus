@@ -56,7 +56,14 @@ if (cal === null) {
   throw new Error("Agenda requires a time window");
 }
 const remaining = remainingWindow(cal, now);
-const split = partitionAgendaRows(agendaRows(filtered, cal), remaining, now);
+const split = partitionAgendaRows(
+  agendaRows(filtered, cal),
+  remaining,
+  now,
+  cal,
+);
+Astro.response.headers.set("Cache-Control", "private, no-store");
+void Astro.request.url;
 const rows = split.remaining;
 const pastRows = split.past;
 const dayGroups = agendaDayGroups(rows);

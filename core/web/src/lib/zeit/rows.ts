@@ -77,10 +77,19 @@ export function agendaDayGroups(rows: AgendaRow[]): [string, AgendaRow[]][] {
   return [...groups];
 }
 
+function clipDay(row: AgendaRow, floor: Date): AgendaRow {
+  const key = dayKey(floor);
+  if (row.dayKey >= key) {
+    return row;
+  }
+  return { ...row, dayKey: key };
+}
+
 export function partitionAgendaRows(
   rows: AgendaRow[],
   remaining: TimeWindow | null,
   now: Date,
+  cal: TimeWindow,
 ): { remaining: AgendaRow[]; past: AgendaRow[] } {
   const remainingRows: AgendaRow[] = [];
   const pastRows: AgendaRow[] = [];
@@ -89,9 +98,9 @@ export function partitionAgendaRows(
       remaining !== null &&
       intervalsOverlap(row.occurrence.start, row.occurrence.ende, remaining)
     ) {
-      remainingRows.push(row);
+      remainingRows.push(clipDay(row, remaining.start));
     } else if (isPastOccurrence(row.occurrence, now)) {
-      pastRows.push(row);
+      pastRows.push(clipDay(row, cal.start));
     }
   }
   return { remaining: remainingRows, past: pastRows };

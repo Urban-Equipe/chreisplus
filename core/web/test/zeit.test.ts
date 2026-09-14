@@ -756,8 +756,66 @@ describe("partitionAgendaRows", () => {
       ende: "2026-09-01T17:00:00+02:00",
     });
     const rows = agendaRows([morning, running], cal);
-    const split = partitionAgendaRows(rows, remaining, now);
+    const split = partitionAgendaRows(rows, remaining, now, cal);
     expect(split.past.map((r) => r.entity.id)).toEqual(["ak_am"]);
     expect(split.remaining.map((r) => r.entity.id)).toEqual(["ak_run"]);
+  });
+
+  it("at 18:17 puts a 16:00–16:30 slot in past, not remaining", () => {
+    const late = new Date("2026-09-14T18:17:00+02:00");
+    const day = windowFor({ zeit: null, mount: "agenda", now: late })!;
+    const rest = remainingWindow(day, late)!;
+    const ended = ak({
+      id: "ak_tisch",
+      start: "2026-09-14T16:00:00+02:00",
+      ende: "2026-09-14T16:30:00+02:00",
+    });
+    const running = ak({
+      id: "ak_lernt",
+      start: "2026-09-14T17:00:00+02:00",
+      ende: "2026-09-14T19:00:00+02:00",
+    });
+    const split = partitionAgendaRows(
+      agendaRows([ended, running], day),
+      rest,
+      late,
+      day,
+    );
+    expect(split.past.map((r) => r.entity.id)).toEqual(["ak_tisch"]);
+    expect(split.remaining.map((r) => r.entity.id)).toEqual(["ak_lernt"]);
+  });
+
+  it("does not keep a finished August occurrence on a September agenda", () => {
+    const late = new Date("2026-09-14T18:17:00+02:00");
+    const day = windowFor({ zeit: null, mount: "agenda", now: late })!;
+    const rest = remainingWindow(day, late)!;
+    const august = ak({
+      id: "ak_kurs",
+      start: "2026-08-19T18:15:00+02:00",
+      ende: "2026-08-19T21:15:00+02:00",
+    });
+    const split = partitionAgendaRows(
+      agendaRows([august], day),
+      rest,
+      late,
+      day,
+    );
+    expect(split.past).toEqual([]);
+    expect(split.remaining).toEqual([]);
+  });
+
+  it("lists a span that started before the window under today's day, not the original start", () => {
+    const late = new Date("2026-09-14T18:17:00+02:00");
+    const day = windowFor({ zeit: null, mount: "agenda", now: late })!;
+    const rest = remainingWindow(day, late)!;
+    const span = ak({
+      id: "ak_span",
+      start: "2026-08-19T18:15:00+02:00",
+      ende: "2026-09-16T21:15:00+02:00",
+    });
+    const split = partitionAgendaRows(agendaRows([span], day), rest, late, day);
+    expect(split.past).toEqual([]);
+    expect(split.remaining).toHaveLength(1);
+    expect(split.remaining[0].dayKey).toBe("2026-09-14");
   });
 });
