@@ -66,6 +66,7 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('<time datetime="2026-09-01T08:30:00.000Z"');
     expect(html).toContain("Stand: 01.09.2026, 10:30");
     expect(html).not.toContain('<time datetime="2026-09-01T13:00:00.000Z"');
+    expect(response.headers.get("cache-control")).toMatch(/no-store/);
 
     const heute = await fetchSsr(origin, "/de/agenda/zeit/heute/");
     expect(heute.status).toBe(200);
@@ -134,5 +135,40 @@ describe("agenda SSR after kurs is past", {
     expect(html).toContain("Keine Einträge.");
     expect(html).not.toContain('content="noindex"');
     expect(html).toContain('<time datetime="2026-09-01T08:30:00.000Z"');
+    expect(response.headers.get("cache-control")).toMatch(/no-store/);
+  });
+});
+
+describe("agenda SSR clock on later requests", {
+  timeout: BUILD_TEST_TIMEOUT * 3,
+}, () => {
+  let origin = "";
+  let close: (() => Promise<void>) | null = null;
+
+  beforeAll(async () => {
+    const server = await startSsrServer({
+      CHREISPLUS_INSTANCE: germanSeriesInstance,
+      CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+      CHREISPLUS_NOW: "2026-09-01T15:00:00+02:00",
+    });
+    origin = server.origin;
+    close = server.close;
+  });
+
+  afterAll(async () => {
+    await close?.();
+  });
+
+  it("moves a finished kurs into past when CHREISPLUS_NOW advances", async () => {
+    const first = await fetchSsr(origin, "/de/agenda/zeit/heute/");
+    expect(first.status).toBe(200);
+    expect(await first.text()).not.toContain('<details class="agenda-past"');
+
+    process.env.CHREISPLUS_NOW = "2026-09-01T19:00:00+02:00";
+    const second = await fetchSsr(origin, "/de/agenda/zeit/heute/");
+    expect(second.status).toBe(200);
+    const html = await second.text();
+    expect(html).toContain('<details class="agenda-past"');
+    expect(html).toContain("Keine Einträge.");
   });
 });

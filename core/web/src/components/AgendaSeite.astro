@@ -16,6 +16,7 @@ import { resolveNow } from "../lib/zeit/now";
 import {
   agendaDayGroups,
   agendaRows,
+  dayHeadingInstant,
   partitionAgendaRows,
 } from "../lib/zeit/rows";
 import { formatAgendaPageStand } from "../lib/zeit/stand";
@@ -56,7 +57,14 @@ if (cal === null) {
   throw new Error("Agenda requires a time window");
 }
 const remaining = remainingWindow(cal, now);
-const split = partitionAgendaRows(agendaRows(filtered, cal), remaining, now);
+const split = partitionAgendaRows(
+  agendaRows(filtered, cal),
+  remaining,
+  now,
+  cal,
+);
+Astro.response.headers.set("Cache-Control", "private, no-store");
+void Astro.request.url;
 const rows = split.remaining;
 const pastRows = split.past;
 const dayGroups = agendaDayGroups(rows);
@@ -135,7 +143,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
           <summary>Vergangene anzeigen ({pastRows.length})</summary>
           {pastDayGroups.map(([dayKey, dayRows]) => (
             <section class="agenda-day">
-              <h2><time datetime={dayKey}>{dayFormatter.format(dayRows[0].occurrence.start)}</time></h2>
+              <h2><time datetime={dayKey}>{dayFormatter.format(dayHeadingInstant(dayKey))}</time></h2>
               <ul>
                 {dayRows.map(({ entity, occurrence }) => (
                   <li>
@@ -169,7 +177,7 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
       ) : (
         dayGroups.map(([dayKey, dayRows]) => (
             <section class="agenda-day">
-              <h2><time datetime={dayKey}>{dayFormatter.format(dayRows[0].occurrence.start)}</time></h2>
+              <h2><time datetime={dayKey}>{dayFormatter.format(dayHeadingInstant(dayKey))}</time></h2>
               <ul>
                 {dayRows.map(({ entity, occurrence }) => (
                   <li>

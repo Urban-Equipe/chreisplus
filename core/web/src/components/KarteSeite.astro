@@ -50,6 +50,9 @@ const initialBounds = loadQuartierBounds(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const now = resolveNow();
+if (state.zeit !== null) {
+  Astro.response.headers.set("Cache-Control", "private, no-store");
+}
 const filtered = sortByTitelDe(
   applyFilter(entities, state, byId, { mount: "karte", now }),
 );

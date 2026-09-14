@@ -11,7 +11,11 @@ import {
 import { resolveNow } from "../src/lib/zeit/now";
 import { occurrences } from "../src/lib/zeit/occurrences";
 import { intervalsOverlap, isPastOccurrence } from "../src/lib/zeit/overlap";
-import { agendaRows, partitionAgendaRows } from "../src/lib/zeit/rows";
+import {
+  agendaRows,
+  dayHeadingInstant,
+  partitionAgendaRows,
+} from "../src/lib/zeit/rows";
 import { formatAgendaPageStand } from "../src/lib/zeit/stand";
 import {
   remainingWindow,
@@ -756,8 +760,79 @@ describe("partitionAgendaRows", () => {
       ende: "2026-09-01T17:00:00+02:00",
     });
     const rows = agendaRows([morning, running], cal);
-    const split = partitionAgendaRows(rows, remaining, now);
+    const split = partitionAgendaRows(rows, remaining, now, cal);
     expect(split.past.map((r) => r.entity.id)).toEqual(["ak_am"]);
     expect(split.remaining.map((r) => r.entity.id)).toEqual(["ak_run"]);
+  });
+
+  it("at 18:17 puts a 16:00–16:30 slot in past, not remaining", () => {
+    const late = new Date("2026-09-14T18:17:00+02:00");
+    const day = windowFor({ zeit: null, mount: "agenda", now: late })!;
+    const rest = remainingWindow(day, late)!;
+    const ended = ak({
+      id: "ak_tisch",
+      start: "2026-09-14T16:00:00+02:00",
+      ende: "2026-09-14T16:30:00+02:00",
+    });
+    const running = ak({
+      id: "ak_lernt",
+      start: "2026-09-14T17:00:00+02:00",
+      ende: "2026-09-14T19:00:00+02:00",
+    });
+    const split = partitionAgendaRows(
+      agendaRows([ended, running], day),
+      rest,
+      late,
+      day,
+    );
+    expect(split.past.map((r) => r.entity.id)).toEqual(["ak_tisch"]);
+    expect(split.remaining.map((r) => r.entity.id)).toEqual(["ak_lernt"]);
+  });
+
+  it("does not keep a finished August occurrence on a September agenda", () => {
+    const late = new Date("2026-09-14T18:17:00+02:00");
+    const day = windowFor({ zeit: null, mount: "agenda", now: late })!;
+    const rest = remainingWindow(day, late)!;
+    const august = ak({
+      id: "ak_kurs",
+      start: "2026-08-19T18:15:00+02:00",
+      ende: "2026-08-19T21:15:00+02:00",
+    });
+    const split = partitionAgendaRows(
+      agendaRows([august], day),
+      rest,
+      late,
+      day,
+    );
+    expect(split.past).toEqual([]);
+    expect(split.remaining).toEqual([]);
+  });
+
+  it("lists a span that started before the window under today's day, not the original start", () => {
+    const late = new Date("2026-09-14T18:17:00+02:00");
+    const day = windowFor({ zeit: null, mount: "agenda", now: late })!;
+    const rest = remainingWindow(day, late)!;
+    const span = ak({
+      id: "ak_span",
+      start: "2026-08-19T18:15:00+02:00",
+      ende: "2026-09-16T21:15:00+02:00",
+    });
+    const split = partitionAgendaRows(agendaRows([span], day), rest, late, day);
+    expect(split.past).toEqual([]);
+    expect(split.remaining).toHaveLength(1);
+    expect(split.remaining[0].dayKey).toBe("2026-09-14");
+    const headingFmt = new Intl.DateTimeFormat("de-CH", {
+      timeZone: "Europe/Zurich",
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+    expect(
+      headingFmt.format(dayHeadingInstant(split.remaining[0].dayKey)),
+    ).toMatch(/Montag.*14\. September 2026/);
+    expect(headingFmt.format(split.remaining[0].occurrence.start)).toMatch(
+      /19\. August 2026/,
+    );
   });
 });
