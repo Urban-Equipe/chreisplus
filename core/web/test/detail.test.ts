@@ -932,6 +932,7 @@ describe("buildSeoFiles", () => {
       "<loc>https://chreisplus.test/de/liste/treffpunkt/</loc>",
     );
     expect(sitemap).toContain("<loc>https://chreisplus.test/de/suche/</loc>");
+    expect(sitemap).toContain("<loc>https://chreisplus.test/de/quellen/</loc>");
     expect(sitemap).not.toContain("?q=");
     expect(sitemap).toContain(
       "<loc>https://chreisplus.test/de/treffpunkt/park/</loc>",
@@ -1045,6 +1046,7 @@ describe("buildSeoFiles", () => {
       "/de/quelle-melden/",
       "/de/rechtliches/",
       "/de/open-data/",
+      "/de/quellen/",
       "/de/aktivitaet/kurs/",
       "/de/ressource/kueche/",
       "/de/ressource/wissen/",

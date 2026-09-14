@@ -597,6 +597,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(sitemap).toContain("/de/quelle-melden/</loc>");
     expect(sitemap).toContain("/de/rechtliches/</loc>");
     expect(sitemap).toContain("/de/open-data/</loc>");
+    expect(sitemap).toContain("/de/quellen/</loc>");
     // noindex confirmation pages stay out of the sitemap
     expect(sitemap).not.toContain("/de/meldung/danke/");
     expect(sitemap).not.toContain("/de/meldung/fehler/");

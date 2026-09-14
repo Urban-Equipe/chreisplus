@@ -9,5 +9,6 @@ export function fussLocs(base: string, site: string | null): string[] {
   return [
     canonicalUrl(`${prefix}de/rechtliches/`, site),
     canonicalUrl(`${prefix}de/open-data/`, site),
+    canonicalUrl(`${prefix}de/quellen/`, site),
   ];
 }

@@ -14,6 +14,7 @@ describe("SiteFuss", () => {
     expect(fuss).toContain('aria-label="Seiten"');
     const rechtliches = fuss.indexOf("de/rechtliches/");
     const openData = fuss.indexOf("de/open-data/");
+    const verzeichnis = fuss.indexOf("de/quellen/");
     const quelle = fuss.indexOf("de/quelle-melden/");
     const cc = fuss.indexOf("https://creativecommons.org/licenses/by-sa/4.0/");
     const github = fuss.indexOf("https://github.com/Urban-Equipe/chreisplus");
@@ -24,12 +25,14 @@ describe("SiteFuss", () => {
     );
     expect(rechtliches).toBeGreaterThan(-1);
     expect(openData).toBeGreaterThan(rechtliches);
-    expect(quelle).toBeGreaterThan(openData);
+    expect(verzeichnis).toBeGreaterThan(openData);
+    expect(quelle).toBeGreaterThan(verzeichnis);
     expect(cc).toBeGreaterThan(quelle);
     expect(github).toBeGreaterThan(cc);
     expect(ue).toBeGreaterThan(github);
     expect(koop).toBeGreaterThan(ue);
     expect(stzh).toBeGreaterThan(koop);
+    expect(fuss).toContain(">Quellenverzeichnis<");
     expect(fuss).toContain('alt="Urban Equipe"');
     expect(fuss).toContain('alt="Stadt Zürich Sozialdepartement"');
     expect(fuss).toContain('aria-label="CC BY-SA 4.0"');
