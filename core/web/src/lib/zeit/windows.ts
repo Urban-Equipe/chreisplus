@@ -87,3 +87,11 @@ export function windowFor(args: {
     }
   }
 }
+
+export function remainingWindow(cal: TimeWindow, now: Date): TimeWindow | null {
+  const startMs = Math.max(cal.start.getTime(), now.getTime());
+  if (startMs >= cal.end.getTime()) {
+    return null;
+  }
+  return { start: new Date(startMs), end: cal.end };
+}

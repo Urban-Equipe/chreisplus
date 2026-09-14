@@ -9,10 +9,11 @@ import {
   resolveBuildInstant,
 } from "../src/lib/zeit/build-instant";
 import { occurrences } from "../src/lib/zeit/occurrences";
-import { intervalsOverlap } from "../src/lib/zeit/overlap";
+import { resolveNow } from "../src/lib/zeit/now";
+import { intervalsOverlap, isPastOccurrence } from "../src/lib/zeit/overlap";
 import { agendaRows } from "../src/lib/zeit/rows";
 import { formatAgendaPageStand } from "../src/lib/zeit/stand";
-import { type TimeWindow, windowFor } from "../src/lib/zeit/windows";
+import { type TimeWindow, remainingWindow, windowFor } from "../src/lib/zeit/windows";
 
 function iso(d: Date): string {
   return d.toISOString();
@@ -181,6 +182,113 @@ describe("formatAgendaPageStand", () => {
     );
     expect(visible).toBe("Stand: 01.09.2026, 10:30");
     expect(datetime).toBe("2026-09-01T08:30:00.000Z");
+  });
+});
+
+describe("resolveNow", () => {
+  it("parses CHREISPLUS_NOW", () => {
+    const d = resolveNow({ CHREISPLUS_NOW: "2026-09-01T15:00:00+02:00" });
+    expect(d.toISOString()).toBe("2026-09-01T13:00:00.000Z");
+  });
+
+  it("uses now() when CHREISPLUS_NOW is unset", () => {
+    const fixed = new Date("2026-09-01T12:00:00.000Z");
+    expect(resolveNow({}, () => fixed).toISOString()).toBe(fixed.toISOString());
+  });
+
+  it("ignores CHREISPLUS_BUILD_TIME and build-meta.json", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-now-"));
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "build-meta.json"),
+      `${JSON.stringify({ buildInstant: "2020-01-01T00:00:00.000Z" })}\n`,
+    );
+    const fixed = new Date("2026-09-01T15:00:00.000Z");
+    const d = resolveNow(
+      {
+        CHREISPLUS_INSTANCE: dir,
+        CHREISPLUS_BUILD_TIME: "2020-06-01T00:00:00.000Z",
+        NODE_ENV: "production",
+      },
+      () => fixed,
+    );
+    expect(d.toISOString()).toBe(fixed.toISOString());
+  });
+
+  it("throws on invalid CHREISPLUS_NOW", () => {
+    expect(() => resolveNow({ CHREISPLUS_NOW: "not-a-date" })).toThrow(
+      /Invalid CHREISPLUS_NOW/,
+    );
+  });
+});
+
+describe("remainingWindow", () => {
+  const heute: TimeWindow = {
+    start: new Date("2026-09-01T00:00:00+02:00"),
+    end: new Date("2026-09-02T00:00:00+02:00"),
+  };
+
+  it("starts at now when now is inside the calendar day", () => {
+    const now = new Date("2026-09-01T15:00:00+02:00");
+    const w = remainingWindow(heute, now)!;
+    expect(iso(w.start)).toBe(now.toISOString());
+    expect(iso(w.end)).toBe(heute.end.toISOString());
+  });
+
+  it("equals the calendar when now is before the window", () => {
+    const weekend: TimeWindow = {
+      start: new Date("2026-09-05T00:00:00+02:00"),
+      end: new Date("2026-09-07T00:00:00+02:00"),
+    };
+    const tue = new Date("2026-09-01T15:00:00+02:00");
+    const w = remainingWindow(weekend, tue)!;
+    expect(iso(w.start)).toBe(weekend.start.toISOString());
+    expect(iso(w.end)).toBe(weekend.end.toISOString());
+  });
+
+  it("returns null when now is at or after the calendar end", () => {
+    expect(remainingWindow(heute, heute.end)).toBeNull();
+  });
+});
+
+describe("isPastOccurrence", () => {
+  const now = new Date("2026-09-01T15:00:00+02:00");
+
+  it("keeps a running event", () => {
+    expect(
+      isPastOccurrence(
+        {
+          start: new Date("2026-09-01T14:00:00+02:00"),
+          ende: new Date("2026-09-01T17:00:00+02:00"),
+        },
+        now,
+      ),
+    ).toBe(false);
+  });
+
+  it("treats ende === now as past", () => {
+    expect(
+      isPastOccurrence(
+        {
+          start: new Date("2026-09-01T14:00:00+02:00"),
+          ende: now,
+        },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("treats a point before now as past", () => {
+    expect(
+      isPastOccurrence(
+        { start: new Date("2026-09-01T14:00:00+02:00"), ende: null },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("treats a point at now as not past", () => {
+    expect(isPastOccurrence({ start: now, ende: null }, now)).toBe(false);
   });
 });
 
