@@ -84,6 +84,7 @@ function sanitizedBuildEnv(
     CHREISPLUS_INSTANCE: instance,
     CHREISPLUS_BUILDING: "1",
     CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+    CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
     ...extraEnv,
   };
   for (const key of BUILD_ENV_KEYS) {
@@ -104,6 +105,7 @@ export function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
       CHREISPLUS_INSTANCE: instance,
       CHREISPLUS_BUILDING: "1",
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+      CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
       ...extraEnv,
     },
     encoding: "utf8",
@@ -189,17 +191,21 @@ export function bilderImageRelPath(): string {
   return BILDER_IMAGE_REL;
 }
 
-export function buildWithGermanSeriesFixture(): string {
+export function buildWithGermanSeriesFixture(): {
+  instanceDir: string;
+  output: string;
+} {
   const dir = mkdtempSync(join(tmpdir(), "chreisplus-agenda-"));
+  cpSync(mini, dir, { recursive: true });
+  cpSync(
+    germanSeries,
+    join(dir, "data", "aktivitaeten", "src-a", "ak_deutsche_reihe.json"),
+  );
   try {
-    cpSync(mini, dir, { recursive: true });
-    cpSync(
-      germanSeries,
-      join(dir, "data", "aktivitaeten", "src-a", "ak_deutsche_reihe.json"),
-    );
-    return build(dir);
-  } finally {
+    return { instanceDir: dir, output: build(dir) };
+  } catch (error) {
     rmSync(dir, { recursive: true, force: true });
+    throw error;
   }
 }
 

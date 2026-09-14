@@ -12,9 +12,14 @@ import { buildListJsonLd } from "../lib/liste/jsonld";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
-import { agendaRows } from "../lib/zeit/rows";
+import { resolveNow } from "../lib/zeit/now";
+import {
+  agendaDayGroups,
+  agendaRows,
+  partitionAgendaRows,
+} from "../lib/zeit/rows";
 import { formatAgendaPageStand } from "../lib/zeit/stand";
-import { windowFor } from "../lib/zeit/windows";
+import { remainingWindow, windowFor } from "../lib/zeit/windows";
 import AboPanel from "./AboPanel.astro";
 import DetailHead from "./DetailHead.astro";
 import FilterBar from "./FilterBar.astro";
@@ -40,26 +45,22 @@ const quartiere = loadQuartiere(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const buildInstant = resolveBuildInstant();
+const now = resolveNow();
 const filtered = applyFilter(entities, state, byId, {
   mount: "agenda",
-  buildInstant,
+  now,
+  cutPast: false,
 });
-const window = windowFor({ zeit: state.zeit, mount: "agenda", buildInstant });
-if (window === null) {
+const cal = windowFor({ zeit: state.zeit, mount: "agenda", now });
+if (cal === null) {
   throw new Error("Agenda requires a time window");
 }
-const rows = agendaRows(filtered, window);
-const dayGroups = [
-  ...rows.reduce((groups, row) => {
-    const group = groups.get(row.dayKey);
-    if (group === undefined) {
-      groups.set(row.dayKey, [row]);
-    } else {
-      group.push(row);
-    }
-    return groups;
-  }, new Map<string, typeof rows>()),
-];
+const remaining = remainingWindow(cal, now);
+const split = partitionAgendaRows(agendaRows(filtered, cal), remaining, now);
+const rows = split.remaining;
+const pastRows = split.past;
+const dayGroups = agendaDayGroups(rows);
+const pastDayGroups = agendaDayGroups(pastRows);
 const seenEntities = new Set<(typeof entities)[number]>();
 const uniqueEntities = rows.flatMap((row) => {
   if (seenEntities.has(row.entity)) {
@@ -88,7 +89,7 @@ const listJsonLd = buildListJsonLd({
   site,
 });
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
-const noindex = filtered.length === 0;
+const noindex = rows.length === 0 && pastRows.length === 0;
 
 const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   timeZone: "Europe/Zurich",
@@ -129,10 +130,44 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
       <p class="agenda-stand">
         <time datetime={stand.datetime}>{stand.visible}</time>
       </p>
+      {pastRows.length > 0 && (
+        <details class="agenda-past">
+          <summary>Vergangene anzeigen ({pastRows.length})</summary>
+          {pastDayGroups.map(([dayKey, dayRows]) => (
+            <section class="agenda-day">
+              <h2><time datetime={dayKey}>{dayFormatter.format(dayRows[0].occurrence.start)}</time></h2>
+              <ul>
+                {dayRows.map(({ entity, occurrence }) => (
+                  <li>
+                    <article>
+                      <h3>
+                        <a href={entityPath("aktivitaet", slugOf(entity), base)}>{titelDe(entity)}</a>
+                      </h3>
+                      <p>
+                        <time datetime={occurrence.start.toISOString()}>
+                          {timeFormatter.format(occurrence.start)}
+                        </time>
+                        {occurrence.ende !== null && (
+                          <>
+                            {"–"}
+                            <time datetime={occurrence.ende.toISOString()}>
+                              {timeFormatter.format(occurrence.ende)}
+                            </time>
+                          </>
+                        )}
+                      </p>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </details>
+      )}
       {rows.length === 0 ? (
-          <p>Keine Einträge.</p>
-        ) : (
-          dayGroups.map(([dayKey, dayRows]) => (
+        <p>Keine Einträge.</p>
+      ) : (
+        dayGroups.map(([dayKey, dayRows]) => (
             <section class="agenda-day">
               <h2><time datetime={dayKey}>{dayFormatter.format(dayRows[0].occurrence.start)}</time></h2>
               <ul>

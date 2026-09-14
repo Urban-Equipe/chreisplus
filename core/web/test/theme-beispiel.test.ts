@@ -11,6 +11,7 @@ import {
   clientDist,
   webRoot,
 } from "./helpers/build-harness";
+import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
 describe("beispiel-stadt theme", () => {
   const dir = resolve(__dirname, "../../beispiel-stadt");
@@ -47,7 +48,7 @@ describe("beispiel-stadt theme", () => {
 
   it("copies local fonts and renders global theme variables", {
     timeout: BUILD_TEST_TIMEOUT,
-  }, () => {
+  }, async () => {
     const buildDir = mkdtempSync(join(tmpdir(), "cp-theme-build-"));
     cpSync(dir, buildDir, { recursive: true });
 
@@ -84,7 +85,6 @@ describe("beispiel-stadt theme", () => {
         "de/suche/index.html",
         "de/liste/index.html",
         "de/karte/index.html",
-        "de/agenda/index.html",
         "de/quelle-melden/index.html",
         "de/meldung/danke/index.html",
         "de/meldung/fehler/index.html",
@@ -92,6 +92,23 @@ describe("beispiel-stadt theme", () => {
         const themedHtml = readFileSync(join(clientDist, page), "utf8");
         expect(themedHtml, page).toContain("--color-type-aktivitaet:#F1471D");
         expect(themedHtml, page).toContain("--focus-color:");
+      }
+
+      const server = await startSsrServer({
+        CHREISPLUS_INSTANCE: buildDir,
+        CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+        CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
+      });
+      try {
+        const agendaResponse = await fetchSsr(server.origin, "/de/agenda/");
+        expect(agendaResponse.status).toBe(200);
+        const agendaHtml = await agendaResponse.text();
+        expect(agendaHtml, "/de/agenda/").toContain(
+          "--color-type-aktivitaet:#F1471D",
+        );
+        expect(agendaHtml, "/de/agenda/").toContain("--focus-color:");
+      } finally {
+        await server.close();
       }
 
       const component = readFileSync(

@@ -36,10 +36,10 @@ function windowFromMidnights(
 export function windowFor(args: {
   zeit: ZeitFacette | null;
   mount: BrowseMount;
-  buildInstant: Date;
+  now: Date;
 }): TimeWindow | null {
-  const { zeit, mount, buildInstant } = args;
-  const today = getZurichParts(buildInstant);
+  const { zeit, mount, now } = args;
+  const today = getZurichParts(now);
 
   if (zeit === null) {
     if (mount === "liste" || mount === "karte") {
@@ -86,4 +86,12 @@ export function windowFor(args: {
       );
     }
   }
+}
+
+export function remainingWindow(cal: TimeWindow, now: Date): TimeWindow | null {
+  const startMs = Math.max(cal.start.getTime(), now.getTime());
+  if (startMs >= cal.end.getTime()) {
+    return null;
+  }
+  return { start: new Date(startMs), end: cal.end };
 }

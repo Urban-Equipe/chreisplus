@@ -8,11 +8,16 @@ import {
   resetBuildInstantCache,
   resolveBuildInstant,
 } from "../src/lib/zeit/build-instant";
+import { resolveNow } from "../src/lib/zeit/now";
 import { occurrences } from "../src/lib/zeit/occurrences";
-import { intervalsOverlap } from "../src/lib/zeit/overlap";
-import { agendaRows } from "../src/lib/zeit/rows";
+import { intervalsOverlap, isPastOccurrence } from "../src/lib/zeit/overlap";
+import { agendaRows, partitionAgendaRows } from "../src/lib/zeit/rows";
 import { formatAgendaPageStand } from "../src/lib/zeit/stand";
-import { type TimeWindow, windowFor } from "../src/lib/zeit/windows";
+import {
+  remainingWindow,
+  type TimeWindow,
+  windowFor,
+} from "../src/lib/zeit/windows";
 
 function iso(d: Date): string {
   return d.toISOString();
@@ -184,17 +189,122 @@ describe("formatAgendaPageStand", () => {
   });
 });
 
+describe("resolveNow", () => {
+  it("parses CHREISPLUS_NOW", () => {
+    const d = resolveNow({ CHREISPLUS_NOW: "2026-09-01T15:00:00+02:00" });
+    expect(d.toISOString()).toBe("2026-09-01T13:00:00.000Z");
+  });
+
+  it("uses now() when CHREISPLUS_NOW is unset", () => {
+    const fixed = new Date("2026-09-01T12:00:00.000Z");
+    expect(resolveNow({}, () => fixed).toISOString()).toBe(fixed.toISOString());
+  });
+
+  it("ignores CHREISPLUS_BUILD_TIME and build-meta.json", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-now-"));
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "build-meta.json"),
+      `${JSON.stringify({ buildInstant: "2020-01-01T00:00:00.000Z" })}\n`,
+    );
+    const fixed = new Date("2026-09-01T15:00:00.000Z");
+    const d = resolveNow(
+      {
+        CHREISPLUS_INSTANCE: dir,
+        CHREISPLUS_BUILD_TIME: "2020-06-01T00:00:00.000Z",
+        NODE_ENV: "production",
+      },
+      () => fixed,
+    );
+    expect(d.toISOString()).toBe(fixed.toISOString());
+  });
+
+  it("throws on invalid CHREISPLUS_NOW", () => {
+    expect(() => resolveNow({ CHREISPLUS_NOW: "not-a-date" })).toThrow(
+      /Invalid CHREISPLUS_NOW/,
+    );
+  });
+});
+
+describe("remainingWindow", () => {
+  const heute: TimeWindow = {
+    start: new Date("2026-09-01T00:00:00+02:00"),
+    end: new Date("2026-09-02T00:00:00+02:00"),
+  };
+
+  it("starts at now when now is inside the calendar day", () => {
+    const now = new Date("2026-09-01T15:00:00+02:00");
+    const w = remainingWindow(heute, now)!;
+    expect(iso(w.start)).toBe(now.toISOString());
+    expect(iso(w.end)).toBe(heute.end.toISOString());
+  });
+
+  it("equals the calendar when now is before the window", () => {
+    const weekend: TimeWindow = {
+      start: new Date("2026-09-05T00:00:00+02:00"),
+      end: new Date("2026-09-07T00:00:00+02:00"),
+    };
+    const tue = new Date("2026-09-01T15:00:00+02:00");
+    const w = remainingWindow(weekend, tue)!;
+    expect(iso(w.start)).toBe(weekend.start.toISOString());
+    expect(iso(w.end)).toBe(weekend.end.toISOString());
+  });
+
+  it("returns null when now is at or after the calendar end", () => {
+    expect(remainingWindow(heute, heute.end)).toBeNull();
+  });
+});
+
+describe("isPastOccurrence", () => {
+  const now = new Date("2026-09-01T15:00:00+02:00");
+
+  it("keeps a running event", () => {
+    expect(
+      isPastOccurrence(
+        {
+          start: new Date("2026-09-01T14:00:00+02:00"),
+          ende: new Date("2026-09-01T17:00:00+02:00"),
+        },
+        now,
+      ),
+    ).toBe(false);
+  });
+
+  it("treats ende === now as past", () => {
+    expect(
+      isPastOccurrence(
+        {
+          start: new Date("2026-09-01T14:00:00+02:00"),
+          ende: now,
+        },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("treats a point before now as past", () => {
+    expect(
+      isPastOccurrence(
+        { start: new Date("2026-09-01T14:00:00+02:00"), ende: null },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("treats a point at now as not past", () => {
+    expect(isPastOccurrence({ start: now, ende: null }, now)).toBe(false);
+  });
+});
+
 describe("windowFor", () => {
   const tue = new Date("2026-09-01T10:30:00+02:00"); // Tuesday
 
   it("returns null on list without zeit", () => {
-    expect(
-      windowFor({ zeit: null, mount: "liste", buildInstant: tue }),
-    ).toBeNull();
+    expect(windowFor({ zeit: null, mount: "liste", now: tue })).toBeNull();
   });
 
   it("agenda default is 7 days from local midnight", () => {
-    const w = windowFor({ zeit: null, mount: "agenda", buildInstant: tue });
+    const w = windowFor({ zeit: null, mount: "agenda", now: tue });
     expect(w).not.toBeNull();
     expect(iso(w!.start)).toBe(
       new Date("2026-09-01T00:00:00+02:00").toISOString(),
@@ -204,8 +314,8 @@ describe("windowFor", () => {
     );
   });
 
-  it("heute is the build calendar day", () => {
-    const w = windowFor({ zeit: "heute", mount: "liste", buildInstant: tue })!;
+  it("heute is the clock calendar day", () => {
+    const w = windowFor({ zeit: "heute", mount: "liste", now: tue })!;
     expect(iso(w.start)).toBe(
       new Date("2026-09-01T00:00:00+02:00").toISOString(),
     );
@@ -218,7 +328,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: "wochenende",
       mount: "agenda",
-      buildInstant: tue,
+      now: tue,
     })!;
     expect(iso(w.start)).toBe(
       new Date("2026-09-05T00:00:00+02:00").toISOString(),
@@ -233,7 +343,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: "wochenende",
       mount: "agenda",
-      buildInstant: sat,
+      now: sat,
     })!;
     expect(iso(w.start)).toBe(
       new Date("2026-09-05T00:00:00+02:00").toISOString(),
@@ -244,7 +354,7 @@ describe("windowFor", () => {
   });
 
   it("woche is ISO week Mon–Mon", () => {
-    const w = windowFor({ zeit: "woche", mount: "agenda", buildInstant: tue })!;
+    const w = windowFor({ zeit: "woche", mount: "agenda", now: tue })!;
     expect(iso(w.start)).toBe(
       new Date("2026-08-31T00:00:00+02:00").toISOString(),
     );
@@ -257,7 +367,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: "heute",
       mount: "liste",
-      buildInstant: new Date("2027-03-28T10:30:00+02:00"),
+      now: new Date("2027-03-28T10:30:00+02:00"),
     })!;
     expect(iso(w.start)).toBe("2027-03-27T23:00:00.000Z"); // Zurich 2027-03-28 00:00 CET
     expect(iso(w.end)).toBe("2027-03-28T22:00:00.000Z"); // Zurich 2027-03-29 00:00 CEST
@@ -267,7 +377,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: "heute",
       mount: "liste",
-      buildInstant: new Date("2026-10-25T10:30:00+01:00"),
+      now: new Date("2026-10-25T10:30:00+01:00"),
     })!;
     expect(iso(w.start)).toBe("2026-10-24T22:00:00.000Z"); // Zurich 2026-10-25 00:00 CEST
     expect(iso(w.end)).toBe("2026-10-25T23:00:00.000Z"); // Zurich 2026-10-26 00:00 CET
@@ -277,7 +387,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: null,
       mount: "agenda",
-      buildInstant: new Date("2026-10-25T10:30:00+01:00"),
+      now: new Date("2026-10-25T10:30:00+01:00"),
     })!;
     expect(iso(w.start)).toBe("2026-10-24T22:00:00.000Z");
     expect(iso(w.end)).toBe("2026-10-31T23:00:00.000Z"); // Zurich 2026-11-01 00:00 CET
@@ -623,5 +733,31 @@ describe("agendaRows", () => {
         windowTue,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("partitionAgendaRows", () => {
+  const now = new Date("2026-09-01T15:00:00+02:00");
+  const cal: TimeWindow = {
+    start: new Date("2026-09-01T00:00:00+02:00"),
+    end: new Date("2026-09-02T00:00:00+02:00"),
+  };
+  const remaining = remainingWindow(cal, now)!;
+
+  it("puts finished morning in past and running event in remaining", () => {
+    const morning = ak({
+      id: "ak_am",
+      start: "2026-09-01T09:00:00+02:00",
+      ende: "2026-09-01T10:00:00+02:00",
+    });
+    const running = ak({
+      id: "ak_run",
+      start: "2026-09-01T14:00:00+02:00",
+      ende: "2026-09-01T17:00:00+02:00",
+    });
+    const rows = agendaRows([morning, running], cal);
+    const split = partitionAgendaRows(rows, remaining, now);
+    expect(split.past.map((r) => r.entity.id)).toEqual(["ak_am"]);
+    expect(split.remaining.map((r) => r.entity.id)).toEqual(["ak_run"]);
   });
 });

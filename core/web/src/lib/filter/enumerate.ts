@@ -3,7 +3,7 @@ import { LIST_TYPES, type ListType, PAGE_SIZE } from "../liste/constants";
 import { paginate } from "../liste/paginate";
 import { sortByTitelDe } from "../liste/sort";
 import type { JoinedEntity } from "../types";
-import { resolveBuildInstant } from "../zeit/build-instant";
+import { resolveNow } from "../zeit/now";
 import type { ZeitFacette } from "../zeit/windows";
 import { applyFilter } from "./apply";
 import { serializeFilterPath } from "./parse";
@@ -56,17 +56,17 @@ export function staticFilterPathsWithHits(
   quartierSlugs: string[],
   mount: FilterMount,
 ): { params: { pfad: string } }[] {
+  if (mount === "agenda") {
+    return [];
+  }
   const byId = indexById(entities);
-  const buildInstant = resolveBuildInstant(
-    process.env,
-    () => new Date(),
-    "build",
-  );
+  const now = resolveNow();
   const paths: { params: { pfad: string } }[] = [];
   const seen = new Set<string>();
   for (const state of enumerateFilterStates(keys, quartierSlugs)) {
+    if (state.zeit !== null) continue;
     const hits = sortByTitelDe(
-      applyFilter(entities, state, byId, { mount, buildInstant }),
+      applyFilter(entities, state, byId, { mount, now, cutPast: false }),
     );
     if (hits.length === 0) continue;
     const { totalPages } = paginate(hits, PAGE_SIZE, 1);

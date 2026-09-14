@@ -2,6 +2,8 @@
 import AgendaSeite from "../../../components/AgendaSeite.astro";
 import type { FilterState } from "../../../lib/filter/state";
 
+export const prerender = false;
+
 const state: FilterState = {
   typ: null,
   kategorien: [],

@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 
-import { staticAgendaFilterPaths } from "../lib/agenda/enumerate";
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { staticFilterPaths } from "../lib/filter/enumerate";
 import { staticMapFilterPaths } from "../lib/karte/enumerate";
@@ -27,12 +26,6 @@ function enumerateHitPaths(
     ...staticMapFilterPaths(entities, keys, slugs).map(
       ({ params: { pfad } }) => ({
         mount: "karte",
-        pfad,
-      }),
-    ),
-    ...staticAgendaFilterPaths(entities, keys, slugs).map(
-      ({ params: { pfad } }) => ({
-        mount: "agenda",
         pfad,
       }),
     ),

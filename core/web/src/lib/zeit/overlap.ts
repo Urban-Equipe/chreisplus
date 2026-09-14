@@ -11,3 +11,13 @@ export function intervalsOverlap(
 
   return aStart < window.end && aEndExclusiveOrNull > window.start;
 }
+
+export function isPastOccurrence(
+  occ: { start: Date; ende: Date | null },
+  now: Date,
+): boolean {
+  if (occ.ende !== null) {
+    return occ.ende.getTime() <= now.getTime();
+  }
+  return occ.start.getTime() < now.getTime();
+}

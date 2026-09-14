@@ -1,14 +1,15 @@
 import { slugifyQuartier } from "../export/slug";
 import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
-import { resolveBuildInstant } from "../zeit/build-instant";
+import { resolveNow } from "../zeit/now";
 import { occurrences } from "../zeit/occurrences";
-import { type BrowseMount, windowFor } from "../zeit/windows";
+import { type BrowseMount, remainingWindow, windowFor } from "../zeit/windows";
 import type { FilterState } from "./state";
 
 export type ApplyFilterOptions = {
   mount: BrowseMount;
-  buildInstant: Date;
+  now: Date;
+  cutPast?: boolean;
 };
 
 export const entityQuartier = effectiveQuartier;
@@ -31,21 +32,29 @@ export function applyFilter(
   byId: Map<string, JoinedEntity>,
   options?: ApplyFilterOptions,
 ): JoinedEntity[] {
-  const window = options
+  const cal = options
     ? windowFor({
         zeit: state.zeit,
         mount: options.mount,
-        buildInstant: options.buildInstant,
+        now: options.now,
       })
     : state.zeit !== null
       ? windowFor({
           zeit: state.zeit,
           mount: "liste",
-          buildInstant: resolveBuildInstant(),
+          now: resolveNow(),
         })
       : null;
+  const clock = options?.now ?? resolveNow();
+  const cutPast = options?.cutPast ?? true;
+  const window =
+    cal === null ? null : cutPast ? remainingWindow(cal, clock) : cal;
+  const timeWindowEmpty = cal !== null && window === null;
 
   return entities.filter((entity) => {
+    if (timeWindowEmpty) {
+      return false;
+    }
     if (window !== null) {
       if (entity.entitaet !== "aktivitaet") {
         return false;

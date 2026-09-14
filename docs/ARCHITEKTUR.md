@@ -47,13 +47,16 @@ gesteuert über den `mapping`-Block der Quell-YAML.
 
 ## Veröffentlichung (statisch + Node-SSR)
 
-Der Astro-Build ist **static-first**: Hubs, Detailseiten, Exporte und Filter mit
-Treffern landen in `dist/client/`. Caddy liefert diese Dateien direkt aus.
+Der Astro-Build ist **static-first**: Hubs, Detailseiten, Exporte und
+Liste/Karte-Filter ohne `zeit/` mit Treffern landen in `dist/client/`. Caddy
+liefert diese Dateien direkt aus. Production lässt `CHREISPLUS_NOW` ungesetzt.
+Agenda- und `zeit/`-URLs brauchen den Node-Prozess; ohne Node liefert Caddy 503.
 
 **Dauerhaft serverseitig** (Node-Prozess, `@astrojs/node`) bleiben u. a.:
 
-- Filter unter `/de/liste/*`, `/de/karte/*`, `/de/agenda/*` ohne statischen Treffer
-  (`prerender = false`)
+- Alle `/de/agenda/*`-URLs und Liste/Karte mit `zeit/` (keine statischen Dateien)
+- Filter unter `/de/liste/*` und `/de/karte/*` ohne `zeit/` und ohne statischen
+  Treffer (`prerender = false`)
 - Meldungs-Relay `POST /de/meldung/senden/`
 - Mail-Abo-Routen unter `/de/abo/*` und zugehörige Verwaltungsseiten
 

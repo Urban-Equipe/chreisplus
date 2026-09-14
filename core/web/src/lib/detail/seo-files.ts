@@ -7,7 +7,7 @@ import { listLocs } from "../liste/sitemap";
 import { meldungLocs } from "../meldung/sitemap";
 import { sucheLocs } from "../suche/sitemap";
 import type { JoinedEntity } from "../types";
-import { resolveBuildInstant } from "../zeit/build-instant";
+import { resolveNow } from "../zeit/now";
 import { slugOf } from "./accessors";
 import { canonicalUrl, entityPath, type RoutedType } from "./paths";
 
@@ -52,17 +52,17 @@ export function buildSeoFiles(input: {
   site: string | null;
   kategorien: KategorieDef[];
   quartiere: QuartierDef[];
-  buildInstant?: Date;
+  now?: Date;
 }): Map<string, string> {
   const { entities, base, site, kategorien, quartiere } = input;
   const prefix = basePrefix(base);
-  const buildInstant = input.buildInstant ?? resolveBuildInstant();
+  const now = input.now ?? resolveNow();
 
   const locs: string[] = [
     canonicalUrl(`${prefix}de/`, site),
-    ...listLocs(entities, base, site, kategorien, quartiere, buildInstant),
-    ...karteLocs(entities, base, site, kategorien, quartiere, buildInstant),
-    ...agendaLocs(entities, base, site, buildInstant),
+    ...listLocs(entities, base, site, kategorien, quartiere, now),
+    ...karteLocs(entities, base, site, kategorien, quartiere, now),
+    ...agendaLocs(entities, base, site, now),
     ...sucheLocs(base, site),
     ...meldungLocs(base, site),
     ...fussLocs(base, site),
