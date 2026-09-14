@@ -8,12 +8,16 @@ import {
   resetBuildInstantCache,
   resolveBuildInstant,
 } from "../src/lib/zeit/build-instant";
-import { occurrences } from "../src/lib/zeit/occurrences";
 import { resolveNow } from "../src/lib/zeit/now";
+import { occurrences } from "../src/lib/zeit/occurrences";
 import { intervalsOverlap, isPastOccurrence } from "../src/lib/zeit/overlap";
 import { agendaRows, partitionAgendaRows } from "../src/lib/zeit/rows";
 import { formatAgendaPageStand } from "../src/lib/zeit/stand";
-import { type TimeWindow, remainingWindow, windowFor } from "../src/lib/zeit/windows";
+import {
+  remainingWindow,
+  type TimeWindow,
+  windowFor,
+} from "../src/lib/zeit/windows";
 
 function iso(d: Date): string {
   return d.toISOString();
@@ -296,9 +300,7 @@ describe("windowFor", () => {
   const tue = new Date("2026-09-01T10:30:00+02:00"); // Tuesday
 
   it("returns null on list without zeit", () => {
-    expect(
-      windowFor({ zeit: null, mount: "liste", now: tue }),
-    ).toBeNull();
+    expect(windowFor({ zeit: null, mount: "liste", now: tue })).toBeNull();
   });
 
   it("agenda default is 7 days from local midnight", () => {

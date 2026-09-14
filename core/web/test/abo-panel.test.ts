@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { serializeAboFilter } from "../src/lib/abo/canonical-filter";
@@ -13,7 +13,6 @@ import {
 import {
   buildWithGermanSeriesFixture,
   clientDist,
-  mini,
   webRoot,
 } from "./helpers/build-harness";
 import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
@@ -35,11 +34,13 @@ async function readSsr(origin: string, pathname: string): Promise<string> {
 describe("AboPanel integration", () => {
   let origin = "";
   let close: (() => Promise<void>) | null = null;
+  let instanceDir = "";
 
   beforeAll(async () => {
-    buildWithGermanSeriesFixture();
+    const built = buildWithGermanSeriesFixture();
+    instanceDir = built.instanceDir;
     const server = await startSsrServer({
-      CHREISPLUS_INSTANCE: mini,
+      CHREISPLUS_INSTANCE: instanceDir,
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
     });
@@ -49,6 +50,9 @@ describe("AboPanel integration", () => {
 
   afterAll(async () => {
     await close?.();
+    if (instanceDir !== "") {
+      rmSync(instanceDir, { recursive: true, force: true });
+    }
   });
 
   it("derives deterministic per-scope control ids", () => {

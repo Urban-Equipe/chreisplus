@@ -246,11 +246,13 @@ Preview und Accessibility-Inventar:
 
 ### Node-SSR für Filter-URLs
 
-Filter unter `/de/liste/*`, `/de/karte/*` und `/de/agenda/*` werden **hit-only** als statische HTML-Dateien gebaut; gültige Kombinationen ohne Treffer werden **on demand** per kleinem Node-Prozess (`@astrojs/node`, `npm run preview:node` im `core/web`-Artefakt) aus dem gleichen Instanz-Snapshot gerendert.
+Liste- und Kartenfilter **ohne** `zeit/` werden **hit-only** als statische HTML-Dateien gebaut; gültige Kombinationen ohne Treffer werden **on demand** per kleinem Node-Prozess (`@astrojs/node`, `npm run preview:node` im `core/web`-Artefakt) aus dem gleichen Instanz-Snapshot gerendert.
+
+Agenda-URLs (`/de/agenda/*`) und Liste/Karte mit `zeit/` sind **immer** Node-SSR und liegen nicht in `dist/client/`. Production lässt `CHREISPLUS_NOW` ungesetzt (Anzeigeuhr ist `new Date()`). Ist Node down, antwortet Caddy mit 503 auf diese Pfade.
 
 | Komponente | Pfad / Befehl |
 |---|---|
-| Statisches `dist/client/` | Hubs, Details, Exporte, alle Filter mit ≥ 1 Treffer |
+| Statisches `dist/client/` | Hubs, Details, Exporte, Liste/Karte-Filter mit ≥ 1 Treffer und ohne `zeit/` |
 | Node-Einstieg | `core/web/dist/server/entry.mjs` (Port z. B. `4321`, localhost) |
 | Instanz-Daten | `CHREISPLUS_INSTANCE` → Verzeichnis mit `data/`, `kategorien.yml`, `geo/` |
 | JSON-Schemas | `core/web/dist/schemas/` (aus Build) oder `CHREISPLUS_SCHEMAS` — **Pflicht für SSR** |

@@ -1,4 +1,10 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -9,7 +15,6 @@ import {
   countDetailHtml,
   jsonLd,
   mapFeatures,
-  mini,
   pagefindBundleText,
   webRoot,
 } from "./helpers/build-harness";
@@ -116,9 +121,9 @@ function expectEntryCardInSection(
 
 describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
   it("writes /de/ diagnosis HTML for the mini-instance", async () => {
-    const buildOutput = buildWithGermanSeriesFixture();
+    const { instanceDir, output: buildOutput } = buildWithGermanSeriesFixture();
     const server = await startSsrServer({
-      CHREISPLUS_INSTANCE: mini,
+      CHREISPLUS_INSTANCE: instanceDir,
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
     });
@@ -734,6 +739,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
     } finally {
       await server.close();
+      rmSync(instanceDir, { recursive: true, force: true });
     }
   });
 });

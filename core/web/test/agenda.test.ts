@@ -77,6 +77,17 @@ describe("agendaLocs", () => {
     expect(locs.some((loc) => loc.endsWith("/2/"))).toBe(false);
   });
 
+  it("still includes heute when the occurrence is already past", () => {
+    const now = new Date("2026-09-01T19:00:00+02:00");
+    const locs = agendaLocs(
+      [activity("ak_kurs", "2026-09-01T18:00:00+02:00")],
+      "/",
+      null,
+      now,
+    );
+    expect(locs).toContain("/de/agenda/zeit/heute/");
+  });
+
   it("omits the agenda hub when the seven-day window has no hits", () => {
     const now = new Date("2026-09-01T10:00:00+02:00");
     expect(

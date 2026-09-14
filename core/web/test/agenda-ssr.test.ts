@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -6,7 +6,6 @@ import {
   BUILD_TEST_TIMEOUT,
   buildWithGermanSeriesFixture,
   clientDist,
-  mini,
 } from "./helpers/build-harness";
 import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
@@ -25,14 +24,23 @@ function listHtml(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
+let germanSeriesInstance = "";
+
+afterAll(() => {
+  if (germanSeriesInstance !== "") {
+    rmSync(germanSeriesInstance, { recursive: true, force: true });
+  }
+});
+
 describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
   let origin = "";
   let close: (() => Promise<void>) | null = null;
 
   beforeAll(async () => {
-    buildWithGermanSeriesFixture();
+    const { instanceDir } = buildWithGermanSeriesFixture();
+    germanSeriesInstance = instanceDir;
     const server = await startSsrServer({
-      CHREISPLUS_INSTANCE: mini,
+      CHREISPLUS_INSTANCE: instanceDir,
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       CHREISPLUS_NOW: "2026-09-01T15:00:00+02:00",
     });
@@ -75,7 +83,7 @@ describe("agenda SSR before the first event", {
 
   beforeAll(async () => {
     const server = await startSsrServer({
-      CHREISPLUS_INSTANCE: mini,
+      CHREISPLUS_INSTANCE: germanSeriesInstance,
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
     });
@@ -105,7 +113,7 @@ describe("agenda SSR after kurs is past", {
 
   beforeAll(async () => {
     const server = await startSsrServer({
-      CHREISPLUS_INSTANCE: mini,
+      CHREISPLUS_INSTANCE: germanSeriesInstance,
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
       CHREISPLUS_NOW: "2026-09-01T19:00:00+02:00",
     });
@@ -122,7 +130,9 @@ describe("agenda SSR after kurs is past", {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain('<details class="agenda-past"');
+    expect(html).toContain("Vergangene anzeigen (1)");
     expect(html).toContain("Keine Einträge.");
+    expect(html).not.toContain('content="noindex"');
     expect(html).toContain('<time datetime="2026-09-01T08:30:00.000Z"');
   });
 });
