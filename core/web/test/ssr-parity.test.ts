@@ -31,6 +31,7 @@ function build(instance: string): void {
       CHREISPLUS_INSTANCE: instance,
       CHREISPLUS_BUILDING: "1",
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+      CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
     },
     encoding: "utf8",
   });

@@ -434,3 +434,13 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 .agenda-day article p {
   font-variant-numeric: tabular-nums;
 }
+
+.agenda-past {
+  margin-top: 1rem;
+}
+
+.agenda-past summary {
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 600;
+}

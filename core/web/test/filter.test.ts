@@ -895,7 +895,7 @@ describe("zero-hit noindex", () => {
     );
     expect(head).toContain('content="noindex"');
     expect(head).toContain("noindex?: boolean");
-    for (const component of ["ListeSeite", "KarteSeite", "AgendaSeite"]) {
+    for (const component of ["ListeSeite", "KarteSeite"]) {
       const src = readFileSync(
         join(webRoot, `src/components/${component}.astro`),
         "utf8",
@@ -903,6 +903,14 @@ describe("zero-hit noindex", () => {
       expect(src).toContain("const noindex = filtered.length === 0");
       expect(src).toContain("noindex={noindex}");
     }
+    const agenda = readFileSync(
+      join(webRoot, "src/components/AgendaSeite.astro"),
+      "utf8",
+    );
+    expect(agenda).toContain(
+      "const noindex = rows.length === 0 && pastRows.length === 0",
+    );
+    expect(agenda).toContain("noindex={noindex}");
   });
 });
 

@@ -11,7 +11,7 @@ import {
 import { occurrences } from "../src/lib/zeit/occurrences";
 import { resolveNow } from "../src/lib/zeit/now";
 import { intervalsOverlap, isPastOccurrence } from "../src/lib/zeit/overlap";
-import { agendaRows } from "../src/lib/zeit/rows";
+import { agendaRows, partitionAgendaRows } from "../src/lib/zeit/rows";
 import { formatAgendaPageStand } from "../src/lib/zeit/stand";
 import { type TimeWindow, remainingWindow, windowFor } from "../src/lib/zeit/windows";
 
@@ -731,5 +731,31 @@ describe("agendaRows", () => {
         windowTue,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("partitionAgendaRows", () => {
+  const now = new Date("2026-09-01T15:00:00+02:00");
+  const cal: TimeWindow = {
+    start: new Date("2026-09-01T00:00:00+02:00"),
+    end: new Date("2026-09-02T00:00:00+02:00"),
+  };
+  const remaining = remainingWindow(cal, now)!;
+
+  it("puts finished morning in past and running event in remaining", () => {
+    const morning = ak({
+      id: "ak_am",
+      start: "2026-09-01T09:00:00+02:00",
+      ende: "2026-09-01T10:00:00+02:00",
+    });
+    const running = ak({
+      id: "ak_run",
+      start: "2026-09-01T14:00:00+02:00",
+      ende: "2026-09-01T17:00:00+02:00",
+    });
+    const rows = agendaRows([morning, running], cal);
+    const split = partitionAgendaRows(rows, remaining, now);
+    expect(split.past.map((r) => r.entity.id)).toEqual(["ak_am"]);
+    expect(split.remaining.map((r) => r.entity.id)).toEqual(["ak_run"]);
   });
 });

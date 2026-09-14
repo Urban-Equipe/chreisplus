@@ -1,7 +1,7 @@
 import { slugOf } from "../detail/accessors";
 import type { JoinedEntity } from "../types";
 import { type Occurrence, occurrences } from "./occurrences";
-import { intervalsOverlap } from "./overlap";
+import { intervalsOverlap, isPastOccurrence } from "./overlap";
 import type { TimeWindow } from "./windows";
 
 const ZURICH_DAY = new Intl.DateTimeFormat("en-CA", {
@@ -62,4 +62,37 @@ export function agendaRows(
     occurrence,
     dayKey: dayKey(occurrence.start),
   }));
+}
+
+export function agendaDayGroups(rows: AgendaRow[]): [string, AgendaRow[]][] {
+  const groups = new Map<string, AgendaRow[]>();
+  for (const row of rows) {
+    const group = groups.get(row.dayKey);
+    if (group === undefined) {
+      groups.set(row.dayKey, [row]);
+    } else {
+      group.push(row);
+    }
+  }
+  return [...groups];
+}
+
+export function partitionAgendaRows(
+  rows: AgendaRow[],
+  remaining: TimeWindow | null,
+  now: Date,
+): { remaining: AgendaRow[]; past: AgendaRow[] } {
+  const remainingRows: AgendaRow[] = [];
+  const pastRows: AgendaRow[] = [];
+  for (const row of rows) {
+    if (
+      remaining !== null &&
+      intervalsOverlap(row.occurrence.start, row.occurrence.ende, remaining)
+    ) {
+      remainingRows.push(row);
+    } else if (isPastOccurrence(row.occurrence, now)) {
+      pastRows.push(row);
+    }
+  }
+  return { remaining: remainingRows, past: pastRows };
 }

@@ -10,7 +10,7 @@ import { paginate } from "../../../lib/liste/paginate";
 import { sortByTitelDe } from "../../../lib/liste/sort";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
-import { resolveBuildInstant } from "../../../lib/zeit/build-instant";
+import { resolveNow } from "../../../lib/zeit/now";
 
 export const prerender = false;
 
@@ -31,10 +31,10 @@ if (state === null) {
 
 const entities = loadEntities(instanceDir);
 const byId = indexById(entities);
-const buildInstant = resolveBuildInstant();
+const now = resolveNow();
 const filtered = applyFilter(entities, state, byId, {
   mount: "liste",
-  now: buildInstant,
+  now,
 });
 const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, state.page);
 if (state.page > slice.totalPages) {

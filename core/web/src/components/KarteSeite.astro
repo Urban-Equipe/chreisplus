@@ -19,7 +19,7 @@ import { sortByTitelDe } from "../lib/liste/sort";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
-import { resolveBuildInstant } from "../lib/zeit/build-instant";
+import { resolveNow } from "../lib/zeit/now";
 import AboPanel from "./AboPanel.astro";
 import DetailHead from "./DetailHead.astro";
 import EntryCard from "./EntryCard.astro";
@@ -49,9 +49,9 @@ const quartiere = loadQuartiere(instanceDir);
 const initialBounds = loadQuartierBounds(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
-const buildInstant = resolveBuildInstant();
+const now = resolveNow();
 const filtered = sortByTitelDe(
-  applyFilter(entities, state, byId, { mount: "karte", now: buildInstant }),
+  applyFilter(entities, state, byId, { mount: "karte", now }),
 );
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
