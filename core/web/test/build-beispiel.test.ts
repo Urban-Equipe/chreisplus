@@ -224,8 +224,10 @@ describe.skipIf(!beispiel)(
       expect(quellenHtml).toContain("Test Orte");
       expect(quellenHtml).toContain("Test Programm");
       const listStart = quellenHtml.indexOf('<ul class="quellen-liste">');
-      const listEnd = quellenHtml.indexOf("</ul>", listStart);
-      const cardList = quellenHtml.slice(listStart, listEnd);
+      const fussStart = quellenHtml.indexOf("<footer");
+      const listEnd = quellenHtml.lastIndexOf("</ul>", fussStart);
+      const cardList = quellenHtml.slice(listStart, listEnd + "</ul>".length);
+      expect(cardList).toContain("Test Org");
       expect(cardList).not.toMatch(
         /\b(ics|rss|jsonld|rest|crawl|geojson|manuell)\b/,
       );

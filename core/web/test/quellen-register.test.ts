@@ -222,6 +222,71 @@ ${BASE_FIELDS}`,
     expect(verein!.sources[0].href).toBe("https://verein.example.org/kalender");
   });
 
+  it("does not emit file: public_url as href and stores non-http websites as null", () => {
+    const dir = tmpInstance();
+    writeQuelle(
+      dir,
+      "local.yml",
+      `id: local
+name: Local
+organisation:
+  name: Datei Org
+  website: ftp://files.example.org
+entitaet: treffpunkt
+url: file:treffpunkte.json
+public_url: file:/tmp/catalog.html
+aktiv: true
+${BASE_FIELDS}`,
+    );
+    writeQuelle(
+      dir,
+      "fallback.yml",
+      `id: fallback
+name: Fallback
+organisation:
+  name: Mixed Org
+  website: javascript:alert(1)
+entitaet: aktivitaet
+url: https://mixed.example.org/kalender
+public_url: file:programm.html
+aktiv: true
+${BASE_FIELDS}`,
+    );
+    const cards = loadQuellenverzeichnis(dir);
+    const datei = cards.find((c) => c.name === "Datei Org");
+    const mixed = cards.find((c) => c.name === "Mixed Org");
+    expect(datei!.website).toBeNull();
+    expect(datei!.sources[0].href).toBeNull();
+    expect(JSON.stringify(datei)).not.toContain("file:");
+    expect(mixed!.website).toBeNull();
+    expect(mixed!.sources[0].href).toBe("https://mixed.example.org/kalender");
+    expect(JSON.stringify(mixed)).not.toContain("file:");
+  });
+
+  it("treats unparseable source_runs stands as null", () => {
+    const dir = tmpInstance();
+    writeQuelle(
+      dir,
+      "a.yml",
+      `id: a
+name: A
+organisation:
+  name: Org
+entitaet: treffpunkt
+url: https://example.org
+aktiv: true
+${BASE_FIELDS}`,
+    );
+    mkdirSync(join(dir, "state"));
+    writeFileSync(
+      join(dir, "state", "source_runs.json"),
+      JSON.stringify({ a: "not-a-date" }),
+    );
+    const card = loadQuellenverzeichnis(dir)[0];
+    expect(card.stand).toBeNull();
+    expect(card.sources[0].stand).toBeNull();
+  });
+
   it("takes first non-empty website and quartier in de-sorted source order", () => {
     const dir = tmpInstance();
     writeQuelle(

@@ -8,8 +8,7 @@ import type { EntityType } from "../types";
 
 export const QUELLEN_INTRO =
   "Diese Übersicht zeigt, welche Organisationen derzeit erfasst werden.";
-export const QUELLEN_EMPTY =
-  "Zurzeit sind keine aktiven Quellen eingetragen.";
+export const QUELLEN_EMPTY = "Zurzeit sind keine aktiven Quellen eingetragen.";
 
 const CATALOGUE_TYPES = ["treffpunkt", "aktivitaet", "ressource"] as const;
 
@@ -58,14 +57,18 @@ function nonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value : null;
 }
 
-function publicHref(publicUrl: string | null, url: string): string | null {
-  if (publicUrl !== null) {
-    return publicUrl;
+function httpHref(value: string | null): string | null {
+  if (value === null) {
+    return null;
   }
-  if (url.startsWith("http://") || url.startsWith("https://")) {
-    return url;
+  if (value.startsWith("http://") || value.startsWith("https://")) {
+    return value;
   }
   return null;
+}
+
+function publicHref(publicUrl: string | null, url: string): string | null {
+  return httpHref(publicUrl) ?? httpHref(url);
 }
 
 function deCompare(a: string, b: string): number {
@@ -77,15 +80,38 @@ function loadSourceRuns(instanceDir: string): Record<string, string> {
   if (!existsSync(path)) {
     return {};
   }
-  const data = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  let data: unknown;
+  try {
+    data = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      throw new Error(`Invalid JSON in ${path}: ${err.message}`, {
+        cause: err,
+      });
+    }
+    throw err;
+  }
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
     throw new Error(`source_runs.json must be a mapping: ${path}`);
   }
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(data)) {
-    out[key] = String(value);
+    const stand = parseableStand(value);
+    if (stand !== null) {
+      out[key] = stand;
+    }
   }
   return out;
+}
+
+function parseableStand(value: unknown): string | null {
+  if (typeof value !== "string" || value.trim() === "") {
+    return null;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}/.test(value) || Number.isNaN(Date.parse(value))) {
+    return null;
+  }
+  return value;
 }
 
 function latestStand(stands: (string | null)[]): string | null {
@@ -145,7 +171,7 @@ function parseQuelleFile(path: string): { aktiv: boolean; source: RawSource } {
       entitaet: doc.entitaet,
       url: doc.url,
       public_url: nonEmptyString(doc.public_url),
-      website: nonEmptyString(orgRec.website),
+      website: httpHref(nonEmptyString(orgRec.website)),
       quartier: nonEmptyString(orgRec.quartier),
     },
   };
@@ -205,7 +231,11 @@ export function loadQuellenverzeichnis(
       entity.entitaet === "aktivitaet" ||
       entity.entitaet === "ressource"
     ) {
-      const bucket = (countsBySource[entity.source] ??= emptyCounts());
+      let bucket = countsBySource[entity.source];
+      if (bucket === undefined) {
+        bucket = emptyCounts();
+        countsBySource[entity.source] = bucket;
+      }
       bucket[entity.entitaet] += 1;
     }
   }
