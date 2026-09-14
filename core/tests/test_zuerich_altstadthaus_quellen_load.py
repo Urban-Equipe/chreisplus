@@ -15,9 +15,7 @@ def test_altstadthaus_crawl_fetches_listing_fixture():
     assert source.adapter == "crawl"
     assert source.entitaet == "aktivitaet"
     assert source.organisation["name"] == "Altstadthaus"
-    assert source.url == (
-        "https://www.altstadthaus.ch/programm/angebote-altstadthaus"
-    )
+    assert source.url == ("https://www.altstadthaus.ch/programm/angebote-altstadthaus")
     assert source.pagination is None
     assert "beschreibung" not in (source.selectors or {})
     assert source.item_selector == "div.event-list-item"

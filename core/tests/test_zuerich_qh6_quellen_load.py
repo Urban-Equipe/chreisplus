@@ -54,4 +54,7 @@ def test_qh6_crawl_extracts_listing_rows():
         row for row in rows if row["title"] and "Torten verzieren" in row["title"]
     )
     assert ferienkurs["termine"] is None
-    assert all(row["url"] and row["url"].startswith("https://qh6.ch/veranstaltung/") for row in rows)
+    assert all(
+        row["url"] and row["url"].startswith("https://qh6.ch/veranstaltung/")
+        for row in rows
+    )
