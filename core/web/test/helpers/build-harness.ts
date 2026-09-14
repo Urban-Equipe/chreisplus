@@ -209,9 +209,17 @@ export function buildWithGermanSeriesFixture(): {
   }
 }
 
+const UMAMI_SCRIPT_TAG =
+  /<script\b[^>]*\bsrc="https:\/\/umami\.urban-equipe\.ch\/script\.js"[^>]*>\s*<\/script>/gi;
+
+export function stripUmamiScripts(html: string): string {
+  return html.replace(UMAMI_SCRIPT_TAG, "");
+}
+
 export function assertNoClientJs(html: string) {
-  expect(html).not.toMatch(/<script[^>]*\ssrc=/i);
-  for (const m of html.matchAll(/<script\b([^>]*)>/gi)) {
+  const withoutUmami = stripUmamiScripts(html);
+  expect(withoutUmami).not.toMatch(/<script[^>]*\ssrc=/i);
+  for (const m of withoutUmami.matchAll(/<script\b([^>]*)>/gi)) {
     expect(m[1]).toMatch(/type=["']application\/ld\+json["']/);
   }
 }

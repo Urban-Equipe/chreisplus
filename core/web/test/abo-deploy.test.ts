@@ -405,6 +405,9 @@ describe("Abo deployment policy", () => {
     expect(readRepo("core/web/src/components/Umami.astro")).toContain(
       'src="https://umami.urban-equipe.ch/script.js"',
     );
+    expect(readRepo("core/web/src/components/Umami.astro")).toContain(
+      'data-website-id="cbcf0953-be60-4f6c-a99f-c5bcdda98f44"',
+    );
     expect(readRepo("core/web/src/components/DetailHead.astro")).toContain(
       "<Umami />",
     );

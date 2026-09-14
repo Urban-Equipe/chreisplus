@@ -9,6 +9,7 @@ import {
   BUILD_TEST_TIMEOUT,
   build,
   clientDist,
+  stripUmamiScripts,
   webRoot,
 } from "./helpers/build-harness";
 import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
@@ -75,7 +76,7 @@ describe("beispiel-stadt theme", () => {
       expect(html).toContain('class="logo-mark__accent"');
       expect(html).toContain("/theme-assets/logo-accent-mask.png");
       expect(html).not.toContain("fonts.googleapis");
-      expect(html).not.toMatch(/src="https:\/\//);
+      expect(stripUmamiScripts(html)).not.toMatch(/src="https:\/\//);
       expect(html).not.toMatch(
         /url\(\s*["']?(?:https?:|\/\/|data:|javascript:)/i,
       );

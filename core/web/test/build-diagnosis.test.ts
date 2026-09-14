@@ -16,6 +16,7 @@ import {
   jsonLd,
   mapFeatures,
   pagefindBundleText,
+  stripUmamiScripts,
   webRoot,
 } from "./helpers/build-harness";
 import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
@@ -139,7 +140,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(html).toMatch(/Treffpunkt[\s\S]*?>1</);
       expect(html).toMatch(/new[\s\S]*?>3</);
       expect(html).not.toContain("fonts.googleapis.com");
-      expect(html).not.toMatch(/<script[^>]+src="https:\/\//);
+      expect(stripUmamiScripts(html)).not.toMatch(
+        /<script[^>]+src="https:\/\//,
+      );
 
       expect(html).toContain(">Exporte<");
       expect(html).toContain('href="/export/treffpunkte.geojson"');
@@ -249,7 +252,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(treffKarte).not.toContain("maptiler");
       expect(treffKarte).not.toContain("client:");
       expect(treffKarte).toMatch(/<script[^>]+src="\/_astro\/[^"]+\.js"/);
-      expect(treffKarte).not.toMatch(/<script[^>]+src="https?:\/\//);
+      expect(stripUmamiScripts(treffKarte)).not.toMatch(
+        /<script[^>]+src="https?:\/\//,
+      );
       const treffFeatures = mapFeatures(treffKarte);
       expect(treffFeatures.map((feature) => feature.properties.id)).toContain(
         "tp_park",
@@ -325,7 +330,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(agenda).toContain(">Wöchentlich</a>");
       expect(agenda).not.toContain("Deutsche Reihe ohne Start");
       expect(agenda).not.toContain("fonts.googleapis.com");
-      expect(agenda).not.toMatch(/<script[^>]+\ssrc=["']https?:\/\//i);
+      expect(stripUmamiScripts(agenda)).not.toMatch(
+        /<script[^>]+\ssrc=["']https?:\/\//i,
+      );
       expect(agenda).toContain('class="abo-panel"');
       expect(agenda).toContain('class="site-fuss"');
       expect(agenda).toContain('href="/export/aktivitaeten.ics"');
@@ -566,7 +573,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(ressourcenBlock).not.toMatch(/<a [^>]*href="[^"]*kategorie[^"]*"/);
       expect(parkHtml).not.toContain("fonts.googleapis.com");
-      expect(parkHtml).not.toMatch(/<script[^>]+src="https:\/\//);
+      expect(stripUmamiScripts(parkHtml)).not.toMatch(
+        /<script[^>]+src="https:\/\//,
+      );
       expect(parkHtml).toContain("data-pagefind-body");
       expect(parkHtml).toContain('data-pagefind-meta="entitaet[content]"');
       expect(parkHtml).toContain('content="treffpunkt"');
