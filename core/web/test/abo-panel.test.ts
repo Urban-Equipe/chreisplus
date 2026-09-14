@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { serializeAboFilter } from "../src/lib/abo/canonical-filter";
 import { aboPanelIdSuffix } from "../src/lib/abo/panel-id";
 import {
@@ -13,8 +13,10 @@ import {
 import {
   buildWithGermanSeriesFixture,
   clientDist,
+  mini,
   webRoot,
 } from "./helpers/build-harness";
+import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
 function readDist(rel: string): string {
   return readFileSync(join(clientDist, rel), "utf8");
@@ -24,9 +26,29 @@ function readSource(rel: string): string {
   return readFileSync(join(webRoot, "src", rel), "utf8");
 }
 
+async function readSsr(origin: string, pathname: string): Promise<string> {
+  const response = await fetchSsr(origin, pathname);
+  expect(response.status).toBe(200);
+  return response.text();
+}
+
 describe("AboPanel integration", () => {
-  beforeAll(() => {
+  let origin = "";
+  let close: (() => Promise<void>) | null = null;
+
+  beforeAll(async () => {
     buildWithGermanSeriesFixture();
+    const server = await startSsrServer({
+      CHREISPLUS_INSTANCE: mini,
+      CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+      CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
+    });
+    origin = server.origin;
+    close = server.close;
+  });
+
+  afterAll(async () => {
+    await close?.();
   });
 
   it("derives deterministic per-scope control ids", () => {
@@ -55,8 +77,8 @@ describe("AboPanel integration", () => {
     expectNoCalendarLink(html);
   });
 
-  it("places panel after agenda days and before SiteFuss", () => {
-    const html = readDist("de/agenda/aktivitaet/zeit/heute/index.html");
+  it("places panel after agenda days and before SiteFuss", async () => {
+    const html = await readSsr(origin, "/de/agenda/aktivitaet/zeit/heute/");
     expectAboPanelPlacement(html, {
       mount: "agenda",
       filterPath: "/aktivitaet/",
@@ -91,21 +113,21 @@ describe("AboPanel integration", () => {
   });
 
   describe("exact ICS matrix", () => {
-    const positive: [string, string][] = [
+    const positiveDist: [string, string][] = [
       ["de/liste/aktivitaet/index.html", "/export/aktivitaeten.ics"],
       [
         "de/liste/aktivitaet/kategorie/food/index.html",
         "/export/kategorie/food.ics",
       ],
       ["de/karte/aktivitaet/index.html", "/export/aktivitaeten.ics"],
-      ["de/agenda/index.html", "/export/aktivitaeten.ics"],
-      [
-        "de/agenda/aktivitaet/kategorie/food/index.html",
-        "/export/kategorie/food.ics",
-      ],
     ];
 
-    const suppressed: string[] = [
+    const positiveSsr: [string, string][] = [
+      ["/de/agenda/", "/export/aktivitaeten.ics"],
+      ["/de/agenda/aktivitaet/kategorie/food/", "/export/kategorie/food.ics"],
+    ];
+
+    const suppressedDist: string[] = [
       "de/liste/index.html",
       "de/liste/treffpunkt/index.html",
       "de/liste/ressource/index.html",
@@ -115,7 +137,6 @@ describe("AboPanel integration", () => {
       "de/liste/aktivitaet/kategorie/meet/quartier/testquartier/index.html",
       "de/karte/treffpunkt/index.html",
       "de/karte/ressource/index.html",
-      "de/agenda/treffpunkt/index.html",
     ];
 
     it("suppresses calendar on activity-only multi-category liste filter", () => {
@@ -124,16 +145,27 @@ describe("AboPanel integration", () => {
       );
     });
 
-    it.each(positive)("shows exact calendar on %s", (rel, href) => {
+    it.each(positiveDist)("shows exact calendar on %s", (rel, href) => {
       expectCalendarLink(readDist(rel), href);
     });
 
-    it.each(suppressed)("suppresses calendar on %s", (rel) => {
+    it.each(positiveSsr)(
+      "shows exact calendar on %s",
+      async (pathname, href) => {
+        expectCalendarLink(await readSsr(origin, pathname), href);
+      },
+    );
+
+    it.each(suppressedDist)("suppresses calendar on %s", (rel) => {
       expectNoCalendarLink(readDist(rel));
+    });
+
+    it("suppresses calendar on agenda treffpunkt", async () => {
+      expectNoCalendarLink(await readSsr(origin, "/de/agenda/treffpunkt/"));
     });
   });
 
-  it("normalizes agenda zeit away in hidden filter path for food category", () => {
+  it("normalizes agenda zeit away in hidden filter path for food category", async () => {
     expect(
       serializeAboFilter(
         {
@@ -147,7 +179,7 @@ describe("AboPanel integration", () => {
       ).filterPath,
     ).toBe("/aktivitaet/kategorie/food/");
 
-    const html = readDist("de/agenda/aktivitaet/zeit/heute/index.html");
+    const html = await readSsr(origin, "/de/agenda/aktivitaet/zeit/heute/");
     expect(html).toContain('value="/aktivitaet/"');
     expect(html).not.toMatch(/filter_pfad" value="[^"]*zeit/);
   });
@@ -159,10 +191,10 @@ describe("AboPanel integration", () => {
     expect(source).not.toContain("client:");
   });
 
-  it("browse surfaces stay no-JS aside from map script", () => {
+  it("browse surfaces stay no-JS aside from map script", async () => {
     expectAboBrowseSemantics(
       readDist("de/liste/treffpunkt/kategorie/meet/index.html"),
     );
-    expectAboBrowseSemantics(readDist("de/agenda/index.html"));
+    expectAboBrowseSemantics(await readSsr(origin, "/de/agenda/"));
   });
 });

@@ -56,11 +56,15 @@ export function staticFilterPathsWithHits(
   quartierSlugs: string[],
   mount: FilterMount,
 ): { params: { pfad: string } }[] {
+  if (mount === "agenda") {
+    return [];
+  }
   const byId = indexById(entities);
   const now = resolveNow();
   const paths: { params: { pfad: string } }[] = [];
   const seen = new Set<string>();
   for (const state of enumerateFilterStates(keys, quartierSlugs)) {
+    if (state.zeit !== null) continue;
     const hits = sortByTitelDe(
       applyFilter(entities, state, byId, { mount, now, cutPast: false }),
     );

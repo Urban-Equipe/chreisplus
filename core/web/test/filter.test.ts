@@ -727,6 +727,7 @@ describe("staticFilterPathsWithHits", () => {
     expect(pfads).toContain("treffpunkt/kategorie/meet");
     expect(pfads).not.toContain("treffpunkt/kategorie/food");
     expect(pfads).not.toContain("treffpunkt/quartier/testquartier");
+    expect(pfads.some((pfad) => pfad.includes("zeit/"))).toBe(false);
   });
 
   it("always prerenders type-only page 1 even with zero hits on the mount", () => {
@@ -745,12 +746,13 @@ describe("staticFilterPathsWithHits", () => {
         [activity],
         ["meet"],
         [],
-        "agenda",
+        "liste",
       ).map((p) => p.params.pfad);
       expect(pfads).toContain("treffpunkt");
       expect(pfads).toContain("ressource");
       expect(pfads).toContain("aktivitaet");
       expect(pfads).not.toContain("treffpunkt/kategorie/meet");
+      expect(pfads.some((pfad) => pfad.includes("zeit/"))).toBe(false);
     } finally {
       if (previousBuild === undefined) {
         delete process.env.CHREISPLUS_BUILD_TIME;
@@ -767,41 +769,14 @@ describe("staticFilterPathsWithHits", () => {
 });
 
 describe("staticAgendaFilterPaths", () => {
-  it("emits only hit states on page 1", () => {
+  it("emits no agenda snapshot paths", () => {
     const activity = entity({
       id: "ak_agenda",
       entitaet: "aktivitaet",
       start: "2026-09-01T18:00:00+02:00",
       kategorien: ["meet"],
     });
-    const previousBuild = process.env.CHREISPLUS_BUILD_TIME;
-    const previousNow = process.env.CHREISPLUS_NOW;
-    process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
-    process.env.CHREISPLUS_NOW = "2026-09-01T10:00:00+02:00";
-    try {
-      const paths = staticAgendaFilterPaths([activity], ["meet"], []);
-      expect(paths.length).toBeLessThan(31);
-      expect(paths.some((path) => path.params.pfad === "zeit/heute")).toBe(
-        true,
-      );
-      expect(
-        paths.some((path) => path.params.pfad === "aktivitaet/zeit/heute"),
-      ).toBe(true);
-      expect(paths.every((path) => !/(^|\/)\d+$/.test(path.params.pfad))).toBe(
-        true,
-      );
-    } finally {
-      if (previousBuild === undefined) {
-        delete process.env.CHREISPLUS_BUILD_TIME;
-      } else {
-        process.env.CHREISPLUS_BUILD_TIME = previousBuild;
-      }
-      if (previousNow === undefined) {
-        delete process.env.CHREISPLUS_NOW;
-      } else {
-        process.env.CHREISPLUS_NOW = previousNow;
-      }
-    }
+    expect(staticAgendaFilterPaths([activity], ["meet"], [])).toEqual([]);
   });
 });
 

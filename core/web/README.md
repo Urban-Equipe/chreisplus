@@ -194,10 +194,15 @@ Process exit: `0` on success, `1` on misconfiguration (`env_invalid`,
 `build_instant_unavailable`, `dataset_load_failed`, …) or a failed batch summary.
 Stdout is one JSON line; secrets never appear in logs or CLI output.
 
-`CHREISPLUS_BUILD_TIME` optionally freezes the agenda clock to an ISO instant, for example
-`CHREISPLUS_BUILD_TIME=2026-09-01T10:30:00+02:00 npm run build`. Production must rebuild at
-least daily for `zeit/heute` and the other precomputed time filters to stay correct. The visible
-`Stand` on each agenda page is this build instant—not the freshness timestamp of the source data.
+`CHREISPLUS_NOW` (ISO instant) freezes the **display** clock for agenda and
+`zeit` filters in tests. Production leaves it unset so Node uses the request
+time. `CHREISPLUS_BUILD_TIME` / `state/build-meta.json` still freeze the visible
+agenda **Stand** and Abo batch identity — not the «heute» window.
+
+Agenda URLs and list/map URLs with `zeit/` are SSR-only (no files under
+`dist/client/`). `filter-prerender` still snapshots list/map hits **without**
+`zeit`. Daily builds remain required for data freshness, not for the calendar
+day of the agenda.
 
 At build time, `state/build-meta.json` is written next to the instance with the same frozen
 `buildInstant`. The Node SSR process reads `CHREISPLUS_BUILD_TIME` first, then that file; in
@@ -226,8 +231,7 @@ Leere gültige Filter existieren nur on demand — `astro preview` allein zeigt 
 
 **Gemessen 2026-09-09 (Astro-only Diagnose-Build):** Ohne `filterPrerender()` fehlen
 repräsentative Treffer-HTML-Dateien unter `dist/client/` für Liste
-(`de/liste/treffpunkt/`), Karte (`de/karte/treffpunkt/`) und Agenda
-(`de/agenda/zeit/heute/`). Die Integration bleibt daher erforderlich und wird beibehalten.
+(`de/liste/treffpunkt/`) und Karte (`de/karte/treffpunkt/`). Die Integration bleibt daher erforderlich und wird beibehalten.
 
 Invalid filter grammar on the three mounts returns HTTP 404 from Node (`Response(null, 404)` in the catch-alls). The `@astrojs/node` adapter renders `404.astro`, not the static `dist/404.html` Caddy uses elsewhere.
 
