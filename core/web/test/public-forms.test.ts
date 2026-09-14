@@ -46,6 +46,7 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(html).toContain('href="/de/quelle-melden/"');
       expect(html).toContain('href="/de/rechtliches/"');
       expect(html).toContain('href="/de/open-data/"');
+      expect(html).toContain('href="/de/quellen/"');
       expect(html).toContain("https://creativecommons.org/licenses/by-sa/4.0/");
       expect(html).toContain("https://github.com/Urban-Equipe/chreisplus");
       expect(html).toContain('alt="Urban Equipe"');
@@ -96,6 +97,21 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "https://creativecommons.org/licenses/by-sa/4.0/",
     );
 
+    const quellenPath = join(clientDist, "de", "quellen", "index.html");
+    expect(existsSync(quellenPath)).toBe(true);
+    const quellen = readFileSync(quellenPath, "utf8");
+    expect(quellen).toContain("<h1>Quellenverzeichnis</h1>");
+    expect(quellen).toContain(
+      "Diese Übersicht zeigt, welche Organisationen derzeit erfasst werden.",
+    );
+    expect(quellen).toContain(
+      "Zurzeit sind keine aktiven Quellen eingetragen.",
+    );
+    expect(quellen).not.toContain("<article");
+    expect(quellen).not.toContain("Stand unbekannt");
+    expect(quellen).toContain('href="/de/quellen/"');
+    expect(quellen).toContain('class="page-shell page-shell--detail-prose"');
+
     for (const page of ["danke", "fehler"]) {
       expect(
         existsSync(join(clientDist, "de", "meldung", page, "index.html")),
@@ -106,6 +122,7 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(sitemap).toContain("<loc>/de/quelle-melden/</loc>");
     expect(sitemap).toContain("<loc>/de/rechtliches/</loc>");
     expect(sitemap).toContain("<loc>/de/open-data/</loc>");
+    expect(sitemap).toContain("<loc>/de/quellen/</loc>");
     // danke/fehler are noindex and must not be listed
     expect(sitemap).not.toContain("<loc>/de/meldung/danke/</loc>");
     expect(sitemap).not.toContain("<loc>/de/meldung/fehler/</loc>");

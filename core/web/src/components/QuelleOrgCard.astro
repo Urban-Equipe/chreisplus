@@ -1,0 +1,60 @@
+---
+import { formatStandVisible } from "../lib/detail/format";
+import {
+  formatErfassteEntitaeten,
+  type QuelleOrgCardModel,
+  sourceTypeLabel,
+} from "../lib/quellen/register";
+import "../styles/quellen.css";
+
+interface Props {
+  model: QuelleOrgCardModel;
+}
+
+const { model } = Astro.props;
+const countsLine = formatErfassteEntitaeten(model.counts);
+---
+
+<li>
+  <article class="quelle-org-card">
+    <h2>
+      {model.website !== null ? (
+        <a href={model.website}>{model.name}</a>
+      ) : (
+        model.name
+      )}
+    </h2>
+    {model.quartier !== null && (
+      <p class="quelle-org-card__meta">{model.quartier}</p>
+    )}
+    {countsLine !== null && (
+      <p class="quelle-org-card__counts">{countsLine}</p>
+    )}
+    {model.stand !== null && (
+      <p class="quelle-org-card__stand">
+        Stand: <time datetime={model.stand}>{formatStandVisible(model.stand)}</time>
+      </p>
+    )}
+    <ul class="quelle-org-card__sources">
+      {model.sources.map((source) => (
+        <li class="quelle-org-card__source">
+          {source.href !== null ? (
+            <a class="quelle-org-card__source-name" href={source.href}>
+              {source.name}
+            </a>
+          ) : (
+            <span class="quelle-org-card__source-name">{source.name}</span>
+          )}
+          <p class="quelle-org-card__source-type">
+            {sourceTypeLabel(source.entitaet)}
+          </p>
+          {source.stand !== null && (
+            <p class="quelle-org-card__source-stand">
+              Stand: <time datetime={source.stand}>{formatStandVisible(source.stand)}</time>
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
+  </article>
+</li>

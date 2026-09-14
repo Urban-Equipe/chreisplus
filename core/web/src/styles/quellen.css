@@ -1,0 +1,54 @@
+.quellen-liste {
+  display: grid;
+  gap: 1.5rem;
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+
+.quelle-org-card {
+  border: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 18%, transparent);
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+
+.quelle-org-card h2 {
+  margin: 0;
+}
+
+.quelle-org-card h2 a {
+  color: inherit;
+}
+
+.quelle-org-card__meta,
+.quelle-org-card__counts,
+.quelle-org-card__stand {
+  margin: 0;
+}
+
+.quelle-org-card__sources {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+}
+
+.quelle-org-card__source {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.quelle-org-card__source-name {
+  align-items: center;
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 2.75rem;
+}
+
+.quelle-org-card__source-type,
+.quelle-org-card__source-stand {
+  margin: 0;
+}

@@ -289,6 +289,7 @@ describe("reference layout", () => {
         "pages/de/ressource/[slug].astro",
         "pages/de/rechtliches/index.astro",
         "pages/de/open-data/index.astro",
+        "pages/de/quellen/index.astro",
       ],
     });
 
