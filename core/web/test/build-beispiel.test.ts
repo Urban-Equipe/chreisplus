@@ -202,6 +202,40 @@ describe.skipIf(!beispiel)(
         const parts = feature.properties.href.split("/").filter(Boolean);
         expect(existsSync(join(clientDist, ...parts, "index.html"))).toBe(true);
       }
+
+      const quellenHtml = readFileSync(
+        join(clientDist, "de", "quellen", "index.html"),
+        "utf8",
+      );
+      expect(quellenHtml).toContain("<h1>Quellenverzeichnis</h1>");
+      expect(quellenHtml).toContain(
+        "Diese Übersicht zeigt, welche Organisationen derzeit erfasst werden.",
+      );
+      expect(quellenHtml).not.toContain(
+        "Zurzeit sind keine aktiven Quellen eingetragen.",
+      );
+      expect(quellenHtml).not.toContain("Stand unbekannt");
+      const articles = quellenHtml.match(/<article\b/g) ?? [];
+      expect(articles.length).toBeGreaterThan(1);
+      const headings = [...quellenHtml.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map(
+        (m) => m[1].replace(/<[^>]+>/g, ""),
+      );
+      expect(headings.filter((h) => h === "Test Org")).toHaveLength(1);
+      expect(quellenHtml).toContain("Test Orte");
+      expect(quellenHtml).toContain("Test Programm");
+      const listStart = quellenHtml.indexOf('<ul class="quellen-liste">');
+      const fussStart = quellenHtml.indexOf("<footer");
+      const listEnd = quellenHtml.lastIndexOf("</ul>", fussStart);
+      const cardList = quellenHtml.slice(listStart, listEnd + "</ul>".length);
+      expect(cardList).toContain("Test Org");
+      expect(cardList).not.toMatch(
+        /\b(ics|rss|jsonld|rest|crawl|geojson|manuell)\b/,
+      );
+      expect(cardList).not.toMatch(
+        /\b(cc0|cc-by|cc-by-sa|proprietaer|unklar)\b/,
+      );
+      expect(cardList).not.toContain("file:");
+      expect(cardList).not.toContain('href="file:');
     });
   },
 );

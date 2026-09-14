@@ -11,6 +11,7 @@ function readCss(relativePath: string): string {
 describe("touch targets (44×44 / 2.75rem)", () => {
   const listeCss = readCss("liste.css");
   const kopfCss = readCss("kopf.css");
+  const quellenCss = readCss("quellen.css");
 
   it("requires at least 2.75rem for hub, card category, filter, and view controls", () => {
     expect(listeCss).toMatch(
@@ -37,6 +38,9 @@ describe("touch targets (44×44 / 2.75rem)", () => {
     );
     expect(listeCss).not.toMatch(
       /nav\[aria-label="Ansicht"\][\s\S]*?min-height:\s*2\.25rem/,
+    );
+    expect(quellenCss).toMatch(
+      /\.quelle-org-card__source-name\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
   });
 
