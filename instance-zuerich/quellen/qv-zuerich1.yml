@@ -1,0 +1,24 @@
+id: qv-zuerich1
+name: Agenda Quartierverein Zürich 1
+organisation:
+  name: Quartierverein Zürich 1 r.d.L.
+  website: https://www.zuerich1.ch
+adapter: crawl
+url: https://www.zuerich1.ch/agenda
+frequenz: woechentlich
+entitaet: aktivitaet
+external_id: url
+item_selector: .js-item
+selectors:
+  title: .list-item-main h3.h2
+  karte_datum: .list-item-main .list-item-date
+  url: a.list-ical::attr(href)
+mapping:
+  titel: title
+  weblokalisierung: url
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

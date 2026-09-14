@@ -1,0 +1,24 @@
+id: qv-hoengg
+name: Anlässe Quartierverein Höngg
+organisation:
+  name: Quartierverein Zürich-Höngg
+  website: https://www.zuerich-hoengg.ch
+adapter: crawl
+url: https://www.zuerich-hoengg.ch/de/veranstaltungen/alle_anlaesse
+frequenz: woechentlich
+entitaet: aktivitaet
+external_id: url
+item_selector: div.EventListEntry
+selectors:
+  title: .EventTitle a.EventTitleLink
+  url: a.EventTitleLink::attr(href)
+  date: .EventDateContainer
+mapping:
+  titel: title
+  weblokalisierung: url
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

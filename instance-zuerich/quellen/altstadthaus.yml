@@ -1,0 +1,32 @@
+id: altstadthaus
+name: Angebote Altstadthaus
+organisation:
+  name: Altstadthaus
+  website: https://altstadthaus.ch
+adapter: crawl
+url: https://www.altstadthaus.ch/programm/angebote-altstadthaus
+frequenz: woechentlich
+entitaet: aktivitaet
+external_id: url
+item_selector: div.event-list-item
+selectors:
+  title: .event-list-info strong
+  date: .event-list-date
+  time: .event-list-time
+  url: a::attr(href)
+mapping:
+  titel: title
+  weblokalisierung: url
+  start:
+    join:
+      - date
+      - time
+    separator: " "
+  adresse:
+    const: Obmannamtsgasse 15, 8001 Zürich
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

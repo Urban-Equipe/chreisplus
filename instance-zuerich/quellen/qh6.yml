@@ -1,0 +1,24 @@
+id: qh6
+name: Quartierhaus Kreis 6 Kurse
+organisation:
+  name: Quartierhaus Kreis 6
+  website: https://qh6.ch/
+adapter: crawl
+url: https://qh6.ch/was-laeuft-im-quartierhaus/
+frequenz: woechentlich
+entitaet: aktivitaet
+external_id: url
+item_selector: "#veranstaltungen tbody tr"
+selectors:
+  title: td:first-child a
+  url: td:first-child a::attr(href)
+  termine: td:nth-child(2)
+mapping:
+  titel: title
+  weblokalisierung: url
+  wiederholung: termine
+defaults:
+  kategorien: [treffen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

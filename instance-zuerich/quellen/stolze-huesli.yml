@@ -1,0 +1,23 @@
+id: stolze-huesli
+name: Veranstaltungen Stolze Hüsli
+organisation:
+  name: Stolze Hüsli
+  website: https://stolze-huesli.ch
+adapter: ics
+url: https://stolze-huesli.ch/events/?ical=1
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: uid
+mapping:
+  titel: summary
+  beschreibung: description
+  start: dtstart
+  ende: dtend
+  weblokalisierung: url
+  adresse: location
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
