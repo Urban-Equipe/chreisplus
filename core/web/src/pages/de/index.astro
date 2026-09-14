@@ -2,6 +2,7 @@
 import Header from "../../components/Header.astro";
 import SiteFuss from "../../components/SiteFuss.astro";
 import ThemeStyles from "../../components/ThemeStyles.astro";
+import Umami from "../../components/Umami.astro";
 import { exportHref, exportManifest } from "../../lib/export/build";
 import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
 import { buildInventory, loadRunReport } from "../../lib/inventory";
@@ -49,6 +50,7 @@ const sources = Object.keys(inventory.bySource).sort();
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Diagnose</title>
+    <Umami />
     <ThemeStyles />
   </head>
   <body>

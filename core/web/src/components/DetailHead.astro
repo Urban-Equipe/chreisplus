@@ -1,5 +1,6 @@
 ---
 import { serializeJsonLd } from "../lib/detail/jsonld";
+import Umami from "./Umami.astro";
 
 interface Props {
   title: string;
@@ -26,3 +27,4 @@ const { title, description, canonical, jsonLd, noindex = false } = Astro.props;
   is:inline
   set:html={serializeJsonLd(jsonLd)}
 />
+<Umami />

@@ -396,7 +396,18 @@ describe("Abo deployment policy", () => {
     expect(caddy).toMatch(/Strict-Transport-Security/);
     expect(caddy).toMatch(/Content-Security-Policy/);
     expect(caddy).toMatch(/form-action 'self'/);
-    expect(caddy).toMatch(/script-src 'self' 'wasm-unsafe-eval'/);
+    expect(caddy).toMatch(
+      /script-src 'self' 'wasm-unsafe-eval' https:\/\/umami\.urban-equipe\.ch/,
+    );
+    expect(caddy).toMatch(
+      /connect-src 'self' https:\/\/umami\.urban-equipe\.ch/,
+    );
+    expect(readRepo("core/web/src/components/Umami.astro")).toContain(
+      'src="https://umami.urban-equipe.ch/script.js"',
+    );
+    expect(readRepo("core/web/src/components/DetailHead.astro")).toContain(
+      "<Umami />",
+    );
   });
 
   it("uses a hostname site address so ACME can issue a certificate", () => {

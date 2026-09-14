@@ -28,7 +28,7 @@ example.org {
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options DENY
-		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; font-src 'self'; connect-src 'self'; worker-src 'self' blob: 'wasm-unsafe-eval'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' https://umami.urban-equipe.ch; font-src 'self'; connect-src 'self' https://umami.urban-equipe.ch; worker-src 'self' blob: 'wasm-unsafe-eval'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
 	}
 
 	# Later: HTTP Basic Auth for the internal site (caddy hash-password).
