@@ -3,6 +3,7 @@ import type { JoinedEntity } from "../types";
 import { type Occurrence, occurrences } from "./occurrences";
 import { intervalsOverlap, isPastOccurrence } from "./overlap";
 import type { TimeWindow } from "./windows";
+import { zurichMidnight } from "./zurich";
 
 const ZURICH_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Zurich",
@@ -19,6 +20,12 @@ export type AgendaRow = {
 
 function dayKey(instant: Date): string {
   return ZURICH_DAY.format(instant);
+}
+
+/** Zurich midnight of a `YYYY-MM-DD` dayKey, for day headings (not occurrence.start). */
+export function dayHeadingInstant(key: string): Date {
+  const [year, month, day] = key.split("-").map(Number);
+  return zurichMidnight(year, month, day);
 }
 
 export function agendaRows(

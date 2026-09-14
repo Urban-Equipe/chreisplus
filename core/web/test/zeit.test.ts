@@ -11,7 +11,11 @@ import {
 import { resolveNow } from "../src/lib/zeit/now";
 import { occurrences } from "../src/lib/zeit/occurrences";
 import { intervalsOverlap, isPastOccurrence } from "../src/lib/zeit/overlap";
-import { agendaRows, partitionAgendaRows } from "../src/lib/zeit/rows";
+import {
+  agendaRows,
+  dayHeadingInstant,
+  partitionAgendaRows,
+} from "../src/lib/zeit/rows";
 import { formatAgendaPageStand } from "../src/lib/zeit/stand";
 import {
   remainingWindow,
@@ -817,5 +821,18 @@ describe("partitionAgendaRows", () => {
     expect(split.past).toEqual([]);
     expect(split.remaining).toHaveLength(1);
     expect(split.remaining[0].dayKey).toBe("2026-09-14");
+    const headingFmt = new Intl.DateTimeFormat("de-CH", {
+      timeZone: "Europe/Zurich",
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+    expect(
+      headingFmt.format(dayHeadingInstant(split.remaining[0].dayKey)),
+    ).toMatch(/Montag.*14\. September 2026/);
+    expect(headingFmt.format(split.remaining[0].occurrence.start)).toMatch(
+      /19\. August 2026/,
+    );
   });
 });
