@@ -12,7 +12,7 @@ item_selector: div.EventListEntry
 selectors:
   title: .EventTitle a.EventTitleLink
   url: a.EventTitleLink::attr(href)
-  date: .EventDateContainer
+  karte_datum: .EventDateContainer
 mapping:
   titel: title
   weblokalisierung: url

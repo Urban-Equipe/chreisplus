@@ -147,3 +147,58 @@ def test_nextdate2_beats_karte_datum():
 def test_unparseable_karte_datum_raises():
     with pytest.raises(TerminError):
         apply_termine(termine_html=None, karte_datum="nach Absprache")
+
+
+def test_karte_datum_accepts_dotted_swiss_clock():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Donnerstag, 17.09.2026,  19.30-21.30",
+    )
+    assert r.start == "2026-09-17T19:30:00+02:00"
+    assert r.ende == "2026-09-17T21:30:00+02:00"
+    assert r.wiederholung is None
+
+
+def test_karte_datum_accepts_hour_only_range():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Samstag, 19.09.2026,  13-19",
+    )
+    assert r.start == "2026-09-19T13:00:00+02:00"
+    assert r.ende == "2026-09-19T19:00:00+02:00"
+
+
+def test_karte_datum_accepts_mixed_hour_and_dotted_end():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Freitag, 06.11.2026,  19-21.15",
+    )
+    assert r.start == "2026-11-06T19:00:00+01:00"
+    assert r.ende == "2026-11-06T21:15:00+01:00"
+
+
+def test_karte_datum_accepts_bare_hour_without_end():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Samstag, 24.10.2026,  19",
+    )
+    assert r.start == "2026-10-24T19:00:00+02:00"
+    assert r.ende is None
+
+
+def test_karte_datum_date_only_starts_midnight():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Donnerstag, 01.10.2026",
+    )
+    assert r.start == "2026-10-01T00:00:00+02:00"
+    assert r.ende is None
+
+
+def test_karte_datum_overnight_range_rolls_ende_to_next_day():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Freitag, 18.09.2026,  18.00-02.00",
+    )
+    assert r.start == "2026-09-18T18:00:00+02:00"
+    assert r.ende == "2026-09-19T02:00:00+02:00"
