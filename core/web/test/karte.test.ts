@@ -212,13 +212,13 @@ describe("karteLocs", () => {
   });
 
   it("includes only non-empty simple zeit facets", () => {
-    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const now = new Date("2026-09-01T10:00:00+02:00");
     const today = ent({
       id: "ak_today",
       entitaet: "aktivitaet",
       start: "2026-09-01T18:00:00+02:00",
     });
-    const locs = karteLocs([today], "/", null, [], [], buildInstant);
+    const locs = karteLocs([today], "/", null, [], [], now);
 
     expect(locs).toContain("/de/karte/zeit/heute/");
     expect(locs).toContain("/de/karte/aktivitaet/zeit/heute/");

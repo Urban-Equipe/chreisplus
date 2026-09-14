@@ -57,7 +57,7 @@ function activity(id: string, start: string) {
 
 describe("agendaLocs", () => {
   it("emits non-empty default and simple zeit URLs without pagination", () => {
-    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const now = new Date("2026-09-01T10:00:00+02:00");
     const locs = agendaLocs(
       [
         activity("today", "2026-09-01T18:00:00+02:00"),
@@ -65,7 +65,7 @@ describe("agendaLocs", () => {
       ],
       "/",
       null,
-      buildInstant,
+      now,
     );
 
     expect(locs).toContain("/de/agenda/");
@@ -78,20 +78,22 @@ describe("agendaLocs", () => {
   });
 
   it("omits the agenda hub when the seven-day window has no hits", () => {
-    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const now = new Date("2026-09-01T10:00:00+02:00");
     expect(
       agendaLocs(
         [activity("later", "2026-09-08T18:00:00+02:00")],
         "/",
         null,
-        buildInstant,
+        now,
       ),
     ).toEqual([]);
   });
 
   it("is wired into SEO with one frozen build instant for every mount", () => {
-    const previous = process.env.CHREISPLUS_BUILD_TIME;
+    const previousBuild = process.env.CHREISPLUS_BUILD_TIME;
+    const previousNow = process.env.CHREISPLUS_NOW;
     process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
+    process.env.CHREISPLUS_NOW = "2026-09-01T10:00:00+02:00";
     try {
       const sitemap = buildSeoFiles({
         entities: [activity("today", "2026-09-01T18:00:00+02:00")],
@@ -107,10 +109,15 @@ describe("agendaLocs", () => {
       expect(sitemap).toContain("<loc>/de/agenda/aktivitaet/zeit/heute/</loc>");
       expect(sitemap).not.toMatch(/\/de\/agenda\/.*\/2\/<\/loc>/);
     } finally {
-      if (previous === undefined) {
+      if (previousBuild === undefined) {
         delete process.env.CHREISPLUS_BUILD_TIME;
       } else {
-        process.env.CHREISPLUS_BUILD_TIME = previous;
+        process.env.CHREISPLUS_BUILD_TIME = previousBuild;
+      }
+      if (previousNow === undefined) {
+        delete process.env.CHREISPLUS_NOW;
+      } else {
+        process.env.CHREISPLUS_NOW = previousNow;
       }
     }
   });

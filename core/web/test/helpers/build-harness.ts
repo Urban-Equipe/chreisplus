@@ -84,6 +84,7 @@ function sanitizedBuildEnv(
     CHREISPLUS_INSTANCE: instance,
     CHREISPLUS_BUILDING: "1",
     CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+    CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
     ...extraEnv,
   };
   for (const key of BUILD_ENV_KEYS) {
@@ -104,6 +105,7 @@ export function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
       CHREISPLUS_INSTANCE: instance,
       CHREISPLUS_BUILDING: "1",
       CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+      CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
       ...extraEnv,
     },
     encoding: "utf8",

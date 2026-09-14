@@ -5,7 +5,7 @@ import { applyFilter } from "../filter/apply";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
 import type { JoinedEntity } from "../types";
-import { resolveBuildInstant } from "../zeit/build-instant";
+import { resolveNow } from "../zeit/now";
 import type { ZeitFacette } from "../zeit/windows";
 import { LIST_TYPES, type ListType, PAGE_SIZE } from "./constants";
 import { paginate } from "./paginate";
@@ -18,7 +18,7 @@ export function listLocs(
   site: string | null,
   kategorien: KategorieDef[],
   quartiere: QuartierDef[],
-  buildInstant: Date = resolveBuildInstant(),
+  now: Date = resolveNow(),
 ): string[] {
   const locs: string[] = [canonicalUrl(listHubPath(base), site)];
   const byId = indexById(entities);
@@ -75,7 +75,8 @@ export function listLocs(
       };
       const hits = applyFilter(entities, state, byId, {
         mount: "liste",
-        buildInstant,
+        now,
+        cutPast: false,
       });
       if (hits.length === 0) {
         continue;

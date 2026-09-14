@@ -1012,7 +1012,7 @@ describe("buildSeoFiles", () => {
       site: null,
       kategorien: [],
       quartiere: [],
-      buildInstant: new Date("2026-09-01T10:00:00+02:00"),
+      now: new Date("2026-09-01T10:00:00+02:00"),
     });
     const locs = [
       ...files.get("sitemap.xml")!.matchAll(/<loc>([^<]+)<\/loc>/g),

@@ -42,9 +42,13 @@ const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const buildInstant = resolveBuildInstant();
 const filtered = applyFilter(entities, state, byId, {
   mount: "agenda",
-  buildInstant,
+  now: buildInstant,
 });
-const window = windowFor({ zeit: state.zeit, mount: "agenda", buildInstant });
+const window = windowFor({
+  zeit: state.zeit,
+  mount: "agenda",
+  now: buildInstant,
+});
 if (window === null) {
   throw new Error("Agenda requires a time window");
 }

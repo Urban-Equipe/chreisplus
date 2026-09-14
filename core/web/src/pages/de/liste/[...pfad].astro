@@ -34,7 +34,7 @@ const byId = indexById(entities);
 const buildInstant = resolveBuildInstant();
 const filtered = applyFilter(entities, state, byId, {
   mount: "liste",
-  buildInstant,
+  now: buildInstant,
 });
 const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, state.page);
 if (state.page > slice.totalPages) {

@@ -51,7 +51,7 @@ const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const buildInstant = resolveBuildInstant();
 const filtered = sortByTitelDe(
-  applyFilter(entities, state, byId, { mount: "karte", buildInstant }),
+  applyFilter(entities, state, byId, { mount: "karte", now: buildInstant }),
 );
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);

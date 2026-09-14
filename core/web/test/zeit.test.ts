@@ -297,12 +297,12 @@ describe("windowFor", () => {
 
   it("returns null on list without zeit", () => {
     expect(
-      windowFor({ zeit: null, mount: "liste", buildInstant: tue }),
+      windowFor({ zeit: null, mount: "liste", now: tue }),
     ).toBeNull();
   });
 
   it("agenda default is 7 days from local midnight", () => {
-    const w = windowFor({ zeit: null, mount: "agenda", buildInstant: tue });
+    const w = windowFor({ zeit: null, mount: "agenda", now: tue });
     expect(w).not.toBeNull();
     expect(iso(w!.start)).toBe(
       new Date("2026-09-01T00:00:00+02:00").toISOString(),
@@ -312,8 +312,8 @@ describe("windowFor", () => {
     );
   });
 
-  it("heute is the build calendar day", () => {
-    const w = windowFor({ zeit: "heute", mount: "liste", buildInstant: tue })!;
+  it("heute is the clock calendar day", () => {
+    const w = windowFor({ zeit: "heute", mount: "liste", now: tue })!;
     expect(iso(w.start)).toBe(
       new Date("2026-09-01T00:00:00+02:00").toISOString(),
     );
@@ -326,7 +326,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: "wochenende",
       mount: "agenda",
-      buildInstant: tue,
+      now: tue,
     })!;
     expect(iso(w.start)).toBe(
       new Date("2026-09-05T00:00:00+02:00").toISOString(),
@@ -341,7 +341,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: "wochenende",
       mount: "agenda",
-      buildInstant: sat,
+      now: sat,
     })!;
     expect(iso(w.start)).toBe(
       new Date("2026-09-05T00:00:00+02:00").toISOString(),
@@ -352,7 +352,7 @@ describe("windowFor", () => {
   });
 
   it("woche is ISO week Mon–Mon", () => {
-    const w = windowFor({ zeit: "woche", mount: "agenda", buildInstant: tue })!;
+    const w = windowFor({ zeit: "woche", mount: "agenda", now: tue })!;
     expect(iso(w.start)).toBe(
       new Date("2026-08-31T00:00:00+02:00").toISOString(),
     );
@@ -365,7 +365,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: "heute",
       mount: "liste",
-      buildInstant: new Date("2027-03-28T10:30:00+02:00"),
+      now: new Date("2027-03-28T10:30:00+02:00"),
     })!;
     expect(iso(w.start)).toBe("2027-03-27T23:00:00.000Z"); // Zurich 2027-03-28 00:00 CET
     expect(iso(w.end)).toBe("2027-03-28T22:00:00.000Z"); // Zurich 2027-03-29 00:00 CEST
@@ -375,7 +375,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: "heute",
       mount: "liste",
-      buildInstant: new Date("2026-10-25T10:30:00+01:00"),
+      now: new Date("2026-10-25T10:30:00+01:00"),
     })!;
     expect(iso(w.start)).toBe("2026-10-24T22:00:00.000Z"); // Zurich 2026-10-25 00:00 CEST
     expect(iso(w.end)).toBe("2026-10-25T23:00:00.000Z"); // Zurich 2026-10-26 00:00 CET
@@ -385,7 +385,7 @@ describe("windowFor", () => {
     const w = windowFor({
       zeit: null,
       mount: "agenda",
-      buildInstant: new Date("2026-10-25T10:30:00+01:00"),
+      now: new Date("2026-10-25T10:30:00+01:00"),
     })!;
     expect(iso(w.start)).toBe("2026-10-24T22:00:00.000Z");
     expect(iso(w.end)).toBe("2026-10-31T23:00:00.000Z"); // Zurich 2026-11-01 00:00 CET

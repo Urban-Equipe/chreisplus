@@ -312,7 +312,7 @@ describe("applyFilter", () => {
       entities,
       { typ: null, kategorien: [], quartier: null, zeit: "heute", page: 1 },
       indexById(entities),
-      { mount: "liste", buildInstant },
+      { mount: "liste", now: buildInstant },
     );
     expect(hits.map((e) => e.id)).toEqual(["ak_today"]);
   });
@@ -334,9 +334,42 @@ describe("applyFilter", () => {
       entities,
       { typ: null, kategorien: [], quartier: null, zeit: null, page: 1 },
       indexById(entities),
-      { mount: "agenda", buildInstant },
+      { mount: "agenda", now: buildInstant },
     );
     expect(hits.map((e) => e.id)).toEqual(["ak_this_week"]);
+  });
+
+  it("cutPast drops a finished morning activity from heute at 15:00", () => {
+    const now = new Date("2026-09-01T15:00:00+02:00");
+    const morning = entity({
+      id: "ak_morning",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T09:00:00+02:00",
+      ende: "2026-09-01T10:00:00+02:00",
+    });
+    const entities = [park, morning];
+    const state: FilterState = {
+      typ: null,
+      kategorien: [],
+      quartier: null,
+      zeit: "heute",
+      page: 1,
+    };
+    const byId = indexById(entities);
+    expect(
+      applyFilter(entities, state, byId, {
+        mount: "liste",
+        now,
+        cutPast: true,
+      }).map((e) => e.id),
+    ).toEqual([]);
+    expect(
+      applyFilter(entities, state, byId, {
+        mount: "liste",
+        now,
+        cutPast: false,
+      }).map((e) => e.id),
+    ).toEqual(["ak_morning"]);
   });
 });
 
@@ -703,8 +736,10 @@ describe("staticFilterPathsWithHits", () => {
       start: "2026-09-01T18:00:00+02:00",
       kategorien: ["meet"],
     });
-    const previous = process.env.CHREISPLUS_BUILD_TIME;
+    const previousBuild = process.env.CHREISPLUS_BUILD_TIME;
+    const previousNow = process.env.CHREISPLUS_NOW;
     process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
+    process.env.CHREISPLUS_NOW = "2026-09-01T10:00:00+02:00";
     try {
       const pfads = staticFilterPathsWithHits(
         [activity],
@@ -717,10 +752,15 @@ describe("staticFilterPathsWithHits", () => {
       expect(pfads).toContain("aktivitaet");
       expect(pfads).not.toContain("treffpunkt/kategorie/meet");
     } finally {
-      if (previous === undefined) {
+      if (previousBuild === undefined) {
         delete process.env.CHREISPLUS_BUILD_TIME;
       } else {
-        process.env.CHREISPLUS_BUILD_TIME = previous;
+        process.env.CHREISPLUS_BUILD_TIME = previousBuild;
+      }
+      if (previousNow === undefined) {
+        delete process.env.CHREISPLUS_NOW;
+      } else {
+        process.env.CHREISPLUS_NOW = previousNow;
       }
     }
   });
@@ -734,8 +774,10 @@ describe("staticAgendaFilterPaths", () => {
       start: "2026-09-01T18:00:00+02:00",
       kategorien: ["meet"],
     });
-    const previous = process.env.CHREISPLUS_BUILD_TIME;
+    const previousBuild = process.env.CHREISPLUS_BUILD_TIME;
+    const previousNow = process.env.CHREISPLUS_NOW;
     process.env.CHREISPLUS_BUILD_TIME = "2026-09-01T10:00:00+02:00";
+    process.env.CHREISPLUS_NOW = "2026-09-01T10:00:00+02:00";
     try {
       const paths = staticAgendaFilterPaths([activity], ["meet"], []);
       expect(paths.length).toBeLessThan(31);
@@ -749,10 +791,15 @@ describe("staticAgendaFilterPaths", () => {
         true,
       );
     } finally {
-      if (previous === undefined) {
+      if (previousBuild === undefined) {
         delete process.env.CHREISPLUS_BUILD_TIME;
       } else {
-        process.env.CHREISPLUS_BUILD_TIME = previous;
+        process.env.CHREISPLUS_BUILD_TIME = previousBuild;
+      }
+      if (previousNow === undefined) {
+        delete process.env.CHREISPLUS_NOW;
+      } else {
+        process.env.CHREISPLUS_NOW = previousNow;
       }
     }
   });
@@ -822,13 +869,13 @@ describe("listLocs simple facets", () => {
   });
 
   it("includes only non-empty simple zeit facets on page one", () => {
-    const buildInstant = new Date("2026-09-01T10:00:00+02:00");
+    const now = new Date("2026-09-01T10:00:00+02:00");
     const today = entity({
       id: "ak_today",
       entitaet: "aktivitaet",
       start: "2026-09-01T18:00:00+02:00",
     });
-    const locs = listLocs([today], "/", null, [], [], buildInstant);
+    const locs = listLocs([today], "/", null, [], [], now);
 
     expect(locs).toContain("/de/liste/zeit/heute/");
     expect(locs).toContain("/de/liste/aktivitaet/zeit/heute/");

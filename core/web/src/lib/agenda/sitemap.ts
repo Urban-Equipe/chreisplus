@@ -4,7 +4,7 @@ import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
 import { LIST_TYPES, type ListType } from "../liste/constants";
 import type { JoinedEntity } from "../types";
-import { resolveBuildInstant } from "../zeit/build-instant";
+import { resolveNow } from "../zeit/now";
 import type { ZeitFacette } from "../zeit/windows";
 import { agendaFilterPath, agendaHubPath } from "./paths";
 
@@ -12,7 +12,7 @@ export function agendaLocs(
   entities: JoinedEntity[],
   base: string,
   site: string | null,
-  buildInstant: Date = resolveBuildInstant(),
+  now: Date = resolveNow(),
 ): string[] {
   const locs: string[] = [];
   const byId = indexById(entities);
@@ -27,7 +27,8 @@ export function agendaLocs(
   };
   const defaultHits = applyFilter(entities, defaultState, byId, {
     mount: "agenda",
-    buildInstant,
+    now,
+    cutPast: false,
   });
   if (defaultHits.length > 0) {
     locs.push(canonicalUrl(agendaHubPath(base), site));
@@ -37,7 +38,8 @@ export function agendaLocs(
     const state = { ...defaultState, typ };
     const hits = applyFilter(entities, state, byId, {
       mount: "agenda",
-      buildInstant,
+      now,
+      cutPast: false,
     });
     if (hits.length > 0) {
       locs.push(canonicalUrl(agendaFilterPath(state, base), site));
@@ -55,7 +57,8 @@ export function agendaLocs(
       };
       const hits = applyFilter(entities, state, byId, {
         mount: "agenda",
-        buildInstant,
+        now,
+        cutPast: false,
       });
       if (hits.length > 0) {
         locs.push(canonicalUrl(agendaFilterPath(state, base), site));

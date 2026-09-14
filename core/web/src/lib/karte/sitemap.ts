@@ -5,7 +5,7 @@ import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
 import { LIST_TYPES, type ListType } from "../liste/constants";
 import type { JoinedEntity } from "../types";
-import { resolveBuildInstant } from "../zeit/build-instant";
+import { resolveNow } from "../zeit/now";
 import type { ZeitFacette } from "../zeit/windows";
 import { karteFilterPath, karteHubPath } from "./paths";
 
@@ -15,7 +15,7 @@ export function karteLocs(
   site: string | null,
   kategorien: KategorieDef[],
   quartiere: QuartierDef[],
-  buildInstant: Date = resolveBuildInstant(),
+  now: Date = resolveNow(),
 ): string[] {
   const locs: string[] = [canonicalUrl(karteHubPath(base), site)];
   const byId = indexById(entities);
@@ -78,7 +78,8 @@ export function karteLocs(
       };
       const hits = applyFilter(entities, state, byId, {
         mount: "karte",
-        buildInstant,
+        now,
+        cutPast: false,
       });
       if (hits.length === 0) {
         continue;
