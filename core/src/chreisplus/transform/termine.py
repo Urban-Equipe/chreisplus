@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from selectolax.parser import HTMLParser
@@ -38,7 +38,7 @@ _WEEKDAYS = {
 }
 _ZURICH = ZoneInfo("Europe/Zurich")
 _TIME_RANGE = re.compile(
-    r"(?P<start>\d{1,2}:\d{2})(?:\s*[–-]\s*(?P<end>\d{1,2}:\d{2}))?"
+    r"(?P<start>\d{1,2}(?:[:.]\d{2})?)(?:\s*[–-]\s*(?P<end>\d{1,2}(?:[:.]\d{2})?))?"
 )
 _KARTE_DATE = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?P<year>\d{4})")
 
@@ -165,16 +165,26 @@ def _parse_karte_datum(value: str | None) -> tuple[str, str | None] | None:
         return None
     time_match = _TIME_RANGE.search(text[date_match.end() :])
     if time_match is None:
-        time_match = _TIME_RANGE.search(text)
-    if time_match is None:
-        return None
+        return _combine(date, "00:00"), None
     start = _combine(date, time_match.group("start"))
     end_clock = time_match.group("end")
     ende = _combine(date, end_clock) if end_clock else None
     return start, ende
 
 
+def _normalize_clock(clock: str) -> str:
+    clock = clock.replace(".", ":")
+    if ":" not in clock:
+        return f"{int(clock):02d}:00"
+    hour, minute = clock.split(":", 1)
+    return f"{int(hour):02d}:{minute}"
+
+
 def _combine(date: datetime, clock: str) -> str:
+    clock = _normalize_clock(clock)
+    if clock == "24:00":
+        naive = datetime.combine(date.date(), datetime.min.time()) + timedelta(days=1)
+        return _as_zurich(naive).isoformat(timespec="seconds")
     time = datetime.strptime(clock, "%H:%M").time()  # noqa: DTZ007
     naive = datetime.combine(date.date(), time)
     return _as_zurich(naive).isoformat(timespec="seconds")
