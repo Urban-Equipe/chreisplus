@@ -20,7 +20,6 @@ Success is the acceptance tests in §8, run offline in CI against `core/beispiel
 
 - Full Impressum (postal address, UID, responsible person, phone)
 - Privacy policy / cookie banner / tracking notice
-- A public Quellenverzeichnis or organisation directory
 - Changing Apache vs CC-BY-SA 4.0 (code stays Apache; published data stays CC BY-SA 4.0)
 - Instance-specific partner logos or theming of the Stadt / Urban Equipe marks
 - Opening external links in a new tab
@@ -51,6 +50,7 @@ Keep the existing `core/web/src/components/SiteFuss.astro` as the single footer.
 
 - Rechtliches → `{base}de/rechtliches/`
 - Open Data → `{base}de/open-data/`
+- Quellenverzeichnis → `{base}de/quellen/`
 - Fehlende Quelle melden? → `{base}de/quelle-melden/`
 
 **Block 2 — licence and source:**
