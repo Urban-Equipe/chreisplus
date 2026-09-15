@@ -36,7 +36,16 @@ REPO = Path(__file__).resolve().parents[3]
 INSTANCE_ZUERICH = REPO / "instance-zuerich"
 QUARTIERTREFF = "stadt-zuerich-quartiertreff"
 SPIELPLAETZE = "stadt-zuerich-spielplaetze"
-QUELLEN = (f"{QUARTIERTREFF}.yml", f"{SPIELPLAETZE}.yml")
+PARK = "stadt-zuerich-park"
+JUGENDTREFF = "stadt-zuerich-jugendtreff"
+NACHBARSCHAFTSHILFE = "stadt-zuerich-nachbarschaftshilfe"
+QUELLEN = (
+    f"{QUARTIERTREFF}.yml",
+    f"{SPIELPLAETZE}.yml",
+    f"{PARK}.yml",
+    f"{JUGENDTREFF}.yml",
+    f"{NACHBARSCHAFTSHILFE}.yml",
+)
 BOUNDS = {"min_lat": 47.30, "max_lat": 47.45, "min_lon": 8.44, "max_lon": 8.63}
 WEEKDAYS = {
     "montag",
@@ -54,6 +63,14 @@ GRUPPEN = {"ausstattung", "zielgruppe", "zugaenglichkeit", "hinweis"}
 FLOORS = {
     QUARTIERTREFF: {"records": 20, "kontakt": 20, "merkmale": 20, "adresse": 20},
     SPIELPLAETZE: {"records": 120, "kontakt": 120, "merkmale": 120, "adresse": 120},
+    PARK: {"records": 80, "kontakt": 64, "merkmale": 84, "adresse": 84},
+    JUGENDTREFF: {"records": 10, "kontakt": 10, "merkmale": 10, "adresse": 10},
+    NACHBARSCHAFTSHILFE: {
+        "records": 10,
+        "kontakt": 10,
+        "merkmale": 10,
+        "adresse": 10,
+    },
 }
 IMAGE_FLOOR = 100
 
@@ -138,7 +155,13 @@ def test_live_zuerich_opendata_sources_import_with_playground_images(tmp_path: P
 
     assert code == 0, report
     sources = {source["id"]: source for source in report["sources"]}
-    assert set(sources) == {QUARTIERTREFF, SPIELPLAETZE}
+    assert set(sources) == {
+        QUARTIERTREFF,
+        SPIELPLAETZE,
+        PARK,
+        JUGENDTREFF,
+        NACHBARSCHAFTSHILFE,
+    }
     assert all(source["status"] == "ok" for source in sources.values()), report
     assert report["errors"] == [], report
 
@@ -147,6 +170,9 @@ def test_live_zuerich_opendata_sources_import_with_playground_images(tmp_path: P
     for source_id, kategorie in (
         (QUARTIERTREFF, "treffen"),
         (SPIELPLAETZE, "spielen"),
+        (PARK, "spielen"),
+        (JUGENDTREFF, "treffen"),
+        (NACHBARSCHAFTSHILFE, "lernen"),
     ):
         entries = docs[source_id]
         assert_identity_is_sound(entries, kategorie)
@@ -162,6 +188,9 @@ def test_live_zuerich_opendata_sources_import_with_playground_images(tmp_path: P
         observed[source_id] = counts
         for field, floor in FLOORS[source_id].items():
             assert counts[field] >= floor, (source_id, field, counts)
+    assert "media" not in sources[PARK]
+    assert "media" not in sources[JUGENDTREFF]
+    assert "media" not in sources[NACHBARSCHAFTSHILFE]
 
     # A merely reachable archive is not enough: only ``updated`` proves the
     # download finished inside the media budget and the plan was published, so
@@ -184,6 +213,9 @@ def test_live_zuerich_opendata_sources_import_with_playground_images(tmp_path: P
         "\nlive OpenData Zürich:"
         f"\n  Quartiertreffs: {observed[QUARTIERTREFF]}"
         f"\n  Spielplätze: {observed[SPIELPLAETZE]}"
+        f"\n  Parks: {observed[PARK]}"
+        f"\n  Jugendtreffs: {observed[JUGENDTREFF]}"
+        f"\n  Nachbarschaftshilfe: {observed[NACHBARSCHAFTSHILFE]}"
         f"\n  Spielplätze mit Bild: {len(with_image)}"
         f"\n  media: {media}"
     )
