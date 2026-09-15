@@ -7,6 +7,7 @@ import yaml
 
 from chreisplus.register.models import (
     CrawlEnrichment,
+    CrawlFollow,
     GeoBounds,
     GeoConfig,
     MediaConfig,
@@ -28,6 +29,18 @@ def _load_enrichments(raw: dict) -> tuple[CrawlEnrichment, ...]:
             required=item["required"],
         )
         for item in raw.get("enrichments", [])
+    )
+
+
+def _load_follow(raw: dict) -> CrawlFollow | None:
+    item = raw.get("follow")
+    if item is None:
+        return None
+    return CrawlFollow(
+        url_field=item["url"],
+        selectors=dict(item["selectors"]),
+        exclude=tuple(item.get("exclude") or ()),
+        required=item["required"],
     )
 
 
@@ -98,6 +111,7 @@ def load_quelle_file(path: Path) -> Source:
         selectors=raw.get("selectors"),
         pagination=raw.get("pagination"),
         enrichments=_load_enrichments(raw),
+        follow=_load_follow(raw),
         geo=_load_geo(raw),
         public_url=raw.get("public_url"),
         media=_load_media(raw),

@@ -497,3 +497,63 @@ def test_wordpress_ajax_requires_action_and_type():
         "pagination": {"wordpress_ajax": {"type": "angebote"}},
     }
     assert validate_quelle(raw)
+
+
+FOLLOW = (
+    CRAWL
+    + """
+follow:
+  url: url
+  selectors:
+    detail: ".partial::html"
+  exclude:
+    - .social-bookmark-icons
+  required: false
+"""
+)
+
+
+def test_loads_crawl_follow(tmp_path: Path):
+    path = tmp_path / "source.yml"
+    path.write_text(FOLLOW, encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.follow is not None
+    assert source.follow.url_field == "url"
+    assert source.follow.selectors == {"detail": ".partial::html"}
+    assert source.follow.exclude == (".social-bookmark-icons",)
+    assert source.follow.required is False
+
+
+def test_follow_exclude_defaults_to_empty(tmp_path: Path):
+    extra = """
+follow:
+  url: url
+  selectors:
+    detail: ".partial::html"
+  required: false
+"""
+    path = tmp_path / "source.yml"
+    path.write_text(CRAWL + extra, encoding="utf-8")
+    assert load_quelle_file(path).follow.exclude == ()
+
+
+def test_non_crawl_source_rejects_follow():
+    raw = yaml.safe_load(MIN)
+    raw["follow"] = {
+        "url": "url",
+        "selectors": {"detail": ".partial::html"},
+        "required": False,
+    }
+    assert validate_quelle(raw)
+
+
+def test_follow_requires_url_selectors_and_required():
+    raw = yaml.safe_load(FOLLOW)
+    del raw["follow"]["required"]
+    assert validate_quelle(raw)
+
+
+def test_follow_selectors_must_not_be_empty():
+    raw = yaml.safe_load(FOLLOW)
+    raw["follow"]["selectors"] = {}
+    assert validate_quelle(raw)
