@@ -18,6 +18,7 @@ from chreisplus.transform.mapping import get_by_dotted_path
 
 MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
+_HTML = re.compile(r"^(.*)::html\s*$")
 
 
 def fetch(
@@ -338,8 +339,35 @@ def _apply_enrichment(
     return issues
 
 
+def _inner_html(node: Any) -> str:
+    parts: list[str] = []
+    child = node.child
+    while child is not None:
+        parts.append(child.html or "")
+        child = child.next
+    return "".join(parts)
+
+
 def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
-    match = _ATTR.fullmatch(spec.strip())
+    stripped = spec.strip()
+    if "::html" in stripped and "::attr(" in stripped:
+        raise ValueError(f"invalid selector {spec!r}")
+    html_match = _HTML.fullmatch(stripped)
+    if html_match:
+        css = html_match.group(1).strip()
+        if css:
+            try:
+                found = node.css(css)
+            except Exception as exc:
+                raise ValueError(f"invalid selector {spec!r}") from exc
+            if not found:
+                return None
+            target = found[0]
+        else:
+            target = node
+        value = _inner_html(target).strip()
+        return value or None
+    match = _ATTR.fullmatch(stripped)
     if match:
         css, attr = match.group(1).strip(), match.group(2)
         if css:
@@ -360,7 +388,7 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
             return urljoin(page_url, value)
         return value
     try:
-        found = node.css(spec)
+        found = node.css(stripped)
     except Exception as exc:
         raise ValueError(f"invalid selector {spec!r}") from exc
     if not found:

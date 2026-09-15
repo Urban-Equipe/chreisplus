@@ -517,3 +517,40 @@ def test_pagination_cycle_raises(monkeypatch: pytest.MonkeyPatch):
     )
     with pytest.raises(ValueError, match="cycle"):
         fetch(src, Path("."))
+
+
+def test_html_suffix_returns_inner_markup(tmp_path: Path):
+    html = (
+        b"<article class='grid-item'>"
+        b"<div class='partial'><p>gratis</p></div>"
+        b"</article>"
+    )
+    (tmp_path / "one.html").write_bytes(html)
+    src = _src(url="file:one.html", selectors={"detail": ".partial::html"})
+    assert fetch(src, tmp_path) == [{"detail": "<p>gratis</p>"}]
+
+
+def test_text_selector_still_collapses_inner_text(tmp_path: Path):
+    html = (
+        b"<article class='grid-item'>"
+        b"<div class='partial'><p>gratis</p></div>"
+        b"</article>"
+    )
+    (tmp_path / "one.html").write_bytes(html)
+    src = _src(url="file:one.html", selectors={"detail": ".partial"})
+    assert fetch(src, tmp_path) == [{"detail": "gratis"}]
+
+
+def test_html_and_attr_suffix_together_raise(tmp_path: Path):
+    html = b"<article class='grid-item'><div class='partial'></div></article>"
+    (tmp_path / "one.html").write_bytes(html)
+    src = _src(url="file:one.html", selectors={"detail": ".partial::html::attr(id)"})
+    with pytest.raises(ValueError, match="invalid selector"):
+        fetch(src, tmp_path)
+
+
+def test_html_suffix_missing_node_is_none(tmp_path: Path):
+    html = b"<article class='grid-item'><h2>A</h2></article>"
+    (tmp_path / "one.html").write_bytes(html)
+    src = _src(url="file:one.html", selectors={"detail": ".partial::html", "title": "h2"})
+    assert fetch(src, tmp_path) == [{"detail": None, "title": "A"}]
