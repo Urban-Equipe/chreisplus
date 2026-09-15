@@ -1,0 +1,174 @@
+id: stadt-zuerich-park
+name: Parkanlagen Stadt Zürich
+organisation:
+  name: Stadt Zürich
+  website: https://data.stadt-zuerich.ch
+adapter: geojson
+url: https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Park?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=poi_park_view&OUTPUTFORMAT=geojson&SRSNAME=EPSG%3A4326
+public_url: https://data.stadt-zuerich.ch/dataset/geo_park
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: properties.poi_id
+mapping:
+  titel: properties.name
+  lat: _geojson.lat
+  lon: _geojson.lon
+  # Strasse als Rückfall, danach PLZ und Ort. Fehlt alles, greift der
+  # `adresse: null`-Default weiter unten, damit das Pflichtfeld gesetzt bleibt.
+  adresse:
+    join:
+      - coalesce:
+          - properties.adresse
+          - properties.strasse
+      - join:
+          - properties.plz
+          - properties.ort
+        separator: " "
+    separator: ", "
+  beschreibung:
+    path: properties.bemerkung
+    transform: [html_text, drop_null_segments]
+  kontakt:
+    object:
+      website: properties.www
+      email: properties.mail
+      telefonnummern:
+        list:
+          - properties.tel
+          - properties.tel2
+  oeffnungszeiten:
+    list:
+      # Every weekday used below is repeated in `when`: a schedule whose only
+      # usable day were missing there would be emitted without `wochentage`.
+      - object:
+          bezeichnung:
+            object:
+              de: {const: Gebäude}
+          wochentage:
+            object:
+              montag: properties.oeffnungszeiten_gebaeude_mo
+              dienstag: properties.oeffnungszeiten_gebaeude_di
+              mittwoch: properties.oeffnungszeiten_gebaeude_mi
+              donnerstag: properties.oeffnungszeiten_gebaeude_do
+              freitag: properties.oeffnungszeiten_gebaeude_fr
+              samstag: properties.oeffnungszeiten_gebaeude_sa
+              sonntag: properties.oeffnungszeiten_gebaeude_so
+        when:
+          - properties.oeffnungszeiten_gebaeude_mo
+          - properties.oeffnungszeiten_gebaeude_di
+          - properties.oeffnungszeiten_gebaeude_mi
+          - properties.oeffnungszeiten_gebaeude_do
+          - properties.oeffnungszeiten_gebaeude_fr
+          - properties.oeffnungszeiten_gebaeude_sa
+          - properties.oeffnungszeiten_gebaeude_so
+      - object:
+          bezeichnung:
+            object:
+              de: {const: Schalter}
+          wochentage:
+            object:
+              montag: properties.oeffnungszeiten_schalter_mo
+              dienstag: properties.oeffnungszeiten_schalter_di
+              mittwoch: properties.oeffnungszeiten_schalter_mi
+              donnerstag: properties.oeffnungszeiten_schalter_do
+              freitag: properties.oeffnungszeiten_schalter_fr
+              samstag: properties.oeffnungszeiten_schalter_sa
+              sonntag: properties.oeffnungszeiten_schalter_so
+        when:
+          - properties.oeffnungszeiten_schalter_mo
+          - properties.oeffnungszeiten_schalter_di
+          - properties.oeffnungszeiten_schalter_mi
+          - properties.oeffnungszeiten_schalter_do
+          - properties.oeffnungszeiten_schalter_fr
+          - properties.oeffnungszeiten_schalter_sa
+          - properties.oeffnungszeiten_schalter_so
+  merkmale:
+    # Jedes `when` wiederholt exakt den Ausdruck aus `werte`, damit ein Merkmal
+    # nie ohne seine Pflichtwerte entsteht.
+    list:
+      # Die undokumentierten Codes in `hindernisfreiheit` werden verlustfrei
+      # übernommen und nicht gedeutet.
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Hindernisfreiheit}
+          werte:
+            list:
+              - properties.hindernisfreiheit
+        when:
+          - properties.hindernisfreiheit
+      # "0" heisst im Datensatz "kein Behindertenparkplatz" und ist damit keine
+      # Angabe; "-1" ist der einzige positive Wert. Unbekannte Codes bleiben
+      # sichtbar, statt still zu verschwinden.
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Behindertenparkplatz}
+          werte:
+            list:
+              - lookup: properties.behindertenparkplatz
+                values:
+                  "-1": Vorhanden
+                  "0": null
+        when:
+          - lookup: properties.behindertenparkplatz
+            values:
+              "-1": Vorhanden
+              "0": null
+      - object:
+          gruppe: {const: ausstattung}
+          bezeichnung:
+            object:
+              de: {const: Infrastruktur}
+          werte:
+            list:
+              - path: properties.infrastruktur
+                transform: [html_text, drop_null_segments]
+        when:
+          - path: properties.infrastruktur
+            transform: [html_text, drop_null_segments]
+      - object:
+          gruppe: {const: hinweis}
+          bezeichnung:
+            object:
+              de: {const: Betriebsferien Gebäude}
+          werte:
+            list:
+              - lookup: properties.isbetriebsferien_gebaeude
+                values:
+                  "1": Ja
+                  "0": null
+        when:
+          - lookup: properties.isbetriebsferien_gebaeude
+            values:
+              "1": Ja
+              "0": null
+      - object:
+          gruppe: {const: hinweis}
+          bezeichnung:
+            object:
+              de: {const: Anreise (ZVV)}
+          werte:
+            list:
+              - properties.zvv_label
+              - properties.zvv_link
+        when:
+          - properties.zvv_label
+          - properties.zvv_link
+defaults:
+  kategorien: [spielen]
+  # `adresse` ist Pflichtfeld; ohne jede Adresskomponente bleibt es explizit
+  # leer, statt aus dem Dokument zu verschwinden.
+  adresse: null
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: cc0
+bildrechte: keine
+aktiv: true

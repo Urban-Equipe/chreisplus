@@ -7,6 +7,12 @@ from chreisplus.register.loader import load_quelle_file
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 QUARTIERTREFF = INSTANCE / "quellen" / "stadt-zuerich-quartiertreff.yml"
 SPIELPLAETZE = INSTANCE / "quellen" / "stadt-zuerich-spielplaetze.yml"
+PARK = INSTANCE / "quellen" / "stadt-zuerich-park.yml"
+JUGENDTREFF = INSTANCE / "quellen" / "stadt-zuerich-jugendtreff.yml"
+NACHBARSCHAFTSHILFE = INSTANCE / "quellen" / "stadt-zuerich-nachbarschaftshilfe.yml"
+
+OPENDATA_QUELLEN = (QUARTIERTREFF, SPIELPLAETZE, PARK, JUGENDTREFF, NACHBARSCHAFTSHILFE)
+QUARTIERTREFF_FAMILY = (QUARTIERTREFF, PARK, JUGENDTREFF, NACHBARSCHAFTSHILFE)
 
 QUARTIERTREFF_URL = (
     "https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Quartiertreff"
@@ -18,6 +24,24 @@ SPIELPLAETZE_URL = (
     "https://www.ogd.stadt-zuerich.ch/wfs/geoportal/POI_oeffentliche_Spielplaetze"
     "?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature"
     "&TYPENAME=poi_spielplatz_view"
+    "&OUTPUTFORMAT=geojson&SRSNAME=EPSG%3A4326"
+)
+PARK_URL = (
+    "https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Park"
+    "?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature"
+    "&TYPENAME=poi_park_view"
+    "&OUTPUTFORMAT=geojson&SRSNAME=EPSG%3A4326"
+)
+JUGENDTREFF_URL = (
+    "https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Jugendtreff"
+    "?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature"
+    "&TYPENAME=poi_jugendtreff_view"
+    "&OUTPUTFORMAT=geojson&SRSNAME=EPSG%3A4326"
+)
+NACHBARSCHAFTSHILFE_URL = (
+    "https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Nachbarschaftshilfe"
+    "?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature"
+    "&TYPENAME=poi_nachbarschaftshilfe_view"
     "&OUTPUTFORMAT=geojson&SRSNAME=EPSG%3A4326"
 )
 ARCHIVE_URL = (
@@ -58,11 +82,20 @@ def merkmale(source) -> dict[tuple[str, str], list]:
     return out
 
 
-def test_both_zuerich_opendata_sources_load_without_network():
+def test_all_zuerich_opendata_sources_load_without_network():
     quartiertreff = load_quelle_file(QUARTIERTREFF)
     spielplaetze = load_quelle_file(SPIELPLAETZE)
+    park = load_quelle_file(PARK)
+    jugendtreff = load_quelle_file(JUGENDTREFF)
+    nachbarschaftshilfe = load_quelle_file(NACHBARSCHAFTSHILFE)
 
-    for source in (quartiertreff, spielplaetze):
+    for source in (
+        quartiertreff,
+        spielplaetze,
+        park,
+        jugendtreff,
+        nachbarschaftshilfe,
+    ):
         assert source.adapter == "geojson"
         assert source.entitaet == "treffpunkt"
         assert source.aktiv is True
@@ -91,10 +124,36 @@ def test_both_zuerich_opendata_sources_load_without_network():
         "https://data.stadt-zuerich.ch/dataset/geo_poi_oeffentliche_spielplaetze"
     )
 
+    assert park.id == "stadt-zuerich-park"
+    assert park.url == PARK_URL
+    assert park.public_url == "https://data.stadt-zuerich.ch/dataset/geo_park"
+    assert park.media is None
+    assert park.bildrechte == "keine"
+
+    assert jugendtreff.id == "stadt-zuerich-jugendtreff"
+    assert jugendtreff.url == JUGENDTREFF_URL
+    assert jugendtreff.public_url == (
+        "https://data.stadt-zuerich.ch/dataset/geo_jugendtreff"
+    )
+    assert jugendtreff.media is None
+
+    assert nachbarschaftshilfe.id == "stadt-zuerich-nachbarschaftshilfe"
+    assert nachbarschaftshilfe.url == NACHBARSCHAFTSHILFE_URL
+    assert nachbarschaftshilfe.public_url == (
+        "https://data.stadt-zuerich.ch/dataset/geo_nachbarschaftshilfe"
+    )
+    assert nachbarschaftshilfe.media is None
+
 
 @pytest.mark.parametrize(
     ("path", "kategorie"),
-    [(QUARTIERTREFF, "treffen"), (SPIELPLAETZE, "spielen")],
+    [
+        (QUARTIERTREFF, "treffen"),
+        (SPIELPLAETZE, "spielen"),
+        (PARK, "spielen"),
+        (JUGENDTREFF, "treffen"),
+        (NACHBARSCHAFTSHILFE, "lernen"),
+    ],
 )
 def test_address_is_composed_generically_and_stays_a_present_field(path, kategorie):
     source = load_quelle_file(path)
@@ -106,7 +165,8 @@ def test_address_is_composed_generically_and_stays_a_present_field(path, kategor
 
 
 def test_only_the_playground_titles_are_folded():
-    assert load_quelle_file(QUARTIERTREFF).mapping["titel"] == "properties.name"
+    for path in (QUARTIERTREFF, PARK, JUGENDTREFF, NACHBARSCHAFTSHILFE):
+        assert load_quelle_file(path).mapping["titel"] == "properties.name"
     assert load_quelle_file(SPIELPLAETZE).mapping["titel"] == {
         "path": "properties.name",
         "transform": "collapse_doubled_text",
@@ -114,7 +174,7 @@ def test_only_the_playground_titles_are_folded():
 
 
 def test_kontakt_and_beschreibung_come_from_shared_source_fields():
-    for path in (QUARTIERTREFF, SPIELPLAETZE):
+    for path in (*QUARTIERTREFF_FAMILY, SPIELPLAETZE):
         source = load_quelle_file(path)
         assert source.mapping["kontakt"]["object"] == {
             "website": "properties.www",
@@ -128,7 +188,7 @@ def test_kontakt_and_beschreibung_come_from_shared_source_fields():
 
 
 def test_every_weekday_field_is_mapped_and_guards_its_own_schedule():
-    for path in (QUARTIERTREFF, SPIELPLAETZE):
+    for path in (*QUARTIERTREFF_FAMILY, SPIELPLAETZE):
         source = load_quelle_file(path)
         schedules = source.mapping["oeffnungszeiten"]["list"]
         assert len(schedules) == len(BEREICHE)
@@ -169,6 +229,9 @@ def test_zuerich_catalogue_values_map_onto_generic_merkmale_groups():
         ],
     }
 
+    for path in (PARK, JUGENDTREFF, NACHBARSCHAFTSHILFE):
+        assert merkmale(load_quelle_file(path)) == quartiertreff
+
     assert spielplaetze == {
         ("zielgruppe", "Eignung"): ["properties.eignung"],
         ("hinweis", "Art der Anlage"): ["properties.typ"],
@@ -204,7 +267,7 @@ def test_playgrounds_drop_the_disabled_parking_field_that_carries_no_value():
 
 
 def test_every_merkmal_guard_repeats_its_own_value_expression():
-    for path in (QUARTIERTREFF, SPIELPLAETZE):
+    for path in OPENDATA_QUELLEN:
         source = load_quelle_file(path)
         for entry in source.mapping["merkmale"]["list"]:
             assert entry["when"] == entry["object"]["werte"]["list"]
@@ -232,6 +295,6 @@ def test_playground_media_joins_the_archive_on_poi_id():
     assert media.limits.max_total_uncompressed_bytes >= 200 * 1024 * 1024
 
 
-def test_publish_internet_never_filters_either_source():
-    for path in (QUARTIERTREFF, SPIELPLAETZE):
+def test_publish_internet_never_filters_any_opendata_source():
+    for path in OPENDATA_QUELLEN:
         assert "publish_internet" not in path.read_text(encoding="utf-8")
