@@ -521,9 +521,7 @@ def test_pagination_cycle_raises(monkeypatch: pytest.MonkeyPatch):
 
 def test_html_suffix_returns_inner_markup(tmp_path: Path):
     html = (
-        b"<article class='grid-item'>"
-        b"<div class='partial'><p>gratis</p></div>"
-        b"</article>"
+        b"<article class='grid-item'><div class='partial'><p>gratis</p></div></article>"
     )
     (tmp_path / "one.html").write_bytes(html)
     src = _src(url="file:one.html", selectors={"detail": ".partial::html"})
@@ -532,9 +530,7 @@ def test_html_suffix_returns_inner_markup(tmp_path: Path):
 
 def test_text_selector_still_collapses_inner_text(tmp_path: Path):
     html = (
-        b"<article class='grid-item'>"
-        b"<div class='partial'><p>gratis</p></div>"
-        b"</article>"
+        b"<article class='grid-item'><div class='partial'><p>gratis</p></div></article>"
     )
     (tmp_path / "one.html").write_bytes(html)
     src = _src(url="file:one.html", selectors={"detail": ".partial"})
@@ -552,7 +548,9 @@ def test_html_and_attr_suffix_together_raise(tmp_path: Path):
 def test_html_suffix_missing_node_is_none(tmp_path: Path):
     html = b"<article class='grid-item'><h2>A</h2></article>"
     (tmp_path / "one.html").write_bytes(html)
-    src = _src(url="file:one.html", selectors={"detail": ".partial::html", "title": "h2"})
+    src = _src(
+        url="file:one.html", selectors={"detail": ".partial::html", "title": "h2"}
+    )
     assert fetch(src, tmp_path) == [{"detail": None, "title": "A"}]
 
 
