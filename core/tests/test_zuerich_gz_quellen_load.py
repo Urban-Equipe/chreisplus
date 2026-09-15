@@ -49,3 +49,13 @@ def test_gz_quellen_load():
     assert treffpunkt.geo.bounds.max_lat == 47.45
     assert treffpunkt.geo.bounds.min_lon == 8.44
     assert treffpunkt.geo.bounds.max_lon == 8.63
+    assert aktivitaet.follow is not None
+    assert aktivitaet.follow.url_field == "url"
+    assert aktivitaet.follow.selectors == {"detail": ".partial::html"}
+    assert aktivitaet.follow.exclude == (".social-bookmark-icons",)
+    assert aktivitaet.follow.required is False
+    assert aktivitaet.mapping["beschreibung"] == {
+        "path": "detail",
+        "transform": "html_text",
+    }
+    assert treffpunkt.follow is None

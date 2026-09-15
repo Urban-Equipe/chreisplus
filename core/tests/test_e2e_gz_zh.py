@@ -36,6 +36,9 @@ mapping:
   titel: title
   weblokalisierung: url
   kategorien: sparten
+  beschreibung:
+    path: detail
+    transform: html_text
 kategorien_mapping:
   Bewegung/Tanz: [make]
   Treffs/Gruppen: [meet]
@@ -46,6 +49,13 @@ pagination:
     action: more_post_ajax
     type: angebote
     qty: 2000
+follow:
+  url: url
+  selectors:
+    detail: ".partial::html"
+  exclude:
+    - .social-bookmark-icons
+  required: false
 lizenz: cc0
 bildrechte: keine
 aktiv: true
@@ -200,6 +210,16 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
     }
     assert aktivitaeten_by_title["Yoga"]["treffpunkt_id"] == "tp_gz-oerlikon"
     assert aktivitaeten_by_title["Spieltreff"]["treffpunkt_id"] == "tp_gz-affoltern"
+    yoga = aktivitaeten_by_title["Yoga"]
+    lines = [line for line in yoga["beschreibung"]["de"].splitlines() if line]
+    assert lines[0] == "Kosten"
+    assert "gratis" in yoga["beschreibung"]["de"]
+    assert "ohne Anmeldung" in yoga["beschreibung"]["de"]
+    assert "Im Sprach-Café üben." in yoga["beschreibung"]["de"]
+    assert "Facebook" not in yoga["beschreibung"]["de"]
+    spiel = aktivitaeten_by_title["Spieltreff"]
+    assert "5 Franken" in spiel["beschreibung"]["de"]
+    assert "Facebook" not in spiel["beschreibung"]["de"]
     assert any(
         aktivitaet.get("wiederholung") or aktivitaet.get("start")
         for aktivitaet in aktivitaeten
