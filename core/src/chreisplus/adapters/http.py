@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -61,6 +62,17 @@ def post(url: str, data: dict[str, str], http: HttpConfig | None = None) -> byte
     if not _robots_allowed(cfg, parsed.scheme, parsed.netloc, url):
         raise PermissionError(f"robots.txt disallows {url}")
     return _http_post(url, data, cfg)
+
+
+def post_json(url: str, payload: dict, http: HttpConfig | None = None) -> bytes:
+    cfg = http if http is not None else HttpConfig()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError(f"unsupported url scheme: {url!r}")
+    if not _robots_allowed(cfg, parsed.scheme, parsed.netloc, url):
+        raise PermissionError(f"robots.txt disallows {url}")
+    body = json.dumps(payload).encode("utf-8")
+    return _http_post_bytes(url, body, "application/json", cfg)
 
 
 def _robots_allowed(cfg: HttpConfig, scheme: str, netloc: str, url: str) -> bool:
@@ -145,6 +157,15 @@ def _http_get(url: str, cfg: HttpConfig) -> bytes:
 
 
 def _http_post(url: str, data: dict[str, str], cfg: HttpConfig) -> bytes:
+    body = urlencode(data).encode("utf-8")
+    return _http_post_bytes(
+        url, body, "application/x-www-form-urlencoded", cfg
+    )
+
+
+def _http_post_bytes(
+    url: str, body: bytes, content_type: str, cfg: HttpConfig
+) -> bytes:
     host = urlparse(url).hostname or ""
     last = cfg.last_start.get(host)
     if last is not None:
@@ -153,13 +174,12 @@ def _http_post(url: str, data: dict[str, str], cfg: HttpConfig) -> bytes:
             cfg.sleep(wait)
     cfg.last_start[host] = cfg.monotonic()
 
-    body = urlencode(data).encode("utf-8")
     request = Request(
         url,
         data=body,
         headers={
             "User-Agent": cfg.user_agent,
-            "Content-Type": "application/x-www-form-urlencoded",
+            "Content-Type": content_type,
         },
         method="POST",
     )
