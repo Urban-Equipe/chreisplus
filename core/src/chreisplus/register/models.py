@@ -69,6 +69,22 @@ class CrawlEnrichment:
 
 
 @dataclass(frozen=True)
+class CrawlFollow:
+    """Declarative per-record fetch of each listing URL.
+
+    ``required`` is an aggregate guard, not a per-record flag: it fails the
+    whole source before any upsert when at least one primary record has a
+    usable follow URL and zero follow pages were successfully read.
+    Individual missing URLs or fetch failures stay non-fatal warnings.
+    """
+
+    url_field: str
+    selectors: dict[str, str]
+    exclude: tuple[str, ...]
+    required: bool
+
+
+@dataclass(frozen=True)
 class GeoBounds:
     min_lat: float
     max_lat: float
@@ -132,6 +148,7 @@ class Source:
     selectors: dict[str, str] | None = None
     pagination: dict | None = None
     enrichments: tuple[CrawlEnrichment, ...] = ()
+    follow: CrawlFollow | None = None
     geo: GeoConfig | None = None
     public_url: str | None = None
     media: MediaConfig | None = None
