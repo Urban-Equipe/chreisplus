@@ -184,6 +184,8 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     assert "media" not in sources["stadt-zuerich-jugendtreff"]
     assert "media" not in sources["stadt-zuerich-nachbarschaftshilfe"]
     assert sources["stadt-zuerich-park"]["geo"]["unresolved"] == 0
+    assert sources["stadt-zuerich-jugendtreff"]["geo"]["unresolved"] == 0
+    assert sources["stadt-zuerich-nachbarschaftshilfe"]["geo"]["unresolved"] == 0
     assert sources["stadt-zuerich-spielplaetze"]["media"] == {
         "status": "updated",
         "matched": 3,
@@ -347,6 +349,10 @@ def test_offline_park_record_keeps_every_structured_detail(tmp_path: Path):
     assert private["source_url"] == "https://data.stadt-zuerich.ch/dataset/geo_park"
     assert private["kategorien"] == ["spielen"]
     assert private["kontakt"]["website"] == "https://www.stadt-zuerich.ch/park-letten"
+    assert any(
+        plan["bezeichnung"]["de"] == "Gebäude"
+        for plan in private.get("oeffnungszeiten", [])
+    )
     assert merkmal(private, "zugaenglichkeit", "Behindertenparkplatz") == ["Vorhanden"]
     leer = docs["stadt-zuerich-park:pk-leer"]
     assert "oeffnungszeiten" not in leer

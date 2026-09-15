@@ -5,9 +5,14 @@ real WFS responses plus the ~95 MiB playground photo archive. It exists to
 catch drift the fixtures cannot see — renamed source fields, a moved archive,
 or a download that no longer finishes inside the runner's media budget.
 
-The floors below sit far under what the sources deliver today (29 / 188 / 128
-on 9 September 2026), so ordinary editorial churn does not trip them while a
-collapsed dataset or a broken mapping still does.
+The floors below sit far under what the sources deliver today, so ordinary
+editorial churn does not trip them while a collapsed dataset or a broken
+mapping still does. Observed record counts on 15 September 2026:
+Quartiertreff 29, Spielplätze 188, Spielplätze mit Bild 128; Park 126
+records (kontakt 97, merkmale 126, adresse 126); Jugendtreff 15;
+Nachbarschaftshilfe 16 (kontakt 15). Overlapping POIs across Park,
+Jugendtreff, Spielplätze, and other layers are expected; cross-source
+deduplication is out of scope (product decision).
 """
 
 from __future__ import annotations
@@ -63,7 +68,7 @@ GRUPPEN = {"ausstattung", "zielgruppe", "zugaenglichkeit", "hinweis"}
 FLOORS = {
     QUARTIERTREFF: {"records": 20, "kontakt": 20, "merkmale": 20, "adresse": 20},
     SPIELPLAETZE: {"records": 120, "kontakt": 120, "merkmale": 120, "adresse": 120},
-    PARK: {"records": 80, "kontakt": 64, "merkmale": 84, "adresse": 84},
+    PARK: {"records": 84, "kontakt": 64, "merkmale": 84, "adresse": 84},
     JUGENDTREFF: {"records": 10, "kontakt": 10, "merkmale": 10, "adresse": 10},
     NACHBARSCHAFTSHILFE: {
         "records": 10,
