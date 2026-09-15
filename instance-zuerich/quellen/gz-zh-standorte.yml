@@ -5,7 +5,7 @@ organisation:
   website: https://gz-zh.ch
 adapter: crawl
 url: https://gz-zh.ch/standorte/liste/
-frequenz: woechentlich
+frequenz: monatlich
 entitaet: treffpunkt
 external_id: url
 item_selector: article.gz-item[data-link^="/gz-"]

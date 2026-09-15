@@ -5,7 +5,7 @@ organisation:
   website: https://www.zuerich1.ch
 adapter: crawl
 url: https://www.zuerich1.ch/agenda
-frequenz: woechentlich
+frequenz: taeglich
 entitaet: aktivitaet
 external_id: url
 item_selector: .js-item
