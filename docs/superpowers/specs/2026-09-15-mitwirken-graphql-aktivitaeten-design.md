@@ -1,7 +1,7 @@
 # Mitwirken-Aktivitäten über GraphQL – Design
 
 **Datum:** 2026-09-15  
-**Status:** zur Prüfung  
+**Status:** umgesetzt  
 **Vokabular:** Aktivität und Treffpunkt. Decidim-«Meetings» sind die
 Quellbezeichnung, auf Chreis+ werden sie Aktivitäten.
 
