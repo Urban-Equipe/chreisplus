@@ -15,7 +15,7 @@ def test_qh6_quelle_loads():
     assert source.adapter == "crawl"
     assert source.entitaet == "aktivitaet"
     assert source.aktiv is True
-    assert source.frequenz == "woechentlich"
+    assert source.frequenz == "taeglich"
     assert source.external_id_path == "url"
     assert source.url == "https://qh6.ch/was-laeuft-im-quartierhaus/"
     assert source.organisation["name"] == "Quartierhaus Kreis 6"
