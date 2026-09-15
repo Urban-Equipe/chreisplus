@@ -101,6 +101,8 @@ def load_quelle_file(path: Path) -> Source:
         geo=_load_geo(raw),
         public_url=raw.get("public_url"),
         media=_load_media(raw),
+        query=raw.get("query"),
+        records_path=raw.get("records_path"),
     )
 
 

@@ -41,7 +41,7 @@ quellen/*.yml  →  Adapter        →  transform          →  store        →
 Ein Lauf: `uv run --project core chreisplus run --instance instance-zuerich [--force] [--dry-run]`
 
 Adapter (`core/src/chreisplus/adapters/`): `ics` · `rss` · `jsonld` · `rest` ·
-`crawl` · `geojson` · `manuell`. Ein Adapter liefert **rohe Records**, keine
+`graphql` · `crawl` · `geojson` · `manuell`. Ein Adapter liefert **rohe Records**, keine
 fertigen Entitäten — die Übersetzung in das Datenmodell macht `transform/`,
 gesteuert über den `mapping`-Block der Quell-YAML.
 

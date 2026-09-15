@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from chreisplus.adapters import crawl, geojson, ics, jsonld, manuell, rest, rss
+from chreisplus.adapters import crawl, geojson, graphql, ics, jsonld, manuell, rest, rss
 from chreisplus.adapters.http import HttpConfig
 from chreisplus.adapters.result import AdapterBatch
 from chreisplus.register.models import Source
@@ -12,6 +12,7 @@ from chreisplus.register.models import Source
 ADAPTERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "crawl": crawl.fetch,
     "geojson": geojson.fetch,
+    "graphql": graphql.fetch,
     "manuell": manuell.fetch,
     "ics": ics.fetch,
     "rss": rss.fetch,

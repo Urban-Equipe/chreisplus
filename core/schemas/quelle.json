@@ -142,7 +142,7 @@
     },
     "adapter": {
       "type": "string",
-      "enum": ["ics", "rss", "jsonld", "rest", "crawl", "manuell", "geojson"]
+      "enum": ["ics", "rss", "jsonld", "rest", "crawl", "manuell", "geojson", "graphql"]
     },
     "url": {"type": "string"},
     "public_url": {"type": "string"},
@@ -276,6 +276,8 @@
         }
       }
     },
+    "query": {"type": "string", "minLength": 1},
+    "records_path": {"type": "string", "minLength": 1},
     "pagination": {
       "type": "object",
       "oneOf": [
@@ -314,19 +316,38 @@
       ]
     }
   },
-  "if": {
-    "properties": {"adapter": {"const": "crawl"}},
-    "required": ["adapter"]
-  },
-  "then": {
-    "required": ["item_selector", "selectors"]
-  },
-  "else": {
-    "properties": {
-      "item_selector": false,
-      "selectors": false,
-      "pagination": false,
-      "enrichments": false
+  "allOf": [
+    {
+      "if": {
+        "properties": {"adapter": {"const": "crawl"}},
+        "required": ["adapter"]
+      },
+      "then": {
+        "required": ["item_selector", "selectors"]
+      },
+      "else": {
+        "properties": {
+          "item_selector": false,
+          "selectors": false,
+          "pagination": false,
+          "enrichments": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"adapter": {"const": "graphql"}},
+        "required": ["adapter"]
+      },
+      "then": {
+        "required": ["query", "records_path"]
+      },
+      "else": {
+        "properties": {
+          "query": false,
+          "records_path": false
+        }
+      }
     }
-  }
+  ]
 }
