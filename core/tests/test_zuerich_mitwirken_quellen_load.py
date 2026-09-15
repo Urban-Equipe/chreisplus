@@ -6,9 +6,7 @@ INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 
 
 def test_mitwirken_quelle_load():
-    source = load_quelle_file(
-        INSTANCE / "quellen" / "stadt-zuerich-mitwirken.yml"
-    )
+    source = load_quelle_file(INSTANCE / "quellen" / "stadt-zuerich-mitwirken.yml")
     assert source.id == "stadt-zuerich-mitwirken"
     assert source.adapter == "graphql"
     assert source.entitaet == "aktivitaet"
@@ -21,9 +19,7 @@ def test_mitwirken_quelle_load():
     assert source.aktiv is True
     assert source.organisation["name"] == "Stadt Zürich"
     assert source.organisation["website"] == "https://mitwirken.stadt-zuerich.ch"
-    assert source.records_path == (
-        "participatoryProcesses.components.meetings.nodes"
-    )
+    assert source.records_path == ("participatoryProcesses.components.meetings.nodes")
     assert source.query is not None
     assert 'translation(locale: "de")' in source.query
     assert "pageInfo" in source.query

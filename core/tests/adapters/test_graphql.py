@@ -16,8 +16,14 @@ NESTED = {
                         "meetings": {
                             "pageInfo": {"hasNextPage": False},
                             "nodes": [
-                                {"id": "1", "title": {"translation": "Mitwirkungsstand"}},
-                                {"id": "2", "title": {"translation": "Projektschmiede III."}},
+                                {
+                                    "id": "1",
+                                    "title": {"translation": "Mitwirkungsstand"},
+                                },
+                                {
+                                    "id": "2",
+                                    "title": {"translation": "Projektschmiede III."},
+                                },
                             ],
                         }
                     },
@@ -34,7 +40,9 @@ NESTED = {
 }
 
 
-def _source(url: str, records_path: str = "participatoryProcesses.components.meetings.nodes") -> Source:
+def _source(
+    url: str, records_path: str = "participatoryProcesses.components.meetings.nodes"
+) -> Source:
     return Source(
         id="s",
         name="s",
@@ -71,9 +79,7 @@ def test_missing_data_raises(tmp_path: Path):
 
 
 def test_null_data_raises(tmp_path: Path):
-    (tmp_path / "payload.json").write_text(
-        json.dumps({"data": None}), encoding="utf-8"
-    )
+    (tmp_path / "payload.json").write_text(json.dumps({"data": None}), encoding="utf-8")
     with pytest.raises(TypeError, match="GraphQL response data must be an object"):
         fetch(_source("file:payload.json"), tmp_path)
 

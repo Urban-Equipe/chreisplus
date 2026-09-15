@@ -67,7 +67,9 @@ def test_offline_mitwirken_writes_valid_activities_idempotently(tmp_path: Path):
     code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
 
     assert code == 0, report
-    src = next(item for item in report["sources"] if item["id"] == "stadt-zuerich-mitwirken")
+    src = next(
+        item for item in report["sources"] if item["id"] == "stadt-zuerich-mitwirken"
+    )
     assert src["status"] == "ok", src
     docs = load_docs(instance)
     assert set(docs) == {

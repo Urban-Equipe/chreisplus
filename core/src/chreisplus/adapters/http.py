@@ -158,9 +158,7 @@ def _http_get(url: str, cfg: HttpConfig) -> bytes:
 
 def _http_post(url: str, data: dict[str, str], cfg: HttpConfig) -> bytes:
     body = urlencode(data).encode("utf-8")
-    return _http_post_bytes(
-        url, body, "application/x-www-form-urlencoded", cfg
-    )
+    return _http_post_bytes(url, body, "application/x-www-form-urlencoded", cfg)
 
 
 def _http_post_bytes(
