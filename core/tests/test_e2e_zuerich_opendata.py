@@ -22,9 +22,9 @@ ARCHIVE_URL = (
     "https://www.ogd.stadt-zuerich.ch/geoportal_data_static/fotos-der-spielplaetze.zip"
 )
 
-# Only the three network endpoints are swapped; everything else in the two
-# production YAMLs is exercised verbatim. Matching on the whole indented key
-# keeps the media ``source_url`` — which carries the same archive URL — intact.
+# Only the network endpoints are swapped; everything else in the production
+# YAMLs is exercised verbatim. Matching on the whole indented key keeps the
+# media ``source_url`` — which carries the same archive URL — intact.
 FETCH_URL_REPLACEMENTS = {
     "stadt-zuerich-quartiertreff.yml": {
         "url: https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Quartiertreff": (
@@ -36,6 +36,21 @@ FETCH_URL_REPLACEMENTS = {
         "POI_oeffentliche_Spielplaetze": "url: file:opendata/spielplaetze.geojson",
         "  url: https://www.ogd.stadt-zuerich.ch/geoportal_data_static/"
         "fotos-der-spielplaetze.zip": "  url: file:opendata/spielplaetze-bilder.zip",
+    },
+    "stadt-zuerich-park.yml": {
+        "url: https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Park": (
+            "url: file:opendata/park.geojson"
+        ),
+    },
+    "stadt-zuerich-jugendtreff.yml": {
+        "url: https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Jugendtreff": (
+            "url: file:opendata/jugendtreff.geojson"
+        ),
+    },
+    "stadt-zuerich-nachbarschaftshilfe.yml": {
+        "url: https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Nachbarschaftshilfe": (
+            "url: file:opendata/nachbarschaftshilfe.geojson"
+        ),
     },
 }
 
@@ -111,6 +126,9 @@ def test_opendata_fixtures_are_self_contained():
     assert (OPENDATA / "quartiertreff.geojson").is_file()
     assert (OPENDATA / "spielplaetze.geojson").is_file()
     assert (OPENDATA / "spielplaetze-bilder.zip").is_file()
+    assert (OPENDATA / "park.geojson").is_file()
+    assert (OPENDATA / "jugendtreff.geojson").is_file()
+    assert (OPENDATA / "nachbarschaftshilfe.geojson").is_file()
     total = sum(path.stat().st_size for path in OPENDATA.glob("*.zip"))
     assert total < 20 * 1024
 
@@ -126,20 +144,35 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     assert {s["id"] for s in report["sources"]} == {
         "stadt-zuerich-quartiertreff",
         "stadt-zuerich-spielplaetze",
+        "stadt-zuerich-park",
+        "stadt-zuerich-jugendtreff",
+        "stadt-zuerich-nachbarschaftshilfe",
     }
     assert all(s["status"] == "ok" for s in report["sources"]), report
     assert report["errors"] == [], report
 
     quartiertreff_docs = load_docs(instance, "stadt-zuerich-quartiertreff")
     spielplatz_docs = load_docs(instance, "stadt-zuerich-spielplaetze")
+    park_docs = load_docs(instance, "stadt-zuerich-park")
+    jugend_docs = load_docs(instance, "stadt-zuerich-jugendtreff")
+    nachbar_docs = load_docs(instance, "stadt-zuerich-nachbarschaftshilfe")
     assert len(quartiertreff_docs) == len(quartiertreff_features)
     assert len(spielplatz_docs) == len(spielplatz_features)
+    assert len(park_docs) == len(load_features("park.geojson"))
+    assert len(jugend_docs) == len(load_features("jugendtreff.geojson"))
+    assert len(nachbar_docs) == len(load_features("nachbarschaftshilfe.geojson"))
     assert any(
         external_id.endswith(":qt-private") for external_id in quartiertreff_docs
     )
     assert any(external_id.endswith(":sp-private") for external_id in spielplatz_docs)
+    assert any(external_id.endswith(":pk-private") for external_id in park_docs)
+    assert any(external_id.endswith(":jt-private") for external_id in jugend_docs)
+    assert any(external_id.endswith(":nh-private") for external_id in nachbar_docs)
     assert {doc["kategorien"][0] for doc in quartiertreff_docs.values()} == {"treffen"}
     assert {doc["kategorien"][0] for doc in spielplatz_docs.values()} == {"spielen"}
+    assert {doc["kategorien"][0] for doc in park_docs.values()} == {"spielen"}
+    assert {doc["kategorien"][0] for doc in jugend_docs.values()} == {"treffen"}
+    assert {doc["kategorien"][0] for doc in nachbar_docs.values()} == {"lernen"}
 
     sources = {source["id"]: source for source in report["sources"]}
     assert sources["stadt-zuerich-quartiertreff"]["geo"] == {
@@ -147,6 +180,10 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
         "unresolved": 0,
     }
     assert "media" not in sources["stadt-zuerich-quartiertreff"]
+    assert "media" not in sources["stadt-zuerich-park"]
+    assert "media" not in sources["stadt-zuerich-jugendtreff"]
+    assert "media" not in sources["stadt-zuerich-nachbarschaftshilfe"]
+    assert sources["stadt-zuerich-park"]["geo"]["unresolved"] == 0
     assert sources["stadt-zuerich-spielplaetze"]["media"] == {
         "status": "updated",
         "matched": 3,
@@ -298,6 +335,24 @@ def test_offline_quartiertreff_record_keeps_every_structured_detail(tmp_path: Pa
     assert "beschreibung" not in leer
     # "NULL;NULL" is a placeholder spelling, not content.
     assert "merkmale" not in leer
+
+
+def test_offline_park_record_keeps_every_structured_detail(tmp_path: Path):
+    instance, fixtures = build_instance(tmp_path)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    docs = load_docs(instance, "stadt-zuerich-park")
+    private = docs["stadt-zuerich-park:pk-private"]
+    assert private["titel"] == {"de": "Park am Letten"}
+    assert private["adresse"] == "Lettenstrasse 10, 8006 Zürich"
+    assert private["source_url"] == "https://data.stadt-zuerich.ch/dataset/geo_park"
+    assert private["kategorien"] == ["spielen"]
+    assert private["kontakt"]["website"] == "https://www.stadt-zuerich.ch/park-letten"
+    assert merkmal(private, "zugaenglichkeit", "Behindertenparkplatz") == ["Vorhanden"]
+    leer = docs["stadt-zuerich-park:pk-leer"]
+    assert "oeffnungszeiten" not in leer
+    assert "merkmale" not in leer
+    ohne = docs["stadt-zuerich-park:pk-ohne-adresse"]
+    assert ohne["adresse"] == "Sihlpromenade, 8004 Zürich"
 
 
 def test_offline_playground_media_lands_next_to_the_matching_records(tmp_path: Path):
