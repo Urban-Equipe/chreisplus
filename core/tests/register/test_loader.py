@@ -24,6 +24,49 @@ bildrechte: keine
 aktiv: true
 """
 
+GRAPHQL_MIN = """
+id: api
+name: API
+organisation:
+  name: Org
+  website: https://example.org
+adapter: graphql
+url: https://example.org/api
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: id
+query: "{ ping }"
+records_path: items
+mapping:
+  titel: title
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def test_loads_graphql_query_and_records_path(tmp_path: Path):
+    path = tmp_path / "api.yml"
+    path.write_text(GRAPHQL_MIN, encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.adapter == "graphql"
+    assert source.query == "{ ping }"
+    assert source.records_path == "items"
+
+
+def test_graphql_requires_query_and_records_path():
+    raw = yaml.safe_load(GRAPHQL_MIN)
+    del raw["query"]
+    del raw["records_path"]
+    assert validate_quelle(raw)
+
+
+def test_non_graphql_forbids_query_and_records_path():
+    raw = yaml.safe_load(MIN)
+    raw["query"] = "{ ping }"
+    raw["records_path"] = "items"
+    assert validate_quelle(raw)
+
 
 def test_load_quelle_file(tmp_path: Path):
     p = tmp_path / "gz-test.yml"

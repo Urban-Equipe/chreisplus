@@ -135,3 +135,5 @@ class Source:
     geo: GeoConfig | None = None
     public_url: str | None = None
     media: MediaConfig | None = None
+    query: str | None = None
+    records_path: str | None = None
