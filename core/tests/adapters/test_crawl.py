@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from chreisplus.adapters.registry import fetch, fetch_batch
-from chreisplus.register.models import CrawlEnrichment, Source
+from chreisplus.register.models import CrawlEnrichment, CrawlFollow, Source
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
@@ -554,3 +554,151 @@ def test_html_suffix_missing_node_is_none(tmp_path: Path):
     (tmp_path / "one.html").write_bytes(html)
     src = _src(url="file:one.html", selectors={"detail": ".partial::html", "title": "h2"})
     assert fetch(src, tmp_path) == [{"detail": None, "title": "A"}]
+
+
+def _follow(
+    *,
+    required: bool = False,
+    url_field: str = "url",
+    exclude: tuple[str, ...] = (".social-bookmark-icons",),
+) -> CrawlFollow:
+    return CrawlFollow(
+        url_field=url_field,
+        selectors={"detail": ".partial::html"},
+        exclude=exclude,
+        required=required,
+    )
+
+
+def test_follow_fills_inner_html_and_drops_excluded_nodes(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (tmp_path / "detail.html").write_text(
+        "<div class='partial'>"
+        "<p>gratis</p>"
+        "<div class='social-bookmark-icons'>Facebook</div>"
+        "<p>Im Sprach-Café üben.</p>"
+        "</div>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={"title": "h2", "url": "::attr(data-link)"},
+        follow=_follow(),
+    )
+    batch = fetch_batch(src, tmp_path)
+    assert batch.records[0]["title"] == "Yoga"
+    assert "<p>gratis</p>" in batch.records[0]["detail"]
+    assert "Im Sprach-Café üben." in batch.records[0]["detail"]
+    assert "Facebook" not in batch.records[0]["detail"]
+    assert batch.issues == []
+
+
+def test_follow_missing_url_warns(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item'><h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={"title": "h2", "url": "::attr(data-link)"},
+        follow=_follow(),
+    )
+    batch = fetch_batch(src, tmp_path)
+    assert batch.records[0]["detail"] is None
+    assert [issue.kind for issue in batch.issues] == ["follow_missing"]
+    assert batch.issues[0].external_id is None
+    assert batch.issues[0].fields == ("detail",)
+    assert batch.issues[0].message == "no follow url on the primary record"
+
+
+def test_follow_failed_fetch_warns_and_keeps_listing_fields(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item' data-link='file:missing.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={"title": "h2", "url": "::attr(data-link)"},
+        follow=_follow(),
+    )
+    batch = fetch_batch(src, tmp_path)
+    assert batch.records[0]["title"] == "Yoga"
+    assert batch.records[0]["detail"] is None
+    assert [issue.kind for issue in batch.issues] == ["follow_failed"]
+    assert batch.issues[0].external_id == "prog:file:missing.html"
+    assert batch.issues[0].message == "follow page could not be fetched"
+
+
+def test_required_follow_with_zero_successful_fetches_raises(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item' data-link='file:missing.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={"title": "h2", "url": "::attr(data-link)"},
+        follow=_follow(required=True),
+    )
+    with pytest.raises(ValueError, match="required follow fetched zero pages"):
+        fetch_batch(src, tmp_path)
+
+
+def test_optional_follow_with_zero_successful_fetches_stays_ok(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item' data-link='file:missing.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={"title": "h2", "url": "::attr(data-link)"},
+        follow=_follow(required=False),
+    )
+    batch = fetch_batch(src, tmp_path)
+    assert batch.records[0]["title"] == "Yoga"
+    assert [issue.kind for issue in batch.issues] == ["follow_failed"]
+
+
+def test_follow_conflict_keeps_primary_value(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item' data-link='file:detail.html'>"
+        "<h2>Yoga</h2><div class='detail'>listing</div></article>",
+        encoding="utf-8",
+    )
+    (tmp_path / "detail.html").write_text(
+        "<div class='partial'><p>detail-page</p></div>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={
+            "title": "h2",
+            "url": "::attr(data-link)",
+            "detail": ".detail",
+        },
+        follow=_follow(),
+    )
+    batch = fetch_batch(src, tmp_path)
+    assert batch.records[0]["detail"] == "listing"
+    assert [issue.kind for issue in batch.issues] == ["follow_conflict"]
+    assert batch.issues[0].message == "follow values conflict with the primary record"
+
+
+def test_required_follow_does_not_fail_when_no_record_has_url(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item'><h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={"title": "h2", "url": "::attr(data-link)"},
+        follow=_follow(required=True),
+    )
+    batch = fetch_batch(src, tmp_path)
+    assert [issue.kind for issue in batch.issues] == ["follow_missing"]

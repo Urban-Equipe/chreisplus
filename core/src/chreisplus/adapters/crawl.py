@@ -12,7 +12,7 @@ from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig
 from chreisplus.adapters.result import AdapterBatch
 from chreisplus.issues import RecordIssue
-from chreisplus.register.models import CrawlEnrichment, Source
+from chreisplus.register.models import CrawlEnrichment, CrawlFollow, Source
 from chreisplus.store.identity import upsert_key
 from chreisplus.transform.mapping import get_by_dotted_path
 
@@ -41,6 +41,17 @@ def fetch_batch(
             _apply_enrichment(
                 records,
                 enrichment,
+                fixtures_dir,
+                http,
+                source_id=source.id,
+                external_id_path=source.external_id_path,
+            )
+        )
+    if source.follow is not None:
+        issues.extend(
+            _apply_follow(
+                records,
+                source.follow,
                 fixtures_dir,
                 http,
                 source_id=source.id,
@@ -244,6 +255,102 @@ def _join_key(value: Any) -> str | None:
     if value is None:
         return None
     return str(value).strip() or None
+
+
+def _external_id(
+    record: dict[str, Any], source_id: str, external_id_path: str
+) -> str | None:
+    raw_external_id = get_by_dotted_path(record, external_id_path)
+    if raw_external_id is None:
+        return None
+    text = str(raw_external_id).strip()
+    return upsert_key(source_id, text) if text else None
+
+
+def _apply_exclude(tree: HTMLParser, exclude: tuple[str, ...]) -> None:
+    for spec in exclude:
+        try:
+            found = tree.css(spec)
+        except Exception as exc:
+            raise ValueError(f"invalid selector {spec!r}") from exc
+        for node in found:
+            node.decompose()
+
+
+def _apply_follow(
+    records: list[dict[str, Any]],
+    follow: CrawlFollow,
+    fixtures_dir: Path,
+    http: HttpConfig | None,
+    *,
+    source_id: str,
+    external_id_path: str,
+) -> list[RecordIssue]:
+    probe = HTMLParser(b"<html></html>")
+    _apply_exclude(probe, follow.exclude)
+    for spec in follow.selectors.values():
+        _extract_field(probe, spec, "")
+
+    issues: list[RecordIssue] = []
+    fetched = 0
+    had_url = False
+    selector_keys = tuple(follow.selectors)
+    for record in records:
+        for field in selector_keys:
+            record.setdefault(field, None)
+        follow_url = _join_key(record.get(follow.url_field))
+        external_id = _external_id(record, source_id, external_id_path)
+        if follow_url is None:
+            issues.append(
+                RecordIssue(
+                    kind="follow_missing",
+                    severity="warn",
+                    external_id=external_id,
+                    fields=selector_keys,
+                    message="no follow url on the primary record",
+                )
+            )
+            continue
+        had_url = True
+        try:
+            html = get_payload(follow_url, fixtures_dir, http)
+        except (OSError, PermissionError, TimeoutError, ValueError):
+            issues.append(
+                RecordIssue(
+                    kind="follow_failed",
+                    severity="warn",
+                    external_id=external_id,
+                    fields=selector_keys,
+                    message="follow page could not be fetched",
+                )
+            )
+            continue
+        fetched += 1
+        tree = HTMLParser(html)
+        _apply_exclude(tree, follow.exclude)
+        extracted = {
+            key: _extract_field(tree, spec, follow_url)
+            for key, spec in follow.selectors.items()
+        }
+        conflicting: list[str] = []
+        for field, value in extracted.items():
+            if record.get(field) is None:
+                record[field] = value
+            elif value is not None and record[field] != value:
+                conflicting.append(field)
+        if conflicting:
+            issues.append(
+                RecordIssue(
+                    kind="follow_conflict",
+                    severity="warn",
+                    external_id=external_id,
+                    fields=tuple(conflicting),
+                    message="follow values conflict with the primary record",
+                )
+            )
+    if follow.required and had_url and fetched == 0:
+        raise ValueError("required follow fetched zero pages")
+    return issues
 
 
 def _any_match(
