@@ -55,10 +55,14 @@ example.org {
 	# Form submissions always reach the Astro Node relay.
 	# header_up overwrites (not appends) X-Forwarded-For, so a client supplied
 	# header cannot spoof the IP the relay rate-limits on.
+	# X-Forwarded-Proto/Host let Astro reconstruct the public HTTPS origin for
+	# CSRF origin checks (security.allowedDomains from CHREISPLUS_SITE).
 	@meldung_relay path /de/meldung/senden /de/meldung/senden/
 	handle @meldung_relay {
 		reverse_proxy localhost:4321 {
 			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
 		}
 	}
 
@@ -68,6 +72,8 @@ example.org {
 	handle @abo_routes {
 		reverse_proxy localhost:4321 {
 			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
 		}
 	}
 
