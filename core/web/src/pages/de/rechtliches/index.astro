@@ -31,33 +31,37 @@ const jsonLd = {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--detail-prose">
+    <main class="page-shell page-shell--wide">
       <Header base={base} activeType={null} />
-      <h1>Rechtliches</h1>
-      <p>
-        Chreisplus wird betrieben von
-        <a href="https://urban-equipe.ch">Urban Equipe</a>.
-      </p>
-      <p>
-        Das Angebot entsteht in Kooperation mit dem
-        <a
-          href="https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html"
-        >
-          Stadt Zürich Sozialdepartement
-        </a
-        >.
-      </p>
-      <p>
-        Die Software steht unter der
-        <a href="https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE">
-          Apache License 2.0
-        </a
-        >.
-      </p>
-      <p>
-        Die veröffentlichten Daten stehen unter CC BY-SA 4.0. Details und
-        Downloads: <a href={`${base}de/open-data/`}>Open Data</a>.
-      </p>
+      <div class="page-shell page-shell--detail-prose">
+        <h1>Rechtliches</h1>
+        <p>
+          Chreisplus wird betrieben von
+          <a href="https://urban-equipe.ch">Urban Equipe</a>.
+        </p>
+        <p>
+          Das Angebot entsteht in Kooperation mit dem
+          <a
+            href="https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html"
+          >
+            Stadt Zürich Sozialdepartement
+          </a
+          >.
+        </p>
+        <p>
+          Die Software steht unter der
+          <a
+            href="https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE"
+          >
+            Apache License 2.0
+          </a
+          >.
+        </p>
+        <p>
+          Die veröffentlichten Daten stehen unter CC BY-SA 4.0. Details und
+          Downloads: <a href={`${base}de/open-data/`}>Open Data</a>.
+        </p>
+      </div>
       <SiteFuss base={base} />
     </main>
   </body>

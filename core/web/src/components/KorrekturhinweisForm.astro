@@ -25,58 +25,64 @@ const options = [
 ---
 
 <section aria-labelledby={`korrektur-${eintragId}`}>
-  <h2 id={`korrektur-${eintragId}`}>Stimmt etwas nicht?</h2>
-  <p>
-    Gemeldeter Eintrag: <strong>{titel}</strong>, Quelle:{" "}
-    {sourceUrl === null ? sourceLabel : <a href={sourceUrl}>{sourceLabel}</a>},
-    Stand: {standVisible}.
-  </p>
-  <p>
-    Wir prüfen die Meldung. Wenn du eine E-Mail angibst, können wir bei Bedarf
-    nachfragen.
-  </p>
-  <form class="meldung-form" method="post" action={`${base}de/meldung/senden/`}>
-    <input type="hidden" name="typ" value="korrektur">
-    <input type="hidden" name="eintrag_id" value={eintragId}>
-    <input type="hidden" name="eintrag_titel" value={titel}>
-    <input type="hidden" name="eintrag_source" value={sourceSnapshot}>
-    <input type="hidden" name="eintrag_stand" value={standVisible}>
+  <details class="meldung-details">
+    <summary id={`korrektur-${eintragId}`}>Stimmt etwas nicht?</summary>
+    <p>
+      Gemeldeter Eintrag: <strong>{titel}</strong>, Quelle:{" "}
+      {sourceUrl === null ? sourceLabel : <a href={sourceUrl}>{sourceLabel}</a>},
+      Stand: {standVisible}.
+    </p>
+    <p>
+      Wir prüfen die Meldung. Wenn du eine E-Mail angibst, können wir bei Bedarf
+      nachfragen.
+    </p>
+    <form
+      class="meldung-form"
+      method="post"
+      action={`${base}de/meldung/senden/`}
+    >
+      <input type="hidden" name="typ" value="korrektur">
+      <input type="hidden" name="eintrag_id" value={eintragId}>
+      <input type="hidden" name="eintrag_titel" value={titel}>
+      <input type="hidden" name="eintrag_source" value={sourceSnapshot}>
+      <input type="hidden" name="eintrag_stand" value={standVisible}>
 
-    <fieldset>
-      <legend>Was stimmt nicht?</legend>
-      <div class="meldung-optionen">
-        {options.map(({ value, label }) => (
-          <label>
-            <input type="radio" name="kategorie" value={value} required>
-            {label}
-          </label>
-        ))}
+      <fieldset>
+        <legend>Was stimmt nicht?</legend>
+        <div class="meldung-optionen">
+          {options.map(({ value, label }) => (
+            <label>
+              <input type="radio" name="kategorie" value={value} required>
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <label for={`freitext-${eintragId}`}>Ergänzung (optional)</label>
+      <textarea
+        id={`freitext-${eintragId}`}
+        name="freitext"
+        rows="5"
+        maxlength="2000"
+      ></textarea>
+
+      <label for={`kontakt-${eintragId}`}>E-Mail (optional)</label>
+      <input id={`kontakt-${eintragId}`} name="kontakt" type="email">
+      <p>Nur für Rückfragen zu dieser Meldung.</p>
+
+      <div class="meldung-hp" aria-hidden="true">
+        <label for={`firma-${eintragId}`}>Firma</label>
+        <input
+          id={`firma-${eintragId}`}
+          name="firma"
+          type="text"
+          tabindex="-1"
+          autocomplete="off"
+        >
       </div>
-    </fieldset>
 
-    <label for={`freitext-${eintragId}`}>Ergänzung (optional)</label>
-    <textarea
-      id={`freitext-${eintragId}`}
-      name="freitext"
-      rows="5"
-      maxlength="2000"
-    ></textarea>
-
-    <label for={`kontakt-${eintragId}`}>E-Mail (optional)</label>
-    <input id={`kontakt-${eintragId}`} name="kontakt" type="email">
-    <p>Nur für Rückfragen zu dieser Meldung.</p>
-
-    <div class="meldung-hp" aria-hidden="true">
-      <label for={`firma-${eintragId}`}>Firma</label>
-      <input
-        id={`firma-${eintragId}`}
-        name="firma"
-        type="text"
-        tabindex="-1"
-        autocomplete="off"
-      >
-    </div>
-
-    <button type="submit">Absenden</button>
-  </form>
+      <button type="submit">Absenden</button>
+    </form>
+  </details>
 </section>

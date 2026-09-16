@@ -49,46 +49,48 @@ function fileLabel(relPath: string): string {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--detail-prose">
+    <main class="page-shell page-shell--wide">
       <Header base={base} activeType={null} />
-      <h1>Open Data</h1>
-      <p>
-        Die von Chreis+ veröffentlichten Daten (GeoJSON, Kalender-ICS,
-        lizenz.txt) stehen unter der Lizenz Creative Commons
-        Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
-      </p>
-      <p>Namensnennung: Chreis+.</p>
-      <p>{LICENSE_SCOPE}</p>
-      <p>
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">
-          CC BY-SA 4.0
-        </a>
-      </p>
-      <h2>Dateien</h2>
-      <p>GeoJSON</p>
-      <ul>
-        {geojsonLinks.map((link) => (
+      <div class="page-shell page-shell--detail-prose">
+        <h1>Open Data</h1>
+        <p>
+          Die von Chreis+ veröffentlichten Daten (GeoJSON, Kalender-ICS,
+          lizenz.txt) stehen unter der Lizenz Creative Commons
+          Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+        </p>
+        <p>Namensnennung: Chreis+.</p>
+        <p>{LICENSE_SCOPE}</p>
+        <p>
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+            CC BY-SA 4.0
+          </a>
+        </p>
+        <h2>Dateien</h2>
+        <p>GeoJSON</p>
+        <ul>
+          {geojsonLinks.map((link) => (
           <li>
             <a href={exportHref(base, link.relPath)}>{fileLabel(link.relPath)}</a>
           </li>
         ))}
-      </ul>
-      <p>Kalender</p>
-      <ul>
-        {kalenderLinks.map((link) => (
+        </ul>
+        <p>Kalender</p>
+        <ul>
+          {kalenderLinks.map((link) => (
           <li>
             <a href={exportHref(base, link.relPath)}>{fileLabel(link.relPath)}</a>
           </li>
         ))}
-      </ul>
-      <p>Lizenz</p>
-      <ul>
-        {lizenzLinks.map((link) => (
+        </ul>
+        <p>Lizenz</p>
+        <ul>
+          {lizenzLinks.map((link) => (
           <li>
             <a href={exportHref(base, link.relPath)}>{fileLabel(link.relPath)}</a>
           </li>
         ))}
-      </ul>
+        </ul>
+      </div>
       <SiteFuss base={base} />
     </main>
   </body>

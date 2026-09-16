@@ -42,6 +42,9 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(html).toContain(sourceUrl);
       expect(html).toContain('name="kategorie"');
       expect(html).toContain('name="firma"');
+      expect(html).toContain('<details class="meldung-details">');
+      expect(html).not.toMatch(/<details class="meldung-details"[^>]*\sopen/);
+      expect(html).toContain("<summary");
       expect(html).not.toContain("Das Formular ist noch nicht verfügbar.");
       expect(html).toContain('href="/de/quelle-melden/"');
       expect(html).toContain('href="/de/rechtliches/"');
@@ -71,6 +74,7 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(existsSync(rechtlichesPath)).toBe(true);
     const rechtliches = readFileSync(rechtlichesPath, "utf8");
     expect(rechtliches).toContain("<h1>Rechtliches</h1>");
+    expect(rechtliches).toContain('class="page-shell page-shell--wide"');
     expect(rechtliches).toContain(
       'class="page-shell page-shell--detail-prose"',
     );
@@ -85,6 +89,8 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     const openDataPath = join(clientDist, "de", "open-data", "index.html");
     expect(existsSync(openDataPath)).toBe(true);
     const openData = readFileSync(openDataPath, "utf8");
+    expect(openData).toContain('class="page-shell page-shell--wide"');
+    expect(openData).toContain('class="page-shell page-shell--detail-prose"');
     expect(openData).toContain("<h1>Open Data</h1>");
     expect(openData).toContain("Chreis+");
     expect(openData).toContain(
@@ -110,6 +116,7 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(quellen).not.toContain("<article");
     expect(quellen).not.toContain("Stand unbekannt");
     expect(quellen).toContain('href="/de/quellen/"');
+    expect(quellen).toContain('class="page-shell page-shell--wide"');
     expect(quellen).toContain('class="page-shell page-shell--detail-prose"');
 
     for (const page of ["danke", "fehler"]) {
