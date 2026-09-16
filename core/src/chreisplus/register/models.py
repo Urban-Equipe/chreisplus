@@ -154,3 +154,4 @@ class Source:
     media: MediaConfig | None = None
     query: str | None = None
     records_path: str | None = None
+    adapter_timeout_s: float | None = None

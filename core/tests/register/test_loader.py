@@ -557,3 +557,34 @@ def test_follow_selectors_must_not_be_empty():
     raw = yaml.safe_load(FOLLOW)
     raw["follow"]["selectors"] = {}
     assert validate_quelle(raw)
+
+
+def test_loads_adapter_timeout_s(tmp_path: Path):
+    raw = yaml.safe_load(MIN)
+    raw["adapter_timeout_s"] = 1800
+    path = tmp_path / "timed.yml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.adapter_timeout_s == 1800
+
+
+def test_omitted_adapter_timeout_s_is_none(tmp_path: Path):
+    path = tmp_path / "gz-test.yml"
+    path.write_text(MIN, encoding="utf-8")
+    assert load_quelle_file(path).adapter_timeout_s is None
+
+
+def test_adapter_timeout_s_rejects_zero_and_negative():
+    raw = yaml.safe_load(MIN)
+    raw["adapter_timeout_s"] = 0
+    assert validate_quelle(raw)
+    raw["adapter_timeout_s"] = -1
+    assert validate_quelle(raw)
+
+
+def test_non_crawl_may_set_adapter_timeout_s(tmp_path: Path):
+    raw = yaml.safe_load(MIN)
+    raw["adapter_timeout_s"] = 0.2
+    path = tmp_path / "ics.yml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    assert load_quelle_file(path).adapter_timeout_s == 0.2
