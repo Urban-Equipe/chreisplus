@@ -74,9 +74,7 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(existsSync(rechtlichesPath)).toBe(true);
     const rechtliches = readFileSync(rechtlichesPath, "utf8");
     expect(rechtliches).toContain("<h1>Rechtliches</h1>");
-    expect(rechtliches).toContain(
-      'class="page-shell page-shell--detail-prose"',
-    );
+    expect(rechtliches).toContain('class="page-shell page-shell--wide"');
     expect(rechtliches).toContain("https://urban-equipe.ch");
     expect(rechtliches).toContain(
       "https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE",
@@ -113,7 +111,7 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(quellen).not.toContain("<article");
     expect(quellen).not.toContain("Stand unbekannt");
     expect(quellen).toContain('href="/de/quellen/"');
-    expect(quellen).toContain('class="page-shell page-shell--detail-prose"');
+    expect(quellen).toContain('class="page-shell page-shell--wide"');
 
     for (const page of ["danke", "fehler"]) {
       expect(

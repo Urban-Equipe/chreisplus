@@ -39,16 +39,13 @@ body {
   order: 2;
 }
 
-.page-shell--wide {
+.page-shell--wide,
+.page-shell--diagnose {
   max-inline-size: min(var(--content-max-inline), 100% - 2rem);
 }
 
 .page-shell--detail-prose {
   max-inline-size: min(var(--detail-prose-max-inline), 100%);
-}
-
-.page-shell--diagnose {
-  max-inline-size: min(48rem, 100% - 3rem);
 }
 
 h1,

@@ -24,7 +24,7 @@ function expectShellContract(options: {
   const { css, selector, emit, pages } = options;
   expect(css).toMatch(
     new RegExp(
-      `${escapeRegExp(selector)}\\s*\\{[^}]*max-inline-size:\\s*min\\(`,
+      `${escapeRegExp(selector)}(?:,\\s*[^,{]+)*\\s*\\{[^}]*max-inline-size:\\s*min\\(`,
     ),
   );
   for (const page of pages) {
@@ -266,6 +266,9 @@ describe("reference layout", () => {
     expect(themeCss).toMatch(/body\s*\{[^}]*margin-block:\s*1\.5rem;/s);
     expect(listeCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
     expect(diagnoseCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
+    expect(themeCss).toMatch(
+      /\.page-shell--wide,\s*\.page-shell--diagnose\s*\{[^}]*max-inline-size:\s*min\(var\(--content-max-inline\),\s*100%\s*-\s*2rem\);/s,
+    );
 
     expectShellContract({
       css: themeCss,
@@ -276,6 +279,9 @@ describe("reference layout", () => {
         "components/KarteSeite.astro",
         "components/AgendaSeite.astro",
         "pages/de/suche/index.astro",
+        "pages/de/rechtliches/index.astro",
+        "pages/de/open-data/index.astro",
+        "pages/de/quellen/index.astro",
       ],
     });
 
@@ -287,9 +293,6 @@ describe("reference layout", () => {
         "pages/de/treffpunkt/[slug].astro",
         "pages/de/aktivitaet/[slug].astro",
         "pages/de/ressource/[slug].astro",
-        "pages/de/rechtliches/index.astro",
-        "pages/de/open-data/index.astro",
-        "pages/de/quellen/index.astro",
       ],
     });
 
