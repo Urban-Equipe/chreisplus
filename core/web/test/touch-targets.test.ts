@@ -56,6 +56,9 @@ describe("touch targets (44×44 / 2.75rem)", () => {
   it("sizes the collapsed correction-form summary as a 2.75rem target", () => {
     const meldungCss = readCss("meldung.css");
     expect(meldungCss).toMatch(
+      /\.meldung-details\s*\{[^}]*margin-block-start:\s*1\.5rem/s,
+    );
+    expect(meldungCss).toMatch(
       /\.meldung-details > summary\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
     expect(meldungCss).toMatch(

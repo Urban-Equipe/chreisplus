@@ -1,3 +1,7 @@
+.meldung-details {
+  margin-block-start: 1.5rem;
+}
+
 .meldung-details > summary {
   align-items: center;
   box-sizing: border-box;
