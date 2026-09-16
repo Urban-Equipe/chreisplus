@@ -11,6 +11,9 @@ def test_gz_quellen_load():
 
     assert aktivitaet.adapter == "crawl" and aktivitaet.entitaet == "aktivitaet"
     assert aktivitaet.aktiv is True
+    assert aktivitaet.adapter_timeout_s == 1800
+    assert aktivitaet.selectors["flags"] == "::attr(class)"
+    assert "flags" not in aktivitaet.mapping
     assert treffpunkt.adapter == "crawl" and treffpunkt.entitaet == "treffpunkt"
     assert treffpunkt.aktiv is True
     assert "wordpress_ajax" in (aktivitaet.pagination or {})

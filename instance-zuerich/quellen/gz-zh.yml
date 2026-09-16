@@ -6,12 +6,14 @@ organisation:
 adapter: crawl
 url: https://gz-zh.ch/
 frequenz: taeglich
+adapter_timeout_s: 1800
 entitaet: aktivitaet
 external_id: url
 item_selector: article.grid-item
 selectors:
   title: .entry-title
   url: ::attr(data-link)
+  flags: ::attr(class)
   location: .location
   sparten: .cat-title
   termine_html: a[data-content]::attr(data-content)

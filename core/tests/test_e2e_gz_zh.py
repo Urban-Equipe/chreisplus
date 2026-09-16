@@ -30,6 +30,7 @@ item_selector: article.grid-item
 selectors:
   title: .entry-title
   url: ::attr(data-link)
+  flags: ::attr(class)
   sparten: .cat-title
   termine_html: a.dates::attr(data-content)
 mapping:
@@ -234,7 +235,18 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
         assert validate_quelle(raw) == [], path
 
+    fingerprints = json.loads(
+        (instance / "state" / "follow_fingerprints.json").read_text(encoding="utf-8")
+    )
+    assert fingerprints["gz-zh"]
+    assert all(row["followed"] is True for row in fingerprints["gz-zh"].values())
+
     before = tree_bytes(data)
+    detail_files = list(fixtures.glob("gz-*/angebote/*.html"))
+    assert detail_files
+    for path in detail_files:
+        path.unlink()
+
     second_code, second_report = run(
         instance,
         fixtures_dir=fixtures,
