@@ -73,8 +73,8 @@ class CrawlFollow:
     """Declarative per-record fetch of each listing URL.
 
     ``required`` is an aggregate guard, not a per-record flag: it fails the
-    whole source before any upsert when at least one primary record has a
-    usable follow URL and zero follow pages were successfully read.
+    whole source before any upsert when at least one primary record needed a
+    GET this run and zero of those GETs succeeded. All-skipped is ok.
     Individual missing URLs or fetch failures stay non-fatal warnings.
     """
 

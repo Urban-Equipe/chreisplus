@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
@@ -21,6 +24,24 @@ _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
 _HTML = re.compile(r"^(.*)::html\s*$")
 
 
+@dataclass(frozen=True)
+class FollowPrior:
+    fingerprint: str
+    followed: bool
+
+
+def listing_fingerprint(record: dict[str, Any], exclude: tuple[str, ...]) -> str:
+    payload = {key: value for key, value in record.items() if key not in exclude}
+    blob = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        default=str,
+    )
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
 def fetch(
     source: Source,
     fixtures_dir: Path,
@@ -33,9 +54,12 @@ def fetch_batch(
     source: Source,
     fixtures_dir: Path,
     http: HttpConfig | None = None,
+    follow_prior: Mapping[str, FollowPrior] | None = None,
 ) -> AdapterBatch:
     records = _fetch_primary(source, fixtures_dir, http)
     issues: list[RecordIssue] = []
+    skipped_follow: tuple[str, ...] = ()
+    followed_ok: dict[str, str] = {}
     for enrichment in source.enrichments:
         issues.extend(
             _apply_enrichment(
@@ -48,17 +72,22 @@ def fetch_batch(
             )
         )
     if source.follow is not None:
-        issues.extend(
-            _apply_follow(
-                records,
-                source.follow,
-                fixtures_dir,
-                http,
-                source_id=source.id,
-                external_id_path=source.external_id_path,
-            )
+        follow_issues, skipped_follow, followed_ok = _apply_follow(
+            records,
+            source.follow,
+            fixtures_dir,
+            http,
+            source_id=source.id,
+            external_id_path=source.external_id_path,
+            follow_prior=follow_prior or {},
         )
-    return AdapterBatch(records=records, issues=issues)
+        issues.extend(follow_issues)
+    return AdapterBatch(
+        records=records,
+        issues=issues,
+        skipped_follow=skipped_follow,
+        followed_ok=followed_ok,
+    )
 
 
 def _fetch_primary(
@@ -285,19 +314,23 @@ def _apply_follow(
     *,
     source_id: str,
     external_id_path: str,
-) -> list[RecordIssue]:
+    follow_prior: Mapping[str, FollowPrior],
+) -> tuple[list[RecordIssue], tuple[str, ...], dict[str, str]]:
     probe = HTMLParser(b"<html></html>")
     _apply_exclude(probe, follow.exclude)
     for spec in follow.selectors.values():
         _extract_field(probe, spec, "")
 
     issues: list[RecordIssue] = []
+    skipped: list[str] = []
+    followed_ok: dict[str, str] = {}
     fetched = 0
-    had_url = False
+    needed = 0
     selector_keys = tuple(follow.selectors)
     for record in records:
         for field in selector_keys:
             record.setdefault(field, None)
+        fingerprint = listing_fingerprint(record, selector_keys)
         follow_url = _join_key(record.get(follow.url_field))
         external_id = _external_id(record, source_id, external_id_path)
         if follow_url is None:
@@ -311,7 +344,11 @@ def _apply_follow(
                 )
             )
             continue
-        had_url = True
+        prior = follow_prior.get(external_id) if external_id is not None else None
+        if prior is not None and prior.followed and prior.fingerprint == fingerprint:
+            skipped.append(external_id)
+            continue
+        needed += 1
         try:
             html = get_payload(follow_url, fixtures_dir, http)
         except (OSError, PermissionError, TimeoutError, ValueError):
@@ -326,6 +363,8 @@ def _apply_follow(
             )
             continue
         fetched += 1
+        if external_id is not None:
+            followed_ok[external_id] = fingerprint
         tree = HTMLParser(html)
         _apply_exclude(tree, follow.exclude)
         extracted = {
@@ -348,9 +387,9 @@ def _apply_follow(
                     message="follow values conflict with the primary record",
                 )
             )
-    if follow.required and had_url and fetched == 0:
+    if follow.required and needed > 0 and fetched == 0:
         raise ValueError("required follow fetched zero pages")
-    return issues
+    return issues, tuple(skipped), followed_ok
 
 
 def _any_match(
