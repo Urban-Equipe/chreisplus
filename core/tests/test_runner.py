@@ -9,6 +9,7 @@ from zipfile import ZIP_STORED, ZipFile
 
 import pytest
 
+from chreisplus.adapters.result import AdapterBatch
 from chreisplus.runner import run
 from chreisplus.store.canonical import load_entities, load_last_seen
 from chreisplus.store.serialize import dumps, write_json
@@ -455,6 +456,60 @@ def test_adapter_error_leaves_files_and_skips_source_runs(tmp_path: Path):
     assert (instance / "state" / "source_runs.json").read_bytes() == runs_before
     assert (instance / "state" / "last_seen.json").read_bytes() == last_seen_before
     assert code == 1
+
+
+def test_adapter_timeout_uses_source_seconds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+    before = tree_bytes(instance / "data")
+    runs_before = (instance / "state" / "source_runs.json").read_bytes()
+
+    def hang(source, fixtures_dir, http=None, **kwargs):
+        time.sleep(0.4)
+        return AdapterBatch(records=[])
+
+    monkeypatch.setattr("chreisplus.runner.fetch_batch", hang)
+    timed = ORTE_YML.replace("aktiv: true", "adapter_timeout_s: 0.05\naktiv: true")
+    write_quelle(instance, "orte.yml", timed)
+
+    code, report = run(
+        instance, fixtures_dir=FIXTURES, force=True, now=NOW + timedelta(hours=1)
+    )
+
+    src = source_by_id(report, "orte")
+    assert src["status"] == "failed"
+    assert any("timed out after 0.05s" in e["message"] for e in src["errors"])
+    assert tree_bytes(instance / "data") == before
+    assert (instance / "state" / "source_runs.json").read_bytes() == runs_before
+    assert code == 1
+
+
+def test_adapter_timeout_override_allows_slow_fetch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    instance = seed_instance(tmp_path / "inst")
+
+    def slow(source, fixtures_dir, http=None, **kwargs):
+        time.sleep(0.05)
+        from chreisplus.adapters.registry import fetch_batch as real
+
+        return real(source, fixtures_dir, http)
+
+    monkeypatch.setattr("chreisplus.runner.fetch_batch", slow)
+    monkeypatch.setattr("chreisplus.runner.ADAPTER_TIMEOUT_S", 0.01)
+    write_quelle(
+        instance,
+        "orte.yml",
+        ORTE_YML.replace("aktiv: true", "adapter_timeout_s: 2\naktiv: true"),
+    )
+
+    code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+
+    assert code == 0
+    assert source_by_id(report, "orte")["status"] == "ok"
 
 
 def test_geo_source_reports_resolution_counts_and_detailed_alerts(tmp_path: Path):

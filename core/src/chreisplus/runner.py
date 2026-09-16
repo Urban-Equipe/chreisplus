@@ -737,16 +737,23 @@ def _local_image_names(source_id: str, bilder: object) -> list[str]:
     return names
 
 
+def _adapter_timeout_s(source: Source) -> float:
+    if source.adapter_timeout_s is None:
+        return ADAPTER_TIMEOUT_S
+    return float(source.adapter_timeout_s)
+
+
 def _fetch_with_timeout(
     source: Source, fixtures_dir: Path, http: HttpConfig | None
 ) -> AdapterBatch:
+    timeout = _adapter_timeout_s(source)
     executor = ThreadPoolExecutor(max_workers=1)
     try:
         future = executor.submit(fetch_batch, source, fixtures_dir, http)
-        return future.result(timeout=ADAPTER_TIMEOUT_S)
+        return future.result(timeout=timeout)
     except FuturesTimeout as exc:
         raise TimeoutError(
-            f"adapter {source.adapter!r} timed out after {ADAPTER_TIMEOUT_S}s"
+            f"adapter {source.adapter!r} timed out after {timeout}s"
         ) from exc
     finally:
         executor.shutdown(wait=False, cancel_futures=True)
