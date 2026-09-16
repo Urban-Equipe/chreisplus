@@ -629,6 +629,125 @@ def test_invalid_follow_fingerprints_fail_before_fetch(tmp_path: Path):
     assert code == 1
 
 
+def test_empty_listing_keeps_follow_fingerprints_and_entities(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+    code1, _ = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert code1 == 0
+    yoga = _prog_yoga(instance)
+    fp_path = instance / "state" / "follow_fingerprints.json"
+    fingerprints = fp_path.read_bytes()
+    entity_path = next((instance / "data" / "aktivitaeten" / "prog").glob("*.json"))
+    entity_before = entity_path.read_bytes()
+    (fixtures / "listing.html").write_text("", encoding="utf-8")
+    code2, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    assert code2 == 0
+    assert source_by_id(report, "prog")["status"] == "ok"
+    assert fp_path.read_bytes() == fingerprints
+    assert json.loads(fingerprints)["prog"][yoga["external_id"]]["followed"] is True
+    assert entity_path.is_file()
+    assert entity_path.read_bytes() == entity_before
+
+
+def test_follow_string_mapping_skip_keeps_beschreibung(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+    write_quelle(
+        instance,
+        "prog.yml",
+        FOLLOW_YML.replace(
+            "  beschreibung:\n    path: detail\n    transform: html_text\n",
+            "  beschreibung: detail\n",
+        ),
+    )
+    code1, _ = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert code1 == 0
+    yoga = _prog_yoga(instance)
+    assert "gratis" in yoga["beschreibung"]["de"]
+    (fixtures / "detail.html").unlink()
+    code2, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    assert code2 == 0
+    assert source_by_id(report, "prog")["status"] == "ok"
+    later = _prog_yoga(instance)
+    assert later["beschreibung"] == yoga["beschreibung"]
+
+
+def test_adapter_timeout_leaves_follow_fingerprints_byte_identical(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    instance, fixtures = _follow_instance(tmp_path)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    fp_path = instance / "state" / "follow_fingerprints.json"
+    before = fp_path.read_bytes()
+
+    def hang(source, fixtures_dir, http=None, **kwargs):
+        time.sleep(0.4)
+        return AdapterBatch(records=[])
+
+    monkeypatch.setattr("chreisplus.runner.fetch_batch", hang)
+    write_quelle(
+        instance,
+        "prog.yml",
+        FOLLOW_YML.replace("aktiv: true", "adapter_timeout_s: 0.05\naktiv: true"),
+    )
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    src = source_by_id(report, "prog")
+    assert src["status"] == "failed"
+    assert any("timed out after 0.05s" in e["message"] for e in src["errors"])
+    assert fp_path.read_bytes() == before
+    assert code == 1
+
+
+def test_dry_run_does_not_write_follow_fingerprints(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+    fp_path = instance / "state" / "follow_fingerprints.json"
+    code1, _ = run(instance, fixtures_dir=fixtures, force=True, dry_run=True, now=NOW)
+    assert code1 == 0
+    assert not fp_path.exists()
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before = fp_path.read_bytes()
+    (fixtures / "listing.html").write_text(
+        "<article class='grid-item abgesagt' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    code2, _ = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        dry_run=True,
+        now=NOW + timedelta(hours=1),
+    )
+    assert code2 == 0
+    assert fp_path.read_bytes() == before
+
+
+def test_missing_entity_file_refetches_follow_beschreibung(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    yoga = _prog_yoga(instance)
+    state = json.loads(
+        (instance / "state" / "follow_fingerprints.json").read_text(encoding="utf-8")
+    )
+    assert state["prog"][yoga["external_id"]]["followed"] is True
+    next((instance / "data" / "aktivitaeten" / "prog").glob("*.json")).unlink()
+    (fixtures / "detail.html").write_text(
+        "<div class='partial'><p>wieder-da</p></div>",
+        encoding="utf-8",
+    )
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    assert code == 0
+    assert source_by_id(report, "prog")["status"] == "ok"
+    later = _prog_yoga(instance)
+    assert "wieder-da" in later["beschreibung"]["de"]
+
+
 def test_geo_source_reports_resolution_counts_and_detailed_alerts(tmp_path: Path):
     fixtures = tmp_path / "fixtures"
     write_geo_pages(fixtures, geo_marker())

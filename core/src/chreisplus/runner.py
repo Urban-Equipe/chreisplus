@@ -464,9 +464,10 @@ def _import_batch(
         if source.follow is not None:
             merged = load_follow_fingerprints(instance_dir)
             current = dict(merged.get(source.id, {}))
-            for key in list(current):
-                if key not in observed:
-                    del current[key]
+            if observed:
+                for key in list(current):
+                    if key not in observed:
+                        del current[key]
             for key, fingerprint in batch.followed_ok.items():
                 current[key] = {"fingerprint": fingerprint, "followed": True}
             merged[source.id] = current
@@ -811,8 +812,12 @@ def _follow_mapped_fields(source: Source) -> tuple[str, ...]:
     if source.follow is None:
         return ()
     names: list[str] = []
+    keys = source.follow.selectors
     for name, expr in source.mapping.items():
-        if isinstance(expr, dict) and expr.get("path") in source.follow.selectors:
+        if isinstance(expr, str):
+            if expr in keys:
+                names.append(name)
+        elif isinstance(expr, dict) and expr.get("path") in keys:
             names.append(name)
     return tuple(names)
 
