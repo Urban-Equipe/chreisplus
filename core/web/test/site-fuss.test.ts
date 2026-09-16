@@ -78,4 +78,28 @@ describe("SiteFuss", () => {
     expect(css).toMatch(/\.site-fuss__logo--ue\s*\{[^}]*height:\s*44px/s);
     expect(css).toMatch(/\.site-fuss__logo--stzh\s*\{[^}]*height:\s*48px/s);
   });
+
+  it("sticks to the viewport bottom when the page is shorter than the viewport", () => {
+    const theme = readSrc("styles/theme.css");
+    const fuss = readSrc("styles/fuss.css");
+    expect(theme).toMatch(
+      /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)\s*\{[^}]*display:\s*flex/s,
+    );
+    expect(theme).toMatch(
+      /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)\s*\{[^}]*flex-direction:\s*column/s,
+    );
+    expect(theme).toMatch(
+      /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)\s*\{[^}]*min-height:\s*calc\(100dvh\s*-\s*3rem\)/s,
+    );
+    expect(theme).toMatch(
+      /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)::after\s*\{[^}]*flex:\s*1 1 auto/s,
+    );
+    expect(theme).toMatch(
+      /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)::after\s*\{[^}]*order:\s*1/s,
+    );
+    expect(theme).toMatch(
+      /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)\s*>\s*\.site-fuss\s*\{[^}]*order:\s*2/s,
+    );
+    expect(fuss).toMatch(/\.site-fuss\s*\{[^}]*margin-block-start:\s*2rem/s);
+  });
 });

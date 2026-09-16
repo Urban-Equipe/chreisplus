@@ -23,6 +23,22 @@ body {
   padding-inline: clamp(1rem, 3vw, 1.5rem);
 }
 
+.page-shell:has(> .site-fuss) {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 3rem);
+}
+
+.page-shell:has(> .site-fuss)::after {
+  content: "";
+  flex: 1 1 auto;
+  order: 1;
+}
+
+.page-shell:has(> .site-fuss) > .site-fuss {
+  order: 2;
+}
+
 .page-shell--wide {
   max-inline-size: min(var(--content-max-inline), 100% - 2rem);
 }
