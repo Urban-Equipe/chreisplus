@@ -2,6 +2,8 @@ from pathlib import Path
 
 import pytest
 
+from chreisplus.adapters.crawl import FollowPrior, listing_fingerprint
+from chreisplus.adapters.files import get_payload as real_get_payload
 from chreisplus.adapters.registry import fetch, fetch_batch
 from chreisplus.register.models import CrawlEnrichment, CrawlFollow, Source
 
@@ -595,6 +597,146 @@ def test_follow_fills_inner_html_and_drops_excluded_nodes(tmp_path: Path):
     assert batch.issues == []
 
 
+def test_follow_skips_get_when_fingerprint_matches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item neu' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (tmp_path / "detail.html").write_text(
+        "<div class='partial'><p>gratis</p></div>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={
+            "title": "h2",
+            "url": "::attr(data-link)",
+            "flags": "::attr(class)",
+        },
+        follow=_follow(),
+    )
+    first = fetch_batch(src, tmp_path)
+    key = "prog:file:detail.html"
+    fingerprint = listing_fingerprint(first.records[0], ("detail",))
+    seen: list[str] = []
+
+    def wrapped(url, fixtures_dir, http=None):
+        seen.append(url)
+        return real_get_payload(url, fixtures_dir, http)
+
+    monkeypatch.setattr("chreisplus.adapters.crawl.get_payload", wrapped)
+    batch = fetch_batch(
+        src,
+        tmp_path,
+        follow_prior={key: FollowPrior(fingerprint=fingerprint, followed=True)},
+    )
+    assert "file:detail.html" not in seen
+    assert key in batch.skipped_follow
+    assert batch.records[0]["detail"] is None
+    assert batch.issues == []
+
+
+def test_follow_gets_when_class_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item abgesagt' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (tmp_path / "detail.html").write_text(
+        "<div class='partial'><p>cancelled</p></div>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={
+            "title": "h2",
+            "url": "::attr(data-link)",
+            "flags": "::attr(class)",
+        },
+        follow=_follow(),
+    )
+    seen: list[str] = []
+
+    def wrapped(url, fixtures_dir, http=None):
+        seen.append(url)
+        return real_get_payload(url, fixtures_dir, http)
+
+    monkeypatch.setattr("chreisplus.adapters.crawl.get_payload", wrapped)
+    batch = fetch_batch(
+        src,
+        tmp_path,
+        follow_prior={
+            "prog:file:detail.html": FollowPrior(fingerprint="stale", followed=True)
+        },
+    )
+    assert "file:detail.html" in seen
+    assert "prog:file:detail.html" in batch.followed_ok
+    assert "cancelled" in batch.records[0]["detail"]
+
+
+def test_follow_gets_when_not_followed(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (tmp_path / "detail.html").write_text(
+        "<div class='partial'><p>gratis</p></div>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={"title": "h2", "url": "::attr(data-link)"},
+        follow=_follow(),
+    )
+    listing = fetch_batch(src, tmp_path)
+    fingerprint = listing_fingerprint(listing.records[0], ("detail",))
+    batch = fetch_batch(
+        src,
+        tmp_path,
+        follow_prior={
+            "prog:file:detail.html": FollowPrior(
+                fingerprint=fingerprint, followed=False
+            )
+        },
+    )
+    assert "gratis" in batch.records[0]["detail"]
+    assert batch.skipped_follow == ()
+
+
+def test_required_follow_all_skipped_stays_ok(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (tmp_path / "detail.html").write_text(
+        "<div class='partial'><p>gratis</p></div>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={"title": "h2", "url": "::attr(data-link)"},
+        follow=_follow(required=True),
+    )
+    first = fetch_batch(src, tmp_path)
+    key = "prog:file:detail.html"
+    fingerprint = listing_fingerprint(first.records[0], ("detail",))
+    (tmp_path / "detail.html").unlink()
+    batch = fetch_batch(
+        src,
+        tmp_path,
+        follow_prior={key: FollowPrior(fingerprint=fingerprint, followed=True)},
+    )
+    assert batch.skipped_follow == (key,)
+    assert batch.issues == []
+
+
 def test_follow_missing_url_warns(tmp_path: Path):
     (tmp_path / "listing.html").write_text(
         "<article class='grid-item'><h2>Yoga</h2></article>",
@@ -630,6 +772,7 @@ def test_follow_failed_fetch_warns_and_keeps_listing_fields(tmp_path: Path):
     assert [issue.kind for issue in batch.issues] == ["follow_failed"]
     assert batch.issues[0].external_id == "prog:file:missing.html"
     assert batch.issues[0].message == "follow page could not be fetched"
+    assert "prog:file:missing.html" not in batch.followed_ok
 
 
 def test_required_follow_with_zero_successful_fetches_raises(tmp_path: Path):

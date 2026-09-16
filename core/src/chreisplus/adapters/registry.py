@@ -33,9 +33,10 @@ def fetch_batch(
     source: Source,
     fixtures_dir: Path,
     http: HttpConfig | None = None,
+    follow_prior: dict | None = None,
 ) -> AdapterBatch:
     if source.adapter == "crawl":
-        return crawl.fetch_batch(source, fixtures_dir, http)
+        return crawl.fetch_batch(source, fixtures_dir, http, follow_prior=follow_prior)
     if source.adapter == "geojson":
         return geojson.fetch_batch(source, fixtures_dir, http)
     try:

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from chreisplus.adapters.crawl import FollowPrior
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch_batch
@@ -54,6 +55,7 @@ ADAPTER_TIMEOUT_S = 30
 # adapter instead of sharing one.
 MEDIA_TIMEOUT_S = 60
 SOURCE_RUNS_PATH = Path("state") / "source_runs.json"
+FOLLOW_FINGERPRINTS_PATH = Path("state") / "follow_fingerprints.json"
 RUN_REPORT_PATH = Path("state") / "run-report.json"
 GEO_REQUIRED_UNRESOLVED = "geo required: source resolved no usable coordinates"
 
@@ -73,6 +75,34 @@ def load_source_runs(instance_dir: Path) -> dict[str, str]:
 
 def write_source_runs(instance_dir: Path, data: dict[str, str]) -> None:
     write_json(instance_dir / SOURCE_RUNS_PATH, dict(data))
+
+
+def load_follow_fingerprints(instance_dir: Path) -> dict[str, dict[str, dict]]:
+    path = instance_dir / FOLLOW_FINGERPRINTS_PATH
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("invalid follow fingerprints") from exc
+    if not isinstance(data, dict):
+        raise ValueError("invalid follow fingerprints")  # noqa: TRY004
+    out: dict[str, dict[str, dict]] = {}
+    for source_id, records in data.items():
+        if not isinstance(source_id, str) or not isinstance(records, dict):
+            raise ValueError("invalid follow fingerprints")  # noqa: TRY004
+        inner: dict[str, dict] = {}
+        for key, row in records.items():
+            if (
+                not isinstance(key, str)
+                or not isinstance(row, dict)
+                or not isinstance(row.get("fingerprint"), str)
+                or not isinstance(row.get("followed"), bool)
+            ):
+                raise ValueError("invalid follow fingerprints")  # noqa: TRY004
+            inner[key] = row
+        out[source_id] = inner
+    return out
 
 
 def run(
@@ -159,8 +189,28 @@ def _run_source(
             )
 
     had_files = _had_entity_files(instance_dir, source)
+    entity_index = load_index(instance_dir, source.entitaet, source.id)
+    follow_prior: dict[str, FollowPrior] | None = None
+    if source.follow is not None:
+        try:
+            all_fingerprints = load_follow_fingerprints(instance_dir)
+        except ValueError as exc:
+            return source_report(
+                id=source.id,
+                status="failed",
+                errors=[{"message": str(exc)}],
+                alerts=[alert("source_failed", "alert")],
+                geo=geo,
+                media=_idle_media(source),
+            )
+        follow_prior = {}
+        for key, row in all_fingerprints.get(source.id, {}).items():
+            if key in entity_index and row.get("followed") is True:
+                follow_prior[key] = FollowPrior(
+                    fingerprint=row["fingerprint"], followed=True
+                )
     try:
-        batch = _fetch_with_timeout(source, fixtures_dir, http)
+        batch = _fetch_with_timeout(source, fixtures_dir, http, follow_prior)
     except Exception as exc:  # noqa: BLE001
         return source_report(
             id=source.id,
@@ -199,7 +249,6 @@ def _run_source(
             media=_idle_media(source),
         )
 
-    entity_index = load_index(instance_dir, source.entitaet, source.id)
     media, media_alerts = _start_media(
         instance_dir,
         source,
@@ -297,6 +346,11 @@ def _import_batch(
             )
         )
         document = result.document
+        if external_id in batch.skipped_follow:
+            existing_path = entity_index.get(external_id)
+            if existing_path is not None:
+                existing = json.loads(existing_path.read_text(encoding="utf-8"))
+                _carry_follow_fields(document, existing, source)
         if geo is not None:
             resolved = _finite_geo(document)
             geo["resolved"] += int(resolved)
@@ -407,6 +461,17 @@ def _import_batch(
         runs = load_source_runs(instance_dir)
         runs[source.id] = now_iso
         write_source_runs(instance_dir, runs)
+        if source.follow is not None:
+            merged = load_follow_fingerprints(instance_dir)
+            current = dict(merged.get(source.id, {}))
+            if observed:
+                for key in list(current):
+                    if key not in observed:
+                        del current[key]
+            for key, fingerprint in batch.followed_ok.items():
+                current[key] = {"fingerprint": fingerprint, "followed": True}
+            merged[source.id] = current
+            write_json(instance_dir / FOLLOW_FINGERPRINTS_PATH, merged)
 
     return source_report(
         id=source.id,
@@ -737,16 +802,48 @@ def _local_image_names(source_id: str, bilder: object) -> list[str]:
     return names
 
 
+def _adapter_timeout_s(source: Source) -> float:
+    if source.adapter_timeout_s is None:
+        return ADAPTER_TIMEOUT_S
+    return float(source.adapter_timeout_s)
+
+
+def _follow_mapped_fields(source: Source) -> tuple[str, ...]:
+    if source.follow is None:
+        return ()
+    names: list[str] = []
+    keys = source.follow.selectors
+    for name, expr in source.mapping.items():
+        if isinstance(expr, str):
+            if expr in keys:
+                names.append(name)
+        elif isinstance(expr, dict) and expr.get("path") in keys:
+            names.append(name)
+    return tuple(names)
+
+
+def _carry_follow_fields(document: dict, existing: dict, source: Source) -> None:
+    for name in _follow_mapped_fields(source):
+        if document.get(name) is None and existing.get(name) is not None:
+            document[name] = existing[name]
+
+
 def _fetch_with_timeout(
-    source: Source, fixtures_dir: Path, http: HttpConfig | None
+    source: Source,
+    fixtures_dir: Path,
+    http: HttpConfig | None,
+    follow_prior: dict[str, FollowPrior] | None = None,
 ) -> AdapterBatch:
+    timeout = _adapter_timeout_s(source)
     executor = ThreadPoolExecutor(max_workers=1)
     try:
-        future = executor.submit(fetch_batch, source, fixtures_dir, http)
-        return future.result(timeout=ADAPTER_TIMEOUT_S)
+        future = executor.submit(
+            fetch_batch, source, fixtures_dir, http, follow_prior=follow_prior
+        )
+        return future.result(timeout=timeout)
     except FuturesTimeout as exc:
         raise TimeoutError(
-            f"adapter {source.adapter!r} timed out after {ADAPTER_TIMEOUT_S}s"
+            f"adapter {source.adapter!r} timed out after {timeout}s"
         ) from exc
     finally:
         executor.shutdown(wait=False, cancel_futures=True)

@@ -117,6 +117,7 @@ def load_quelle_file(path: Path) -> Source:
         media=_load_media(raw),
         query=raw.get("query"),
         records_path=raw.get("records_path"),
+        adapter_timeout_s=raw.get("adapter_timeout_s"),
     )
 
 

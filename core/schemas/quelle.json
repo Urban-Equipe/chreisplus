@@ -146,6 +146,11 @@
     },
     "url": {"type": "string"},
     "public_url": {"type": "string"},
+    "adapter_timeout_s": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Runner wall clock in seconds for this source's fetch_batch. Omitted uses ADAPTER_TIMEOUT_S (30). Distinct from HTTP socket timeout_s."
+    },
     "frequenz": {
       "type": "string",
       "enum": ["taeglich", "woechentlich", "monatlich", "manuell"]

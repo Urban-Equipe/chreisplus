@@ -10,3 +10,5 @@ from chreisplus.issues import RecordIssue
 class AdapterBatch:
     records: list[dict[str, Any]]
     issues: list[RecordIssue] = field(default_factory=list)
+    skipped_follow: tuple[str, ...] = ()
+    followed_ok: dict[str, str] = field(default_factory=dict)
