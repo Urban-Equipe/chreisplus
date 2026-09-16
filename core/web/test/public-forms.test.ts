@@ -42,6 +42,9 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(html).toContain(sourceUrl);
       expect(html).toContain('name="kategorie"');
       expect(html).toContain('name="firma"');
+      expect(html).toContain('<details class="meldung-details">');
+      expect(html).not.toMatch(/<details class="meldung-details"[^>]*\sopen/);
+      expect(html).toContain("<summary");
       expect(html).not.toContain("Das Formular ist noch nicht verfügbar.");
       expect(html).toContain('href="/de/quelle-melden/"');
       expect(html).toContain('href="/de/rechtliches/"');
