@@ -45,17 +45,19 @@ const jsonLd = {
   <body>
     <main class="page-shell page-shell--wide">
       <Header base={base} activeType={null} />
-      <h1>Quellenverzeichnis</h1>
-      <p>{QUELLEN_INTRO}</p>
-      {cards.length === 0 ? (
-        <p>{QUELLEN_EMPTY}</p>
-      ) : (
-        <ul class="quellen-liste">
-          {cards.map((model) => (
-            <QuelleOrgCard model={model} />
-          ))}
-        </ul>
-      )}
+      <div class="page-shell page-shell--detail-prose">
+        <h1>Quellenverzeichnis</h1>
+        <p>{QUELLEN_INTRO}</p>
+        {cards.length === 0 ? (
+          <p>{QUELLEN_EMPTY}</p>
+        ) : (
+          <ul class="quellen-liste">
+            {cards.map((model) => (
+              <QuelleOrgCard model={model} />
+            ))}
+          </ul>
+        )}
+      </div>
       <SiteFuss base={base} />
     </main>
   </body>
