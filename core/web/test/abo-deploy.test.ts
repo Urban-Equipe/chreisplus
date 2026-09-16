@@ -56,12 +56,35 @@ function dailyRunOrder(caddy: string): string {
   return match?.[0] ?? "";
 }
 
-/** Non-greedy: Abo relay block only, not filter_mounts or later handles. */
-function aboRelayBlock(caddy: string): string {
-  const match = caddy.match(
-    /@abo_routes[\s\S]*?handle @abo_routes \{[^}]*header_up X-Forwarded-For \{remote_host\}[^}]*\}/,
-  );
-  return match?.[0] ?? "";
+/** Brace-matched Caddy handle so nested `{host}` headers stay in the block. */
+function handleBlock(caddy: string, marker: string): string {
+  const start = caddy.indexOf(marker);
+  if (start < 0) {
+    return "";
+  }
+  const brace = caddy.indexOf("{", start);
+  if (brace < 0) {
+    return "";
+  }
+  let depth = 0;
+  for (let i = brace; i < caddy.length; i++) {
+    const ch = caddy[i];
+    if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return caddy.slice(start, i + 1);
+      }
+    }
+  }
+  return "";
+}
+
+function expectForwardedFormProxy(block: string): void {
+  expect(block).toContain("header_up X-Forwarded-For {remote_host}");
+  expect(block).toContain("header_up X-Forwarded-Proto {scheme}");
+  expect(block).toContain("header_up X-Forwarded-Host {host}");
 }
 
 function blockIndex(source: string, marker: string): number {
@@ -317,7 +340,7 @@ describe("Abo deployment policy", () => {
   });
 
   it("proxies Abo routes before static handling with non-greedy X-Forwarded-For", () => {
-    const aboBlock = aboRelayBlock(caddy);
+    const aboBlock = handleBlock(caddy, "@abo_routes path /de/abo/*");
     expect(aboBlock).toContain("@abo_routes path /de/abo/*");
     expect(aboBlock).toContain("header_up X-Forwarded-For {remote_host}");
     expect(aboBlock).not.toContain("@filter_mounts");
@@ -327,6 +350,28 @@ describe("Abo deployment policy", () => {
     const staticIdx = blockIndex(caddy, "\thandle {\n\t\ttry_files");
     expect(aboIdx).toBeLessThan(filterIdx);
     expect(filterIdx).toBeLessThan(staticIdx);
+  });
+
+  it("forwards the public HTTPS origin so Astro accepts same-site form POSTs", () => {
+    const astroConfig = readRepo("core/web/astro.config.ts");
+    expect(astroConfig).toContain("allowedDomainsFromSite");
+    expect(astroConfig).toMatch(
+      /security:\s*\{[\s\S]*allowedDomains:\s*allowedDomainsFromSite\(site\)/,
+    );
+    expect(astroConfig).not.toMatch(/checkOrigin:\s*false/);
+
+    const meldungBlock = handleBlock(
+      caddy,
+      "@meldung_relay path /de/meldung/senden",
+    );
+    const aboBlock = handleBlock(caddy, "@abo_routes path /de/abo/*");
+    expectForwardedFormProxy(meldungBlock);
+    expectForwardedFormProxy(aboBlock);
+    expect(meldungBlock).not.toContain("@filter_mounts");
+    expect(aboBlock).not.toContain("@filter_mounts");
+
+    expect(rootReadme).toMatch(/X-Forwarded-Proto/);
+    expect(rootReadme).toMatch(/allowedDomains/);
   });
 
   it("documents root and subpath CHREISPLUS_BASE matcher parity", () => {

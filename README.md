@@ -106,6 +106,14 @@ Clients ihn nicht fälschen können; der Relay wertet den letzten Eintrag aus,
 also genau den von Caddy gesetzten. Ohne diese Zeile in der Caddyfile ist das
 Rate-Limit umgehbar.
 
+Caddy terminiert TLS; der Node-Prozess sieht intern HTTP. Astro prüft bei
+Formular-POSTs den Browser-`Origin` gegen die Request-URL und antwortet sonst
+mit `403 Cross-site POST form submissions are forbidden`. Deshalb setzt Caddy
+zusätzlich `X-Forwarded-Proto` und `X-Forwarded-Host`, und `astro.config.ts`
+trägt `CHREISPLUS_SITE` als `security.allowedDomains` ein — ohne diese Whitelist
+ignoriert Astro die Forwarded-Header. Das ist kein CSP-Problem;
+`form-action 'self'` bleibt korrekt, weil die Formulare same-origin posten.
+
 Der Relay prüft seine Konfiguration beim ersten Request und bricht mit einem
 Fehler ab, wenn eine Pflichtvariable fehlt oder `SMTP_PORT` keine gültige
 Portnummer ist — lieber lautes Scheitern als stille Fehl-Zustellungen.
@@ -132,7 +140,9 @@ erlaubt das Formularziel.
 Alle Pfade unter `/de/abo/*` werden wie das Meldungs-Relay **vor** der
 statischen Auslieferung an den Astro-Node-Prozess proxied. Caddy setzt
 `header_up X-Forwarded-For {remote_host}` — dieselbe vertrauenswürdige
-Client-IP-Grenze wie bei `POST /de/meldung/senden/`. Der Relay prüft
+Client-IP-Grenze wie bei `POST /de/meldung/senden/` — und
+`X-Forwarded-Proto`/`X-Forwarded-Host`, damit Astros Origin-Check die
+öffentliche HTTPS-Origin erkennt. Der Relay prüft
 Honeypot und Rate-Limit serverseitig; Antworten verraten nie, ob eine
 Adresse schon existiert.
 

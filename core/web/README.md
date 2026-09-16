@@ -98,7 +98,7 @@ Routes:
 - **Mail-Abo tokenless states (no real tokens in inventory):** `/de/abo/bestaetigen/`, `/de/abo/verwalten/`, `/de/abo/beenden/`, `/de/abo/hinweis/` — invalid/expired privacy-neutral SSR without query tokens
 - Exports: `/export/…` (no `/de/`, no trailing slash)
 
-`CHREISPLUS_SITE` is an optional origin used for canonical/OG/JSON-LD/sitemap absolute URLs when set.
+`CHREISPLUS_SITE` is an optional origin used for canonical/OG/JSON-LD/sitemap absolute URLs when set. The production build also maps it to Astro `security.allowedDomains` so form POSTs behind Caddy pass the CSRF origin check.
 
 ### Meldungs-Relay
 

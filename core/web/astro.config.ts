@@ -10,7 +10,7 @@ import { filterPrerender } from "./src/integrations/filter-prerender";
 import { syncInstanceMedia } from "./src/integrations/instance-media";
 import { offeneExporte } from "./src/integrations/offene-exporte";
 import { assertUniqueSlugs } from "./src/lib/detail/collisions";
-import { parseSiteOrigin } from "./src/lib/detail/site";
+import { allowedDomainsFromSite, parseSiteOrigin } from "./src/lib/detail/site";
 import { loadEntities } from "./src/lib/load-entities";
 import { resolveInstanceDir } from "./src/lib/paths";
 
@@ -47,6 +47,9 @@ export default defineConfig({
   adapter: node({ mode: "standalone" }),
   trailingSlash: "always",
   base: process.env.CHREISPLUS_BASE || "/",
+  security: {
+    allowedDomains: allowedDomainsFromSite(site),
+  },
   i18n: {
     defaultLocale: "de",
     locales: ["de"],

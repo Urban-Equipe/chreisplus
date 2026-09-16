@@ -24,3 +24,27 @@ export function parseSiteOrigin(raw: string | undefined): string | null {
 
   return `${url.protocol}//${url.host}`;
 }
+
+export type AllowedDomainPattern = {
+  hostname?: string;
+  protocol?: string;
+  port?: string;
+};
+
+export function allowedDomainsFromSite(
+  site: string | null,
+): AllowedDomainPattern[] {
+  if (site === null) {
+    return [];
+  }
+
+  const url = new URL(site);
+  const domain: AllowedDomainPattern = {
+    hostname: url.hostname,
+    protocol: url.protocol.replace(/:$/, ""),
+  };
+  if (url.port !== "") {
+    domain.port = url.port;
+  }
+  return [domain];
+}

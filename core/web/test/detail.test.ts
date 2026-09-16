@@ -22,7 +22,10 @@ import {
   relatedRessourcen,
 } from "../src/lib/detail/related";
 import { buildSeoFiles } from "../src/lib/detail/seo-files";
-import { parseSiteOrigin } from "../src/lib/detail/site";
+import {
+  allowedDomainsFromSite,
+  parseSiteOrigin,
+} from "../src/lib/detail/site";
 import {
   externalLinkLabel,
   formatMerkmalValueParts,
@@ -283,6 +286,21 @@ describe("parseSiteOrigin", () => {
       /CHREISPLUS_SITE/,
     );
     expect(() => parseSiteOrigin("not-a-url")).toThrow(/CHREISPLUS_SITE/);
+  });
+});
+
+describe("allowedDomainsFromSite", () => {
+  it("maps the public origin so Astro trusts forwarded HTTPS behind Caddy", () => {
+    expect(allowedDomainsFromSite(null)).toEqual([]);
+    expect(allowedDomainsFromSite("https://chreisplus.test")).toEqual([
+      { hostname: "chreisplus.test", protocol: "https" },
+    ]);
+    expect(allowedDomainsFromSite("https://stadt.example.org:8443")).toEqual([
+      { hostname: "stadt.example.org", protocol: "https", port: "8443" },
+    ]);
+    expect(allowedDomainsFromSite("http://127.0.0.1:4321")).toEqual([
+      { hostname: "127.0.0.1", protocol: "http", port: "4321" },
+    ]);
   });
 });
 
