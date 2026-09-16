@@ -484,6 +484,7 @@ def test_adapter_timeout_uses_source_seconds(
     assert any("timed out after 0.05s" in e["message"] for e in src["errors"])
     assert tree_bytes(instance / "data") == before
     assert (instance / "state" / "source_runs.json").read_bytes() == runs_before
+    assert not (instance / "state" / "follow_fingerprints.json").exists()
     assert code == 1
 
 
@@ -510,6 +511,122 @@ def test_adapter_timeout_override_allows_slow_fetch(
 
     assert code == 0
     assert source_by_id(report, "orte")["status"] == "ok"
+
+
+FOLLOW_YML = """\
+id: prog
+name: Prog
+organisation:
+  name: Org
+  website: https://example.org
+adapter: crawl
+url: file:listing.html
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: article.grid-item
+selectors:
+  title: h2
+  url: ::attr(data-link)
+  flags: ::attr(class)
+mapping:
+  titel: title
+  weblokalisierung: url
+  beschreibung:
+    path: detail
+    transform: html_text
+defaults:
+  kategorien: [meet]
+  start: "2026-08-28T10:00:00+02:00"
+follow:
+  url: url
+  selectors:
+    detail: ".partial::html"
+  required: false
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def _follow_instance(
+    tmp_path: Path, *, article_class: str = "neu"
+) -> tuple[Path, Path]:
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    (fixtures / "listing.html").write_text(
+        f"<article class='grid-item {article_class}' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (fixtures / "detail.html").write_text(
+        "<div class='partial'><p>gratis</p></div>",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "prog.yml", FOLLOW_YML)
+    return instance, fixtures
+
+
+def _prog_yoga(instance: Path) -> dict:
+    return json.loads(
+        next((instance / "data" / "aktivitaeten" / "prog").glob("*.json")).read_text(
+            encoding="utf-8"
+        )
+    )
+
+
+def test_follow_second_run_skips_detail_and_keeps_beschreibung(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+
+    code1, _ = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert code1 == 0
+    yoga = _prog_yoga(instance)
+    assert "gratis" in yoga["beschreibung"]["de"]
+    state = json.loads(
+        (instance / "state" / "follow_fingerprints.json").read_text(encoding="utf-8")
+    )
+    assert state["prog"][yoga["external_id"]]["followed"] is True
+    (fixtures / "detail.html").unlink()
+    code2, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    assert code2 == 0
+    assert source_by_id(report, "prog")["status"] == "ok"
+    later = _prog_yoga(instance)
+    assert later["beschreibung"] == yoga["beschreibung"]
+
+
+def test_follow_class_change_refetches(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    (fixtures / "listing.html").write_text(
+        "<article class='grid-item abgesagt' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (fixtures / "detail.html").write_text(
+        "<div class='partial'><p>abgesagt-text</p></div>",
+        encoding="utf-8",
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1))
+    later = _prog_yoga(instance)
+    assert "abgesagt-text" in later["beschreibung"]["de"]
+
+
+def test_invalid_follow_fingerprints_fail_before_fetch(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    (instance / "state" / "follow_fingerprints.json").write_text("{", encoding="utf-8")
+    before = tree_bytes(instance / "data")
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    src = source_by_id(report, "prog")
+    assert src["status"] == "failed"
+    assert any("fingerprint" in e["message"] for e in src["errors"])
+    assert tree_bytes(instance / "data") == before
+    assert code == 1
 
 
 def test_geo_source_reports_resolution_counts_and_detailed_alerts(tmp_path: Path):
