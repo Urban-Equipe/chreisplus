@@ -331,6 +331,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(agenda).toContain("Stand: 01.09.2026, 10:30");
       expect(agenda).toMatch(/<time datetime="2026-09-01T08:30:00\.000Z"/);
       expect(agenda).toContain(">Wöchentlich</a>");
+      expect(agenda).toContain('class="entry-card"');
+      expect(agenda).toContain('class="eintrags-liste"');
       expect(agenda).not.toContain("Deutsche Reihe ohne Start");
       expect(agenda).not.toContain("fonts.googleapis.com");
       expect(stripUmamiScripts(agenda)).not.toMatch(

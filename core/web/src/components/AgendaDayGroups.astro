@@ -1,0 +1,52 @@
+---
+import type { FilterState } from "../lib/filter/state";
+import { type CardThemeAssets, cardModel } from "../lib/liste/card";
+import { timeOverlayForOccurrence } from "../lib/liste/time-overlay";
+import type { JoinedEntity } from "../lib/types";
+import { type AgendaRow, dayHeadingInstant } from "../lib/zeit/rows";
+import EntryCard from "./EntryCard.astro";
+
+interface Props {
+  groups: [string, AgendaRow[]][];
+  entities: JoinedEntity[];
+  labelByKey: Map<string, string>;
+  base: string;
+  themeAssets: CardThemeAssets;
+  filter: FilterState | null;
+  dayFormatter: Intl.DateTimeFormat;
+}
+
+const {
+  groups,
+  entities,
+  labelByKey,
+  base,
+  themeAssets,
+  filter,
+  dayFormatter,
+} = Astro.props;
+---
+
+{groups.map(([dayKey, dayRows]) => (
+  <section class="agenda-day">
+    <h2>
+      <time datetime={dayKey}>{dayFormatter.format(dayHeadingInstant(dayKey))}</time>
+    </h2>
+    <ul class="eintrags-liste">
+      {dayRows.map(({ entity, occurrence }) => (
+        <EntryCard
+          model={cardModel(
+            entity,
+            entities,
+            labelByKey,
+            base,
+            filter,
+            themeAssets,
+          )}
+          heading="h3"
+          timeOverlay={timeOverlayForOccurrence(occurrence)}
+        />
+      ))}
+    </ul>
+  </section>
+))}
