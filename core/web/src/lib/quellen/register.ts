@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import { LIST_HEADING, TYPE_LABEL } from "../liste/constants";
 import { loadEntities } from "../load-entities";
 import type { EntityType } from "../types";
+import { loadQuellenAktivSnapshot } from "./aktiv";
 
 export const QUELLEN_INTRO =
   "Diese Übersicht zeigt, welche Organisationen derzeit erfasst werden.";
@@ -208,10 +209,13 @@ export function loadQuellenverzeichnis(
     .filter((name) => name.endsWith(".yml"))
     .sort()
     .map((name) => join(dir, name));
+  const snapshot = loadQuellenAktivSnapshot(instanceDir);
   const active: RawSource[] = [];
   for (const path of files) {
     const parsed = parseQuelleFile(path);
-    if (parsed.aktiv) {
+    const snap = snapshot?.quellen[parsed.source.id];
+    const listed = snap === undefined ? parsed.aktiv : snap !== false;
+    if (listed) {
       active.push(parsed.source);
     }
   }
