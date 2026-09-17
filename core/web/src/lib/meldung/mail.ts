@@ -47,31 +47,53 @@ export function moderationMailBody(
   meldung: ValidatedMeldung,
   adminUrl: string,
 ): { subject: string; text: string } {
-  const subject = `Neue Meldung: ${meldung.typ}`;
-  const lines =
-    meldung.typ === "korrektur"
-      ? [
-          `Typ: ${meldung.typ}`,
-          `Eintrag-ID: ${meldung.eintrag_id}`,
-          `Titel: ${meldung.eintrag_titel}`,
-          `Quelle: ${meldung.eintrag_source}`,
-          `Stand: ${meldung.eintrag_stand}`,
-          `Kategorie: ${meldung.kategorie}`,
-          formatOptionalField("Ergänzung", meldung.freitext),
-          formatKontakt(meldung.kontakt),
-          "",
-          `Admin: ${adminUrl}`,
-        ]
-      : [
-          `Typ: ${meldung.typ}`,
-          `Quellen-URL: ${meldung.quelle_url}`,
-          formatOptionalField("Ergänzung", meldung.freitext),
-          formatKontakt(meldung.kontakt),
-          "",
-          `Admin: ${adminUrl}`,
-        ];
+  if (meldung.typ === "organisation") {
+    return {
+      subject: `Neue Meldung: ${meldung.typ}`,
+      text: [
+        `Typ: ${meldung.typ}`,
+        `Organisationsname: ${meldung.organisation_name}`,
+        `Website: ${meldung.quelle_url}`,
+        `Kontaktperson: ${meldung.kontakt_name}`,
+        formatOptionalField("Ergänzung", meldung.freitext),
+        "Einwilligung Erfassung: true",
+        "Einwilligung Spielregeln: true",
+        formatKontakt(meldung.kontakt),
+        "",
+        `Admin: ${adminUrl}`,
+      ].join("\n"),
+    };
+  }
 
-  return { subject, text: lines.join("\n") };
+  if (meldung.typ === "korrektur") {
+    return {
+      subject: `Neue Meldung: ${meldung.typ}`,
+      text: [
+        `Typ: ${meldung.typ}`,
+        `Eintrag-ID: ${meldung.eintrag_id}`,
+        `Titel: ${meldung.eintrag_titel}`,
+        `Quelle: ${meldung.eintrag_source}`,
+        `Stand: ${meldung.eintrag_stand}`,
+        `Kategorie: ${meldung.kategorie}`,
+        formatOptionalField("Ergänzung", meldung.freitext),
+        formatKontakt(meldung.kontakt),
+        "",
+        `Admin: ${adminUrl}`,
+      ].join("\n"),
+    };
+  }
+
+  return {
+    subject: `Neue Meldung: ${meldung.typ}`,
+    text: [
+      `Typ: ${meldung.typ}`,
+      `Quellen-URL: ${meldung.quelle_url}`,
+      formatOptionalField("Ergänzung", meldung.freitext),
+      formatKontakt(meldung.kontakt),
+      "",
+      `Admin: ${adminUrl}`,
+    ].join("\n"),
+  };
 }
 
 export function createSmtpMailSender(
