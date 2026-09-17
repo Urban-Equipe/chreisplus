@@ -1,0 +1,145 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+import pytest
+
+from chreisplus.register.models import (
+    HttpImagesLimits,
+    HttpImagesMediaConfig,
+    Source,
+)
+from chreisplus.store.identity import upsert_key
+
+JPEG = b"\xff\xd8\xff\xe0" + b"test-jpeg"
+SVG = b"<svg xmlns='http://www.w3.org/2000/svg'></svg>"
+
+
+def _source() -> Source:
+    return Source(
+        id="prog",
+        name="Prog",
+        organisation={"name": "Org"},
+        adapter="crawl",
+        url="file:list.html",
+        frequenz="taeglich",
+        entitaet="aktivitaet",
+        external_id_path="url",
+        mapping={"titel": "title", "bilder": {"path": "_media.bilder"}},
+        kategorien_mapping=None,
+        defaults=None,
+        lizenz="cc0",
+        bildrechte="urheberrecht-vorbehalten",
+        aktiv=True,
+        media=HttpImagesMediaConfig(
+            type="http_images",
+            url_path="image",
+            limit=1,
+            bild_herkunft="quelle",
+            limits=HttpImagesLimits(
+                max_file_bytes=1024,
+                max_entries=10,
+                max_total_bytes=4096,
+            ),
+        ),
+    )
+
+
+def test_prepare_http_images_downloads_once_and_injects(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    calls: list[str] = []
+
+    def fake_get(url, fixtures_dir, http=None):
+        calls.append(url)
+        return JPEG
+
+    monkeypatch.setattr("chreisplus.media.http_images.get_payload", fake_get)
+    source = _source()
+    url = "https://example.org/a.jpg"
+    records = [{"url": "https://example.org/a", "image": url, "title": "A"}]
+    ext_id = upsert_key("prog", "https://example.org/a")
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={},
+        skipped_follow=(),
+        followed_ok={ext_id: "abc"},
+    )
+    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
+    assert calls == [url]
+    assert records[0]["_media"]["bilder"][0]["bild_herkunft"] == "quelle"
+    assert records[0]["_media"]["bilder"][0]["bild_quelle_url"] == url
+    assert records[0]["_media"]["bilder"][0]["bild_url"] == f"/bilder/prog/{digest}.jpg"
+    assert (prepared.staging_dir / f"{digest}.jpg").read_bytes() == JPEG
+    prepared.cleanup()
+
+
+def test_prepare_http_images_shares_one_get_for_two_records(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    calls: list[str] = []
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda url, fixtures_dir, http=None: calls.append(url) or JPEG,
+    )
+    source = _source()
+    url = "https://example.org/shared.jpg"
+    records = [
+        {"url": "https://example.org/a", "image": url},
+        {"url": "https://example.org/b", "image": url},
+    ]
+    followed = {
+        upsert_key("prog", "https://example.org/a"): "1",
+        upsert_key("prog", "https://example.org/b"): "2",
+    }
+    prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={},
+        skipped_follow=(),
+        followed_ok=followed,
+    ).cleanup()
+    assert calls == [url]
+    assert (
+        records[0]["_media"]["bilder"][0]["bild_url"]
+        == records[1]["_media"]["bilder"][0]["bild_url"]
+    )
+
+
+def test_prepare_http_images_skips_svg_and_data_uri(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda url, fixtures_dir, http=None: SVG,
+    )
+    source = _source()
+    records = [
+        {"url": "https://example.org/a", "image": "data:image/gif;base64,xxxx"},
+        {"url": "https://example.org/b", "image": "https://example.org/x.svg"},
+    ]
+    followed = {
+        upsert_key("prog", rec["url"]): "1" for rec in records
+    }
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={},
+        skipped_follow=(),
+        followed_ok=followed,
+    )
+    assert "_media" not in records[0]
+    assert "_media" not in records[1]
+    assert prepared.stats.invalid >= 1
+    prepared.cleanup()
