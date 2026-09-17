@@ -5,12 +5,14 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from chreisplus.adapters.http import HttpConfig
+from chreisplus.geo.geoadmin import GeoAdminGeocoder
 from chreisplus.geo.geocode import (
     GEOCODER_ID,
     GEOCODER_VERSION,
     TTL_DAYS,
-    GeoLookup,
     Geocoder,
+    GeoLookup,
     normalize_address_key,
 )
 from chreisplus.store.serialize import write_json
@@ -37,6 +39,16 @@ class CachedGeocoder:
         if lookup.kind != "error":
             _write(path, address, lookup, self._now)
         return lookup
+
+
+def build_production_geocoder(
+    instance_dir: Path, http: HttpConfig, now: datetime
+) -> CachedGeocoder:
+    return CachedGeocoder(
+        GeoAdminGeocoder(http=http),
+        instance_dir / "state" / "cache" / "geocode",
+        now,
+    )
 
 
 def _read(path: Path, now: datetime) -> GeoLookup | None:

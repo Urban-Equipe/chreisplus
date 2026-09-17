@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> None:
         fixtures_dir=_FIXTURES_DIR,
         force=args.force,
         dry_run=args.dry_run,
+        live_geocode=True,
     )
     raise SystemExit(code)
 

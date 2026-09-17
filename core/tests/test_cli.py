@@ -150,3 +150,17 @@ def test_cli_quellen_aktiv_writes_snapshot_without_token(tmp_path: Path):
         (instance / "state" / "quellen_aktiv.json").read_text(encoding="utf-8")
     )
     assert payload["quellen"]["orte"] is True
+
+
+def test_run_enables_live_geocode(monkeypatch, tmp_path: Path):
+    seen = {}
+
+    def fake_run(instance_dir, **kwargs):
+        seen.update(kwargs)
+        return 0, {"sources": []}
+
+    monkeypatch.setattr("chreisplus.cli.run", fake_run)
+    with pytest.raises(SystemExit) as exc:
+        main(["run", "--instance", str(tmp_path)])
+    assert exc.value.code == 0
+    assert seen.get("live_geocode") is True

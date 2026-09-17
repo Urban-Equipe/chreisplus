@@ -15,6 +15,7 @@ def source_report(
     alerts: list | None = None,
     geo: dict[str, int] | None = None,
     media: dict[str, object] | None = None,
+    geocode: dict[str, int] | None = None,
     health: str = "ok",
     item_count: int = 0,
     previous_item_count: int | None = None,
@@ -60,6 +61,8 @@ def source_report(
         report["geo"] = geo
     if media is not None:
         report["media"] = media
+    if geocode is not None:
+        report["geocode"] = geocode
     return report
 
 

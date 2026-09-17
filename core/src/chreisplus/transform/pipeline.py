@@ -4,7 +4,12 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from chreisplus.geo.geocode import GeoLookup, Geocoder, apply_geocode
+from chreisplus.geo.geocode import (
+    GEOCODE_ENTITY_TYPES,
+    Geocoder,
+    GeoLookup,
+    apply_geocode,
+)
 from chreisplus.geo.quartier import assign_quartier
 from chreisplus.issues import RecordIssue
 from chreisplus.register.models import Source
@@ -102,6 +107,9 @@ def transform_record(
     geocode_issues: list[RecordIssue] = []
     lookup: GeoLookup | None = None
     doc, geocode_issues, lookup = apply_geocode(doc, source.entitaet, geocoder)
+    if source.entitaet in GEOCODE_ENTITY_TYPES:
+        doc.setdefault("lat", None)
+        doc.setdefault("lon", None)
     issues: list[RecordIssue] = list(geocode_issues)
     if source.geo is not None:
         doc, geo_issues = prepare_source_geo(doc, source.geo)
