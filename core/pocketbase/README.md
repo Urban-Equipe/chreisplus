@@ -6,6 +6,11 @@ This directory contains PocketBase migrations and hooks for Block 3
 The `einzelerfassung` value is reserved in the meldungen schema, but its
 public UI is deferred.
 
+Public `typ` values that the relay accepts are `korrektur`, `quelle`, and
+`organisation`. `organisation` is a self-registration request (name, website,
+contact person, optional description, two consent booleans). Confirming it
+does not create Quellregister YAML; an operator adds that by hand.
+
 ## Download and run locally
 
 Download the official binary for your platform:
