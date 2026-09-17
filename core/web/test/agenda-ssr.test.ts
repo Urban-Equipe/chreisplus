@@ -64,6 +64,13 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain('<time datetime="2026-09-01T08:30:00.000Z"');
+    expect(html).toContain('class="entry-card"');
+    expect(html).toContain('class="entry-card__time"');
+    expect(html).toMatch(
+      /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
+    );
+    expect(html).toContain('class="eintrags-liste"');
+    expect(html).toContain('class="agenda-day"');
     expect(html).toContain("Stand: 01.09.2026, 10:30");
     expect(html).not.toContain('<time datetime="2026-09-01T13:00:00.000Z"');
     expect(response.headers.get("cache-control")).toMatch(/no-store/);
@@ -72,6 +79,9 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(heute.status).toBe(200);
     const heuteHtml = await heute.text();
     expect(heuteHtml).toContain('<time datetime="2026-09-01T08:30:00.000Z"');
+    expect(heuteHtml).toMatch(
+      /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
+    );
     expect(heuteHtml).toContain("Stand: 01.09.2026, 10:30");
   });
 });
@@ -135,6 +145,10 @@ describe("agenda SSR after kurs is past", {
     expect(html).toContain("Keine Einträge.");
     expect(html).not.toContain('content="noindex"');
     expect(html).toContain('<time datetime="2026-09-01T08:30:00.000Z"');
+    expect(html).toContain('class="entry-card__time"');
+    expect(html).toMatch(
+      /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
+    );
     expect(response.headers.get("cache-control")).toMatch(/no-store/);
   });
 });

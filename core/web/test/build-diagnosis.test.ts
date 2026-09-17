@@ -95,11 +95,14 @@ function expectEntryCardInSection(
   sectionHeading: string,
   card: { title: string; href: string; expectChipMask?: boolean },
 ): void {
-  const start = html.indexOf(`<h2>${sectionHeading}</h2>`);
+  const heading = `<h2>${sectionHeading}</h2>`;
+  const start = html.indexOf(heading);
   expect(start).toBeGreaterThanOrEqual(0);
   const block = html.slice(start);
-  const nextSection = block.indexOf("<h2>", 4);
-  const section = nextSection >= 0 ? block.slice(0, nextSection) : block;
+  const rest = block.slice(heading.length);
+  const nextSection = rest.search(/<h2>[^<]+<\/h2>/);
+  const section =
+    nextSection >= 0 ? block.slice(0, heading.length + nextSection) : block;
 
   const articlePattern = new RegExp(
     `<article class="entry-card"[^>]*>[\\s\\S]*?<a href="${escapeRegExp(card.href)}"[^>]*>${escapeRegExp(card.title)}</a>[\\s\\S]*?</article>`,
@@ -330,7 +333,12 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(agenda).toContain("Stand: 01.09.2026, 10:30");
       expect(agenda).toMatch(/<time datetime="2026-09-01T08:30:00\.000Z"/);
+      expect(agenda).toMatch(
+        /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
+      );
       expect(agenda).toContain(">Wöchentlich</a>");
+      expect(agenda).toContain('class="entry-card"');
+      expect(agenda).toContain('class="eintrags-liste"');
       expect(agenda).not.toContain("Deutsche Reihe ohne Start");
       expect(agenda).not.toContain("fonts.googleapis.com");
       expect(stripUmamiScripts(agenda)).not.toMatch(
@@ -557,6 +565,19 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         href: "/de/aktivitaet/woche/",
         expectChipMask: true,
       });
+      const aktivitaetenBlock = parkHtml.slice(
+        parkHtml.indexOf("<h2>Aktivitäten</h2>"),
+        parkHtml.indexOf("<h2>Ressourcen</h2>"),
+      );
+      expect(aktivitaetenBlock).toContain('class="agenda-day"');
+      expect(aktivitaetenBlock).toContain('class="entry-card__time"');
+      expect(
+        (aktivitaetenBlock.match(/href="\/de\/aktivitaet\/woche\/"/g) ?? [])
+          .length,
+      ).toBeGreaterThan(1);
+      expect(aktivitaetenBlock).toContain(
+        '<time datetime="2026-09-02T16:00:00.000Z"',
+      );
       expectEntryCardInSection(parkHtml, "Ressourcen", {
         title: "Küche",
         href: "/de/ressource/kueche/",
@@ -574,6 +595,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       const ressourcenBlock = parkHtml.slice(
         parkHtml.indexOf("<h2>Ressourcen</h2>"),
       );
+      expect(ressourcenBlock).not.toContain('class="entry-card__time"');
       expect(ressourcenBlock).not.toMatch(/<a [^>]*href="[^"]*kategorie[^"]*"/);
       expect(parkHtml).not.toContain("fonts.googleapis.com");
       expect(stripUmamiScripts(parkHtml)).not.toMatch(
@@ -599,6 +621,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(wocheHtml).toContain("02.09.2026 18:00");
       expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");
       expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
+      expect(wocheHtml).toContain("<h2>Treffpunkt</h2>");
+      expect(wocheHtml).not.toContain('class="entry-card__time"');
 
       const kursHtml = readFileSync(
         join(clientDist, "de/aktivitaet/kurs/index.html"),

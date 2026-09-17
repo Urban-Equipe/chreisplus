@@ -18,6 +18,7 @@ import {
 } from "../src/lib/zeit/rows";
 import { formatAgendaPageStand } from "../src/lib/zeit/stand";
 import {
+  relatedAktivitaetenWindow,
   remainingWindow,
   type TimeWindow,
   windowFor,
@@ -395,6 +396,28 @@ describe("windowFor", () => {
     })!;
     expect(iso(w.start)).toBe("2026-10-24T22:00:00.000Z");
     expect(iso(w.end)).toBe("2026-10-31T23:00:00.000Z"); // Zurich 2026-11-01 00:00 CET
+  });
+});
+
+describe("relatedAktivitaetenWindow", () => {
+  const tue = new Date("2026-09-01T10:30:00+02:00");
+
+  it("is 28 Zürich days from that calendar day’s midnight", () => {
+    const w = relatedAktivitaetenWindow(tue);
+    expect(iso(w.start)).toBe(
+      new Date("2026-09-01T00:00:00+02:00").toISOString(),
+    );
+    expect(iso(w.end)).toBe(
+      new Date("2026-09-29T00:00:00+02:00").toISOString(),
+    );
+  });
+
+  it("starts at midnight even when now is after noon", () => {
+    const late = new Date("2026-09-01T22:15:00+02:00");
+    const w = relatedAktivitaetenWindow(late);
+    expect(iso(w.start)).toBe(
+      new Date("2026-09-01T00:00:00+02:00").toISOString(),
+    );
   });
 });
 

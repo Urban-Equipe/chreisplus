@@ -1,4 +1,5 @@
 ---
+import AgendaDayGroups from "../../../components/AgendaDayGroups.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import DetailOrt from "../../../components/DetailOrt.astro";
 import EntryCard from "../../../components/EntryCard.astro";
@@ -29,6 +30,7 @@ import {
   relatedAktivitaeten,
   relatedRessourcen,
 } from "../../../lib/detail/related";
+import { relatedAktivitaetenRemaining } from "../../../lib/detail/related-agenda";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { treffpunktDetails } from "../../../lib/detail/treffpunkt-model";
 import { loadKategorien } from "../../../lib/export/load-config";
@@ -40,6 +42,8 @@ import { sortByTitelDe } from "../../../lib/liste/sort";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
 import { loadTheme } from "../../../lib/theme/load-theme";
+import { resolveBuildInstant } from "../../../lib/zeit/build-instant";
+import { agendaDayGroups } from "../../../lib/zeit/rows";
 import "../../../styles/detail.css";
 import "../../../styles/diagnose.css";
 import "../../../styles/liste.css";
@@ -96,7 +100,19 @@ const quartier = stringField(entity, "quartier");
 const byId = indexById(entities);
 const pin = resolveMapPin(entity, byId, base);
 const pins = pinColorsForEntity(entity.entitaet, theme.types);
-const aktivitaeten = sortByTitelDe(relatedAktivitaeten(entity.id, entities));
+const relatedAk = relatedAktivitaeten(entity.id, entities);
+const remainingAk = relatedAktivitaetenRemaining(
+  relatedAk,
+  resolveBuildInstant(),
+);
+const akDayGroups = agendaDayGroups(remainingAk);
+const dayFormatter = new Intl.DateTimeFormat("de-CH", {
+  timeZone: "Europe/Zurich",
+  weekday: "long",
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+});
 const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
 const zusatzangaben = treffpunktDetails(entity);
 ---
@@ -162,19 +178,24 @@ const zusatzangaben = treffpunktDetails(entity);
           pinStrokeColor={pins.pinStrokeColor}
         />
       )}
-      {aktivitaeten.length > 0 && (
-          <section>
-            <h2>Aktivitäten</h2>
-            <ul class="eintrags-liste">
-              {aktivitaeten.map((item) => (
-                <EntryCard
-                  model={cardModel(item, entities, labelByKey, base, null, themeAssets)}
-                  heading="h3"
-                />
-              ))}
-            </ul>
-          </section>
-        )}
+      {relatedAk.length > 0 && (
+        <section>
+          <h2>Aktivitäten</h2>
+          {remainingAk.length === 0 ? (
+            <p>Keine Termine in den nächsten 4 Wochen.</p>
+          ) : (
+            <AgendaDayGroups
+              groups={akDayGroups}
+              entities={entities}
+              labelByKey={labelByKey}
+              base={base}
+              themeAssets={themeAssets}
+              filter={null}
+              dayFormatter={dayFormatter}
+            />
+          )}
+        </section>
+      )}
       {ressourcen.length > 0 && (
           <section>
             <h2>Ressourcen</h2>

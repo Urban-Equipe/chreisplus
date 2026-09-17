@@ -346,6 +346,17 @@ describe("related lookups", () => {
     const relatedRs = relatedRessourcen("tp_park", allEntities);
     expect(relatedRs.map((e) => e.slug)).toContain("kueche");
   });
+
+  it("treats related Aktivitäten as a remaining mini-agenda", () => {
+    const src = readFileSync(
+      join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
+      "utf8",
+    );
+    expect(src).toContain("relatedAktivitaetenRemaining");
+    expect(src).toContain("Keine Termine in den nächsten 4 Wochen.");
+    expect(src).toContain("AgendaDayGroups");
+    expect(src).not.toContain("sortByTitelDe(relatedAktivitaeten");
+  });
 });
 
 describe("treffpunktDetails", () => {

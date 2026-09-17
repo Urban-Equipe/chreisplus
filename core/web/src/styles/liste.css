@@ -59,6 +59,25 @@ html {
   z-index: 1;
 }
 
+.entry-card__time {
+  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
+  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1.2;
+  margin: 0;
+  padding: 0.28rem 0.45rem;
+  pointer-events: none;
+  position: absolute;
+  right: 0.75rem;
+  top: 0.75rem;
+  z-index: 1;
+  white-space: nowrap;
+}
+
 .entry-card__chips > li {
   margin: 0;
 }
@@ -408,31 +427,6 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   .eintrags-liste {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.agenda-day ul {
-  display: grid;
-  gap: 0.75rem;
-  list-style: none;
-  padding: 0;
-}
-
-.agenda-day article {
-  border-block-end: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding-block: 0 0.75rem;
-}
-
-.agenda-day article h3,
-.agenda-day article p {
-  margin: 0;
-}
-
-.agenda-day article p {
-  font-variant-numeric: tabular-nums;
 }
 
 .agenda-past {

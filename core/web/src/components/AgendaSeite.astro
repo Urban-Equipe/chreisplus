@@ -1,7 +1,6 @@
 ---
 import { agendaFilterPath } from "../lib/agenda/paths";
-import { slugOf, titelDe } from "../lib/detail/accessors";
-import { canonicalUrl, entityPath } from "../lib/detail/paths";
+import { canonicalUrl } from "../lib/detail/paths";
 import { indexById } from "../lib/detail/related";
 import { parseSiteOrigin } from "../lib/detail/site";
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
@@ -11,17 +10,18 @@ import type { FilterState } from "../lib/filter/state";
 import { buildListJsonLd } from "../lib/liste/jsonld";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
+import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import { resolveNow } from "../lib/zeit/now";
 import {
   agendaDayGroups,
   agendaRows,
-  dayHeadingInstant,
   partitionAgendaRows,
 } from "../lib/zeit/rows";
 import { formatAgendaPageStand } from "../lib/zeit/stand";
 import { remainingWindow, windowFor } from "../lib/zeit/windows";
 import AboPanel from "./AboPanel.astro";
+import AgendaDayGroups from "./AgendaDayGroups.astro";
 import DetailHead from "./DetailHead.astro";
 import FilterBar from "./FilterBar.astro";
 import Header from "./Header.astro";
@@ -40,6 +40,7 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const entities = loadEntities(instanceDir);
+const themeAssets = loadTheme(instanceDir).assets;
 const byId = indexById(entities);
 const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
@@ -106,12 +107,6 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   month: "long",
   year: "numeric",
 });
-const timeFormatter = new Intl.DateTimeFormat("de-CH", {
-  timeZone: "Europe/Zurich",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
 ---
 
 <!doctype html>
@@ -141,70 +136,30 @@ const timeFormatter = new Intl.DateTimeFormat("de-CH", {
       {pastRows.length > 0 && (
         <details class="agenda-past">
           <summary>Vergangene anzeigen ({pastRows.length})</summary>
-          {pastDayGroups.map(([dayKey, dayRows]) => (
-            <section class="agenda-day">
-              <h2><time datetime={dayKey}>{dayFormatter.format(dayHeadingInstant(dayKey))}</time></h2>
-              <ul>
-                {dayRows.map(({ entity, occurrence }) => (
-                  <li>
-                    <article>
-                      <h3>
-                        <a href={entityPath("aktivitaet", slugOf(entity), base)}>{titelDe(entity)}</a>
-                      </h3>
-                      <p>
-                        <time datetime={occurrence.start.toISOString()}>
-                          {timeFormatter.format(occurrence.start)}
-                        </time>
-                        {occurrence.ende !== null && (
-                          <>
-                            {"–"}
-                            <time datetime={occurrence.ende.toISOString()}>
-                              {timeFormatter.format(occurrence.ende)}
-                            </time>
-                          </>
-                        )}
-                      </p>
-                    </article>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <AgendaDayGroups
+            groups={pastDayGroups}
+            entities={entities}
+            labelByKey={labelByKey}
+            base={base}
+            themeAssets={themeAssets}
+            filter={state}
+            dayFormatter={dayFormatter}
+          />
         </details>
       )}
       {rows.length === 0 ? (
         <p>Keine Einträge.</p>
       ) : (
-        dayGroups.map(([dayKey, dayRows]) => (
-            <section class="agenda-day">
-              <h2><time datetime={dayKey}>{dayFormatter.format(dayHeadingInstant(dayKey))}</time></h2>
-              <ul>
-                {dayRows.map(({ entity, occurrence }) => (
-                  <li>
-                    <article>
-                      <h3>
-                        <a href={entityPath("aktivitaet", slugOf(entity), base)}>{titelDe(entity)}</a>
-                      </h3>
-                      <p>
-                        <time datetime={occurrence.start.toISOString()}>
-                          {timeFormatter.format(occurrence.start)}
-                        </time>
-                        {occurrence.ende !== null && (
-                          <>
-                            {"–"}
-                            <time datetime={occurrence.ende.toISOString()}>
-                              {timeFormatter.format(occurrence.ende)}
-                            </time>
-                          </>
-                        )}
-                      </p>
-                    </article>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))
-        )}
+        <AgendaDayGroups
+          groups={dayGroups}
+          entities={entities}
+          labelByKey={labelByKey}
+          base={base}
+          themeAssets={themeAssets}
+          filter={state}
+          dayFormatter={dayFormatter}
+        />
+      )}
       <AboPanel
         state={state}
         mount="agenda"

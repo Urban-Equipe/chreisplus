@@ -56,6 +56,37 @@ describe("EintragsKarte theming", () => {
     expect(component).not.toContain("wiederholung");
     expect(component).toContain("model.quelleHref");
     expect(component).toContain("model.quelleText");
+    expect(component).toContain("timeOverlay");
+    expect(component).toContain('class="entry-card__time"');
+    expect(component).toContain("timeOverlay.startIso");
+    expect(component).toContain("timeOverlay.endeIso");
+  });
+
+  it("does not require timeOverlay on list cards", () => {
+    const liste = readFileSync(
+      join(webRoot, "src/components/ListeSeite.astro"),
+      "utf8",
+    );
+    const karte = readFileSync(
+      join(webRoot, "src/components/KarteSeite.astro"),
+      "utf8",
+    );
+    expect(liste).not.toContain("timeOverlay");
+    expect(karte).not.toContain("timeOverlay");
+  });
+
+  it("places the time overlay top-right on media with marker colours", () => {
+    const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
+    const rule = /\.entry-card__time\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("position: absolute;");
+    expect(rule).toContain("top: 0.75rem;");
+    expect(rule).toContain("right: 0.75rem;");
+    expect(rule).toContain("pointer-events: none;");
+    expect(rule).toContain("background: var(--marker-bg");
+    expect(rule).toContain("color: var(--marker-text");
+    expect(rule).toContain("border-radius: 0 0.75rem 0.75rem 0.75rem;");
+    expect(rule).toContain("font-weight: 900");
+    expect(rule).toContain("font-variant-numeric: tabular-nums");
   });
 
   it("stretches the title link across the card and stacks the hostname above it", () => {
