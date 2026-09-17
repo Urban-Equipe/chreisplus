@@ -62,7 +62,20 @@
   cursor: pointer;
   display: flex;
   font-weight: 900;
+  list-style: none;
   min-height: 2.75rem;
+}
+
+.quellen-eintragen > summary::-webkit-details-marker {
+  display: none;
+}
+
+.quellen-eintragen > summary::before {
+  content: "+ ";
+}
+
+.quellen-eintragen[open] > summary::before {
+  content: "− ";
 }
 
 .quellen-eintragen > summary:focus-visible {

@@ -118,7 +118,10 @@ export function validateMeldungForm(
     const organisation_name = fields.organisation_name?.trim() ?? "";
     const quelle_url = fields.quelle_url?.trim() ?? "";
     const kontakt_name = fields.kontakt_name?.trim() ?? "";
-    if (!organisation_name || organisation_name.length > MAX_LENGTHS.organisation_name) {
+    if (
+      !organisation_name ||
+      organisation_name.length > MAX_LENGTHS.organisation_name
+    ) {
       return { ok: false, error: "organisation_name" };
     }
     if (quelle_url.length > MAX_LENGTHS.quelle_url || !isHttpUrl(quelle_url)) {

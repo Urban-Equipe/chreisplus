@@ -9,7 +9,9 @@ public UI is deferred.
 Public `typ` values that the relay accepts are `korrektur`, `quelle`, and
 `organisation`. `organisation` is a self-registration request (name, website,
 contact person, optional description, two consent booleans). Confirming it
-does not create Quellregister YAML; an operator adds that by hand.
+does not create Quellregister YAML; an operator adds that by hand. Operators
+must run this additive migration against local PocketBase 0.40.2 and confirm
+`typ` includes `organisation` before first production deploy.
 
 ## Download and run locally
 
