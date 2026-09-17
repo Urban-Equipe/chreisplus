@@ -5,7 +5,11 @@ import ThemeStyles from "../../components/ThemeStyles.astro";
 import Umami from "../../components/Umami.astro";
 import { exportHref, exportManifest } from "../../lib/export/build";
 import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
-import { buildInventory, loadRunReport, sourceHealthRows } from "../../lib/inventory";
+import {
+  buildInventory,
+  loadRunReport,
+  sourceHealthRows,
+} from "../../lib/inventory";
 import { karteHubPath } from "../../lib/karte/paths";
 import { listHubPath } from "../../lib/liste/paths";
 import { loadEntities } from "../../lib/load-entities";

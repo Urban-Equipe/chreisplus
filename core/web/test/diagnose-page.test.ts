@@ -1,7 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { buildInventory, loadRunReport, sourceHealthRows } from "../src/lib/inventory";
+import {
+  buildInventory,
+  loadRunReport,
+  sourceHealthRows,
+} from "../src/lib/inventory";
 import { loadEntities } from "../src/lib/load-entities";
 
 const mini = fileURLToPath(
