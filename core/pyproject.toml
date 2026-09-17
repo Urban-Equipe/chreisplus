@@ -9,6 +9,7 @@ dependencies = [
   "icalendar>=6.0",
   "feedparser>=6.0",
   "shapely>=2.0",
+  "pyproj>=3.6",
   "pytest>=8",
   "selectolax>=0.4.11",
 ]

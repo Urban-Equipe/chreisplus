@@ -1,0 +1,20 @@
+{
+  "results": [
+    {
+      "attrs": {
+        "label": "Teststrasse 1",
+        "lat": 47.38,
+        "lon": 8.54,
+        "origin": "address"
+      }
+    },
+    {
+      "attrs": {
+        "label": "Teststrasse 2",
+        "lat": 47.39,
+        "lon": 8.55,
+        "origin": "address"
+      }
+    }
+  ]
+}
