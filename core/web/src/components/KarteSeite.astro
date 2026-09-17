@@ -105,7 +105,10 @@ const features = buildMapFeatures(filtered, byId, base);
         ) : (
           <>
             {features.features.length === 0 && <p>Keine Einträge mit Ort.</p>}
-            <ul class="eintrags-liste">
+            <p hidden data-karte-leerer-ausschnitt aria-live="polite">
+              Keine Einträge in diesem Kartenausschnitt.
+            </p>
+            <ul class="eintrags-liste" data-karte-liste>
               {filtered.map((entity) => (
                 <EntryCard
                   model={cardModel(entity, entities, labelByKey, base, state, themeAssets)}

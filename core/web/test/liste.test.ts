@@ -162,6 +162,7 @@ describe("cardModel", () => {
     const labels = new Map([["meet", "Treffen"]]);
     const all = [park, org, woche, verein, kueche];
     const parkCard = cardModel(park, all, labels, "/");
+    expect(parkCard.id).toBe("tp_park");
     expect(parkCard.typeLabel).toBe("Treffpunkt");
     expect(parkCard.href).toBe("/de/treffpunkt/park/");
     expect(parkCard.categories).toEqual([

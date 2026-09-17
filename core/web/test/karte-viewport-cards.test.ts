@@ -1,0 +1,266 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Feature, FeatureCollection, Geometry } from "geojson";
+import { describe, expect, it } from "vitest";
+import {
+  applyViewportCardFilter,
+  idsInBounds,
+  type ViewportBounds,
+} from "../src/lib/karte/viewport-cards";
+import { webRoot } from "./helpers/build-harness";
+
+const ZURICH: ViewportBounds = {
+  west: 8.5,
+  south: 47.3,
+  east: 8.6,
+  north: 47.4,
+};
+
+function point(
+  id: string | undefined,
+  lon: number,
+  lat: number,
+): Feature<Geometry> {
+  return {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [lon, lat] },
+    properties: id === undefined ? {} : { id },
+  };
+}
+
+function collection(...features: Feature<Geometry>[]): FeatureCollection {
+  return { type: "FeatureCollection", features };
+}
+
+describe("idsInBounds", () => {
+  it("includes a pin strictly inside the box", () => {
+    const ids = idsInBounds(collection(point("tp_park", 8.54, 47.38)), ZURICH);
+    expect([...ids]).toEqual(["tp_park"]);
+  });
+
+  it("excludes a pin strictly outside the box", () => {
+    const ids = idsInBounds(collection(point("tp_far", 8.7, 47.38)), ZURICH);
+    expect(ids.size).toBe(0);
+  });
+
+  it("includes pins on west, east, south, and north edges", () => {
+    const ids = idsInBounds(
+      collection(
+        point("west", 8.5, 47.35),
+        point("east", 8.6, 47.35),
+        point("south", 8.55, 47.3),
+        point("north", 8.55, 47.4),
+      ),
+      ZURICH,
+    );
+    expect(ids).toEqual(new Set(["west", "east", "south", "north"]));
+  });
+
+  it("keeps only the inside pin when two features are passed", () => {
+    const ids = idsInBounds(
+      collection(point("in", 8.54, 47.38), point("out", 8.4, 47.38)),
+      ZURICH,
+    );
+    expect([...ids]).toEqual(["in"]);
+  });
+
+  it("returns an empty set for an empty FeatureCollection", () => {
+    expect(idsInBounds(collection(), ZURICH).size).toBe(0);
+  });
+
+  it("returns an empty set when the box contains nothing", () => {
+    const ids = idsInBounds(collection(point("tp_park", 8.54, 47.38)), {
+      west: 0,
+      south: 0,
+      east: 1,
+      north: 1,
+    });
+    expect(ids.size).toBe(0);
+  });
+
+  it("skips missing ids, non-finite coordinates, and non-Point geometries", () => {
+    const ids = idsInBounds(
+      collection(
+        point(undefined, 8.54, 47.38),
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [Number.NaN, 47.38] },
+          properties: { id: "bad" },
+        },
+        {
+          type: "Feature",
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [8.54, 47.38],
+              [8.55, 47.39],
+            ],
+          },
+          properties: { id: "line" },
+        },
+        point("ok", 8.54, 47.38),
+      ),
+      ZURICH,
+    );
+    expect([...ids]).toEqual(["ok"]);
+  });
+});
+
+type FakeItem = {
+  hidden: boolean;
+  getAttribute(name: string): string | null;
+};
+
+function fakeList(ids: string[]): {
+  list: HTMLElement;
+  items: FakeItem[];
+  emptyNote: { hidden: boolean };
+} {
+  const items: FakeItem[] = ids.map((id) => ({
+    hidden: false,
+    getAttribute(name: string) {
+      return name === "data-entity-id" ? id : null;
+    },
+  }));
+  const list = {
+    querySelectorAll(selector: string) {
+      return selector === "li[data-entity-id]" ? items : [];
+    },
+  };
+  return {
+    list: list as unknown as HTMLElement,
+    items,
+    emptyNote: { hidden: true },
+  };
+}
+
+describe("applyViewportCardFilter", () => {
+  const pinIds = new Set(["tp_park", "ak_woche"]);
+
+  it("hides a geo card whose pin is outside the viewport", () => {
+    const { list, items, emptyNote } = fakeList(["tp_park"]);
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(items[0]?.hidden).toBe(true);
+  });
+
+  it("shows a geo card whose pin is in bounds", () => {
+    const { list, items, emptyNote } = fakeList(["tp_park"]);
+    items[0]!.hidden = true;
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(["tp_park"]),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(items[0]?.hidden).toBe(false);
+  });
+
+  it("keeps pinless cards visible when no pins are in bounds", () => {
+    const { list, items, emptyNote } = fakeList(["ak_online"]);
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(items[0]?.hidden).toBe(false);
+    expect(emptyNote.hidden).toBe(true);
+  });
+
+  it("shows the empty note only when every card is hidden", () => {
+    const { list, items, emptyNote } = fakeList(["tp_park", "ak_woche"]);
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(items.every((item) => item.hidden)).toBe(true);
+    expect(emptyNote.hidden).toBe(false);
+  });
+
+  it("hides the empty note when at least one card remains", () => {
+    const { list, emptyNote } = fakeList(["tp_park", "ak_online"]);
+    emptyNote.hidden = false;
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(emptyNote.hidden).toBe(true);
+  });
+
+  it("leaves the empty note hidden when the list has no entity cards", () => {
+    const { list, emptyNote } = fakeList([]);
+    emptyNote.hidden = false;
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(emptyNote.hidden).toBe(true);
+  });
+});
+
+describe("viewport card markup", () => {
+  it("puts entity id on the card list item", () => {
+    const component = readFileSync(
+      join(webRoot, "src/components/EntryCard.astro"),
+      "utf8",
+    );
+    expect(component).toContain("data-entity-id={model.id}");
+  });
+
+  it("ships a hidden viewport empty note on the map page list", () => {
+    const page = readFileSync(
+      join(webRoot, "src/components/KarteSeite.astro"),
+      "utf8",
+    );
+    expect(page).toContain("data-karte-liste");
+    expect(page).toContain("data-karte-leerer-ausschnitt");
+    expect(page).toContain("Keine Einträge in diesem Kartenausschnitt.");
+    expect(page).toContain('aria-live="polite"');
+    expect(page).toMatch(
+      /<p hidden data-karte-leerer-ausschnitt aria-live="polite">/,
+    );
+  });
+
+  it("passes the list and empty note into mountKarte", () => {
+    const karte = readFileSync(
+      join(webRoot, "src/components/Karte.astro"),
+      "utf8",
+    );
+    expect(karte).toContain("[data-karte-liste]");
+    expect(karte).toContain("[data-karte-leerer-ausschnitt]");
+    expect(karte).toContain("list,");
+    expect(karte).toContain("emptyNote");
+  });
+
+  it("keeps viewport helpers free of MapLibre", () => {
+    const helper = readFileSync(
+      join(webRoot, "src/lib/karte/viewport-cards.ts"),
+      "utf8",
+    );
+    expect(helper).not.toMatch(/maplibre-gl/);
+  });
+
+  it("syncs cards from bounds after idle, then on moveend and resize", () => {
+    const client = readFileSync(
+      join(webRoot, "src/scripts/karte-client.ts"),
+      "utf8",
+    );
+    expect(client).toContain("idsInBounds");
+    expect(client).toContain("applyViewportCardFilter");
+    expect(client).toContain('map.once("idle"');
+    expect(client).toContain('map.on("moveend"');
+    expect(client).toContain('map.on("resize"');
+    expect(client).not.toMatch(/map\.on\(\s*["']move["']/);
+  });
+});

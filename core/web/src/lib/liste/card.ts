@@ -42,6 +42,7 @@ export type CardCategoryIcon = {
 };
 
 export type CardModel = {
+  id: string;
   typeKey: EntityTypeKey;
   typeLabel: string;
   title: string;
@@ -237,6 +238,7 @@ export function cardModel(
   });
 
   return {
+    id: entity.id,
     typeKey: type,
     typeLabel: TYPE_LABEL[type],
     title: titelDe(entity),

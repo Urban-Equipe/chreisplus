@@ -15,7 +15,7 @@ const typeStyles = [
 ].join(";");
 ---
 
-<li>
+<li data-entity-id={model.id}>
   <article class="entry-card" style={typeStyles}>
     <div class="entry-card__media">
       {model.image.kind === "url" && (
