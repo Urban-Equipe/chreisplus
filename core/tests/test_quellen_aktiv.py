@@ -127,7 +127,9 @@ class FakePB:
         method = req.get_method()
         url = req.full_url
         if method == "GET":
-            return FakeResponse({"items": list(self.rows), "totalItems": len(self.rows)})
+            return FakeResponse(
+                {"items": list(self.rows), "totalItems": len(self.rows)}
+            )
         if method == "POST":
             body = json.loads(req.data.decode())
             assert "hinweis" not in body

@@ -130,9 +130,8 @@ def sync_quellen_aktiv(
                 f'instance = "{escape_filter_value(instance_name)}" && '
                 f'source_id = "{escape_filter_value(source.id)}"'
             )
-            list_url = (
-                f"{base}/api/collections/{col}/records?"
-                + urlencode({"page": 1, "perPage": 2, "filter": filt})
+            list_url = f"{base}/api/collections/{col}/records?" + urlencode(
+                {"page": 1, "perPage": 2, "filter": filt}
             )
             listed = _pb_json(list_url, token=pb.pb_token, urlopen=opener)
             items = listed.get("items") or []
