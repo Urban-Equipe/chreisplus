@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from chreisplus.geo.geocode import GeoLookup, Geocoder, apply_geocode
 from chreisplus.geo.quartier import assign_quartier
 from chreisplus.issues import RecordIssue
 from chreisplus.register.models import Source
@@ -29,6 +30,7 @@ class TransformError:
 class TransformOutcome:
     document: dict
     issues: tuple[RecordIssue, ...]
+    geocode: GeoLookup | None = None
 
 
 def transform_record(
@@ -37,6 +39,7 @@ def transform_record(
     instance_dir: Path,
     *,
     now_iso: str,
+    geocoder: Geocoder | None = None,
 ) -> TransformOutcome | TransformError:
     raw_external_id = get_by_dotted_path(raw, source.external_id_path)
     external_id: str | None = None
@@ -96,9 +99,15 @@ def transform_record(
     doc = normalize(doc)
     if external_id is not None:
         doc["external_id"] = external_id
-    issues: list[RecordIssue] = []
+    geocode_issues: list[RecordIssue] = []
+    lookup: GeoLookup | None = None
+    doc, geocode_issues, lookup = apply_geocode(doc, source.entitaet, geocoder)
+    issues: list[RecordIssue] = list(geocode_issues)
     if source.geo is not None:
-        doc, issues = prepare_source_geo(doc, source.geo)
+        doc, geo_issues = prepare_source_geo(doc, source.geo)
+        if any(issue.kind.startswith("geocode_") for issue in geocode_issues):
+            geo_issues = [issue for issue in geo_issues if issue.kind != "geo_missing"]
+        issues.extend(geo_issues)
 
     quartier, kreis, ausserhalb = assign_quartier(
         doc.get("lat"),
@@ -144,4 +153,4 @@ def transform_record(
             fields=errors,
             message="; ".join(errors),
         )
-    return TransformOutcome(document=doc, issues=tuple(issues))
+    return TransformOutcome(document=doc, issues=tuple(issues), geocode=lookup)

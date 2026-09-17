@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from chreisplus.geo.geocode import GeoLookup
 from chreisplus.register.models import GeoBounds, GeoConfig, Source
 from chreisplus.transform.kategorien import load_kategorien
 from chreisplus.transform.pipeline import (
@@ -50,6 +51,62 @@ GEO = GeoConfig(
         max_lon=8.65,
     ),
 )
+
+
+class FakeGeocoder:
+    def __init__(self, lookup: GeoLookup):
+        self.lookup = lookup
+        self.calls: list[str] = []
+
+    def geocode(self, address: str) -> GeoLookup:
+        self.calls.append(address)
+        return self.lookup
+
+
+def test_geocode_hit_assigns_quartier(monkeypatch):
+    fake = FakeGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+    result = transform_record(
+        {"id": "a", "title": "A", "address": "Teststrasse 1"},
+        _geo_source(geo=None),
+        INSTANCE,
+        now_iso=NOW,
+        geocoder=fake,
+    )
+    assert isinstance(result, TransformOutcome)
+    assert result.document["lat"] == 47.38
+    assert result.document["quartier"] == "Testquartier"
+    assert result.geocode is fake.lookup
+    assert result.issues == ()
+    assert fake.calls == ["Teststrasse 1"]
+
+
+def test_geocode_miss_on_geo_source_does_not_also_emit_geo_missing():
+    fake = FakeGeocoder(GeoLookup(kind="miss", message="no geocoder result"))
+    result = transform_record(
+        {"id": "a", "title": "A", "address": "Online", "lat": None, "lon": None},
+        _geo_source(geo=GEO),
+        INSTANCE,
+        now_iso=NOW,
+        geocoder=fake,
+    )
+    assert isinstance(result, TransformOutcome)
+    assert result.document["lat"] is None
+    assert [issue.kind for issue in result.issues] == ["geocode_miss"]
+    assert result.geocode is not None and result.geocode.kind == "miss"
+
+
+def test_geo_missing_unchanged_when_geocoder_not_used():
+    result = transform_record(
+        {"id": "a", "title": "A", "lat": None, "lon": None},
+        _geo_source(geo=GEO),
+        INSTANCE,
+        now_iso=NOW,
+    )
+    assert isinstance(result, TransformOutcome)
+    assert [issue.kind for issue in result.issues] == ["geo_missing"]
+    assert result.geocode is None
 
 
 def test_source_geo_parses_coordinates_before_quartier_assignment():
