@@ -1,5 +1,9 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { FeatureCollection } from "geojson";
 import { describe, expect, it } from "vitest";
+
+import { webRoot } from "./helpers/build-harness";
 
 import { pinColorsForEntity } from "../src/lib/karte/pin-colors";
 import type { ThemeTypeColors } from "../src/lib/theme/types";
@@ -73,5 +77,41 @@ describe("pinColorsForEntity", () => {
   it("uses Ressource and Treffpunkt marker pairs for those pages", () => {
     expect(pinColorsForEntity("ressource", types).pinColor).toBe("#1A330A");
     expect(pinColorsForEntity("treffpunkt", types).pinColor).toBe("#7A4A00");
+  });
+});
+
+describe("Karte locator chrome", () => {
+  it("defaults to browse copy and switches hint, id, and mode for locator", () => {
+    const astro = readFileSync(
+      join(webRoot, "src/components/Karte.astro"),
+      "utf8",
+    );
+    expect(astro).toContain('mode?: "browse" | "locator"');
+    expect(astro).toContain("chreisplus-detail-karte");
+    expect(astro).toContain("data-karte-mode");
+    expect(astro).toContain("Die Karte benötigt JavaScript.");
+    expect(astro).toContain(
+      "Die interaktive Karte benötigt JavaScript. Die Liste darunter bleibt",
+    );
+    expect(astro).toContain("karte-wrap--locator");
+    expect(astro).toContain("try {");
+    expect(astro).toContain("mountKarte(");
+    expect(astro).toContain("mode");
+  });
+
+  it("hides the locator canvas until JS mounts and does not change browse min-height", () => {
+    const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
+    expect(css).toMatch(
+      /\.karte-canvas\s*\{[^}]*min-height:\s*28rem/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--locator:not\(\.karte-ist-aktiv\)\s+\.karte-canvas\s*\{[^}]*display:\s*none/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--locator\s*\{[^}]*margin-block:\s*0/s,
+    );
+    expect(css).not.toMatch(
+      /\.karte-wrap--locator[^{]*\{[^}]*min-height:\s*28rem/s,
+    );
   });
 });
