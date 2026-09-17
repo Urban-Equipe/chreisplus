@@ -79,8 +79,8 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       features,
       styleUrl,
       initialBounds,
-      list: mode === "browse" ? list : null,
-      emptyNote: mode === "browse" ? emptyNote : null,
+      list,
+      emptyNote,
       mode,
     });
     element.dataset.karteMounted = "true";
