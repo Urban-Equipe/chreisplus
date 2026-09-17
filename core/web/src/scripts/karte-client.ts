@@ -126,6 +126,22 @@ export function zoomAfterFit(fittedZoom: number, mode: KarteMode): number {
   return mode === "locator" ? fittedZoom : zoomForDefaultView(fittedZoom);
 }
 
+export function fitBoundsThenApplyModeZoom(
+  map: {
+    fitBounds(
+      bounds: maplibregl.LngLatBoundsLike,
+      options: { padding: number; maxZoom: number; duration: number },
+    ): unknown;
+    getZoom(): number;
+    setZoom(zoom: number): unknown;
+  },
+  bounds: maplibregl.LngLatBoundsLike,
+  mode: KarteMode,
+): void {
+  map.fitBounds(bounds, { ...FIT_BOUNDS, duration: 0 });
+  map.setZoom(zoomAfterFit(map.getZoom(), mode));
+}
+
 function jumpToDefaultBounds(
   map: maplibregl.Map,
   bounds: maplibregl.LngLatBoundsLike,
@@ -136,8 +152,7 @@ function jumpToDefaultBounds(
     map.jumpTo({ ...camera, zoom: zoomAfterFit(camera.zoom, mode) });
     return;
   }
-  map.fitBounds(bounds, { ...FIT_BOUNDS, duration: 0 });
-  map.setZoom(zoomAfterFit(map.getZoom(), mode));
+  fitBoundsThenApplyModeZoom(map, bounds, mode);
 }
 
 export function initialCameraOptions(
@@ -280,8 +295,7 @@ export function mountKarte(opts: {
       if (camera && typeof camera.zoom === "number") {
         map.easeTo({ ...camera, zoom: zoomAfterFit(camera.zoom, mode) });
       } else {
-        map.fitBounds(bounds, FIT_BOUNDS);
-        map.setZoom(zoomAfterFit(map.getZoom(), mode));
+        fitBoundsThenApplyModeZoom(map, bounds, mode);
       }
     } else if (opts.initialBounds) {
       jumpToDefaultBounds(map, opts.initialBounds, mode);

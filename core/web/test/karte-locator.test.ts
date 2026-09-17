@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { pinColorsForEntity } from "../src/lib/karte/pin-colors";
 import type { ThemeTypeColors } from "../src/lib/theme/types";
 import {
+  fitBoundsThenApplyModeZoom,
   karteAddsClusterUi,
   pinSourceOptions,
   zoomAfterFit,
@@ -63,6 +64,32 @@ describe("locator vs browse map mode", () => {
     expect(zoomAfterFit(12, "locator")).toBe(12);
     expect(zoomAfterFit(12, "browse")).toBe(zoomForDefaultView(12));
     expect(zoomAfterFit(12, "browse")).toBe(10);
+  });
+
+  it("fits pin bounds synchronously so zoomAfterFit sees the fitted zoom", () => {
+    let zoom = 1;
+    const map = {
+      fitBounds(
+        _bounds: unknown,
+        opts: { padding: number; maxZoom: number; duration: number },
+      ) {
+        expect(opts.duration).toBe(0);
+        zoom = 12;
+      },
+      getZoom: () => zoom,
+      setZoom: (next: number) => {
+        zoom = next;
+      },
+    };
+    const bounds: [[number, number], [number, number]] = [
+      [8.5, 47.3],
+      [8.6, 47.4],
+    ];
+    fitBoundsThenApplyModeZoom(map, bounds, "locator");
+    expect(zoom).toBe(12);
+    zoom = 1;
+    fitBoundsThenApplyModeZoom(map, bounds, "browse");
+    expect(zoom).toBe(10);
   });
 });
 
