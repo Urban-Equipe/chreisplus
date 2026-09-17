@@ -9,6 +9,7 @@ uv.lock
 core/.venv/
 state/run-report.json
 **/state/run-report.json
+**/state/cache/
 !core/web/test/**/state/run-report.json
 .DS_Store
 .worktrees/

@@ -1,0 +1,101 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from chreisplus.geo.geocode import (
+    GEOCODER_ID,
+    GEOCODER_VERSION,
+    TTL_DAYS,
+    GeoLookup,
+    Geocoder,
+    normalize_address_key,
+)
+from chreisplus.store.serialize import write_json
+
+
+def cache_key(address: str) -> str:
+    material = f"{GEOCODER_ID}:{GEOCODER_VERSION}:{normalize_address_key(address)}"
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+class CachedGeocoder:
+    def __init__(self, inner: Geocoder, cache_dir: Path, now: datetime) -> None:
+        self._inner = inner
+        self._cache_dir = cache_dir
+        self._now = now
+        self._cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def geocode(self, address: str) -> GeoLookup:
+        path = self._cache_dir / f"{cache_key(address)}.json"
+        cached = _read(path, self._now)
+        if cached is not None:
+            return cached
+        lookup = self._inner.geocode(address)
+        if lookup.kind != "error":
+            _write(path, address, lookup, self._now)
+        return lookup
+
+
+def _read(path: Path, now: datetime) -> GeoLookup | None:
+    if not path.is_file():
+        return None
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(raw, dict):
+        return None
+    kind = raw.get("kind")
+    if kind not in {"hit", "miss", "ambiguous", "implausible"}:
+        return None
+    stored_at = raw.get("stored_at")
+    if not isinstance(stored_at, str):
+        return None
+    try:
+        stored = datetime.fromisoformat(stored_at)
+    except ValueError:
+        return None
+    ttl = raw.get("ttl_days")
+    if kind == "hit":
+        if ttl is not None:
+            return None
+    else:
+        if ttl != TTL_DAYS.get(kind):
+            return None
+        if stored + timedelta(days=int(ttl)) < now:
+            return None
+    lat = raw.get("lat")
+    lon = raw.get("lon")
+    origin = raw.get("origin")
+    label = raw.get("label")
+    message = raw.get("message")
+    return GeoLookup(
+        kind=kind,
+        lat=lat if isinstance(lat, (int, float)) else None,
+        lon=lon if isinstance(lon, (int, float)) else None,
+        origin=origin if isinstance(origin, str) else None,
+        label=label if isinstance(label, str) else None,
+        message=message if isinstance(message, str) else "",
+        from_cache=True,
+    )
+
+
+def _write(path: Path, address: str, lookup: GeoLookup, now: datetime) -> None:
+    payload = {
+        "address_normalized": normalize_address_key(address),
+        "geocoder": GEOCODER_ID,
+        "kind": lookup.kind,
+        "label": lookup.label,
+        "lat": lookup.lat,
+        "lon": lookup.lon,
+        "origin": lookup.origin,
+        "stored_at": now.isoformat(),
+        "ttl_days": TTL_DAYS.get(lookup.kind),
+        "version": GEOCODER_VERSION,
+    }
+    if lookup.message:
+        payload["message"] = lookup.message
+    write_json(path, payload)
