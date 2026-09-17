@@ -16,6 +16,18 @@ function validQuelleFields(): Record<string, string> {
   };
 }
 
+function validOrganisationFields(): Record<string, string> {
+  return {
+    typ: "organisation",
+    organisation_name: "Quartierverein Beispiel",
+    quelle_url: "https://example.org/verein",
+    kontakt_name: "Alex Muster",
+    kontakt: "alex@example.org",
+    einwilligung_erfassung: "true",
+    einwilligung_spielregeln: "true",
+  };
+}
+
 function validNichtMehrFields(): Record<string, string> {
   return {
     typ: "korrektur",
@@ -119,6 +131,40 @@ describe("handleMeldungSubmit", () => {
     expect(deps.mail.sendModerationNotify).toHaveBeenCalledWith({
       subject: "Neue Meldung: quelle",
       text: expect.stringContaining("https://atlas.example/pb/_/"),
+    });
+  });
+
+  it("stores an organisation request without touching priorisiert", async () => {
+    const deps = createSubmitDeps();
+
+    const result = await handleMeldungSubmit(
+      {
+        fields: validOrganisationFields(),
+        ip: "192.0.2.10",
+        base: "/atlas",
+      },
+      deps,
+    );
+
+    expect(result).toEqual(DANKE);
+    expect(deps.pb.create).toHaveBeenCalledWith({
+      typ: "organisation",
+      organisation_name: "Quartierverein Beispiel",
+      quelle_url: "https://example.org/verein",
+      kontakt_name: "Alex Muster",
+      kontakt: "alex@example.org",
+      freitext: null,
+      einwilligung_erfassung: true,
+      einwilligung_spielregeln: true,
+      status: "eingereicht",
+      priorisiert: false,
+      eingegangen_am: "2026-09-07T12:34:56.000Z",
+    });
+    expect(deps.pb.listNichtMehrNonAbgelehnt).not.toHaveBeenCalled();
+    expect(deps.pb.setPriorisiert).not.toHaveBeenCalled();
+    expect(deps.mail.sendModerationNotify).toHaveBeenCalledWith({
+      subject: "Neue Meldung: organisation",
+      text: expect.stringContaining("Quartierverein Beispiel"),
     });
   });
 
