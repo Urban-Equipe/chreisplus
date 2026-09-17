@@ -34,6 +34,8 @@ rebuild_once() {
   rsync -a "$SOURCE/core/" "$STAGED/core/"
 
   : "${PB_API_TOKEN:?rebuild-site.sh requires PB_API_TOKEN; refusing to rebuild from YAML aktiv}"
+  export PB_API_TOKEN
+  export PB_URL="${PB_HOST_URL:-http://127.0.0.1:8090}"
   uv run --project "$STAGED/core" chreisplus quellen-aktiv --instance "$STAGED/instance"
 
   cd "$STAGED/core/web"

@@ -97,8 +97,12 @@ def _pb_json(
     if payload is not None:
         headers["Content-Type"] = "application/json"
     req = Request(url, data=data, method=method, headers=headers)
-    with urlopen(req, timeout=30) as resp:
-        raw = resp.read()
+    try:
+        with urlopen(req, timeout=30) as resp:
+            raw = resp.read()
+    except HTTPError as exc:
+        detail = exc.read().decode(errors="replace")
+        raise ValueError(f"HTTP {exc.code}: {detail}") from exc
     return json.loads(raw.decode()) if raw else {}
 
 

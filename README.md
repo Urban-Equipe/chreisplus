@@ -19,7 +19,8 @@ Ein Quellen-`aktiv`-Toggle startet
 übernimmt den aktiven Instanz-Snapshot, führt `chreisplus quellen-aktiv` und
 danach `astro build` aus und schaltet den neuen Release per atomarem Symlink
 live — ohne Pipeline-`--force`. Für Pipeline und Rebuild sind `PB_API_TOKEN`
-und optional `PB_URL` zu setzen; der PocketBase-Prozess benötigt
+und `PB_HOST_URL` (Standard `http://127.0.0.1:8090`) zu setzen; nicht die
+Docker-DNS-`PB_URL` des Node-Containers. Der PocketBase-Prozess benötigt
 `QUELLEN_REBUILD_URL`.
 
 ### Internes Probe-Deployment
@@ -51,7 +52,7 @@ Environment=CHREISPLUS_BASE=/
 ExecStart=/usr/bin/node /var/www/chreisplus/current/core/web/dist/server/entry.mjs
 ```
 
-Dann `CHREISPLUS_SITE` in `stage-release.sh` auf dieselbe HTTPS-Origin setzen und ausführen (`bash docs/deploy/stage-release.sh`). Das Skript startet die Pipeline mit `--force` gegen die gestagte Instanz (Adapter in Aktion), baut die Site und aktiviert `current/`.
+Dann `CHREISPLUS_SITE` in `stage-release.sh` auf dieselbe HTTPS-Origin setzen und mit `PB_API_TOKEN` (und optional `PB_HOST_URL`) ausführen (`bash docs/deploy/stage-release.sh`). Das Skript startet die Pipeline mit `--force` gegen die gestagte Instanz (Adapter in Aktion), baut die Site und aktiviert `current/`. Ohne Token bricht es ab, damit die Harvest nicht auf YAML-`aktiv` fail-open geht.
 
 **Adapter sehen:** nach dem Lauf `{instance}/state/run-report.json` — pro Quelle `status`, `new`, `changed`, `removed`, `errors`. Die Diagnose-Seite `/de/` zeigt denselben Stand. Ein zweiter Lauf ohne `--force` überspringt nicht fällige Quellen.
 
@@ -150,14 +151,18 @@ PocketBase (`quellen_laeufe`) protokollieren und bei Fehlerübergängen per Mail
 alarmieren — unabhängig vom Node-Relay und vom Abo-Batch.
 
 - PocketBase: `PB_API_TOKEN`; optional `PB_URL` (Standard `http://127.0.0.1:8090`).
-  Fehlt der Token oder ist er leer, entfällt das Run-Log **still** (typisch in CI).
+  Host-Skripte (`stage-release.sh`, `rebuild-site.sh`) setzen `PB_URL` aus
+  `PB_HOST_URL` (Standard Loopback) und verlangen den Token.
+  Fehlt der Token oder ist er leer, entfällt das Run-Log **still** (typisch in CI)
+  und `quellen`-Sync schreibt die Snapshot-Datei aus YAML `aktiv`.
 - SMTP: dieselben `SMTP_*`-Variablen wie für Node, wenn Mails versendet werden sollen.
 - `PIPELINE_ALERT_EMAIL` (Standard `info@chreisplus.ch`) — Empfänger der Pipeline-Alerts.
 - `CHREISPLUS_SITE` — öffentliche Origin für Diagnose- und Quellenverzeichnis-Links in der Mail.
 
-Ist der Token gesetzt, PocketBase aber nicht erreichbar, **bricht der Harvest nicht ab**:
-im Laufbericht erscheint eine Warnung (`health_log_failed` in `alerts[]` bzw.
-`run-report.json`).
+Ist der Token gesetzt, PocketBase aber nicht erreichbar, **bricht der Harvest beim
+`quellen`-Sync ab** (keine Crawls, Snapshot unverändert, Exit 1). Ein Fehler nur
+im Run-Log (`quellen_laeufe`) erscheint als Warnung `health_log_failed` und
+ändert den Exit-Code nicht.
 
 ### Mail-Abo-Relay und täglicher Batch
 

@@ -45,6 +45,21 @@ describe("quellen migration", () => {
   });
 });
 
+describe("quellen resync migration", () => {
+  const resync = readFileSync(
+    join(pocketbaseRoot, "pb_migrations/1789862460_quellen_resync.js"),
+    "utf8",
+  );
+
+  it("re-saves quellen so hinweis stays a text column", () => {
+    expect(resync).toContain('findCollectionByNameOrId("quellen")');
+    expect(resync).toContain('getByName("hinweis")');
+    expect(resync).toContain("TextField");
+    expect(resync).toContain("app.save(collection)");
+    expect(resync).not.toContain("required: true");
+  });
+});
+
 describe("quellen hooks", () => {
   const hook = readFileSync(
     join(pocketbaseRoot, "pb_hooks/quellen.pb.js"),
@@ -56,6 +71,23 @@ describe("quellen hooks", () => {
     expect(hook).toContain("onRecordUpdate");
     expect(hook).toContain(HINWEIS);
     expect(hook).toContain('e.record.set("hinweis"');
+  });
+
+  it("matches the meldungen create pattern: set then next, no original()", () => {
+    const createHook = hook.slice(
+      hook.indexOf("onRecordCreate"),
+      hook.indexOf("onRecordUpdate"),
+    );
+    expect(createHook).toContain('e.record.set("hinweis", QUELLEN_HINWEIS)');
+    expect(createHook).toContain("e.next()");
+    expect(createHook).not.toContain("original()");
+    expect(createHook).not.toContain("$http");
+    expect(Buffer.byteLength(HINWEIS, "utf8")).toBeLessThanOrEqual(500);
+  });
+
+  it("logs create failures so empty data:{} is not silent", () => {
+    expect(hook).toContain("onRecordAfterCreateError");
+    expect(hook).toContain("quellen create failed");
   });
 
   it("posts the rebuild URL only when aktiv changes", () => {

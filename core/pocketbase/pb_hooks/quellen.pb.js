@@ -5,28 +5,40 @@ var QUELLEN_HINWEIS =
 
 onRecordCreate((e) => {
   e.record.set("hinweis", QUELLEN_HINWEIS);
+
   e.next();
 }, "quellen");
 
 onRecordUpdate((e) => {
   e.record.set("hinweis", QUELLEN_HINWEIS);
+
+  e.next();
+}, "quellen");
+
+onRecordAfterCreateError((e) => {
+  try {
+    $app.logger().error("quellen create failed", "error", String(e.error));
+  } catch (err) {
+    // Logger must not mask the original create error.
+  }
   e.next();
 }, "quellen");
 
 onRecordAfterUpdateSuccess((e) => {
-  var original = e.record.original();
-  var aktivChanged =
-    original.getBool("aktiv") !== e.record.getBool("aktiv");
+  const original =
+    typeof e.record.original === "function" ? e.record.original() : null;
+  const aktivChanged =
+    original && original.getBool("aktiv") !== e.record.getBool("aktiv");
   e.next();
   if (!aktivChanged) {
     return;
   }
-  var url = $os.getenv("QUELLEN_REBUILD_URL");
+  const url = $os.getenv("QUELLEN_REBUILD_URL");
   if (!url) {
     return;
   }
-  var headers = { "Content-Type": "application/json" };
-  var token = $os.getenv("QUELLEN_REBUILD_TOKEN");
+  const headers = { "Content-Type": "application/json" };
+  const token = $os.getenv("QUELLEN_REBUILD_TOKEN");
   if (token) {
     headers.Authorization = "Bearer " + token;
   }

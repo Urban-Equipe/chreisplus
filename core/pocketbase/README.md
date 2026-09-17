@@ -57,6 +57,45 @@ receiver must start [`docs/deploy/rebuild-site.sh`](../../docs/deploy/rebuild-si
 If `QUELLEN_REBUILD_URL` is unset, the toggle still saves; crawls stop on the
 next pipeline run; the public site waits for a manual publish.
 
+Host harvest and rebuild scripts (`docs/deploy/stage-release.sh`,
+`docs/deploy/rebuild-site.sh`) require `PB_API_TOKEN` and always set
+`PB_URL` from `PB_HOST_URL` (default `http://127.0.0.1:8090`). The crawler
+runs on the host, not inside Compose — do not pass the Node container's
+Docker DNS `PB_URL` into those scripts. Override only with `PB_HOST_URL` if
+PocketBase is not on loopback. Library code still defaults to
+`http://127.0.0.1:8090` when `PB_URL` is unset.
+
+`chreisplus quellen-aktiv --instance <path>` (or a pipeline run with the
+token) upserts one row per YAML source and never overwrites `aktiv`. After
+a successful sync, Admin → Collections → `quellen` lists `name`,
+`organisation`, and `aktiv`.
+
+Local create smoke (disposable `pb_data` only; not part of `npm test`):
+
+```sh
+./scripts/pb-quellen-smoke.sh
+```
+
+Or with PocketBase already running and `PB_API_TOKEN` set:
+
+```sh
+curl -fsS \
+  -H "Authorization: $PB_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source_id": "orte",
+    "instance": "beispiel-stadt",
+    "name": "Test Orte",
+    "organisation": "Test Org",
+    "aktiv": true
+  }' \
+  http://127.0.0.1:8090/api/collections/quellen/records
+```
+
+Confirm `hinweis` is the frozen caution and `aktiv` is true. A second POST
+with the same `instance` + `source_id` must fail unique. PATCH `name` must
+not flip `aktiv`.
+
 Operator smoke (disposable data only): turn `aktiv` off → wait for rebuild →
 public detail URL gone from HTML, search, and exports → turn on → URL back.
 JSON files under `data/` stay on disk.
