@@ -88,6 +88,14 @@ export function windowFor(args: {
   }
 }
 
+export function relatedAktivitaetenWindow(now: Date): TimeWindow {
+  const today = getZurichParts(now);
+  return windowFromMidnights(
+    today,
+    addDaysYmd(today.year, today.month, today.day, 28),
+  );
+}
+
 export function remainingWindow(cal: TimeWindow, now: Date): TimeWindow | null {
   const startMs = Math.max(cal.start.getTime(), now.getTime());
   if (startMs >= cal.end.getTime()) {
