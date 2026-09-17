@@ -29,3 +29,24 @@ export function idsInBounds(
   }
   return ids;
 }
+
+export function applyViewportCardFilter(opts: {
+  list: HTMLElement;
+  pinIds: ReadonlySet<string>;
+  inBoundsIds: ReadonlySet<string>;
+  emptyNote: HTMLElement;
+}): void {
+  const items = [
+    ...opts.list.querySelectorAll<HTMLElement>("li[data-entity-id]"),
+  ];
+  if (items.length === 0) {
+    opts.emptyNote.hidden = true;
+    return;
+  }
+  for (const item of items) {
+    const id = item.getAttribute("data-entity-id");
+    if (id === null) continue;
+    item.hidden = opts.pinIds.has(id) && !opts.inBoundsIds.has(id);
+  }
+  opts.emptyNote.hidden = !items.every((item) => item.hidden);
+}

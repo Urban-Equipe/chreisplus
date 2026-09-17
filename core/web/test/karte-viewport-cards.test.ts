@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { describe, expect, it } from "vitest";
 import {
+  applyViewportCardFilter,
   idsInBounds,
   type ViewportBounds,
 } from "../src/lib/karte/viewport-cards";
@@ -97,5 +98,108 @@ describe("idsInBounds", () => {
       ZURICH,
     );
     expect([...ids]).toEqual(["ok"]);
+  });
+});
+
+type FakeItem = {
+  hidden: boolean;
+  getAttribute(name: string): string | null;
+};
+
+function fakeList(ids: string[]): {
+  list: HTMLElement;
+  items: FakeItem[];
+  emptyNote: { hidden: boolean };
+} {
+  const items: FakeItem[] = ids.map((id) => ({
+    hidden: false,
+    getAttribute(name: string) {
+      return name === "data-entity-id" ? id : null;
+    },
+  }));
+  const list = {
+    querySelectorAll(selector: string) {
+      return selector === "li[data-entity-id]" ? items : [];
+    },
+  };
+  return {
+    list: list as unknown as HTMLElement,
+    items,
+    emptyNote: { hidden: true },
+  };
+}
+
+describe("applyViewportCardFilter", () => {
+  const pinIds = new Set(["tp_park", "ak_woche"]);
+
+  it("hides a geo card whose pin is outside the viewport", () => {
+    const { list, items, emptyNote } = fakeList(["tp_park"]);
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(items[0]?.hidden).toBe(true);
+  });
+
+  it("shows a geo card whose pin is in bounds", () => {
+    const { list, items, emptyNote } = fakeList(["tp_park"]);
+    items[0]!.hidden = true;
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(["tp_park"]),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(items[0]?.hidden).toBe(false);
+  });
+
+  it("keeps pinless cards visible when no pins are in bounds", () => {
+    const { list, items, emptyNote } = fakeList(["ak_online"]);
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(items[0]?.hidden).toBe(false);
+    expect(emptyNote.hidden).toBe(true);
+  });
+
+  it("shows the empty note only when every card is hidden", () => {
+    const { list, items, emptyNote } = fakeList(["tp_park", "ak_woche"]);
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(items.every((item) => item.hidden)).toBe(true);
+    expect(emptyNote.hidden).toBe(false);
+  });
+
+  it("hides the empty note when at least one card remains", () => {
+    const { list, emptyNote } = fakeList(["tp_park", "ak_online"]);
+    emptyNote.hidden = false;
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(emptyNote.hidden).toBe(true);
+  });
+
+  it("leaves the empty note hidden when the list has no entity cards", () => {
+    const { list, emptyNote } = fakeList([]);
+    emptyNote.hidden = false;
+    applyViewportCardFilter({
+      list,
+      pinIds,
+      inBoundsIds: new Set(),
+      emptyNote: emptyNote as unknown as HTMLElement,
+    });
+    expect(emptyNote.hidden).toBe(true);
   });
 });
