@@ -86,6 +86,8 @@ def _copy_stored_bilder(
     target_dir: Path,
     staging_dir: Path,
 ) -> list[dict[str, object]]:
+    media = source.media
+    assert isinstance(media, HttpImagesMediaConfig)
     prefix = f"/bilder/{source.id}/"
     copied: list[dict[str, object]] = []
     for image in stored:
@@ -104,7 +106,7 @@ def _copy_stored_bilder(
         if not dest.exists():
             shutil.copyfile(src, dest)
         copied.append(image)
-    return copied
+    return copied[: media.limit]
 
 
 def prepare_http_images(
@@ -174,8 +176,9 @@ def prepare_http_images(
                 continue
 
             matched += 1
-            if new_downloads >= media.limits.max_entries or (
-                new_bytes >= media.limits.max_total_bytes and image_url not in by_url
+            if image_url not in by_url and (
+                new_downloads >= media.limits.max_entries
+                or new_bytes >= media.limits.max_total_bytes
             ):
                 if stored:
                     copied = _copy_stored_bilder(
@@ -183,6 +186,8 @@ def prepare_http_images(
                     )
                     if copied:
                         record["_media"] = {"bilder": copied}
+                        if external_id is not None:
+                            bilder_by_key[external_id] = copied
                         selected += 1
                 else:
                     missing += 1
@@ -208,6 +213,8 @@ def prepare_http_images(
                         )
                         if copied:
                             record["_media"] = {"bilder": copied}
+                            if external_id is not None:
+                                bilder_by_key[external_id] = copied
                             selected += 1
                         else:
                             missing += 1
@@ -230,6 +237,8 @@ def prepare_http_images(
                         )
                         if copied:
                             record["_media"] = {"bilder": copied}
+                            if external_id is not None:
+                                bilder_by_key[external_id] = copied
                             selected += 1
                     else:
                         missing += 1

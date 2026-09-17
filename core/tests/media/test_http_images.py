@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ JPEG = b"\xff\xd8\xff\xe0" + b"test-jpeg"
 SVG = b"<svg xmlns='http://www.w3.org/2000/svg'></svg>"
 
 
-def _source() -> Source:
+def _source(*, max_entries: int = 10) -> Source:
     return Source(
         id="prog",
         name="Prog",
@@ -39,7 +40,7 @@ def _source() -> Source:
             bild_herkunft="quelle",
             limits=HttpImagesLimits(
                 max_file_bytes=1024,
-                max_entries=10,
+                max_entries=max_entries,
                 max_total_bytes=4096,
             ),
         ),
@@ -112,6 +113,92 @@ def test_prepare_http_images_shares_one_get_for_two_records(tmp_path: Path, monk
         records[0]["_media"]["bilder"][0]["bild_url"]
         == records[1]["_media"]["bilder"][0]["bild_url"]
     )
+
+
+def test_prepare_http_images_reuses_url_when_max_entries_reached(
+    tmp_path: Path, monkeypatch
+):
+    from chreisplus.media.http_images import prepare_http_images
+
+    calls: list[str] = []
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda url, fixtures_dir, http=None: calls.append(url) or JPEG,
+    )
+    source = _source(max_entries=1)
+    url = "https://example.org/shared.jpg"
+    records = [
+        {"url": "https://example.org/a", "image": url},
+        {"url": "https://example.org/b", "image": url},
+    ]
+    followed = {
+        upsert_key("prog", "https://example.org/a"): "1",
+        upsert_key("prog", "https://example.org/b"): "2",
+    }
+    prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={},
+        skipped_follow=(),
+        followed_ok=followed,
+    ).cleanup()
+    assert calls == [url]
+    assert "_media" in records[0]
+    assert "_media" in records[1]
+    assert (
+        records[0]["_media"]["bilder"][0]["bild_url"]
+        == records[1]["_media"]["bilder"][0]["bild_url"]
+    )
+
+
+def test_prepare_http_images_fallback_writes_bilder_by_key(
+    tmp_path: Path, monkeypatch
+):
+    from chreisplus.media.http_images import prepare_http_images
+
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda url, fixtures_dir, http=None: (_ for _ in ()).throw(OSError("fail")),
+    )
+    source = _source()
+    rec_url = "https://example.org/a"
+    ext_id = upsert_key("prog", rec_url)
+    target_dir = tmp_path / "data" / "bilder" / "prog"
+    target_dir.mkdir(parents=True)
+    first = {
+        "bild_url": "/bilder/prog/old.jpg",
+        "bild_quelle_url": "https://example.org/old.jpg",
+        "bild_herkunft": "quelle",
+        "bild_urheber": None,
+    }
+    second = {
+        "bild_url": "/bilder/prog/extra.jpg",
+        "bild_quelle_url": "https://example.org/extra.jpg",
+        "bild_herkunft": "quelle",
+        "bild_urheber": None,
+    }
+    (target_dir / "old.jpg").write_bytes(JPEG)
+    (target_dir / "extra.jpg").write_bytes(JPEG)
+    doc_path = tmp_path / "doc.json"
+    doc_path.write_text(json.dumps({"bilder": [first, second]}), encoding="utf-8")
+    records = [{"url": rec_url, "image": "https://example.org/new.jpg"}]
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={ext_id: doc_path},
+        skipped_follow=(),
+        followed_ok={ext_id: "abc"},
+    )
+    copied = records[0]["_media"]["bilder"]
+    assert prepared.bilder_by_key[ext_id] == copied
+    assert copied == [first]
+    prepared.cleanup()
 
 
 def test_prepare_http_images_skips_svg_and_data_uri(tmp_path: Path, monkeypatch):
