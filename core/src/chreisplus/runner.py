@@ -18,7 +18,7 @@ from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch_batch
 from chreisplus.adapters.result import AdapterBatch
-from chreisplus.geo.geocode import Geocoder, GeoLookup
+from chreisplus.geo.geocode import Geocoder, GeoLookup, normalize_address_key
 from chreisplus.geo.geocode_cache import build_production_geocoder
 from chreisplus.health import classify_source_health
 from chreisplus.health_log import log_source_run
@@ -1115,12 +1115,24 @@ def _finite_geo(document: dict) -> bool:
     )
 
 
+def _same_geocode_address(document: dict, existing: dict) -> bool:
+    incoming = document.get("adresse")
+    stored = existing.get("adresse")
+    if not isinstance(incoming, str) or not isinstance(stored, str):
+        return False
+    incoming_key = normalize_address_key(incoming)
+    stored_key = normalize_address_key(stored)
+    return bool(incoming_key) and incoming_key == stored_key
+
+
 def _keep_stored_geo(
     document: dict, existing: dict | None, lookup: GeoLookup | None
 ) -> None:
     if lookup is None or lookup.kind == "hit":
         return
     if not isinstance(existing, dict) or not _finite_geo(existing):
+        return
+    if not _same_geocode_address(document, existing):
         return
     document["lat"] = existing["lat"]
     document["lon"] = existing["lon"]

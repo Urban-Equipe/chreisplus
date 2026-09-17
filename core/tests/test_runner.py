@@ -2980,6 +2980,42 @@ def test_non_hit_keeps_stored_coordinates(tmp_path: Path):
     assert "geocode_miss" in {a["kind"] for a in src["alerts"]}
 
 
+def test_non_hit_does_not_keep_coordinates_after_address_change(tmp_path: Path):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    payload = fixtures / "treffpunkte.json"
+    payload.write_text(
+        json.dumps([{"id": "p0", "title": "Place 0", "address": "Teststrasse 1"}])
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", NO_COORD_YML)
+    hit = RecordingGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=hit)
+    payload.write_text(
+        json.dumps([{"id": "p0", "title": "Place 0", "address": "Online"}]) + "\n",
+        encoding="utf-8",
+    )
+    miss = RecordingGeocoder(GeoLookup(kind="miss", message="no geocoder result"))
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=miss
+    )
+    assert code == 0
+    doc = json.loads(
+        next((instance / "data" / "treffpunkte" / "orte").glob("*.json")).read_text(
+            encoding="utf-8"
+        )
+    )
+    assert doc["lat"] is None
+    assert doc["lon"] is None
+    assert doc["quartier"] is None
+    src = source_by_id(report, "orte")
+    assert src["geocode"]["miss"] == 1
+
+
 def test_manual_record_is_not_geocoded(tmp_path: Path):
     fixtures = tmp_path / "fx"
     fixtures.mkdir()
