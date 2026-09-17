@@ -10,6 +10,7 @@ from zipfile import ZIP_STORED, ZipFile
 import pytest
 
 from chreisplus.adapters.result import AdapterBatch
+from chreisplus.quellen_aktiv import SyncResult
 from chreisplus.runner import run
 from chreisplus.store.canonical import load_entities, load_last_seen
 from chreisplus.store.serialize import dumps, write_json
@@ -618,6 +619,57 @@ def test_inactive_skipped(tmp_path: Path):
         if (instance / "data").exists()
         else True
     )
+
+
+def test_inactive_from_overlay_skipped_with_force(tmp_path: Path, monkeypatch):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    monkeypatch.setattr(
+        "chreisplus.runner.sync_quellen_aktiv",
+        lambda *args, **kwargs: SyncResult(ok=True, aktiv={"orte": False}),
+    )
+
+    code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["status"] == "skipped"
+    assert src["skip_reason"] == "inactive"
+    assert not (instance / "data").exists() or not list(
+        (instance / "data").rglob("*.json")
+    )
+
+
+def test_pocketbase_unavailable_skips_all_and_exits_1(tmp_path: Path, monkeypatch):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    monkeypatch.setattr(
+        "chreisplus.runner.sync_quellen_aktiv",
+        lambda *args, **kwargs: SyncResult(ok=False, aktiv={}, error="down"),
+    )
+
+    code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+
+    assert code == 1
+    src = source_by_id(report, "orte")
+    assert src["status"] == "skipped"
+    assert src["skip_reason"] == "pocketbase unavailable"
+    assert not (instance / "data").exists() or not list(
+        (instance / "data").rglob("*.json")
+    )
+
+
+def test_dry_run_does_not_write_quellen_aktiv_snapshot(tmp_path: Path):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    code, report = run(
+        instance, fixtures_dir=FIXTURES, force=True, dry_run=True, now=NOW
+    )
+
+    assert code == 0
+    assert source_by_id(report, "orte")["status"] == "ok"
+    assert not (instance / "state" / "quellen_aktiv.json").is_file()
 
 
 def test_not_due_skipped_without_force(tmp_path: Path):

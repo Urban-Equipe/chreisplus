@@ -26,6 +26,7 @@ from chreisplus.media.zip_images import (
     coerce_record_key,
     prepare_zip_images,
 )
+from chreisplus.quellen_aktiv import sync_quellen_aktiv
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
 from chreisplus.register.models import MediaConfig, Source
@@ -121,6 +122,24 @@ def run(
     now_iso = now.isoformat()
     http_config = load_http_config(instance_dir)
 
+    sync = sync_quellen_aktiv(instance_dir, dry_run=dry_run)
+    if not sync.ok:
+        entries = []
+        for path in sorted(instance_dir.glob("quellen/*.yml")):
+            entries.append(
+                source_report(
+                    id=path.stem,
+                    status="skipped",
+                    skip_reason="pocketbase unavailable",
+                )
+            )
+        report = build_report(entries, time.perf_counter() - started)
+        if dry_run:
+            sys.stdout.write(dumps_report(report))
+        else:
+            write_json(instance_dir / RUN_REPORT_PATH, report)
+        return 1, report
+
     entries: list[dict] = []
     for path in sorted(instance_dir.glob("quellen/*.yml")):
         try:
@@ -153,6 +172,7 @@ def run(
                     now=now,
                     now_iso=now_iso,
                     http=http_config,
+                    aktiv_map=sync.aktiv,
                 ),
                 instance_dir=instance_dir,
                 dry_run=dry_run,
@@ -209,10 +229,11 @@ def _run_source(
     now: datetime,
     now_iso: str,
     http: HttpConfig | None,
+    aktiv_map: dict[str, bool],
 ) -> dict:
     geo = {"resolved": 0, "unresolved": 0} if source.geo is not None else None
     previous_count = _entity_file_count(instance_dir, source)
-    if not source.aktiv:
+    if not aktiv_map.get(source.id, source.aktiv):
         return source_report(
             id=source.id,
             status="skipped",
