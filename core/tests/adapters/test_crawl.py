@@ -843,3 +843,57 @@ def test_required_follow_does_not_fail_when_no_record_has_url(tmp_path: Path):
     )
     batch = fetch_batch(src, tmp_path)
     assert [issue.kind for issue in batch.issues] == ["follow_missing"]
+
+
+def test_relative_data_src_resolved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    html = (
+        b"<article class='grid-item'>"
+        b"<img class='lozad' data-src='/app/uploads/a-1190x1190.jpg'>"
+        b"</article>"
+    )
+    monkeypatch.setattr(
+        "chreisplus.adapters.crawl.get_payload",
+        lambda url, fixtures_dir, http=None: html,
+    )
+    src = _src(
+        url="https://gz-zh.ch/gz-heuried/angebote/x/",
+        selectors={"image": "img.lozad::attr(data-src)"},
+    )
+    rows = fetch(src, tmp_path)
+    assert rows[0]["image"] == "https://gz-zh.ch/app/uploads/a-1190x1190.jpg"
+
+
+def test_follow_extracts_lozad_image_not_logo(tmp_path: Path):
+    (tmp_path / "listing.html").write_text(
+        "<article class='grid-item' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (tmp_path / "detail.html").write_text(
+        "<img class='img-fluid' src='https://gz-zh.ch/logo.svg' alt='logo'>"
+        "<img class='img-fluid w-100 lozad' src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' "
+        "data-src='/app/uploads/yoga-1190x1190.jpg'>"
+        "<div class='partial'><p>gratis</p></div>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:listing.html",
+        selectors={"title": "h2", "url": "::attr(data-link)"},
+        follow=CrawlFollow(
+            url_field="url",
+            selectors={
+                "detail": ".partial::html",
+                "image": "img.lozad::attr(data-src)",
+            },
+            exclude=(".social-bookmark-icons",),
+            required=False,
+        ),
+    )
+    batch = fetch_batch(src, tmp_path)
+    from urllib.parse import urljoin
+
+    assert batch.records[0]["image"] == urljoin(
+        "file:detail.html", "/app/uploads/yoga-1190x1190.jpg"
+    )
+    assert "logo.svg" not in (batch.records[0]["image"] or "")
+    assert batch.records[0]["detail"] is not None
