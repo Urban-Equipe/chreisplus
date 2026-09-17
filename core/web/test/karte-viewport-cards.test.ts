@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { describe, expect, it } from "vitest";
+import { webRoot } from "./helpers/build-harness";
 import {
   applyViewportCardFilter,
   idsInBounds,
@@ -201,5 +204,29 @@ describe("applyViewportCardFilter", () => {
       emptyNote: emptyNote as unknown as HTMLElement,
     });
     expect(emptyNote.hidden).toBe(true);
+  });
+});
+
+describe("viewport card markup", () => {
+  it("puts entity id on the card list item", () => {
+    const component = readFileSync(
+      join(webRoot, "src/components/EntryCard.astro"),
+      "utf8",
+    );
+    expect(component).toContain("data-entity-id={model.id}");
+  });
+
+  it("ships a hidden viewport empty note on the map page list", () => {
+    const page = readFileSync(
+      join(webRoot, "src/components/KarteSeite.astro"),
+      "utf8",
+    );
+    expect(page).toContain("data-karte-liste");
+    expect(page).toContain("data-karte-leerer-ausschnitt");
+    expect(page).toContain("Keine Einträge in diesem Kartenausschnitt.");
+    expect(page).toContain('aria-live="polite"');
+    expect(page).toMatch(
+      /<p hidden data-karte-leerer-ausschnitt aria-live="polite">/,
+    );
   });
 });
