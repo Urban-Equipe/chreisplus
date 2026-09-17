@@ -18,6 +18,7 @@ from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch_batch
 from chreisplus.adapters.result import AdapterBatch
+from chreisplus.health import classify_source_health
 from chreisplus.issues import RecordIssue
 from chreisplus.media.zip_images import (
     PreparedMedia,
@@ -129,6 +130,7 @@ def run(
                     id=path.stem,
                     status="failed",
                     errors=[{"message": str(exc)}],
+                    health="fail",
                 )
             )
             continue
@@ -166,6 +168,7 @@ def _run_source(
     http: HttpConfig | None,
 ) -> dict:
     geo = {"resolved": 0, "unresolved": 0} if source.geo is not None else None
+    previous_count = _entity_file_count(instance_dir, source)
     if not source.aktiv:
         return source_report(
             id=source.id,
@@ -173,6 +176,9 @@ def _run_source(
             skip_reason="inactive",
             geo=geo,
             media=_idle_media(source),
+            health="ok",
+            item_count=0,
+            previous_item_count=previous_count,
         )
 
     if not force:
@@ -186,9 +192,10 @@ def _run_source(
                 skip_reason="not due",
                 geo=geo,
                 media=_idle_media(source),
+                health="ok",
+                item_count=0,
+                previous_item_count=previous_count,
             )
-
-    had_files = _had_entity_files(instance_dir, source)
     entity_index = load_index(instance_dir, source.entitaet, source.id)
     follow_prior: dict[str, FollowPrior] | None = None
     if source.follow is not None:
@@ -202,6 +209,9 @@ def _run_source(
                 alerts=[alert("source_failed", "alert")],
                 geo=geo,
                 media=_idle_media(source),
+                health="fail",
+                item_count=0,
+                previous_item_count=previous_count,
             )
         follow_prior = {}
         for key, row in all_fingerprints.get(source.id, {}).items():
@@ -219,6 +229,9 @@ def _run_source(
             alerts=[alert("source_failed", "alert")],
             geo=geo,
             media=_idle_media(source),
+            health="fail",
+            item_count=0,
+            previous_item_count=previous_count,
         )
 
     specific_geo_issue_ids = {
@@ -247,6 +260,9 @@ def _run_source(
             alerts=[*adapter_alerts, alert("source_failed", "alert")],
             geo=geo,
             media=_idle_media(source),
+            health="fail",
+            item_count=0,
+            previous_item_count=previous_count,
         )
 
     media, media_alerts = _start_media(
@@ -267,7 +283,7 @@ def _run_source(
             entity_index=entity_index,
             media=media,
             geo=geo,
-            had_files=had_files,
+            previous_count=previous_count,
             dry_run=dry_run,
             now_iso=now_iso,
         )
@@ -287,7 +303,7 @@ def _import_batch(
     entity_index: dict[str, Path],
     media: _MediaRun,
     geo: dict[str, int] | None,
-    had_files: bool,
+    previous_count: int,
     dry_run: bool,
     now_iso: str,
 ) -> dict:
@@ -366,6 +382,9 @@ def _import_batch(
             alerts=[*alerts, alert("source_failed", "alert")],
             geo=geo,
             media=media.report(),
+            health="fail",
+            item_count=len(observed),
+            previous_item_count=previous_count,
         )
 
     if not observed and media.status == MEDIA_UPDATED:
@@ -441,9 +460,19 @@ def _import_batch(
                 last_seen_keys.append(org_doc["external_id"])
 
     if not observed:
-        severity = "alert" if had_files else "warn"
+        severity = "alert" if previous_count > 0 else "warn"
         alerts.append(alert("zero_records", severity))
-    elif source.entitaet != "organisation":
+
+    decision = classify_source_health(
+        status="ok",
+        alerts=alerts,
+        errors=errors,
+        observed_count=len(observed),
+        previous_item_count=previous_count,
+    )
+    alerts.extend(decision.extra_alerts)
+
+    if observed and source.entitaet != "organisation" and not decision.suppress_deletes:
         removed = _delete_missing(
             instance_dir,
             source.entitaet,
@@ -458,9 +487,10 @@ def _import_batch(
         for key in last_seen_keys:
             last_seen[key] = now_iso
         write_last_seen(instance_dir, last_seen)
-        runs = load_source_runs(instance_dir)
-        runs[source.id] = now_iso
-        write_source_runs(instance_dir, runs)
+        if decision.health in {"ok", "warn"}:
+            runs = load_source_runs(instance_dir)
+            runs[source.id] = now_iso
+            write_source_runs(instance_dir, runs)
         if source.follow is not None:
             merged = load_follow_fingerprints(instance_dir)
             current = dict(merged.get(source.id, {}))
@@ -483,6 +513,9 @@ def _import_batch(
         alerts=alerts,
         geo=geo,
         media=media.report(),
+        health=decision.health,
+        item_count=decision.item_count,
+        previous_item_count=decision.previous_item_count,
     )
 
 
@@ -910,13 +943,13 @@ def _finite_geo(document: dict) -> bool:
     )
 
 
-def _had_entity_files(instance_dir: Path, source: Source) -> bool:
+def _entity_file_count(instance_dir: Path, source: Source) -> int:
     folder = source_dir(instance_dir, source.entitaet, source.id)
     if not folder.is_dir():
-        return False
+        return 0
     if source.entitaet == "organisation":
-        return (folder / f"{source.id}.json").is_file()
-    return any(folder.glob("*.json"))
+        return int((folder / f"{source.id}.json").is_file())
+    return sum(1 for _ in folder.glob("*.json"))
 
 
 def _parse_last_success(raw: str | None) -> datetime | None:
