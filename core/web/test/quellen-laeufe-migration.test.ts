@@ -39,6 +39,7 @@ describe("quellen_laeufe migration", () => {
     expect(source).not.toMatch(/mail_sent[\s\S]{0,80}required:\s*true/);
     expect(source).not.toMatch(/item_count[\s\S]{0,80}required:\s*true/);
     expect(source).toContain('type: "json"');
+    expect(source).toContain("maxSize: 2000000");
     expect(source).toContain("idx_quellen_laeufe_source");
     expect(source).not.toContain("titel");
     expect(source).not.toContain("beschreibung");
@@ -50,5 +51,8 @@ describe("quellen_laeufe migration", () => {
     expect(hook).toContain("90");
     expect(hook).toContain("quellen_laeufe");
     expect(hook).toContain("$app.delete");
+    expect(hook).toContain("500");
+    expect(hook).toMatch(/for\s*\(/);
+    expect(hook).toContain("20");
   });
 });

@@ -448,11 +448,21 @@ def test_item_count_drop_fail_keeps_media_stock(tmp_path: Path):
     before_images = {path.name: path.read_bytes() for path in image_files(instance)}
     assert len(before_images) == 8
     unobserved_names = {
-        only_image_of(instance, f"places:p{i}").name for i in range(3, 8)
+        only_image_of(instance, f"places:p{i}").name for i in range(2, 8)
     }
 
-    write_places_geojson(fixtures, [(f"p{i}", f"Platz {i}") for i in range(3)])
-    write_images_zip(fixtures, {f"p{i}/image1.jpg": JPEG_ALT for i in range(3)})
+    write_places_geojson(
+        fixtures,
+        [("p0", "Platz 0"), ("p1", "Platz 1"), ("pnew", "Platz neu")],
+    )
+    write_images_zip(
+        fixtures,
+        {
+            "p0/image1.jpg": JPEG_ALT,
+            "p1/image1.jpg": JPEG_ALT,
+            "pnew/image1.jpg": JPEG_ALT,
+        },
+    )
     code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
 
     assert code == 0
@@ -461,11 +471,19 @@ def test_item_count_drop_fail_keeps_media_stock(tmp_path: Path):
     assert src["item_count"] == 3
     assert src["previous_item_count"] == 8
     assert src["removed"] == 0
+    preserved = [a for a in src["alerts"] if a["kind"] == "media_preserved"]
+    assert len(preserved) == 1
+    assert preserved[0]["severity"] == "warn"
     after_images = {path.name: path.read_bytes() for path in image_files(instance)}
     assert len(after_images) == 8
     for name in unobserved_names:
         assert name in after_images
         assert after_images[name] == before_images[name]
+    for path in (instance / "data" / "treffpunkte" / "places").glob("*.json"):
+        document = json.loads(path.read_text(encoding="utf-8"))
+        for image in document.get("bilder") or []:
+            assert image_path(instance, image["bild_url"]).is_file()
+    assert "bilder" not in read_document(instance, "places:pnew")
 
 
 def test_item_count_drop_warn_still_deletes(tmp_path: Path):
@@ -528,6 +546,61 @@ def test_required_fields_collapse_is_fail(tmp_path: Path):
     assert src["health"] == "fail"
     assert src["item_count"] == 10
     assert any(a["kind"] == "required_fields_missing" for a in src["alerts"])
+
+
+def test_item_count_drop_error_message_beats_transform_error(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    payload = fixtures / "treffpunkte.json"
+    write_places(payload, 8)
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    rows = json.loads(payload.read_text(encoding="utf-8"))[:3]
+    del rows[0]["title"]
+    payload.write_text(json.dumps(rows) + "\n", encoding="utf-8")
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    src = source_by_id(report, "orte")
+    assert code == 0
+    assert src["health"] == "fail"
+    assert any(e.get("external_id") == "orte:p0" for e in src["errors"])
+    assert "item_count_drop" in (src.get("error_message") or "")
+    assert src["errors"][0]["message"] not in (src.get("error_message") or "")
+
+
+def test_item_count_drop_keeps_unobserved_follow_fingerprints(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    articles = []
+    for i in range(8):
+        articles.append(
+            "<article class='grid-item neu' "
+            f"data-link='file:detail{i}.html'><h2>Yoga {i}</h2></article>"
+        )
+        (fixtures / f"detail{i}.html").write_text(
+            "<div class='partial'><p>gratis</p></div>",
+            encoding="utf-8",
+        )
+    (fixtures / "listing.html").write_text("".join(articles), encoding="utf-8")
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "prog.yml", FOLLOW_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    fp_path = instance / "state" / "follow_fingerprints.json"
+    before = json.loads(fp_path.read_text(encoding="utf-8"))
+    assert len(before["prog"]) == 8
+
+    (fixtures / "listing.html").write_text("".join(articles[:3]), encoding="utf-8")
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    src = source_by_id(report, "prog")
+    assert code == 0
+    assert src["health"] == "fail"
+    assert src["removed"] == 0
+    after = json.loads(fp_path.read_text(encoding="utf-8"))
+    assert after["prog"].keys() == before["prog"].keys()
 
 
 def test_inactive_skipped(tmp_path: Path):

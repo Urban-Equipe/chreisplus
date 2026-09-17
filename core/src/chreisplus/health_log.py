@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import smtplib
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -24,7 +25,11 @@ class PreviousLauf:
     mail_sent: bool
 
 
-def decide_mail(health: str, previous: PreviousLauf | None) -> str | None:
+def decide_mail(
+    health: str, previous: PreviousLauf | None, *, status: str = "ok"
+) -> str | None:
+    if status == "skipped":
+        return None
     prev_health = previous.health if previous is not None else None
     prev_sent = previous.mail_sent if previous is not None else False
     if health == "fail":
@@ -111,8 +116,12 @@ class UrllibTransport:
         request = urllib.request.Request(
             url, data=body, headers=dict(headers), method=method
         )
-        with urllib.request.urlopen(request, timeout=_HTTP_TIMEOUT_S) as response:
-            return HttpResponse(status=response.status, body=response.read().decode())
+        try:
+            with urllib.request.urlopen(request, timeout=_HTTP_TIMEOUT_S) as response:
+                return HttpResponse(status=response.status, body=response.read().decode())
+        except urllib.error.HTTPError as exc:
+            body_text = exc.read().decode() if exc.fp is not None else ""
+            return HttpResponse(status=exc.code, body=body_text)
 
 
 @dataclass(frozen=True)
@@ -144,6 +153,10 @@ def read_health_log_env(environ: Mapping[str, str]) -> HealthLogEnv | None:
     if not token:
         return None
     port_raw = (environ.get("SMTP_PORT") or "").strip()
+    try:
+        smtp_port = int(port_raw) if port_raw else None
+    except ValueError:
+        smtp_port = None
     return HealthLogEnv(
         pb_url=(environ.get("PB_URL") or "").strip() or "http://127.0.0.1:8090",
         pb_token=token,
@@ -152,7 +165,7 @@ def read_health_log_env(environ: Mapping[str, str]) -> HealthLogEnv | None:
             or "quellen_laeufe"
         ),
         smtp_host=_optional_env(environ, "SMTP_HOST"),
-        smtp_port=int(port_raw) if port_raw else None,
+        smtp_port=smtp_port,
         smtp_user=_optional_env(environ, "SMTP_USER"),
         smtp_pass=_optional_env(environ, "SMTP_PASS"),
         smtp_from=_optional_env(environ, "SMTP_FROM"),
@@ -184,7 +197,8 @@ class QuellenLaeufeClient:
             {
                 "filter": (
                     f'instance = "{_escape_filter_value(instance)}" && '
-                    f'source_id = "{_escape_filter_value(source_id)}"'
+                    f'source_id = "{_escape_filter_value(source_id)}" && '
+                    'status != "skipped"'
                 ),
                 "sort": "-gelaufen_am",
                 "perPage": "1",
@@ -224,7 +238,9 @@ class QuellenLaeufeClient:
             body = json.dumps(payload).encode()
         response = self._transport.request(method, url, headers, body)
         if not (200 <= response.status < 300):
-            raise RuntimeError(f"PocketBase HTTP {response.status}")
+            snippet = (response.body or "").strip()[:200]
+            suffix = f": {snippet}" if snippet else ""
+            raise RuntimeError(f"PocketBase HTTP {response.status}{suffix}")
         if not response.body:
             return {}
         data = json.loads(response.body)
@@ -250,11 +266,13 @@ def send_smtp(
     message["Subject"] = subject
     message.set_content(body)
     if env.smtp_port == 465:
-        with smtplib.SMTP_SSL(env.smtp_host, env.smtp_port) as smtp:
+        with smtplib.SMTP_SSL(
+            env.smtp_host, env.smtp_port, timeout=_HTTP_TIMEOUT_S
+        ) as smtp:
             smtp.login(env.smtp_user, env.smtp_pass)
             smtp.send_message(message)
         return
-    with smtplib.SMTP(env.smtp_host, env.smtp_port) as smtp:
+    with smtplib.SMTP(env.smtp_host, env.smtp_port, timeout=_HTTP_TIMEOUT_S) as smtp:
         smtp.ehlo()
         smtp.starttls()
         smtp.ehlo()
@@ -280,7 +298,7 @@ def log_source_run(
             return []
         client = QuellenLaeufeClient(env, transport or UrllibTransport())
         previous = client.latest(instance, entry["id"])
-        kind = decide_mail(entry["health"], previous)
+        kind = decide_mail(entry["health"], previous, status=entry.get("status") or "")
         record_id = client.create(
             _create_payload(entry, instance, gelaufen_am, source_url)
         )
@@ -334,6 +352,16 @@ def _create_payload(
 
 
 def _error_message(entry: dict) -> str | None:
+    raw = entry.get("error_message")
+    if raw:
+        return str(raw)[:_ERROR_MESSAGE_MAX]
+    for item in entry.get("alerts") or []:
+        if (
+            isinstance(item, dict)
+            and item.get("severity") == "alert"
+            and item.get("message")
+        ):
+            return str(item["message"])[:_ERROR_MESSAGE_MAX]
     for err in entry.get("errors") or []:
         if isinstance(err, dict) and err.get("message"):
             return str(err["message"])[:_ERROR_MESSAGE_MAX]

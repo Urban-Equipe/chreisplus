@@ -452,6 +452,17 @@ def _import_batch(
         )
     elif decision.suppress_deletes and media.status == MEDIA_UPDATED:
         media.hold()
+        media.preserve_stock = True
+        alerts.append(
+            alert(
+                "media_preserved",
+                "warn",
+                message=(
+                    "item count drop: kept the existing image stock because "
+                    "entity deletion is suppressed"
+                ),
+            )
+        )
 
     if media.preserve_stock:
         _drop_unpublished_bilder(documents, entity_index)
@@ -551,7 +562,7 @@ def _import_batch(
         if source.follow is not None:
             merged = load_follow_fingerprints(instance_dir)
             current = dict(merged.get(source.id, {}))
-            if observed:
+            if observed and not decision.suppress_deletes:
                 for key in list(current):
                     if key not in observed:
                         del current[key]
@@ -573,6 +584,7 @@ def _import_batch(
         health=decision.health,
         item_count=decision.item_count,
         previous_item_count=decision.previous_item_count,
+        error_message=decision.error_message,
     )
 
 

@@ -58,6 +58,7 @@ migrate(
         {
           name: "alerts",
           type: "json",
+          maxSize: 2000000,
         },
         {
           name: "source_url",

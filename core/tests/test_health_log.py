@@ -1,13 +1,19 @@
+import io
 import json
+import urllib.error
+import urllib.parse
 
 from chreisplus.health_log import (
     HttpResponse,
     PreviousLauf,
+    QuellenLaeufeClient,
+    UrllibTransport,
     decide_mail,
     failure_mail,
     log_source_run,
     read_health_log_env,
     recovery_mail,
+    send_smtp,
 )
 from chreisplus.report import alert, source_report
 
@@ -303,3 +309,285 @@ def test_log_source_run_recovery_mails_when_ok_after_fail():
         smtp_send=lambda **kw: sent.append(kw),
     )
     assert sent[0]["subject"] == "chreisplus: Quelle orte wieder in Ordnung"
+
+
+def test_decide_mail_skipped_does_not_send_recovery():
+    assert (
+        decide_mail(
+            "ok",
+            PreviousLauf(health="fail", mail_sent=True),
+            status="skipped",
+        )
+        is None
+    )
+
+
+def test_log_source_run_skipped_ok_does_not_mail_recovery():
+    transport = FakeTransport(
+        [
+            HttpResponse(
+                200, json.dumps({"items": [{"health": "fail", "mail_sent": True}]})
+            ),
+            HttpResponse(200, json.dumps({"id": "rec4"})),
+            HttpResponse(200, "{}"),
+        ]
+    )
+    sent: list = []
+    extra = log_source_run(
+        _entry(status="skipped", health="ok", item_count=0, alerts=[], errors=[]),
+        instance="beispiel-stadt",
+        gelaufen_am="2026-09-17T12:00:00+02:00",
+        source_name="Test Orte",
+        source_url=None,
+        last_ok_at=None,
+        environ={
+            "PB_API_TOKEN": "tok",
+            "SMTP_HOST": "mail.example",
+            "SMTP_PORT": "587",
+            "SMTP_USER": "u",
+            "SMTP_PASS": "p",
+            "SMTP_FROM": "from@example.org",
+        },
+        transport=transport,
+        smtp_send=lambda **kw: sent.append(kw),
+    )
+    assert extra == []
+    assert sent == []
+    assert [c[0] for c in transport.calls] == ["GET", "POST"]
+
+
+def test_latest_filter_excludes_skipped():
+    transport = FakeTransport([HttpResponse(200, json.dumps({"items": []}))])
+    env = read_health_log_env({"PB_API_TOKEN": "tok"})
+    assert env is not None
+    QuellenLaeufeClient(env, transport).latest("beispiel-stadt", "orte")
+    method, url, headers, _body = transport.calls[0]
+    assert method == "GET"
+    assert url.startswith(
+        "http://127.0.0.1:8090/api/collections/quellen_laeufe/records?"
+    )
+    assert headers["Authorization"] == "tok"
+    assert "Bearer" not in headers["Authorization"]
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+    assert 'status != "skipped"' in query["filter"][0]
+
+
+def test_latest_filter_escapes_quotes_and_backslashes():
+    transport = FakeTransport([HttpResponse(200, json.dumps({"items": []}))])
+    env = read_health_log_env({"PB_API_TOKEN": "tok"})
+    assert env is not None
+    QuellenLaeufeClient(env, transport).latest('in"st\\x', 'src"id')
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(transport.calls[0][1]).query)
+    assert r'in\"st\\x' in query["filter"][0]
+    assert r'src\"id' in query["filter"][0]
+
+
+def test_create_and_mark_mail_sent_use_records_paths():
+    transport = FakeTransport(
+        [
+            HttpResponse(200, json.dumps({"id": "rec9"})),
+            HttpResponse(200, "{}"),
+        ]
+    )
+    env = read_health_log_env(
+        {"PB_API_TOKEN": "tok", "PB_URL": "https://pb.example"}
+    )
+    assert env is not None
+    client = QuellenLaeufeClient(env, transport)
+    assert client.create({"source_id": "orte"}) == "rec9"
+    client.mark_mail_sent("rec9", "failure")
+    assert transport.calls[0][0] == "POST"
+    assert transport.calls[0][1] == (
+        "https://pb.example/api/collections/quellen_laeufe/records"
+    )
+    assert transport.calls[1][0] == "PATCH"
+    assert transport.calls[1][1] == (
+        "https://pb.example/api/collections/quellen_laeufe/records/rec9"
+    )
+
+
+def test_send_smtp_passes_timeout(monkeypatch):
+    seen: dict[str, object] = {}
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=None):
+            seen["smtp"] = (host, port, timeout)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def ehlo(self):
+            pass
+
+        def starttls(self):
+            pass
+
+        def login(self, user, password):
+            pass
+
+        def send_message(self, message):
+            pass
+
+    class FakeSMTPSSL(FakeSMTP):
+        def __init__(self, host, port, timeout=None):
+            seen["ssl"] = (host, port, timeout)
+
+    monkeypatch.setattr("chreisplus.health_log.smtplib.SMTP", FakeSMTP)
+    monkeypatch.setattr("chreisplus.health_log.smtplib.SMTP_SSL", FakeSMTPSSL)
+    env = read_health_log_env(
+        {
+            "PB_API_TOKEN": "tok",
+            "SMTP_HOST": "mail.example",
+            "SMTP_PORT": "587",
+            "SMTP_USER": "u",
+            "SMTP_PASS": "p",
+            "SMTP_FROM": "from@example.org",
+        }
+    )
+    send_smtp(env, to="info@chreisplus.ch", subject="s", body="b")
+    assert seen["smtp"] == ("mail.example", 587, 10)
+    env_ssl = read_health_log_env(
+        {
+            "PB_API_TOKEN": "tok",
+            "SMTP_HOST": "mail.example",
+            "SMTP_PORT": "465",
+            "SMTP_USER": "u",
+            "SMTP_PASS": "p",
+            "SMTP_FROM": "from@example.org",
+        }
+    )
+    send_smtp(env_ssl, to="info@chreisplus.ch", subject="s", body="b")
+    assert seen["ssl"] == ("mail.example", 465, 10)
+
+
+def test_log_source_run_failure_prefers_health_error_message():
+    transport = FakeTransport(
+        [
+            HttpResponse(200, json.dumps({"items": []})),
+            HttpResponse(200, json.dumps({"id": "rec1"})),
+            HttpResponse(200, "{}"),
+        ]
+    )
+    sent: list = []
+    entry = _entry(
+        errors=[{"external_id": "orte:p0", "message": "titel fehlt"}],
+        alerts=[
+            alert(
+                "item_count_drop",
+                "alert",
+                message="item_count_drop: 3 of 8 previous items",
+            )
+        ],
+    )
+    entry["error_message"] = "item_count_drop: 3 of 8 previous items"
+    extra = log_source_run(
+        entry,
+        instance="beispiel-stadt",
+        gelaufen_am="2026-09-17T12:00:00+02:00",
+        source_name="Test Orte",
+        source_url=None,
+        last_ok_at=None,
+        environ={
+            "PB_API_TOKEN": "tok",
+            "SMTP_HOST": "mail.example",
+            "SMTP_PORT": "587",
+            "SMTP_USER": "u",
+            "SMTP_PASS": "p",
+            "SMTP_FROM": "from@example.org",
+        },
+        transport=transport,
+        smtp_send=lambda **kw: sent.append(kw),
+    )
+    assert extra == []
+    create_payload = json.loads(transport.calls[1][3].decode())
+    assert create_payload["error_message"] == (
+        "item_count_drop: 3 of 8 previous items"
+    )
+    assert "titel fehlt" not in create_payload["error_message"]
+    assert "item_count_drop" in sent[0]["body"]
+    assert "titel fehlt" not in sent[0]["body"]
+
+
+def test_read_health_log_env_invalid_smtp_port_still_logs():
+    env = read_health_log_env(
+        {
+            "PB_API_TOKEN": "tok",
+            "SMTP_HOST": "mail.example",
+            "SMTP_PORT": "not-a-port",
+            "SMTP_USER": "u",
+            "SMTP_PASS": "p",
+            "SMTP_FROM": "from@example.org",
+        }
+    )
+    assert env is not None
+    assert env.smtp_port is None
+    assert env.smtp_ready is False
+
+    transport = FakeTransport(
+        [
+            HttpResponse(200, json.dumps({"items": []})),
+            HttpResponse(200, json.dumps({"id": "rec1"})),
+        ]
+    )
+    extra = log_source_run(
+        _entry(),
+        instance="beispiel-stadt",
+        gelaufen_am="2026-09-17T12:00:00+02:00",
+        source_name="Test Orte",
+        source_url=None,
+        last_ok_at=None,
+        environ={
+            "PB_API_TOKEN": "tok",
+            "SMTP_PORT": "not-a-port",
+            "SMTP_HOST": "mail.example",
+            "SMTP_USER": "u",
+            "SMTP_PASS": "p",
+            "SMTP_FROM": "from@example.org",
+        },
+        transport=transport,
+    )
+    assert [c[0] for c in transport.calls] == ["GET", "POST"]
+    assert not any(a["kind"] == "health_log_failed" for a in extra)
+
+
+def test_urllib_transport_returns_http_error_body(monkeypatch):
+    def boom(request, timeout=None):
+        raise urllib.error.HTTPError(
+            "http://127.0.0.1:8090/api/collections/quellen_laeufe/records",
+            400,
+            "Bad Request",
+            hdrs=None,
+            fp=io.BytesIO(b'{"message":"filter invalid"}'),
+        )
+
+    monkeypatch.setattr("chreisplus.health_log.urllib.request.urlopen", boom)
+    response = UrllibTransport().request(
+        "GET",
+        "http://127.0.0.1:8090/api/collections/quellen_laeufe/records",
+        {"Authorization": "tok"},
+    )
+    assert response.status == 400
+    assert "filter invalid" in response.body
+
+
+def test_log_source_run_http_error_includes_body_snippet():
+    transport = FakeTransport(
+        [HttpResponse(400, '{"message":"filter invalid"}')]
+    )
+    extra = log_source_run(
+        _entry(),
+        instance="beispiel-stadt",
+        gelaufen_am="2026-09-17T12:00:00+02:00",
+        source_name="Test Orte",
+        source_url=None,
+        last_ok_at=None,
+        environ={"PB_API_TOKEN": "tok"},
+        transport=transport,
+    )
+    assert any(
+        a["kind"] == "health_log_failed" and "filter invalid" in a["message"]
+        for a in extra
+    )
