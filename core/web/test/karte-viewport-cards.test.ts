@@ -229,4 +229,36 @@ describe("viewport card markup", () => {
       /<p hidden data-karte-leerer-ausschnitt aria-live="polite">/,
     );
   });
+
+  it("passes the list and empty note into mountKarte", () => {
+    const karte = readFileSync(
+      join(webRoot, "src/components/Karte.astro"),
+      "utf8",
+    );
+    expect(karte).toContain('[data-karte-liste]');
+    expect(karte).toContain("[data-karte-leerer-ausschnitt]");
+    expect(karte).toContain("list,");
+    expect(karte).toContain("emptyNote");
+  });
+
+  it("keeps viewport helpers free of MapLibre", () => {
+    const helper = readFileSync(
+      join(webRoot, "src/lib/karte/viewport-cards.ts"),
+      "utf8",
+    );
+    expect(helper).not.toMatch(/maplibre-gl/);
+  });
+
+  it("syncs cards from bounds after idle, then on moveend and resize", () => {
+    const client = readFileSync(
+      join(webRoot, "src/scripts/karte-client.ts"),
+      "utf8",
+    );
+    expect(client).toContain("idsInBounds");
+    expect(client).toContain("applyViewportCardFilter");
+    expect(client).toContain('map.once("idle"');
+    expect(client).toContain('map.on("moveend"');
+    expect(client).toContain('map.on("resize"');
+    expect(client).not.toMatch(/map\.on\(\s*["']move["']/);
+  });
 });

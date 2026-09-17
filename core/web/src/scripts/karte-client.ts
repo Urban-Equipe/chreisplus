@@ -7,6 +7,10 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import { resolveMapPinColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
+import {
+  applyViewportCardFilter,
+  idsInBounds,
+} from "../lib/karte/viewport-cards";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 let protocolRegistered = false;
@@ -126,6 +130,8 @@ export function mountKarte(opts: {
   styleUrl: string;
   attribution?: string;
   initialBounds?: [[number, number], [number, number]];
+  list?: HTMLElement | null;
+  emptyNote?: HTMLElement | null;
 }): maplibregl.Map {
   maplibregl.setWorkerUrl(workerUrl);
   registerPmtilesProtocol();
@@ -154,6 +160,43 @@ export function mountKarte(opts: {
     transformStyle: styleWithLocalPmtiles(opts.styleUrl),
   });
   map.addControl(new maplibregl.NavigationControl(), "top-right");
+
+  const list = opts.list;
+  const emptyNote = opts.emptyNote;
+  const bindViewportCards =
+    list != null && emptyNote != null
+      ? () => {
+          const box = map.getBounds();
+          const west = box.getWest();
+          const south = box.getSouth();
+          const east = box.getEast();
+          const north = box.getNorth();
+          if (
+            !Number.isFinite(west) ||
+            !Number.isFinite(south) ||
+            !Number.isFinite(east) ||
+            !Number.isFinite(north)
+          ) {
+            return;
+          }
+          const pinIds = new Set<string>();
+          for (const feature of opts.features.features) {
+            const id = feature.properties?.id;
+            if (typeof id === "string") pinIds.add(id);
+          }
+          applyViewportCardFilter({
+            list,
+            pinIds,
+            inBoundsIds: idsInBounds(opts.features, {
+              west,
+              south,
+              east,
+              north,
+            }),
+            emptyNote,
+          });
+        }
+      : null;
 
   map.on("load", () => {
     map.addSource("pins", {
@@ -207,6 +250,14 @@ export function mountKarte(opts: {
       }
     } else if (opts.initialBounds) {
       jumpToDefaultBounds(map, opts.initialBounds);
+    }
+
+    if (bindViewportCards) {
+      map.once("idle", () => {
+        bindViewportCards();
+        map.on("moveend", bindViewportCards);
+        map.on("resize", bindViewportCards);
+      });
     }
   });
 

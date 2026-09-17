@@ -1,7 +1,7 @@
 # Map viewport card filter
 
 **Date:** 2026-09-17
-**Status:** draft for review
+**Status:** accepted
 **Amends:** `docs/superpowers/specs/2026-09-01-block2.6-kartenansicht-design.md` — this slice delivers a **narrow** follow-up to §10.1: the card list on `/de/karte/…` hides geo cards whose pins sit outside the visible map. It does **not** deliver filter-chip re-filtering without reload, `history.pushState`, or bbox URLs. §3.7 still forbids those.
 
 This spec is the implementation contract for viewport-synced cards on the map view. Server-side `applyFilter`, pin resolution, clustering, JSON-LD, Abo, and the no-JS HTML list stay as 2.6 shipped them.

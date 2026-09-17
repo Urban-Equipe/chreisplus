@@ -58,7 +58,18 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
         [number, number],
       ])
     : undefined;
-  mountKarte({ container: element, features, styleUrl, initialBounds });
+  const list = document.querySelector<HTMLElement>("[data-karte-liste]");
+  const emptyNote = document.querySelector<HTMLElement>(
+    "[data-karte-leerer-ausschnitt]",
+  );
+  mountKarte({
+    container: element,
+    features,
+    styleUrl,
+    initialBounds,
+    list,
+    emptyNote,
+  });
   element.dataset.karteMounted = "true";
   element.closest("[data-karte-wrap]")?.classList.add("karte-ist-aktiv");
 }
