@@ -115,3 +115,43 @@ describe("Karte locator chrome", () => {
     );
   });
 });
+
+describe("DetailOrt", () => {
+  it("owns Treffpunkt vs Ort heading, locator Karte, and listing-grid tracks", () => {
+    const astro = readFileSync(
+      join(webRoot, "src/components/DetailOrt.astro"),
+      "utf8",
+    );
+    expect(astro).toContain('heading = card !== null ? "Treffpunkt" : "Ort"');
+    expect(astro).toContain('mode="locator"');
+    expect(astro).toContain("<EntryCard");
+    expect(astro).toContain('heading="h3"');
+    expect(astro).toContain("detail-ort");
+    expect(astro).toContain("detail-ort--solo");
+    expect(astro).toContain("detail-ort__cards");
+    expect(astro).not.toContain("eintrags-liste");
+  });
+
+  it("places the map in the next listing column and uses 3:2 when stacked or solo", () => {
+    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    expect(css).toMatch(
+      /\.detail-ort\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s,
+    );
+    expect(css).toMatch(/\.detail-ort\s*\{[^}]*align-items:\s*stretch/s);
+    expect(css).toMatch(
+      /\.detail-ort--solo\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 63\.999rem\)[\s\S]*\.detail-ort:not\(\.detail-ort--solo\)\s*\{[^}]*repeat\(2/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 39\.999rem\)[\s\S]*\.detail-ort:not\(\.detail-ort--solo\)\s*\{[^}]*minmax\(0,\s*1fr\)/s,
+    );
+    expect(css).toMatch(
+      /\.detail-ort--solo[\s\S]*aspect-ratio:\s*3\s*\/\s*2/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 39\.999rem\)[\s\S]*aspect-ratio:\s*3\s*\/\s*2/,
+    );
+  });
+});
