@@ -65,9 +65,26 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(quelle).toContain('role="search"');
     expect(quelle).toContain('method="post"');
     expect(quelle).toContain('action="/de/meldung/senden/"');
-    expect(quelle).toContain('name="typ" value="quelle"');
+    expect(quelle).toContain("<h1>Fehlende Quelle melden</h1>");
+    expect(quelle).toContain('name="typ" value="organisation"');
+    expect(quelle).not.toContain('name="typ" value="quelle"');
+    expect(quelle).toContain('name="organisation_name"');
     expect(quelle).toContain('name="quelle_url"');
+    expect(quelle).toMatch(/id="org-url"[^>]*type="text"/);
+    expect(quelle).toContain('name="kontakt_name"');
+    expect(quelle).toContain('name="kontakt"');
+    expect(quelle).toContain('name="freitext"');
+    expect(quelle).toContain('name="einwilligung_erfassung"');
+    expect(quelle).toContain('name="einwilligung_spielregeln"');
+    expect(quelle).toContain('value="true"');
+    expect(quelle).toContain('href="/de/rechtliches/#spielregeln"');
     expect(quelle).toContain('name="firma"');
+    expect(quelle).toContain(
+      "Du sprichst für eine Organisation, die noch fehlt? Wir prüfen die Anfrage. Die Organisation erscheint erst, wenn wir sie aufnehmen.",
+    );
+    expect(quelle).not.toContain(
+      "Kennst du eine öffentliche Website mit Treffpunkten, Aktivitäten oder",
+    );
     expect(quelle).toContain('href="/de/quelle-melden/"');
 
     const rechtlichesPath = join(clientDist, "de", "rechtliches", "index.html");
