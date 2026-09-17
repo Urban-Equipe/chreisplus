@@ -201,7 +201,17 @@ def prepare_http_images(
                 continue
 
             matched += 1
-            if image_url not in by_url and (
+            cached = by_url.get(image_url)
+            existing = _existing_hashed_file(image_url, staging_dir, target_dir)
+            if cached is not None:
+                item = cached
+            elif existing is not None:
+                dest = staging_dir / existing.name
+                if existing.parent != staging_dir:
+                    shutil.copyfile(existing, dest)
+                item = _bilder_item(source, dest.name, image_url)
+                by_url[image_url] = item
+            elif (
                 new_downloads >= media.limits.max_entries
                 or new_bytes >= media.limits.max_total_bytes
             ):
@@ -218,17 +228,6 @@ def prepare_http_images(
                 else:
                     missing += 1
                 continue
-
-            cached = by_url.get(image_url)
-            existing = _existing_hashed_file(image_url, staging_dir, target_dir)
-            if cached is not None:
-                item = cached
-            elif existing is not None:
-                dest = staging_dir / existing.name
-                if existing.parent != staging_dir:
-                    shutil.copyfile(existing, dest)
-                item = _bilder_item(source, dest.name, image_url)
-                by_url[image_url] = item
             else:
                 try:
                     body = get_payload(image_url, fixtures_dir, http)

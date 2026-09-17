@@ -595,13 +595,15 @@ def _import_batch(
                 for key in list(current):
                     if key not in observed:
                         del current[key]
-            config_hash = follow_selectors_hash(source.follow)
-            for key, fingerprint in batch.followed_ok.items():
-                current[key] = {
-                    "fingerprint": fingerprint,
-                    "followed": True,
-                    "selectors_hash": config_hash,
-                }
+            media_committed = (not media.configured) or media.status == MEDIA_UPDATED
+            if media_committed:
+                config_hash = follow_selectors_hash(source.follow)
+                for key, fingerprint in batch.followed_ok.items():
+                    current[key] = {
+                        "fingerprint": fingerprint,
+                        "followed": True,
+                        "selectors_hash": config_hash,
+                    }
             merged[source.id] = current
             write_json(instance_dir / FOLLOW_FINGERPRINTS_PATH, merged)
 

@@ -885,6 +885,23 @@ def test_relative_data_src_resolved(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert rows[0]["image"] == "https://gz-zh.ch/app/uploads/a-1190x1190.jpg"
 
 
+def test_empty_data_src_is_missing_not_page_url(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    html = b"<article class='grid-item'><img class='lozad' data-src=' '></article>"
+    monkeypatch.setattr(
+        "chreisplus.adapters.crawl.get_payload",
+        lambda url, fixtures_dir, http=None: html,
+    )
+    page = "https://gz-zh.ch/gz-heuried/angebote/x/"
+    src = _src(
+        url=page,
+        selectors={"image": "img.lozad::attr(data-src)"},
+    )
+    rows = fetch(src, tmp_path)
+    assert rows[0]["image"] is None
+
+
 def test_nested_file_data_src_not_urljoined(tmp_path: Path):
     subdir = tmp_path / "subdir"
     subdir.mkdir()
