@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
+import { isQuelleOff, loadQuellenAktivSnapshot } from "./quellen/aktiv";
 import type { EntityType, JoinedEntity } from "./types";
 import { validateEntity } from "./validate";
 
@@ -68,6 +69,7 @@ function loadLastSeen(instanceDir: string): Record<string, string> {
 
 function loadEntitiesUncached(instanceDir: string): JoinedEntity[] {
   const lastSeen = loadLastSeen(instanceDir);
+  const aktivSnapshot = loadQuellenAktivSnapshot(instanceDir);
   const dataDir = join(instanceDir, "data");
   const entities: JoinedEntity[] = [];
   for (const path of jsonFiles(dataDir)) {
@@ -86,6 +88,9 @@ function loadEntitiesUncached(instanceDir: string): JoinedEntity[] {
     const source = disk.source;
     if (typeof externalId !== "string" || typeof source !== "string") {
       throw new Error(`missing external_id or source in ${path}`);
+    }
+    if (isQuelleOff(aktivSnapshot, source)) {
+      continue;
     }
     const last = lastSeen[externalId];
     const firstSeen = disk.first_seen;

@@ -409,4 +409,50 @@ ${BASE_FIELDS}`,
       "1 Treffpunkte · 3 Aktivitäten · 1 Ressourcen",
     );
   });
+
+  it("hides a YAML-active source that the snapshot marks false", () => {
+    const dir = tmpInstance();
+    writeQuelle(
+      dir,
+      "on.yml",
+      `id: on
+name: On
+organisation:
+  name: On Org
+entitaet: treffpunkt
+url: https://example.org
+aktiv: true
+${BASE_FIELDS}`,
+    );
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "quellen_aktiv.json"),
+      JSON.stringify({ instance: "tmp", quellen: { on: false } }),
+      "utf8",
+    );
+    expect(loadQuellenverzeichnis(dir)).toEqual([]);
+  });
+
+  it("keeps YAML aktiv when the snapshot has no key for that source", () => {
+    const dir = tmpInstance();
+    writeQuelle(
+      dir,
+      "on.yml",
+      `id: on
+name: On
+organisation:
+  name: On Org
+entitaet: treffpunkt
+url: https://example.org
+aktiv: true
+${BASE_FIELDS}`,
+    );
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "quellen_aktiv.json"),
+      JSON.stringify({ instance: "tmp", quellen: { other: true } }),
+      "utf8",
+    );
+    expect(loadQuellenverzeichnis(dir)).toHaveLength(1);
+  });
 });

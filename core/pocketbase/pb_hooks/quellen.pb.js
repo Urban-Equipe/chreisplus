@@ -1,0 +1,48 @@
+// Frozen Admin caution. DRIFT GUARD: keep in sync with
+// core/web/test/quellen-migration.test.ts HINWEIS.
+var QUELLEN_HINWEIS =
+  "Vorsicht: Das Umschalten von «aktiv» startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
+
+onRecordCreate((e) => {
+  e.record.set("hinweis", QUELLEN_HINWEIS);
+  e.next();
+}, "quellen");
+
+onRecordUpdate((e) => {
+  e.record.set("hinweis", QUELLEN_HINWEIS);
+  e.next();
+}, "quellen");
+
+onRecordAfterUpdateSuccess((e) => {
+  var original = e.record.original();
+  var aktivChanged =
+    original.getBool("aktiv") !== e.record.getBool("aktiv");
+  e.next();
+  if (!aktivChanged) {
+    return;
+  }
+  var url = $os.getenv("QUELLEN_REBUILD_URL");
+  if (!url) {
+    return;
+  }
+  var headers = { "Content-Type": "application/json" };
+  var token = $os.getenv("QUELLEN_REBUILD_TOKEN");
+  if (token) {
+    headers.Authorization = "Bearer " + token;
+  }
+  try {
+    $http.send({
+      url: url,
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        reason: "quellen.aktiv",
+        source_id: e.record.getString("source_id"),
+        instance: e.record.getString("instance"),
+      }),
+      timeout: 30,
+    });
+  } catch (err) {
+    // Fire-and-forget: the toggle is already saved.
+  }
+}, "quellen");

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { chdir, cwd } from "node:process";
@@ -11,6 +11,7 @@ import {
   resetSchemasDirCache,
   resolveInstanceDir,
 } from "../src/lib/paths";
+import { loadQuellenAktivSnapshot } from "../src/lib/quellen/aktiv";
 
 const mini = fileURLToPath(
   new URL("./fixtures/mini-instance", import.meta.url),
@@ -104,5 +105,36 @@ describe("loadEntities", () => {
       }),
     );
     expect(() => loadEntities(dir)).toThrow(/prefix/);
+  });
+});
+
+describe("quellen aktiv snapshot", () => {
+  it("returns null when the snapshot file is missing", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-no-snap-"));
+    expect(loadQuellenAktivSnapshot(dir)).toBeNull();
+  });
+
+  it("throws on malformed snapshot", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-bad-snap-"));
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "quellen_aktiv.json"),
+      '{"nope":true}',
+      "utf8",
+    );
+    expect(() => loadQuellenAktivSnapshot(dir)).toThrow(/quellen_aktiv/);
+  });
+
+  it("drops entities whose source is off", () => {
+    resetEntityCache();
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-off-"));
+    cpSync(mini, dir, { recursive: true });
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "quellen_aktiv.json"),
+      JSON.stringify({ instance: "mini", quellen: { "src-a": false } }),
+      "utf8",
+    );
+    expect(loadEntities(dir)).toEqual([]);
   });
 });

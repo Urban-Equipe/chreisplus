@@ -136,3 +136,17 @@ def test_cli_requires_instance():
     with pytest.raises(SystemExit) as exc:
         main(["run"])
     assert exc.value.code == 2
+
+
+def test_cli_quellen_aktiv_writes_snapshot_without_token(tmp_path: Path):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    with pytest.raises(SystemExit) as exc:
+        main(["quellen-aktiv", "--instance", str(instance)])
+
+    assert exc.value.code == 0
+    payload = json.loads(
+        (instance / "state" / "quellen_aktiv.json").read_text(encoding="utf-8")
+    )
+    assert payload["quellen"]["orte"] is True
