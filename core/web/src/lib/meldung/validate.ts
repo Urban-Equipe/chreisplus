@@ -48,7 +48,7 @@ function isHttpUrl(value: string): boolean {
 }
 
 function isConsentTrue(raw: string | undefined): boolean {
-  return raw?.trim() === "true";
+  return raw === "true";
 }
 
 export function validateMeldungForm(
