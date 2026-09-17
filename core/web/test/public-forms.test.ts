@@ -155,6 +155,8 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(quellen).toContain('name="typ" value="organisation"');
     expect(quellen).toContain('name="organisation_name"');
     expect(quellen).toContain('name="quelle_url"');
+    expect(quellen).toMatch(/id="org-url"[^>]*type="text"/);
+    expect(quellen).not.toMatch(/id="org-url"[^>]*type="url"/);
     expect(quellen).toContain('name="kontakt_name"');
     expect(quellen).toContain('name="kontakt"');
     expect(quellen).toContain('name="freitext"');

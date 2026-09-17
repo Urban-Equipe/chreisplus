@@ -1,3 +1,4 @@
+import { normalizeWebsiteInput } from "../detail/treffpunkt-model";
 import type {
   KorrekturKategorie,
   MeldungFormFields,
@@ -124,7 +125,13 @@ export function validateMeldungForm(
     ) {
       return { ok: false, error: "organisation_name" };
     }
-    if (quelle_url.length > MAX_LENGTHS.quelle_url || !isHttpUrl(quelle_url)) {
+    const quelle_url_normalized = normalizeWebsiteInput(quelle_url);
+    if (
+      quelle_url.length > MAX_LENGTHS.quelle_url ||
+      quelle_url_normalized === null ||
+      quelle_url_normalized.length > MAX_LENGTHS.quelle_url ||
+      !isHttpUrl(quelle_url_normalized)
+    ) {
       return { ok: false, error: "quelle_url" };
     }
     if (!kontakt_name || kontakt_name.length > MAX_LENGTHS.kontakt_name) {
@@ -144,7 +151,7 @@ export function validateMeldungForm(
       value: {
         typ: "organisation",
         organisation_name,
-        quelle_url,
+        quelle_url: quelle_url_normalized,
         kontakt_name,
         kontakt: kontaktRaw,
         freitext,

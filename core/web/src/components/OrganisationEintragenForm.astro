@@ -25,7 +25,15 @@ const { base } = Astro.props;
   >
 
   <label for="org-url">Website</label>
-  <input id="org-url" name="quelle_url" type="url" required maxlength="2000">
+  <input
+    id="org-url"
+    name="quelle_url"
+    type="text"
+    inputmode="url"
+    autocomplete="url"
+    required
+    maxlength="2000"
+  >
 
   <label for="org-kontakt-name">Name der Kontaktperson</label>
   <input

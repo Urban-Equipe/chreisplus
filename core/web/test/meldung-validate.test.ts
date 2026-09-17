@@ -177,6 +177,26 @@ describe("validateMeldungForm", () => {
     expect(validateMeldungForm(withoutErfassung).ok).toBe(false);
   });
 
+  it("accepts scheme-less organisation websites and stores https URLs", () => {
+    const bare = validateMeldungForm({
+      ...validOrganisationFields(),
+      quelle_url: "example.org",
+    });
+    expect(bare.ok).toBe(true);
+    if (bare.ok && bare.value.typ === "organisation") {
+      expect(bare.value.quelle_url).toBe("https://example.org");
+    }
+
+    const www = validateMeldungForm({
+      ...validOrganisationFields(),
+      quelle_url: "www.example.org/verein",
+    });
+    expect(www.ok).toBe(true);
+    if (www.ok && www.value.typ === "organisation") {
+      expect(www.value.quelle_url).toBe("https://www.example.org/verein");
+    }
+  });
+
   it("rejects whitespace-wrapped consent values", () => {
     expect(
       validateMeldungForm({
