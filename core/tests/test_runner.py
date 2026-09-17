@@ -1175,6 +1175,44 @@ def test_http_images_does_not_use_zip_archive_timeout(tmp_path: Path, monkeypatc
     assert "bilder" in _prog_yoga(instance)
 
 
+def test_http_images_publish_failure_does_not_skip_next_follow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from chreisplus.media.zip_images import PreparedMedia
+
+    instance, fixtures = _follow_images_instance(tmp_path)
+    (fixtures / "hero.jpg").write_bytes(FOLLOW_JPEG)
+    monkeypatch.setattr(
+        PreparedMedia,
+        "commit",
+        lambda self: (_ for _ in ()).throw(OSError("disk full")),
+    )
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert code == 0
+    entry = source_by_id(report, "prog")
+    assert entry["status"] == "ok"
+    assert any(a["kind"] == "media_failed" for a in entry["alerts"])
+    yoga = _prog_yoga(instance)
+    fp_path = instance / "state" / "follow_fingerprints.json"
+    if fp_path.exists():
+        state = json.loads(fp_path.read_text(encoding="utf-8"))
+        assert yoga["external_id"] not in state.get("prog", {})
+
+    monkeypatch.undo()
+    (fixtures / "detail.html").write_text(
+        "<img class='lozad' data-src='file:hero.jpg'>"
+        "<div class='partial'><p>spaeter</p></div>",
+        encoding="utf-8",
+    )
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    assert code == 0
+    later = _prog_yoga(instance)
+    assert "spaeter" in later["beschreibung"]["de"]
+    assert later["bilder"][0]["bild_herkunft"] == "quelle"
+
+
 def test_geo_source_reports_resolution_counts_and_detailed_alerts(tmp_path: Path):
     fixtures = tmp_path / "fixtures"
     write_geo_pages(fixtures, geo_marker())

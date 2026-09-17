@@ -154,6 +154,46 @@ def test_prepare_http_images_reuses_url_when_max_entries_reached(
     )
 
 
+def test_prepare_http_images_reuses_on_disk_file_when_max_entries_reached(
+    tmp_path: Path, monkeypatch
+):
+    from chreisplus.media.http_images import prepare_http_images
+
+    calls: list[str] = []
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda url, fixtures_dir, http=None: calls.append(url) or JPEG,
+    )
+    url_a = "https://example.org/a.jpg"
+    url_b = "https://example.org/b.jpg"
+    digest_b = hashlib.sha256(url_b.encode("utf-8")).hexdigest()
+    target = tmp_path / "data" / "bilder" / "prog"
+    target.mkdir(parents=True)
+    (target / f"{digest_b}.jpg").write_bytes(JPEG)
+    source = _source(max_entries=1)
+    records = [
+        {"url": "https://example.org/a", "image": url_a},
+        {"url": "https://example.org/b", "image": url_b},
+    ]
+    followed = {upsert_key("prog", rec["url"]): "1" for rec in records}
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={},
+        skipped_follow=(),
+        followed_ok=followed,
+    )
+    assert calls == [url_a]
+    assert "_media" in records[1]
+    assert (
+        records[1]["_media"]["bilder"][0]["bild_url"] == f"/bilder/prog/{digest_b}.jpg"
+    )
+    prepared.cleanup()
+
+
 def test_prepare_http_images_fallback_writes_bilder_by_key(tmp_path: Path, monkeypatch):
     from chreisplus.media.http_images import prepare_http_images
 
