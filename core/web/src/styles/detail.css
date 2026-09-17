@@ -86,11 +86,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.detail-ort--solo .karte-wrap--locator .karte-canvas,
-.detail-ort:not(.detail-ort--solo) .karte-wrap--locator .karte-canvas {
-  min-height: 0;
-}
-
 .detail-ort--solo .karte-wrap--locator .karte-canvas {
   aspect-ratio: 3 / 2;
   flex: 0 0 auto;

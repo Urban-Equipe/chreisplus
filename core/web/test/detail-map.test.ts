@@ -1,4 +1,10 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -130,8 +136,8 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       cpSync(mini, dir, { recursive: true });
       const parkPath = join(dir, "data/treffpunkte/src-a/tp_park.json");
       const park = JSON.parse(readFileSync(parkPath, "utf8")) as {
-        lat: number;
-        lon: number;
+        lat: number | null;
+        lon: number | null;
       } & Record<string, unknown>;
       park.lat = null;
       park.lon = null;

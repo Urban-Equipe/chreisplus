@@ -1,7 +1,4 @@
-import type {
-  EntityTypeKey,
-  ThemeTypeColors,
-} from "../theme/types";
+import type { EntityTypeKey, ThemeTypeColors } from "../theme/types";
 import { ENTITY_TYPE_KEYS } from "../theme/types";
 
 function isEntityTypeKey(value: string): value is EntityTypeKey {

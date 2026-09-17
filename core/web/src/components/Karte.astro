@@ -51,7 +51,7 @@ const hinweis =
 
 <script>
 import type { FeatureCollection } from "geojson";
-import { mountKarte, type KarteMode } from "../scripts/karte-client";
+import { type KarteMode, mountKarte } from "../scripts/karte-client";
 
 for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
   if (element.dataset.karteMounted === "true") continue;

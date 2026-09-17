@@ -2,9 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FeatureCollection } from "geojson";
 import { describe, expect, it } from "vitest";
-
-import { webRoot } from "./helpers/build-harness";
-
 import { pinColorsForEntity } from "../src/lib/karte/pin-colors";
 import type { ThemeTypeColors } from "../src/lib/theme/types";
 import {
@@ -13,28 +10,31 @@ import {
   zoomAfterFit,
   zoomForDefaultView,
 } from "../src/scripts/karte-client";
+import { webRoot } from "./helpers/build-harness";
 
-const types: Record<"aktivitaet" | "ressource" | "treffpunkt", ThemeTypeColors> =
-  {
-    aktivitaet: {
-      fill: "#F1471D",
-      textOnPaper: "#231F20",
-      markerFill: "#AA1100",
-      markerText: "#FFFFFF",
-    },
-    ressource: {
-      fill: "#305C13",
-      textOnPaper: "#231F20",
-      markerFill: "#1A330A",
-      markerText: "#FFFFFF",
-    },
-    treffpunkt: {
-      fill: "#F9A70D",
-      textOnPaper: "#231F20",
-      markerFill: "#7A4A00",
-      markerText: "#FFFFFF",
-    },
-  };
+const types: Record<
+  "aktivitaet" | "ressource" | "treffpunkt",
+  ThemeTypeColors
+> = {
+  aktivitaet: {
+    fill: "#F1471D",
+    textOnPaper: "#231F20",
+    markerFill: "#AA1100",
+    markerText: "#FFFFFF",
+  },
+  ressource: {
+    fill: "#305C13",
+    textOnPaper: "#231F20",
+    markerFill: "#1A330A",
+    markerText: "#FFFFFF",
+  },
+  treffpunkt: {
+    fill: "#F9A70D",
+    textOnPaper: "#231F20",
+    markerFill: "#7A4A00",
+    markerText: "#FFFFFF",
+  },
+};
 
 const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -101,15 +101,11 @@ describe("Karte locator chrome", () => {
 
   it("hides the locator canvas until JS mounts and does not change browse min-height", () => {
     const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
-    expect(css).toMatch(
-      /\.karte-canvas\s*\{[^}]*min-height:\s*28rem/s,
-    );
+    expect(css).toMatch(/\.karte-canvas\s*\{[^}]*min-height:\s*28rem/s);
     expect(css).toMatch(
       /\.karte-wrap--locator:not\(\.karte-ist-aktiv\)\s+\.karte-canvas\s*\{[^}]*display:\s*none/s,
     );
-    expect(css).toMatch(
-      /\.karte-wrap--locator\s*\{[^}]*margin-block:\s*0/s,
-    );
+    expect(css).toMatch(/\.karte-wrap--locator\s*\{[^}]*margin-block:\s*0/s);
     expect(css).not.toMatch(
       /\.karte-wrap--locator[^{]*\{[^}]*min-height:\s*28rem/s,
     );
@@ -147,9 +143,7 @@ describe("DetailOrt", () => {
     expect(css).toMatch(
       /@media \(max-width: 39\.999rem\)[\s\S]*\.detail-ort:not\(\.detail-ort--solo\)\s*\{[^}]*minmax\(0,\s*1fr\)/s,
     );
-    expect(css).toMatch(
-      /\.detail-ort--solo[\s\S]*aspect-ratio:\s*3\s*\/\s*2/,
-    );
+    expect(css).toMatch(/\.detail-ort--solo[\s\S]*aspect-ratio:\s*3\s*\/\s*2/);
     expect(css).toMatch(
       /@media \(max-width: 39\.999rem\)[\s\S]*aspect-ratio:\s*3\s*\/\s*2/,
     );

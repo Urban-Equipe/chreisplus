@@ -137,11 +137,8 @@ function jumpToDefaultBounds(
     return;
   }
   map.fitBounds(bounds, { ...FIT_BOUNDS, duration: 0 });
-  if (mode === "browse") {
-    map.setZoom(zoomForDefaultView(map.getZoom()));
-  }
+  map.setZoom(zoomAfterFit(map.getZoom(), mode));
 }
-
 
 export function initialCameraOptions(
   initialBounds?: [[number, number], [number, number]],
@@ -247,15 +244,7 @@ export function mountKarte(opts: {
         filter: ["has", "point_count"],
         paint: {
           "circle-color": pinFill,
-          "circle-radius": [
-            "step",
-            ["get", "point_count"],
-            18,
-            10,
-            24,
-            40,
-            30,
-          ],
+          "circle-radius": ["step", ["get", "point_count"], 18, 10, 24, 40, 30],
           "circle-stroke-color": pinStroke,
           "circle-stroke-width": 2,
         },
@@ -292,9 +281,7 @@ export function mountKarte(opts: {
         map.easeTo({ ...camera, zoom: zoomAfterFit(camera.zoom, mode) });
       } else {
         map.fitBounds(bounds, FIT_BOUNDS);
-        if (mode === "browse") {
-          map.setZoom(zoomForDefaultView(map.getZoom()));
-        }
+        map.setZoom(zoomAfterFit(map.getZoom(), mode));
       }
     } else if (opts.initialBounds) {
       jumpToDefaultBounds(map, opts.initialBounds, mode);
