@@ -54,11 +54,26 @@ def test_gz_quellen_load():
     assert treffpunkt.geo.bounds.max_lon == 8.63
     assert aktivitaet.follow is not None
     assert aktivitaet.follow.url_field == "url"
-    assert aktivitaet.follow.selectors == {"detail": ".partial::html"}
     assert aktivitaet.follow.exclude == (".social-bookmark-icons",)
     assert aktivitaet.follow.required is False
     assert aktivitaet.mapping["beschreibung"] == {
         "path": "detail",
         "transform": "html_text",
     }
+    from chreisplus.register.models import HttpImagesMediaConfig
+
+    assert aktivitaet.follow.selectors == {
+        "detail": ".partial::html",
+        "image": "img.lozad::attr(data-src)",
+    }
+    assert aktivitaet.mapping["bilder"] == {"path": "_media.bilder"}
+    assert aktivitaet.bildrechte == "urheberrecht-vorbehalten"
+    assert isinstance(aktivitaet.media, HttpImagesMediaConfig)
+    assert aktivitaet.media.type == "http_images"
+    assert aktivitaet.media.url_path == "image"
+    assert aktivitaet.media.limit == 1
+    assert aktivitaet.media.bild_herkunft == "quelle"
+    assert aktivitaet.media.limits.max_file_bytes == 10485760
+    assert aktivitaet.media.limits.max_entries == 4000
+    assert aktivitaet.media.limits.max_total_bytes == 209715200
     assert treffpunkt.follow is None

@@ -113,6 +113,22 @@ class MediaConfig:
 
 
 @dataclass(frozen=True)
+class HttpImagesLimits:
+    max_file_bytes: int
+    max_entries: int
+    max_total_bytes: int
+
+
+@dataclass(frozen=True)
+class HttpImagesMediaConfig:
+    type: str
+    url_path: str
+    limit: int
+    bild_herkunft: str
+    limits: HttpImagesLimits
+
+
+@dataclass(frozen=True)
 class GeoConfig:
     """Source coordinate policy.
 
@@ -151,7 +167,7 @@ class Source:
     follow: CrawlFollow | None = None
     geo: GeoConfig | None = None
     public_url: str | None = None
-    media: MediaConfig | None = None
+    media: MediaConfig | HttpImagesMediaConfig | None = None
     query: str | None = None
     records_path: str | None = None
     adapter_timeout_s: float | None = None

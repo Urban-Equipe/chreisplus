@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from chreisplus.adapters.crawl import FollowPrior
+from chreisplus.adapters.crawl import FollowPrior, follow_selectors_hash
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch_batch
@@ -21,6 +21,7 @@ from chreisplus.adapters.result import AdapterBatch
 from chreisplus.health import classify_source_health
 from chreisplus.health_log import log_source_run
 from chreisplus.issues import RecordIssue
+from chreisplus.media.http_images import prepare_http_images
 from chreisplus.media.zip_images import (
     PreparedMedia,
     coerce_record_key,
@@ -29,7 +30,7 @@ from chreisplus.media.zip_images import (
 from chreisplus.quellen_aktiv import sync_quellen_aktiv
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
-from chreisplus.register.models import MediaConfig, Source
+from chreisplus.register.models import HttpImagesMediaConfig, MediaConfig, Source
 from chreisplus.report import (
     alert,
     build_report,
@@ -277,9 +278,14 @@ def _run_source(
                 item_count=0,
                 previous_item_count=previous_count,
             )
+        config_hash = follow_selectors_hash(source.follow)
         follow_prior = {}
         for key, row in all_fingerprints.get(source.id, {}).items():
-            if key in entity_index and row.get("followed") is True:
+            if (
+                key in entity_index
+                and row.get("followed") is True
+                and row.get("selectors_hash") == config_hash
+            ):
                 follow_prior[key] = FollowPrior(
                     fingerprint=row["fingerprint"], followed=True
                 )
@@ -336,6 +342,8 @@ def _run_source(
         fixtures_dir=fixtures_dir,
         http=http,
         index=entity_index,
+        skipped_follow=batch.skipped_follow,
+        followed_ok=batch.followed_ok,
     )
     try:
         return _import_batch(
@@ -381,7 +389,7 @@ def _import_batch(
     documents: list[dict] = []
 
     _hold_zero_selection_media(
-        media, entity_index, alerts, has_records=bool(batch.records)
+        media, entity_index, alerts, has_records=bool(batch.records), source=source
     )
 
     for rec in batch.records:
@@ -587,8 +595,13 @@ def _import_batch(
                 for key in list(current):
                     if key not in observed:
                         del current[key]
+            config_hash = follow_selectors_hash(source.follow)
             for key, fingerprint in batch.followed_ok.items():
-                current[key] = {"fingerprint": fingerprint, "followed": True}
+                current[key] = {
+                    "fingerprint": fingerprint,
+                    "followed": True,
+                    "selectors_hash": config_hash,
+                }
             merged[source.id] = current
             write_json(instance_dir / FOLLOW_FINGERPRINTS_PATH, merged)
 
@@ -619,8 +632,11 @@ def _hold_zero_selection_media(
     alerts: list[dict],
     *,
     has_records: bool,
+    source: Source,
 ) -> None:
     """Keep the live stock when a healthy archive plan selects zero images."""
+    if isinstance(source.media, HttpImagesMediaConfig):
+        return
     prepared = media.prepared
     if (
         not has_records
@@ -716,13 +732,35 @@ def _start_media(
     fixtures_dir: Path,
     http: HttpConfig | None,
     index: dict[str, Path],
+    skipped_follow: tuple[str, ...] = (),
+    followed_ok: dict[str, str] | None = None,
 ) -> tuple[_MediaRun, list[dict]]:
-    """Stage archive images and inject them into the adapter records."""
+    """Stage ZIP archive or HTTP images and inject them into the adapter records."""
     if source.media is None:
         return _MediaRun(configured=False), []
+    followed = followed_ok or {}
     try:
-        payload = _fetch_media_with_timeout(source.media, fixtures_dir, http)
-        prepared = prepare_zip_images(payload, records, source, instance_dir)
+        if isinstance(source.media, HttpImagesMediaConfig):
+            prepared = prepare_http_images(
+                records,
+                source,
+                instance_dir,
+                fixtures_dir=fixtures_dir,
+                http=http,
+                index=index,
+                skipped_follow=skipped_follow,
+                followed_ok=followed,
+            )
+        else:
+            payload = _fetch_media_with_timeout(source.media, fixtures_dir, http)
+            prepared = prepare_zip_images(payload, records, source, instance_dir)
+            for record in records:
+                key = coerce_record_key(
+                    get_by_dotted_path(record, source.media.record_key)
+                )
+                images = prepared.bilder_by_key.get(key) if key is not None else None
+                if images:
+                    record["_media"] = {"bilder": images}
     except Exception as exc:  # noqa: BLE001
         preserved = _MediaRun(
             configured=True,
@@ -730,12 +768,6 @@ def _start_media(
             preserved_bilder=_existing_bilder(index),
         )
         return preserved, [alert("media_failed", "warn", message=str(exc))]
-
-    for record in records:
-        key = coerce_record_key(get_by_dotted_path(record, source.media.record_key))
-        images = prepared.bilder_by_key.get(key) if key is not None else None
-        if images:
-            record["_media"] = {"bilder": images}
     return (
         _MediaRun(configured=True, status=MEDIA_UPDATED, prepared=prepared),
         [],

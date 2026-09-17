@@ -425,7 +425,11 @@ def test_loads_geojson_public_url_and_zip_media(tmp_path: Path):
     "needle,replacement,message",
     [
         ("(?P<key>[^/]+)", "([^/]+)", "named group 'key'"),
-        ("max_entries: 5000", "max_entries: 0", r"less than the minimum of 1"),
+        (
+            "max_entries: 5000",
+            "max_entries: 0",
+            r"not valid under any of the given schemas",
+        ),
         ("  source_url:", "  unexpected: true\n  source_url:", "unexpected"),
     ],
 )
@@ -588,3 +592,74 @@ def test_non_crawl_may_set_adapter_timeout_s(tmp_path: Path):
     path = tmp_path / "ics.yml"
     path.write_text(yaml.safe_dump(raw), encoding="utf-8")
     assert load_quelle_file(path).adapter_timeout_s == 0.2
+
+
+HTTP_IMAGES_YML = """
+id: crawl-img
+name: Crawl Img
+organisation:
+  name: Org
+  website: https://example.org
+adapter: crawl
+url: file:list.html
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: article
+selectors:
+  title: h2
+  url: a::attr(href)
+mapping:
+  titel: title
+  bilder:
+    path: _media.bilder
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 4000
+    max_total_bytes: 209715200
+lizenz: cc0
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
+"""
+
+
+def test_loads_http_images_media(tmp_path: Path):
+    from chreisplus.register.models import HttpImagesMediaConfig
+
+    path = tmp_path / "crawl.yml"
+    path.write_text(HTTP_IMAGES_YML, encoding="utf-8")
+    source = load_quelle_file(path)
+    assert isinstance(source.media, HttpImagesMediaConfig)
+    assert source.media.type == "http_images"
+    assert source.media.url_path == "image"
+    assert source.media.limit == 1
+    assert source.media.bild_herkunft == "quelle"
+    assert source.media.limits.max_file_bytes == 10485760
+    assert source.media.limits.max_entries == 4000
+    assert source.media.limits.max_total_bytes == 209715200
+
+
+def test_http_images_rejects_zip_keys():
+    raw = yaml.safe_load(HTTP_IMAGES_YML)
+    raw["media"]["url"] = "file:images.zip"
+    assert validate_quelle(raw)
+
+
+def test_zip_images_rejects_http_keys():
+    raw = yaml.safe_load(GEOJSON_MEDIA_YML)
+    raw["media"]["url_path"] = "image"
+    assert validate_quelle(raw)
+
+
+def test_http_images_requires_url_path_and_positive_limits():
+    raw = yaml.safe_load(HTTP_IMAGES_YML)
+    del raw["media"]["url_path"]
+    assert validate_quelle(raw)
+    raw = yaml.safe_load(HTTP_IMAGES_YML)
+    raw["media"]["limits"]["max_entries"] = 0
+    assert validate_quelle(raw)

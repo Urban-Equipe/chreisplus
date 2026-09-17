@@ -42,6 +42,17 @@ def listing_fingerprint(record: dict[str, Any], exclude: tuple[str, ...]) -> str
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
+def follow_selectors_hash(follow: CrawlFollow) -> str:
+    payload = {"exclude": list(follow.exclude), "selectors": follow.selectors}
+    blob = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
 def fetch(
     source: Source,
     fixtures_dir: Path,
@@ -530,7 +541,9 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
         if raw is None:
             return None
         value = str(raw).strip()
-        if attr.lower() in {"href", "src", "data-link"}:
+        if attr.lower() in {"href", "src", "data-link", "data-src"}:
+            if value.startswith(("http://", "https://", "file:")):
+                return value
             return urljoin(page_url, value)
         return value
     try:
