@@ -8,6 +8,10 @@ const script = readFileSync(
   join(repoRoot, "docs/deploy/rebuild-site.sh"),
   "utf8",
 );
+const stage = readFileSync(
+  join(repoRoot, "docs/deploy/stage-release.sh"),
+  "utf8",
+);
 const pocketbaseReadme = readFileSync(
   join(repoRoot, "core/pocketbase/README.md"),
   "utf8",
@@ -37,6 +41,29 @@ describe("rebuild-site.sh", () => {
       /while true; do\s+rm -f "\$FLAG"\s+rebuild_once\s+if \[\[ -f "\$FLAG" \]\]; then\s+continue\s+fi\s+break\s+done/,
     );
   });
+
+  it("syncs PocketBase from the host loopback, not Compose DNS", () => {
+    expect(script).toMatch(
+      /PB_API_TOKEN:\?rebuild-site\.sh requires PB_API_TOKEN/,
+    );
+    expect(script).toContain('PB_URL="${PB_HOST_URL:-http://127.0.0.1:8090}"');
+    expect(script).not.toContain("chreisplus-pocketbase");
+  });
+});
+
+describe("stage-release.sh", () => {
+  it("requires a token so harvest cannot fail-open on YAML aktiv", () => {
+    expect(stage).toMatch(
+      /PB_API_TOKEN:\?stage-release\.sh requires PB_API_TOKEN/,
+    );
+    expect(stage).toContain("chreisplus run");
+    expect(stage).toContain("--force");
+  });
+
+  it("points the host crawler at loopback PocketBase", () => {
+    expect(stage).toContain('PB_URL="${PB_HOST_URL:-http://127.0.0.1:8090}"');
+    expect(stage).not.toContain("chreisplus-pocketbase");
+  });
 });
 
 describe("operator docs", () => {
@@ -45,6 +72,8 @@ describe("operator docs", () => {
     expect(pocketbaseReadme).toContain(HINWEIS);
     expect(pocketbaseReadme).toContain("QUELLEN_REBUILD_URL");
     expect(pocketbaseReadme).toContain("rebuild-site.sh");
+    expect(pocketbaseReadme).toContain("PB_HOST_URL");
+    expect(pocketbaseReadme).toContain("127.0.0.1:8090");
     expect(arch).toMatch(/quellen/);
     expect(rootReadme).toContain("rebuild-site.sh");
     expect(rootReadme).toContain("quellen-aktiv");

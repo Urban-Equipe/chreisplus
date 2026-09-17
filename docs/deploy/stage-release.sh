@@ -26,6 +26,12 @@ rm -f "$STAGED/instance/state/build-meta.json"
 
 rsync -a "$SOURCE/core/" "$STAGED/core/"   # includes core/web/src/scripts/validate-build-meta.mjs
 
+# Host harvest talks to PocketBase on loopback. Node-in-Compose may use a
+# Docker DNS name in PB_URL; do not inherit that into this script.
+: "${PB_API_TOKEN:?stage-release.sh requires PB_API_TOKEN; refusing to fail-open on YAML aktiv}"
+export PB_API_TOKEN
+export PB_URL="${PB_HOST_URL:-http://127.0.0.1:8090}"
+
 uv run --project "$STAGED/core" chreisplus run --instance "$STAGED/instance" --force
 
 cd "$STAGED/core/web"

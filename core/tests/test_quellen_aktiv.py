@@ -1,6 +1,7 @@
 import json
+from io import BytesIO
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
 from chreisplus.quellen_aktiv import (
@@ -231,3 +232,24 @@ def test_sync_token_set_pb_down_does_not_write_snapshot(tmp_path: Path):
     assert result.ok is False
     assert result.aktiv == {}
     assert (instance / "state" / "quellen_aktiv.json").read_bytes() == before
+
+
+def test_sync_http_400_includes_body(tmp_path: Path):
+    instance = _write_quellen(tmp_path / "inst", {"orte.yml": ORTE_YML})
+
+    def boom(req: Request, timeout=None):
+        raise HTTPError(
+            req.full_url,
+            400,
+            "Bad Request",
+            hdrs=None,
+            fp=BytesIO(b'{"data":{},"message":"Failed to create record."}'),
+        )
+
+    result = sync_quellen_aktiv(
+        instance,
+        environ={"PB_API_TOKEN": "tok"},
+        urlopen=boom,
+    )
+    assert result.ok is False
+    assert "Failed to create record" in (result.error or "")
