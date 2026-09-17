@@ -2430,3 +2430,32 @@ def test_zero_selection_without_existing_stock_does_not_alert(tmp_path: Path):
     assert not any(a["kind"] == "media_preserved" for a in entry["alerts"])
     assert "bilder" not in read_document(instance, "places:p1")
     assert image_files(instance) == []
+
+
+def test_dry_run_does_not_call_health_logger(tmp_path: Path, monkeypatch):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    called = []
+    monkeypatch.setattr(
+        "chreisplus.runner.log_source_run",
+        lambda *args, **kwargs: called.append(1) or [],
+    )
+    run(instance, fixtures_dir=FIXTURES, force=True, dry_run=True, now=NOW)
+    assert called == []
+
+
+def test_health_logger_exception_does_not_change_exit_or_files(
+    tmp_path: Path, monkeypatch
+):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("pb down")
+
+    monkeypatch.setattr("chreisplus.runner.log_source_run", boom)
+    code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+    assert code == 0
+    assert list((instance / "data" / "treffpunkte").rglob("*.json"))
+    src = source_by_id(report, "orte")
+    assert any(a["kind"] == "health_log_failed" for a in src["alerts"])

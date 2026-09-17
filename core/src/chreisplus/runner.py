@@ -19,6 +19,7 @@ from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch_batch
 from chreisplus.adapters.result import AdapterBatch
 from chreisplus.health import classify_source_health
+from chreisplus.health_log import log_source_run
 from chreisplus.issues import RecordIssue
 from chreisplus.media.zip_images import (
     PreparedMedia,
@@ -126,24 +127,38 @@ def run(
             source = load_quelle_file(path)
         except Exception as exc:  # noqa: BLE001
             entries.append(
-                source_report(
-                    id=path.stem,
-                    status="failed",
-                    errors=[{"message": str(exc)}],
-                    health="fail",
+                _attach_health_log(
+                    source_report(
+                        id=path.stem,
+                        status="failed",
+                        errors=[{"message": str(exc)}],
+                        health="fail",
+                    ),
+                    instance_dir=instance_dir,
+                    dry_run=dry_run,
+                    now_iso=now_iso,
+                    source_name=path.stem,
+                    source_url=None,
                 )
             )
             continue
         entries.append(
-            _run_source(
-                instance_dir,
-                source,
-                fixtures_dir=fixtures_dir,
-                force=force,
+            _attach_health_log(
+                _run_source(
+                    instance_dir,
+                    source,
+                    fixtures_dir=fixtures_dir,
+                    force=force,
+                    dry_run=dry_run,
+                    now=now,
+                    now_iso=now_iso,
+                    http=http_config,
+                ),
+                instance_dir=instance_dir,
                 dry_run=dry_run,
-                now=now,
                 now_iso=now_iso,
-                http=http_config,
+                source_name=source.name,
+                source_url=source.public_url or source.url,
             )
         )
 
@@ -154,6 +169,34 @@ def run(
         write_json(instance_dir / RUN_REPORT_PATH, report)
 
     return exit_code(entries), report
+
+
+def _attach_health_log(
+    entry: dict,
+    *,
+    instance_dir: Path,
+    dry_run: bool,
+    now_iso: str,
+    source_name: str,
+    source_url: str | None,
+) -> dict:
+    if dry_run:
+        return entry
+    last_ok_at = load_source_runs(instance_dir).get(entry["id"])
+    try:
+        extra = log_source_run(
+            entry,
+            instance=instance_dir.name,
+            gelaufen_am=now_iso,
+            source_name=source_name,
+            source_url=source_url,
+            last_ok_at=last_ok_at,
+        )
+    except Exception as exc:  # noqa: BLE001
+        extra = [alert("health_log_failed", "warn", message=str(exc))]
+    if extra:
+        entry["alerts"] = [*entry.get("alerts", []), *extra]
+    return entry
 
 
 def _run_source(
