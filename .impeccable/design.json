@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-10T13:32:38.000Z",
+  "generatedAt": "2026-09-16T20:18:04.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -8,97 +8,241 @@
         "role": "neutral",
         "displayName": "Ink",
         "canonical": "#231F20",
-        "tonalRamp": ["#121010", "#171515", "#1C191A", "#221E1F", "#4B4849", "#7D7B7C", "#B0AEAF", "#E2E1E1"]
+        "tonalRamp": [
+          "#121010",
+          "#171515",
+          "#1C191A",
+          "#221E1F",
+          "#4B4849",
+          "#7D7B7C",
+          "#B0AEAF",
+          "#E2E1E1"
+        ]
       },
       "paper": {
         "role": "neutral",
         "displayName": "Paper",
         "canonical": "#FFFFFF",
-        "tonalRamp": ["#C9C7C7", "#D6D4D4", "#E2E0E0", "#EBEAEA", "#F2F1F1", "#F7F6F6", "#FBFBFB", "#FFFFFF"]
+        "tonalRamp": [
+          "#C9C7C7",
+          "#D6D4D4",
+          "#E2E0E0",
+          "#EBEAEA",
+          "#F2F1F1",
+          "#F7F6F6",
+          "#FBFBFB",
+          "#FFFFFF"
+        ]
       },
       "muted": {
         "role": "neutral",
         "displayName": "Muted Grey",
         "canonical": "#A7A5A6",
-        "tonalRamp": ["#313030", "#565455", "#7B797A", "#9F9E9E", "#B6B4B5", "#C9C8C8", "#DCDBDC", "#EFEFEF"]
+        "tonalRamp": [
+          "#313030",
+          "#565455",
+          "#7B797A",
+          "#9F9E9E",
+          "#B6B4B5",
+          "#C9C8C8",
+          "#DCDBDC",
+          "#EFEFEF"
+        ]
       },
       "brand-logo": {
         "role": "secondary",
         "displayName": "Brand Logo Accent",
         "canonical": "#48BDE8",
-        "tonalRamp": ["#1A3640", "#296074", "#378AA9", "#45B4DD", "#69C8EB", "#92D6EE", "#BCE3F2", "#E5F1F6"]
+        "tonalRamp": [
+          "#1A3640",
+          "#296074",
+          "#378AA9",
+          "#45B4DD",
+          "#69C8EB",
+          "#92D6EE",
+          "#BCE3F2",
+          "#E5F1F6"
+        ]
       },
       "aktivitaet-fruehling": {
         "role": "primary",
         "displayName": "Aktivität Frühling",
         "canonical": "#FBC707",
-        "tonalRamp": ["#45380A", "#7E6509", "#B79108", "#EFBE07", "#FAD034", "#F9DB6D", "#F8E7A6", "#F7F2DF"]
+        "tonalRamp": [
+          "#45380A",
+          "#7E6509",
+          "#B79108",
+          "#EFBE07",
+          "#FAD034",
+          "#F9DB6D",
+          "#F8E7A6",
+          "#F7F2DF"
+        ]
       },
       "ressource-fruehling": {
         "role": "primary",
         "displayName": "Ressource Frühling",
         "canonical": "#33BBB4",
-        "tonalRamp": ["#153534", "#1F5F5C", "#288984", "#31B2AC", "#58C6C1", "#86D5D1", "#B5E3E0", "#E3F1F0"]
+        "tonalRamp": [
+          "#153534",
+          "#1F5F5C",
+          "#288984",
+          "#31B2AC",
+          "#58C6C1",
+          "#86D5D1",
+          "#B5E3E0",
+          "#E3F1F0"
+        ]
       },
       "treffpunkt-fruehling": {
         "role": "primary",
         "displayName": "Treffpunkt Frühling",
         "canonical": "#F89A83",
-        "tonalRamp": ["#452D28", "#7D4F44", "#B57161", "#ED937D", "#F8AC99", "#F8C2B4", "#F7D8D0", "#F7EEEB"]
+        "tonalRamp": [
+          "#452D28",
+          "#7D4F44",
+          "#B57161",
+          "#ED937D",
+          "#F8AC99",
+          "#F8C2B4",
+          "#F7D8D0",
+          "#F7EEEB"
+        ]
       },
       "aktivitaet-sommer": {
         "role": "primary",
         "displayName": "Aktivität Sommer",
         "canonical": "#F799D1",
-        "tonalRamp": ["#442D3B", "#7C4F69", "#B47098", "#EC92C7", "#F7ABD8", "#F7C1E1", "#F7D7EA", "#F7EEF3"]
+        "tonalRamp": [
+          "#442D3B",
+          "#7C4F69",
+          "#B47098",
+          "#EC92C7",
+          "#F7ABD8",
+          "#F7C1E1",
+          "#F7D7EA",
+          "#F7EEF3"
+        ]
       },
       "ressource-sommer": {
         "role": "primary",
         "displayName": "Ressource Sommer",
         "canonical": "#6A7D98",
-        "tonalRamp": ["#23262D", "#39414E", "#4F5C70", "#657791", "#8594AA", "#A6B1C0", "#C7CED7", "#E9EBEE"]
+        "tonalRamp": [
+          "#23262D",
+          "#39414E",
+          "#4F5C70",
+          "#657791",
+          "#8594AA",
+          "#A6B1C0",
+          "#C7CED7",
+          "#E9EBEE"
+        ]
       },
       "treffpunkt-sommer": {
         "role": "primary",
         "displayName": "Treffpunkt Sommer",
         "canonical": "#A884C1",
-        "tonalRamp": ["#312837", "#564562", "#7B618D", "#A07EB8", "#B79ACB", "#CAB5D8", "#DCD0E5", "#EFECF2"]
+        "tonalRamp": [
+          "#312837",
+          "#564562",
+          "#7B618D",
+          "#A07EB8",
+          "#B79ACB",
+          "#CAB5D8",
+          "#DCD0E5",
+          "#EFECF2"
+        ]
       },
       "aktivitaet-herbst": {
         "role": "primary",
         "displayName": "Aktivität Herbst",
         "canonical": "#F1471D",
-        "tonalRamp": ["#43190F", "#792814", "#B03618", "#E6441C", "#F26846", "#F4927A", "#F5BCAE", "#F6E5E1"]
+        "tonalRamp": [
+          "#43190F",
+          "#792814",
+          "#B03618",
+          "#E6441C",
+          "#F26846",
+          "#F4927A",
+          "#F5BCAE",
+          "#F6E5E1"
+        ]
       },
       "ressource-herbst": {
         "role": "primary",
         "displayName": "Ressource Herbst",
         "canonical": "#305C13",
-        "tonalRamp": ["#151E0D", "#1D320F", "#264511", "#2E5813", "#56793E", "#859E74", "#B4C3AA", "#E3E8E0"]
+        "tonalRamp": [
+          "#151E0D",
+          "#1D320F",
+          "#264511",
+          "#2E5813",
+          "#56793E",
+          "#859E74",
+          "#B4C3AA",
+          "#E3E8E0"
+        ]
       },
       "treffpunkt-herbst": {
         "role": "primary",
         "displayName": "Treffpunkt Herbst",
         "canonical": "#F9A70D",
-        "tonalRamp": ["#45300B", "#7D550C", "#B57A0C", "#ED9F0D", "#F9B639", "#F8C971", "#F8DCA8", "#F7EFE0"]
+        "tonalRamp": [
+          "#45300B",
+          "#7D550C",
+          "#B57A0C",
+          "#ED9F0D",
+          "#F9B639",
+          "#F8C971",
+          "#F8DCA8",
+          "#F7EFE0"
+        ]
       },
       "aktivitaet-winter": {
         "role": "primary",
         "displayName": "Aktivität Winter",
         "canonical": "#EC008C",
-        "tonalRamp": ["#42082A", "#770649", "#AC0367", "#E10186", "#EE2FA0", "#F169BA", "#F3A4D3", "#F6DEEC"]
+        "tonalRamp": [
+          "#42082A",
+          "#770649",
+          "#AC0367",
+          "#E10186",
+          "#EE2FA0",
+          "#F169BA",
+          "#F3A4D3",
+          "#F6DEEC"
+        ]
       },
       "ressource-winter": {
         "role": "primary",
         "displayName": "Ressource Winter",
         "canonical": "#2E3192",
-        "tonalRamp": ["#14142B", "#1C1D4B", "#24266B", "#2C2F8B", "#5456A5", "#8485BD", "#B3B4D5", "#E3E3ED"]
+        "tonalRamp": [
+          "#14142B",
+          "#1C1D4B",
+          "#24266B",
+          "#2C2F8B",
+          "#5456A5",
+          "#8485BD",
+          "#B3B4D5",
+          "#E3E3ED"
+        ]
       },
       "treffpunkt-winter": {
         "role": "primary",
         "displayName": "Treffpunkt Winter",
         "canonical": "#771014",
-        "tonalRamp": ["#260C0D", "#3F0D0F", "#580F11", "#721014", "#8F3C3F", "#AD7275", "#CCA9AA", "#EAE0E0"]
+        "tonalRamp": [
+          "#260C0D",
+          "#3F0D0F",
+          "#580F11",
+          "#721014",
+          "#8F3C3F",
+          "#AD7275",
+          "#CCA9AA",
+          "#EAE0E0"
+        ]
       }
     },
     "typographyMeta": {
@@ -116,7 +260,7 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Descriptions, addresses, times, form copy: Regular, sentence case."
+        "purpose": "Descriptions, addresses, times, form copy: Regular, sentence case. Nested detail prose 48rem; page chrome 90rem."
       },
       "label": {
         "displayName": "Label",
@@ -151,6 +295,16 @@
         "name": "desktop",
         "value": "64rem",
         "purpose": "Five-column header, three type columns, three-column cards, folded-leaf nav."
+      },
+      {
+        "name": "content-max",
+        "value": "90rem",
+        "purpose": "Shared page chrome column (--content-max-inline) for wide and diagnose shells."
+      },
+      {
+        "name": "detail-prose",
+        "value": "48rem",
+        "purpose": "Nested reading measure on entity detail and Rechtliches / Open Data / Quellenverzeichnis (--detail-prose-max-inline)."
       }
     ]
   },
@@ -272,6 +426,11 @@
         "section": "layout"
       },
       {
+        "name": "The Shared Chrome Column Rule",
+        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis.",
+        "section": "layout"
+      },
+      {
         "name": "The Touch-44 Rule",
         "body": "Controls, nav rows, chips, and Ansicht segments are at least 2.75rem in the hit axis.",
         "section": "layout"
@@ -307,7 +466,7 @@
       "Don't load Google Fonts, serif faces, or any font/script/tile/cookie from a foreign host.",
       "Don't use pure black #000000 for ink or wordmark.",
       "Don't treat the desktop mockup mega-menu (three always-open columns) as the mobile or default system.",
-      "Don't invent a FILTER dropdown; keep Block 2.5 facet links and the shipped AnsichtNav.",
+      "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native <details> overlay in FilterBar.",
       "Don't revive two-letter oversized graphics or Ressource photos.",
       "Don't invent testimonials, partner logos, usage numbers, or extra public locales.",
       "Don't add drop shadows, a third Roboto cut, or a second type family to “enrich” the quiet atlas."

@@ -189,7 +189,7 @@ Instances currently set `active_season: herbst`. Organisation is not a typed col
 - **Display / HL1** (Black 900, about 1.125rem in the header, uppercase, line-height 0.95): type-group titles (Aktivitäten, Ressourcen, Treffpunkte). Browse page headings are visually hidden (the agenda hub keeps a visible Agenda `h1`). Card titles use the same cut and casing without a separate size token (browser heading size + `line-height: 0.95`).
 - **Headline / HL2** (Black 900, lowercase): nav category items (essen, machen, lernen, spielen, treffen) and other subheads. Distinguish from HL1 by casing, not by inventing a serif or a third weight.
 - **Title** (Black 900, uppercase, line-height 0.95): Eintrags-Karte titles linking to detail.
-- **Body** (Regular 400, sentence case, 1rem / 1.4): descriptions, addresses, times, form copy. Detail prose max inline size 48rem.
+- **Body** (Regular 400, sentence case, 1rem / 1.4): descriptions, addresses, times, form copy. Nested detail prose max inline size 48rem; page chrome stays 90rem.
 - **Label** (Black 900, 0.875rem): search field label, Suche typeline, header “Zur Suchseite”, compact meta. Map attribution is Regular 0.75rem, not a new family.
 
 Wordmark (Designkonzept): two-line **chreis / plus**, Roboto Black 900, lowercase, ink. The shipped header uses a raster wordmark plus an accent mask; the CSS fallback is a single-line `chreisplus` at 1.5rem Black lowercase — prefer the two-line lockup when drawing the mark in new surfaces.
@@ -202,7 +202,9 @@ Wordmark (Designkonzept): two-line **chreis / plus**, Roboto Black 900, lowercas
 
 ## Layout
 
-Mobile-first. Logo and search sit above three stacked `<details>` type groups. Below 40rem, listing cards are one column; from 40rem to 64rem, two columns; from 64rem, three columns in a wide shell (`max-inline-size: 90rem`, inline padding `clamp(1rem, 3vw, 1.5rem)`). From 64rem the header becomes a five-column grid: wordmark, three type columns (subgrid when supported), search. That desktop row is an expansion of the accordion, not a always-open three-column mega-menu.
+Mobile-first. Logo and search sit above three stacked `<details>` type groups. Below 40rem, listing cards are one column; from 40rem to 64rem, two columns; from 64rem, three columns. From 64rem the header becomes a five-column grid: wordmark, three type columns (subgrid when supported), search. That desktop row is an expansion of the accordion, not a always-open three-column mega-menu.
+
+Page chrome shares one column: `.page-shell--wide` and `.page-shell--diagnose` both use `--content-max-inline` (90rem) with `max-inline-size: min(var(--content-max-inline), 100% - 2rem)` and shell padding `clamp(1rem, 3vw, 1.5rem)`. Browse hubs, Diagnose, Danke/Fehler, 404, Abo, and Quelle-melden sit in that column so header, body, and footer align at every viewport. Nested `.page-shell--detail-prose` (`--detail-prose-max-inline`: 48rem) is the reading measure on entity detail pages and on Rechtliches, Open Data, and Quellenverzeichnis (wide outer shell, 48rem inner column). It is not a page-level main shell.
 
 Rhythm is a 0.25rem-based stack: 0.25 / 0.35 / 0.5 / 0.75 / 1 / 1.5 / 2rem, with header block-end `clamp(1.5rem, 4vw, 3rem)` and card grid gap `clamp(1.25rem, 2.4vw, 2rem)`. Interactive hits are at least 2.75rem (44px). Filter state is URL-native. The active header type group is type-fill with marker-text; FilterBar holds icon categories, time links, and a native quartier `<details>` overlay. Liste / Karte / Agenda share the same filter dialect and switch via `AnsichtNav`.
 
@@ -211,6 +213,8 @@ Public UI language is German (`de`). Do not add locales in chrome.
 ### Named Rules
 
 **The Mobile-First Rule.** Design the narrow viewport first. Do not treat desktop mockup mega-menu, three-column-only tiles, or FILTER dropdowns as the system.
+
+**The Shared Chrome Column Rule.** Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis.
 
 **The Touch-44 Rule.** Controls, nav rows, chips, and Ansicht segments are at least 2.75rem in the hit axis.
 
