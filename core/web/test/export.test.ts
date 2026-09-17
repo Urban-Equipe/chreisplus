@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +24,7 @@ import {
   loadQuartiere,
 } from "../src/lib/export/load-config";
 import { slugifyQuartier } from "../src/lib/export/slug";
-import { loadEntities } from "../src/lib/load-entities";
+import { loadEntities, resetEntityCache } from "../src/lib/load-entities";
 import type { JoinedEntity } from "../src/lib/types";
 
 const mini = fileURLToPath(
@@ -462,6 +468,27 @@ describe("buildExports", () => {
     expect(meet).toContain("ak_woche@chreisplus");
     expect(make).toContain("BEGIN:VCALENDAR");
     expect(make).not.toContain("BEGIN:VEVENT");
+  });
+
+  it("omits records whose source is off in the snapshot", () => {
+    resetEntityCache();
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-export-off-"));
+    cpSync(mini, dir, { recursive: true });
+    mkdirSync(join(dir, "state"), { recursive: true });
+    writeFileSync(
+      join(dir, "state", "quellen_aktiv.json"),
+      JSON.stringify({ instance: "mini", quellen: { "src-a": false } }),
+      "utf8",
+    );
+    const files = buildExports({
+      entities: loadEntities(dir),
+      kategorien: loadKategorien(mini),
+      quartiere: loadQuartiere(mini),
+    });
+    const all = files.get("export/aktivitaeten.ics") ?? "";
+    expect(all).not.toContain("ak_kurs@chreisplus");
+    const geo = JSON.parse(files.get("export/treffpunkte.geojson") ?? "{}");
+    expect(geo.features ?? []).toEqual([]);
   });
 });
 
