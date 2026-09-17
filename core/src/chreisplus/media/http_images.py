@@ -23,7 +23,7 @@ def _usable_image_url(raw: object) -> str | None:
     if not text:
         return None
     lowered = text.lower()
-    if lowered.startswith("data:") or lowered.startswith("javascript:"):
+    if lowered.startswith(("data:", "javascript:")):
         return None
     if lowered.startswith(_JOINABLE):
         return text
@@ -91,6 +91,8 @@ def _copy_stored_bilder(
     prefix = f"/bilder/{source.id}/"
     copied: list[dict[str, object]] = []
     for image in stored:
+        if len(copied) >= media.limit:
+            break
         if not isinstance(image, dict):
             continue
         bild_url = image.get("bild_url")
@@ -106,7 +108,25 @@ def _copy_stored_bilder(
         if not dest.exists():
             shutil.copyfile(src, dest)
         copied.append(image)
-    return copied[: media.limit]
+    return copied
+
+
+def _apply_stored_fallback(
+    stored: list,
+    source: Source,
+    target_dir: Path,
+    staging_dir: Path,
+    record: dict,
+    external_id: str | None,
+    bilder_by_key: dict[str, list[dict[str, object]]],
+) -> bool:
+    copied = _copy_stored_bilder(stored, source, target_dir, staging_dir)
+    if not copied:
+        return False
+    record["_media"] = {"bilder": copied}
+    if external_id is not None:
+        bilder_by_key[external_id] = copied
+    return True
 
 
 def prepare_http_images(
@@ -122,12 +142,16 @@ def prepare_http_images(
 ) -> PreparedMedia:
     media = source.media
     if not isinstance(media, HttpImagesMediaConfig):
-        raise ValueError("source must define http_images media")
+        raise TypeError("source must define http_images media")
 
     target_dir = Path(instance_dir) / "data" / "bilder" / source.id
-    target_dir.parent.mkdir(parents=True, exist_ok=True)
+    bilder_root = target_dir.parent
+    bilder_root.mkdir(parents=True, exist_ok=True)
+    for leftover in bilder_root.glob(f".{source.id}.staging-*"):
+        if leftover.is_dir():
+            _remove_tree(leftover)
     staging_dir = Path(
-        tempfile.mkdtemp(prefix=f".{source.id}.staging-", dir=target_dir.parent)
+        tempfile.mkdtemp(prefix=f".{source.id}.staging-", dir=bilder_root)
     )
     staging_dir.chmod(0o755)
 
@@ -159,18 +183,21 @@ def prepare_http_images(
                 or (external_id is not None and external_id not in followed_ok)
             )
             if image_url is None:
-                if reuse_only and stored:
-                    copied = _copy_stored_bilder(
-                        stored, source, target_dir, staging_dir
+                if (
+                    reuse_only
+                    and stored
+                    and _apply_stored_fallback(
+                        stored,
+                        source,
+                        target_dir,
+                        staging_dir,
+                        record,
+                        external_id,
+                        bilder_by_key,
                     )
-                    if copied:
-                        record["_media"] = {"bilder": copied}
-                        if external_id is not None:
-                            bilder_by_key[external_id] = copied
-                        selected += 1
-                        matched += 1
-                    else:
-                        missing += 1
+                ):
+                    selected += 1
+                    matched += 1
                 else:
                     missing += 1
                 continue
@@ -180,15 +207,16 @@ def prepare_http_images(
                 new_downloads >= media.limits.max_entries
                 or new_bytes >= media.limits.max_total_bytes
             ):
-                if stored:
-                    copied = _copy_stored_bilder(
-                        stored, source, target_dir, staging_dir
-                    )
-                    if copied:
-                        record["_media"] = {"bilder": copied}
-                        if external_id is not None:
-                            bilder_by_key[external_id] = copied
-                        selected += 1
+                if stored and _apply_stored_fallback(
+                    stored,
+                    source,
+                    target_dir,
+                    staging_dir,
+                    record,
+                    external_id,
+                    bilder_by_key,
+                ):
+                    selected += 1
                 else:
                     missing += 1
                 continue
@@ -207,17 +235,16 @@ def prepare_http_images(
                 try:
                     body = get_payload(image_url, fixtures_dir, http)
                 except (OSError, PermissionError, TimeoutError, ValueError):
-                    if stored:
-                        copied = _copy_stored_bilder(
-                            stored, source, target_dir, staging_dir
-                        )
-                        if copied:
-                            record["_media"] = {"bilder": copied}
-                            if external_id is not None:
-                                bilder_by_key[external_id] = copied
-                            selected += 1
-                        else:
-                            missing += 1
+                    if stored and _apply_stored_fallback(
+                        stored,
+                        source,
+                        target_dir,
+                        staging_dir,
+                        record,
+                        external_id,
+                        bilder_by_key,
+                    ):
+                        selected += 1
                     else:
                         missing += 1
                     continue
@@ -231,15 +258,16 @@ def prepare_http_images(
                     missing += 1
                     continue
                 if new_bytes + len(body) > media.limits.max_total_bytes:
-                    if stored:
-                        copied = _copy_stored_bilder(
-                            stored, source, target_dir, staging_dir
-                        )
-                        if copied:
-                            record["_media"] = {"bilder": copied}
-                            if external_id is not None:
-                                bilder_by_key[external_id] = copied
-                            selected += 1
+                    if stored and _apply_stored_fallback(
+                        stored,
+                        source,
+                        target_dir,
+                        staging_dir,
+                        record,
+                        external_id,
+                        bilder_by_key,
+                    ):
+                        selected += 1
                     else:
                         missing += 1
                     continue

@@ -885,6 +885,23 @@ def test_relative_data_src_resolved(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert rows[0]["image"] == "https://gz-zh.ch/app/uploads/a-1190x1190.jpg"
 
 
+def test_nested_file_data_src_not_urljoined(tmp_path: Path):
+    subdir = tmp_path / "subdir"
+    subdir.mkdir()
+    (subdir / "page.html").write_text(
+        "<article class='grid-item'>"
+        "<img class='lozad' data-src='file:subdir/a.jpg'>"
+        "</article>",
+        encoding="utf-8",
+    )
+    src = _src(
+        url="file:subdir/page.html",
+        selectors={"image": "img.lozad::attr(data-src)"},
+    )
+    rows = fetch(src, tmp_path)
+    assert rows[0]["image"] == "file:subdir/a.jpg"
+
+
 def test_follow_extracts_lozad_image_not_logo(tmp_path: Path):
     (tmp_path / "listing.html").write_text(
         "<article class='grid-item' data-link='file:detail.html'>"

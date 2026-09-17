@@ -612,7 +612,7 @@ def _start_media(
     skipped_follow: tuple[str, ...] = (),
     followed_ok: dict[str, str] | None = None,
 ) -> tuple[_MediaRun, list[dict]]:
-    """Stage archive images and inject them into the adapter records."""
+    """Stage ZIP archive or HTTP images and inject them into the adapter records."""
     if source.media is None:
         return _MediaRun(configured=False), []
     followed = followed_ok or {}

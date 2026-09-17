@@ -4,8 +4,6 @@ import hashlib
 import json
 from pathlib import Path
 
-import pytest
-
 from chreisplus.register.models import (
     HttpImagesLimits,
     HttpImagesMediaConfig,
@@ -17,7 +15,7 @@ JPEG = b"\xff\xd8\xff\xe0" + b"test-jpeg"
 SVG = b"<svg xmlns='http://www.w3.org/2000/svg'></svg>"
 
 
-def _source(*, max_entries: int = 10) -> Source:
+def _source(*, max_entries: int = 10, max_total_bytes: int = 4096) -> Source:
     return Source(
         id="prog",
         name="Prog",
@@ -41,7 +39,7 @@ def _source(*, max_entries: int = 10) -> Source:
             limits=HttpImagesLimits(
                 max_file_bytes=1024,
                 max_entries=max_entries,
-                max_total_bytes=4096,
+                max_total_bytes=max_total_bytes,
             ),
         ),
     )
@@ -406,3 +404,181 @@ def test_successful_follow_without_image_clears_bilder(tmp_path: Path, monkeypat
     ).cleanup()
     assert "_media" not in records[0]
 
+
+def test_cap_hit_empty_stored_fallback_counts_missing(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda url, fixtures_dir, http=None: JPEG,
+    )
+    source = _source(max_entries=1)
+    records = [
+        {"url": "https://example.org/a", "image": "https://example.org/a.jpg"},
+        {"url": "https://example.org/b", "image": "https://example.org/b.jpg"},
+    ]
+    ext_a = upsert_key("prog", "https://example.org/a")
+    ext_b = upsert_key("prog", "https://example.org/b")
+    (tmp_path / "data" / "bilder" / "prog").mkdir(parents=True)
+    doc_path = tmp_path / "doc.json"
+    doc_path.write_text(
+        json.dumps(
+            {
+                "bilder": [
+                    {
+                        "bild_url": "/bilder/prog/gone.jpg",
+                        "bild_quelle_url": "https://example.org/old.jpg",
+                        "bild_herkunft": "quelle",
+                        "bild_urheber": None,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={ext_b: doc_path},
+        skipped_follow=(),
+        followed_ok={ext_a: "1", ext_b: "2"},
+    )
+    assert "_media" not in records[1]
+    assert prepared.stats.missing == 1
+    prepared.cleanup()
+
+
+def test_max_total_bytes_empty_stored_fallback_counts_missing(
+    tmp_path: Path, monkeypatch
+):
+    from chreisplus.media.http_images import prepare_http_images
+
+    calls: list[str] = []
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda url, fixtures_dir, http=None: calls.append(url) or JPEG,
+    )
+    source = _source(max_total_bytes=len(JPEG) + 1)
+    records = [
+        {"url": "https://example.org/a", "image": "https://example.org/a.jpg"},
+        {"url": "https://example.org/b", "image": "https://example.org/b.jpg"},
+    ]
+    ext_a = upsert_key("prog", "https://example.org/a")
+    ext_b = upsert_key("prog", "https://example.org/b")
+    (tmp_path / "data" / "bilder" / "prog").mkdir(parents=True)
+    doc_path = tmp_path / "doc.json"
+    doc_path.write_text(
+        json.dumps(
+            {
+                "bilder": [
+                    {
+                        "bild_url": "/bilder/prog/gone.jpg",
+                        "bild_quelle_url": "https://example.org/old.jpg",
+                        "bild_herkunft": "quelle",
+                        "bild_urheber": None,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={ext_b: doc_path},
+        skipped_follow=(),
+        followed_ok={ext_a: "1", ext_b: "2"},
+    )
+    assert calls == [
+        "https://example.org/a.jpg",
+        "https://example.org/b.jpg",
+    ]
+    assert "_media" not in records[1]
+    assert prepared.stats.missing == 1
+    prepared.cleanup()
+
+
+def test_copy_stored_bilder_stops_at_limit(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda url, fixtures_dir, http=None: (_ for _ in ()).throw(OSError("fail")),
+    )
+    source = _source()
+    rec_url = "https://example.org/a"
+    ext_id = upsert_key("prog", rec_url)
+    target_dir = tmp_path / "data" / "bilder" / "prog"
+    target_dir.mkdir(parents=True)
+    first = {
+        "bild_url": "/bilder/prog/old.jpg",
+        "bild_quelle_url": "https://example.org/old.jpg",
+        "bild_herkunft": "quelle",
+        "bild_urheber": None,
+    }
+    second = {
+        "bild_url": "/bilder/prog/extra.jpg",
+        "bild_quelle_url": "https://example.org/extra.jpg",
+        "bild_herkunft": "quelle",
+        "bild_urheber": None,
+    }
+    (target_dir / "old.jpg").write_bytes(JPEG)
+    (target_dir / "extra.jpg").write_bytes(JPEG)
+    doc_path = tmp_path / "doc.json"
+    doc_path.write_text(json.dumps({"bilder": [first, second]}), encoding="utf-8")
+    records = [{"url": rec_url, "image": "https://example.org/new.jpg"}]
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={ext_id: doc_path},
+        skipped_follow=(),
+        followed_ok={ext_id: "abc"},
+    )
+    assert records[0]["_media"]["bilder"] == [first]
+    assert (prepared.staging_dir / "old.jpg").is_file()
+    assert not (prepared.staging_dir / "extra.jpg").exists()
+    prepared.cleanup()
+
+
+def test_prepare_http_images_sweeps_stale_staging_dirs(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda url, fixtures_dir, http=None: JPEG,
+    )
+    parent = tmp_path / "data" / "bilder"
+    parent.mkdir(parents=True)
+    stale = parent / ".prog.staging-leftover"
+    stale.mkdir()
+    (stale / "junk.jpg").write_bytes(JPEG)
+    other = parent / ".other.staging-keep"
+    other.mkdir()
+    (other / "keep.jpg").write_bytes(JPEG)
+    source = _source()
+    url = "https://example.org/a.jpg"
+    records = [{"url": "https://example.org/a", "image": url}]
+    ext_id = upsert_key("prog", "https://example.org/a")
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={},
+        skipped_follow=(),
+        followed_ok={ext_id: "1"},
+    )
+    assert not stale.exists()
+    assert other.exists()
+    assert prepared.staging_dir.exists()
+    prepared.cleanup()
