@@ -825,6 +825,31 @@ def test_missing_entity_file_refetches_follow_beschreibung(tmp_path: Path):
 FOLLOW_JPEG = b"\xff\xd8\xff\xe0" + b"follow-jpeg"
 
 
+def test_http_images_successful_follow_without_image_clears_bilder(tmp_path: Path):
+    instance, fixtures = _follow_images_instance(tmp_path)
+    (fixtures / "hero.jpg").write_bytes(FOLLOW_JPEG)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    yoga = _prog_yoga(instance)
+    assert yoga["bilder"][0]["bild_herkunft"] == "quelle"
+
+    (fixtures / "listing.html").write_text(
+        "<article class='grid-item abgesagt' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (fixtures / "detail.html").write_text(
+        "<div class='partial'><p>gratis</p></div>",
+        encoding="utf-8",
+    )
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    assert code == 0
+    assert source_by_id(report, "prog")["status"] == "ok"
+    later = _prog_yoga(instance)
+    assert "bilder" not in later
+
+
 def test_http_images_second_run_skips_follow_and_image_get(tmp_path: Path, monkeypatch):
     from chreisplus.adapters.files import get_payload as real_get
 

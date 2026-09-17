@@ -319,6 +319,51 @@ def test_skipped_follow_reuses_stored_bilder(tmp_path: Path, monkeypatch):
     prepared.cleanup()
 
 
+def test_follow_failed_reuses_stored_bilder(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("no GET")),
+    )
+    source = _source()
+    url = "https://example.org/a.jpg"
+    ext_id = upsert_key("prog", "https://example.org/a")
+    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
+    target = tmp_path / "data" / "bilder" / "prog"
+    target.mkdir(parents=True)
+    (target / f"{digest}.jpg").write_bytes(JPEG)
+    entity = tmp_path / "entity.json"
+    entity.write_text(
+        json.dumps(
+            {
+                "bilder": [
+                    {
+                        "bild_url": f"/bilder/prog/{digest}.jpg",
+                        "bild_quelle_url": url,
+                        "bild_herkunft": "quelle",
+                        "bild_urheber": None,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    records = [{"url": "https://example.org/a", "image": None}]
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={ext_id: entity},
+        skipped_follow=(),
+        followed_ok={},
+    )
+    assert records[0]["_media"]["bilder"][0]["bild_url"] == f"/bilder/prog/{digest}.jpg"
+    prepared.cleanup()
+
+
 def test_successful_follow_without_image_clears_bilder(tmp_path: Path, monkeypatch):
     from chreisplus.media.http_images import prepare_http_images
 
