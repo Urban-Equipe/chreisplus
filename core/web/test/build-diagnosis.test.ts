@@ -333,6 +333,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(agenda).toContain("Stand: 01.09.2026, 10:30");
       expect(agenda).toMatch(/<time datetime="2026-09-01T08:30:00\.000Z"/);
+      expect(agenda).toMatch(
+        /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
+      );
       expect(agenda).toContain(">Wöchentlich</a>");
       expect(agenda).toContain('class="entry-card"');
       expect(agenda).toContain('class="eintrags-liste"');
@@ -592,6 +595,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       const ressourcenBlock = parkHtml.slice(
         parkHtml.indexOf("<h2>Ressourcen</h2>"),
       );
+      expect(ressourcenBlock).not.toContain('class="entry-card__time"');
       expect(ressourcenBlock).not.toMatch(/<a [^>]*href="[^"]*kategorie[^"]*"/);
       expect(parkHtml).not.toContain("fonts.googleapis.com");
       expect(stripUmamiScripts(parkHtml)).not.toMatch(
@@ -617,6 +621,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(wocheHtml).toContain("02.09.2026 18:00");
       expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");
       expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
+      expect(wocheHtml).toContain("<h2>Treffpunkt</h2>");
+      expect(wocheHtml).not.toContain('class="entry-card__time"');
 
       const kursHtml = readFileSync(
         join(clientDist, "de/aktivitaet/kurs/index.html"),

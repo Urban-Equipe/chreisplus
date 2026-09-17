@@ -9,6 +9,7 @@
   "source": "src-a",
   "source_url": "https://example.org/kurs",
   "start": "2026-09-01T18:00:00+02:00",
+  "ende": "2026-09-01T18:45:00+02:00",
   "titel": { "de": "Kurs" },
   "weblokalisierung": "https://example.org/kurs"
 }
