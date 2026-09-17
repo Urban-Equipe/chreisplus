@@ -71,12 +71,9 @@ def parse_search_payload(payload: dict) -> GeoLookup:
         if not isinstance(attrs, dict):
             continue
         origin = attrs.get("origin")
-        if origin is not None and not isinstance(origin, str):
-            return GeoLookup(
-                kind="error", message="geocoder result origin is not a string"
-            )
-        if isinstance(origin, str) and origin in ALLOWED_ORIGINS:
-            allowed.append(attrs)
+        if not isinstance(origin, str) or origin not in ALLOWED_ORIGINS:
+            continue
+        allowed.append(attrs)
     if not allowed:
         return GeoLookup(kind="miss", message="no geocoder result")
     if len(allowed) > 1:
@@ -148,20 +145,14 @@ def _from_swiss_wgs84(
 
 
 def _in_switzerland(lat: float, lon: float) -> tuple[float, float] | None:
-    if (
-        SWISS_MIN_LAT <= lat <= SWISS_MAX_LAT
-        and SWISS_MIN_LON <= lon <= SWISS_MAX_LON
-    ):
+    if SWISS_MIN_LAT <= lat <= SWISS_MAX_LAT and SWISS_MIN_LON <= lon <= SWISS_MAX_LON:
         return lat, lon
     return None
 
 
 def _is_wgs84(lat: float | None, lon: float | None) -> bool:
     return (
-        lat is not None
-        and lon is not None
-        and -90 <= lat <= 90
-        and -180 <= lon <= 180
+        lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180
     )
 
 

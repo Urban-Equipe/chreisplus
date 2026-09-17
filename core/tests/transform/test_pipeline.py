@@ -27,6 +27,7 @@ def _geo_source(*, geo: GeoConfig | None) -> Source:
         external_id_path="id",
         mapping={
             "titel": "title",
+            "adresse": "address",
             "lat": "lat",
             "lon": "lon",
         },
@@ -63,10 +64,8 @@ class FakeGeocoder:
         return self.lookup
 
 
-def test_geocode_hit_assigns_quartier(monkeypatch):
-    fake = FakeGeocoder(
-        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
-    )
+def test_geocode_hit_assigns_quartier():
+    fake = FakeGeocoder(GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address"))
     result = transform_record(
         {"id": "a", "title": "A", "address": "Teststrasse 1"},
         _geo_source(geo=None),
@@ -95,6 +94,7 @@ def test_geocode_miss_on_geo_source_does_not_also_emit_geo_missing():
     assert result.document["lat"] is None
     assert [issue.kind for issue in result.issues] == ["geocode_miss"]
     assert result.geocode is not None and result.geocode.kind == "miss"
+    assert fake.calls == ["Online"]
 
 
 def test_geo_missing_unchanged_when_geocoder_not_used():
@@ -106,6 +106,38 @@ def test_geo_missing_unchanged_when_geocoder_not_used():
     )
     assert isinstance(result, TransformOutcome)
     assert [issue.kind for issue in result.issues] == ["geo_missing"]
+    assert result.geocode is None
+
+
+def test_address_only_treffpunkt_validates_null_geo_when_geocoding_skipped():
+    source = Source(
+        id="orte",
+        name="Test Orte",
+        organisation={"id": "og_orte", "name": "Test Org"},
+        adapter="rest",
+        url="file:fixtures/treffpunkte.json",
+        frequenz="taeglich",
+        entitaet="treffpunkt",
+        external_id_path="id",
+        mapping={
+            "titel": "title",
+            "adresse": "address",
+        },
+        kategorien_mapping=None,
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    result = transform_record(
+        {"id": "a", "title": "A", "address": "Teststrasse 1"},
+        source,
+        INSTANCE,
+        now_iso=NOW,
+    )
+    assert isinstance(result, TransformOutcome)
+    assert result.document["lat"] is None
+    assert result.document["lon"] is None
     assert result.geocode is None
 
 

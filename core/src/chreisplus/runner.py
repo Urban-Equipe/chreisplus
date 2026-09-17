@@ -239,6 +239,8 @@ def _note_geocode(
 ) -> dict[str, int] | None:
     if lookup is None:
         return counts
+    if lookup.kind not in {"hit", "miss", "ambiguous", "implausible", "error"}:
+        return counts
     if counts is None:
         counts = {
             "hit": 0,

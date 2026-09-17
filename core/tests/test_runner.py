@@ -11,8 +11,9 @@ import pytest
 
 from chreisplus.adapters.result import AdapterBatch
 from chreisplus.geo.geocode import GeoLookup
+from chreisplus.geo.geocode_cache import CachedGeocoder
 from chreisplus.quellen_aktiv import SyncResult
-from chreisplus.runner import run
+from chreisplus.runner import _note_geocode, run
 from chreisplus.store.canonical import load_entities, load_last_seen
 from chreisplus.store.serialize import dumps, write_json
 
@@ -2968,3 +2969,62 @@ def test_manual_record_is_not_geocoded(tmp_path: Path):
     fake.calls.clear()
     run(instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=fake)
     assert fake.calls == []
+
+
+class CountingGeocoder:
+    def __init__(self, lookup: GeoLookup):
+        self.lookup = lookup
+        self.calls = 0
+
+    def geocode(self, address: str) -> GeoLookup:
+        self.calls += 1
+        return self.lookup
+
+
+def test_run_cache_hit_skips_inner_geocoder(tmp_path: Path):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    (fixtures / "treffpunkte.json").write_text(
+        json.dumps([{"id": "p0", "title": "Place 0", "address": "Teststrasse 1"}])
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", NO_COORD_YML)
+    inner = CountingGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+    cache = CachedGeocoder(inner, instance / "state" / "cache" / "geocode", NOW)
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=cache
+    )
+    assert code == 0
+    assert inner.calls == 1
+    src = source_by_id(report, "orte")
+    assert src["geocode"]["hit"] == 1
+    assert src["geocode"]["cache_hit"] == 0
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=cache
+    )
+    assert code == 0
+    assert inner.calls == 1
+    src = source_by_id(report, "orte")
+    assert src["geocode"]["hit"] == 1
+    assert src["geocode"]["cache_hit"] == 1
+
+
+def test_note_geocode_ignores_unknown_kind():
+    class Weird:
+        kind = "nope"
+        from_cache = True
+
+    assert _note_geocode(None, Weird()) is None  # type: ignore[arg-type]
+    counts = {
+        "hit": 1,
+        "miss": 0,
+        "ambiguous": 0,
+        "implausible": 0,
+        "error": 0,
+        "cache_hit": 0,
+    }
+    assert _note_geocode(counts, Weird()) == counts  # type: ignore[arg-type]

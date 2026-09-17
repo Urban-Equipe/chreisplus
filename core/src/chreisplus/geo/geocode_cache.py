@@ -28,7 +28,6 @@ class CachedGeocoder:
         self._inner = inner
         self._cache_dir = cache_dir
         self._now = now
-        self._cache_dir.mkdir(parents=True, exist_ok=True)
 
     def geocode(self, address: str) -> GeoLookup:
         path = self._cache_dir / f"{cache_key(address)}.json"
@@ -70,6 +69,8 @@ def _read(path: Path, now: datetime) -> GeoLookup | None:
         stored = datetime.fromisoformat(stored_at)
     except ValueError:
         return None
+    if stored.tzinfo is None:
+        return None
     ttl = raw.get("ttl_days")
     if kind == "hit":
         if ttl is not None:
@@ -96,6 +97,7 @@ def _read(path: Path, now: datetime) -> GeoLookup | None:
 
 
 def _write(path: Path, address: str, lookup: GeoLookup, now: datetime) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "address_normalized": normalize_address_key(address),
         "geocoder": GEOCODER_ID,

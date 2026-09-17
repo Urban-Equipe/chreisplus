@@ -53,7 +53,12 @@ def test_skips_when_either_coordinate_is_present():
 
 def test_hit_copies_coordinates():
     fake = FakeGeocoder(HIT)
-    doc = {"adresse": "Teststrasse 1", "lat": None, "lon": None, "external_id": "orte:a"}
+    doc = {
+        "adresse": "Teststrasse 1",
+        "lat": None,
+        "lon": None,
+        "external_id": "orte:a",
+    }
     out, issues, lookup = apply_geocode(doc, "treffpunkt", fake)
     assert fake.calls == ["Teststrasse 1"]
     assert lookup == HIT

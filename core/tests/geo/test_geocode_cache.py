@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -84,3 +85,30 @@ def test_gitignore_ignores_geocode_cache():
     root = Path(__file__).resolve().parents[3]
     text = (root / ".gitignore").read_text(encoding="utf-8")
     assert "**/state/cache/" in text
+
+
+def test_naive_stored_at_is_cache_miss(tmp_path: Path):
+    inner = CountingGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+    geocoder = CachedGeocoder(inner, tmp_path, NOW)
+    geocoder.geocode("A")
+    path = next(tmp_path.glob("*.json"))
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload["stored_at"] = "2026-09-17T19:00:00"
+    path.write_text(dumps(payload), encoding="utf-8")
+    again = geocoder.geocode("A")
+    assert inner.calls == 2
+    assert again.from_cache is False
+
+
+def test_cache_dir_created_on_write_not_init(tmp_path: Path):
+    cache_dir = tmp_path / "geocode"
+    inner = CountingGeocoder(GeoLookup(kind="error", message="down"))
+    CachedGeocoder(inner, cache_dir, NOW)
+    assert not cache_dir.exists()
+    CachedGeocoder(inner, cache_dir, NOW).geocode("A")
+    assert not cache_dir.exists()
+    hit = CountingGeocoder(GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address"))
+    CachedGeocoder(hit, cache_dir, NOW).geocode("A")
+    assert cache_dir.is_dir()
