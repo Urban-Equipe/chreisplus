@@ -68,6 +68,26 @@ def test_http_error_is_not_a_miss():
     assert "down" in lookup.message
 
 
+def test_non_hashable_origin_is_an_error():
+    def fetch(_url: str) -> bytes:
+        return json.dumps(
+            {
+                "results": [
+                    {
+                        "attrs": {
+                            "origin": ["address"],
+                            "lat": 47.38,
+                            "lon": 8.54,
+                        }
+                    }
+                ]
+            }
+        ).encode()
+
+    lookup = GeoAdminGeocoder(fetch=fetch).geocode("Teststrasse 1")
+    assert lookup.kind == "error"
+
+
 def test_request_url_and_whitespace():
     seen: list[str] = []
 

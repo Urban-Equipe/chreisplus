@@ -50,11 +50,13 @@ class GeoAdminGeocoder:
         try:
             raw = (self._fetch or (lambda u: get(u, self._http)))(url)
             payload = json.loads(raw.decode("utf-8"))
+            if not isinstance(payload, dict):
+                return GeoLookup(
+                    kind="error", message="geocoder payload is not an object"
+                )
+            return parse_search_payload(payload)
         except Exception as exc:  # noqa: BLE001
             return GeoLookup(kind="error", message=str(exc))
-        if not isinstance(payload, dict):
-            return GeoLookup(kind="error", message="geocoder payload is not an object")
-        return parse_search_payload(payload)
 
 
 def parse_search_payload(payload: dict) -> GeoLookup:
@@ -69,7 +71,11 @@ def parse_search_payload(payload: dict) -> GeoLookup:
         if not isinstance(attrs, dict):
             continue
         origin = attrs.get("origin")
-        if origin in ALLOWED_ORIGINS:
+        if origin is not None and not isinstance(origin, str):
+            return GeoLookup(
+                kind="error", message="geocoder result origin is not a string"
+            )
+        if isinstance(origin, str) and origin in ALLOWED_ORIGINS:
             allowed.append(attrs)
     if not allowed:
         return GeoLookup(kind="miss", message="no geocoder result")
