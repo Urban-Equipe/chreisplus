@@ -1,0 +1,92 @@
+---
+import "../styles/meldung.css";
+
+interface Props {
+  base: string;
+}
+
+const { base } = Astro.props;
+---
+
+<p>
+  Du sprichst für eine Organisation, die noch fehlt? Wir prüfen die Anfrage. Die
+  Organisation erscheint erst, wenn wir sie aufnehmen.
+</p>
+<form class="meldung-form" method="post" action={`${base}de/meldung/senden/`}>
+  <input type="hidden" name="typ" value="organisation">
+
+  <label for="org-name">Organisationsname</label>
+  <input
+    id="org-name"
+    name="organisation_name"
+    type="text"
+    required
+    maxlength="500"
+  >
+
+  <label for="org-url">Website</label>
+  <input id="org-url" name="quelle_url" type="url" required maxlength="2000">
+
+  <label for="org-kontakt-name">Name der Kontaktperson</label>
+  <input
+    id="org-kontakt-name"
+    name="kontakt_name"
+    type="text"
+    required
+    maxlength="200"
+  >
+
+  <label for="org-kontakt">E-Mail der Kontaktperson</label>
+  <input id="org-kontakt" name="kontakt" type="email" required maxlength="254">
+  <p>Nur für Rückfragen zu dieser Anfrage.</p>
+
+  <label for="org-freitext">Kurzbeschreibung der Tätigkeiten (optional)</label>
+  <textarea
+    id="org-freitext"
+    name="freitext"
+    rows="5"
+    maxlength="2000"
+  ></textarea>
+
+  <div class="meldung-consent">
+    <input
+      id="org-erfassung"
+      name="einwilligung_erfassung"
+      type="checkbox"
+      value="true"
+      required
+    >
+    <label for="org-erfassung">
+      Ich bin einverstanden, dass Chreis+ die angegebene Website erfasst und
+      daraus Einträge veröffentlicht.
+    </label>
+  </div>
+
+  <div class="meldung-consent">
+    <input
+      id="org-spielregeln"
+      name="einwilligung_spielregeln"
+      type="checkbox"
+      value="true"
+      required
+    >
+    <label for="org-spielregeln">
+      Ich stimme den{" "}
+      <a href={`${base}de/rechtliches/#spielregeln`}>Spielregeln</a>
+      {" "}zu.
+    </label>
+  </div>
+
+  <div class="meldung-hp" aria-hidden="true">
+    <label for="org-firma">Firma</label>
+    <input
+      id="org-firma"
+      name="firma"
+      type="text"
+      tabindex="-1"
+      autocomplete="off"
+    >
+  </div>
+
+  <button type="submit">Absenden</button>
+</form>

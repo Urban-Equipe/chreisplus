@@ -83,6 +83,28 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE",
     );
     expect(rechtliches).toContain('href="/de/open-data/"');
+    expect(rechtliches).toContain('id="spielregeln"');
+    expect(rechtliches).toContain("<h2>Spielregeln</h2>");
+    expect(rechtliches).toContain(
+      "Chreis+ sammelt öffentlich zugängliche Angaben zu Treffpunkten, Aktivitäten und Ressourcen und veröffentlicht sie als Verzeichnis.",
+    );
+    expect(rechtliches).toContain(
+      "Wer eine Organisation einträgt, erklärt, für sie sprechen zu dürfen, und stimmt zu, dass Chreis+ die angegebene Website abruft und abgeleitete Einträge öffentlich zeigt.",
+    );
+    expect(rechtliches).toContain(
+      "Veröffentlichte Daten stehen unter CC BY-SA 4.0. Details:",
+    );
+    expect(rechtliches).toContain(
+      "Ursprungstexte und Bilder der Quelle sind davon nicht automatisch erfasst.",
+    );
+    expect(rechtliches).toContain(
+      "Anfragen werden geprüft. Eine Aufnahme ist nicht garantiert.",
+    );
+    expect(rechtliches).toContain(
+      "Kontaktangaben dienen nur dieser Anfrage und werden nach Abschluss oder Ablehnung gelöscht.",
+    );
+    expect(rechtliches).toContain("Kein Konto, kein Login.");
+    expect(rechtliches).toContain('href="/de/quellen/#organisation-eintragen"');
     expect(rechtliches).not.toContain("Datenschutzerklärung");
     expect(rechtliches).not.toContain("Impressum");
 
@@ -113,6 +135,42 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(quellen).toContain(
       "Zurzeit sind keine aktiven Quellen eingetragen.",
     );
+    const introAt = quellen.indexOf(
+      "Diese Übersicht zeigt, welche Organisationen derzeit erfasst werden.",
+    );
+    const detailsAt = quellen.indexOf('id="organisation-eintragen"');
+    const emptyAt = quellen.indexOf(
+      "Zurzeit sind keine aktiven Quellen eingetragen.",
+    );
+    expect(detailsAt).toBeGreaterThan(introAt);
+    expect(emptyAt).toBeGreaterThan(detailsAt);
+    expect(quellen).toContain("<details");
+    expect(quellen).not.toMatch(
+      /<details[^>]*id="organisation-eintragen"[^>]*\sopen/,
+    );
+    expect(quellen).toContain("Organisation eintragen?");
+    expect(quellen).toContain(
+      "Du sprichst für eine Organisation, die noch fehlt? Wir prüfen die Anfrage. Die Organisation erscheint erst, wenn wir sie aufnehmen.",
+    );
+    expect(quellen).toContain('name="typ" value="organisation"');
+    expect(quellen).toContain('name="organisation_name"');
+    expect(quellen).toContain('name="quelle_url"');
+    expect(quellen).toContain('name="kontakt_name"');
+    expect(quellen).toContain('name="kontakt"');
+    expect(quellen).toContain('name="freitext"');
+    expect(quellen).toContain('name="einwilligung_erfassung"');
+    expect(quellen).toContain('name="einwilligung_spielregeln"');
+    expect(quellen).toContain('value="true"');
+    expect(quellen).toContain("required");
+    expect(quellen).toContain('href="/de/rechtliches/#spielregeln"');
+    expect(quellen).toContain('name="firma"');
+    expect(quellen).toContain('action="/de/meldung/senden/"');
+    expect(quellen).toContain("Nur für Rückfragen zu dieser Anfrage.");
+    expect(quellen).toContain(
+      "Ich bin einverstanden, dass Chreis+ die angegebene Website erfasst und daraus Einträge veröffentlicht.",
+    );
+    expect(quellen).toContain("Ich stimme den");
+    expect(quellen).toContain("Spielregeln");
     expect(quellen).not.toContain("<article");
     expect(quellen).not.toContain("Stand unbekannt");
     expect(quellen).toContain('href="/de/quellen/"');

@@ -50,6 +50,33 @@ describe("moderationMailBody", () => {
     );
     expect(withoutKontakt.text).toContain("Kontakt: keine");
   });
+
+  it("lists organisation fields without leaking the email", () => {
+    const { subject, text } = moderationMailBody(
+      {
+        typ: "organisation",
+        organisation_name: "Quartierverein Beispiel",
+        quelle_url: "https://example.org/verein",
+        kontakt_name: "Alex Muster",
+        kontakt: "alex@example.org",
+        freitext: "Werkstatt und Treff",
+        einwilligung_erfassung: true,
+        einwilligung_spielregeln: true,
+      },
+      "https://atlas.example/pb/_/",
+    );
+    expect(subject).toBe("Neue Meldung: organisation");
+    expect(text).toContain("Typ: organisation");
+    expect(text).toContain("Organisationsname: Quartierverein Beispiel");
+    expect(text).toContain("Website: https://example.org/verein");
+    expect(text).toContain("Kontaktperson: Alex Muster");
+    expect(text).toContain("Ergänzung: Werkstatt und Treff");
+    expect(text).toContain("Einwilligung Erfassung: true");
+    expect(text).toContain("Einwilligung Spielregeln: true");
+    expect(text).toContain("Kontakt: vorhanden");
+    expect(text).toContain("https://atlas.example/pb/_/");
+    expect(text).not.toContain("alex@example.org");
+  });
 });
 
 describe("smtpTransportOptions", () => {
