@@ -440,6 +440,34 @@ def test_item_count_drop_fail_keeps_files_and_skips_source_runs(tmp_path: Path):
     assert (instance / "state" / "source_runs.json").read_bytes() == runs_before
 
 
+def test_item_count_drop_fail_keeps_media_stock(tmp_path: Path):
+    features = [(f"p{i}", f"Platz {i}") for i in range(8)]
+    images = {f"p{i}/image1.jpg": JPEG for i in range(8)}
+    fixtures, instance = seed_places(tmp_path, features, images)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before_images = {path.name: path.read_bytes() for path in image_files(instance)}
+    assert len(before_images) == 8
+    unobserved_names = {
+        only_image_of(instance, f"places:p{i}").name for i in range(3, 8)
+    }
+
+    write_places_geojson(fixtures, [(f"p{i}", f"Platz {i}") for i in range(3)])
+    write_images_zip(fixtures, {f"p{i}/image1.jpg": JPEG_ALT for i in range(3)})
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "places")
+    assert src["health"] == "fail"
+    assert src["item_count"] == 3
+    assert src["previous_item_count"] == 8
+    assert src["removed"] == 0
+    after_images = {path.name: path.read_bytes() for path in image_files(instance)}
+    assert len(after_images) == 8
+    for name in unobserved_names:
+        assert name in after_images
+        assert after_images[name] == before_images[name]
+
+
 def test_item_count_drop_warn_still_deletes(tmp_path: Path):
     fixtures = tmp_path / "fixtures"
     fixtures.mkdir()
@@ -449,8 +477,10 @@ def test_item_count_drop_warn_still_deletes(tmp_path: Path):
     write_quelle(instance, "orte.yml", ORTE_YML)
 
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    runs_before = (instance / "state" / "source_runs.json").read_bytes()
     write_places(payload, 6)
-    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    later = NOW + timedelta(hours=1)
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=later)
 
     assert code == 0
     src = source_by_id(report, "orte")
@@ -460,9 +490,9 @@ def test_item_count_drop_warn_still_deletes(tmp_path: Path):
         a["kind"] == "item_count_drop" and a["severity"] == "warn"
         for a in src["alerts"]
     )
-    assert "orte" in json.loads(
-        (instance / "state" / "source_runs.json").read_text(encoding="utf-8")
-    )
+    runs_after = (instance / "state" / "source_runs.json").read_bytes()
+    assert runs_after != runs_before
+    assert json.loads(runs_after)["orte"] == later.isoformat()
 
 
 def test_required_fields_collapse_is_fail(tmp_path: Path):
@@ -540,6 +570,7 @@ def test_invalid_yaml_fails_and_other_sources_continue(tmp_path: Path):
     assert code == 0
     bad = source_by_id(report, "aaa")
     assert bad["status"] == "failed"
+    assert bad["health"] == "fail"
     assert source_by_id(report, "orte")["status"] == "ok"
     assert list((instance / "data" / "treffpunkte").rglob("*.json"))
 

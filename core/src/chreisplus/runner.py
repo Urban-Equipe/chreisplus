@@ -387,6 +387,14 @@ def _import_batch(
             previous_item_count=previous_count,
         )
 
+    decision = classify_source_health(
+        status="ok",
+        alerts=alerts,
+        errors=errors,
+        observed_count=len(observed),
+        previous_item_count=previous_count,
+    )
+
     if not observed and media.status == MEDIA_UPDATED:
         media.hold()
         alerts.append(
@@ -399,6 +407,8 @@ def _import_batch(
                 ),
             )
         )
+    elif decision.suppress_deletes and media.status == MEDIA_UPDATED:
+        media.hold()
 
     if media.preserve_stock:
         _drop_unpublished_bilder(documents, entity_index)
@@ -411,7 +421,11 @@ def _import_batch(
         written={document["external_id"] for document in documents},
         index=entity_index,
         dry_run=dry_run,
-        prunes_removed=bool(observed) and source.entitaet != "organisation",
+        prunes_removed=(
+            bool(observed)
+            and source.entitaet != "organisation"
+            and not decision.suppress_deletes
+        ),
     )
     if publish_error is not None:
         alerts.append(alert("media_failed", "warn", message=publish_error))
