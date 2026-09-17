@@ -126,7 +126,7 @@ def run(
         now = datetime.now(UTC)
     now_iso = now.isoformat()
     http_config = load_http_config(instance_dir)
-    if geocoder is None and live_geocode and not dry_run:
+    if geocoder is None and live_geocode:
         geocoder = build_production_geocoder(instance_dir, http_config, now)
 
     sync = sync_quellen_aktiv(instance_dir, dry_run=dry_run)
@@ -444,11 +444,12 @@ def _import_batch(
         external_id = upsert_key(source.id, raw_id)
         observed.add(external_id)
         _inject_preserved_bilder(rec, external_id, media)
-        existing = _load_existing(entity_index, external_id)
+        existing = None
         record_geocoder = geocoder
-        if isinstance(existing, dict) and existing.get("manuell_bearbeitet"):
-            record_geocoder = None
         try:
+            existing = _load_existing(entity_index, external_id)
+            if isinstance(existing, dict) and existing.get("manuell_bearbeitet"):
+                record_geocoder = None
             result = transform_record(
                 rec, source, instance_dir, now_iso=now_iso, geocoder=record_geocoder
             )

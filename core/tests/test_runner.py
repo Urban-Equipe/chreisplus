@@ -2806,6 +2806,83 @@ aktiv: true
 """
 
 
+def test_dry_run_live_geocode_builds_production_geocoder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    seen: list[Path] = []
+
+    class FakeGeocoder:
+        def geocode(self, address: str) -> GeoLookup:
+            raise AssertionError("fixture records already have coordinates")
+
+    def fake_build(instance_dir: Path, http, now):
+        seen.append(instance_dir)
+        return FakeGeocoder()
+
+    monkeypatch.setattr("chreisplus.runner.build_production_geocoder", fake_build)
+    code, _report = run(
+        instance,
+        fixtures_dir=FIXTURES,
+        force=True,
+        dry_run=True,
+        now=NOW,
+        live_geocode=True,
+    )
+    assert code == 0
+    assert seen == [instance]
+    assert not (instance / "data").exists()
+    assert not (instance / "state" / "run-report.json").exists()
+
+
+def test_load_existing_failure_does_not_abort_source(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    (fixtures / "treffpunkte.json").write_text(
+        json.dumps(
+            [
+                {
+                    "id": "p0",
+                    "title": "Place 0",
+                    "address": "A",
+                    "lat": 47.38,
+                    "lon": 8.54,
+                },
+                {
+                    "id": "p1",
+                    "title": "Place 1",
+                    "address": "B",
+                    "lat": 47.38,
+                    "lon": 8.54,
+                },
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    code, _report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert code == 0
+
+    from chreisplus.runner import _load_existing as real_load
+
+    def boom(entity_index: dict[str, Path], external_id: str) -> dict | None:
+        if external_id == "orte:p0":
+            raise json.JSONDecodeError("Expecting property name", "{not json", 1)
+        return real_load(entity_index, external_id)
+
+    monkeypatch.setattr("chreisplus.runner._load_existing", boom)
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    src = source_by_id(report, "orte")
+    assert src["status"] == "ok"
+    assert any(err.get("external_id") == "orte:p0" for err in src["errors"])
+    assert read_document(instance, "orte:p1")["titel"]["de"] == "Place 1"
+
+
 def test_run_without_live_geocode_does_not_call_injected_network(tmp_path: Path):
     fixtures = tmp_path / "fx"
     fixtures.mkdir()
