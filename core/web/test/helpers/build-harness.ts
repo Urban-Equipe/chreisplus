@@ -112,6 +112,23 @@ export function build(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
   });
 }
 
+/** Astro output only — for instances without detail HTML for Pagefind. */
+export function buildAstro(instance: string, extraEnv: NodeJS.ProcessEnv = {}) {
+  return execFileSync("npm", ["run", "build:astro"], {
+    cwd: webRoot,
+    env: {
+      ...process.env,
+      ASTRO_TELEMETRY_DISABLED: "1",
+      CHREISPLUS_INSTANCE: instance,
+      CHREISPLUS_BUILDING: "1",
+      CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+      CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
+      ...extraEnv,
+    },
+    encoding: "utf8",
+  });
+}
+
 /** Vitest pollutes process.env in ways that break CHREISPLUS_BASE rebuilds. */
 export function buildWithSanitizedEnv(
   instance: string,
@@ -222,6 +239,18 @@ export function assertNoClientJs(html: string) {
   for (const m of withoutUmami.matchAll(/<script\b([^>]*)>/gi)) {
     expect(m[1]).toMatch(/type=["']application\/ld\+json["']/);
   }
+}
+
+const LOCATOR_KARTE_MODULE_SCRIPT =
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="\/_astro\/Karte[^"]*"[^>]*>\s*<\/script>/gi;
+
+export function stripLocatorKarteModuleScripts(html: string): string {
+  return html.replace(LOCATOR_KARTE_MODULE_SCRIPT, "");
+}
+
+/** Treffpunkt detail pages mount the locator Karte module script. */
+export function assertNoClientJsExceptLocatorKarte(html: string) {
+  assertNoClientJs(stripLocatorKarteModuleScripts(html));
 }
 
 export type MapFeature = {

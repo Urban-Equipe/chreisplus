@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   assertNoClientJs,
+  assertNoClientJsExceptLocatorKarte,
   BUILD_TEST_TIMEOUT,
   buildWithGermanSeriesFixture,
   clientDist,
@@ -582,7 +583,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(parkHtml).toContain('data-pagefind-meta="entitaet[content]"');
       expect(parkHtml).toContain('content="treffpunkt"');
       expect(parkHtml).toContain('action="/de/suche/"');
-      assertNoClientJs(parkHtml);
+      assertNoClientJsExceptLocatorKarte(parkHtml);
 
       const parkLd = jsonLd(parkHtml);
       expect(parkLd["@type"]).toBe("Place");

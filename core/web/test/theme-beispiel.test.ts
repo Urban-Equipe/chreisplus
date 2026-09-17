@@ -7,7 +7,7 @@ import { assertSeasonPairs } from "../src/lib/theme/apca-pairs";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
 import {
   BUILD_TEST_TIMEOUT,
-  build,
+  buildAstro,
   clientDist,
   stripUmamiScripts,
   webRoot,
@@ -54,7 +54,7 @@ describe("beispiel-stadt theme", () => {
     cpSync(dir, buildDir, { recursive: true });
 
     try {
-      build(buildDir);
+      buildAstro(buildDir);
 
       for (const filename of ["roboto-regular.woff2", "roboto-black.woff2"]) {
         expect(
