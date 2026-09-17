@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { describe, expect, it } from "vitest";
-import { webRoot } from "./helpers/build-harness";
 import {
   applyViewportCardFilter,
   idsInBounds,
   type ViewportBounds,
 } from "../src/lib/karte/viewport-cards";
+import { webRoot } from "./helpers/build-harness";
 
 const ZURICH: ViewportBounds = {
   west: 8.5,
@@ -69,10 +69,12 @@ describe("idsInBounds", () => {
   });
 
   it("returns an empty set when the box contains nothing", () => {
-    const ids = idsInBounds(
-      collection(point("tp_park", 8.54, 47.38)),
-      { west: 0, south: 0, east: 1, north: 1 },
-    );
+    const ids = idsInBounds(collection(point("tp_park", 8.54, 47.38)), {
+      west: 0,
+      south: 0,
+      east: 1,
+      north: 1,
+    });
     expect(ids.size).toBe(0);
   });
 
@@ -235,7 +237,7 @@ describe("viewport card markup", () => {
       join(webRoot, "src/components/Karte.astro"),
       "utf8",
     );
-    expect(karte).toContain('[data-karte-liste]');
+    expect(karte).toContain("[data-karte-liste]");
     expect(karte).toContain("[data-karte-leerer-ausschnitt]");
     expect(karte).toContain("list,");
     expect(karte).toContain("emptyNote");
