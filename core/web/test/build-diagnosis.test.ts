@@ -95,11 +95,14 @@ function expectEntryCardInSection(
   sectionHeading: string,
   card: { title: string; href: string; expectChipMask?: boolean },
 ): void {
-  const start = html.indexOf(`<h2>${sectionHeading}</h2>`);
+  const heading = `<h2>${sectionHeading}</h2>`;
+  const start = html.indexOf(heading);
   expect(start).toBeGreaterThanOrEqual(0);
   const block = html.slice(start);
-  const nextSection = block.indexOf("<h2>", 4);
-  const section = nextSection >= 0 ? block.slice(0, nextSection) : block;
+  const rest = block.slice(heading.length);
+  const nextSection = rest.search(/<h2>[^<]+<\/h2>/);
+  const section =
+    nextSection >= 0 ? block.slice(0, heading.length + nextSection) : block;
 
   const articlePattern = new RegExp(
     `<article class="entry-card"[^>]*>[\\s\\S]*?<a href="${escapeRegExp(card.href)}"[^>]*>${escapeRegExp(card.title)}</a>[\\s\\S]*?</article>`,
@@ -559,6 +562,19 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         href: "/de/aktivitaet/woche/",
         expectChipMask: true,
       });
+      const aktivitaetenBlock = parkHtml.slice(
+        parkHtml.indexOf("<h2>Aktivitäten</h2>"),
+        parkHtml.indexOf("<h2>Ressourcen</h2>"),
+      );
+      expect(aktivitaetenBlock).toContain('class="agenda-day"');
+      expect(aktivitaetenBlock).toContain('class="entry-card__time"');
+      expect(
+        (aktivitaetenBlock.match(/href="\/de\/aktivitaet\/woche\/"/g) ?? [])
+          .length,
+      ).toBeGreaterThan(1);
+      expect(aktivitaetenBlock).toContain(
+        '<time datetime="2026-09-02T16:00:00.000Z"',
+      );
       expectEntryCardInSection(parkHtml, "Ressourcen", {
         title: "Küche",
         href: "/de/ressource/kueche/",
