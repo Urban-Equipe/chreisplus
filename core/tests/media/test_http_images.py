@@ -78,7 +78,9 @@ def test_prepare_http_images_downloads_once_and_injects(tmp_path: Path, monkeypa
     prepared.cleanup()
 
 
-def test_prepare_http_images_shares_one_get_for_two_records(tmp_path: Path, monkeypatch):
+def test_prepare_http_images_shares_one_get_for_two_records(
+    tmp_path: Path, monkeypatch
+):
     from chreisplus.media.http_images import prepare_http_images
 
     calls: list[str] = []
@@ -152,9 +154,7 @@ def test_prepare_http_images_reuses_url_when_max_entries_reached(
     )
 
 
-def test_prepare_http_images_fallback_writes_bilder_by_key(
-    tmp_path: Path, monkeypatch
-):
+def test_prepare_http_images_fallback_writes_bilder_by_key(tmp_path: Path, monkeypatch):
     from chreisplus.media.http_images import prepare_http_images
 
     monkeypatch.setattr(
@@ -211,9 +211,7 @@ def test_prepare_http_images_skips_svg_and_data_uri(tmp_path: Path, monkeypatch)
         {"url": "https://example.org/a", "image": "data:image/gif;base64,xxxx"},
         {"url": "https://example.org/b", "image": "https://example.org/x.svg"},
     ]
-    followed = {
-        upsert_key("prog", rec["url"]): "1" for rec in records
-    }
+    followed = {upsert_key("prog", rec["url"]): "1" for rec in records}
     prepared = prepare_http_images(
         records,
         source,

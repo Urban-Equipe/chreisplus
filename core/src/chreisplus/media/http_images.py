@@ -168,9 +168,7 @@ def prepare_http_images(
     try:
         for record in records:
             external_id = _external_id(record, source)
-            image_url = _usable_image_url(
-                get_by_dotted_path(record, media.url_path)
-            )
+            image_url = _usable_image_url(get_by_dotted_path(record, media.url_path))
             stored: list | None = None
             if external_id is not None and external_id in index:
                 document = json.loads(index[external_id].read_text(encoding="utf-8"))

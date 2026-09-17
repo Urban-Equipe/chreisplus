@@ -569,15 +569,18 @@ def _follow_instance(
 
 
 def _follow_images_yml() -> str:
-    return FOLLOW_YML.replace(
-        '    detail: ".partial::html"\n',
-        '    detail: ".partial::html"\n    image: "img.lozad::attr(data-src)"\n',
-    ).replace(
-        "    transform: html_text\n",
-        "    transform: html_text\n  bilder:\n    path: _media.bilder\n",
-    ).replace(
-        "bildrechte: keine\naktiv: true\n",
-        """\
+    return (
+        FOLLOW_YML.replace(
+            '    detail: ".partial::html"\n',
+            '    detail: ".partial::html"\n    image: "img.lozad::attr(data-src)"\n',
+        )
+        .replace(
+            "    transform: html_text\n",
+            "    transform: html_text\n  bilder:\n    path: _media.bilder\n",
+        )
+        .replace(
+            "bildrechte: keine\naktiv: true\n",
+            """\
 bildrechte: urheberrecht-vorbehalten
 aktiv: true
 media:
@@ -590,6 +593,7 @@ media:
     max_entries: 4000
     max_total_bytes: 209715200
 """,
+        )
     )
 
 
@@ -863,7 +867,9 @@ def test_http_images_second_run_skips_follow_and_image_get(tmp_path: Path, monke
 
     monkeypatch.setattr("chreisplus.media.http_images.get_payload", wrapped)
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)
-    assert any(str(call).endswith("hero.jpg") or "hero.jpg" in str(call) for call in calls)
+    assert any(
+        str(call).endswith("hero.jpg") or "hero.jpg" in str(call) for call in calls
+    )
     yoga = _prog_yoga(instance)
     assert yoga["bilder"][0]["bild_herkunft"] == "quelle"
     image_calls = [c for c in calls if "hero.jpg" in str(c)]
