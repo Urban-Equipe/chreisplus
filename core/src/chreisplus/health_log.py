@@ -118,7 +118,9 @@ class UrllibTransport:
         )
         try:
             with urllib.request.urlopen(request, timeout=_HTTP_TIMEOUT_S) as response:
-                return HttpResponse(status=response.status, body=response.read().decode())
+                return HttpResponse(
+                    status=response.status, body=response.read().decode()
+                )
         except urllib.error.HTTPError as exc:
             body_text = exc.read().decode() if exc.fp is not None else ""
             return HttpResponse(status=exc.code, body=body_text)

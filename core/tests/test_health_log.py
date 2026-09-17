@@ -24,7 +24,9 @@ def test_decide_mail_first_fail_sends_failure():
 
 def test_decide_mail_fail_after_ok_sends_failure():
     assert decide_mail("fail", PreviousLauf(health="ok", mail_sent=False)) == "failure"
-    assert decide_mail("fail", PreviousLauf(health="warn", mail_sent=False)) == "failure"
+    assert (
+        decide_mail("fail", PreviousLauf(health="warn", mail_sent=False)) == "failure"
+    )
 
 
 def test_decide_mail_repeat_fail_is_silent_when_already_sent():
@@ -32,7 +34,9 @@ def test_decide_mail_repeat_fail_is_silent_when_already_sent():
 
 
 def test_decide_mail_retries_when_previous_fail_mail_not_sent():
-    assert decide_mail("fail", PreviousLauf(health="fail", mail_sent=False)) == "failure"
+    assert (
+        decide_mail("fail", PreviousLauf(health="fail", mail_sent=False)) == "failure"
+    )
 
 
 def test_decide_mail_recovery_only_from_fail_to_ok():
@@ -116,15 +120,15 @@ class FakeTransport:
 
 
 def _entry(**kwargs):
-    values = dict(
-        id="orte",
-        status="ok",
-        health="fail",
-        item_count=0,
-        previous_item_count=8,
-        errors=[{"message": "adapter timed out"}],
-        alerts=[alert("source_failed", "alert")],
-    )
+    values = {
+        "id": "orte",
+        "status": "ok",
+        "health": "fail",
+        "item_count": 0,
+        "previous_item_count": 8,
+        "errors": [{"message": "adapter timed out"}],
+        "alerts": [alert("source_failed", "alert")],
+    }
     values.update(kwargs)
     return source_report(**values)
 
@@ -174,13 +178,21 @@ def test_log_source_run_pb_down_does_not_mail():
         source_name="Test Orte",
         source_url="https://example.org",
         last_ok_at="2026-08-28T12:00:00+02:00",
-        environ={"PB_API_TOKEN": "tok", "SMTP_HOST": "mail.example", "SMTP_PORT": "587",
-                 "SMTP_USER": "u", "SMTP_PASS": "p", "SMTP_FROM": "from@example.org"},
+        environ={
+            "PB_API_TOKEN": "tok",
+            "SMTP_HOST": "mail.example",
+            "SMTP_PORT": "587",
+            "SMTP_USER": "u",
+            "SMTP_PASS": "p",
+            "SMTP_FROM": "from@example.org",
+        },
         transport=transport,
         smtp_send=lambda **kw: sent.append(kw),
     )
     assert sent == []
-    assert any(a["kind"] == "health_log_failed" and a["severity"] == "warn" for a in extra)
+    assert any(
+        a["kind"] == "health_log_failed" and a["severity"] == "warn" for a in extra
+    )
 
 
 def test_log_source_run_first_fail_inserts_then_mails_then_patches():
@@ -284,7 +296,9 @@ def test_log_source_run_smtp_failure_keeps_mail_sent_false():
 def test_log_source_run_recovery_mails_when_ok_after_fail():
     transport = FakeTransport(
         [
-            HttpResponse(200, json.dumps({"items": [{"health": "fail", "mail_sent": True}]})),
+            HttpResponse(
+                200, json.dumps({"items": [{"health": "fail", "mail_sent": True}]})
+            ),
             HttpResponse(200, json.dumps({"id": "rec3"})),
             HttpResponse(200, "{}"),
         ]
@@ -378,8 +392,8 @@ def test_latest_filter_escapes_quotes_and_backslashes():
     assert env is not None
     QuellenLaeufeClient(env, transport).latest('in"st\\x', 'src"id')
     query = urllib.parse.parse_qs(urllib.parse.urlparse(transport.calls[0][1]).query)
-    assert r'in\"st\\x' in query["filter"][0]
-    assert r'src\"id' in query["filter"][0]
+    assert r"in\"st\\x" in query["filter"][0]
+    assert r"src\"id" in query["filter"][0]
 
 
 def test_create_and_mark_mail_sent_use_records_paths():
@@ -389,9 +403,7 @@ def test_create_and_mark_mail_sent_use_records_paths():
             HttpResponse(200, "{}"),
         ]
     )
-    env = read_health_log_env(
-        {"PB_API_TOKEN": "tok", "PB_URL": "https://pb.example"}
-    )
+    env = read_health_log_env({"PB_API_TOKEN": "tok", "PB_URL": "https://pb.example"})
     assert env is not None
     client = QuellenLaeufeClient(env, transport)
     assert client.create({"source_id": "orte"}) == "rec9"
@@ -503,9 +515,7 @@ def test_log_source_run_failure_prefers_health_error_message():
     )
     assert extra == []
     create_payload = json.loads(transport.calls[1][3].decode())
-    assert create_payload["error_message"] == (
-        "item_count_drop: 3 of 8 previous items"
-    )
+    assert create_payload["error_message"] == ("item_count_drop: 3 of 8 previous items")
     assert "titel fehlt" not in create_payload["error_message"]
     assert "item_count_drop" in sent[0]["body"]
     assert "titel fehlt" not in sent[0]["body"]
@@ -574,9 +584,7 @@ def test_urllib_transport_returns_http_error_body(monkeypatch):
 
 
 def test_log_source_run_http_error_includes_body_snippet():
-    transport = FakeTransport(
-        [HttpResponse(400, '{"message":"filter invalid"}')]
-    )
+    transport = FakeTransport([HttpResponse(400, '{"message":"filter invalid"}')])
     extra = log_source_run(
         _entry(),
         instance="beispiel-stadt",

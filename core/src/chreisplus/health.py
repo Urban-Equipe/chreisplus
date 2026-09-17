@@ -96,10 +96,7 @@ def classify_source_health(
             bump("warn")
 
     observed_errors = sum(1 for item in errors if item.get("external_id"))
-    if (
-        status != "failed"
-        and observed_count >= MIN_OBSERVED_FOR_ERROR_RATE
-    ):
+    if status != "failed" and observed_count >= MIN_OBSERVED_FOR_ERROR_RATE:
         rate = observed_errors / observed_count
         if rate >= ERROR_FAIL_RATE:
             extra.append(
@@ -124,9 +121,7 @@ def classify_source_health(
 
     if health != "fail":
         for item in alerts:
-            if item.get("kind") == "media_preserved":
-                bump("warn")
-            elif item.get("severity") == "warn":
+            if item.get("kind") == "media_preserved" or item.get("severity") == "warn":
                 bump("warn")
 
     message = None
