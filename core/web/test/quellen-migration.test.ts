@@ -68,5 +68,3 @@ describe("quellen hooks", () => {
     expect(hook).toContain("original()");
   });
 });
-
-export { HINWEIS };

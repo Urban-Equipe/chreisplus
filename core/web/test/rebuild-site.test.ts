@@ -21,6 +21,7 @@ const HINWEIS =
 describe("rebuild-site.sh", () => {
   it("rebuilds without crawling", () => {
     expect(script).toContain("quellen-aktiv");
+    expect(script).toContain("PB_API_TOKEN");
     expect(script).toContain("flock");
     expect(script).toContain("ln -sfn");
     expect(script).not.toMatch(/chreisplus run/);

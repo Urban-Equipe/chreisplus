@@ -33,6 +33,7 @@ rebuild_once() {
   rm -f "$STAGED/instance/state/build-meta.json"
   rsync -a "$SOURCE/core/" "$STAGED/core/"
 
+  : "${PB_API_TOKEN:?rebuild-site.sh requires PB_API_TOKEN; refusing to rebuild from YAML aktiv}"
   uv run --project "$STAGED/core" chreisplus quellen-aktiv --instance "$STAGED/instance"
 
   cd "$STAGED/core/web"
