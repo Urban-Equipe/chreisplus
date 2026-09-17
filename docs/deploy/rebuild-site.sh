@@ -11,7 +11,10 @@ mkdir -p /var/www/chreisplus
 exec 9>"$LOCK"
 if ! flock -n 9; then
   echo 1 > "$FLAG"
-  exit 0
+  flock 9
+  if [[ ! -f "$FLAG" ]]; then
+    exit 0
+  fi
 fi
 
 rebuild_once() {

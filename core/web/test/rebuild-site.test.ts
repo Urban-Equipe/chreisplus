@@ -27,6 +27,15 @@ describe("rebuild-site.sh", () => {
     expect(script).not.toContain("--force");
     expect(script).toContain("rebuild-site.again");
   });
+
+  it("hands a queued rebuild from the lock holder to a blocking waiter", () => {
+    expect(script).toMatch(
+      /if ! flock -n 9; then\s+echo 1 > "\$FLAG"\s+flock 9\s+if \[\[ ! -f "\$FLAG" \]\]; then\s+exit 0\s+fi\s+fi/,
+    );
+    expect(script).toMatch(
+      /while true; do\s+rm -f "\$FLAG"\s+rebuild_once\s+if \[\[ -f "\$FLAG" \]\]; then\s+continue\s+fi\s+break\s+done/,
+    );
+  });
 });
 
 describe("operator docs", () => {
