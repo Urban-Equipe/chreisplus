@@ -27,6 +27,8 @@ mapping:
   beschreibung:
     path: detail
     transform: html_text
+  bilder:
+    path: _media.bilder
 kategorien_mapping:
   Bewegung/Tanz: [machen]
   Werken/Gestalten: [machen]
@@ -53,9 +55,19 @@ follow:
   url: url
   selectors:
     detail: ".partial::html"
+    image: "img.lozad::attr(data-src)"
   exclude:
     - .social-bookmark-icons
   required: false
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 4000
+    max_total_bytes: 209715200
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

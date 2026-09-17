@@ -40,6 +40,8 @@ mapping:
   beschreibung:
     path: detail
     transform: html_text
+  bilder:
+    path: _media.bilder
 kategorien_mapping:
   Bewegung/Tanz: [make]
   Treffs/Gruppen: [meet]
@@ -54,11 +56,21 @@ follow:
   url: url
   selectors:
     detail: ".partial::html"
+    image: "img.lozad::attr(data-src)"
   exclude:
     - .social-bookmark-icons
   required: false
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 4000
+    max_total_bytes: 209715200
 lizenz: cc0
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true
 """
 
@@ -221,6 +233,13 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
     spiel = aktivitaeten_by_title["Spieltreff"]
     assert "5 Franken" in spiel["beschreibung"]["de"]
     assert "Facebook" not in spiel["beschreibung"]["de"]
+    assert yoga["bilder"][0]["bild_herkunft"] == "quelle"
+    assert yoga["bilder"][0]["bild_url"].startswith("/bilder/gz-zh/")
+    assert spiel["bilder"][0]["bild_herkunft"] == "quelle"
+    yoga_file = yoga["bilder"][0]["bild_url"].rsplit("/", 1)[1]
+    spiel_file = spiel["bilder"][0]["bild_url"].rsplit("/", 1)[1]
+    assert (data / "bilder" / "gz-zh" / yoga_file).is_file()
+    assert (data / "bilder" / "gz-zh" / spiel_file).is_file()
     assert any(
         aktivitaet.get("wiederholung") or aktivitaet.get("start")
         for aktivitaet in aktivitaeten
@@ -240,11 +259,17 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
     )
     assert fingerprints["gz-zh"]
     assert all(row["followed"] is True for row in fingerprints["gz-zh"].values())
+    assert all(
+        isinstance(row.get("selectors_hash"), str)
+        for row in fingerprints["gz-zh"].values()
+    )
 
     before = tree_bytes(data)
     detail_files = list(fixtures.glob("gz-*/angebote/*.html"))
     assert detail_files
     for path in detail_files:
+        path.unlink()
+    for path in fixtures.glob("gz-*/angebote/*.jpg"):
         path.unlink()
 
     second_code, second_report = run(
