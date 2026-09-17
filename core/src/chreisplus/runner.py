@@ -482,6 +482,7 @@ def _import_batch(
             )
         )
         document = result.document
+        _keep_stored_geo(document, existing, result.geocode)
         if external_id in batch.skipped_follow and existing is not None:
             _carry_follow_fields(document, existing, source)
         if geo is not None:
@@ -1112,6 +1113,20 @@ def _finite_geo(document: dict) -> bool:
         and isinstance(lon, (int, float))
         and math.isfinite(lon)
     )
+
+
+def _keep_stored_geo(
+    document: dict, existing: dict | None, lookup: GeoLookup | None
+) -> None:
+    if lookup is None or lookup.kind == "hit":
+        return
+    if not isinstance(existing, dict) or not _finite_geo(existing):
+        return
+    document["lat"] = existing["lat"]
+    document["lon"] = existing["lon"]
+    for key in ("quartier", "kreis", "ausserhalb_perimeter"):
+        if key in existing:
+            document[key] = existing[key]
 
 
 def _entity_file_count(instance_dir: Path, source: Source) -> int:
