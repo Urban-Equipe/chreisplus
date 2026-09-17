@@ -1,12 +1,36 @@
 import type { FeatureCollection } from "geojson";
 import { describe, expect, it } from "vitest";
 
+import { pinColorsForEntity } from "../src/lib/karte/pin-colors";
+import type { ThemeTypeColors } from "../src/lib/theme/types";
 import {
   karteAddsClusterUi,
   pinSourceOptions,
   zoomAfterFit,
   zoomForDefaultView,
 } from "../src/scripts/karte-client";
+
+const types: Record<"aktivitaet" | "ressource" | "treffpunkt", ThemeTypeColors> =
+  {
+    aktivitaet: {
+      fill: "#F1471D",
+      textOnPaper: "#231F20",
+      markerFill: "#AA1100",
+      markerText: "#FFFFFF",
+    },
+    ressource: {
+      fill: "#305C13",
+      textOnPaper: "#231F20",
+      markerFill: "#1A330A",
+      markerText: "#FFFFFF",
+    },
+    treffpunkt: {
+      fill: "#F9A70D",
+      textOnPaper: "#231F20",
+      markerFill: "#7A4A00",
+      markerText: "#FFFFFF",
+    },
+  };
 
 const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -35,5 +59,19 @@ describe("locator vs browse map mode", () => {
     expect(zoomAfterFit(12, "locator")).toBe(12);
     expect(zoomAfterFit(12, "browse")).toBe(zoomForDefaultView(12));
     expect(zoomAfterFit(12, "browse")).toBe(10);
+  });
+});
+
+describe("pinColorsForEntity", () => {
+  it("uses the page entity type, not Treffpunkt, for Aktivität", () => {
+    const pins = pinColorsForEntity("aktivitaet", types);
+    expect(pins.pinColor).toBe("#AA1100");
+    expect(pins.pinStrokeColor).toBe("#FFFFFF");
+    expect(pins.pinColor).not.toBe(types.treffpunkt.markerFill);
+  });
+
+  it("uses Ressource and Treffpunkt marker pairs for those pages", () => {
+    expect(pinColorsForEntity("ressource", types).pinColor).toBe("#1A330A");
+    expect(pinColorsForEntity("treffpunkt", types).pinColor).toBe("#7A4A00");
   });
 });
