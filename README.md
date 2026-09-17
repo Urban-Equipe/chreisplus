@@ -14,6 +14,14 @@ Kein GitHub Pages, kein Netlify, kein Cloudflare Pages, kein Vercel.
 
 Es gibt keinen GitHub-Pages-Workflow und keine andere Managed-Hosting-Pipeline in diesem Repo. CI testet nur und legt kein Artefakt ab. Auslieferung läuft über den eigenen Server (Caddy): Operator-Skript [`docs/deploy/stage-release.sh`](docs/deploy/stage-release.sh), atomarer Symlink-Wechsel.
 
+Ein Quellen-`aktiv`-Toggle startet
+[`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh): Das Skript
+übernimmt den aktiven Instanz-Snapshot, führt `chreisplus quellen-aktiv` und
+danach `astro build` aus und schaltet den neuen Release per atomarem Symlink
+live — ohne Pipeline-`--force`. Für Pipeline und Rebuild sind `PB_API_TOKEN`
+und optional `PB_URL` zu setzen; der PocketBase-Prozess benötigt
+`QUELLEN_REBUILD_URL`.
+
 ### Internes Probe-Deployment
 
 Ziel dieses ersten Laufs: Adapter gegen die echten Zürich-Quellen sehen, Pipeline- und Seitenzeiten messen, die Site hinter Caddy ausliefern. HTTP Auth kommt später (`basic_auth` in der Caddyfile ist vorbereitet, aber auskommentiert). Mail-Abo, SMTP, IMAP und der tägliche Batch sind für die Probe **nicht** nötig; Node-SSR braucht nur Instanz, Schemas, Site und `HOST`/`PORT`. PocketBase kann später unter `/pb/` dazukommen.

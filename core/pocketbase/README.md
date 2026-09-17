@@ -38,6 +38,29 @@ The `abos` migration creates the admin-only subscription store for Block 4.
 Every API rule is `null`; browser code never calls PocketBase directly. The
 Astro relay and batch command use the same superuser token as Meldungen.
 
+## Quellen on/off (`quellen`)
+
+Admin-only collection of harvested sources. The Python pipeline upserts a row
+per YAML file (`instance` + `source_id`) and never overwrites `aktiv`. Toggle
+`aktiv` in Admin to pause crawls and hide that source from the next site
+rebuild. Off rows stay in the list so they can be turned on again.
+
+The first field, `hinweis`, is always:
+
+Vorsicht: Das Umschalten von «aktiv» startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.
+
+Set `QUELLEN_REBUILD_URL` (and optional `QUELLEN_REBUILD_TOKEN`) on the
+PocketBase process so an `aktiv` change POSTs a localhost rebuild. The
+receiver must start [`docs/deploy/rebuild-site.sh`](../../docs/deploy/rebuild-site.sh)
+(no `chreisplus run`, no `--force`). Bind that endpoint to localhost.
+
+If `QUELLEN_REBUILD_URL` is unset, the toggle still saves; crawls stop on the
+next pipeline run; the public site waits for a manual publish.
+
+Operator smoke (disposable data only): turn `aktiv` off → wait for rebuild →
+public detail URL gone from HTML, search, and exports → turn on → URL back.
+JSON files under `data/` stay on disk.
+
 `abos` fields:
 
 - identity: `email` (stored trimmed and lower-cased by the typed server client),
