@@ -143,6 +143,21 @@ def write_quelle(instance: Path, name: str, content: str) -> None:
     (instance / "quellen" / name).write_text(content, encoding="utf-8")
 
 
+def write_places(path: Path, count: int, *, title: str | None = "Place") -> None:
+    rows = []
+    for i in range(count):
+        row = {
+            "id": f"p{i}",
+            "address": "Teststrasse 1, 8000 Zürich",
+            "lat": 47.38,
+            "lon": 8.54,
+        }
+        if title is not None:
+            row["title"] = f"{title} {i}"
+        rows.append(row)
+    path.write_text(json.dumps(rows) + "\n", encoding="utf-8")
+
+
 def tree_bytes(root: Path) -> dict[str, bytes]:
     if not root.exists():
         return {}
@@ -283,6 +298,7 @@ def test_manuell_source_failed_with_alert(tmp_path: Path):
     assert code == 1
     src = source_by_id(report, "crawl-src")
     assert src["status"] == "failed"
+    assert src["health"] == "fail"
     assert any(
         a["kind"] == "source_failed" and a["severity"] == "alert" for a in src["alerts"]
     )
@@ -307,6 +323,9 @@ def test_empty_payload_after_prior_data_zero_records_alert_no_delete(tmp_path: P
     write_quelle(instance, "orte.yml", ORTE_YML)
 
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    runs_after_first = json.loads(
+        (instance / "state" / "source_runs.json").read_text(encoding="utf-8")
+    )
     before = sorted(
         p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
     )
@@ -319,8 +338,16 @@ def test_empty_payload_after_prior_data_zero_records_alert_no_delete(tmp_path: P
     src = source_by_id(report, "orte")
     assert src["status"] == "ok"
     assert src["removed"] == 0
+    assert src["health"] == "fail"
+    assert src["item_count"] == 0
     assert any(
         a["kind"] == "zero_records" and a["severity"] == "alert" for a in src["alerts"]
+    )
+    assert (
+        json.loads(
+            (instance / "state" / "source_runs.json").read_text(encoding="utf-8")
+        )
+        == runs_after_first
     )
     after = sorted(
         p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
@@ -371,10 +398,209 @@ def test_zero_records_first_run_is_warn(tmp_path: Path):
     assert code == 0
     src = source_by_id(report, "orte")
     assert src["status"] == "ok"
+    assert src["health"] == "warn"
     assert any(
         a["kind"] == "zero_records" and a["severity"] == "warn" for a in src["alerts"]
     )
     assert (instance / "state" / "source_runs.json").is_file()
+
+
+def test_item_count_drop_fail_keeps_files_and_skips_source_runs(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    payload = fixtures / "treffpunkte.json"
+    write_places(payload, 8)
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    runs_before = (instance / "state" / "source_runs.json").read_bytes()
+    before = sorted(
+        p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
+    )
+    assert len(before) == 8
+
+    write_places(payload, 3)
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["health"] == "fail"
+    assert src["item_count"] == 3
+    assert src["previous_item_count"] == 8
+    assert src["removed"] == 0
+    assert any(
+        a["kind"] == "item_count_drop" and a["severity"] == "alert"
+        for a in src["alerts"]
+    )
+    after = sorted(
+        p.read_bytes() for p in (instance / "data" / "treffpunkte").rglob("*.json")
+    )
+    assert len(after) == 8
+    assert (instance / "state" / "source_runs.json").read_bytes() == runs_before
+
+
+def test_item_count_drop_fail_keeps_media_stock(tmp_path: Path):
+    features = [(f"p{i}", f"Platz {i}") for i in range(8)]
+    images = {f"p{i}/image1.jpg": JPEG for i in range(8)}
+    fixtures, instance = seed_places(tmp_path, features, images)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before_images = {path.name: path.read_bytes() for path in image_files(instance)}
+    assert len(before_images) == 8
+    unobserved_names = {
+        only_image_of(instance, f"places:p{i}").name for i in range(2, 8)
+    }
+
+    write_places_geojson(
+        fixtures,
+        [("p0", "Platz 0"), ("p1", "Platz 1"), ("pnew", "Platz neu")],
+    )
+    write_images_zip(
+        fixtures,
+        {
+            "p0/image1.jpg": JPEG_ALT,
+            "p1/image1.jpg": JPEG_ALT,
+            "pnew/image1.jpg": JPEG_ALT,
+        },
+    )
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "places")
+    assert src["health"] == "fail"
+    assert src["item_count"] == 3
+    assert src["previous_item_count"] == 8
+    assert src["removed"] == 0
+    preserved = [a for a in src["alerts"] if a["kind"] == "media_preserved"]
+    assert len(preserved) == 1
+    assert preserved[0]["severity"] == "warn"
+    after_images = {path.name: path.read_bytes() for path in image_files(instance)}
+    assert len(after_images) == 8
+    for name in unobserved_names:
+        assert name in after_images
+        assert after_images[name] == before_images[name]
+    for path in (instance / "data" / "treffpunkte" / "places").glob("*.json"):
+        document = json.loads(path.read_text(encoding="utf-8"))
+        for image in document.get("bilder") or []:
+            assert image_path(instance, image["bild_url"]).is_file()
+    assert "bilder" not in read_document(instance, "places:pnew")
+
+
+def test_item_count_drop_warn_still_deletes(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    payload = fixtures / "treffpunkte.json"
+    write_places(payload, 10)
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    runs_before = (instance / "state" / "source_runs.json").read_bytes()
+    write_places(payload, 6)
+    later = NOW + timedelta(hours=1)
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=later)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["health"] == "warn"
+    assert src["removed"] == 4
+    assert any(
+        a["kind"] == "item_count_drop" and a["severity"] == "warn"
+        for a in src["alerts"]
+    )
+    runs_after = (instance / "state" / "source_runs.json").read_bytes()
+    assert runs_after != runs_before
+    assert json.loads(runs_after)["orte"] == later.isoformat()
+
+
+def test_required_fields_collapse_is_fail(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    payload = fixtures / "treffpunkte.json"
+    write_places(payload, 10)
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    write_places(payload, 5)
+    missing = json.loads(payload.read_text(encoding="utf-8"))
+    for row in json.loads(
+        json.dumps(
+            [
+                {
+                    "id": f"p{i}",
+                    "address": "Teststrasse 1, 8000 Zürich",
+                    "lat": 47.38,
+                    "lon": 8.54,
+                }
+                for i in range(5, 10)
+            ]
+        )
+    ):
+        missing.append(row)
+    payload.write_text(json.dumps(missing) + "\n", encoding="utf-8")
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["health"] == "fail"
+    assert src["item_count"] == 10
+    assert any(a["kind"] == "required_fields_missing" for a in src["alerts"])
+
+
+def test_item_count_drop_error_message_beats_transform_error(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    payload = fixtures / "treffpunkte.json"
+    write_places(payload, 8)
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    rows = json.loads(payload.read_text(encoding="utf-8"))[:3]
+    del rows[0]["title"]
+    payload.write_text(json.dumps(rows) + "\n", encoding="utf-8")
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    src = source_by_id(report, "orte")
+    assert code == 0
+    assert src["health"] == "fail"
+    assert any(e.get("external_id") == "orte:p0" for e in src["errors"])
+    assert "item_count_drop" in (src.get("error_message") or "")
+    assert src["errors"][0]["message"] not in (src.get("error_message") or "")
+
+
+def test_item_count_drop_keeps_unobserved_follow_fingerprints(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    articles = []
+    for i in range(8):
+        articles.append(
+            "<article class='grid-item neu' "
+            f"data-link='file:detail{i}.html'><h2>Yoga {i}</h2></article>"
+        )
+        (fixtures / f"detail{i}.html").write_text(
+            "<div class='partial'><p>gratis</p></div>",
+            encoding="utf-8",
+        )
+    (fixtures / "listing.html").write_text("".join(articles), encoding="utf-8")
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "prog.yml", FOLLOW_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    fp_path = instance / "state" / "follow_fingerprints.json"
+    before = json.loads(fp_path.read_text(encoding="utf-8"))
+    assert len(before["prog"]) == 8
+
+    (fixtures / "listing.html").write_text("".join(articles[:3]), encoding="utf-8")
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    src = source_by_id(report, "prog")
+    assert code == 0
+    assert src["health"] == "fail"
+    assert src["removed"] == 0
+    after = json.loads(fp_path.read_text(encoding="utf-8"))
+    assert after["prog"].keys() == before["prog"].keys()
 
 
 def test_inactive_skipped(tmp_path: Path):
@@ -417,6 +643,7 @@ def test_invalid_yaml_fails_and_other_sources_continue(tmp_path: Path):
     assert code == 0
     bad = source_by_id(report, "aaa")
     assert bad["status"] == "failed"
+    assert bad["health"] == "fail"
     assert source_by_id(report, "orte")["status"] == "ok"
     assert list((instance / "data" / "treffpunkte").rglob("*.json"))
 
@@ -2276,3 +2503,32 @@ def test_zero_selection_without_existing_stock_does_not_alert(tmp_path: Path):
     assert not any(a["kind"] == "media_preserved" for a in entry["alerts"])
     assert "bilder" not in read_document(instance, "places:p1")
     assert image_files(instance) == []
+
+
+def test_dry_run_does_not_call_health_logger(tmp_path: Path, monkeypatch):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    called = []
+    monkeypatch.setattr(
+        "chreisplus.runner.log_source_run",
+        lambda *args, **kwargs: called.append(1) or [],
+    )
+    run(instance, fixtures_dir=FIXTURES, force=True, dry_run=True, now=NOW)
+    assert called == []
+
+
+def test_health_logger_exception_does_not_change_exit_or_files(
+    tmp_path: Path, monkeypatch
+):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("pb down")
+
+    monkeypatch.setattr("chreisplus.runner.log_source_run", boom)
+    code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+    assert code == 0
+    assert list((instance / "data" / "treffpunkte").rglob("*.json"))
+    src = source_by_id(report, "orte")
+    assert any(a["kind"] == "health_log_failed" for a in src["alerts"])

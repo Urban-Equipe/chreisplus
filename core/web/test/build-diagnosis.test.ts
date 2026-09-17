@@ -139,6 +139,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(html).not.toMatch(/von\d+\(fehlend:/);
       expect(html).toMatch(/Treffpunkt[\s\S]*?>1</);
       expect(html).toMatch(/new[\s\S]*?>3</);
+      expect(html).toContain("Quellen in diesem Lauf");
+      expect(html).toContain("src-a");
       expect(html).not.toContain("fonts.googleapis.com");
       expect(stripUmamiScripts(html)).not.toMatch(
         /<script[^>]+src="https:\/\//,

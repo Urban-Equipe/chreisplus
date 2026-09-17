@@ -1,7 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { buildInventory, loadRunReport } from "../src/lib/inventory";
+import {
+  buildInventory,
+  loadRunReport,
+  sourceHealthRows,
+} from "../src/lib/inventory";
 import { loadEntities } from "../src/lib/load-entities";
 
 const mini = fileURLToPath(
@@ -15,5 +19,18 @@ describe("diagnosis data for the page", () => {
     expect(inv.byEntitaet.organisation).toBe(1);
     expect(report?.new).toBe(3);
     expect(inv.total).not.toBe(report?.new);
+  });
+
+  it("exposes per-source harvest health the template must print", () => {
+    const report = loadRunReport(mini);
+    expect(report).not.toBeNull();
+    expect(sourceHealthRows(report!)).toEqual([
+      {
+        id: "src-a",
+        status: "ok",
+        health: "ok",
+        itemCount: 3,
+      },
+    ]);
   });
 });

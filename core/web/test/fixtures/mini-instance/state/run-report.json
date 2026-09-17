@@ -11,8 +11,11 @@
       "alerts": [],
       "changed": 0,
       "errors": [],
+      "health": "ok",
       "id": "src-a",
+      "item_count": 3,
       "new": 3,
+      "previous_item_count": 0,
       "removed": 0,
       "skip_reason": null,
       "status": "ok"

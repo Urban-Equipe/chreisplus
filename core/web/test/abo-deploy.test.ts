@@ -474,6 +474,11 @@ describe("Abo deployment policy", () => {
     expect(caddy).toMatch(/basic_auth/);
   });
 
+  it("documents pipeline source-health logging env in the root README", () => {
+    expect(rootReadme).toMatch(/PIPELINE_ALERT_EMAIL/);
+    expect(rootReadme).toMatch(/quellen_laeufe/);
+  });
+
   it("ships a copyable stage-release.sh matching the documented procedure", () => {
     const script = readRepo("docs/deploy/stage-release.sh");
     expect(script).toMatch(/^#!\/usr\/bin\/env bash/);

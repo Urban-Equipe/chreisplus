@@ -1,7 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { EntityType, Inventory, JoinedEntity, RunReport } from "./types";
+import type {
+  EntityType,
+  Inventory,
+  JoinedEntity,
+  RunReport,
+  SourceHealthRow,
+} from "./types";
 
 const EMPTY_BY_ENTITAET: Record<EntityType, number> = {
   treffpunkt: 0,
@@ -70,4 +76,28 @@ export function loadRunReport(instanceDir: string): RunReport | null {
     throw new Error(`Invalid run-report.json at ${path}`);
   }
   return parsed;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (typeof value === "object" && value !== null) {
+    return value as Record<string, unknown>;
+  }
+  return {};
+}
+
+export function sourceHealthRows(report: RunReport): SourceHealthRow[] {
+  return report.sources.map((raw) => {
+    const source = asRecord(raw);
+    const health = source.health;
+    return {
+      id: typeof source.id === "string" ? source.id : "",
+      status: typeof source.status === "string" ? source.status : "",
+      health:
+        health === "ok" || health === "warn" || health === "fail"
+          ? health
+          : null,
+      itemCount:
+        typeof source.item_count === "number" ? source.item_count : null,
+    };
+  });
 }

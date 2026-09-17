@@ -15,6 +15,10 @@ def source_report(
     alerts: list | None = None,
     geo: dict[str, int] | None = None,
     media: dict[str, object] | None = None,
+    health: str = "ok",
+    item_count: int = 0,
+    previous_item_count: int | None = None,
+    error_message: str | None = None,
 ) -> dict:
     """Build one source entry of the run report.
 
@@ -46,7 +50,12 @@ def source_report(
         "removed": removed,
         "errors": list(errors or []),
         "alerts": list(alerts or []),
+        "health": health,
+        "item_count": item_count,
+        "previous_item_count": previous_item_count,
     }
+    if error_message is not None:
+        report["error_message"] = error_message
     if geo is not None:
         report["geo"] = geo
     if media is not None:

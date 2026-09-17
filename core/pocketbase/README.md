@@ -62,6 +62,13 @@ Indexes:
 - pending cleanup: `(bestaetigt_am, created)`
 - due scan: `(bestaetigt_am, naechster_lauf_am)`
 
+The `quellen_laeufe` migration creates an admin-only pipeline run log: every
+API rule is `null`, rows store run metadata only (never entity documents such
+as titles or descriptions), and the `quellen_laeufe.pb.js` hook prunes rows
+whose `gelaufen_am` is older than 90 days on a daily cron. The Python pipeline
+writes records with `PB_API_TOKEN` (and optional `PB_URL`); when the token is
+unset, logging is skipped silently.
+
 Digest workers acquire and release a short-lived lease through the custom
 superuser route `POST /api/chreisplus/abos/{id}/lease`. Acquire/release run
 inside `app.runInTransaction`; the handler stores the boolean response in an

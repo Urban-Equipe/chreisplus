@@ -4,8 +4,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { buildInventory, loadRunReport } from "../src/lib/inventory";
+import {
+  buildInventory,
+  loadRunReport,
+  sourceHealthRows,
+} from "../src/lib/inventory";
 import { loadEntities } from "../src/lib/load-entities";
+import type { RunReport } from "../src/lib/types";
 
 const mini = fileURLToPath(
   new URL("./fixtures/mini-instance", import.meta.url),
@@ -45,5 +50,40 @@ describe("loadRunReport", () => {
     mkdirSync(join(dir, "state"), { recursive: true });
     writeFileSync(join(dir, "state", "run-report.json"), '{"nope": true}\n');
     expect(() => loadRunReport(dir)).toThrow(/run-report/);
+  });
+});
+
+describe("sourceHealthRows", () => {
+  it("maps source health rows and treats missing health as null", () => {
+    const report = loadRunReport(mini);
+    expect(report).not.toBeNull();
+    const rows = sourceHealthRows(report!);
+    expect(rows[0]).toEqual({
+      id: "src-a",
+      status: "ok",
+      health: "ok",
+      itemCount: 3,
+    });
+  });
+
+  it("treats omitted health as null", () => {
+    const report: RunReport = {
+      new: 0,
+      changed: 0,
+      removed: 0,
+      errors: [],
+      skipped: 0,
+      duration: 0,
+      sources: [{ id: "src-b", status: "ok" }],
+      alerts: [],
+    };
+    expect(sourceHealthRows(report)).toEqual([
+      {
+        id: "src-b",
+        status: "ok",
+        health: null,
+        itemCount: null,
+      },
+    ]);
   });
 });
