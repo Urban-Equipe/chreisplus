@@ -45,4 +45,28 @@ describe("quellen migration", () => {
   });
 });
 
+describe("quellen hooks", () => {
+  const hook = readFileSync(
+    join(pocketbaseRoot, "pb_hooks/quellen.pb.js"),
+    "utf8",
+  );
+
+  it("freezes the caution copy on create and update", () => {
+    expect(hook).toContain("onRecordCreate");
+    expect(hook).toContain("onRecordUpdate");
+    expect(hook).toContain(HINWEIS);
+    expect(hook).toContain('e.record.set("hinweis"');
+  });
+
+  it("posts the rebuild URL only when aktiv changes", () => {
+    expect(hook).toContain("onRecordAfterUpdateSuccess");
+    expect(hook).toContain("QUELLEN_REBUILD_URL");
+    expect(hook).toContain("QUELLEN_REBUILD_TOKEN");
+    expect(hook).toContain("$http.send");
+    expect(hook).toContain("quellen.aktiv");
+    expect(hook).toContain('getBool("aktiv")');
+    expect(hook).toContain("original()");
+  });
+});
+
 export { HINWEIS };
