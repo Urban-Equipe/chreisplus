@@ -1,6 +1,7 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
 import Header from "../../../components/Header.astro";
+import OrganisationEintragenForm from "../../../components/OrganisationEintragenForm.astro";
 import QuelleOrgCard from "../../../components/QuelleOrgCard.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
@@ -12,6 +13,7 @@ import {
   QUELLEN_EMPTY,
   QUELLEN_INTRO,
 } from "../../../lib/quellen/register";
+import "../../../styles/quellen.css";
 import "../../../styles/theme.css";
 
 const instanceDir = resolveInstanceDir(
@@ -48,6 +50,10 @@ const jsonLd = {
       <div class="page-shell page-shell--detail-prose">
         <h1>Quellenverzeichnis</h1>
         <p>{QUELLEN_INTRO}</p>
+        <details class="quellen-eintragen" id="organisation-eintragen">
+          <summary>Organisation eintragen?</summary>
+          <OrganisationEintragenForm base={base} />
+        </details>
         {cards.length === 0 ? (
           <p>{QUELLEN_EMPTY}</p>
         ) : (

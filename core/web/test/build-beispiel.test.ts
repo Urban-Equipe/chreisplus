@@ -215,6 +215,17 @@ describe.skipIf(!beispiel)(
         "Zurzeit sind keine aktiven Quellen eingetragen.",
       );
       expect(quellenHtml).not.toContain("Stand unbekannt");
+      const introAt = quellenHtml.indexOf(
+        "Diese Übersicht zeigt, welche Organisationen derzeit erfasst werden.",
+      );
+      const detailsAt = quellenHtml.indexOf('id="organisation-eintragen"');
+      const listAt = quellenHtml.indexOf('<ul class="quellen-liste">');
+      expect(detailsAt).toBeGreaterThan(introAt);
+      expect(listAt).toBeGreaterThan(detailsAt);
+      expect(quellenHtml).toContain('name="typ" value="organisation"');
+      expect(quellenHtml).not.toMatch(
+        /<details[^>]*id="organisation-eintragen"[^>]*\sopen/,
+      );
       const articles = quellenHtml.match(/<article\b/g) ?? [];
       expect(articles.length).toBeGreaterThan(1);
       const headings = [...quellenHtml.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map(

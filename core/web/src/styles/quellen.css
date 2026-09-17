@@ -52,3 +52,20 @@
 .quelle-org-card__source-stand {
   margin: 0;
 }
+
+.quellen-eintragen {
+  margin-block: 1.5rem 0;
+}
+
+.quellen-eintragen > summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-weight: 900;
+  min-height: 2.75rem;
+}
+
+.quellen-eintragen > summary:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}

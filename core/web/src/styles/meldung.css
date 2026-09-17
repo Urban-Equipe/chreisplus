@@ -68,7 +68,8 @@
 
 .meldung-form textarea,
 .meldung-form input[type="email"],
-.meldung-form input[type="url"] {
+.meldung-form input[type="url"],
+.meldung-form input[type="text"] {
   background: var(--color-paper, #fff);
   border: 1px solid var(--color-ink, #231f20);
   border-radius: 0 0.75rem 0.75rem 0.75rem;
@@ -104,6 +105,24 @@
   font-weight: 900;
   min-height: 2.75rem;
   padding: 0.55rem 1rem;
+}
+
+.meldung-consent {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  margin-block: 0.5rem 1rem;
+  min-height: 2.75rem;
+}
+
+.meldung-consent input[type="checkbox"] {
+  flex: 0 0 auto;
+  min-height: 1.25rem;
+  min-width: 1.25rem;
+}
+
+.meldung-consent label {
+  cursor: pointer;
 }
 
 .meldung-hp {

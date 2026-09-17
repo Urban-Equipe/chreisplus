@@ -42,6 +42,16 @@ describe("touch targets (44×44 / 2.75rem)", () => {
     expect(quellenCss).toMatch(
       /\.quelle-org-card__source-name\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
+    const meldungCss = readCss("meldung.css");
+    expect(quellenCss).toMatch(
+      /\.quellen-eintragen > summary\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(meldungCss).toMatch(
+      /\.meldung-consent\s*\{[^}]*min-height:\s*2\.75rem/s,
+    );
+    expect(meldungCss).toMatch(
+      /input\[type="text"\][^}]*min-height:\s*2\.75rem/s,
+    );
   });
 
   it("keeps header navigation links compact and vertically centered", () => {
