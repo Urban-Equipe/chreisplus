@@ -1,13 +1,15 @@
 ---
 import type { CardModel } from "../lib/liste/card";
+import type { CardTimeOverlay } from "../lib/liste/time-overlay";
 import CategoryIconChip from "./CategoryIconChip.astro";
 
 interface Props {
   model: CardModel;
   heading: "h2" | "h3";
+  timeOverlay?: CardTimeOverlay | null;
 }
 
-const { model, heading: Heading } = Astro.props;
+const { model, heading: Heading, timeOverlay = null } = Astro.props;
 const typeStyles = [
   `--card-type: var(--color-type-${model.typeKey})`,
   `--marker-bg: var(--color-type-${model.typeKey}-marker)`,
@@ -36,6 +38,17 @@ const typeStyles = [
             <li><CategoryIconChip icon={icon} /></li>
           ))}
         </ul>
+      )}
+      {timeOverlay !== null && (
+        <p class="entry-card__time">
+          <time datetime={timeOverlay.startIso}>{timeOverlay.startVisible}</time>
+          {timeOverlay.endeIso !== null && timeOverlay.endeVisible !== null && (
+            <>
+              {"–"}
+              <time datetime={timeOverlay.endeIso}>{timeOverlay.endeVisible}</time>
+            </>
+          )}
+        </p>
       )}
     </div>
     <div class="entry-card__body">

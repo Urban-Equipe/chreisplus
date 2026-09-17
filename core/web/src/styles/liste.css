@@ -59,6 +59,25 @@ html {
   z-index: 1;
 }
 
+.entry-card__time {
+  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
+  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1.2;
+  margin: 0;
+  padding: 0.28rem 0.45rem;
+  pointer-events: none;
+  position: absolute;
+  right: 0.75rem;
+  top: 0.75rem;
+  z-index: 1;
+  white-space: nowrap;
+}
+
 .entry-card__chips > li {
   margin: 0;
 }
