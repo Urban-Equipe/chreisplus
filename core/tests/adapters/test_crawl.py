@@ -570,6 +570,28 @@ def _follow(
     )
 
 
+def test_follow_selectors_hash_changes_when_image_selector_added():
+    from chreisplus.adapters.crawl import follow_selectors_hash
+
+    base = CrawlFollow(
+        url_field="url",
+        selectors={"detail": ".partial::html"},
+        exclude=(".social-bookmark-icons",),
+        required=False,
+    )
+    with_image = CrawlFollow(
+        url_field="url",
+        selectors={
+            "detail": ".partial::html",
+            "image": "img.lozad::attr(data-src)",
+        },
+        exclude=(".social-bookmark-icons",),
+        required=False,
+    )
+    assert follow_selectors_hash(base) != follow_selectors_hash(with_image)
+    assert follow_selectors_hash(base) == follow_selectors_hash(base)
+
+
 def test_follow_fills_inner_html_and_drops_excluded_nodes(tmp_path: Path):
     (tmp_path / "listing.html").write_text(
         "<article class='grid-item' data-link='file:detail.html'>"

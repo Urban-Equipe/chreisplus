@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from chreisplus.adapters.crawl import FollowPrior
+from chreisplus.adapters.crawl import FollowPrior, follow_selectors_hash
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch_batch
@@ -203,9 +203,14 @@ def _run_source(
                 geo=geo,
                 media=_idle_media(source),
             )
+        config_hash = follow_selectors_hash(source.follow)
         follow_prior = {}
         for key, row in all_fingerprints.get(source.id, {}).items():
-            if key in entity_index and row.get("followed") is True:
+            if (
+                key in entity_index
+                and row.get("followed") is True
+                and row.get("selectors_hash") == config_hash
+            ):
                 follow_prior[key] = FollowPrior(
                     fingerprint=row["fingerprint"], followed=True
                 )
@@ -468,8 +473,13 @@ def _import_batch(
                 for key in list(current):
                     if key not in observed:
                         del current[key]
+            config_hash = follow_selectors_hash(source.follow)
             for key, fingerprint in batch.followed_ok.items():
-                current[key] = {"fingerprint": fingerprint, "followed": True}
+                current[key] = {
+                    "fingerprint": fingerprint,
+                    "followed": True,
+                    "selectors_hash": config_hash,
+                }
             merged[source.id] = current
             write_json(instance_dir / FOLLOW_FINGERPRINTS_PATH, merged)
 

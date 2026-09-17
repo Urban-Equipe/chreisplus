@@ -597,6 +597,37 @@ def test_follow_second_run_skips_detail_and_keeps_beschreibung(tmp_path: Path):
     assert later["beschreibung"] == yoga["beschreibung"]
 
 
+def test_follow_without_selectors_hash_refetches_once(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    yoga = _prog_yoga(instance)
+    path = instance / "state" / "follow_fingerprints.json"
+    state = json.loads(path.read_text(encoding="utf-8"))
+    row = state["prog"][yoga["external_id"]]
+    row.pop("selectors_hash", None)
+    path.write_text(json.dumps(state), encoding="utf-8")
+    (fixtures / "detail.html").write_text(
+        "<div class='partial'><p>after-hash</p></div>",
+        encoding="utf-8",
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1))
+    later = _prog_yoga(instance)
+    assert "after-hash" in later["beschreibung"]["de"]
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert "selectors_hash" in saved["prog"][later["external_id"]]
+
+
+def test_follow_second_run_writes_selectors_hash(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    yoga = _prog_yoga(instance)
+    state = json.loads(
+        (instance / "state" / "follow_fingerprints.json").read_text(encoding="utf-8")
+    )
+    assert isinstance(state["prog"][yoga["external_id"]]["selectors_hash"], str)
+    assert len(state["prog"][yoga["external_id"]]["selectors_hash"]) == 64
+
+
 def test_follow_class_change_refetches(tmp_path: Path):
     instance, fixtures = _follow_instance(tmp_path)
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)
