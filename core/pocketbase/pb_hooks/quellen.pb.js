@@ -1,16 +1,21 @@
 // Frozen Admin caution. DRIFT GUARD: keep in sync with
 // core/web/test/quellen-migration.test.ts HINWEIS.
-var QUELLEN_HINWEIS =
-  "Vorsicht: Das Umschalten von «aktiv» startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
-
+// The caution string is inlined: PocketBase's JSVM does not close file-level
+// vars into onRecord* callbacks (QUELLEN_HINWEIS would be a ReferenceError).
 onRecordCreate((e) => {
-  e.record.set("hinweis", QUELLEN_HINWEIS);
+  e.record.set(
+    "hinweis",
+    "Vorsicht: Das Umschalten von «aktiv» startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.",
+  );
 
   e.next();
 }, "quellen");
 
 onRecordUpdate((e) => {
-  e.record.set("hinweis", QUELLEN_HINWEIS);
+  e.record.set(
+    "hinweis",
+    "Vorsicht: Das Umschalten von «aktiv» startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.",
+  );
 
   e.next();
 }, "quellen");
