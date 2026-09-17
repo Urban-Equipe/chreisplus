@@ -1,3 +1,23 @@
+import type { EntityTypeKey, ThemeTypeColors } from "../theme/types";
+import { ENTITY_TYPE_KEYS } from "../theme/types";
+
+function isEntityTypeKey(value: string): value is EntityTypeKey {
+  return (ENTITY_TYPE_KEYS as readonly string[]).includes(value);
+}
+
+export function pinColorsForEntity(
+  entitaet: string,
+  types: Record<EntityTypeKey, ThemeTypeColors>,
+): { pinColor: string; pinStrokeColor: string } {
+  const key: EntityTypeKey = isEntityTypeKey(entitaet)
+    ? entitaet
+    : "treffpunkt";
+  return {
+    pinColor: types[key].markerFill,
+    pinStrokeColor: types[key].markerText,
+  };
+}
+
 const FALLBACK_INK = "#231F20";
 const FALLBACK_PAPER = "#FFFFFF";
 

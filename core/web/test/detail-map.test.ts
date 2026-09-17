@@ -1,0 +1,177 @@
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
+import {
+  BUILD_TEST_TIMEOUT,
+  buildWithSanitizedEnv,
+  clientDist,
+  mapFeatures,
+  mini,
+  stripUmamiScripts,
+  webRoot,
+  writeMapFixture,
+} from "./helpers/build-harness";
+
+function sectionAfter(html: string, heading: string): string {
+  const headingAt = html.indexOf(`<h2>${heading}</h2>`);
+  expect(headingAt, heading).toBeGreaterThan(-1);
+  const start = html.lastIndexOf("<section", headingAt);
+  expect(start, `${heading} section`).toBeGreaterThan(-1);
+  const nextHeading = html.indexOf("<h2>", headingAt + 1);
+  return html.slice(start, nextHeading === -1 ? html.length : nextHeading);
+}
+
+describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
+  it("puts a locator beside the linked Treffpunkt on Aktivität and Ressource", () => {
+    buildWithSanitizedEnv(mini);
+    resetThemeCache();
+    const theme = loadTheme(mini);
+
+    const woche = readFileSync(
+      join(clientDist, "de/aktivitaet/woche/index.html"),
+      "utf8",
+    );
+    const treffSection = sectionAfter(woche, "Treffpunkt");
+    expect(treffSection).toContain('class="entry-card"');
+    expect(treffSection).toContain('data-karte-mode="locator"');
+    expect(treffSection).toContain("Die Karte benötigt JavaScript.");
+    expect(treffSection).not.toContain("Liste darunter");
+    expect(mapFeatures(treffSection)).toEqual([
+      expect.objectContaining({
+        properties: expect.objectContaining({
+          id: "ak_woche",
+          href: "/de/aktivitaet/woche/",
+        }),
+      }),
+    ]);
+    expect(treffSection).toContain(
+      `data-pin-color="${theme.types.aktivitaet.markerFill}"`,
+    );
+    expect(treffSection).toContain(
+      `data-pin-stroke-color="${theme.types.aktivitaet.markerText}"`,
+    );
+    expect(woche).toContain('data-style-url="/karte/basemap-style.json"');
+    expect(woche).not.toContain("fonts.googleapis.com");
+    expect(stripUmamiScripts(woche)).not.toMatch(
+      /<script[^>]+src="https?:\/\//,
+    );
+
+    const kueche = readFileSync(
+      join(clientDist, "de/ressource/kueche/index.html"),
+      "utf8",
+    );
+    const kuecheSection = sectionAfter(kueche, "Treffpunkt");
+    expect(kuecheSection).toContain('class="entry-card"');
+    expect(kuecheSection).toContain('data-karte-mode="locator"');
+    expect(mapFeatures(kuecheSection)[0]?.properties.href).toBe(
+      "/de/ressource/kueche/",
+    );
+    expect(kuecheSection).toContain(
+      `data-pin-color="${theme.types.ressource.markerFill}"`,
+    );
+
+    const park = readFileSync(
+      join(clientDist, "de/treffpunkt/park/index.html"),
+      "utf8",
+    );
+    const ort = sectionAfter(park, "Ort");
+    expect(ort).toContain("detail-ort--solo");
+    expect(ort).toContain('data-karte-mode="locator"');
+    expect(ort).not.toContain('class="entry-card"');
+    const aktivitaetenAt = park.indexOf("<h2>Aktivitäten</h2>");
+    const ortAt = park.indexOf("<h2>Ort</h2>");
+    expect(ortAt).toBeGreaterThan(-1);
+    expect(aktivitaetenAt).toBeGreaterThan(ortAt);
+    expect(mapFeatures(ort)[0]?.properties.href).toBe("/de/treffpunkt/park/");
+    expect(park).toContain("aaaaaaaa");
+
+    const kurs = readFileSync(
+      join(clientDist, "de/aktivitaet/kurs/index.html"),
+      "utf8",
+    );
+    expect(kurs).not.toContain("data-karte");
+    expect(kurs).not.toContain("<h2>Ort</h2>");
+    expect(kurs).not.toContain("<h2>Treffpunkt</h2>");
+
+    const browse = readFileSync(
+      join(clientDist, "de/karte/treffpunkt/index.html"),
+      "utf8",
+    );
+    expect(browse).toContain("Liste darunter");
+    expect(browse).not.toContain('data-karte-mode="locator"');
+  });
+
+  it("shows Ort without a place-card when the Aktivität has own coordinates", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-detail-own-"));
+    try {
+      writeMapFixture(dir, "pins");
+      buildWithSanitizedEnv(dir);
+      const html = readFileSync(
+        join(clientDist, "de/aktivitaet/eigen/index.html"),
+        "utf8",
+      );
+      expect(html).toContain("<h2>Ort</h2>");
+      expect(html).not.toContain("<h2>Treffpunkt</h2>");
+      expect(html).toContain("detail-ort--solo");
+      expect(mapFeatures(html)[0]?.properties.href).toBe(
+        "/de/aktivitaet/eigen/",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps the Treffpunkt card and omits the map when nothing has coordinates", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-detail-nogeo-"));
+    try {
+      cpSync(mini, dir, { recursive: true });
+      const parkPath = join(dir, "data/treffpunkte/src-a/tp_park.json");
+      const park = JSON.parse(readFileSync(parkPath, "utf8")) as {
+        lat: number | null;
+        lon: number | null;
+      } & Record<string, unknown>;
+      park.lat = null;
+      park.lon = null;
+      writeFileSync(parkPath, `${JSON.stringify(park, null, 2)}\n`);
+      buildWithSanitizedEnv(dir);
+
+      const woche = readFileSync(
+        join(clientDist, "de/aktivitaet/woche/index.html"),
+        "utf8",
+      );
+      expect(woche).toContain("<h2>Treffpunkt</h2>");
+      expect(woche).toContain('class="entry-card"');
+      expect(woche).not.toContain("data-karte");
+
+      const parkHtml = readFileSync(
+        join(clientDist, "de/treffpunkt/park/index.html"),
+        "utf8",
+      );
+      expect(parkHtml).not.toContain("<h2>Ort</h2>");
+      expect(parkHtml).not.toContain("data-karte");
+      expect(parkHtml).toContain("<h2>Aktivitäten</h2>");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("detail mini-map CSS file", () => {
+  it("does not apply browse 28rem min-height to the locator", () => {
+    const detail = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    const karte = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
+    expect(detail).not.toMatch(/min-height:\s*28rem/);
+    expect(karte).toMatch(
+      /\.karte-wrap--locator \.karte-canvas\s*\{[^}]*min-height:\s*0/s,
+    );
+  });
+});

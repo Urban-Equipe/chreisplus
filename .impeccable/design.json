@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-16T20:18:04.000Z",
+  "generatedAt": "2026-09-17T18:41:00.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -374,6 +374,14 @@
       "css": ".ds-group { --group-color: var(--color-type-aktivitaet, var(--color-ink)); --group-text-color: var(--color-type-aktivitaet-text, var(--color-ink)); color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-group summary { align-items: center; border-block-end: 4px solid var(--group-color); color: var(--group-text-color); cursor: pointer; display: flex; font-size: 1.125rem; font-weight: 900; justify-content: space-between; list-style: none; min-height: 2.75rem; text-transform: uppercase; } .ds-group summary::-webkit-details-marker { display: none; } .ds-group summary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-group__links { list-style: none; margin: 0; padding: 0.35rem 0 0; } .ds-group__links a { border-block-end: 1px solid color-mix(in srgb, var(--group-color) 32%, transparent); color: inherit; display: block; font-weight: 900; min-height: 2.75rem; padding: 0.65rem 0.75rem; text-decoration: none; text-transform: lowercase; } .ds-group__links a:hover, .ds-group__links a:focus-visible { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 28%, transparent); } .ds-group__links a:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
+      "name": "Map Canvas",
+      "kind": "custom",
+      "refersTo": "karte-canvas",
+      "description": "Browse and detail map frame: muted wash, mixed-ink hairline, 1rem cut corner. Not a floating card; no drop shadow.",
+      "html": "<div class=\"ds-karte\"><div class=\"ds-karte__canvas\" aria-label=\"Interaktive Karte\"></div><p class=\"ds-karte__attr\">Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps</p></div>",
+      "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0 1rem 1rem 1rem; min-height: 12rem; overflow: hidden; width: 100%; } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+    },
+    {
       "name": "Option Pill",
       "kind": "chip",
       "refersTo": "option-pill",
@@ -448,7 +456,7 @@
       {
         "name": "The Image Cascade Rule",
         "body": "Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → generic per-category fallback. Ressource: no image — type colour + icon only. Two-letter oversized graphics are dropped.",
-        "section": "colors"
+        "section": "components"
       }
     ],
     "dos": [

@@ -1,0 +1,178 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { FeatureCollection } from "geojson";
+import { describe, expect, it } from "vitest";
+import { pinColorsForEntity } from "../src/lib/karte/pin-colors";
+import type { ThemeTypeColors } from "../src/lib/theme/types";
+import {
+  fitBoundsThenApplyModeZoom,
+  karteAddsClusterUi,
+  pinSourceOptions,
+  zoomAfterFit,
+  zoomForDefaultView,
+} from "../src/scripts/karte-client";
+import { webRoot } from "./helpers/build-harness";
+
+const types: Record<
+  "aktivitaet" | "ressource" | "treffpunkt",
+  ThemeTypeColors
+> = {
+  aktivitaet: {
+    fill: "#F1471D",
+    textOnPaper: "#231F20",
+    markerFill: "#AA1100",
+    markerText: "#FFFFFF",
+  },
+  ressource: {
+    fill: "#305C13",
+    textOnPaper: "#231F20",
+    markerFill: "#1A330A",
+    markerText: "#FFFFFF",
+  },
+  treffpunkt: {
+    fill: "#F9A70D",
+    textOnPaper: "#231F20",
+    markerFill: "#7A4A00",
+    markerText: "#FFFFFF",
+  },
+};
+
+const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
+
+describe("locator vs browse map mode", () => {
+  it("disables clustering for locator and keeps browse cluster radius", () => {
+    expect(pinSourceOptions(empty, "locator")).toEqual({
+      type: "geojson",
+      data: empty,
+      cluster: false,
+    });
+    expect(pinSourceOptions(empty, "browse")).toEqual({
+      type: "geojson",
+      data: empty,
+      cluster: true,
+      clusterMaxZoom: 14,
+      clusterRadius: 40,
+    });
+  });
+
+  it("skips cluster layers and pin popups in locator mode", () => {
+    expect(karteAddsClusterUi("locator")).toBe(false);
+    expect(karteAddsClusterUi("browse")).toBe(true);
+  });
+
+  it("does not apply the city zoom pullback in locator mode", () => {
+    expect(zoomAfterFit(12, "locator")).toBe(12);
+    expect(zoomAfterFit(12, "browse")).toBe(zoomForDefaultView(12));
+    expect(zoomAfterFit(12, "browse")).toBe(10);
+  });
+
+  it("fits pin bounds synchronously so zoomAfterFit sees the fitted zoom", () => {
+    let zoom = 1;
+    const map = {
+      fitBounds(
+        _bounds: unknown,
+        opts: { padding: number; maxZoom: number; duration: number },
+      ) {
+        expect(opts.duration).toBe(0);
+        zoom = 12;
+      },
+      getZoom: () => zoom,
+      setZoom: (next: number) => {
+        zoom = next;
+      },
+    };
+    const bounds: [[number, number], [number, number]] = [
+      [8.5, 47.3],
+      [8.6, 47.4],
+    ];
+    fitBoundsThenApplyModeZoom(map, bounds, "locator");
+    expect(zoom).toBe(12);
+    zoom = 1;
+    fitBoundsThenApplyModeZoom(map, bounds, "browse");
+    expect(zoom).toBe(10);
+  });
+});
+
+describe("pinColorsForEntity", () => {
+  it("uses the page entity type, not Treffpunkt, for Aktivität", () => {
+    const pins = pinColorsForEntity("aktivitaet", types);
+    expect(pins.pinColor).toBe("#AA1100");
+    expect(pins.pinStrokeColor).toBe("#FFFFFF");
+    expect(pins.pinColor).not.toBe(types.treffpunkt.markerFill);
+  });
+
+  it("uses Ressource and Treffpunkt marker pairs for those pages", () => {
+    expect(pinColorsForEntity("ressource", types).pinColor).toBe("#1A330A");
+    expect(pinColorsForEntity("treffpunkt", types).pinColor).toBe("#7A4A00");
+  });
+});
+
+describe("Karte locator chrome", () => {
+  it("defaults to browse copy and switches hint, id, and mode for locator", () => {
+    const astro = readFileSync(
+      join(webRoot, "src/components/Karte.astro"),
+      "utf8",
+    );
+    expect(astro).toContain('mode?: "browse" | "locator"');
+    expect(astro).toContain("chreisplus-detail-karte");
+    expect(astro).toContain("data-karte-mode");
+    expect(astro).toContain("Die Karte benötigt JavaScript.");
+    expect(astro).toContain(
+      "Die interaktive Karte benötigt JavaScript. Die Liste darunter bleibt",
+    );
+    expect(astro).toContain("karte-wrap--locator");
+    expect(astro).toContain("try {");
+    expect(astro).toContain("mountKarte(");
+    expect(astro).toContain("mode");
+  });
+
+  it("hides the locator canvas until JS mounts and does not change browse min-height", () => {
+    const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
+    expect(css).toMatch(/\.karte-canvas\s*\{[^}]*min-height:\s*28rem/s);
+    expect(css).toMatch(
+      /\.karte-wrap--locator:not\(\.karte-ist-aktiv\)\s+\.karte-canvas\s*\{[^}]*display:\s*none/s,
+    );
+    expect(css).toMatch(/\.karte-wrap--locator\s*\{[^}]*margin-block:\s*0/s);
+    expect(css).not.toMatch(
+      /\.karte-wrap--locator[^{]*\{[^}]*min-height:\s*28rem/s,
+    );
+  });
+});
+
+describe("DetailOrt", () => {
+  it("owns Treffpunkt vs Ort heading, locator Karte, and listing-grid tracks", () => {
+    const astro = readFileSync(
+      join(webRoot, "src/components/DetailOrt.astro"),
+      "utf8",
+    );
+    expect(astro).toContain('heading = card !== null ? "Treffpunkt" : "Ort"');
+    expect(astro).toContain('mode="locator"');
+    expect(astro).toContain("<EntryCard");
+    expect(astro).toContain('heading="h3"');
+    expect(astro).toContain("detail-ort");
+    expect(astro).toContain("detail-ort--solo");
+    expect(astro).toContain("detail-ort__cards");
+    expect(astro).not.toContain("eintrags-liste");
+  });
+
+  it("places the map in the next listing column and uses 3:2 when stacked or solo", () => {
+    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    expect(css).toMatch(
+      /\.detail-ort\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s,
+    );
+    expect(css).toMatch(/\.detail-ort\s*\{[^}]*align-items:\s*stretch/s);
+    expect(css).toMatch(
+      /\.detail-ort--solo\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 63\.999rem\)[\s\S]*\.detail-ort:not\(\.detail-ort--solo\)\s*\{[^}]*repeat\(2/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 39\.999rem\)[\s\S]*\.detail-ort:not\(\.detail-ort--solo\)\s*\{[^}]*minmax\(0,\s*1fr\)/s,
+    );
+    expect(css).toMatch(/\.detail-ort--solo[\s\S]*aspect-ratio:\s*3\s*\/\s*2/);
+    expect(css).toMatch(
+      /@media \(max-width: 39\.999rem\)[\s\S]*aspect-ratio:\s*3\s*\/\s*2/,
+    );
+  });
+});

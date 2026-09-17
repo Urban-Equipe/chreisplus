@@ -8,27 +8,35 @@ interface Props {
   initialBounds?: [[number, number], [number, number]];
   pinColor?: string;
   pinStrokeColor?: string;
+  mode?: "browse" | "locator";
 }
 
 const {
   featuresJson,
   styleUrl,
-  containerId = "chreisplus-karte",
   initialBounds,
   pinColor,
   pinStrokeColor,
+  mode = "browse",
 } = Astro.props;
+const containerId =
+  Astro.props.containerId ??
+  (mode === "locator" ? "chreisplus-detail-karte" : "chreisplus-karte");
+const wrapClass =
+  mode === "locator" ? "karte-wrap karte-wrap--locator" : "karte-wrap";
+const hinweis =
+  mode === "locator"
+    ? "Die Karte benötigt JavaScript."
+    : "Die interaktive Karte benötigt JavaScript. Die Liste darunter bleibt vollständig nutzbar.";
 ---
 
-<div class="karte-wrap" data-karte-wrap>
-  <p class="karte-js-hinweis">
-    Die interaktive Karte benötigt JavaScript. Die Liste darunter bleibt
-    vollständig nutzbar.
-  </p>
+<div class={wrapClass} data-karte-wrap>
+  <p class="karte-js-hinweis">{hinweis}</p>
   <section
     id={containerId}
     class="karte-canvas"
     data-karte
+    data-karte-mode={mode === "locator" ? "locator" : undefined}
     data-style-url={styleUrl}
     data-features={featuresJson}
     data-pin-color={pinColor}
@@ -43,7 +51,7 @@ const {
 
 <script>
 import type { FeatureCollection } from "geojson";
-import { mountKarte } from "../scripts/karte-client";
+import { type KarteMode, mountKarte } from "../scripts/karte-client";
 
 for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
   if (element.dataset.karteMounted === "true") continue;
@@ -58,19 +66,27 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
         [number, number],
       ])
     : undefined;
+  const mode: KarteMode =
+    element.dataset.karteMode === "locator" ? "locator" : "browse";
   const list = document.querySelector<HTMLElement>("[data-karte-liste]");
   const emptyNote = document.querySelector<HTMLElement>(
     "[data-karte-leerer-ausschnitt]",
   );
-  mountKarte({
-    container: element,
-    features,
-    styleUrl,
-    initialBounds,
-    list,
-    emptyNote,
-  });
-  element.dataset.karteMounted = "true";
-  element.closest("[data-karte-wrap]")?.classList.add("karte-ist-aktiv");
+  const wrap = element.closest("[data-karte-wrap]");
+  try {
+    mountKarte({
+      container: element,
+      features,
+      styleUrl,
+      initialBounds,
+      list,
+      emptyNote,
+      mode,
+    });
+    element.dataset.karteMounted = "true";
+    wrap?.classList.add("karte-ist-aktiv");
+  } catch {
+    element.dataset.karteMounted = "true";
+  }
 }
 </script>
