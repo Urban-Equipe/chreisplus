@@ -10,6 +10,8 @@ from chreisplus.register.models import (
     CrawlFollow,
     GeoBounds,
     GeoConfig,
+    HttpImagesLimits,
+    HttpImagesMediaConfig,
     MediaConfig,
     MediaLimits,
     Source,
@@ -44,10 +46,22 @@ def _load_follow(raw: dict) -> CrawlFollow | None:
     )
 
 
-def _load_media(raw: dict) -> MediaConfig | None:
+def _load_media(raw: dict) -> MediaConfig | HttpImagesMediaConfig | None:
     value = raw.get("media")
     if value is None:
         return None
+    if value["type"] == "http_images":
+        limits_raw = value["limits"]
+        for field in ("max_file_bytes", "max_entries", "max_total_bytes"):
+            if limits_raw[field] < 1:
+                raise ValueError(f"{field} must be greater than or equal to 1")
+        return HttpImagesMediaConfig(
+            type=value["type"],
+            url_path=value["url_path"],
+            limit=value["limit"],
+            bild_herkunft=value["bild_herkunft"],
+            limits=HttpImagesLimits(**limits_raw),
+        )
     pattern = re.compile(value["path_regex"])
     if "key" not in pattern.groupindex:
         raise ValueError("media path_regex must define named group 'key'")

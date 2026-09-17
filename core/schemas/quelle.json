@@ -165,43 +165,68 @@
       "additionalProperties": {"$ref": "#/$defs/mappingExpression"}
     },
     "media": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type",
-        "url",
-        "record_key",
-        "path_regex",
-        "limit",
-        "bild_herkunft",
-        "source_url",
-        "limits"
-      ],
-      "properties": {
-        "type": {"const": "zip_images"},
-        "url": {"type": "string"},
-        "record_key": {"type": "string"},
-        "path_regex": {"type": "string"},
-        "limit": {"type": "integer", "minimum": 1},
-        "bild_herkunft": {"type": "string"},
-        "source_url": {"type": "string"},
-        "limits": {
+      "oneOf": [
+        {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "max_archive_bytes",
-            "max_entries",
-            "max_file_bytes",
-            "max_total_uncompressed_bytes"
+            "type",
+            "url",
+            "record_key",
+            "path_regex",
+            "limit",
+            "bild_herkunft",
+            "source_url",
+            "limits"
           ],
           "properties": {
-            "max_archive_bytes": {"type": "integer", "minimum": 1},
-            "max_entries": {"type": "integer", "minimum": 1},
-            "max_file_bytes": {"type": "integer", "minimum": 1},
-            "max_total_uncompressed_bytes": {"type": "integer", "minimum": 1}
+            "type": {"const": "zip_images"},
+            "url": {"type": "string"},
+            "record_key": {"type": "string"},
+            "path_regex": {"type": "string"},
+            "limit": {"type": "integer", "minimum": 1},
+            "bild_herkunft": {"type": "string"},
+            "source_url": {"type": "string"},
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "max_archive_bytes",
+                "max_entries",
+                "max_file_bytes",
+                "max_total_uncompressed_bytes"
+              ],
+              "properties": {
+                "max_archive_bytes": {"type": "integer", "minimum": 1},
+                "max_entries": {"type": "integer", "minimum": 1},
+                "max_file_bytes": {"type": "integer", "minimum": 1},
+                "max_total_uncompressed_bytes": {"type": "integer", "minimum": 1}
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "url_path", "limit", "bild_herkunft", "limits"],
+          "properties": {
+            "type": {"const": "http_images"},
+            "url_path": {"type": "string", "minLength": 1},
+            "limit": {"type": "integer", "minimum": 1},
+            "bild_herkunft": {"type": "string"},
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["max_file_bytes", "max_entries", "max_total_bytes"],
+              "properties": {
+                "max_file_bytes": {"type": "integer", "minimum": 1},
+                "max_entries": {"type": "integer", "minimum": 1},
+                "max_total_bytes": {"type": "integer", "minimum": 1}
+              }
+            }
           }
         }
-      }
+      ]
     },
     "kategorien_mapping": {"type": "object"},
     "defaults": {"type": "object"},

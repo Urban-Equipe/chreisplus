@@ -263,7 +263,7 @@ def prepare_zip_images(
     instance_dir: Path,
 ) -> PreparedMedia:
     media = source.media
-    if media is None or media.type != "zip_images":
+    if not isinstance(media, MediaConfig) or media.type != "zip_images":
         raise ValueError("source must define zip_images media")
     if len(payload) > media.limits.max_archive_bytes:
         raise MediaArchiveError("ZIP archive exceeds archive size limit")
