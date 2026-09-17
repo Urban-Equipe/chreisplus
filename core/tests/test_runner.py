@@ -568,6 +568,49 @@ def _follow_instance(
     return instance, fixtures
 
 
+def _follow_images_yml() -> str:
+    return FOLLOW_YML.replace(
+        '    detail: ".partial::html"\n',
+        '    detail: ".partial::html"\n    image: "img.lozad::attr(data-src)"\n',
+    ).replace(
+        "    transform: html_text\n",
+        "    transform: html_text\n  bilder:\n    path: _media.bilder\n",
+    ).replace(
+        "bildrechte: keine\naktiv: true\n",
+        """\
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 4000
+    max_total_bytes: 209715200
+""",
+    )
+
+
+def _follow_images_instance(tmp_path: Path) -> tuple[Path, Path]:
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    (fixtures / "listing.html").write_text(
+        "<article class='grid-item neu' data-link='file:detail.html'>"
+        "<h2>Yoga</h2></article>",
+        encoding="utf-8",
+    )
+    (fixtures / "detail.html").write_text(
+        "<img class='lozad' data-src='file:hero.jpg'>"
+        "<div class='partial'><p>gratis</p></div>",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "prog.yml", _follow_images_yml())
+    return instance, fixtures
+
+
 def _prog_yoga(instance: Path) -> dict:
     return json.loads(
         next((instance / "data" / "aktivitaeten" / "prog").glob("*.json")).read_text(
@@ -777,6 +820,49 @@ def test_missing_entity_file_refetches_follow_beschreibung(tmp_path: Path):
     assert source_by_id(report, "prog")["status"] == "ok"
     later = _prog_yoga(instance)
     assert "wieder-da" in later["beschreibung"]["de"]
+
+
+FOLLOW_JPEG = b"\xff\xd8\xff\xe0" + b"follow-jpeg"
+
+
+def test_http_images_second_run_skips_follow_and_image_get(tmp_path: Path, monkeypatch):
+    from chreisplus.adapters.files import get_payload as real_get
+
+    instance, fixtures = _follow_images_instance(tmp_path)
+    (fixtures / "hero.jpg").write_bytes(FOLLOW_JPEG)
+    calls: list[str] = []
+
+    def wrapped(url, fixtures_dir, http=None):
+        calls.append(url)
+        return real_get(url, fixtures_dir, http)
+
+    monkeypatch.setattr("chreisplus.media.http_images.get_payload", wrapped)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert any(str(call).endswith("hero.jpg") or "hero.jpg" in str(call) for call in calls)
+    yoga = _prog_yoga(instance)
+    assert yoga["bilder"][0]["bild_herkunft"] == "quelle"
+    image_calls = [c for c in calls if "hero.jpg" in str(c)]
+    assert image_calls
+    calls.clear()
+    (fixtures / "detail.html").unlink()
+    (fixtures / "hero.jpg").unlink()
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1))
+    later = _prog_yoga(instance)
+    assert later["bilder"] == yoga["bilder"]
+    assert later["beschreibung"] == yoga["beschreibung"]
+    assert calls == []
+
+
+def test_http_images_does_not_use_zip_archive_timeout(tmp_path: Path, monkeypatch):
+    instance, fixtures = _follow_images_instance(tmp_path)
+    (fixtures / "hero.jpg").write_bytes(FOLLOW_JPEG)
+    monkeypatch.setattr("chreisplus.runner.MEDIA_TIMEOUT_S", 0.0001)
+    # If dispatch wrongly wraps each image in the ZIP archive timeout executor
+    # with 0.0001s, the source fails or media_failed. It must succeed.
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert code == 0
+    assert source_by_id(report, "prog")["status"] == "ok"
+    assert "bilder" in _prog_yoga(instance)
 
 
 def test_geo_source_reports_resolution_counts_and_detailed_alerts(tmp_path: Path):

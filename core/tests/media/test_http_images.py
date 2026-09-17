@@ -230,3 +230,134 @@ def test_prepare_http_images_skips_svg_and_data_uri(tmp_path: Path, monkeypatch)
     assert "_media" not in records[1]
     assert prepared.stats.invalid >= 1
     prepared.cleanup()
+
+
+def test_second_prepare_does_not_get_existing_url(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    calls: list[str] = []
+
+    def fake_get(url, fixtures_dir, http=None):
+        calls.append(url)
+        return JPEG
+
+    monkeypatch.setattr("chreisplus.media.http_images.get_payload", fake_get)
+    source = _source()
+    url = "https://example.org/a.jpg"
+    records = [{"url": "https://example.org/a", "image": url}]
+    ext_id = upsert_key("prog", "https://example.org/a")
+    first = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={},
+        skipped_follow=(),
+        followed_ok={ext_id: "1"},
+    )
+    first.commit()
+    calls.clear()
+    records2 = [{"url": "https://example.org/a", "image": url}]
+    second = prepare_http_images(
+        records2,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={},
+        skipped_follow=(),
+        followed_ok={ext_id: "1"},
+    )
+    assert calls == []
+    assert records2[0]["_media"]["bilder"][0]["bild_quelle_url"] == url
+    second.cleanup()
+
+
+def test_skipped_follow_reuses_stored_bilder(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("no GET")),
+    )
+    source = _source()
+    url = "https://example.org/a.jpg"
+    ext_id = upsert_key("prog", "https://example.org/a")
+    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
+    target = tmp_path / "data" / "bilder" / "prog"
+    target.mkdir(parents=True)
+    (target / f"{digest}.jpg").write_bytes(JPEG)
+    entity = tmp_path / "entity.json"
+    entity.write_text(
+        json.dumps(
+            {
+                "bilder": [
+                    {
+                        "bild_url": f"/bilder/prog/{digest}.jpg",
+                        "bild_quelle_url": url,
+                        "bild_herkunft": "quelle",
+                        "bild_urheber": None,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    records = [{"url": "https://example.org/a", "image": None}]
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={ext_id: entity},
+        skipped_follow=(ext_id,),
+        followed_ok={},
+    )
+    assert records[0]["_media"]["bilder"][0]["bild_url"] == f"/bilder/prog/{digest}.jpg"
+    prepared.cleanup()
+
+
+def test_successful_follow_without_image_clears_bilder(tmp_path: Path, monkeypatch):
+    from chreisplus.media.http_images import prepare_http_images
+
+    monkeypatch.setattr(
+        "chreisplus.media.http_images.get_payload",
+        lambda *args, **kwargs: JPEG,
+    )
+    source = _source()
+    url = "https://example.org/a.jpg"
+    ext_id = upsert_key("prog", "https://example.org/a")
+    digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
+    target = tmp_path / "data" / "bilder" / "prog"
+    target.mkdir(parents=True)
+    (target / f"{digest}.jpg").write_bytes(JPEG)
+    entity = tmp_path / "entity.json"
+    entity.write_text(
+        json.dumps(
+            {
+                "bilder": [
+                    {
+                        "bild_url": f"/bilder/prog/{digest}.jpg",
+                        "bild_quelle_url": url,
+                        "bild_herkunft": "quelle",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    records = [{"url": "https://example.org/a", "image": None}]
+    prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={ext_id: entity},
+        skipped_follow=(),
+        followed_ok={ext_id: "1"},
+    ).cleanup()
+    assert "_media" not in records[0]
+
