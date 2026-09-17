@@ -1,0 +1,12 @@
+{
+  "results": [
+    {
+      "attrs": {
+        "label": "Outside Switzerland",
+        "lat": 40.0,
+        "lon": 8.54,
+        "origin": "address"
+      }
+    }
+  ]
+}

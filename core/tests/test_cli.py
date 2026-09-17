@@ -99,7 +99,14 @@ def test_cli_dry_run_prints_json_and_writes_nothing(
     assert payload["sources"]
     assert payload["sources"][0]["id"] == "orte"
     assert not (instance / "data").exists()
-    assert not (instance / "state").exists()
+    assert not (instance / "state" / "run-report.json").exists()
+    if (instance / "state").exists():
+        leftovers = [
+            p.relative_to(instance / "state")
+            for p in (instance / "state").rglob("*")
+            if p.is_file()
+        ]
+        assert all(p.parts[0] == "cache" for p in leftovers)
 
 
 def test_cli_dry_run_after_run_preserves_bytes(
@@ -111,7 +118,11 @@ def test_cli_dry_run_after_run_preserves_bytes(
         main(["run", "--instance", str(instance), "--force"])
     capsys.readouterr()
     before_data = tree_bytes(instance / "data")
-    before_state = tree_bytes(instance / "state")
+    before_state = {
+        rel: data
+        for rel, data in tree_bytes(instance / "state").items()
+        if not rel.startswith("cache/")
+    }
 
     with pytest.raises(SystemExit) as exc:
         main(["run", "--instance", str(instance), "--force", "--dry-run"])
@@ -119,7 +130,12 @@ def test_cli_dry_run_after_run_preserves_bytes(
     assert exc.value.code == 0
     json.loads(capsys.readouterr().out)
     assert tree_bytes(instance / "data") == before_data
-    assert tree_bytes(instance / "state") == before_state
+    after_state = {
+        rel: data
+        for rel, data in tree_bytes(instance / "state").items()
+        if not rel.startswith("cache/")
+    }
+    assert after_state == before_state
 
 
 def test_cli_all_due_failed_exit_1(tmp_path: Path):
@@ -150,3 +166,17 @@ def test_cli_quellen_aktiv_writes_snapshot_without_token(tmp_path: Path):
         (instance / "state" / "quellen_aktiv.json").read_text(encoding="utf-8")
     )
     assert payload["quellen"]["orte"] is True
+
+
+def test_run_enables_live_geocode(monkeypatch, tmp_path: Path):
+    seen = {}
+
+    def fake_run(instance_dir, **kwargs):
+        seen.update(kwargs)
+        return 0, {"sources": []}
+
+    monkeypatch.setattr("chreisplus.cli.run", fake_run)
+    with pytest.raises(SystemExit) as exc:
+        main(["run", "--instance", str(tmp_path)])
+    assert exc.value.code == 0
+    assert seen.get("live_geocode") is True

@@ -18,6 +18,8 @@ from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch_batch
 from chreisplus.adapters.result import AdapterBatch
+from chreisplus.geo.geocode import Geocoder, GeoLookup, normalize_address_key
+from chreisplus.geo.geocode_cache import build_production_geocoder
 from chreisplus.health import classify_source_health
 from chreisplus.health_log import log_source_run
 from chreisplus.issues import RecordIssue
@@ -116,12 +118,16 @@ def run(
     force: bool = False,
     dry_run: bool = False,
     now: datetime | None = None,
+    geocoder: Geocoder | None = None,
+    live_geocode: bool = False,
 ) -> tuple[int, dict]:
     started = time.perf_counter()
     if now is None:
         now = datetime.now(UTC)
     now_iso = now.isoformat()
     http_config = load_http_config(instance_dir)
+    if geocoder is None and live_geocode:
+        geocoder = build_production_geocoder(instance_dir, http_config, now)
 
     sync = sync_quellen_aktiv(instance_dir, dry_run=dry_run)
     if not sync.ok:
@@ -174,6 +180,7 @@ def run(
                     now_iso=now_iso,
                     http=http_config,
                     aktiv_map=sync.aktiv,
+                    geocoder=geocoder,
                 ),
                 instance_dir=instance_dir,
                 dry_run=dry_run,
@@ -220,6 +227,35 @@ def _attach_health_log(
     return entry
 
 
+def _load_existing(entity_index: dict[str, Path], external_id: str) -> dict | None:
+    path = entity_index.get(external_id)
+    if path is None:
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _note_geocode(
+    counts: dict[str, int] | None, lookup: GeoLookup | None
+) -> dict[str, int] | None:
+    if lookup is None:
+        return counts
+    if lookup.kind not in {"hit", "miss", "ambiguous", "implausible", "error"}:
+        return counts
+    if counts is None:
+        counts = {
+            "hit": 0,
+            "miss": 0,
+            "ambiguous": 0,
+            "implausible": 0,
+            "error": 0,
+            "cache_hit": 0,
+        }
+    counts[lookup.kind] += 1
+    if lookup.from_cache:
+        counts["cache_hit"] += 1
+    return counts
+
+
 def _run_source(
     instance_dir: Path,
     source: Source,
@@ -231,6 +267,7 @@ def _run_source(
     now_iso: str,
     http: HttpConfig | None,
     aktiv_map: dict[str, bool],
+    geocoder: Geocoder | None = None,
 ) -> dict:
     geo = {"resolved": 0, "unresolved": 0} if source.geo is not None else None
     previous_count = _entity_file_count(instance_dir, source)
@@ -358,6 +395,7 @@ def _run_source(
             previous_count=previous_count,
             dry_run=dry_run,
             now_iso=now_iso,
+            geocoder=geocoder,
         )
     finally:
         media.cleanup()
@@ -378,6 +416,7 @@ def _import_batch(
     previous_count: int,
     dry_run: bool,
     now_iso: str,
+    geocoder: Geocoder | None = None,
 ) -> dict:
     new = 0
     changed = 0
@@ -387,6 +426,7 @@ def _import_batch(
     last_seen_keys: list[str] = []
     seen_outcomes = {"new", "changed", "skipped_manual", "unchanged"}
     documents: list[dict] = []
+    geocode_counts: dict[str, int] | None = None
 
     _hold_zero_selection_media(
         media, entity_index, alerts, has_records=bool(batch.records), source=source
@@ -406,8 +446,15 @@ def _import_batch(
         external_id = upsert_key(source.id, raw_id)
         observed.add(external_id)
         _inject_preserved_bilder(rec, external_id, media)
+        existing = None
+        record_geocoder = geocoder
         try:
-            result = transform_record(rec, source, instance_dir, now_iso=now_iso)
+            existing = _load_existing(entity_index, external_id)
+            if isinstance(existing, dict) and existing.get("manuell_bearbeitet"):
+                record_geocoder = None
+            result = transform_record(
+                rec, source, instance_dir, now_iso=now_iso, geocoder=record_geocoder
+            )
         except Exception as exc:  # noqa: BLE001
             errors.append(
                 {
@@ -425,6 +472,7 @@ def _import_batch(
                 }
             )
             continue
+        geocode_counts = _note_geocode(geocode_counts, result.geocode)
         alerts.extend(
             _issue_alert(issue)
             for issue in result.issues
@@ -434,11 +482,9 @@ def _import_batch(
             )
         )
         document = result.document
-        if external_id in batch.skipped_follow:
-            existing_path = entity_index.get(external_id)
-            if existing_path is not None:
-                existing = json.loads(existing_path.read_text(encoding="utf-8"))
-                _carry_follow_fields(document, existing, source)
+        _keep_stored_geo(document, existing, result.geocode)
+        if external_id in batch.skipped_follow and existing is not None:
+            _carry_follow_fields(document, existing, source)
         if geo is not None:
             resolved = _finite_geo(document)
             geo["resolved"] += int(resolved)
@@ -454,6 +500,7 @@ def _import_batch(
             alerts=[*alerts, alert("source_failed", "alert")],
             geo=geo,
             media=media.report(),
+            geocode=geocode_counts,
             health="fail",
             item_count=len(observed),
             previous_item_count=previous_count,
@@ -617,6 +664,7 @@ def _import_batch(
         alerts=alerts,
         geo=geo,
         media=media.report(),
+        geocode=geocode_counts,
         health=decision.health,
         item_count=decision.item_count,
         previous_item_count=decision.previous_item_count,
@@ -1065,6 +1113,32 @@ def _finite_geo(document: dict) -> bool:
         and isinstance(lon, (int, float))
         and math.isfinite(lon)
     )
+
+
+def _same_geocode_address(document: dict, existing: dict) -> bool:
+    incoming = document.get("adresse")
+    stored = existing.get("adresse")
+    if not isinstance(incoming, str) or not isinstance(stored, str):
+        return False
+    incoming_key = normalize_address_key(incoming)
+    stored_key = normalize_address_key(stored)
+    return bool(incoming_key) and incoming_key == stored_key
+
+
+def _keep_stored_geo(
+    document: dict, existing: dict | None, lookup: GeoLookup | None
+) -> None:
+    if lookup is None or lookup.kind == "hit":
+        return
+    if not isinstance(existing, dict) or not _finite_geo(existing):
+        return
+    if not _same_geocode_address(document, existing):
+        return
+    document["lat"] = existing["lat"]
+    document["lon"] = existing["lon"]
+    for key in ("quartier", "kreis", "ausserhalb_perimeter"):
+        if key in existing:
+            document[key] = existing[key]
 
 
 def _entity_file_count(instance_dir: Path, source: Source) -> int:

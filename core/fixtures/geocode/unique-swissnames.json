@@ -1,0 +1,12 @@
+{
+  "results": [
+    {
+      "attrs": {
+        "label": "Teststrasse 1 8000 Zürich",
+        "lat": 47.38,
+        "lon": 8.54,
+        "origin": "swissnames"
+      }
+    }
+  ]
+}

@@ -10,8 +10,10 @@ from zipfile import ZIP_STORED, ZipFile
 import pytest
 
 from chreisplus.adapters.result import AdapterBatch
+from chreisplus.geo.geocode import GeoLookup
+from chreisplus.geo.geocode_cache import CachedGeocoder
 from chreisplus.quellen_aktiv import SyncResult
-from chreisplus.runner import run
+from chreisplus.runner import _note_geocode, run
 from chreisplus.store.canonical import load_entities, load_last_seen
 from chreisplus.store.serialize import dumps, write_json
 
@@ -2770,3 +2772,327 @@ def test_health_logger_exception_does_not_change_exit_or_files(
     assert list((instance / "data" / "treffpunkte").rglob("*.json"))
     src = source_by_id(report, "orte")
     assert any(a["kind"] == "health_log_failed" for a in src["alerts"])
+
+
+class RecordingGeocoder:
+    def __init__(self, lookup: GeoLookup):
+        self.lookup = lookup
+        self.calls: list[str] = []
+
+    def geocode(self, address: str) -> GeoLookup:
+        self.calls.append(address)
+        return self.lookup
+
+
+NO_COORD_YML = """\
+id: orte
+name: Test Orte
+organisation:
+  name: Test Org
+  website: https://example.org
+adapter: rest
+url: file:treffpunkte.json
+frequenz: taeglich
+entitaet: treffpunkt
+external_id: id
+mapping:
+  titel: title
+  adresse: address
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def test_dry_run_live_geocode_builds_production_geocoder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    seen: list[Path] = []
+
+    class FakeGeocoder:
+        def geocode(self, address: str) -> GeoLookup:
+            raise AssertionError("fixture records already have coordinates")
+
+    def fake_build(instance_dir: Path, http, now):
+        seen.append(instance_dir)
+        return FakeGeocoder()
+
+    monkeypatch.setattr("chreisplus.runner.build_production_geocoder", fake_build)
+    code, _report = run(
+        instance,
+        fixtures_dir=FIXTURES,
+        force=True,
+        dry_run=True,
+        now=NOW,
+        live_geocode=True,
+    )
+    assert code == 0
+    assert seen == [instance]
+    assert not (instance / "data").exists()
+    assert not (instance / "state" / "run-report.json").exists()
+
+
+def test_load_existing_failure_does_not_abort_source(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    (fixtures / "treffpunkte.json").write_text(
+        json.dumps(
+            [
+                {
+                    "id": "p0",
+                    "title": "Place 0",
+                    "address": "A",
+                    "lat": 47.38,
+                    "lon": 8.54,
+                },
+                {
+                    "id": "p1",
+                    "title": "Place 1",
+                    "address": "B",
+                    "lat": 47.38,
+                    "lon": 8.54,
+                },
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    code, _report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert code == 0
+
+    from chreisplus.runner import _load_existing as real_load
+
+    def boom(entity_index: dict[str, Path], external_id: str) -> dict | None:
+        if external_id == "orte:p0":
+            raise json.JSONDecodeError("Expecting property name", "{not json", 1)
+        return real_load(entity_index, external_id)
+
+    monkeypatch.setattr("chreisplus.runner._load_existing", boom)
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    src = source_by_id(report, "orte")
+    assert src["status"] == "ok"
+    assert any(err.get("external_id") == "orte:p0" for err in src["errors"])
+    assert read_document(instance, "orte:p1")["titel"]["de"] == "Place 1"
+
+
+def test_run_without_live_geocode_does_not_call_injected_network(tmp_path: Path):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    (fixtures / "treffpunkte.json").write_text(
+        json.dumps([{"id": "p0", "title": "Place 0", "address": "Teststrasse 1"}])
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", NO_COORD_YML)
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert "geocode" not in src
+    doc = json.loads(
+        next((instance / "data" / "treffpunkte" / "orte").glob("*.json")).read_text(
+            encoding="utf-8"
+        )
+    )
+    assert doc["lat"] is None
+
+
+def test_run_reports_geocode_counters(tmp_path: Path):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    (fixtures / "treffpunkte.json").write_text(
+        json.dumps(
+            [
+                {"id": "p0", "title": "Place 0", "address": "Teststrasse 1"},
+                {"id": "p1", "title": "Place 1", "address": "Online"},
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", NO_COORD_YML)
+    fake = RecordingGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+
+    def geocode(address: str) -> GeoLookup:
+        fake.calls.append(address)
+        if address == "Online":
+            return GeoLookup(kind="miss", message="no geocoder result")
+        return fake.lookup
+
+    fake.geocode = geocode  # type: ignore[method-assign]
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=fake
+    )
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["geocode"] == {
+        "hit": 1,
+        "miss": 1,
+        "ambiguous": 0,
+        "implausible": 0,
+        "error": 0,
+        "cache_hit": 0,
+    }
+    assert "geocode_miss" in {a["kind"] for a in src["alerts"]}
+
+
+def test_non_hit_keeps_stored_coordinates(tmp_path: Path):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    (fixtures / "treffpunkte.json").write_text(
+        json.dumps([{"id": "p0", "title": "Place 0", "address": "Teststrasse 1"}])
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", NO_COORD_YML)
+    hit = RecordingGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=hit)
+    miss = RecordingGeocoder(GeoLookup(kind="miss", message="no geocoder result"))
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=miss
+    )
+    assert code == 0
+    doc = json.loads(
+        next((instance / "data" / "treffpunkte" / "orte").glob("*.json")).read_text(
+            encoding="utf-8"
+        )
+    )
+    assert doc["lat"] == 47.38
+    assert doc["lon"] == 8.54
+    assert doc["quartier"] == "Testquartier"
+    src = source_by_id(report, "orte")
+    assert src["geocode"]["miss"] == 1
+    assert "geocode_miss" in {a["kind"] for a in src["alerts"]}
+
+
+def test_non_hit_does_not_keep_coordinates_after_address_change(tmp_path: Path):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    payload = fixtures / "treffpunkte.json"
+    payload.write_text(
+        json.dumps([{"id": "p0", "title": "Place 0", "address": "Teststrasse 1"}])
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", NO_COORD_YML)
+    hit = RecordingGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=hit)
+    payload.write_text(
+        json.dumps([{"id": "p0", "title": "Place 0", "address": "Online"}]) + "\n",
+        encoding="utf-8",
+    )
+    miss = RecordingGeocoder(GeoLookup(kind="miss", message="no geocoder result"))
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=miss
+    )
+    assert code == 0
+    doc = json.loads(
+        next((instance / "data" / "treffpunkte" / "orte").glob("*.json")).read_text(
+            encoding="utf-8"
+        )
+    )
+    assert doc["lat"] is None
+    assert doc["lon"] is None
+    assert doc["quartier"] is None
+    src = source_by_id(report, "orte")
+    assert src["geocode"]["miss"] == 1
+
+
+def test_manual_record_is_not_geocoded(tmp_path: Path):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    (fixtures / "treffpunkte.json").write_text(
+        json.dumps([{"id": "p0", "title": "Place 0", "address": "Teststrasse 1"}])
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", NO_COORD_YML)
+    fake = RecordingGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=fake)
+    path = next((instance / "data" / "treffpunkte" / "orte").glob("*.json"))
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["manuell_bearbeitet"] = True
+    path.write_text(dumps(doc), encoding="utf-8")
+    fake.calls.clear()
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=fake)
+    assert fake.calls == []
+
+
+class CountingGeocoder:
+    def __init__(self, lookup: GeoLookup):
+        self.lookup = lookup
+        self.calls = 0
+
+    def geocode(self, address: str) -> GeoLookup:
+        self.calls += 1
+        return self.lookup
+
+
+def test_run_cache_hit_skips_inner_geocoder(tmp_path: Path):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    (fixtures / "treffpunkte.json").write_text(
+        json.dumps([{"id": "p0", "title": "Place 0", "address": "Teststrasse 1"}])
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", NO_COORD_YML)
+    inner = CountingGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+    cache = CachedGeocoder(inner, instance / "state" / "cache" / "geocode", NOW)
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=cache
+    )
+    assert code == 0
+    assert inner.calls == 1
+    src = source_by_id(report, "orte")
+    assert src["geocode"]["hit"] == 1
+    assert src["geocode"]["cache_hit"] == 0
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=cache
+    )
+    assert code == 0
+    assert inner.calls == 1
+    src = source_by_id(report, "orte")
+    assert src["geocode"]["hit"] == 1
+    assert src["geocode"]["cache_hit"] == 1
+
+
+def test_note_geocode_ignores_unknown_kind():
+    class Weird:
+        kind = "nope"
+        from_cache = True
+
+    assert _note_geocode(None, Weird()) is None  # type: ignore[arg-type]
+    counts = {
+        "hit": 1,
+        "miss": 0,
+        "ambiguous": 0,
+        "implausible": 0,
+        "error": 0,
+        "cache_hit": 0,
+    }
+    assert _note_geocode(counts, Weird()) == counts  # type: ignore[arg-type]
