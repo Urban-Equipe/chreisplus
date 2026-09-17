@@ -135,6 +135,22 @@ Alle Zugangsdaten bleiben serverseitig und dürfen weder committed noch als
 Drittanbieter: `/pb/` und der Relay sind same-origin; `form-action 'self'`
 erlaubt das Formularziel.
 
+### Pipeline-Lauf (Python, nicht Node)
+
+Der Harvest (`uv run --project core chreisplus run …`) kann Läufe optional in
+PocketBase (`quellen_laeufe`) protokollieren und bei Fehlerübergängen per Mail
+alarmieren — unabhängig vom Node-Relay und vom Abo-Batch.
+
+- PocketBase: `PB_API_TOKEN`; optional `PB_URL` (Standard `http://127.0.0.1:8090`).
+  Fehlt der Token oder ist er leer, entfällt das Run-Log **still** (typisch in CI).
+- SMTP: dieselben `SMTP_*`-Variablen wie für Node, wenn Mails versendet werden sollen.
+- `PIPELINE_ALERT_EMAIL` (Standard `info@chreisplus.ch`) — Empfänger der Pipeline-Alerts.
+- `CHREISPLUS_SITE` — öffentliche Origin für Diagnose- und Quellenverzeichnis-Links in der Mail.
+
+Ist der Token gesetzt, PocketBase aber nicht erreichbar, **bricht der Harvest nicht ab**:
+im Laufbericht erscheint eine Warnung (`health_log_failed` in `alerts[]` bzw.
+`run-report.json`).
+
 ### Mail-Abo-Relay und täglicher Batch
 
 Alle Pfade unter `/de/abo/*` werden wie das Meldungs-Relay **vor** der

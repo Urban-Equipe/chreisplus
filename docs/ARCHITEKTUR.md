@@ -65,8 +65,7 @@ Caddy: statische Datei zuerst; für die betroffenen Prefixe bei Fehltreffer
 [`README.md`](../README.md) → *Deployment* und
 [`docs/deploy/caddy-node.example.caddyfile`](deploy/caddy-node.example.caddyfile).
 
-PocketBase (`/pb/`) ist der schreibbare Admin-/API-Pfad für Meldungen und Abos;
-Entitätsdaten und die öffentliche Site bleiben dateibasiert.
+PocketBase (`/pb/`) holds Meldungen, Abos, and the pipeline run log `quellen_laeufe`; entity data and the public site stay file-based.
 
 ## Medien (adapter-unabhängig)
 
