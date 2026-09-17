@@ -5,7 +5,7 @@ import ThemeStyles from "../../components/ThemeStyles.astro";
 import Umami from "../../components/Umami.astro";
 import { exportHref, exportManifest } from "../../lib/export/build";
 import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
-import { buildInventory, loadRunReport } from "../../lib/inventory";
+import { buildInventory, loadRunReport, sourceHealthRows } from "../../lib/inventory";
 import { karteHubPath } from "../../lib/karte/paths";
 import { listHubPath } from "../../lib/liste/paths";
 import { loadEntities } from "../../lib/load-entities";
@@ -108,41 +108,74 @@ const sources = Object.keys(inventory.bySource).sort();
         {report === null ? (
             <p>Keine Datei state/run-report.json vorhanden.</p>
           ) : (
-            <table>
-              <caption>Zählungen aus dem Laufbericht</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Feld</th>
-                  <th scope="col">Wert</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>new</td>
-                  <td>{report.new}</td>
-                </tr>
-                <tr>
-                  <td>changed</td>
-                  <td>{report.changed}</td>
-                </tr>
-                <tr>
-                  <td>removed</td>
-                  <td>{report.removed}</td>
-                </tr>
-                <tr>
-                  <td>errors</td>
-                  <td>{report.errors.length}</td>
-                </tr>
-                <tr>
-                  <td>skipped</td>
-                  <td>{report.skipped}</td>
-                </tr>
-                <tr>
-                  <td>duration</td>
-                  <td>{report.duration}</td>
-                </tr>
-              </tbody>
-            </table>
+            <>
+              <table>
+                <caption>Zählungen aus dem Laufbericht</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Feld</th>
+                    <th scope="col">Wert</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>new</td>
+                    <td>{report.new}</td>
+                  </tr>
+                  <tr>
+                    <td>changed</td>
+                    <td>{report.changed}</td>
+                  </tr>
+                  <tr>
+                    <td>removed</td>
+                    <td>{report.removed}</td>
+                  </tr>
+                  <tr>
+                    <td>errors</td>
+                    <td>{report.errors.length}</td>
+                  </tr>
+                  <tr>
+                    <td>skipped</td>
+                    <td>{report.skipped}</td>
+                  </tr>
+                  <tr>
+                    <td>duration</td>
+                    <td>{report.duration}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table>
+                <caption>
+                  Quellen in diesem Lauf
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Quelle</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Health</th>
+                    <th scope="col">Anzahl</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sourceHealthRows(report).map((row) => (
+                      <tr>
+                        <td>{row.id}</td>
+                        <td>{row.status}</td>
+                        <td>
+                          {row.health === "fail"
+                            ? "Fehler"
+                            : row.health === "warn"
+                              ? "Warnung"
+                              : row.health === "ok"
+                                ? "ok"
+                                : "—"}
+                        </td>
+                        <td>{row.itemCount === null ? "—" : row.itemCount}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </>
           )}
       </section>
       <section aria-labelledby="exporte">

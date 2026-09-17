@@ -63,3 +63,10 @@ export type RunReport = {
   sources: unknown[];
   alerts: unknown[];
 };
+
+export type SourceHealthRow = {
+  id: string;
+  status: string;
+  health: string | null;
+  itemCount: number | null;
+};
