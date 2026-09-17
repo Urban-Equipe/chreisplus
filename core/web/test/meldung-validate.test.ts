@@ -98,3 +98,109 @@ describe("validateMeldungForm", () => {
     expect(result.ok).toBe(false);
   });
 });
+
+function validOrganisationFields(): Record<string, string> {
+  return {
+    typ: "organisation",
+    organisation_name: "Quartierverein Beispiel",
+    quelle_url: "https://example.org/verein",
+    kontakt_name: "Alex Muster",
+    kontakt: "alex@example.org",
+    einwilligung_erfassung: "true",
+    einwilligung_spielregeln: "true",
+  };
+}
+
+it("accepts a minimal organisation payload", () => {
+  const result = validateMeldungForm(validOrganisationFields());
+  expect(result.ok).toBe(true);
+  if (result.ok && result.value.typ === "organisation") {
+    expect(result.value.organisation_name).toBe("Quartierverein Beispiel");
+    expect(result.value.quelle_url).toBe("https://example.org/verein");
+    expect(result.value.kontakt_name).toBe("Alex Muster");
+    expect(result.value.kontakt).toBe("alex@example.org");
+    expect(result.value.freitext).toBeNull();
+    expect(result.value.einwilligung_erfassung).toBe(true);
+    expect(result.value.einwilligung_spielregeln).toBe(true);
+  }
+});
+
+it("trims organisation fields and keeps optional freitext", () => {
+  const result = validateMeldungForm({
+    ...validOrganisationFields(),
+    organisation_name: "  Quartierverein Beispiel  ",
+    kontakt_name: "  Alex Muster  ",
+    freitext: "Werkstatt und Treff",
+  });
+  expect(result.ok).toBe(true);
+  if (result.ok && result.value.typ === "organisation") {
+    expect(result.value.organisation_name).toBe("Quartierverein Beispiel");
+    expect(result.value.kontakt_name).toBe("Alex Muster");
+    expect(result.value.freitext).toBe("Werkstatt und Treff");
+  }
+});
+
+it("rejects organisation without name, website, contact, or consents", () => {
+  expect(
+    validateMeldungForm({
+      ...validOrganisationFields(),
+      organisation_name: " ",
+    }).ok,
+  ).toBe(false);
+  expect(
+    validateMeldungForm({
+      ...validOrganisationFields(),
+      quelle_url: "ftp://example.org/verein",
+    }).ok,
+  ).toBe(false);
+  expect(
+    validateMeldungForm({
+      ...validOrganisationFields(),
+      kontakt_name: "",
+    }).ok,
+  ).toBe(false);
+  const { kontakt: _kontakt, ...withoutEmail } = validOrganisationFields();
+  expect(validateMeldungForm(withoutEmail).ok).toBe(false);
+  expect(
+    validateMeldungForm({
+      ...validOrganisationFields(),
+      einwilligung_erfassung: "on",
+    }).ok,
+  ).toBe(false);
+  expect(
+    validateMeldungForm({
+      ...validOrganisationFields(),
+      einwilligung_spielregeln: "1",
+    }).ok,
+  ).toBe(false);
+  const { einwilligung_erfassung: _e, ...withoutErfassung } =
+    validOrganisationFields();
+  expect(validateMeldungForm(withoutErfassung).ok).toBe(false);
+});
+
+it("rejects oversized organisation_name, kontakt_name, and freitext", () => {
+  expect(
+    validateMeldungForm({
+      ...validOrganisationFields(),
+      organisation_name: "O".repeat(501),
+    }).ok,
+  ).toBe(false);
+  expect(
+    validateMeldungForm({
+      ...validOrganisationFields(),
+      organisation_name: "O".repeat(500),
+    }).ok,
+  ).toBe(true);
+  expect(
+    validateMeldungForm({
+      ...validOrganisationFields(),
+      kontakt_name: "N".repeat(201),
+    }).ok,
+  ).toBe(false);
+  expect(
+    validateMeldungForm({
+      ...validOrganisationFields(),
+      freitext: "x".repeat(2001),
+    }).ok,
+  ).toBe(false);
+});

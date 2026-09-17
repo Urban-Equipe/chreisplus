@@ -1,4 +1,8 @@
-export type MeldungTyp = "korrektur" | "quelle" | "einzelerfassung";
+export type MeldungTyp =
+  | "korrektur"
+  | "quelle"
+  | "einzelerfassung"
+  | "organisation";
 
 export type KorrekturKategorie =
   | "nicht_mehr"
@@ -32,4 +36,14 @@ export type ValidatedMeldung =
       quelle_url: string;
       freitext: string | null;
       kontakt: string | null;
+    }
+  | {
+      typ: "organisation";
+      organisation_name: string;
+      quelle_url: string;
+      kontakt_name: string;
+      kontakt: string;
+      freitext: string | null;
+      einwilligung_erfassung: true;
+      einwilligung_spielregeln: true;
     };
