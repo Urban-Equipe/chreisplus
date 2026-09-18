@@ -76,6 +76,21 @@
     },
     "treffpunkt_id": {"type": ["string", "null"]},
     "lat": {"type": ["number", "null"]},
-    "lon": {"type": ["number", "null"]}
+    "lon": {"type": ["number", "null"]},
+    "quellen": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "source_url", "external_id", "lizenz"],
+        "properties": {
+          "source": {"type": "string"},
+          "source_url": {"type": "string"},
+          "external_id": {"type": "string"},
+          "lizenz": {"type": "string"}
+        }
+      }
+    }
   }
 }

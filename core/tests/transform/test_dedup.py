@@ -11,6 +11,7 @@ from chreisplus.transform.dedup import (
     places_match,
     times_match,
 )
+from chreisplus.transform.validate import validate_entity
 
 
 def test_helen_keller_hyphen_vs_spaces_match():
@@ -406,3 +407,28 @@ def test_merge_keeps_survivor_organisation_id_on_conflict():
     )
     merged = merge_documents(survivor, [other])
     assert merged["organisation_id"] == "og_a"
+
+
+def test_merged_treffpunkt_validates_against_schema(tmp_path):
+    survivor = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54)
+    survivor.update(
+        {
+            "slug": "helen",
+            "source": "src-a",
+            "source_url": "https://a.example/ds",
+            "lizenz": "cc0",
+            "adresse": None,
+            "kategorien": ["spielen"],
+            "ausserhalb_perimeter": True,
+        }
+    )
+    survivor.pop("entitaet", None)
+    other = dict(survivor)
+    other.update({"external_id": "src-b:9", "source": "src-b", "id": "tp_other"})
+    merged = merge_documents(survivor, [other])
+    errors = validate_entity(
+        merged,
+        "treffpunkt",
+        {"spielen", "treffen", "essen", "machen", "lernen"},
+    )
+    assert errors == []

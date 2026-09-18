@@ -88,6 +88,21 @@
           "bild_urheber": {"type": ["string", "null"]}
         }
       }
+    },
+    "quellen": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "source_url", "external_id", "lizenz"],
+        "properties": {
+          "source": {"type": "string"},
+          "source_url": {"type": "string"},
+          "external_id": {"type": "string"},
+          "lizenz": {"type": "string"}
+        }
+      }
     }
   }
 }
