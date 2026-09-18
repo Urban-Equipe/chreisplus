@@ -57,6 +57,58 @@ export function quelleLinkText(sourceUrl: string): string {
   }
 }
 
+function isPublicHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return false;
+    }
+    const path = parsed.pathname.toLowerCase();
+    if (path.endsWith(".ics") || path.includes("ical.php")) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function provenanceQuelleLinks(entity: {
+  quellen?: unknown;
+  source_url?: unknown;
+}): { href: string; text: string }[] {
+  const rows: string[] = [];
+  const quellen = entity.quellen;
+  if (Array.isArray(quellen) && quellen.length >= 2) {
+    for (const item of quellen) {
+      if (
+        item !== null &&
+        typeof item === "object" &&
+        "source_url" in item &&
+        typeof item.source_url === "string" &&
+        isPublicHttpUrl(item.source_url)
+      ) {
+        rows.push(item.source_url);
+      }
+    }
+  } else if (
+    typeof entity.source_url === "string" &&
+    isPublicHttpUrl(entity.source_url)
+  ) {
+    rows.push(entity.source_url);
+  }
+  const seen = new Set<string>();
+  const out: { href: string; text: string }[] = [];
+  for (const href of rows) {
+    if (seen.has(href)) {
+      continue;
+    }
+    seen.add(href);
+    out.push({ href, text: quelleLinkText(href) });
+  }
+  return out;
+}
+
 function parseLocalComponents(iso: string): {
   year: string;
   month: string;

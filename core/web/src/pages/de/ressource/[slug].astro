@@ -9,6 +9,7 @@ import { beschreibungDe, slugOf, titelDe } from "../../../lib/detail/accessors";
 import {
   capBeschreibung,
   formatStandVisible,
+  provenanceQuelleLinks,
   quelleLinkText,
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
@@ -80,6 +81,13 @@ const jsonLd = buildJsonLd({ entity, entities, base, site });
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const byId = indexById(entities);
 const sourceUrl = publicQuelleHref(entity, byId);
+const provenanceLinks = provenanceQuelleLinks(entity);
+const quelleLinks =
+  provenanceLinks.length > 0
+    ? provenanceLinks
+    : sourceUrl === null
+      ? []
+      : [{ href: sourceUrl, text: quelleLinkText(sourceUrl) }];
 const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
 const treffpunktOk =
   treffpunkt !== null && treffpunkt.entitaet === "treffpunkt"
@@ -122,11 +130,11 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
               </a>
             </p>
           )}
-          {sourceUrl !== null && (
+          {quelleLinks.map((link) => (
             <p>
-              Quelle: <a class="marker-link" href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
+              Quelle: <a class="marker-link" href={link.href}>{link.text}</a>
             </p>
-          )}
+          ))}
           <p>
             {entity.last_seen ? (
               <>

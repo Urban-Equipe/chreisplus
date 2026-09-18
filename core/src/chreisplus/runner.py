@@ -47,6 +47,14 @@ from chreisplus.store.canonical import (
     upsert,
     write_last_seen,
 )
+from chreisplus.store.dedup import (
+    apply_dedup,
+    drop_source_members,
+    load_cluster_rows,
+    load_members,
+    put_member,
+    write_members,
+)
 from chreisplus.store.identity import upsert_key
 from chreisplus.store.paths import source_dir
 from chreisplus.store.serialize import dumps, write_json
@@ -147,6 +155,9 @@ def run(
             write_json(instance_dir / RUN_REPORT_PATH, report)
         return 1, report
 
+    members = load_members(instance_dir)
+    cluster_rows = load_cluster_rows(instance_dir)
+    hold_published: set[str] = set()
     entries: list[dict] = []
     for path in sorted(instance_dir.glob("quellen/*.yml")):
         try:
@@ -180,6 +191,9 @@ def run(
                     now_iso=now_iso,
                     http=http_config,
                     aktiv_map=sync.aktiv,
+                    members=members,
+                    cluster_rows=cluster_rows,
+                    hold_published=hold_published,
                     geocoder=geocoder,
                 ),
                 instance_dir=instance_dir,
@@ -190,7 +204,26 @@ def run(
             )
         )
 
-    report = build_report(entries, time.perf_counter() - started)
+    if not dry_run:
+        write_members(instance_dir, members)
+    last_seen = load_last_seen(instance_dir)
+    dedup_members = {k: dict(v) for k, v in members.items()} if dry_run else members
+    dedup_report, dedup_alerts = apply_dedup(
+        instance_dir,
+        dedup_members,
+        dry_run=dry_run,
+        last_seen=last_seen,
+        allowed_kategorien=load_kategorien(instance_dir),
+        hold_published=hold_published,
+    )
+    if not dry_run:
+        write_last_seen(instance_dir, last_seen)
+    report = build_report(
+        entries,
+        time.perf_counter() - started,
+        dedup=dedup_report,
+    )
+    report["alerts"] = [*report["alerts"], *dedup_alerts]
     if dry_run:
         sys.stdout.write(dumps_report(report))
     else:
@@ -267,6 +300,9 @@ def _run_source(
     now_iso: str,
     http: HttpConfig | None,
     aktiv_map: dict[str, bool],
+    members: dict[str, dict],
+    cluster_rows: list[dict],
+    hold_published: set[str],
     geocoder: Geocoder | None = None,
 ) -> dict:
     geo = {"resolved": 0, "unresolved": 0} if source.geo is not None else None
@@ -395,6 +431,9 @@ def _run_source(
             previous_count=previous_count,
             dry_run=dry_run,
             now_iso=now_iso,
+            members=members,
+            cluster_rows=cluster_rows,
+            hold_published=hold_published,
             geocoder=geocoder,
         )
     finally:
@@ -416,6 +455,9 @@ def _import_batch(
     previous_count: int,
     dry_run: bool,
     now_iso: str,
+    members: dict[str, dict],
+    cluster_rows: list[dict],
+    hold_published: set[str],
     geocoder: Geocoder | None = None,
 ) -> dict:
     new = 0
@@ -462,6 +504,7 @@ def _import_batch(
                     "message": str(exc),
                 }
             )
+            _keep_existing_member(members, existing, hold_published, cluster_rows)
             continue
         if isinstance(result, TransformError):
             errors.append(
@@ -471,6 +514,7 @@ def _import_batch(
                     "message": result.message,
                 }
             )
+            _keep_existing_member(members, existing, hold_published, cluster_rows)
             continue
         geocode_counts = _note_geocode(geocode_counts, result.geocode)
         alerts.extend(
@@ -562,6 +606,15 @@ def _import_batch(
         _drop_unpublished_bilder(documents, entity_index)
 
     for document in documents:
+        existing = _load_existing(entity_index, document["external_id"])
+        to_store = document
+        if isinstance(existing, dict) and existing.get("manuell_bearbeitet"):
+            to_store = existing
+        put_member(members, to_store, existing if isinstance(existing, dict) else None)
+        key = document["external_id"]
+        if _skip_entity_upsert(cluster_rows, key, to_store):
+            last_seen_keys.append(key)
+            continue
         outcome = _upsert(
             instance_dir,
             document,
@@ -615,6 +668,9 @@ def _import_batch(
         previous_item_count=previous_count,
     )
     alerts.extend(decision.extra_alerts)
+
+    if observed and not decision.suppress_deletes:
+        drop_source_members(members, source.id, observed)
 
     if observed and source.entitaet != "organisation" and not decision.suppress_deletes:
         removed = _delete_missing(
@@ -1139,6 +1195,45 @@ def _keep_stored_geo(
     for key in ("quartier", "kreis", "ausserhalb_perimeter"):
         if key in existing:
             document[key] = existing[key]
+
+
+def _in_cluster_map(rows: list[dict], key: str) -> bool:
+    return any(
+        isinstance(row.get("members"), list) and key in row["members"] for row in rows
+    )
+
+
+def _keep_existing_member(
+    members: dict[str, dict],
+    existing: dict | None,
+    hold_published: set[str],
+    cluster_rows: list[dict],
+) -> None:
+    if not isinstance(existing, dict):
+        return
+    key = existing.get("external_id")
+    if not isinstance(key, str) or not key:
+        return
+    if key in members:
+        if not _in_cluster_map(cluster_rows, key):
+            hold_published.add(key)
+        return
+    if existing.get("quellen"):
+        return
+    put_member(members, existing)
+
+
+def _skip_entity_upsert(rows: list[dict], external_id: str, doc: dict) -> bool:
+    for row in rows:
+        members_list = row.get("members")
+        if not isinstance(members_list, list) or external_id not in members_list:
+            continue
+        status = row.get("status")
+        if status == "merged":
+            return external_id != row.get("survivor_external_id")
+        if status == "suppressed_manual":
+            return doc.get("manuell_bearbeitet") is not True
+    return False
 
 
 def _entity_file_count(instance_dir: Path, source: Source) -> int:

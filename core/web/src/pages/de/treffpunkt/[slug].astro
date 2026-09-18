@@ -17,6 +17,7 @@ import {
 import {
   capBeschreibung,
   formatStandVisible,
+  provenanceQuelleLinks,
   quelleLinkText,
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
@@ -99,6 +100,13 @@ const adresse = stringField(entity, "adresse");
 const quartier = stringField(entity, "quartier");
 const byId = indexById(entities);
 const sourceUrl = publicQuelleHref(entity, byId);
+const provenanceLinks = provenanceQuelleLinks(entity);
+const quelleLinks =
+  provenanceLinks.length > 0
+    ? provenanceLinks
+    : sourceUrl === null
+      ? []
+      : [{ href: sourceUrl, text: quelleLinkText(sourceUrl) }];
 const pin = resolveMapPin(entity, byId, base);
 const pins = pinColorsForEntity(entity.entitaet, theme.types);
 const relatedAk = relatedAktivitaeten(entity.id, entities);
@@ -145,11 +153,11 @@ const zusatzangaben = treffpunktDetails(entity);
           {capped !== null && <p class="detail-prose__beschreibung">{capped}</p>}
           {adresse !== null && <p>{adresse}</p>}
           {quartier !== null && <p>{quartier}</p>}
-          {sourceUrl !== null && (
+          {quelleLinks.map((link) => (
             <p>
-              Quelle: <a class="marker-link" href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
+              Quelle: <a class="marker-link" href={link.href}>{link.text}</a>
             </p>
-          )}
+          ))}
           <p>
             {entity.last_seen ? (
               <>

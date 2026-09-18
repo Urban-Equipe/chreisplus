@@ -209,6 +209,31 @@ describe("buildTreffpunkteGeojson", () => {
     expect(properties).not.toHaveProperty("bilder");
   });
 
+  it("copies quellen onto properties when present", () => {
+    const quellen = [
+      {
+        source: "a",
+        source_url: "https://a.example/ds",
+        external_id: "a:1",
+        lizenz: "cc0",
+      },
+      {
+        source: "b",
+        source_url: "https://b.example/ds",
+        external_id: "b:9",
+        lizenz: "cc0",
+      },
+    ];
+    const withQuellen = JSON.parse(
+      buildTreffpunkteGeojson([tp({ id: "tp_merged", quellen })]),
+    );
+    expect(withQuellen.features[0].properties.quellen).toEqual(quellen);
+    const without = JSON.parse(
+      buildTreffpunkteGeojson([tp({ id: "tp_park" })]),
+    );
+    expect(without.features[0].properties).not.toHaveProperty("quellen");
+  });
+
   it("keeps feed source_url on GeoJSON when weblokalisierung is set", () => {
     const json = JSON.parse(
       buildTreffpunkteGeojson([
