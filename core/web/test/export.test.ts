@@ -9,14 +9,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-
+import { indexById } from "../src/lib/detail/related";
 import {
   buildExports,
   exportHref,
   exportManifest,
 } from "../src/lib/export/build";
 import { buildLizenzTxt, LICENSE_SCOPE } from "../src/lib/export/constants";
-import { indexById } from "../src/lib/detail/related";
 import { buildTreffpunkteGeojson } from "../src/lib/export/geojson";
 import { buildCalendarIcs } from "../src/lib/export/ics";
 import {
@@ -372,9 +371,9 @@ describe("buildCalendarIcs", () => {
       source_url: "https://8004.example/api/events.ics",
     };
     const ics = buildCalendarIcs([event], "Aktivitäten");
-    const block = ics.split("BEGIN:VEVENT").find((part) =>
-      part.includes("UID:ak_kurs@chreisplus"),
-    );
+    const block = ics
+      .split("BEGIN:VEVENT")
+      .find((part) => part.includes("UID:ak_kurs@chreisplus"));
     expect(block).toBeDefined();
     expect(block).not.toContain("URL:");
   });
@@ -396,7 +395,11 @@ describe("buildCalendarIcs", () => {
       source_url: "file:kalender.ics",
       organisation_id: "og_src-a",
     };
-    const ics = buildCalendarIcs([event], "Aktivitäten", indexById([event, org]));
+    const ics = buildCalendarIcs(
+      [event],
+      "Aktivitäten",
+      indexById([event, org]),
+    );
     expect(ics).toContain("URL:https://verein.example");
   });
 });

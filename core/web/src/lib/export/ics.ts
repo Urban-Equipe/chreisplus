@@ -1,5 +1,5 @@
-import { indexById } from "../detail/related";
 import { publicQuelleHref } from "../detail/quelle-href";
+import { indexById } from "../detail/related";
 import type { JoinedEntity } from "../types";
 import { ISO_DATETIME_WITH_OFFSET } from "../zeit/parse-instant";
 import { rruleValue } from "../zeit/rrule-value";
