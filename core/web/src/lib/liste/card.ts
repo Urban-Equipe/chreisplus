@@ -10,6 +10,7 @@ import {
   quelleLinkText,
 } from "../detail/format";
 import { entityPath } from "../detail/paths";
+import { publicQuelleHref } from "../detail/quelle-href";
 import { indexById, resolveRef } from "../detail/related";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
@@ -182,7 +183,7 @@ export function cardModel(
   const type = entity.entitaet as ListType;
   const byId = indexById(entities);
   const rawBeschreibung = beschreibungDe(entity);
-  const sourceUrl = stringField(entity, "source_url");
+  const quelleHref = publicQuelleHref(entity, byId);
   const raw = entity.kategorien;
   const keys = Array.isArray(raw)
     ? raw.filter((k): k is string => typeof k === "string")
@@ -248,8 +249,8 @@ export function cardModel(
       rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
     categories,
     categoryIcons,
-    quelleHref: sourceUrl,
-    quelleText: sourceUrl === null ? null : quelleLinkText(sourceUrl),
+    quelleHref,
+    quelleText: quelleHref === null ? null : quelleLinkText(quelleHref),
     place: placeFor(entity, byId, base),
     times: timesFor(entity),
     wiederholung: stringField(entity, "wiederholung"),

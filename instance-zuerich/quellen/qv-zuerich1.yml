@@ -15,10 +15,10 @@ selectors:
   url: a.list-ical::attr(href)
 mapping:
   titel: title
-  weblokalisierung: url
 defaults:
   kategorien:
     - treffen
+  weblokalisierung: https://www.zuerich1.ch/agenda
 lizenz: urheberrecht-vorbehalten
 bildrechte: keine
 aktiv: true

@@ -70,19 +70,26 @@ describe.skipIf(!beispiel)(
         join(clientDist, "de/treffpunkt/nullpunkt-d989c64a/index.html"),
         "utf8",
       );
+      expect(nullpunktHtml).toMatch(/<p>Quelle: <a class="marker-link"/);
+      expect(nullpunktHtml).toMatch(
+        /Quelle: <a class="marker-link" href="https:\/\/example\.org">example\.org<\/a>/,
+      );
       expect(nullpunktHtml).not.toContain("file:treffpunkte.json");
-      expect(nullpunktHtml).not.toMatch(/<p>Quelle: <a class="marker-link"/);
       const nullpunktKorrektur = nullpunktHtml.slice(
         nullpunktHtml.indexOf("Stimmt etwas nicht?"),
         nullpunktHtml.indexOf('<form class="meldung-form"'),
       );
-      expect(nullpunktKorrektur).toMatch(/Quelle: orte/);
-      expect(nullpunktKorrektur).not.toMatch(/Quelle: <a href=/);
+      expect(nullpunktKorrektur).toMatch(
+        /Quelle: <a href="https:\/\/example\.org">orte<\/a>/,
+      );
       expect(nullpunktKorrektur).not.toMatch(/Quelle:<a/);
 
       const exportDir = join(clientDist, "export");
       expect(existsSync(join(exportDir, "treffpunkte.geojson"))).toBe(true);
       expect(existsSync(join(exportDir, "aktivitaeten.ics"))).toBe(true);
+      const ics = readFileSync(join(exportDir, "aktivitaeten.ics"), "utf8");
+      expect(ics).toContain("URL:https://example.org/ping");
+      expect(ics).not.toContain("file:kalender.ics");
       expect(existsSync(join(exportDir, "lizenz.txt"))).toBe(true);
       expect(existsSync(join(exportDir, "quartier", "testquartier.ics"))).toBe(
         true,

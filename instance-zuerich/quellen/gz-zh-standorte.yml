@@ -15,6 +15,7 @@ selectors:
   address: .innerbox .row .col p
 mapping:
   titel: name
+  weblokalisierung: url
   adresse: address
   lat: lat
   lon: lon

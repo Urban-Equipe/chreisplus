@@ -182,6 +182,12 @@ def test_last_seen_in_entity_rejected():
     assert validate_entity(doc, "treffpunkt", ALLOWED)
 
 
+def test_treffpunkt_accepts_weblokalisierung():
+    doc = _base_tp()
+    doc["weblokalisierung"] = "https://example.org/gz-oerlikon/"
+    assert validate_entity(doc, "treffpunkt", ALLOWED) == []
+
+
 def test_aktivitaet_needs_start_or_rrule():
     doc = {
         "id": "ak_x",

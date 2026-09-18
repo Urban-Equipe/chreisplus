@@ -24,6 +24,7 @@
     "slug": {"type": "string"},
     "source": {"type": "string"},
     "source_url": {"type": "string"},
+    "weblokalisierung": {"type": ["string", "null"]},
     "first_seen": {"type": "string"},
     "manuell_bearbeitet": {"type": "boolean"},
     "lizenz": {"type": "string"},
