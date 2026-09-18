@@ -115,6 +115,17 @@ def places_match(
     return haversine_m(pa[0], pa[1], pb[0], pb[1]) <= MATCH_RADIUS_M
 
 
+_DATE_ONLY_START = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _start_has_clock(value: object) -> bool:
+    if not isinstance(value, str) or not value:
+        return False
+    if _DATE_ONLY_START.fullmatch(value):
+        return False
+    return "T" in value or " " in value.strip()
+
+
 def _parse_dt(value: object) -> datetime | None:
     if not isinstance(value, str) or not value:
         return None
@@ -166,9 +177,13 @@ def times_match(a: dict, b: dict) -> bool:
     if ra and rb:
         return _rrule_key(ra) == _rrule_key(rb)
     if ra and sb:
-        return _mixed_dated_rrule(sb, ra, _parse_dt(a.get("start")))
+        return _mixed_dated_rrule(
+            sb, ra, _parse_dt(a.get("start")), rrule_start_raw=a.get("start")
+        )
     if rb and sa:
-        return _mixed_dated_rrule(sa, rb, _parse_dt(b.get("start")))
+        return _mixed_dated_rrule(
+            sa, rb, _parse_dt(b.get("start")), rrule_start_raw=b.get("start")
+        )
     if sa and ea and sb and eb:
         return sa <= eb and sb <= ea
     if sa and sb:
@@ -188,14 +203,18 @@ _WEEKDAY_TO_BYDAY = {
 
 
 def _mixed_dated_rrule(
-    dated: datetime, parsed: dict[str, str], rrule_start: datetime | None
+    dated: datetime,
+    parsed: dict[str, str],
+    rrule_start: datetime | None,
+    *,
+    rrule_start_raw: object,
 ) -> bool:
     byday = _byday_set(parsed)
     if not byday:
         return False
     if _WEEKDAY_TO_BYDAY[dated.weekday()] not in byday:
         return False
-    if rrule_start is None:
+    if rrule_start is None or not _start_has_clock(rrule_start_raw):
         return True
     delta = abs(
         (dated.hour * 3600 + dated.minute * 60 + dated.second)

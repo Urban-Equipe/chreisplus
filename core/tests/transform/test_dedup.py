@@ -71,3 +71,49 @@ def test_times_match_overlapping_intervals():
         "ende": "2026-08-12T21:00:00+02:00",
     }
     assert times_match(a, b) is True
+
+
+def test_times_match_mixed_dated_rrule_within_30_minutes():
+    dated = {"start": "2026-08-12T18:00:00+02:00"}  # Wednesday
+    rrule = {
+        "wiederholung": "FREQ=WEEKLY;BYDAY=WE",
+        "start": "2026-08-12T18:25:00+02:00",
+    }
+    assert times_match(dated, rrule) is True
+    assert times_match(rrule, dated) is True
+
+
+def test_times_match_mixed_dated_rrule_31_minutes_apart():
+    dated = {"start": "2026-08-12T18:00:00+02:00"}
+    rrule = {
+        "wiederholung": "FREQ=WEEKLY;BYDAY=WE",
+        "start": "2026-08-12T18:31:00+02:00",
+    }
+    assert times_match(dated, rrule) is False
+
+
+def test_times_match_mixed_dated_rrule_no_byday():
+    dated = {"start": "2026-08-12T18:00:00+02:00"}
+    rrule = {"wiederholung": "FREQ=WEEKLY", "start": "2026-08-12T18:00:00+02:00"}
+    assert times_match(dated, rrule) is False
+
+
+def test_times_match_mixed_dated_rrule_no_rrule_start_weekday_only():
+    dated = {"start": "2026-08-12T18:00:00+02:00"}  # Wednesday
+    rrule = {"wiederholung": "FREQ=WEEKLY;BYDAY=WE"}
+    assert times_match(dated, rrule) is True
+
+
+def test_times_match_mixed_dated_rrule_wrong_weekday():
+    dated = {"start": "2026-08-11T18:00:00+02:00"}  # Tuesday
+    rrule = {
+        "wiederholung": "FREQ=WEEKLY;BYDAY=WE",
+        "start": "2026-08-12T18:00:00+02:00",
+    }
+    assert times_match(dated, rrule) is False
+
+
+def test_times_match_mixed_dated_rrule_date_only_start_skips_clock():
+    dated = {"start": "2026-08-12T18:00:00+02:00"}  # Wednesday 18:00
+    rrule = {"wiederholung": "FREQ=WEEKLY;BYDAY=WE", "start": "2026-08-12"}
+    assert times_match(dated, rrule) is True
