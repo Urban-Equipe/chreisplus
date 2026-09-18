@@ -212,6 +212,40 @@ def test_cluster_ressourcen_same_treffpunkt_id_despite_far_own_coords():
     assert clusters[0].survivor_external_id == "src-a:1"
 
 
+def test_cluster_ressourcen_mixed_treffpunkt_id_and_nearby_coords():
+    linked = {
+        "id": "tp_park",
+        "lat": 47.38,
+        "lon": 8.54,
+    }
+    with_id = {
+        "id": "rs_a",
+        "external_id": "src-a:1",
+        "entitaet": "ressource",
+        "titel": {"de": "Nachbarschaftshilfe"},
+        "treffpunkt_id": "tp_park",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+    }
+    with_coords = {
+        "id": "rs_b",
+        "external_id": "src-b:9",
+        "entitaet": "ressource",
+        "titel": {"de": "Nachbarschaftshilfe"},
+        "lat": 47.38,
+        "lon": 8.5405,
+        "first_seen": "2026-02-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+    }
+    clusters = cluster_documents(
+        [with_id, with_coords],
+        treffpunkte_by_id={"tp_park": linked},
+    )
+    assert len(clusters) == 1
+    assert clusters[0].members == ("src-a:1", "src-b:9")
+    assert clusters[0].survivor_external_id == "src-a:1"
+
+
 def test_cluster_suppressed_manual():
     auto = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54)
     manual = _tp(

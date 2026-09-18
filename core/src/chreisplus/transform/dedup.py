@@ -314,7 +314,6 @@ def cluster_documents(
                 tid = doc.get("treffpunkt_id")
                 if isinstance(tid, str) and tid:
                     by_treffpunkt.setdefault(tid, []).append(doc)
-                    continue
             coords = place_coords(doc, treffpunkte_by_id)
             if coords is None and ent == "ressource":
                 no_geo.append(doc)
