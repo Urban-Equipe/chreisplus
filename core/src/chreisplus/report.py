@@ -70,8 +70,12 @@ def alert(kind: str, severity: str, **details: object) -> dict:
     return {"kind": kind, "severity": severity, **details}
 
 
-def build_report(sources: list[dict], duration: float) -> dict:
-    return {
+def build_report(
+    sources: list[dict],
+    duration: float,
+    dedup: dict | None = None,
+) -> dict:
+    report = {
         "sources": sources,
         "new": sum(s.get("new", 0) for s in sources),
         "changed": sum(s.get("changed", 0) for s in sources),
@@ -80,7 +84,9 @@ def build_report(sources: list[dict], duration: float) -> dict:
         "duration": duration,
         "skipped": sum(1 for s in sources if s.get("status") == "skipped"),
         "alerts": [a for s in sources for a in s.get("alerts", [])],
+        "dedup": dedup or {"clusters": 0, "merged_members": 0, "suppressed_manual": 0},
     }
+    return report
 
 
 def exit_code(sources: list[dict]) -> int:

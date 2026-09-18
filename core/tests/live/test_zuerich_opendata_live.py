@@ -11,8 +11,9 @@ mapping still does. Observed record counts on 15 September 2026:
 Quartiertreff 29, Spielplätze 188, Spielplätze mit Bild 128; Park 126
 records (kontakt 97, merkmale 126, adresse 126); Jugendtreff 15;
 Nachbarschaftshilfe 16 (kontakt 15). Overlapping POIs across Park,
-Jugendtreff, Spielplätze, and other layers are expected; cross-source
-deduplication is out of scope (product decision).
+Jugendtreff, Spielplätze, and other layers are expected; overlapping POIs
+may be merged by the pipeline when they match the dedup rules; this live
+test does not assert merge counts.
 """
 
 from __future__ import annotations
