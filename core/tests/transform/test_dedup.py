@@ -4,6 +4,7 @@ from chreisplus.transform.dedup import (
     name_tokens,
     names_match,
     places_match,
+    times_match,
 )
 
 
@@ -46,3 +47,27 @@ def test_places_match_ressource_same_treffpunkt_id():
     c = {"entitaet": "ressource", "treffpunkt_id": "tp_b", "lat": None, "lon": None}
     assert places_match(a, b) is True
     assert places_match(a, c) is False
+
+
+def test_times_match_same_rrule():
+    a = {"wiederholung": "FREQ=WEEKLY;BYDAY=WE", "start": "2026-08-12T18:00:00+02:00"}
+    b = {"wiederholung": "BYDAY=WE;FREQ=WEEKLY", "start": "2026-08-19T18:00:00+02:00"}
+    assert times_match(a, b) is True
+
+
+def test_times_match_different_weekdays_do_not():
+    a = {"start": "2026-08-11T18:00:00+02:00"}  # Tuesday
+    b = {"start": "2026-08-13T18:00:00+02:00"}  # Thursday
+    assert times_match(a, b) is False
+
+
+def test_times_match_overlapping_intervals():
+    a = {
+        "start": "2026-08-12T18:00:00+02:00",
+        "ende": "2026-08-12T20:00:00+02:00",
+    }
+    b = {
+        "start": "2026-08-12T19:00:00+02:00",
+        "ende": "2026-08-12T21:00:00+02:00",
+    }
+    assert times_match(a, b) is True

@@ -3,6 +3,11 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+ZURICH = ZoneInfo("Europe/Zurich")
+MIXED_TIME_TOLERANCE_S = 30 * 60
 
 NAME_JACCARD_MIN = 0.8
 MATCH_RADIUS_M = 75
@@ -108,3 +113,92 @@ def places_match(
     if pa is None or pb is None:
         return False
     return haversine_m(pa[0], pa[1], pb[0], pb[1]) <= MATCH_RADIUS_M
+
+
+def _parse_dt(value: object) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=ZURICH)
+    return dt.astimezone(ZURICH)
+
+
+def _parse_rrule(value: object) -> dict[str, str] | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    body = value.removeprefix("RRULE:").strip()
+    out: dict[str, str] = {}
+    for part in body.split(";"):
+        if "=" not in part:
+            continue
+        key, raw = part.split("=", 1)
+        out[key.strip().upper()] = raw.strip()
+    return out or None
+
+
+def _byday_set(parsed: dict[str, str]) -> set[str]:
+    raw = parsed.get("BYDAY", "")
+    return {item.strip().upper() for item in raw.split(",") if item.strip()}
+
+
+def _rrule_key(parsed: dict[str, str]) -> tuple:
+    byday = tuple(sorted(_byday_set(parsed)))
+    return (
+        parsed.get("FREQ", ""),
+        parsed.get("INTERVAL", "1"),
+        byday,
+        parsed.get("BYHOUR", ""),
+        parsed.get("BYMINUTE", ""),
+        parsed.get("BYMONTHDAY", ""),
+        parsed.get("UNTIL", ""),
+        parsed.get("COUNT", ""),
+    )
+
+
+def times_match(a: dict, b: dict) -> bool:
+    ra, rb = _parse_rrule(a.get("wiederholung")), _parse_rrule(b.get("wiederholung"))
+    sa, sb = _parse_dt(a.get("start")), _parse_dt(b.get("start"))
+    ea, eb = _parse_dt(a.get("ende")), _parse_dt(b.get("ende"))
+    if ra and rb:
+        return _rrule_key(ra) == _rrule_key(rb)
+    if ra and sb:
+        return _mixed_dated_rrule(sb, ra, _parse_dt(a.get("start")))
+    if rb and sa:
+        return _mixed_dated_rrule(sa, rb, _parse_dt(b.get("start")))
+    if sa and ea and sb and eb:
+        return sa <= eb and sb <= ea
+    if sa and sb:
+        return sa.date() == sb.date()
+    return False
+
+
+_WEEKDAY_TO_BYDAY = {
+    0: "MO",
+    1: "TU",
+    2: "WE",
+    3: "TH",
+    4: "FR",
+    5: "SA",
+    6: "SU",
+}
+
+
+def _mixed_dated_rrule(
+    dated: datetime, parsed: dict[str, str], rrule_start: datetime | None
+) -> bool:
+    byday = _byday_set(parsed)
+    if not byday:
+        return False
+    if _WEEKDAY_TO_BYDAY[dated.weekday()] not in byday:
+        return False
+    if rrule_start is None:
+        return True
+    delta = abs(
+        (dated.hour * 3600 + dated.minute * 60 + dated.second)
+        - (rrule_start.hour * 3600 + rrule_start.minute * 60 + rrule_start.second)
+    )
+    return delta <= MIXED_TIME_TOLERANCE_S
