@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from chreisplus.store.serialize import dumps, write_json
+from chreisplus.store.serialize import write_json
 from chreisplus.transform.dedup import Cluster
 
 MEMBERS_PATH = Path("state") / "dedup-members.json"
@@ -35,7 +35,9 @@ def put_member(members: dict[str, dict], doc: dict) -> None:
     members[key] = to_store
 
 
-def drop_source_members(members: dict[str, dict], source_id: str, observed: set[str]) -> None:
+def drop_source_members(
+    members: dict[str, dict], source_id: str, observed: set[str]
+) -> None:
     for key in list(members):
         doc = members[key]
         if doc.get("source") == source_id and key not in observed:
