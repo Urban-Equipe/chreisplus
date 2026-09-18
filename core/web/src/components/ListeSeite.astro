@@ -11,7 +11,7 @@ import {
 } from "../lib/filter/heading";
 import { withPage } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
-import type { FilterState } from "../lib/filter/state";
+import { browseNeedsRequestClock, type FilterState } from "../lib/filter/state";
 import { cardModel } from "../lib/liste/card";
 import { PAGE_SIZE } from "../lib/liste/constants";
 import { buildListJsonLd } from "../lib/liste/jsonld";
@@ -48,7 +48,7 @@ const quartiere = loadQuartiere(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const now = resolveNow();
-if (state.zeit !== null) {
+if (browseNeedsRequestClock(state)) {
   Astro.response.headers.set("Cache-Control", "private, no-store");
 }
 const filtered = applyFilter(entities, state, byId, {

@@ -46,6 +46,7 @@ jobs:
           set -euo pipefail
           setsid --wait env \
             CHREISPLUS_INSTANCE="${{ github.workspace }}/core/beispiel-stadt" \
+            CHREISPLUS_NOW="2026-09-01T10:30:00+02:00" \
             HOST=127.0.0.1 \
             PORT=4321 \
             npm run preview:node &

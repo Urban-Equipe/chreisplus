@@ -28,8 +28,11 @@ export function karteLocs(
       zeit: null,
       page: 1,
     };
-    const hits = applyFilter(entities, state, byId);
-    if (hits.length > 0) {
+    const hits = applyFilter(entities, state, byId, {
+      mount: "karte",
+      now,
+    });
+    if (typ === "aktivitaet" || hits.length > 0) {
       locs.push(canonicalUrl(karteFilterPath(state, base), site));
     }
   }
@@ -44,7 +47,10 @@ export function karteLocs(
         zeit: null,
         page: 1,
       };
-      const hits = applyFilter(entities, state, byId);
+      const hits = applyFilter(entities, state, byId, {
+        mount: "karte",
+        now,
+      });
       if (hits.length === 0) {
         continue;
       }
@@ -60,7 +66,10 @@ export function karteLocs(
         zeit: null,
         page: 1,
       };
-      const hits = applyFilter(entities, state, byId);
+      const hits = applyFilter(entities, state, byId, {
+        mount: "karte",
+        now,
+      });
       if (hits.length === 0) {
         continue;
       }

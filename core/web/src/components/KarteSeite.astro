@@ -9,7 +9,7 @@ import {
 } from "../lib/export/load-config";
 import { applyFilter } from "../lib/filter/apply";
 import { filterHeading } from "../lib/filter/heading";
-import type { FilterState } from "../lib/filter/state";
+import { browseNeedsRequestClock, type FilterState } from "../lib/filter/state";
 import { buildMapFeatures } from "../lib/karte/features";
 import { karteMetaDescription, kartePageTitle } from "../lib/karte/heading";
 import { karteFilterPath } from "../lib/karte/paths";
@@ -50,7 +50,7 @@ const initialBounds = loadQuartierBounds(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const now = resolveNow();
-if (state.zeit !== null) {
+if (browseNeedsRequestClock(state)) {
   Astro.response.headers.set("Cache-Control", "private, no-store");
 }
 const filtered = sortByTitelDe(

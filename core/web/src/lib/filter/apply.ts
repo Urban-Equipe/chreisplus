@@ -3,7 +3,13 @@ import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
 import { resolveNow } from "../zeit/now";
 import { occurrences } from "../zeit/occurrences";
-import { type BrowseMount, remainingWindow, windowFor } from "../zeit/windows";
+import { parseInstant } from "../zeit/parse-instant";
+import {
+  type BrowseMount,
+  openRemainingWindow,
+  remainingWindow,
+  windowFor,
+} from "../zeit/windows";
 import type { FilterState } from "./state";
 
 export type ApplyFilterOptions = {
@@ -50,6 +56,8 @@ export function applyFilter(
   const window =
     cal === null ? null : cutPast ? remainingWindow(cal, clock) : cal;
   const timeWindowEmpty = cal !== null && window === null;
+  const remainingOpen =
+    cal === null && cutPast ? openRemainingWindow(clock) : null;
 
   return entities.filter((entity) => {
     if (timeWindowEmpty) {
@@ -75,6 +83,14 @@ export function applyFilter(
     if (state.quartier !== null) {
       const name = effectiveQuartier(entity, byId);
       if (name === null || slugifyQuartier(name) !== state.quartier) {
+        return false;
+      }
+    }
+    if (remainingOpen !== null && entity.entitaet === "aktivitaet") {
+      if (
+        parseInstant(entity.start) !== null &&
+        occurrences(entity, remainingOpen).length === 0
+      ) {
         return false;
       }
     }

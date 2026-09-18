@@ -18,6 +18,7 @@ import {
 } from "../src/lib/zeit/rows";
 import { formatAgendaPageStand } from "../src/lib/zeit/stand";
 import {
+  openRemainingWindow,
   relatedAktivitaetenWindow,
   remainingWindow,
   type TimeWindow,
@@ -257,6 +258,17 @@ describe("remainingWindow", () => {
 
   it("returns null when now is at or after the calendar end", () => {
     expect(remainingWindow(heute, heute.end)).toBeNull();
+  });
+});
+
+describe("openRemainingWindow", () => {
+  it("starts at now and ends at Zurich midnight 1 January 2100", () => {
+    const now = new Date("2026-09-01T15:00:00+02:00");
+    const w = openRemainingWindow(now);
+    expect(iso(w.start)).toBe(now.toISOString());
+    expect(iso(w.end)).toBe(
+      new Date("2100-01-01T00:00:00+01:00").toISOString(),
+    );
   });
 });
 

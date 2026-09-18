@@ -24,6 +24,28 @@ export function listLocs(
   const byId = indexById(entities);
 
   for (const type of LIST_TYPES) {
+    if (type === "aktivitaet") {
+      const remaining = sortByTitelDe(
+        applyFilter(
+          entities,
+          {
+            typ: "aktivitaet",
+            kategorien: [],
+            quartier: null,
+            zeit: null,
+            page: 1,
+          },
+          byId,
+          { mount: "liste", now },
+        ),
+      );
+      locs.push(canonicalUrl(listPagePath("aktivitaet", 1, base), site));
+      const { totalPages } = paginate(remaining, PAGE_SIZE, 1);
+      for (let page = 2; page <= totalPages; page += 1) {
+        locs.push(canonicalUrl(listPagePath("aktivitaet", page, base), site));
+      }
+      continue;
+    }
     const ofType = sortByTitelDe(entities.filter((e) => e.entitaet === type));
     const { totalPages } = paginate(ofType, PAGE_SIZE, 1);
     for (let page = 1; page <= totalPages; page += 1) {
@@ -41,7 +63,10 @@ export function listLocs(
         zeit: null,
         page: 1,
       };
-      const hits = applyFilter(entities, state, byId);
+      const hits = applyFilter(entities, state, byId, {
+        mount: "liste",
+        now,
+      });
       if (hits.length === 0) {
         continue;
       }
@@ -57,7 +82,10 @@ export function listLocs(
         zeit: null,
         page: 1,
       };
-      const hits = applyFilter(entities, state, byId);
+      const hits = applyFilter(entities, state, byId, {
+        mount: "liste",
+        now,
+      });
       if (hits.length === 0) {
         continue;
       }

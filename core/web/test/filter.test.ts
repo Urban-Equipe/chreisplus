@@ -27,7 +27,10 @@ import {
 } from "../src/lib/filter/hrefs";
 import { parseFilterPath, serializeFilterPath } from "../src/lib/filter/parse";
 import { filterPagePath } from "../src/lib/filter/paths";
-import type { FilterState } from "../src/lib/filter/state";
+import {
+  browseNeedsRequestClock,
+  type FilterState,
+} from "../src/lib/filter/state";
 import { buildListJsonLd } from "../src/lib/liste/jsonld";
 import { listLocs } from "../src/lib/liste/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
@@ -162,6 +165,27 @@ describe("parseFilterPath / serializeFilterPath", () => {
         page: 1,
       }),
     ).toEqual(["treffpunkt"]);
+  });
+});
+
+describe("browseNeedsRequestClock", () => {
+  const base: FilterState = {
+    typ: "treffpunkt",
+    kategorien: [],
+    quartier: null,
+    zeit: null,
+    page: 1,
+  };
+
+  it("is true for mixed, Aktivität, and any zeit chip", () => {
+    expect(browseNeedsRequestClock({ ...base, typ: null })).toBe(true);
+    expect(browseNeedsRequestClock({ ...base, typ: "aktivitaet" })).toBe(true);
+    expect(browseNeedsRequestClock({ ...base, zeit: "heute" })).toBe(true);
+  });
+
+  it("is false for Treffpunkt and Ressource without zeit", () => {
+    expect(browseNeedsRequestClock(base)).toBe(false);
+    expect(browseNeedsRequestClock({ ...base, typ: "ressource" })).toBe(false);
   });
 });
 
@@ -370,6 +394,103 @@ describe("applyFilter", () => {
         cutPast: false,
       }).map((e) => e.id),
     ).toEqual(["ak_morning"]);
+  });
+
+  it("without zeit, cutPast drops finished timed Aktivitäten and keeps the rest", () => {
+    const now = new Date("2026-09-01T15:00:00+02:00");
+    const morning = entity({
+      id: "ak_morning",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T09:00:00+02:00",
+      ende: "2026-09-01T10:00:00+02:00",
+    });
+    const running = entity({
+      id: "ak_running",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T14:00:00+02:00",
+      ende: "2026-09-01T17:00:00+02:00",
+    });
+    const future = entity({
+      id: "ak_future",
+      entitaet: "aktivitaet",
+      start: "2028-06-01T18:00:00+02:00",
+    });
+    const weekly = entity({
+      id: "ak_weekly",
+      entitaet: "aktivitaet",
+      start: "2026-08-26T18:00:00+02:00",
+      wiederholung: "FREQ=WEEKLY;BYDAY=WE",
+    });
+    const untilLastMonth = entity({
+      id: "ak_until",
+      entitaet: "aktivitaet",
+      start: "2026-07-07T18:00:00+02:00",
+      wiederholung: "FREQ=WEEKLY;BYDAY=TU;UNTIL=20260801T000000Z",
+    });
+    const untimed = entity({
+      id: "ak_untimed",
+      entitaet: "aktivitaet",
+    });
+    const naive = entity({
+      id: "ak_naive",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T09:00:00",
+    });
+    const tooFar = entity({
+      id: "ak_2100",
+      entitaet: "aktivitaet",
+      start: "2100-01-01T00:00:00+01:00",
+    });
+    const entities = [
+      park,
+      morning,
+      running,
+      future,
+      weekly,
+      untilLastMonth,
+      untimed,
+      naive,
+      tooFar,
+    ];
+    const byIdLocal = indexById(entities);
+    const state: FilterState = {
+      typ: null,
+      kategorien: [],
+      quartier: null,
+      zeit: null,
+      page: 1,
+    };
+    expect(
+      applyFilter(entities, state, byIdLocal, {
+        mount: "liste",
+        now,
+        cutPast: true,
+      }).map((e) => e.id),
+    ).toEqual([
+      "tp_park",
+      "ak_running",
+      "ak_future",
+      "ak_weekly",
+      "ak_untimed",
+      "ak_naive",
+    ]);
+    expect(
+      applyFilter(entities, state, byIdLocal, {
+        mount: "liste",
+        now,
+        cutPast: false,
+      }).map((e) => e.id),
+    ).toEqual([
+      "tp_park",
+      "ak_morning",
+      "ak_running",
+      "ak_future",
+      "ak_weekly",
+      "ak_until",
+      "ak_untimed",
+      "ak_naive",
+      "ak_2100",
+    ]);
   });
 });
 
@@ -728,9 +849,12 @@ describe("staticFilterPathsWithHits", () => {
     expect(pfads).not.toContain("treffpunkt/kategorie/food");
     expect(pfads).not.toContain("treffpunkt/quartier/testquartier");
     expect(pfads.some((pfad) => pfad.includes("zeit/"))).toBe(false);
+    expect(pfads).not.toContain("kategorie/meet");
+    expect(pfads).not.toContain("aktivitaet");
+    expect(pfads.some((pfad) => pfad.startsWith("kategorie/"))).toBe(false);
   });
 
-  it("always prerenders type-only page 1 even with zero hits on the mount", () => {
+  it("prerenders Treffpunkt/Ressource type-only page 1 with zero hits; Aktivität is not prerendered", () => {
     const activity = entity({
       id: "ak_only",
       entitaet: "aktivitaet",
@@ -750,7 +874,8 @@ describe("staticFilterPathsWithHits", () => {
       ).map((p) => p.params.pfad);
       expect(pfads).toContain("treffpunkt");
       expect(pfads).toContain("ressource");
-      expect(pfads).toContain("aktivitaet");
+      expect(pfads).not.toContain("aktivitaet");
+      expect(pfads.every((pfad) => !pfad.startsWith("aktivitaet"))).toBe(true);
       expect(pfads).not.toContain("treffpunkt/kategorie/meet");
       expect(pfads.some((pfad) => pfad.includes("zeit/"))).toBe(false);
     } finally {
@@ -886,6 +1011,17 @@ describe("zero-hit noindex", () => {
       "const noindex = rows.length === 0 && pastRows.length === 0",
     );
     expect(agenda).toContain("noindex={noindex}");
+  });
+
+  it("sends no-store from browseNeedsRequestClock on Liste and Karte", () => {
+    for (const component of ["ListeSeite", "KarteSeite"]) {
+      const src = readFileSync(
+        join(webRoot, `src/components/${component}.astro`),
+        "utf8",
+      );
+      expect(src).toContain("browseNeedsRequestClock");
+      expect(src).toContain('Cache-Control", "private, no-store"');
+    }
   });
 });
 

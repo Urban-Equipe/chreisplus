@@ -65,8 +65,8 @@ the Node preview:
 npx playwright install chromium
 uv run --project core chreisplus run --instance core/beispiel-stadt --force
 cd core/web
-CHREISPLUS_INSTANCE=../beispiel-stadt npm run build
-HOST=127.0.0.1 PORT=4321 CHREISPLUS_INSTANCE=../beispiel-stadt npm run preview:node
+CHREISPLUS_INSTANCE=../beispiel-stadt CHREISPLUS_BUILD_TIME=2026-09-01T10:30:00+02:00 npm run build
+HOST=127.0.0.1 PORT=4321 CHREISPLUS_INSTANCE=../beispiel-stadt CHREISPLUS_NOW=2026-09-01T10:30:00+02:00 npm run preview:node
 ```
 
 Then run the axe inventory in another terminal:
@@ -194,15 +194,19 @@ Process exit: `0` on success, `1` on misconfiguration (`env_invalid`,
 `build_instant_unavailable`, `dataset_load_failed`, …) or a failed batch summary.
 Stdout is one JSON line; secrets never appear in logs or CLI output.
 
-`CHREISPLUS_NOW` (ISO instant) freezes the **display** clock for agenda and
-`zeit` filters in tests. Production leaves it unset so Node uses the request
-time. `CHREISPLUS_BUILD_TIME` / `state/build-meta.json` still freeze the visible
-agenda **Stand** and Abo batch identity — not the «heute» window.
+`CHREISPLUS_NOW` (ISO instant) freezes the **display** clock for agenda,
+`zeit` filters, and request-time past-cut on Aktivität/mixed list/map. Freeze it
+when starting `preview:node` for a11y (same instant as `CHREISPLUS_BUILD_TIME`,
+e.g. `2026-09-01T10:30:00+02:00` for beispiel-stadt). Production leaves it unset
+so Node uses the request time. `CHREISPLUS_BUILD_TIME` / `state/build-meta.json`
+still freeze the visible agenda **Stand** and Abo batch identity — not the
+«heute» window.
 
-Agenda URLs and list/map URLs with `zeit/` are SSR-only (no files under
-`dist/client/`). `filter-prerender` still snapshots list/map hits **without**
-`zeit`. Daily builds remain required for data freshness, not for the calendar
-day of the agenda.
+Agenda URLs, list/map URLs with `zeit/`, and Aktivität or mixed (`typ` unset)
+list/map URLs are SSR-only (no files under `dist/client/`). `filter-prerender`
+still snapshots Treffpunkt and Ressource list/map hits **without** `zeit`. Daily
+builds remain required for data freshness, not for the calendar day of the
+agenda.
 
 At build time, `state/build-meta.json` is written next to the instance with the same frozen
 `buildInstant`. The Node SSR process reads `CHREISPLUS_BUILD_TIME` first, then that file; in
@@ -225,9 +229,7 @@ for production SSR (`CHREISPLUS_SCHEMAS` overrides the path if needed).
 `npm run preview:node` startet den SSR-Handler auf Port 4321 (localhost). Für lokale Abnahme
 ohne Caddy: statische Dateien aus `dist/client/` und Filter-SSR über den Node-Prozess.
 
-**Astro 7 + hit-only:** Catch-all-Routen haben `prerender = false`; Treffer-Seiten werden nach
-`astro build` per SSR-Snapshot nach `dist/client/` kopiert (`filter-prerender`-Integration).
-Leere gültige Filter existieren nur on demand — `astro preview` allein zeigt dafür 404, bis Node läuft.
+**Astro 7 + hit-only:** Catch-all-Routen haben `prerender = false`; Treffpunkt/Ressource-Treffer **ohne** `zeit/` werden nach `astro build` per SSR-Snapshot nach `dist/client/` kopiert (`filter-prerender`-Integration). Aktivität- und gemischte Liste/Karte sind immer Node-SSR. Leere gültige Treffpunkt/Ressource-Filter existieren nur on demand — `astro preview` allein zeigt dafür 404, bis Node läuft.
 
 **Gemessen 2026-09-09 (Astro-only Diagnose-Build):** Ohne `filterPrerender()` fehlen
 repräsentative Treffer-HTML-Dateien unter `dist/client/` für Liste

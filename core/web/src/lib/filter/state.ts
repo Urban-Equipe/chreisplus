@@ -10,3 +10,9 @@ export type FilterState = {
   zeit: ZeitFacette | null;
   page: number;
 };
+
+export function browseNeedsRequestClock(state: FilterState): boolean {
+  return (
+    state.zeit !== null || state.typ === null || state.typ === "aktivitaet"
+  );
+}

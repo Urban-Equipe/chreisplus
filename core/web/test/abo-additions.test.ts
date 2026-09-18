@@ -367,6 +367,21 @@ describe("selectAdditions", () => {
     expect(result.items[0]?.context).toBe("Ohne Ortsangabe");
   });
 
+  it("omits a finished one-off even when first_seen is in the batch window", () => {
+    const finished = entity({
+      id: "ak_done",
+      entitaet: "aktivitaet",
+      slug: "done",
+      titel: { de: "Done" },
+      start: "2026-09-10T09:00:00+02:00",
+      ende: "2026-09-10T10:00:00+02:00",
+      first_seen: "2026-09-15T12:00:00+02:00",
+    });
+    const result = selectAdditions(buildInput([finished]));
+    expect(result.total).toBe(0);
+    expect(result.items).toEqual([]);
+  });
+
   it.each([
     [undefined, "ak_missing_source"],
     ["javascript:alert(1)", "ak_invalid_source"],

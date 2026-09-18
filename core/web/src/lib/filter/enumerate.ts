@@ -7,7 +7,7 @@ import { resolveNow } from "../zeit/now";
 import type { ZeitFacette } from "../zeit/windows";
 import { applyFilter } from "./apply";
 import { serializeFilterPath } from "./parse";
-import type { FilterState } from "./state";
+import { browseNeedsRequestClock, type FilterState } from "./state";
 
 export type FilterMount = "liste" | "karte" | "agenda";
 
@@ -64,7 +64,7 @@ export function staticFilterPathsWithHits(
   const paths: { params: { pfad: string } }[] = [];
   const seen = new Set<string>();
   for (const state of enumerateFilterStates(keys, quartierSlugs)) {
-    if (state.zeit !== null) continue;
+    if (browseNeedsRequestClock(state)) continue;
     const hits = sortByTitelDe(
       applyFilter(entities, state, byId, { mount, now, cutPast: false }),
     );
@@ -88,6 +88,7 @@ export function staticFilterPathsWithHits(
   // Availability floor: type page 1 without facets (design §3.7), even when 0 hits
   // (e.g. /de/agenda/treffpunkt/ — agenda keeps only Aktivitäten).
   for (const typ of LIST_TYPES) {
+    if (typ === "aktivitaet") continue;
     const pfad = serializeFilterPath({
       typ,
       kategorien: [],

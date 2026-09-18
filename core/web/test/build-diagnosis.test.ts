@@ -190,7 +190,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       ).toBe(true);
       expect(
         existsSync(join(clientDist, "de/liste/aktivitaet/index.html")),
-      ).toBe(true);
+      ).toBe(false);
       expect(
         existsSync(join(clientDist, "de/liste/ressource/index.html")),
       ).toBe(true);
@@ -304,10 +304,12 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(treffListe).not.toContain("fonts.googleapis.com");
       assertNoClientJs(treffListe);
 
-      const akListe = readFileSync(
-        join(clientDist, "de/liste/aktivitaet/index.html"),
-        "utf8",
+      const akListeResponse = await fetchSsr(
+        server.origin,
+        "/de/liste/aktivitaet/",
       );
+      expect(akListeResponse.status).toBe(200);
+      const akListe = await akListeResponse.text();
       expect(akListe).not.toContain("02.09.2026 18:00");
       expect(akListe).not.toContain("FREQ=WEEKLY;BYDAY=WE");
       expect(akListe).toContain("Deutsche Reihe ohne Start");
@@ -472,10 +474,12 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         ),
       ).toBe(false);
 
-      const mixedQ = readFileSync(
-        join(clientDist, "de/liste/quartier/testquartier/index.html"),
-        "utf8",
+      const mixedQResponse = await fetchSsr(
+        server.origin,
+        "/de/liste/quartier/testquartier/",
       );
+      expect(mixedQResponse.status).toBe(200);
+      const mixedQ = await mixedQResponse.text();
       expectHiddenFilterHeading(mixedQ, "In Testquartier");
       const mixedPortal = portalNavHtml(mixedQ);
       expect(mixedPortal).toMatch(

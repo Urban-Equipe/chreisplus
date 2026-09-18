@@ -103,3 +103,7 @@ export function remainingWindow(cal: TimeWindow, now: Date): TimeWindow | null {
   }
   return { start: new Date(startMs), end: cal.end };
 }
+
+export function openRemainingWindow(now: Date): TimeWindow {
+  return { start: now, end: zurichMidnight(2100, 1, 1) };
+}
