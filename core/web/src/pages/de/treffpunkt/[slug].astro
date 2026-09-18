@@ -25,6 +25,7 @@ import {
   entityPath,
   staticPathsFor,
 } from "../../../lib/detail/paths";
+import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import {
   indexById,
   relatedAktivitaeten,
@@ -93,11 +94,11 @@ const canonical = canonicalUrl(
   site,
 );
 const jsonLd = buildJsonLd({ entity, entities, base, site });
-const sourceUrl = stringField(entity, "source_url");
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const adresse = stringField(entity, "adresse");
 const quartier = stringField(entity, "quartier");
 const byId = indexById(entities);
+const sourceUrl = publicQuelleHref(entity, byId);
 const pin = resolveMapPin(entity, byId, base);
 const pins = pinColorsForEntity(entity.entitaet, theme.types);
 const relatedAk = relatedAktivitaeten(entity.id, entities);

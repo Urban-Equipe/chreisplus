@@ -71,12 +71,16 @@ describe.skipIf(!beispiel)(
         "utf8",
       );
       expect(nullpunktHtml).toMatch(/<p>Quelle: <a class="marker-link"/);
+      expect(nullpunktHtml).toMatch(
+        /Quelle: <a class="marker-link" href="https:\/\/example\.org">example\.org<\/a>/,
+      );
+      expect(nullpunktHtml).not.toContain("file:treffpunkte.json");
       const nullpunktKorrektur = nullpunktHtml.slice(
         nullpunktHtml.indexOf("Stimmt etwas nicht?"),
         nullpunktHtml.indexOf('<form class="meldung-form"'),
       );
       expect(nullpunktKorrektur).toMatch(
-        /Quelle: <a href="file:treffpunkte\.json">orte<\/a>/,
+        /Quelle: <a href="https:\/\/example\.org">orte<\/a>/,
       );
       expect(nullpunktKorrektur).not.toMatch(/Quelle:<a/);
 

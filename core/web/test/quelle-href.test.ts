@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-
+import { quelleLinkText } from "../src/lib/detail/format";
 import {
   isPublicWebpage,
   publicQuelleHref,
 } from "../src/lib/detail/quelle-href";
-import { quelleLinkText } from "../src/lib/detail/format";
 import { indexById } from "../src/lib/detail/related";
 import type { JoinedEntity } from "../src/lib/types";
 
@@ -46,7 +45,9 @@ describe("isPublicWebpage", () => {
     expect(isPublicWebpage("https://www.example.org/ical.php?id=6645")).toBe(
       false,
     );
-    expect(isPublicWebpage("https://stolze.example/events/?ical=1")).toBe(false);
+    expect(isPublicWebpage("https://stolze.example/events/?ical=1")).toBe(
+      false,
+    );
     expect(isPublicWebpage("https://stolze.example/events/?ical=true")).toBe(
       false,
     );
@@ -86,7 +87,9 @@ describe("publicQuelleHref", () => {
       weblokalisierung: "https://x.example/events/?ical=1",
       source_url: "https://x.example/",
     });
-    expect(publicQuelleHref(event, indexById([event]))).toBe("https://x.example/");
+    expect(publicQuelleHref(event, indexById([event]))).toBe(
+      "https://x.example/",
+    );
   });
 
   it("falls back to organisation website when source_url is file:", () => {
@@ -97,6 +100,28 @@ describe("publicQuelleHref", () => {
     });
     expect(publicQuelleHref(event, indexById([event, org]))).toBe(
       "https://verein.example",
+    );
+  });
+
+  it("falls back to og_{source} when organisation_id is absent", () => {
+    const orteOrg = entity({
+      id: "og_orte",
+      external_id: "orte:orte",
+      source: "orte",
+      entitaet: "organisation",
+      slug: "orte",
+      name: "Test Org",
+      website: "https://example.org",
+      titel: undefined,
+    });
+    const treffpunkt = entity({
+      id: "tp_1",
+      entitaet: "treffpunkt",
+      source: "orte",
+      source_url: "file:treffpunkte.json",
+    });
+    expect(publicQuelleHref(treffpunkt, indexById([treffpunkt, orteOrg]))).toBe(
+      "https://example.org",
     );
   });
 

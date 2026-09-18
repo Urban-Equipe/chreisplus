@@ -48,8 +48,10 @@ export function publicQuelleHref(
   if (fromSource !== null) {
     return fromSource;
   }
-  const org = resolveRef(entity.organisation_id, byId);
-  if (org === null) {
+  const org =
+    resolveRef(entity.organisation_id, byId) ??
+    resolveRef(`og_${entity.source}`, byId);
+  if (org === null || org.entitaet !== "organisation") {
     return null;
   }
   return candidate(stringField(org, "website"));

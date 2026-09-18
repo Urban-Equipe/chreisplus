@@ -5,12 +5,7 @@ import Header from "../../../components/Header.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
-import {
-  beschreibungDe,
-  slugOf,
-  stringField,
-  titelDe,
-} from "../../../lib/detail/accessors";
+import { beschreibungDe, slugOf, titelDe } from "../../../lib/detail/accessors";
 import {
   capBeschreibung,
   formatStandVisible,
@@ -22,6 +17,7 @@ import {
   entityPath,
   staticPathsFor,
 } from "../../../lib/detail/paths";
+import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import { indexById, resolveRef } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { loadKategorien } from "../../../lib/export/load-config";
@@ -81,9 +77,9 @@ const canonical = canonicalUrl(
   site,
 );
 const jsonLd = buildJsonLd({ entity, entities, base, site });
-const sourceUrl = stringField(entity, "source_url");
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const byId = indexById(entities);
+const sourceUrl = publicQuelleHref(entity, byId);
 const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
 const treffpunktOk =
   treffpunkt !== null && treffpunkt.entitaet === "treffpunkt"
