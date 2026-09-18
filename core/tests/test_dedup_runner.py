@@ -185,6 +185,35 @@ def test_failed_transform_does_not_replace_unmerged_snapshot_with_merged_body(
     assert after[survivor_key] == before[survivor_key]
 
 
+def test_failed_transform_does_not_seed_merged_body_when_members_missing(
+    tmp_path: Path,
+):
+    instance = copy_instance(tmp_path)
+    add_park_sources(instance)
+    fixtures = tmp_path / "fixtures"
+    shutil.copytree(FIXTURES, fixtures)
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, dry_run=False, now=NOW
+    )
+    assert code == 0
+    assert report["dedup"]["clusters"] == 1
+    clusters = json.loads(
+        (instance / "state" / "dedup-clusters.json").read_text(encoding="utf-8")
+    )
+    survivor_key = clusters["clusters"][0]["survivor_external_id"]
+    source_id = survivor_key.split(":", 1)[0]
+    fixture_path = fixtures / "dedup" / f"{source_id}.json"
+    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+    del payload[0]["title"]
+    fixture_path.write_text(json.dumps(payload), encoding="utf-8")
+    (instance / "state" / "dedup-members.json").unlink()
+    run(instance, fixtures_dir=fixtures, force=True, dry_run=False, now=LATER)
+    after = json.loads(
+        (instance / "state" / "dedup-members.json").read_text(encoding="utf-8")
+    )
+    assert survivor_key not in after or "quellen" not in after[survivor_key]
+
+
 def test_split_with_failed_survivor_republishes_unmerged_without_quellen(
     tmp_path: Path,
 ):

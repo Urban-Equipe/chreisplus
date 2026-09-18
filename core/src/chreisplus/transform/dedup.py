@@ -386,6 +386,22 @@ def remap_treffpunkt_ids(docs: list[dict], clusters: list[Cluster]) -> None:
     for cluster in clusters:
         if cluster.entitaet != "treffpunkt":
             continue
+        members = [by_ext[key] for key in cluster.members if key in by_ext]
+        if cluster.status == "suppressed_manual":
+            published = [
+                doc for doc in members if doc.get("manuell_bearbeitet") is True
+            ]
+            unpublished = [
+                doc for doc in members if doc.get("manuell_bearbeitet") is not True
+            ]
+            if not published:
+                continue
+            target_id = str(choose_survivor(published)["id"])
+            for auto in unpublished:
+                auto_id = auto.get("id")
+                if isinstance(auto_id, str) and auto_id:
+                    loser_to_survivor[auto_id] = target_id
+            continue
         survivor = by_ext[cluster.survivor_external_id]
         survivor_id = str(survivor["id"])
         for member_key in cluster.members:

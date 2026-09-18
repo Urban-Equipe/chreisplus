@@ -1218,6 +1218,8 @@ def _keep_existing_member(
         if not _in_cluster_map(cluster_rows, key):
             hold_published.add(key)
         return
+    if existing.get("quellen"):
+        return
     put_member(members, existing)
 
 

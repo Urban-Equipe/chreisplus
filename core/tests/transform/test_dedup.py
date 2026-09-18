@@ -9,6 +9,7 @@ from chreisplus.transform.dedup import (
     names_match,
     pair_matches,
     places_match,
+    remap_treffpunkt_ids,
     times_match,
 )
 from chreisplus.transform.validate import validate_entity
@@ -257,6 +258,40 @@ def test_cluster_suppressed_manual():
     )
     clusters = cluster_documents([auto, manual])
     assert clusters[0].status == "suppressed_manual"
+
+
+def test_remap_treffpunkt_ids_uses_published_manual_not_unpublished_auto():
+    auto = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54, id="tp_auto")
+    manual = _tp(
+        "src-b:9",
+        "Spielplatz Helen Keller Strasse",
+        47.38,
+        8.5405,
+        id="tp_manual",
+        first_seen="2026-02-01T00:00:00+01:00",
+        manuell_bearbeitet=True,
+    )
+    pointed_at_manual = {
+        "id": "ak_1",
+        "external_id": "src-c:1",
+        "entitaet": "aktivitaet",
+        "treffpunkt_id": "tp_manual",
+    }
+    pointed_at_auto = {
+        "id": "ak_2",
+        "external_id": "src-c:2",
+        "entitaet": "aktivitaet",
+        "treffpunkt_id": "tp_auto",
+    }
+    clusters = cluster_documents([auto, manual])
+    assert clusters[0].status == "suppressed_manual"
+    assert clusters[0].survivor_external_id == "src-a:1"
+    remap_treffpunkt_ids(
+        [auto, manual, pointed_at_manual, pointed_at_auto],
+        clusters,
+    )
+    assert pointed_at_manual["treffpunkt_id"] == "tp_manual"
+    assert pointed_at_auto["treffpunkt_id"] == "tp_manual"
 
 
 def test_merge_unions_merkmale_and_keeps_one_beschreibung():

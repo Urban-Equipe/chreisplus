@@ -264,6 +264,42 @@ def test_aktivitaet_treffpunkt_id_remaps_to_survivor(tmp_path: Path):
     assert published["treffpunkt_id"] == "tp_a"
 
 
+def test_aktivitaet_treffpunkt_id_remaps_to_manual_not_unpublished_auto(
+    tmp_path: Path,
+):
+    inst = _instance(tmp_path)
+    auto = dict(NEAR_A)
+    manual = dict(NEAR_B)
+    manual["manuell_bearbeitet"] = True
+    auto_path = entity_path(inst, "treffpunkt", "src-a", "tp_a")
+    manual_path = entity_path(inst, "treffpunkt", "src-b", "tp_b")
+    auto_path.parent.mkdir(parents=True, exist_ok=True)
+    manual_path.parent.mkdir(parents=True, exist_ok=True)
+    auto_path.write_text(dumps(auto), encoding="utf-8")
+    manual_path.write_text(dumps(manual), encoding="utf-8")
+    at_manual = _ak(source="src-a", ext="evt", entity_id="ak_evt", treffpunkt_id="tp_b")
+    at_auto = _ak(source="src-a", ext="auto", entity_id="ak_auto", treffpunkt_id="tp_a")
+    at_manual["titel"] = {"de": "Spielnachmittag"}
+    at_auto["titel"] = {"de": "Offenes Turnen"}
+    members = {
+        auto["external_id"]: auto,
+        manual["external_id"]: manual,
+        at_manual["external_id"]: at_manual,
+        at_auto["external_id"]: at_auto,
+    }
+    apply_dedup(inst, members, dry_run=False, last_seen={}, allowed_kategorien=ALLOWED)
+    published_manual = json.loads(
+        entity_path(inst, "aktivitaet", "src-a", "ak_evt").read_text(encoding="utf-8")
+    )
+    published_auto = json.loads(
+        entity_path(inst, "aktivitaet", "src-a", "ak_auto").read_text(encoding="utf-8")
+    )
+    assert published_manual["treffpunkt_id"] == "tp_b"
+    assert published_auto["treffpunkt_id"] == "tp_b"
+    assert not entity_path(inst, "treffpunkt", "src-a", "tp_a").exists()
+    assert entity_path(inst, "treffpunkt", "src-b", "tp_b").is_file()
+
+
 def test_invalid_merge_does_not_delete_losers_or_publish_merge(tmp_path: Path):
     inst = _instance(tmp_path)
     invalid_a = dict(NEAR_A)
