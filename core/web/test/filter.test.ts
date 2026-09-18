@@ -27,7 +27,10 @@ import {
 } from "../src/lib/filter/hrefs";
 import { parseFilterPath, serializeFilterPath } from "../src/lib/filter/parse";
 import { filterPagePath } from "../src/lib/filter/paths";
-import type { FilterState } from "../src/lib/filter/state";
+import {
+  browseNeedsRequestClock,
+  type FilterState,
+} from "../src/lib/filter/state";
 import { buildListJsonLd } from "../src/lib/liste/jsonld";
 import { listLocs } from "../src/lib/liste/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
@@ -162,6 +165,27 @@ describe("parseFilterPath / serializeFilterPath", () => {
         page: 1,
       }),
     ).toEqual(["treffpunkt"]);
+  });
+});
+
+describe("browseNeedsRequestClock", () => {
+  const base: FilterState = {
+    typ: "treffpunkt",
+    kategorien: [],
+    quartier: null,
+    zeit: null,
+    page: 1,
+  };
+
+  it("is true for mixed, Aktivität, and any zeit chip", () => {
+    expect(browseNeedsRequestClock({ ...base, typ: null })).toBe(true);
+    expect(browseNeedsRequestClock({ ...base, typ: "aktivitaet" })).toBe(true);
+    expect(browseNeedsRequestClock({ ...base, zeit: "heute" })).toBe(true);
+  });
+
+  it("is false for Treffpunkt and Ressource without zeit", () => {
+    expect(browseNeedsRequestClock(base)).toBe(false);
+    expect(browseNeedsRequestClock({ ...base, typ: "ressource" })).toBe(false);
   });
 });
 
