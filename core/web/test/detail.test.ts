@@ -1,4 +1,11 @@
-import { readFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -737,6 +744,95 @@ describe("TreffpunktZusatzangaben component", () => {
 describe("Treffpunkt detail build output", {
   timeout: BUILD_TEST_TIMEOUT,
 }, () => {
+  it("renders two Quelle marker-links for a clustered Treffpunkt", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-quellen-"));
+    try {
+      cpSync(mini, dir, { recursive: true });
+      writeFileSync(
+        join(dir, "data", "treffpunkte", "src-a", "tp_cluster.json"),
+        `${JSON.stringify(
+          {
+            adresse: "Clusterstrasse 1",
+            ausserhalb_perimeter: false,
+            external_id: "src-a:cluster-1",
+            first_seen: "2026-08-28T12:00:00+02:00",
+            id: "tp_cluster",
+            kategorien: ["meet"],
+            lat: 47.381,
+            lizenz: "cc0",
+            lon: 8.541,
+            manuell_bearbeitet: false,
+            quellen: [
+              {
+                source: "a",
+                source_url: "https://a.example/ds",
+                external_id: "a:1",
+                lizenz: "cc0",
+              },
+              {
+                source: "b",
+                source_url: "https://b.example/ds",
+                external_id: "b:9",
+                lizenz: "cc0",
+              },
+            ],
+            slug: "cluster",
+            source: "src-a",
+            source_url: "https://a.example/ds",
+            titel: { de: "Cluster Park" },
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      buildWithSanitizedEnv(dir);
+      const html = readFileSync(
+        join(clientDist, "de/treffpunkt/cluster/index.html"),
+        "utf8",
+      );
+      expect(html.match(/Quelle: <a class="marker-link"/g)).toEqual([
+        'Quelle: <a class="marker-link"',
+        'Quelle: <a class="marker-link"',
+      ]);
+      expect(html).toContain('href="https://a.example/ds"');
+      expect(html).toContain('href="https://b.example/ds"');
+      const clustered: JoinedEntity = {
+        id: "tp_cluster",
+        external_id: "src-a:cluster-1",
+        source: "src-a",
+        last_seen: null,
+        first_seen: "2026-08-28T12:00:00+02:00",
+        entitaet: "treffpunkt",
+        slug: "cluster",
+        titel: { de: "Cluster Park" },
+        source_url: "https://a.example/ds",
+        quellen: [
+          {
+            source: "a",
+            source_url: "https://a.example/ds",
+            external_id: "a:1",
+            lizenz: "cc0",
+          },
+          {
+            source: "b",
+            source_url: "https://b.example/ds",
+            external_id: "b:9",
+            lizenz: "cc0",
+          },
+        ],
+      };
+      const model = cardModel(
+        clustered,
+        [clustered],
+        new Map([["meet", "Treffen"]]),
+        "/",
+      );
+      expect(model.quelleHref).toBe("https://a.example/ds");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("renders committed tp_park Zusatzangaben in generated HTML", () => {
     buildWithSanitizedEnv(mini);
     const html = readFileSync(

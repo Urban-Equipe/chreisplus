@@ -70,14 +70,14 @@ describe.skipIf(!beispiel)(
         join(clientDist, "de/treffpunkt/nullpunkt-d989c64a/index.html"),
         "utf8",
       );
-      expect(nullpunktHtml).toMatch(/<p>Quelle: <a class="marker-link"/);
+      expect(nullpunktHtml).not.toContain("file:treffpunkte.json");
+      expect(nullpunktHtml).not.toMatch(/<p>Quelle: <a class="marker-link"/);
       const nullpunktKorrektur = nullpunktHtml.slice(
         nullpunktHtml.indexOf("Stimmt etwas nicht?"),
         nullpunktHtml.indexOf('<form class="meldung-form"'),
       );
-      expect(nullpunktKorrektur).toMatch(
-        /Quelle: <a href="file:treffpunkte\.json">orte<\/a>/,
-      );
+      expect(nullpunktKorrektur).toMatch(/Quelle: orte/);
+      expect(nullpunktKorrektur).not.toMatch(/Quelle: <a href=/);
       expect(nullpunktKorrektur).not.toMatch(/Quelle:<a/);
 
       const exportDir = join(clientDist, "export");
