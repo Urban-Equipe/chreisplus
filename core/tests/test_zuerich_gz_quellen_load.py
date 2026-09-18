@@ -28,7 +28,7 @@ def test_gz_quellen_load():
     assert treffpunkt.url == "https://gz-zh.ch/standorte/liste/"
     assert treffpunkt.external_id_path == "url"
     assert treffpunkt.item_selector == 'article.gz-item[data-link^="/gz-"]'
-    assert "weblokalisierung" not in treffpunkt.mapping
+    assert treffpunkt.mapping["weblokalisierung"] == "url"
     assert treffpunkt.mapping["titel"] == "name"
     assert treffpunkt.mapping["adresse"] == "address"
     assert treffpunkt.mapping["lat"] == "lat"

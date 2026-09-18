@@ -93,6 +93,7 @@ selectors:
   address: .address
 mapping:
   titel: name
+  weblokalisierung: url
   slug: gz_slug
   adresse: address
   lat: lat
@@ -181,6 +182,10 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
     assert src["geo"] == {"resolved": 17, "unresolved": 0}
     assert src["alerts"] == []
     assert len(treffpunkte) == 17
+    assert all(
+        treffpunkt["weblokalisierung"].startswith("https://example.org/gz-")
+        for treffpunkt in treffpunkte
+    )
     assert all(isinstance(treffpunkt["lat"], float) for treffpunkt in treffpunkte)
     assert all(
         treffpunkt["quartier"] == "GZ Testquartier" and treffpunkt["kreis"] == 99
