@@ -406,4 +406,21 @@ describe("listLocs", () => {
     expect(locs).toContain("/de/liste/aktivitaet/");
     expect(locs).not.toContain("/de/liste/aktivitaet/2/");
   });
+
+  it("keeps Aktivität page 1 when remaining is empty and does not paginate past-only extras", () => {
+    const now = new Date("2026-09-01T15:00:00+02:00");
+    const past = Array.from({ length: 21 }, (_, i) =>
+      entity({
+        id: `ak_${i}`,
+        entitaet: "aktivitaet",
+        slug: `past-${i}`,
+        titel: { de: `Past ${i}` },
+        start: "2026-08-01T18:00:00+02:00",
+        ende: "2026-08-01T19:00:00+02:00",
+      }),
+    );
+    const locs = listLocs(past, "/", null, [], [], now);
+    expect(locs).toContain("/de/liste/aktivitaet/");
+    expect(locs).not.toContain("/de/liste/aktivitaet/2/");
+  });
 });

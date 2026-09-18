@@ -225,6 +225,18 @@ describe("karteLocs", () => {
     expect(locs).not.toContain("/de/karte/ressource/zeit/heute/");
     expect(locs).not.toContain("/de/karte/zeit/wochenende/");
   });
+
+  it("keeps the Aktivität type URL when remaining is empty", () => {
+    const now = new Date("2026-09-01T15:00:00+02:00");
+    const past = ent({
+      id: "ak_past",
+      entitaet: "aktivitaet",
+      start: "2026-08-01T18:00:00+02:00",
+      ende: "2026-08-01T19:00:00+02:00",
+    });
+    const locs = karteLocs([past], "/", null, [], [], now);
+    expect(locs).toContain("/de/karte/aktivitaet/");
+  });
 });
 
 describe("staticMapFilterPaths", () => {
