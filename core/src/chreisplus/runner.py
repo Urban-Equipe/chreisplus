@@ -159,6 +159,7 @@ def run(
     members = load_members(instance_dir)
     cluster_rows = load_cluster_rows(instance_dir)
     losers = non_survivor_ids(cluster_rows)
+    hold_published: set[str] = set()
     entries: list[dict] = []
     for path in sorted(instance_dir.glob("quellen/*.yml")):
         try:
@@ -195,6 +196,7 @@ def run(
                     members=members,
                     losers=losers,
                     cluster_rows=cluster_rows,
+                    hold_published=hold_published,
                     geocoder=geocoder,
                 ),
                 instance_dir=instance_dir,
@@ -215,6 +217,7 @@ def run(
         dry_run=dry_run,
         last_seen=last_seen,
         allowed_kategorien=load_kategorien(instance_dir),
+        hold_published=hold_published,
     )
     if not dry_run:
         write_last_seen(instance_dir, last_seen)
@@ -303,6 +306,7 @@ def _run_source(
     members: dict[str, dict],
     losers: set[str],
     cluster_rows: list[dict],
+    hold_published: set[str],
     geocoder: Geocoder | None = None,
 ) -> dict:
     geo = {"resolved": 0, "unresolved": 0} if source.geo is not None else None
@@ -434,6 +438,7 @@ def _run_source(
             members=members,
             losers=losers,
             cluster_rows=cluster_rows,
+            hold_published=hold_published,
             geocoder=geocoder,
         )
     finally:
@@ -458,6 +463,7 @@ def _import_batch(
     members: dict[str, dict],
     losers: set[str],
     cluster_rows: list[dict],
+    hold_published: set[str],
     geocoder: Geocoder | None = None,
 ) -> dict:
     new = 0
@@ -504,7 +510,7 @@ def _import_batch(
                     "message": str(exc),
                 }
             )
-            _keep_existing_member(members, existing)
+            _keep_existing_member(members, existing, hold_published)
             continue
         if isinstance(result, TransformError):
             errors.append(
@@ -514,7 +520,7 @@ def _import_batch(
                     "message": result.message,
                 }
             )
-            _keep_existing_member(members, existing)
+            _keep_existing_member(members, existing, hold_published)
             continue
         geocode_counts = _note_geocode(geocode_counts, result.geocode)
         alerts.extend(
@@ -1197,9 +1203,18 @@ def _keep_stored_geo(
             document[key] = existing[key]
 
 
-def _keep_existing_member(members: dict[str, dict], existing: dict | None) -> None:
-    if isinstance(existing, dict) and existing.get("external_id"):
-        put_member(members, existing)
+def _keep_existing_member(
+    members: dict[str, dict], existing: dict | None, hold_published: set[str]
+) -> None:
+    if not isinstance(existing, dict):
+        return
+    key = existing.get("external_id")
+    if not isinstance(key, str) or not key:
+        return
+    if key in members:
+        hold_published.add(key)
+        return
+    put_member(members, existing)
 
 
 def _loser_cluster_status(rows: list[dict], external_id: str) -> str | None:

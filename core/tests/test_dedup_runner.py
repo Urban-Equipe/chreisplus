@@ -104,3 +104,41 @@ def test_dry_run_does_not_write_members_or_clusters(tmp_path: Path):
     assert not (instance / "state" / "dedup-members.json").exists()
     assert not (instance / "state" / "dedup-clusters.json").exists()
     assert not any((instance / "data").rglob("*.json"))
+
+
+def test_failed_transform_does_not_replace_unmerged_snapshot_with_merged_body(
+    tmp_path: Path,
+):
+    instance = copy_instance(tmp_path)
+    add_park_sources(instance)
+    fixtures = tmp_path / "fixtures"
+    shutil.copytree(FIXTURES, fixtures)
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, dry_run=False, now=NOW
+    )
+    assert code == 0
+    assert report["dedup"]["clusters"] == 1
+    members_path = instance / "state" / "dedup-members.json"
+    clusters = json.loads(
+        (instance / "state" / "dedup-clusters.json").read_text(encoding="utf-8")
+    )
+    survivor_key = clusters["clusters"][0]["survivor_external_id"]
+    before = json.loads(members_path.read_text(encoding="utf-8"))
+    assert "quellen" not in before[survivor_key]
+    source_id = survivor_key.split(":", 1)[0]
+    fixture_path = fixtures / "dedup" / f"{source_id}.json"
+    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+    del payload[0]["title"]
+    fixture_path.write_text(json.dumps(payload), encoding="utf-8")
+    _, second = run(
+        instance, fixtures_dir=fixtures, force=True, dry_run=False, now=LATER
+    )
+    assert any(
+        error.get("external_id") == survivor_key
+        for error in next(
+            entry["errors"] for entry in second["sources"] if entry["id"] == source_id
+        )
+    )
+    after = json.loads(members_path.read_text(encoding="utf-8"))
+    assert "quellen" not in after[survivor_key]
+    assert after[survivor_key] == before[survivor_key]

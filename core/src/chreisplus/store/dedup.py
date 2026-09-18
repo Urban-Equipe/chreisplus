@@ -164,6 +164,7 @@ def apply_dedup(
     dry_run: bool,
     last_seen: dict[str, str],
     allowed_kategorien: set[str],
+    hold_published: set[str] | None = None,
 ) -> tuple[dict, list[dict]]:
     docs = list(members.values())
     for doc in docs:
@@ -190,7 +191,7 @@ def apply_dedup(
     alerts: list[dict] = []
     rows: list[dict] = []
     claimed: set[str] = set()
-    leave_alone: set[str] = set()
+    leave_alone: set[str] = set(hold_published or ())
     merged_clusters = 0
     merged_members = 0
     suppressed_manual = 0
