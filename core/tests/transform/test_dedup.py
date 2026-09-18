@@ -1,8 +1,10 @@
 from chreisplus.transform.dedup import (
     MATCH_RADIUS_M,
+    cluster_documents,
     haversine_m,
     name_tokens,
     names_match,
+    pair_matches,
     places_match,
     times_match,
 )
@@ -117,3 +119,64 @@ def test_times_match_mixed_dated_rrule_date_only_start_skips_clock():
     dated = {"start": "2026-08-12T18:00:00+02:00"}  # Wednesday 18:00
     rrule = {"wiederholung": "FREQ=WEEKLY;BYDAY=WE", "start": "2026-08-12"}
     assert times_match(dated, rrule) is True
+
+
+def _tp(eid: str, titel: str, lat: float, lon: float, **over: object) -> dict:
+    doc = {
+        "id": f"tp_{eid.replace(':', '_')}",
+        "external_id": eid,
+        "entitaet": "treffpunkt",
+        "titel": {"de": titel},
+        "lat": lat,
+        "lon": lon,
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+    }
+    doc.update(over)
+    return doc
+
+
+def test_pair_matches_helen_near_not_far():
+    a = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54)
+    near = _tp("src-b:9", "Spielplatz Helen Keller Strasse", 47.38, 8.5405)
+    far = _tp("src-b:9", "Spielplatz Helen Keller Strasse", 47.38, 8.547)
+    assert pair_matches(a, near) is True
+    assert pair_matches(a, far) is False
+
+
+def test_cluster_documents_merges_two_and_skips_organisation():
+    a = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54)
+    b = _tp(
+        "src-b:9",
+        "Spielplatz Helen Keller Strasse",
+        47.38,
+        8.5405,
+        first_seen="2026-02-01T00:00:00+01:00",
+        id="tp_later",
+    )
+    org = {
+        "id": "og_x",
+        "external_id": "src-a:src-a",
+        "entitaet": "organisation",
+        "titel": {"de": "Org"},
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+    }
+    clusters = cluster_documents([a, b, org])
+    assert len(clusters) == 1
+    assert clusters[0].survivor_external_id == "src-a:1"
+    assert clusters[0].members == ("src-a:1", "src-b:9")
+    assert clusters[0].status == "merged"
+
+
+def test_cluster_suppressed_manual():
+    auto = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54)
+    manual = _tp(
+        "src-b:9",
+        "Spielplatz Helen Keller Strasse",
+        47.38,
+        8.5405,
+        manuell_bearbeitet=True,
+    )
+    clusters = cluster_documents([auto, manual])
+    assert clusters[0].status == "suppressed_manual"

@@ -3,7 +3,9 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 ZURICH = ZoneInfo("Europe/Zurich")
@@ -221,3 +223,163 @@ def _mixed_dated_rrule(
         - (rrule_start.hour * 3600 + rrule_start.minute * 60 + rrule_start.second)
     )
     return delta <= MIXED_TIME_TOLERANCE_S
+
+
+@dataclass(frozen=True)
+class Cluster:
+    entitaet: str
+    survivor_external_id: str
+    members: tuple[str, ...]
+    status: Literal["merged", "suppressed_manual"]
+
+
+def titel_de(doc: dict) -> str:
+    titel = doc.get("titel")
+    if isinstance(titel, dict) and isinstance(titel.get("de"), str):
+        return titel["de"]
+    return ""
+
+
+def pair_matches(
+    a: dict,
+    b: dict,
+    *,
+    treffpunkte_by_id: dict[str, dict] | None = None,
+) -> bool:
+    if a.get("entitaet") != b.get("entitaet"):
+        return False
+    if a.get("entitaet") == "organisation":
+        return False
+    if not names_match(titel_de(a), titel_de(b)):
+        return False
+    if not places_match(a, b, treffpunkte_by_id=treffpunkte_by_id):
+        return False
+    if a.get("entitaet") == "aktivitaet":
+        return times_match(a, b)
+    return True
+
+
+def _parse_first_seen(doc: dict) -> datetime:
+    dt = _parse_dt(doc.get("first_seen"))
+    if dt is None:
+        return datetime.min.replace(tzinfo=ZURICH)
+    return dt
+
+
+def choose_survivor(docs: list[dict]) -> dict:
+    return sorted(docs, key=lambda d: (_parse_first_seen(d), str(d.get("id", ""))))[0]
+
+
+class _UnionFind:
+    def __init__(self, keys: list[str]) -> None:
+        self.parent = {k: k for k in keys}
+
+    def find(self, key: str) -> str:
+        while self.parent[key] != key:
+            self.parent[key] = self.parent[self.parent[key]]
+            key = self.parent[key]
+        return key
+
+    def union(self, a: str, b: str) -> None:
+        ra, rb = self.find(a), self.find(b)
+        if ra != rb:
+            self.parent[rb] = ra
+
+
+def cluster_documents(
+    docs: list[dict],
+    *,
+    treffpunkte_by_id: dict[str, dict] | None = None,
+) -> list[Cluster]:
+    by_type: dict[str, list[dict]] = {}
+    for doc in docs:
+        ent = doc.get("entitaet")
+        if not isinstance(ent, str) or ent == "organisation":
+            continue
+        eid = doc.get("external_id")
+        if not isinstance(eid, str):
+            continue
+        by_type.setdefault(ent, []).append(doc)
+    clusters: list[Cluster] = []
+    for ent, group in by_type.items():
+        buckets: dict[tuple[int, int], list[dict]] = {}
+        no_geo: list[dict] = []
+        for doc in group:
+            coords = place_coords(doc, treffpunkte_by_id)
+            if coords is None and ent == "ressource":
+                no_geo.append(doc)
+                continue
+            if coords is None:
+                continue
+            buckets.setdefault(grid_cell(coords[0], coords[1]), []).append(doc)
+        uf = _UnionFind(
+            [str(d["external_id"]) for d in group if isinstance(d.get("external_id"), str)]
+        )
+        for cell, members in buckets.items():
+            candidates: list[dict] = []
+            for neigh in neighbour_cells(cell):
+                candidates.extend(buckets.get(neigh, []))
+            seen: set[tuple[str, str]] = set()
+            for left in members:
+                for right in candidates:
+                    ka, kb = str(left["external_id"]), str(right["external_id"])
+                    if ka >= kb:
+                        continue
+                    pair = (ka, kb)
+                    if pair in seen:
+                        continue
+                    seen.add(pair)
+                    if pair_matches(left, right, treffpunkte_by_id=treffpunkte_by_id):
+                        uf.union(ka, kb)
+        if ent == "ressource":
+            for i, left in enumerate(no_geo):
+                for right in no_geo[i + 1 :]:
+                    if pair_matches(left, right, treffpunkte_by_id=treffpunkte_by_id):
+                        uf.union(str(left["external_id"]), str(right["external_id"]))
+        grouped: dict[str, list[dict]] = {}
+        for doc in group:
+            eid = str(doc["external_id"])
+            grouped.setdefault(uf.find(eid), []).append(doc)
+        for members in grouped.values():
+            if len(members) < 2:
+                continue
+            survivor = choose_survivor(members)
+            status: Literal["merged", "suppressed_manual"] = (
+                "suppressed_manual"
+                if any(m.get("manuell_bearbeitet") is True for m in members)
+                else "merged"
+            )
+            clusters.append(
+                Cluster(
+                    entitaet=ent,
+                    survivor_external_id=str(survivor["external_id"]),
+                    members=tuple(sorted(str(m["external_id"]) for m in members)),
+                    status=status,
+                )
+            )
+    return clusters
+
+
+def remap_treffpunkt_ids(docs: list[dict], clusters: list[Cluster]) -> None:
+    loser_to_survivor: dict[str, str] = {}
+    by_ext = {
+        str(d["external_id"]): d
+        for d in docs
+        if isinstance(d.get("external_id"), str)
+    }
+    for cluster in clusters:
+        if cluster.entitaet != "treffpunkt":
+            continue
+        survivor = by_ext[cluster.survivor_external_id]
+        survivor_id = str(survivor["id"])
+        for member_key in cluster.members:
+            if member_key == cluster.survivor_external_id:
+                continue
+            loser_id = str(by_ext[member_key]["id"])
+            loser_to_survivor[loser_id] = survivor_id
+    for doc in docs:
+        if doc.get("entitaet") not in {"aktivitaet", "ressource"}:
+            continue
+        tid = doc.get("treffpunkt_id")
+        if isinstance(tid, str) and tid in loser_to_survivor:
+            doc["treffpunkt_id"] = loser_to_survivor[tid]
