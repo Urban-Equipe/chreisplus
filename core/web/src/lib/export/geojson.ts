@@ -43,6 +43,9 @@ export function buildTreffpunkteGeojson(entities: JoinedEntity[]): string {
         source_url: e.source_url,
         last_seen: e.last_seen,
         lizenz: e.lizenz,
+        ...(Array.isArray(e.quellen) && e.quellen.length > 0
+          ? { quellen: e.quellen }
+          : {}),
       },
     }));
   return `${JSON.stringify({ type: "FeatureCollection", license: GEOJSON_LICENSE, features }, null, 2)}\n`;

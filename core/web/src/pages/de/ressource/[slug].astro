@@ -5,16 +5,11 @@ import Header from "../../../components/Header.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
-import {
-  beschreibungDe,
-  slugOf,
-  stringField,
-  titelDe,
-} from "../../../lib/detail/accessors";
+import { beschreibungDe, slugOf, titelDe } from "../../../lib/detail/accessors";
 import {
   capBeschreibung,
   formatStandVisible,
-  quelleLinkText,
+  provenanceQuelleLinks,
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
 import {
@@ -81,7 +76,8 @@ const canonical = canonicalUrl(
   site,
 );
 const jsonLd = buildJsonLd({ entity, entities, base, site });
-const sourceUrl = stringField(entity, "source_url");
+const quelleLinks = provenanceQuelleLinks(entity);
+const sourceUrl = quelleLinks[0]?.href ?? null;
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const byId = indexById(entities);
 const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
@@ -126,11 +122,11 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
               </a>
             </p>
           )}
-          {sourceUrl !== null && (
+          {quelleLinks.map((link) => (
             <p>
-              Quelle: <a class="marker-link" href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
+              Quelle: <a class="marker-link" href={link.href}>{link.text}</a>
             </p>
-          )}
+          ))}
           <p>
             {entity.last_seen ? (
               <>

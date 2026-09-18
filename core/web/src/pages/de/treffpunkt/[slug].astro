@@ -17,7 +17,7 @@ import {
 import {
   capBeschreibung,
   formatStandVisible,
-  quelleLinkText,
+  provenanceQuelleLinks,
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
 import {
@@ -93,7 +93,8 @@ const canonical = canonicalUrl(
   site,
 );
 const jsonLd = buildJsonLd({ entity, entities, base, site });
-const sourceUrl = stringField(entity, "source_url");
+const quelleLinks = provenanceQuelleLinks(entity);
+const sourceUrl = quelleLinks[0]?.href ?? null;
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const adresse = stringField(entity, "adresse");
 const quartier = stringField(entity, "quartier");
@@ -144,11 +145,11 @@ const zusatzangaben = treffpunktDetails(entity);
           {capped !== null && <p class="detail-prose__beschreibung">{capped}</p>}
           {adresse !== null && <p>{adresse}</p>}
           {quartier !== null && <p>{quartier}</p>}
-          {sourceUrl !== null && (
+          {quelleLinks.map((link) => (
             <p>
-              Quelle: <a class="marker-link" href={sourceUrl}>{quelleLinkText(sourceUrl)}</a>
+              Quelle: <a class="marker-link" href={link.href}>{link.text}</a>
             </p>
-          )}
+          ))}
           <p>
             {entity.last_seen ? (
               <>

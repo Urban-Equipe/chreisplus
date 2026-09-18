@@ -9,6 +9,7 @@ import {
   capBeschreibung,
   formatStandVisible,
   formatWallClock,
+  provenanceQuelleLinks,
   quelleLinkText,
 } from "../src/lib/detail/format";
 import { buildJsonLd, serializeJsonLd } from "../src/lib/detail/jsonld";
@@ -246,6 +247,44 @@ describe("quelleLinkText", () => {
     expect(quelleLinkText("mailto:info@example.org")).toBe(
       "mailto:info@example.org",
     );
+  });
+});
+
+describe("provenanceQuelleLinks", () => {
+  it("lists unique http quellen in array order", () => {
+    expect(
+      provenanceQuelleLinks({
+        quellen: [
+          {
+            source: "a",
+            source_url: "https://a.example/ds",
+            external_id: "a:1",
+            lizenz: "cc0",
+          },
+          {
+            source: "b",
+            source_url: "https://b.example/ds",
+            external_id: "b:9",
+            lizenz: "cc0",
+          },
+          {
+            source: "a",
+            source_url: "https://a.example/ds",
+            external_id: "a:1",
+            lizenz: "cc0",
+          },
+        ],
+      }),
+    ).toEqual([
+      { href: "https://a.example/ds", text: "a.example" },
+      { href: "https://b.example/ds", text: "b.example" },
+    ]);
+  });
+
+  it("falls back to a single source_url", () => {
+    expect(
+      provenanceQuelleLinks({ source_url: "https://example.org/park" }),
+    ).toEqual([{ href: "https://example.org/park", text: "example.org" }]);
   });
 });
 
