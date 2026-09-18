@@ -307,6 +307,23 @@ describe("cardModel", () => {
       { key: "meet", label: "Treffen", href: null },
     ]);
   });
+
+  it("uses the event page as Quelle, not an ics feed", () => {
+    const labels = new Map([["meet", "Treffen"]]);
+    const event = entity({
+      id: "ak_ics",
+      entitaet: "aktivitaet",
+      slug: "ics-event",
+      titel: { de: "ICS Event" },
+      start: "2026-09-03T19:00:00+02:00",
+      weblokalisierung: "https://8004.example/events/ping",
+      source_url: "https://8004.example/api/events.ics",
+      organisation_id: "og_src-a",
+    });
+    const card = cardModel(event, [event, org], labels, "/");
+    expect(card.quelleHref).toBe("https://8004.example/events/ping");
+    expect(card.quelleText).toBe("8004.example");
+  });
 });
 
 describe("list JSON-LD", () => {

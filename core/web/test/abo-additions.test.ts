@@ -320,6 +320,38 @@ describe("selectAdditions", () => {
     ]);
   });
 
+  it("digest Quelle prefers weblokalisierung over an ics source_url", () => {
+    const aktivitaet = entity({
+      id: "ak_ics",
+      entitaet: "aktivitaet",
+      slug: "ics-event",
+      titel: { de: "ICS Event" },
+      first_seen: "2026-09-03T12:00:00+02:00",
+      weblokalisierung: "https://8004.example/events/ping",
+      source_url: "https://8004.example/api/events.ics",
+    });
+
+    const result = selectAdditions(buildInput([aktivitaet]));
+
+    expect(result.items[0]?.sourceUrl).toBe("https://8004.example/events/ping");
+    expect(result.items[0]?.sourceLabel).toBe("8004.example");
+  });
+
+  it("rejects ics-only source URLs with a typed entity error", () => {
+    const invalid = entity({
+      id: "ak_ics_only",
+      entitaet: "aktivitaet",
+      slug: "ics-only",
+      titel: { de: "Secret Title" },
+      first_seen: "2026-09-04T12:00:00+02:00",
+      source_url: "https://8004.example/api/events.ics",
+    });
+    expectDigestEntityError(
+      () => selectAdditions(buildInput([invalid])),
+      "ak_ics_only",
+    );
+  });
+
   it("uses Ohne Ortsangabe when no place context resolves", () => {
     const noPlace = entity({
       id: "ak_noloc",
