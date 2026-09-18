@@ -142,3 +142,43 @@ def test_failed_transform_does_not_replace_unmerged_snapshot_with_merged_body(
     after = json.loads(members_path.read_text(encoding="utf-8"))
     assert "quellen" not in after[survivor_key]
     assert after[survivor_key] == before[survivor_key]
+
+
+def test_split_with_failed_survivor_republishes_unmerged_without_quellen(
+    tmp_path: Path,
+):
+    instance = copy_instance(tmp_path)
+    add_park_sources(instance)
+    fixtures = tmp_path / "fixtures"
+    shutil.copytree(FIXTURES, fixtures)
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, dry_run=False, now=NOW
+    )
+    assert code == 0
+    assert report["dedup"]["clusters"] == 1
+    clusters = json.loads(
+        (instance / "state" / "dedup-clusters.json").read_text(encoding="utf-8")
+    )
+    cluster = clusters["clusters"][0]
+    survivor_key = cluster["survivor_external_id"]
+    partner_key = next(key for key in cluster["members"] if key != survivor_key)
+    survivor_source = survivor_key.split(":", 1)[0]
+    partner_source = partner_key.split(":", 1)[0]
+    survivor_fixture = fixtures / "dedup" / f"{survivor_source}.json"
+    payload = json.loads(survivor_fixture.read_text(encoding="utf-8"))
+    del payload[0]["title"]
+    survivor_fixture.write_text(json.dumps(payload), encoding="utf-8")
+    partner_fixture = fixtures / "dedup" / f"{partner_source}.json"
+    partner_payload = json.loads(partner_fixture.read_text(encoding="utf-8"))
+    partner_payload[0]["lon"] = 8.547
+    partner_fixture.write_text(json.dumps(partner_payload), encoding="utf-8")
+    run(instance, fixtures_dir=fixtures, force=True, dry_run=False, now=LATER)
+    park_files = {
+        src: list((instance / "data" / "treffpunkte" / src).glob("*.json"))
+        for src in ("park-a", "park-b")
+    }
+    assert sum(len(files) for files in park_files.values()) == 2
+    survivor_files = park_files[survivor_source]
+    assert len(survivor_files) == 1
+    survivor_doc = json.loads(survivor_files[0].read_text(encoding="utf-8"))
+    assert "quellen" not in survivor_doc

@@ -510,7 +510,7 @@ def _import_batch(
                     "message": str(exc),
                 }
             )
-            _keep_existing_member(members, existing, hold_published)
+            _keep_existing_member(members, existing, hold_published, cluster_rows)
             continue
         if isinstance(result, TransformError):
             errors.append(
@@ -520,7 +520,7 @@ def _import_batch(
                     "message": result.message,
                 }
             )
-            _keep_existing_member(members, existing, hold_published)
+            _keep_existing_member(members, existing, hold_published, cluster_rows)
             continue
         geocode_counts = _note_geocode(geocode_counts, result.geocode)
         alerts.extend(
@@ -1203,8 +1203,18 @@ def _keep_stored_geo(
             document[key] = existing[key]
 
 
+def _in_cluster_map(rows: list[dict], key: str) -> bool:
+    return any(
+        isinstance(row.get("members"), list) and key in row["members"]
+        for row in rows
+    )
+
+
 def _keep_existing_member(
-    members: dict[str, dict], existing: dict | None, hold_published: set[str]
+    members: dict[str, dict],
+    existing: dict | None,
+    hold_published: set[str],
+    cluster_rows: list[dict],
 ) -> None:
     if not isinstance(existing, dict):
         return
@@ -1212,7 +1222,8 @@ def _keep_existing_member(
     if not isinstance(key, str) or not key:
         return
     if key in members:
-        hold_published.add(key)
+        if not _in_cluster_map(cluster_rows, key):
+            hold_published.add(key)
         return
     put_member(members, existing)
 
