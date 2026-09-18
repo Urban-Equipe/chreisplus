@@ -87,6 +87,9 @@ describe.skipIf(!beispiel)(
       const exportDir = join(clientDist, "export");
       expect(existsSync(join(exportDir, "treffpunkte.geojson"))).toBe(true);
       expect(existsSync(join(exportDir, "aktivitaeten.ics"))).toBe(true);
+      const ics = readFileSync(join(exportDir, "aktivitaeten.ics"), "utf8");
+      expect(ics).toContain("URL:https://example.org/ping");
+      expect(ics).not.toContain("file:kalender.ics");
       expect(existsSync(join(exportDir, "lizenz.txt"))).toBe(true);
       expect(existsSync(join(exportDir, "quartier", "testquartier.ics"))).toBe(
         true,
