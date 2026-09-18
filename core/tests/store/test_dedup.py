@@ -40,6 +40,29 @@ def test_members_roundtrip_and_freeze(tmp_path: Path):
     assert text == dumps(loaded)
 
 
+def test_put_member_freezes_from_published_file_when_map_empty():
+    published = {
+        "id": "tp_a",
+        "external_id": "src-a:1",
+        "slug": "a",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "titel": {"de": "Old"},
+    }
+    incoming = {
+        "id": "tp_changed",
+        "external_id": "src-a:1",
+        "slug": "changed",
+        "first_seen": "2026-02-01T00:00:00+01:00",
+        "titel": {"de": "New"},
+    }
+    members: dict[str, dict] = {}
+    put_member(members, incoming, existing=published)
+    assert members["src-a:1"]["id"] == "tp_a"
+    assert members["src-a:1"]["slug"] == "a"
+    assert members["src-a:1"]["first_seen"] == "2026-01-01T00:00:00+01:00"
+    assert members["src-a:1"]["titel"] == {"de": "New"}
+
+
 def test_cluster_rows_roundtrip(tmp_path: Path):
     rows = [
         {
@@ -202,7 +225,9 @@ def test_manual_suppresses_auto_and_leaves_manual_bytes(tmp_path: Path):
     )
     assert report["suppressed_manual"] == 1
     assert report["clusters"] == 0
-    assert any(a.get("kind") == "dedup_suppressed_manual" for a in alerts)
+    suppressed = next(a for a in alerts if a.get("kind") == "dedup_suppressed_manual")
+    assert suppressed["external_id"] == [NEAR_B["external_id"]]
+    assert suppressed["manual_external_id"] == [manual["external_id"]]
     assert manual_path.read_bytes() == before
     assert not auto_path.exists()
 
@@ -237,6 +262,34 @@ def test_aktivitaet_treffpunkt_id_remaps_to_survivor(tmp_path: Path):
         entity_path(inst, "aktivitaet", "src-a", "ak_evt").read_text(encoding="utf-8")
     )
     assert published["treffpunkt_id"] == "tp_a"
+
+
+def test_invalid_merge_does_not_delete_losers_or_publish_merge(tmp_path: Path):
+    inst = _instance(tmp_path)
+    invalid_a = dict(NEAR_A)
+    invalid_a["kategorien"] = ["not-a-category"]
+    invalid_b = dict(NEAR_B)
+    invalid_b["kategorien"] = ["not-a-category"]
+    survivor = entity_path(inst, "treffpunkt", "src-a", "tp_a")
+    loser = entity_path(inst, "treffpunkt", "src-b", "tp_b")
+    survivor.parent.mkdir(parents=True, exist_ok=True)
+    loser.parent.mkdir(parents=True, exist_ok=True)
+    survivor.write_text(dumps(invalid_a), encoding="utf-8")
+    loser.write_text(dumps(invalid_b), encoding="utf-8")
+    before_a = survivor.read_bytes()
+    before_b = loser.read_bytes()
+    members = {
+        invalid_a["external_id"]: invalid_a,
+        invalid_b["external_id"]: invalid_b,
+    }
+    report, alerts = apply_dedup(
+        inst, members, dry_run=False, last_seen={}, allowed_kategorien=ALLOWED
+    )
+    assert report["clusters"] == 0
+    assert any(a.get("kind") == "dedup_merge_invalid" for a in alerts)
+    assert survivor.read_bytes() == before_a
+    assert loser.read_bytes() == before_b
+    assert "quellen" not in json.loads(survivor.read_text(encoding="utf-8"))
 
 
 def test_dry_run_writes_nothing(tmp_path: Path):

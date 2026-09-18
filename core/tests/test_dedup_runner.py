@@ -93,6 +93,47 @@ def test_overlapping_sources_merge_and_second_run_empty_data_diff(tmp_path: Path
     assert second["dedup"]["clusters"] == 1
 
 
+def test_snapshot_freeze_uses_published_file_when_members_json_missing(
+    tmp_path: Path,
+):
+    instance = copy_instance(tmp_path)
+    add_park_sources(instance)
+    fixtures = tmp_path / "fixtures"
+    shutil.copytree(FIXTURES, fixtures)
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, dry_run=False, now=NOW
+    )
+    assert code == 0
+    assert report["dedup"]["clusters"] == 1
+    data = instance / "data"
+    before_files = sorted(p.relative_to(instance) for p in data.rglob("*.json"))
+    first_seen_by_path = {
+        rel: json.loads((instance / rel).read_text(encoding="utf-8"))["first_seen"]
+        for rel in before_files
+    }
+    clusters = json.loads(
+        (instance / "state" / "dedup-clusters.json").read_text(encoding="utf-8")
+    )
+    survivor_key = clusters["clusters"][0]["survivor_external_id"]
+    survivor_source = survivor_key.split(":", 1)[0]
+    fixture_path = fixtures / "dedup" / f"{survivor_source}.json"
+    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+    payload[0]["title"] = "Spielplatz Helen-Keller-Str."
+    fixture_path.write_text(json.dumps(payload), encoding="utf-8")
+    (instance / "state" / "dedup-members.json").unlink()
+    _, second = run(
+        instance, fixtures_dir=fixtures, force=True, dry_run=False, now=LATER
+    )
+    assert second["dedup"]["clusters"] == 1
+    after_files = sorted(p.relative_to(instance) for p in data.rglob("*.json"))
+    assert after_files == before_files
+    for rel in after_files:
+        published = json.loads((instance / rel).read_text(encoding="utf-8"))
+        assert published["first_seen"] == first_seen_by_path[rel]
+    park_files = list((data / "treffpunkte" / survivor_source).glob("*.json"))
+    assert len(park_files) == 1
+
+
 def test_dry_run_does_not_write_members_or_clusters(tmp_path: Path):
     instance = copy_instance(tmp_path)
     add_park_sources(instance)

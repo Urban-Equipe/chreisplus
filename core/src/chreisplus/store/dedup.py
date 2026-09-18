@@ -37,14 +37,20 @@ def write_members(instance_dir: Path, data: dict[str, dict]) -> None:
     write_json(instance_dir / MEMBERS_PATH, dict(sorted(data.items())))
 
 
-def put_member(members: dict[str, dict], doc: dict) -> None:
+def put_member(
+    members: dict[str, dict],
+    doc: dict,
+    existing: dict | None = None,
+) -> None:
     key = doc["external_id"]
-    existing = members.get(key)
+    freeze_from = members.get(key)
+    if freeze_from is None and isinstance(existing, dict):
+        freeze_from = existing
     to_store = dict(doc)
-    if existing is not None:
-        to_store["id"] = existing["id"]
-        to_store["slug"] = existing["slug"]
-        to_store["first_seen"] = existing["first_seen"]
+    if freeze_from is not None:
+        to_store["id"] = freeze_from["id"]
+        to_store["slug"] = freeze_from["slug"]
+        to_store["first_seen"] = freeze_from["first_seen"]
     members[key] = to_store
 
 
@@ -219,8 +225,8 @@ def apply_dedup(
                 alert(
                     "dedup_suppressed_manual",
                     "warn",
-                    external_id=autos[0] if len(autos) == 1 else autos,
-                    manual_external_id=manuals[0] if len(manuals) == 1 else manuals,
+                    external_id=autos,
+                    manual_external_id=manuals,
                 )
             )
             if not dry_run:

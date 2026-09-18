@@ -764,15 +764,15 @@ describe("Treffpunkt detail build output", {
             manuell_bearbeitet: false,
             quellen: [
               {
-                source: "a",
-                source_url: "https://a.example/ds",
-                external_id: "a:1",
-                lizenz: "cc0",
-              },
-              {
                 source: "b",
                 source_url: "https://b.example/ds",
                 external_id: "b:9",
+                lizenz: "cc0",
+              },
+              {
+                source: "a",
+                source_url: "https://a.example/ds",
+                external_id: "a:1",
                 lizenz: "cc0",
               },
             ],
@@ -796,6 +796,9 @@ describe("Treffpunkt detail build output", {
       ]);
       expect(html).toContain('href="https://a.example/ds"');
       expect(html).toContain('href="https://b.example/ds"');
+      expect(html).toContain(
+        'name="eintrag_source" value="src-a https://a.example/ds"',
+      );
       const clustered: JoinedEntity = {
         id: "tp_cluster",
         external_id: "src-a:cluster-1",

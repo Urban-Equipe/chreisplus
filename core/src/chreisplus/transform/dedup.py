@@ -31,7 +31,7 @@ STREET_CANON = "str"
 def _fold_text(titel_de: str) -> str:
     nfkd = unicodedata.normalize("NFKD", titel_de)
     stripped = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
-    lowered = stripped.lower().replace("ß", "ss")
+    lowered = stripped.lower().replace("ß", "ss").replace("_", " ")
     spaced = re.sub(r"[^\w]+", " ", lowered, flags=re.UNICODE)
     return re.sub(r"\s+", " ", spaced).strip()
 
@@ -81,9 +81,13 @@ def neighbour_cells(cell: tuple[int, int]) -> set[tuple[int, int]]:
 
 def _finite_pair(doc: dict) -> tuple[float, float] | None:
     lat, lon = doc.get("lat"), doc.get("lon")
-    if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
-        if math.isfinite(lat) and math.isfinite(lon):
-            return (float(lat), float(lon))
+    if (
+        isinstance(lat, (int, float))
+        and isinstance(lon, (int, float))
+        and math.isfinite(lat)
+        and math.isfinite(lon)
+    ):
+        return (float(lat), float(lon))
     return None
 
 
@@ -267,7 +271,7 @@ def _parse_first_seen(doc: dict) -> datetime:
 
 
 def choose_survivor(docs: list[dict]) -> dict:
-    return sorted(docs, key=lambda d: (_parse_first_seen(d), str(d.get("id", ""))))[0]
+    return min(docs, key=lambda d: (_parse_first_seen(d), str(d.get("id", ""))))
 
 
 class _UnionFind:
@@ -304,7 +308,13 @@ def cluster_documents(
     for ent, group in by_type.items():
         buckets: dict[tuple[int, int], list[dict]] = {}
         no_geo: list[dict] = []
+        by_treffpunkt: dict[str, list[dict]] = {}
         for doc in group:
+            if ent == "ressource":
+                tid = doc.get("treffpunkt_id")
+                if isinstance(tid, str) and tid:
+                    by_treffpunkt.setdefault(tid, []).append(doc)
+                    continue
             coords = place_coords(doc, treffpunkte_by_id)
             if coords is None and ent == "ressource":
                 no_geo.append(doc)
@@ -313,7 +323,11 @@ def cluster_documents(
                 continue
             buckets.setdefault(grid_cell(coords[0], coords[1]), []).append(doc)
         uf = _UnionFind(
-            [str(d["external_id"]) for d in group if isinstance(d.get("external_id"), str)]
+            [
+                str(d["external_id"])
+                for d in group
+                if isinstance(d.get("external_id"), str)
+            ]
         )
         for cell, members in buckets.items():
             candidates: list[dict] = []
@@ -331,6 +345,11 @@ def cluster_documents(
                     seen.add(pair)
                     if pair_matches(left, right, treffpunkte_by_id=treffpunkte_by_id):
                         uf.union(ka, kb)
+        for members in by_treffpunkt.values():
+            for i, left in enumerate(members):
+                for right in members[i + 1 :]:
+                    if pair_matches(left, right, treffpunkte_by_id=treffpunkte_by_id):
+                        uf.union(str(left["external_id"]), str(right["external_id"]))
         if ent == "ressource":
             for i, left in enumerate(no_geo):
                 for right in no_geo[i + 1 :]:
@@ -363,9 +382,7 @@ def cluster_documents(
 def remap_treffpunkt_ids(docs: list[dict], clusters: list[Cluster]) -> None:
     loser_to_survivor: dict[str, str] = {}
     by_ext = {
-        str(d["external_id"]): d
-        for d in docs
-        if isinstance(d.get("external_id"), str)
+        str(d["external_id"]): d for d in docs if isinstance(d.get("external_id"), str)
     }
     for cluster in clusters:
         if cluster.entitaet != "treffpunkt":
@@ -542,7 +559,11 @@ def _merge_merkmale(docs: list[dict]) -> list[dict] | None:
             bez = item.get("bezeichnung")
             label = bez.get("de") if isinstance(bez, dict) else None
             werte = item.get("werte")
-            if not isinstance(gruppe, str) or not isinstance(label, str) or not isinstance(werte, list):
+            if (
+                not isinstance(gruppe, str)
+                or not isinstance(label, str)
+                or not isinstance(werte, list)
+            ):
                 continue
             key = (gruppe, label)
             bucket = grouped.setdefault(
@@ -656,7 +677,11 @@ def merge_documents(survivor: dict, others: list[dict]) -> dict:
     if bilder is not None:
         merged["bilder"] = bilder
     phones: list[str] = []
-    kontakt = dict(survivor.get("kontakt") or {}) if isinstance(survivor.get("kontakt"), dict) else {}
+    kontakt = (
+        dict(survivor.get("kontakt") or {})
+        if isinstance(survivor.get("kontakt"), dict)
+        else {}
+    )
     for doc in members:
         block = doc.get("kontakt")
         if not isinstance(block, dict):

@@ -27,8 +27,18 @@ def test_bare_spielplatz_does_not_match():
 
 
 def test_umlaut_and_strasse_fold():
-    assert names_match("Park am Irchel", "Park am Irchel") is True
+    assert names_match("Café Zürich", "Cafe Zurich") is True
+    assert names_match("Bärenpark", "Barenpark") is True
     assert name_tokens("Quartiertreff Wipkingen") == frozenset({"wipkingen"})
+
+
+def test_underscore_folds_to_space():
+    assert (
+        names_match(
+            "Spielplatz Helen_Keller_Strasse", "Spielplatz Helen Keller Strasse"
+        )
+        is True
+    )
 
 
 def test_haversine_forty_metres_is_within_radius():
@@ -171,6 +181,35 @@ def test_cluster_documents_merges_two_and_skips_organisation():
     assert clusters[0].survivor_external_id == "src-a:1"
     assert clusters[0].members == ("src-a:1", "src-b:9")
     assert clusters[0].status == "merged"
+
+
+def test_cluster_ressourcen_same_treffpunkt_id_despite_far_own_coords():
+    a = {
+        "id": "rs_a",
+        "external_id": "src-a:1",
+        "entitaet": "ressource",
+        "titel": {"de": "Nachbarschaftshilfe"},
+        "treffpunkt_id": "tp_park",
+        "lat": 47.38,
+        "lon": 8.54,
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+    }
+    b = {
+        "id": "rs_b",
+        "external_id": "src-b:9",
+        "entitaet": "ressource",
+        "titel": {"de": "Nachbarschaftshilfe"},
+        "treffpunkt_id": "tp_park",
+        "lat": 47.50,
+        "lon": 8.70,
+        "first_seen": "2026-02-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+    }
+    clusters = cluster_documents([a, b])
+    assert len(clusters) == 1
+    assert clusters[0].members == ("src-a:1", "src-b:9")
+    assert clusters[0].survivor_external_id == "src-a:1"
 
 
 def test_cluster_suppressed_manual():

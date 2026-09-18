@@ -83,7 +83,7 @@ const canonical = canonicalUrl(
 );
 const jsonLd = buildJsonLd({ entity, entities, base, site });
 const quelleLinks = provenanceQuelleLinks(entity);
-const sourceUrl = quelleLinks[0]?.href ?? null;
+const sourceUrl = stringField(entity, "source_url");
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const byId = indexById(entities);
 const treffpunkt = resolveRef(entity.treffpunkt_id, byId);

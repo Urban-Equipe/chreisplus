@@ -52,7 +52,6 @@ from chreisplus.store.dedup import (
     drop_source_members,
     load_cluster_rows,
     load_members,
-    non_survivor_ids,
     put_member,
     write_members,
 )
@@ -158,7 +157,6 @@ def run(
 
     members = load_members(instance_dir)
     cluster_rows = load_cluster_rows(instance_dir)
-    losers = non_survivor_ids(cluster_rows)
     hold_published: set[str] = set()
     entries: list[dict] = []
     for path in sorted(instance_dir.glob("quellen/*.yml")):
@@ -194,7 +192,6 @@ def run(
                     http=http_config,
                     aktiv_map=sync.aktiv,
                     members=members,
-                    losers=losers,
                     cluster_rows=cluster_rows,
                     hold_published=hold_published,
                     geocoder=geocoder,
@@ -304,7 +301,6 @@ def _run_source(
     http: HttpConfig | None,
     aktiv_map: dict[str, bool],
     members: dict[str, dict],
-    losers: set[str],
     cluster_rows: list[dict],
     hold_published: set[str],
     geocoder: Geocoder | None = None,
@@ -436,7 +432,6 @@ def _run_source(
             dry_run=dry_run,
             now_iso=now_iso,
             members=members,
-            losers=losers,
             cluster_rows=cluster_rows,
             hold_published=hold_published,
             geocoder=geocoder,
@@ -461,7 +456,6 @@ def _import_batch(
     dry_run: bool,
     now_iso: str,
     members: dict[str, dict],
-    losers: set[str],
     cluster_rows: list[dict],
     hold_published: set[str],
     geocoder: Geocoder | None = None,
@@ -616,9 +610,9 @@ def _import_batch(
         to_store = document
         if isinstance(existing, dict) and existing.get("manuell_bearbeitet"):
             to_store = existing
-        put_member(members, to_store)
+        put_member(members, to_store, existing if isinstance(existing, dict) else None)
         key = document["external_id"]
-        if key in losers and _loser_cluster_status(cluster_rows, key) == "merged":
+        if _skip_entity_upsert(cluster_rows, key, to_store):
             last_seen_keys.append(key)
             continue
         outcome = _upsert(
@@ -1205,8 +1199,7 @@ def _keep_stored_geo(
 
 def _in_cluster_map(rows: list[dict], key: str) -> bool:
     return any(
-        isinstance(row.get("members"), list) and key in row["members"]
-        for row in rows
+        isinstance(row.get("members"), list) and key in row["members"] for row in rows
     )
 
 
@@ -1228,16 +1221,17 @@ def _keep_existing_member(
     put_member(members, existing)
 
 
-def _loser_cluster_status(rows: list[dict], external_id: str) -> str | None:
+def _skip_entity_upsert(rows: list[dict], external_id: str, doc: dict) -> bool:
     for row in rows:
-        survivor = row.get("survivor_external_id")
         members_list = row.get("members")
-        if not isinstance(survivor, str) or not isinstance(members_list, list):
+        if not isinstance(members_list, list) or external_id not in members_list:
             continue
-        if external_id in members_list and external_id != survivor:
-            status = row.get("status")
-            return status if isinstance(status, str) else None
-    return None
+        status = row.get("status")
+        if status == "merged":
+            return external_id != row.get("survivor_external_id")
+        if status == "suppressed_manual":
+            return doc.get("manuell_bearbeitet") is not True
+    return False
 
 
 def _entity_file_count(instance_dir: Path, source: Source) -> int:
