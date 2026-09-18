@@ -1,3 +1,5 @@
+import { publicQuelleHref } from "../detail/quelle-href";
+import { indexById } from "../detail/related";
 import type { JoinedEntity } from "../types";
 import { ISO_DATETIME_WITH_OFFSET } from "../zeit/parse-instant";
 import { rruleValue } from "../zeit/rrule-value";
@@ -109,7 +111,10 @@ function utcStamp(iso: string): string {
     .replace(/\.\d{3}Z$/, "Z");
 }
 
-function vevent(entity: JoinedEntity): string[] | null {
+function vevent(
+  entity: JoinedEntity,
+  byId: Map<string, JoinedEntity>,
+): string[] | null {
   if (typeof entity.start !== "string") {
     return null;
   }
@@ -140,8 +145,9 @@ function vevent(entity: JoinedEntity): string[] | null {
   if (typeof entity.adresse === "string" && entity.adresse.length > 0) {
     lines.push(`LOCATION:${escapeText(entity.adresse)}`);
   }
-  if (typeof entity.source_url === "string" && entity.source_url.length > 0) {
-    lines.push(`URL:${entity.source_url}`);
+  const quelleHref = publicQuelleHref(entity, byId);
+  if (quelleHref !== null) {
+    lines.push(`URL:${quelleHref}`);
   }
   lines.push("END:VEVENT");
   return lines;
@@ -150,6 +156,7 @@ function vevent(entity: JoinedEntity): string[] | null {
 export function buildCalendarIcs(
   events: JoinedEntity[],
   calName: string,
+  byId: Map<string, JoinedEntity> = indexById(events),
 ): string {
   const lines = [
     "BEGIN:VCALENDAR",
@@ -165,7 +172,7 @@ export function buildCalendarIcs(
     if (entity.entitaet !== "aktivitaet") {
       continue;
     }
-    const eventLines = vevent(entity);
+    const eventLines = vevent(entity, byId);
     if (eventLines) {
       lines.push(...eventLines);
     }

@@ -25,6 +25,10 @@ def test_qv_zuerich1_crawl_fetches_listing_fixture():
     assert source.selectors["title"] == ".list-item-main h3.h2"
     assert source.selectors["karte_datum"] == ".list-item-main .list-item-date"
     assert source.selectors["url"] == "a.list-ical::attr(href)"
+    assert "weblokalisierung" not in (source.mapping or {})
+    assert (source.defaults or {}).get("weblokalisierung") == (
+        "https://www.zuerich1.ch/agenda"
+    )
 
     rows = fetch(replace(source, url="file:qv-zuerich1-agenda.html"), FIXTURES)
 

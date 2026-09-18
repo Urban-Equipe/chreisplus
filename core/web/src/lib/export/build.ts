@@ -54,19 +54,22 @@ export function buildExports(input: {
   files.set("export/treffpunkte.geojson", buildTreffpunkteGeojson(entities));
   files.set(
     "export/aktivitaeten.ics",
-    buildCalendarIcs(aktivitaeten, "Aktivitäten"),
+    buildCalendarIcs(aktivitaeten, "Aktivitäten", byId),
   );
   for (const q of quartiere) {
     const slice = aktivitaeten.filter(
       (entity) => effectiveQuartier(entity, byId) === q.name,
     );
-    files.set(`export/quartier/${q.slug}.ics`, buildCalendarIcs(slice, q.name));
+    files.set(
+      `export/quartier/${q.slug}.ics`,
+      buildCalendarIcs(slice, q.name, byId),
+    );
   }
   for (const k of kategorien) {
     const slice = aktivitaeten.filter((e) => kategorienOf(e).includes(k.key));
     files.set(
       `export/kategorie/${k.key}.ics`,
-      buildCalendarIcs(slice, k.labelDe),
+      buildCalendarIcs(slice, k.labelDe, byId),
     );
   }
   files.set("export/lizenz.txt", buildLizenzTxt());

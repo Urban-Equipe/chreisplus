@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-
+import { indexById } from "../src/lib/detail/related";
 import {
   buildExports,
   exportHref,
@@ -208,6 +208,30 @@ describe("buildTreffpunkteGeojson", () => {
     expect(properties).not.toHaveProperty("merkmale");
     expect(properties).not.toHaveProperty("bilder");
   });
+
+  it("keeps feed source_url on GeoJSON when weblokalisierung is set", () => {
+    const json = JSON.parse(
+      buildTreffpunkteGeojson([
+        {
+          id: "tp_park",
+          external_id: "src-a:park-1",
+          source: "src-a",
+          last_seen: "2026-08-28T12:00:00+02:00",
+          first_seen: "2026-08-28T12:00:00+02:00",
+          entitaet: "treffpunkt",
+          slug: "park",
+          titel: { de: "Park" },
+          lat: 47.38,
+          lon: 8.54,
+          source_url: "https://data.example.org/dataset/geo_park",
+          weblokalisierung: "https://stadt.example/park-letten",
+        },
+      ]),
+    ) as { features: { properties: { source_url: string } }[] };
+    expect(json.features[0]?.properties.source_url).toBe(
+      "https://data.example.org/dataset/geo_park",
+    );
+  });
 });
 
 describe("buildCalendarIcs", () => {
@@ -328,6 +352,55 @@ describe("buildCalendarIcs", () => {
     const withPad = buildCalendarIcs([padded], "Aktivitäten");
     expect(withPad).toContain("UID:ak_pad@chreisplus");
     expect(withPad).toContain("RRULE:FREQ=WEEKLY;BYDAY=FR");
+  });
+
+  it("writes URL from weblokalisierung, not an ics source_url", () => {
+    const event: JoinedEntity = {
+      ...oneOff,
+      weblokalisierung: "https://8004.example/events/ping",
+      source_url: "https://8004.example/api/events.ics",
+    };
+    const ics = buildCalendarIcs([event], "Aktivitäten");
+    expect(ics).toContain("URL:https://8004.example/events/ping");
+    expect(ics).not.toContain("events.ics");
+  });
+
+  it("omits URL when only an ics source_url exists", () => {
+    const event: JoinedEntity = {
+      ...oneOff,
+      source_url: "https://8004.example/api/events.ics",
+    };
+    const ics = buildCalendarIcs([event], "Aktivitäten");
+    const block = ics
+      .split("BEGIN:VEVENT")
+      .find((part) => part.includes("UID:ak_kurs@chreisplus"));
+    expect(block).toBeDefined();
+    expect(block).not.toContain("URL:");
+  });
+
+  it("falls back to organisation website when the feed is not a page", () => {
+    const org: JoinedEntity = {
+      id: "og_src-a",
+      external_id: "src-a:src-a",
+      source: "src-a",
+      last_seen: null,
+      first_seen: "2026-08-28T12:00:00+02:00",
+      entitaet: "organisation",
+      slug: "src-a",
+      name: "Quelle A",
+      website: "https://verein.example",
+    };
+    const event: JoinedEntity = {
+      ...oneOff,
+      source_url: "file:kalender.ics",
+      organisation_id: "og_src-a",
+    };
+    const ics = buildCalendarIcs(
+      [event],
+      "Aktivitäten",
+      indexById([event, org]),
+    );
+    expect(ics).toContain("URL:https://verein.example");
   });
 });
 
