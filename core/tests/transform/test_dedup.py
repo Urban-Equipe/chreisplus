@@ -2,6 +2,7 @@ from chreisplus.transform.dedup import (
     MATCH_RADIUS_M,
     cluster_documents,
     haversine_m,
+    merge_documents,
     name_tokens,
     names_match,
     pair_matches,
@@ -180,3 +181,70 @@ def test_cluster_suppressed_manual():
     )
     clusters = cluster_documents([auto, manual])
     assert clusters[0].status == "suppressed_manual"
+
+
+def test_merge_unions_merkmale_and_keeps_one_beschreibung():
+    survivor = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54)
+    survivor.update(
+        {
+            "source": "src-a",
+            "source_url": "https://a.example/ds",
+            "lizenz": "cc0",
+            "beschreibung": {"de": "Same text"},
+            "kategorien": ["spielen"],
+            "merkmale": [
+                {
+                    "gruppe": "ausstattung",
+                    "bezeichnung": {"de": "Boden"},
+                    "werte": ["sand"],
+                }
+            ],
+        }
+    )
+    other = _tp("src-b:9", "Spielplatz Helen Keller Strasse", 47.38, 8.5405)
+    other.update(
+        {
+            "source": "src-b",
+            "source_url": "https://b.example/ds",
+            "lizenz": "cc-by",
+            "beschreibung": {"de": "Same text"},
+            "kategorien": ["treffen"],
+            "merkmale": [
+                {
+                    "gruppe": "ausstattung",
+                    "bezeichnung": {"de": "Boden"},
+                    "werte": ["sand", "holz"],
+                }
+            ],
+        }
+    )
+    merged = merge_documents(survivor, [other])
+    assert merged["external_id"] == "src-a:1"
+    assert merged["lizenz"] == "cc-by"
+    assert merged["beschreibung"] == {"de": "Same text"}
+    assert merged["kategorien"] == ["spielen", "treffen"]
+    assert merged["merkmale"][0]["werte"] == ["holz", "sand"]
+    assert [q["external_id"] for q in merged["quellen"]] == ["src-a:1", "src-b:9"]
+
+
+def test_merge_concatenates_distinct_beschreibung():
+    survivor = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54)
+    survivor.update(
+        {
+            "source": "src-a",
+            "source_url": "https://a.example/ds",
+            "lizenz": "cc0",
+            "beschreibung": {"de": "Alpha"},
+        }
+    )
+    other = _tp("src-b:9", "Spielplatz Helen Keller Strasse", 47.38, 8.5405)
+    other.update(
+        {
+            "source": "src-b",
+            "source_url": "https://b.example/ds",
+            "lizenz": "cc0",
+            "beschreibung": {"de": "Beta"},
+        }
+    )
+    merged = merge_documents(survivor, [other])
+    assert merged["beschreibung"]["de"] == "Alpha\n\nBeta"

@@ -383,3 +383,221 @@ def remap_treffpunkt_ids(docs: list[dict], clusters: list[Cluster]) -> None:
         tid = doc.get("treffpunkt_id")
         if isinstance(tid, str) and tid in loser_to_survivor:
             doc["treffpunkt_id"] = loser_to_survivor[tid]
+
+
+LICENSE_RANK = {
+    "cc0": 1,
+    "cc-by": 2,
+    "cc-by-sa": 3,
+    "unklar": 4,
+    "proprietaer": 5,
+}
+
+IDENTITY_KEYS = ("id", "slug", "source", "source_url", "external_id")
+
+_WEEKDAYS = (
+    "montag",
+    "dienstag",
+    "mittwoch",
+    "donnerstag",
+    "freitag",
+    "samstag",
+    "sonntag",
+)
+
+
+def _fold_ws(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _stricter_license(values: list[str]) -> str:
+    return max(values, key=lambda v: LICENSE_RANK.get(v, LICENSE_RANK["unklar"]))
+
+
+def provenance(members: list[dict]) -> list[dict]:
+    rows = []
+    for doc in members:
+        rows.append(
+            {
+                "source": doc["source"],
+                "source_url": doc["source_url"],
+                "external_id": doc["external_id"],
+                "lizenz": doc.get("lizenz", "unklar"),
+            }
+        )
+    return sorted(rows, key=lambda row: row["external_id"])
+
+
+def _merge_beschreibung(survivor: dict, others: list[dict]) -> dict | None:
+    parts: list[tuple[str, str]] = []
+    for doc in [survivor, *sorted(others, key=lambda d: str(d.get("external_id", "")))]:
+        value = doc.get("beschreibung")
+        if isinstance(value, dict) and isinstance(value.get("de"), str):
+            parts.append((str(doc["external_id"]), value["de"]))
+    if not parts:
+        return survivor.get("beschreibung") if isinstance(survivor.get("beschreibung"), dict) else None
+    texts = [text for _, text in parts]
+    folded = [_fold_ws(text) for text in texts]
+    if all(item == folded[0] for item in folded):
+        return {"de": texts[0]}
+    longest = max(texts, key=lambda t: (len(_fold_ws(t)), t == texts[0]))
+    if all(_fold_ws(longest).find(_fold_ws(t)) >= 0 for t in texts):
+        return {"de": longest}
+    unique: list[str] = []
+    seen: set[str] = set()
+    for text in texts:
+        key = _fold_ws(text)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(text)
+    return {"de": "\n\n".join(unique)}
+
+
+def _merge_merkmale(docs: list[dict]) -> list[dict] | None:
+    grouped: dict[tuple[str, str], dict] = {}
+    for doc in docs:
+        items = doc.get("merkmale")
+        if not isinstance(items, list):
+            continue
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            gruppe = item.get("gruppe")
+            bez = item.get("bezeichnung")
+            label = bez.get("de") if isinstance(bez, dict) else None
+            werte = item.get("werte")
+            if not isinstance(gruppe, str) or not isinstance(label, str) or not isinstance(werte, list):
+                continue
+            key = (gruppe, label)
+            bucket = grouped.setdefault(
+                key,
+                {"gruppe": gruppe, "bezeichnung": dict(bez), "werte": []},
+            )
+            for wert in werte:
+                if isinstance(wert, str) and wert not in bucket["werte"]:
+                    bucket["werte"].append(wert)
+    if not grouped:
+        return None
+    out = []
+    for key in sorted(grouped):
+        item = grouped[key]
+        item["werte"] = sorted(item["werte"])
+        out.append(item)
+    return out
+
+
+def _merge_oeffnungszeiten(docs: list[dict]) -> list[dict] | None:
+    grouped: dict[str, dict] = {}
+    for doc in docs:
+        items = doc.get("oeffnungszeiten")
+        if not isinstance(items, list):
+            continue
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            bez = item.get("bezeichnung")
+            label = bez.get("de") if isinstance(bez, dict) else None
+            if not isinstance(label, str):
+                continue
+            wochentage = item.get("wochentage")
+            if not isinstance(wochentage, dict):
+                wochentage = {}
+            bucket = grouped.setdefault(
+                label,
+                {"bezeichnung": dict(bez), "wochentage": {}},
+            )
+            for day, incoming in wochentage.items():
+                if day not in _WEEKDAYS:
+                    continue
+                existing = bucket["wochentage"].get(day)
+                if day not in bucket["wochentage"] or (
+                    existing in (None, "") and incoming not in (None, "")
+                ):
+                    bucket["wochentage"][day] = incoming
+    if not grouped:
+        return None
+    return list(grouped.values())
+
+
+def _merge_bilder(docs: list[dict]) -> list[dict] | None:
+    out: list[dict] = []
+    seen: set[str] = set()
+    for doc in docs:
+        items = doc.get("bilder")
+        if not isinstance(items, list):
+            continue
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            url = item.get("bild_url")
+            quelle = item.get("bild_quelle_url")
+            if isinstance(url, str) and url:
+                key = url
+            elif isinstance(quelle, str) and quelle:
+                key = quelle
+            else:
+                continue
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(dict(item))
+    return out or None
+
+
+def merge_documents(survivor: dict, others: list[dict]) -> dict:
+    members = [survivor, *others]
+    merged = dict(survivor)
+    for key in IDENTITY_KEYS:
+        if key in survivor:
+            merged[key] = survivor[key]
+    merged["first_seen"] = min(members, key=_parse_first_seen)["first_seen"]
+    merged["manuell_bearbeitet"] = False
+    merged["lizenz"] = _stricter_license(
+        [str(m.get("lizenz", "unklar")) for m in members]
+    )
+    beschreibung = _merge_beschreibung(survivor, others)
+    if beschreibung is not None:
+        merged["beschreibung"] = beschreibung
+    cats: list[str] = []
+    for doc in members:
+        raw = doc.get("kategorien")
+        if isinstance(raw, list):
+            for item in raw:
+                if isinstance(item, str) and item not in cats:
+                    cats.append(item)
+    if cats:
+        merged["kategorien"] = sorted(cats)
+    merkmale = _merge_merkmale(members)
+    if merkmale is not None:
+        merged["merkmale"] = merkmale
+    oeffnungszeiten = _merge_oeffnungszeiten(members)
+    if oeffnungszeiten is not None:
+        merged["oeffnungszeiten"] = oeffnungszeiten
+    bilder = _merge_bilder(members)
+    if bilder is not None:
+        merged["bilder"] = bilder
+    phones: list[str] = []
+    kontakt = dict(survivor.get("kontakt") or {}) if isinstance(survivor.get("kontakt"), dict) else {}
+    for doc in members:
+        block = doc.get("kontakt")
+        if not isinstance(block, dict):
+            continue
+        for phone in block.get("telefonnummern") or []:
+            if isinstance(phone, str) and phone not in phones:
+                phones.append(phone)
+        for field in ("website", "email"):
+            if kontakt.get(field) in (None, "") and block.get(field) not in (None, ""):
+                kontakt[field] = block[field]
+    if phones:
+        kontakt["telefonnummern"] = sorted(phones)
+    if kontakt:
+        merged["kontakt"] = kontakt
+    for field in ("weblokalisierung", "adresse"):
+        if merged.get(field) in (None, ""):
+            for doc in others:
+                if doc.get(field) not in (None, ""):
+                    merged[field] = doc[field]
+                    break
+    merged["quellen"] = provenance(members)
+    return merged
