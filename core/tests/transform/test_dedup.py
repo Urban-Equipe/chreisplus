@@ -1,4 +1,10 @@
-from chreisplus.transform.dedup import name_tokens, names_match
+from chreisplus.transform.dedup import (
+    MATCH_RADIUS_M,
+    haversine_m,
+    name_tokens,
+    names_match,
+    places_match,
+)
 
 
 def test_helen_keller_hyphen_vs_spaces_match():
@@ -16,3 +22,27 @@ def test_bare_spielplatz_does_not_match():
 def test_umlaut_and_strasse_fold():
     assert names_match("Park am Irchel", "Park am Irchel") is True
     assert name_tokens("Quartiertreff Wipkingen") == frozenset({"wipkingen"})
+
+
+def test_haversine_forty_metres_is_within_radius():
+    assert haversine_m(47.38, 8.54, 47.38, 8.5405) < MATCH_RADIUS_M
+
+
+def test_haversine_five_hundred_metres_is_outside_radius():
+    assert haversine_m(47.38, 8.54, 47.38, 8.547) > MATCH_RADIUS_M
+
+
+def test_places_match_treffpunkt_coords():
+    a = {"entitaet": "treffpunkt", "lat": 47.38, "lon": 8.54}
+    near = {"entitaet": "treffpunkt", "lat": 47.38, "lon": 8.5405}
+    far = {"entitaet": "treffpunkt", "lat": 47.38, "lon": 8.547}
+    assert places_match(a, near) is True
+    assert places_match(a, far) is False
+
+
+def test_places_match_ressource_same_treffpunkt_id():
+    a = {"entitaet": "ressource", "treffpunkt_id": "tp_a", "lat": None, "lon": None}
+    b = {"entitaet": "ressource", "treffpunkt_id": "tp_a", "lat": None, "lon": None}
+    c = {"entitaet": "ressource", "treffpunkt_id": "tp_b", "lat": None, "lon": None}
+    assert places_match(a, b) is True
+    assert places_match(a, c) is False
