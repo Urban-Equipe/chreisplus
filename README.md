@@ -285,13 +285,13 @@ Preview und Accessibility-Inventar:
 
 ### Node-SSR für Filter-URLs
 
-Liste- und Kartenfilter **ohne** `zeit/` werden **hit-only** als statische HTML-Dateien gebaut; gültige Kombinationen ohne Treffer werden **on demand** per kleinem Node-Prozess (`@astrojs/node`, `npm run preview:node` im `core/web`-Artefakt) aus dem gleichen Instanz-Snapshot gerendert.
+Treffpunkt- und Ressource-Liste/Karte **ohne** `zeit/` bleiben **hit-only** als statische HTML-Dateien; gültige Kombinationen ohne Treffer werden **on demand** per kleinem Node-Prozess (`@astrojs/node`, `npm run preview:node` im `core/web`-Artefakt) aus dem gleichen Instanz-Snapshot gerendert.
 
-Agenda-URLs (`/de/agenda/*`) und Liste/Karte mit `zeit/` sind **immer** Node-SSR und liegen nicht in `dist/client/`. Production lässt `CHREISPLUS_NOW` ungesetzt (Anzeigeuhr ist `new Date()`). Ist Node down, antwortet Caddy mit 503 auf diese Pfade.
+Aktivität- und gemischte (`typ` ungesetzt) Liste/Karte sind **immer** Node-SSR — wie Agenda (`/de/agenda/*`) und Liste/Karte mit `zeit/` — und liegen nicht in `dist/client/`. Production lässt `CHREISPLUS_NOW` ungesetzt (Anzeigeuhr ist `new Date()`). Ist Node down, antwortet Caddy mit 503 auf diese SSR-URLs.
 
 | Komponente | Pfad / Befehl |
 |---|---|
-| Statisches `dist/client/` | Hubs, Details, Exporte, Liste/Karte-Filter mit ≥ 1 Treffer und ohne `zeit/` |
+| Statisches `dist/client/` | Hubs, Details, Exporte, Treffpunkt/Ressource-Liste/Karte mit ≥ 1 Treffer und ohne `zeit/` |
 | Node-Einstieg | `core/web/dist/server/entry.mjs` (Port z. B. `4321`, localhost) |
 | Instanz-Daten | `CHREISPLUS_INSTANCE` → Verzeichnis mit `data/`, `kategorien.yml`, `geo/` |
 | JSON-Schemas | `core/web/dist/schemas/` (aus Build) oder `CHREISPLUS_SCHEMAS` — **Pflicht für SSR** |
@@ -303,7 +303,7 @@ Agenda-URLs (`/de/agenda/*`) und Liste/Karte mit `zeit/` sind **immer** Node-SSR
 
 **Invalid filter grammar:** Catch-alls return `Response(null, { status: 404 })` for parser failures. The Node adapter renders the app `404.astro` page — not the static `dist/404.html` that Caddy serves for other paths (`Astro.rewrite` to the static 404 is a possible follow-up).
 
-**Phase A ohne Node:** Solange kein Node-Prozess läuft, liefern statische Previews leere gültige Filter-URLs als 404; nach Node-Go-Live antworten sie mit «Keine Einträge.» und `noindex`.
+**Phase A ohne Node:** Solange kein Node-Prozess läuft, liefern Caddy/statische Previews Aktivität- und gemischte Liste/Karte sowie Agenda/`zeit/` als 503. Leere gültige Treffpunkt/Ressource-Filter ohne `zeit/` sind 404, bis Node läuft — danach «Keine Einträge.» und `noindex`.
 
 ## License
 

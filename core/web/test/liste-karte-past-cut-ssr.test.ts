@@ -2,6 +2,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   rmSync,
   statSync,
@@ -41,8 +42,7 @@ function writeJson(path: string, value: Record<string, unknown>): void {
 }
 
 function writePastCutFixture(): string {
-  const dir = join(tmpdir(), `chreisplus-past-cut-${process.pid}`);
-  rmSync(dir, { recursive: true, force: true });
+  const dir = mkdtempSync(join(tmpdir(), "chreisplus-past-cut-"));
   cpSync(mini, dir, { recursive: true });
   rmSync(join(dir, "data", "aktivitaeten"), { recursive: true, force: true });
   writeJson(join(dir, "data", "aktivitaeten", "src-a", "ak_morning.json"), {
@@ -82,7 +82,9 @@ function writePastCutFixture(): string {
   return dir;
 }
 
-describe("liste/karte past-cut SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
+describe("liste/karte past-cut SSR", {
+  timeout: BUILD_TEST_TIMEOUT * 3,
+}, () => {
   let origin = "";
   let close: (() => Promise<void>) | null = null;
   let instanceDir = "";
@@ -119,6 +121,7 @@ describe("liste/karte past-cut SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => 
     expect(htmlFiles.some((p) => p.includes("/liste/kategorie/"))).toBe(false);
     expect(htmlFiles.some((p) => p.includes("/karte/kategorie/"))).toBe(false);
     expect(htmlFiles.some((p) => p.includes("/liste/quartier/"))).toBe(false);
+    expect(htmlFiles.some((p) => p.includes("/karte/quartier/"))).toBe(false);
     expect(existsSync(join(clientDist, "de/liste/treffpunkt/index.html"))).toBe(
       true,
     );
@@ -133,7 +136,7 @@ describe("liste/karte past-cut SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => 
   it("hides the morning one-off and keeps the running event at 15:00", async () => {
     const liste = await fetchSsr(origin, "/de/liste/aktivitaet/");
     expect(liste.status).toBe(200);
-    expect(liste.headers.get("cache-control")).toMatch(/no-store/);
+    expect(liste.headers.get("cache-control")).toMatch(/private, no-store/);
     const listeHtml = await liste.text();
     expect(listeHtml).toContain("Nachmittagsslot");
     expect(listeHtml).not.toContain("Morgenslot");
@@ -142,7 +145,7 @@ describe("liste/karte past-cut SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => 
 
     const karte = await fetchSsr(origin, "/de/karte/aktivitaet/");
     expect(karte.status).toBe(200);
-    expect(karte.headers.get("cache-control")).toMatch(/no-store/);
+    expect(karte.headers.get("cache-control")).toMatch(/private, no-store/);
     const karteHtml = await karte.text();
     expect(karteHtml).toContain("Nachmittagsslot");
     expect(karteHtml).not.toContain("Morgenslot");

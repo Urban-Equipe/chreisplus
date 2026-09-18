@@ -854,7 +854,7 @@ describe("staticFilterPathsWithHits", () => {
     expect(pfads.some((pfad) => pfad.startsWith("kategorie/"))).toBe(false);
   });
 
-  it("always prerenders type-only page 1 even with zero hits on the mount", () => {
+  it("prerenders Treffpunkt/Ressource type-only page 1 with zero hits; Aktivität is not prerendered", () => {
     const activity = entity({
       id: "ak_only",
       entitaet: "aktivitaet",

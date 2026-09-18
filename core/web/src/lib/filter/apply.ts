@@ -1,9 +1,9 @@
 import { slugifyQuartier } from "../export/slug";
 import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
-import { parseInstant } from "../zeit/parse-instant";
 import { resolveNow } from "../zeit/now";
 import { occurrences } from "../zeit/occurrences";
+import { parseInstant } from "../zeit/parse-instant";
 import {
   type BrowseMount,
   openRemainingWindow,
@@ -56,6 +56,8 @@ export function applyFilter(
   const window =
     cal === null ? null : cutPast ? remainingWindow(cal, clock) : cal;
   const timeWindowEmpty = cal !== null && window === null;
+  const remainingOpen =
+    cal === null && cutPast ? openRemainingWindow(clock) : null;
 
   return entities.filter((entity) => {
     if (timeWindowEmpty) {
@@ -66,14 +68,6 @@ export function applyFilter(
         return false;
       }
       if (occurrences(entity, window).length === 0) {
-        return false;
-      }
-    }
-    if (cal === null && cutPast && entity.entitaet === "aktivitaet") {
-      if (
-        parseInstant(entity.start) !== null &&
-        occurrences(entity, openRemainingWindow(clock)).length === 0
-      ) {
         return false;
       }
     }
@@ -89,6 +83,14 @@ export function applyFilter(
     if (state.quartier !== null) {
       const name = effectiveQuartier(entity, byId);
       if (name === null || slugifyQuartier(name) !== state.quartier) {
+        return false;
+      }
+    }
+    if (remainingOpen !== null && entity.entitaet === "aktivitaet") {
+      if (
+        parseInstant(entity.start) !== null &&
+        occurrences(entity, remainingOpen).length === 0
+      ) {
         return false;
       }
     }
