@@ -395,6 +395,103 @@ describe("applyFilter", () => {
       }).map((e) => e.id),
     ).toEqual(["ak_morning"]);
   });
+
+  it("without zeit, cutPast drops finished timed Aktivitäten and keeps the rest", () => {
+    const now = new Date("2026-09-01T15:00:00+02:00");
+    const morning = entity({
+      id: "ak_morning",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T09:00:00+02:00",
+      ende: "2026-09-01T10:00:00+02:00",
+    });
+    const running = entity({
+      id: "ak_running",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T14:00:00+02:00",
+      ende: "2026-09-01T17:00:00+02:00",
+    });
+    const future = entity({
+      id: "ak_future",
+      entitaet: "aktivitaet",
+      start: "2028-06-01T18:00:00+02:00",
+    });
+    const weekly = entity({
+      id: "ak_weekly",
+      entitaet: "aktivitaet",
+      start: "2026-08-26T18:00:00+02:00",
+      wiederholung: "FREQ=WEEKLY;BYDAY=WE",
+    });
+    const untilLastMonth = entity({
+      id: "ak_until",
+      entitaet: "aktivitaet",
+      start: "2026-07-07T18:00:00+02:00",
+      wiederholung: "FREQ=WEEKLY;BYDAY=TU;UNTIL=20260801T000000Z",
+    });
+    const untimed = entity({
+      id: "ak_untimed",
+      entitaet: "aktivitaet",
+    });
+    const naive = entity({
+      id: "ak_naive",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T09:00:00",
+    });
+    const tooFar = entity({
+      id: "ak_2100",
+      entitaet: "aktivitaet",
+      start: "2100-01-01T00:00:00+01:00",
+    });
+    const entities = [
+      park,
+      morning,
+      running,
+      future,
+      weekly,
+      untilLastMonth,
+      untimed,
+      naive,
+      tooFar,
+    ];
+    const byIdLocal = indexById(entities);
+    const state: FilterState = {
+      typ: null,
+      kategorien: [],
+      quartier: null,
+      zeit: null,
+      page: 1,
+    };
+    expect(
+      applyFilter(entities, state, byIdLocal, {
+        mount: "liste",
+        now,
+        cutPast: true,
+      }).map((e) => e.id),
+    ).toEqual([
+      "tp_park",
+      "ak_running",
+      "ak_future",
+      "ak_weekly",
+      "ak_untimed",
+      "ak_naive",
+    ]);
+    expect(
+      applyFilter(entities, state, byIdLocal, {
+        mount: "liste",
+        now,
+        cutPast: false,
+      }).map((e) => e.id),
+    ).toEqual([
+      "tp_park",
+      "ak_morning",
+      "ak_running",
+      "ak_future",
+      "ak_weekly",
+      "ak_until",
+      "ak_untimed",
+      "ak_naive",
+      "ak_2100",
+    ]);
+  });
 });
 
 const labels = new Map([

@@ -1,9 +1,15 @@
 import { slugifyQuartier } from "../export/slug";
 import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
+import { parseInstant } from "../zeit/parse-instant";
 import { resolveNow } from "../zeit/now";
 import { occurrences } from "../zeit/occurrences";
-import { type BrowseMount, remainingWindow, windowFor } from "../zeit/windows";
+import {
+  type BrowseMount,
+  openRemainingWindow,
+  remainingWindow,
+  windowFor,
+} from "../zeit/windows";
 import type { FilterState } from "./state";
 
 export type ApplyFilterOptions = {
@@ -60,6 +66,14 @@ export function applyFilter(
         return false;
       }
       if (occurrences(entity, window).length === 0) {
+        return false;
+      }
+    }
+    if (cal === null && cutPast && entity.entitaet === "aktivitaet") {
+      if (
+        parseInstant(entity.start) !== null &&
+        occurrences(entity, openRemainingWindow(clock)).length === 0
+      ) {
         return false;
       }
     }
