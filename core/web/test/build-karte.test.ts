@@ -15,17 +15,26 @@ import {
   mapFeatures,
   writeMapFixture,
 } from "./helpers/build-harness";
+import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
 describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
-  it("pins Aktivität and Ressource with their own coordinates", () => {
+  it("pins Aktivität and Ressource with their own coordinates", async () => {
     const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-pins-"));
+    let close: (() => Promise<void>) | null = null;
     try {
       writeMapFixture(dir, "pins");
       build(dir);
-      const aktivitaet = readFileSync(
-        join(clientDist, "de/karte/aktivitaet/index.html"),
-        "utf8",
+      const server = await startSsrServer({
+        CHREISPLUS_INSTANCE: dir,
+        CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
+      });
+      close = server.close;
+      const aktivitaetResponse = await fetchSsr(
+        server.origin,
+        "/de/karte/aktivitaet/",
       );
+      expect(aktivitaetResponse.status).toBe(200);
+      const aktivitaet = await aktivitaetResponse.text();
       const ressource = readFileSync(
         join(clientDist, "de/karte/ressource/index.html"),
         "utf8",
@@ -41,6 +50,7 @@ describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(aktivitaet).toContain('href="/export/aktivitaeten.ics"');
       expect(aktivitaet).toContain("In den Kalender");
     } finally {
+      await close?.();
       rmSync(dir, { recursive: true, force: true });
     }
   });
@@ -82,20 +92,26 @@ describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
     }
   });
 
-  it("explains when matching entries have no map location", () => {
+  it("explains when matching entries have no map location", async () => {
     const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-empty-"));
+    let close: (() => Promise<void>) | null = null;
     try {
       writeMapFixture(dir, "empty");
       build(dir);
-      const html = readFileSync(
-        join(clientDist, "de/karte/aktivitaet/index.html"),
-        "utf8",
-      );
+      const server = await startSsrServer({
+        CHREISPLUS_INSTANCE: dir,
+        CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
+      });
+      close = server.close;
+      const response = await fetchSsr(server.origin, "/de/karte/aktivitaet/");
+      expect(response.status).toBe(200);
+      const html = await response.text();
       expect(html).toContain("Keine Einträge mit Ort.");
       expect(mapFeatures(html)).toHaveLength(0);
       expect(html).toContain('class="abo-panel"');
       expect(html).toContain('class="site-fuss"');
     } finally {
+      await close?.();
       rmSync(dir, { recursive: true, force: true });
     }
   });

@@ -117,40 +117,33 @@ describe("AboPanel integration", () => {
   });
 
   describe("exact ICS matrix", () => {
-    const positiveDist: [string, string][] = [
-      ["de/liste/aktivitaet/index.html", "/export/aktivitaeten.ics"],
-      [
-        "de/liste/aktivitaet/kategorie/food/index.html",
-        "/export/kategorie/food.ics",
-      ],
-      ["de/karte/aktivitaet/index.html", "/export/aktivitaeten.ics"],
-    ];
-
     const positiveSsr: [string, string][] = [
       ["/de/agenda/", "/export/aktivitaeten.ics"],
       ["/de/agenda/aktivitaet/kategorie/food/", "/export/kategorie/food.ics"],
+      ["/de/liste/aktivitaet/", "/export/aktivitaeten.ics"],
+      ["/de/liste/aktivitaet/kategorie/food/", "/export/kategorie/food.ics"],
+      ["/de/karte/aktivitaet/", "/export/aktivitaeten.ics"],
     ];
 
     const suppressedDist: string[] = [
       "de/liste/index.html",
       "de/liste/treffpunkt/index.html",
       "de/liste/ressource/index.html",
-      "de/liste/quartier/testquartier/index.html",
-      "de/liste/aktivitaet/kategorie/food+meet/index.html",
       "de/liste/treffpunkt/kategorie/food+meet/index.html",
-      "de/liste/aktivitaet/kategorie/meet/quartier/testquartier/index.html",
       "de/karte/treffpunkt/index.html",
       "de/karte/ressource/index.html",
     ];
 
-    it("suppresses calendar on activity-only multi-category liste filter", () => {
-      expectNoCalendarLink(
-        readDist("de/liste/aktivitaet/kategorie/food+meet/index.html"),
-      );
-    });
+    const suppressedSsr: string[] = [
+      "/de/liste/quartier/testquartier/",
+      "/de/liste/aktivitaet/kategorie/food+meet/",
+      "/de/liste/aktivitaet/kategorie/meet/quartier/testquartier/",
+    ];
 
-    it.each(positiveDist)("shows exact calendar on %s", (rel, href) => {
-      expectCalendarLink(readDist(rel), href);
+    it("suppresses calendar on activity-only multi-category liste filter", async () => {
+      expectNoCalendarLink(
+        await readSsr(origin, "/de/liste/aktivitaet/kategorie/food+meet/"),
+      );
     });
 
     it.each(positiveSsr)(
@@ -162,6 +155,10 @@ describe("AboPanel integration", () => {
 
     it.each(suppressedDist)("suppresses calendar on %s", (rel) => {
       expectNoCalendarLink(readDist(rel));
+    });
+
+    it.each(suppressedSsr)("suppresses calendar on %s", async (pathname) => {
+      expectNoCalendarLink(await readSsr(origin, pathname));
     });
 
     it("suppresses calendar on agenda treffpunkt", async () => {

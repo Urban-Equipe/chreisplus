@@ -8,6 +8,7 @@ import {
   globJson,
   mapFeatures,
 } from "./helpers/build-harness";
+import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
 const beispiel = process.env.CHREISPLUS_BEISPIEL_BUILD;
 
@@ -15,7 +16,7 @@ describe.skipIf(!beispiel)(
   "beispiel-stadt diagnosis",
   { timeout: 120_000 },
   () => {
-    it("matches glob inventory and the last run-report", () => {
+    it("matches glob inventory and the last run-report", async () => {
       build(beispiel as string);
       const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
       const dataDir = join(beispiel as string, "data");
@@ -142,61 +143,84 @@ describe.skipIf(!beispiel)(
       expect(detailLocs.length).toBe(detailCount);
 
       expect(existsSync(join(clientDist, "de/liste/index.html"))).toBe(true);
-      for (const type of ["treffpunkt", "aktivitaet", "ressource"]) {
-        const listHtml = readFileSync(
-          join(clientDist, "de/liste", type, "index.html"),
+      const server = await startSsrServer({
+        CHREISPLUS_INSTANCE: beispiel as string,
+        CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
+        CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
+      });
+      try {
+        for (const type of ["treffpunkt", "aktivitaet", "ressource"]) {
+          let listHtml: string;
+          if (type === "aktivitaet") {
+            const response = await fetchSsr(
+              server.origin,
+              `/de/liste/${type}/`,
+            );
+            expect(response.status).toBe(200);
+            listHtml = await response.text();
+          } else {
+            listHtml = readFileSync(
+              join(clientDist, "de/liste", type, "index.html"),
+              "utf8",
+            );
+          }
+          expect(listHtml.length).toBeGreaterThan(0);
+          for (const m of listHtml.matchAll(
+            /href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g,
+          )) {
+            const parts = m[1].split("/").filter(Boolean);
+            const file = join(clientDist, ...parts, "index.html");
+            expect(existsSync(file)).toBe(true);
+          }
+        }
+
+        const katYml = readFileSync(
+          join(beispiel as string, "kategorien.yml"),
           "utf8",
         );
-        expect(listHtml.length).toBeGreaterThan(0);
-        for (const m of listHtml.matchAll(
+        const katKeys = [...katYml.matchAll(/^([a-z0-9_-]+):/gm)].map(
+          (m) => m[1],
+        );
+        const usedKeys = new Set<string>();
+        for (const path of files) {
+          const doc = JSON.parse(readFileSync(path, "utf8")) as {
+            kategorien?: string[];
+          };
+          for (const key of doc.kategorien ?? []) {
+            usedKeys.add(key);
+          }
+        }
+        const hitKey = katKeys.find((key) => usedKeys.has(key));
+        expect(hitKey).toBeTruthy();
+        expect(
+          existsSync(
+            join(
+              clientDist,
+              "de/liste/kategorie",
+              hitKey as string,
+              "index.html",
+            ),
+          ),
+        ).toBe(false);
+        expect(
+          existsSync(join(clientDist, "de/liste/kategorie/food/index.html")),
+        ).toBe(false);
+        const filteredResponse = await fetchSsr(
+          server.origin,
+          `/de/liste/kategorie/${hitKey}/`,
+        );
+        expect(filteredResponse.status).toBe(200);
+        const filtered = await filteredResponse.text();
+        for (const m of filtered.matchAll(
           /href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g,
         )) {
           const parts = m[1].split("/").filter(Boolean);
-          const file = join(clientDist, ...parts, "index.html");
-          expect(existsSync(file)).toBe(true);
+          expect(existsSync(join(clientDist, ...parts, "index.html"))).toBe(
+            true,
+          );
         }
-      }
-
-      const katYml = readFileSync(
-        join(beispiel as string, "kategorien.yml"),
-        "utf8",
-      );
-      const katKeys = [...katYml.matchAll(/^([a-z0-9_-]+):/gm)].map(
-        (m) => m[1],
-      );
-      const usedKeys = new Set<string>();
-      for (const path of files) {
-        const doc = JSON.parse(readFileSync(path, "utf8")) as {
-          kategorien?: string[];
-        };
-        for (const key of doc.kategorien ?? []) {
-          usedKeys.add(key);
-        }
-      }
-      const hitKey = katKeys.find((key) => usedKeys.has(key));
-      expect(hitKey).toBeTruthy();
-      expect(
-        existsSync(
-          join(
-            clientDist,
-            "de/liste/kategorie",
-            hitKey as string,
-            "index.html",
-          ),
-        ),
-      ).toBe(true);
-      expect(
-        existsSync(join(clientDist, "de/liste/kategorie/food/index.html")),
-      ).toBe(false);
-      const filtered = readFileSync(
-        join(clientDist, "de/liste/kategorie", hitKey as string, "index.html"),
-        "utf8",
-      );
-      for (const m of filtered.matchAll(
-        /href="(\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+)"/g,
-      )) {
-        const parts = m[1].split("/").filter(Boolean);
-        expect(existsSync(join(clientDist, ...parts, "index.html"))).toBe(true);
+      } finally {
+        await server.close();
       }
 
       const mapHtml = readFileSync(

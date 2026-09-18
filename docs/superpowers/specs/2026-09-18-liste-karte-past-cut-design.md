@@ -1,7 +1,7 @@
 # chreisplus — Liste/Karte: vergangene Aktivitäten ausblenden
 
 Date: 2026-09-18  
-Status: draft for review  
+Status: accepted  
 Authoritative product spec: [chreisplus – Technisches Konzept](https://app.notion.com/p/3746f6354c4d807abaa5e9ef7efef406) — *Ansichten & Filter*, *Zeit & zeitlicher Zustand*  
 Amends:
 

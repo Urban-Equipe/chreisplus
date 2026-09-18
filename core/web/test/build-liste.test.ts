@@ -10,13 +10,20 @@ import {
   jsonLd,
 } from "./helpers/build-harness";
 import { writePagingFixture } from "./helpers/paging-fixture";
+import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
 describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
-  it("pages treffpunkte at 20 and stays usable without JS", () => {
+  it("pages treffpunkte at 20 and stays usable without JS", async () => {
     const dir = mkdtempSync(join(tmpdir(), "chreisplus-list-"));
+    let close: (() => Promise<void>) | null = null;
     try {
       writePagingFixture(dir);
       build(dir);
+      const server = await startSsrServer({
+        CHREISPLUS_INSTANCE: dir,
+        CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
+      });
+      close = server.close;
       const page1 = readFileSync(
         join(clientDist, "de/liste/treffpunkt/index.html"),
         "utf8",
@@ -49,10 +56,12 @@ describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(existsSync(join(clientDist, "de/liste/treffpunkt/1"))).toBe(false);
       expect(existsSync(join(clientDist, "de/liste/treffpunkt/3"))).toBe(false);
 
-      const aktivitaetListe = readFileSync(
-        join(clientDist, "de/liste/aktivitaet/index.html"),
-        "utf8",
+      const aktivitaetResponse = await fetchSsr(
+        server.origin,
+        "/de/liste/aktivitaet/",
       );
+      expect(aktivitaetResponse.status).toBe(200);
+      const aktivitaetListe = await aktivitaetResponse.text();
       const ressourceListe = readFileSync(
         join(clientDist, "de/liste/ressource/index.html"),
         "utf8",
@@ -102,6 +111,7 @@ describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "Benachrichtige mich, wenn etwas dazukommt",
       );
     } finally {
+      await close?.();
       rmSync(dir, { recursive: true, force: true });
     }
   });

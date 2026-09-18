@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -12,22 +12,27 @@ import {
   BUILD_TEST_TIMEOUT,
   build,
   buildWithGermanSeriesFixture,
-  clientDist,
 } from "./helpers/build-harness";
 import { writePagingFixture } from "./helpers/paging-fixture";
+import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
 describe("AboPanel zero-result build", () => {
   it("places panel after zero-hit message on valid empty liste filter", {
     timeout: BUILD_TEST_TIMEOUT,
-  }, () => {
+  }, async () => {
     const dir = mkdtempSync(join(tmpdir(), "chreisplus-abo-empty-"));
+    let close: (() => Promise<void>) | null = null;
     try {
       writePagingFixture(dir);
       build(dir);
-      const html = readFileSync(
-        join(clientDist, "de/liste/aktivitaet/index.html"),
-        "utf8",
-      );
+      const server = await startSsrServer({
+        CHREISPLUS_INSTANCE: dir,
+        CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
+      });
+      close = server.close;
+      const response = await fetchSsr(server.origin, "/de/liste/aktivitaet/");
+      expect(response.status).toBe(200);
+      const html = await response.text();
       expect(html).toContain("Benachrichtige mich, wenn etwas dazukommt");
       expectAboPanelPlacement(html, {
         mount: "liste",
@@ -40,6 +45,7 @@ describe("AboPanel zero-result build", () => {
         "/de/abo/anmelden/",
       );
     } finally {
+      await close?.();
       rmSync(dir, { recursive: true, force: true });
       buildWithGermanSeriesFixture();
     }

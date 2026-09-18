@@ -849,6 +849,9 @@ describe("staticFilterPathsWithHits", () => {
     expect(pfads).not.toContain("treffpunkt/kategorie/food");
     expect(pfads).not.toContain("treffpunkt/quartier/testquartier");
     expect(pfads.some((pfad) => pfad.includes("zeit/"))).toBe(false);
+    expect(pfads).not.toContain("kategorie/meet");
+    expect(pfads).not.toContain("aktivitaet");
+    expect(pfads.some((pfad) => pfad.startsWith("kategorie/"))).toBe(false);
   });
 
   it("always prerenders type-only page 1 even with zero hits on the mount", () => {
@@ -871,7 +874,8 @@ describe("staticFilterPathsWithHits", () => {
       ).map((p) => p.params.pfad);
       expect(pfads).toContain("treffpunkt");
       expect(pfads).toContain("ressource");
-      expect(pfads).toContain("aktivitaet");
+      expect(pfads).not.toContain("aktivitaet");
+      expect(pfads.every((pfad) => !pfad.startsWith("aktivitaet"))).toBe(true);
       expect(pfads).not.toContain("treffpunkt/kategorie/meet");
       expect(pfads.some((pfad) => pfad.includes("zeit/"))).toBe(false);
     } finally {
@@ -1007,6 +1011,17 @@ describe("zero-hit noindex", () => {
       "const noindex = rows.length === 0 && pastRows.length === 0",
     );
     expect(agenda).toContain("noindex={noindex}");
+  });
+
+  it("sends no-store from browseNeedsRequestClock on Liste and Karte", () => {
+    for (const component of ["ListeSeite", "KarteSeite"]) {
+      const src = readFileSync(
+        join(webRoot, `src/components/${component}.astro`),
+        "utf8",
+      );
+      expect(src).toContain("browseNeedsRequestClock");
+      expect(src).toContain('Cache-Control", "private, no-store"');
+    }
   });
 });
 
