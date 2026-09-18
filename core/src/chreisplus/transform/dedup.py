@@ -394,6 +394,33 @@ LICENSE_RANK = {
 }
 
 IDENTITY_KEYS = ("id", "slug", "source", "source_url", "external_id")
+NAMED_MERGE_KEYS = frozenset(
+    {
+        *IDENTITY_KEYS,
+        "first_seen",
+        "manuell_bearbeitet",
+        "titel",
+        "beschreibung",
+        "kategorien",
+        "merkmale",
+        "oeffnungszeiten",
+        "bilder",
+        "kontakt",
+        "weblokalisierung",
+        "adresse",
+        "lat",
+        "lon",
+        "quartier",
+        "kreis",
+        "ausserhalb_perimeter",
+        "start",
+        "ende",
+        "wiederholung",
+        "treffpunkt_id",
+        "lizenz",
+        "quellen",
+    }
+)
 
 _WEEKDAYS = (
     "montag",
@@ -428,21 +455,13 @@ def provenance(members: list[dict]) -> list[dict]:
     return sorted(rows, key=lambda row: row["external_id"])
 
 
-def _merge_beschreibung(survivor: dict, others: list[dict]) -> dict | None:
-    parts: list[tuple[str, str]] = []
-    for doc in [survivor, *sorted(others, key=lambda d: str(d.get("external_id", "")))]:
-        value = doc.get("beschreibung")
-        if isinstance(value, dict) and isinstance(value.get("de"), str):
-            parts.append((str(doc["external_id"]), value["de"]))
-    if not parts:
-        return survivor.get("beschreibung") if isinstance(survivor.get("beschreibung"), dict) else None
-    texts = [text for _, text in parts]
+def _fold_equal_substring_concat(texts: list[str]) -> str:
     folded = [_fold_ws(text) for text in texts]
     if all(item == folded[0] for item in folded):
-        return {"de": texts[0]}
+        return texts[0]
     longest = max(texts, key=lambda t: (len(_fold_ws(t)), t == texts[0]))
     if all(_fold_ws(longest).find(_fold_ws(t)) >= 0 for t in texts):
-        return {"de": longest}
+        return longest
     unique: list[str] = []
     seen: set[str] = set()
     for text in texts:
@@ -451,7 +470,63 @@ def _merge_beschreibung(survivor: dict, others: list[dict]) -> dict | None:
             continue
         seen.add(key)
         unique.append(text)
-    return {"de": "\n\n".join(unique)}
+    return "\n\n".join(unique)
+
+
+def _localized_maps(docs: list[dict], field: str) -> list[dict]:
+    maps: list[dict] = []
+    for doc in docs:
+        value = doc.get(field)
+        if isinstance(value, dict):
+            maps.append(value)
+    return maps
+
+
+def _merge_localized(maps: list[dict], *, keep_de: str | None = None) -> dict | None:
+    locales: list[str] = []
+    seen: set[str] = set()
+    for item in maps:
+        for locale in item:
+            if locale not in seen:
+                seen.add(locale)
+                locales.append(locale)
+    if keep_de is not None and "de" not in seen:
+        locales.insert(0, "de")
+    if not locales:
+        return None
+    out: dict[str, str] = {}
+    for locale in locales:
+        texts = [item[locale] for item in maps if isinstance(item.get(locale), str)]
+        if not texts:
+            continue
+        out[locale] = _fold_equal_substring_concat(texts)
+    if keep_de is not None:
+        out["de"] = keep_de
+    return out or None
+
+
+def _ordered_members(survivor: dict, others: list[dict]) -> list[dict]:
+    return [survivor, *sorted(others, key=lambda d: str(d.get("external_id", "")))]
+
+
+def _merge_beschreibung(survivor: dict, others: list[dict]) -> dict | None:
+    return _merge_localized(
+        _localized_maps(_ordered_members(survivor, others), "beschreibung")
+    )
+
+
+def _merge_titel(survivor: dict, others: list[dict]) -> dict | None:
+    survivor_titel = survivor.get("titel")
+    keep_de = (
+        survivor_titel["de"]
+        if isinstance(survivor_titel, dict)
+        and isinstance(survivor_titel.get("de"), str)
+        else None
+    )
+    return _merge_localized(
+        _localized_maps(_ordered_members(survivor, others), "titel"),
+        keep_de=keep_de,
+    )
 
 
 def _merge_merkmale(docs: list[dict]) -> list[dict] | None:
@@ -556,6 +631,9 @@ def merge_documents(survivor: dict, others: list[dict]) -> dict:
     merged["lizenz"] = _stricter_license(
         [str(m.get("lizenz", "unklar")) for m in members]
     )
+    titel = _merge_titel(survivor, others)
+    if titel is not None:
+        merged["titel"] = titel
     beschreibung = _merge_beschreibung(survivor, others)
     if beschreibung is not None:
         merged["beschreibung"] = beschreibung
@@ -600,4 +678,10 @@ def merge_documents(survivor: dict, others: list[dict]) -> dict:
                     merged[field] = doc[field]
                     break
     merged["quellen"] = provenance(members)
+    for doc in others:
+        for key, value in doc.items():
+            if key in NAMED_MERGE_KEYS or value in (None, ""):
+                continue
+            if key not in merged or merged.get(key) in (None, ""):
+                merged[key] = value
     return merged

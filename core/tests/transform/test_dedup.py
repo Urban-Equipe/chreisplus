@@ -1,5 +1,7 @@
 from chreisplus.transform.dedup import (
     MATCH_RADIUS_M,
+    _merge_bilder,
+    _merge_oeffnungszeiten,
     cluster_documents,
     haversine_m,
     merge_documents,
@@ -248,3 +250,159 @@ def test_merge_concatenates_distinct_beschreibung():
     )
     merged = merge_documents(survivor, [other])
     assert merged["beschreibung"]["de"] == "Alpha\n\nBeta"
+
+
+def test_merge_bilder_unique_by_url_survivor_then_others():
+    survivor = {
+        "bilder": [
+            {"bild_url": "https://a.example/1.jpg", "bild_herkunft": "open_data"},
+            {
+                "bild_url": None,
+                "bild_quelle_url": "https://a.example/src",
+                "bild_herkunft": "quelle",
+            },
+        ]
+    }
+    other = {
+        "bilder": [
+            {"bild_url": "https://a.example/1.jpg", "bild_herkunft": "eigen"},
+            {"bild_url": "https://b.example/2.jpg", "bild_herkunft": "open_data"},
+            {
+                "bild_quelle_url": "https://a.example/src",
+                "bild_herkunft": "quelle",
+            },
+        ]
+    }
+    merged = _merge_bilder([survivor, other])
+    assert [item.get("bild_url") or item.get("bild_quelle_url") for item in merged] == [
+        "https://a.example/1.jpg",
+        "https://a.example/src",
+        "https://b.example/2.jpg",
+    ]
+    assert merged[0]["bild_herkunft"] == "open_data"
+
+
+def test_merge_oeffnungszeiten_prefers_non_null_then_survivor():
+    survivor = {
+        "oeffnungszeiten": [
+            {
+                "bezeichnung": {"de": "Sommer"},
+                "wochentage": {
+                    "montag": "09:00-12:00",
+                    "dienstag": None,
+                    "mittwoch": "10:00-11:00",
+                },
+            }
+        ]
+    }
+    other = {
+        "oeffnungszeiten": [
+            {
+                "bezeichnung": {"de": "Sommer"},
+                "wochentage": {
+                    "montag": "08:00-10:00",
+                    "dienstag": "09:00-12:00",
+                    "mittwoch": "12:00-13:00",
+                },
+            }
+        ]
+    }
+    merged = _merge_oeffnungszeiten([survivor, other])
+    days = merged[0]["wochentage"]
+    assert days["montag"] == "09:00-12:00"
+    assert days["dienstag"] == "09:00-12:00"
+    assert days["mittwoch"] == "10:00-11:00"
+
+
+def test_merge_fills_extra_locales_without_dropping_keys():
+    survivor = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54)
+    survivor.update(
+        {
+            "source": "src-a",
+            "source_url": "https://a.example/ds",
+            "lizenz": "cc0",
+            "titel": {
+                "de": "Spielplatz Helen-Keller-Strasse",
+                "en": "Helen",
+                "fr": "Aire Helen",
+            },
+            "beschreibung": {"de": "Alpha", "en": "Hello   world"},
+        }
+    )
+    other = _tp("src-b:9", "Spielplatz Helen Keller Strasse", 47.38, 8.5405)
+    other.update(
+        {
+            "source": "src-b",
+            "source_url": "https://b.example/ds",
+            "lizenz": "cc0",
+            "titel": {
+                "de": "Spielplatz Helen Keller Strasse",
+                "en": "Helen Keller",
+                "it": "Parco Helen",
+            },
+            "beschreibung": {"de": "Beta", "en": "Hello world", "fr": "Bonjour"},
+        }
+    )
+    merged = merge_documents(survivor, [other])
+    assert merged["titel"]["de"] == "Spielplatz Helen-Keller-Strasse"
+    assert merged["titel"]["en"] == "Helen Keller"
+    assert merged["titel"]["fr"] == "Aire Helen"
+    assert merged["titel"]["it"] == "Parco Helen"
+    assert merged["beschreibung"]["de"] == "Alpha\n\nBeta"
+    assert merged["beschreibung"]["en"] == "Hello   world"
+    assert merged["beschreibung"]["fr"] == "Bonjour"
+
+
+def test_merge_fills_organisation_id_without_overwriting_named_fields():
+    survivor = _tp("src-a:1", "Spielplatz Helen-Keller-Strasse", 47.38, 8.54)
+    survivor.update(
+        {
+            "source": "src-a",
+            "source_url": "https://a.example/ds",
+            "lizenz": "cc0",
+            "organisation_id": None,
+            "quartier": "Wipkingen",
+        }
+    )
+    other = _tp("src-b:9", "Spielplatz Helen Keller Strasse", 47.39, 8.55)
+    other.update(
+        {
+            "source": "src-b",
+            "source_url": "https://b.example/ds",
+            "lizenz": "cc0",
+            "organisation_id": "og_b",
+            "quartier": "Andere",
+            "start": "2026-08-12T18:00:00+02:00",
+        }
+    )
+    merged = merge_documents(survivor, [other])
+    assert merged["organisation_id"] == "og_b"
+    assert merged["lat"] == 47.38
+    assert merged["lon"] == 8.54
+    assert merged["quartier"] == "Wipkingen"
+    assert "start" not in merged
+
+
+def test_merge_keeps_survivor_organisation_id_on_conflict():
+    survivor = _tp(
+        "src-a:1",
+        "Spielplatz Helen-Keller-Strasse",
+        47.38,
+        8.54,
+        source="src-a",
+        source_url="https://a.example/ds",
+        lizenz="cc0",
+        organisation_id="og_a",
+    )
+    other = _tp(
+        "src-b:9",
+        "Spielplatz Helen Keller Strasse",
+        47.38,
+        8.5405,
+        source="src-b",
+        source_url="https://b.example/ds",
+        lizenz="cc0",
+        organisation_id="og_b",
+    )
+    merged = merge_documents(survivor, [other])
+    assert merged["organisation_id"] == "og_a"
