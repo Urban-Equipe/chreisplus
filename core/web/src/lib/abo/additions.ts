@@ -118,7 +118,6 @@ export function selectAdditions(input: SelectAdditionsInput): DigestSelection {
   const filtered = applyFilter(input.entities, input.state, input.byId, {
     mount: "liste",
     now: input.through,
-    cutPast: false,
   });
   const afterMs = input.after.getTime();
   const throughMs = input.through.getTime();
