@@ -134,6 +134,20 @@ def _unlink_if_present(path: Path | None) -> None:
         path.unlink()
 
 
+def _republish_missing_members(
+    instance_dir: Path,
+    cluster: Cluster,
+    by_ext: dict[str, dict],
+) -> None:
+    for key in cluster.members:
+        doc = by_ext.get(key)
+        if doc is None or doc.get("manuell_bearbeitet") is True:
+            continue
+        path = _doc_path(instance_dir, doc)
+        if path is not None and not path.is_file():
+            write_json(path, _publishable(doc))
+
+
 def _apply_quartier(doc: dict, entitaet: str, geojson: Path) -> None:
     if entitaet not in _QUARTIER_TYPES:
         return
@@ -254,6 +268,8 @@ def apply_dedup(
                 )
             )
             leave_alone.update(cluster.members)
+            if not dry_run:
+                _republish_missing_members(instance_dir, cluster, by_ext)
             continue
         if errors:
             alerts.append(
@@ -265,6 +281,8 @@ def apply_dedup(
                 )
             )
             leave_alone.update(cluster.members)
+            if not dry_run:
+                _republish_missing_members(instance_dir, cluster, by_ext)
             continue
 
         merged_clusters += 1

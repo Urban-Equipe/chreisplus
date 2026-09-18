@@ -328,6 +328,43 @@ def test_invalid_merge_does_not_delete_losers_or_publish_merge(tmp_path: Path):
     assert "quellen" not in json.loads(survivor.read_text(encoding="utf-8"))
 
 
+def test_invalid_merge_republishes_missing_clustered_loser(tmp_path: Path):
+    inst = _instance(tmp_path)
+    auto_a = dict(NEAR_A)
+    auto_b = dict(NEAR_B)
+    members = {auto_a["external_id"]: auto_a, auto_b["external_id"]: auto_b}
+    apply_dedup(inst, members, dry_run=False, last_seen={}, allowed_kategorien=ALLOWED)
+    survivor = entity_path(inst, "treffpunkt", "src-a", "tp_a")
+    loser = entity_path(inst, "treffpunkt", "src-b", "tp_b")
+    assert not loser.exists()
+    survivor.write_text(
+        dumps({key: value for key, value in auto_a.items() if key != "last_seen"}),
+        encoding="utf-8",
+    )
+    invalid_a = dict(auto_a)
+    invalid_b = dict(auto_b)
+    invalid_a["kategorien"] = ["not-a-category"]
+    invalid_b["kategorien"] = ["not-a-category"]
+    report, alerts = apply_dedup(
+        inst,
+        {
+            invalid_a["external_id"]: invalid_a,
+            invalid_b["external_id"]: invalid_b,
+        },
+        dry_run=False,
+        last_seen={},
+        allowed_kategorien=ALLOWED,
+    )
+    assert report["clusters"] == 0
+    assert any(a.get("kind") == "dedup_merge_invalid" for a in alerts)
+    published_a = json.loads(survivor.read_text(encoding="utf-8"))
+    published_b = json.loads(loser.read_text(encoding="utf-8"))
+    assert "quellen" not in published_a
+    assert "quellen" not in published_b
+    assert published_b["id"] == "tp_b"
+    assert published_b["beschreibung"]["de"] == "Rutsche"
+
+
 def test_dry_run_writes_nothing(tmp_path: Path):
     inst = _instance(tmp_path)
     members = {NEAR_A["external_id"]: NEAR_A, NEAR_B["external_id"]: NEAR_B}
