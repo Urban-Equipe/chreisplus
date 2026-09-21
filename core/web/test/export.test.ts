@@ -334,6 +334,59 @@ describe("buildCalendarIcs", () => {
     expect(ics).toContain("LOCATION:Langmauerstrasse 7\\, 8006 Zürich");
   });
 
+  it("uses treffpunkt adresse as LOCATION before organisation", () => {
+    const park: JoinedEntity = {
+      ...oneOff,
+      id: "tp_park",
+      external_id: "src-a:park",
+      entitaet: "treffpunkt",
+      titel: { de: "Park" },
+      adresse: "Parkweg 1, 8005 Zürich",
+    };
+    const haus: JoinedEntity = {
+      ...oneOff,
+      id: "og_haus",
+      external_id: "haus:haus",
+      entitaet: "organisation",
+      adresse: "Langmauerstrasse 7, 8006 Zürich",
+    };
+    const kurs: JoinedEntity = {
+      ...oneOff,
+      id: "ak_park",
+      treffpunkt_id: "tp_park",
+      organisation_id: "og_haus",
+    };
+    const ics = buildCalendarIcs([kurs, park, haus], "Aktivitäten");
+    expect(ics).toContain("LOCATION:Parkweg 1\\, 8005 Zürich");
+    expect(ics).not.toContain("Langmauerstrasse");
+  });
+
+  it("uses treffpunkt title as LOCATION when the treffpunkt has no adresse", () => {
+    const park: JoinedEntity = {
+      ...oneOff,
+      id: "tp_park",
+      external_id: "src-a:park",
+      entitaet: "treffpunkt",
+      titel: { de: "Park" },
+    };
+    const haus: JoinedEntity = {
+      ...oneOff,
+      id: "og_haus",
+      external_id: "haus:haus",
+      entitaet: "organisation",
+      adresse: "Langmauerstrasse 7, 8006 Zürich",
+    };
+    const kurs: JoinedEntity = {
+      ...oneOff,
+      id: "ak_park",
+      treffpunkt_id: "tp_park",
+      organisation_id: "og_haus",
+    };
+    const ics = buildCalendarIcs([kurs, park, haus], "Aktivitäten");
+    expect(ics).toContain("LOCATION:Park");
+    expect(ics).not.toContain("Langmauerstrasse");
+  });
+
   it("skips naive and date-only starts; keeps offset/Z DTSTART", () => {
     const naive: JoinedEntity = {
       ...weekly,

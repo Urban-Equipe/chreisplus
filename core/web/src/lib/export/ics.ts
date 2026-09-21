@@ -1,5 +1,6 @@
+import { stringField } from "../detail/accessors";
 import { publicQuelleHref } from "../detail/quelle-href";
-import { indexById } from "../detail/related";
+import { indexById, resolveRef } from "../detail/related";
 import { organisationPlace } from "../geo/organisation";
 import type { JoinedEntity } from "../types";
 import { ISO_DATETIME_WITH_OFFSET } from "../zeit/parse-instant";
@@ -112,6 +113,30 @@ function utcStamp(iso: string): string {
     .replace(/\.\d{3}Z$/, "Z");
 }
 
+function locationText(
+  entity: JoinedEntity,
+  byId: Map<string, JoinedEntity>,
+): string | null {
+  const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
+  if (treffpunkt !== null && treffpunkt.entitaet === "treffpunkt") {
+    const adresse = stringField(treffpunkt, "adresse");
+    if (adresse !== null) {
+      return adresse;
+    }
+    const title = titelDe(treffpunkt);
+    return title.length > 0 ? title : null;
+  }
+  const own = stringField(entity, "adresse");
+  if (own !== null) {
+    return own;
+  }
+  const viaOrg = organisationPlace(entity, byId);
+  if (viaOrg?.adresse !== null && viaOrg?.adresse !== undefined) {
+    return viaOrg.adresse;
+  }
+  return null;
+}
+
 function vevent(
   entity: JoinedEntity,
   byId: Map<string, JoinedEntity>,
@@ -143,13 +168,9 @@ function vevent(
     }
   }
   lines.push(`SUMMARY:${escapeText(titelDe(entity))}`);
-  if (typeof entity.adresse === "string" && entity.adresse.length > 0) {
-    lines.push(`LOCATION:${escapeText(entity.adresse)}`);
-  } else {
-    const viaOrg = organisationPlace(entity, byId);
-    if (viaOrg?.adresse !== null && viaOrg?.adresse !== undefined) {
-      lines.push(`LOCATION:${escapeText(viaOrg.adresse)}`);
-    }
+  const location = locationText(entity, byId);
+  if (location !== null) {
+    lines.push(`LOCATION:${escapeText(location)}`);
   }
   const quelleHref = publicQuelleHref(entity, byId);
   if (quelleHref !== null) {

@@ -14,8 +14,7 @@ export function effectiveQuartier(
   }
   const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
   if (treffpunkt !== null && treffpunkt.entitaet === "treffpunkt") {
-    const inherited = stringField(treffpunkt, "quartier");
-    if (inherited !== null) return inherited;
+    return stringField(treffpunkt, "quartier");
   }
   const org = resolveOrganisation(entity, byId);
   return org !== null ? stringField(org, "quartier") : null;

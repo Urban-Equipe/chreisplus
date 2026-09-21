@@ -83,4 +83,23 @@ describe("effectiveQuartier", () => {
     });
     expect(effectiveQuartier(kurs, indexById([haus, kurs]))).toBe("Hottingen");
   });
+
+  it("does not inherit organisation quartier when a treffpunkt is linked", () => {
+    const park = entity({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+    });
+    const haus = entity({
+      id: "og_haus",
+      entitaet: "organisation",
+      quartier: "Hottingen",
+    });
+    const kurs = entity({
+      id: "ak_kurs",
+      entitaet: "aktivitaet",
+      organisation_id: "og_haus",
+      treffpunkt_id: "tp_park",
+    });
+    expect(effectiveQuartier(kurs, indexById([park, haus, kurs]))).toBeNull();
+  });
 });
