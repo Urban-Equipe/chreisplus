@@ -104,6 +104,41 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(heuteHtml).toContain("Stand: 01.09.2026, 10:30");
   });
 
+  it("redirects zeit facets to the seven-day agenda plus hash", async () => {
+    const heute = await fetchSsr(origin, "/de/agenda/zeit/heute/", {
+      redirect: "manual",
+    });
+    expect(heute.status).toBe(302);
+    expect(heute.headers.get("location")).toMatch(
+      /\/de\/agenda\/#tag-2026-09-01$/,
+    );
+
+    const weekend = await fetchSsr(origin, "/de/agenda/zeit/wochenende/", {
+      redirect: "manual",
+    });
+    expect(weekend.status).toBe(302);
+    expect(weekend.headers.get("location")).toMatch(
+      /\/de\/agenda\/#tag-2026-09-05$/,
+    );
+
+    const woche = await fetchSsr(origin, "/de/agenda/zeit/woche/", {
+      redirect: "manual",
+    });
+    expect(woche.status).toBe(302);
+    expect(woche.headers.get("location")).toMatch(/\/de\/agenda\/$/);
+    expect(woche.headers.get("location")).not.toContain("#");
+
+    const typed = await fetchSsr(
+      origin,
+      "/de/agenda/aktivitaet/zeit/heute/",
+      { redirect: "manual" },
+    );
+    expect(typed.status).toBe(302);
+    expect(typed.headers.get("location")).toMatch(
+      /\/de\/agenda\/aktivitaet\/#tag-2026-09-01$/,
+    );
+  });
+
   it("emits empty remaining days instead of a page-level empty paragraph", async () => {
     const response = await fetchSsr(origin, "/de/agenda/");
     expect(response.status).toBe(200);

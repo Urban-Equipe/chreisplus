@@ -1,9 +1,11 @@
 ---
 // Hit-path enumeration: filter-prerender integration (getStaticPaths ignored when prerender = false).
 import AgendaSeite from "../../../components/AgendaSeite.astro";
+import { agendaZeitLocation } from "../../../lib/agenda/week";
 import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
 import { parseFilterPath } from "../../../lib/filter/parse";
 import { resolveInstanceDir } from "../../../lib/paths";
+import { resolveNow } from "../../../lib/zeit/now";
 
 export const prerender = false;
 
@@ -20,6 +22,20 @@ const segments = Array.isArray(raw)
 const state = parseFilterPath(segments, allowedKeys, quartierSlugs);
 if (state === null || state.page !== 1) {
   return new Response(null, { status: 404, statusText: "Not Found" });
+}
+if (state.zeit !== null) {
+  const location = agendaZeitLocation(
+    state,
+    resolveNow(),
+    import.meta.env.BASE_URL,
+  );
+  if (location === null) {
+    return new Response(null, { status: 404, statusText: "Not Found" });
+  }
+  return new Response(null, {
+    status: 302,
+    headers: { Location: location },
+  });
 }
 ---
 
