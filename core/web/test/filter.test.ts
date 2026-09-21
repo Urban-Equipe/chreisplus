@@ -723,6 +723,23 @@ describe("filter headings", () => {
       ),
     ).toBe("Liste in Testquartier, diese Woche, Seite 2.");
   });
+
+  it("omits zeit labels for Treffpunkte", () => {
+    const state: FilterState = {
+      typ: "treffpunkt",
+      kategorien: ["meet"],
+      quartier: null,
+      zeit: "woche",
+      page: 1,
+    };
+    expect(filterHeading(state, labels, names)).toBe("Treffpunkte – Treffen");
+    expect(filterMetaDescription(state, labels, names)).toBe(
+      "Liste der Treffpunkte, Treffen.",
+    );
+    expect(
+      filterHeading({ ...state, typ: "aktivitaet" }, labels, names),
+    ).toBe("Aktivitäten – Treffen – Diese Woche");
+  });
 });
 
 describe("filter href helpers and paths", () => {
