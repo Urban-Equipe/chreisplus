@@ -1037,7 +1037,11 @@ describe("listLocs simple facets", () => {
       entitaet: "aktivitaet",
       start: "2026-09-01T18:00:00+02:00",
     });
-    const locs = listLocs([today], "/", null, [], [], now);
+    const park = entity({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+    });
+    const locs = listLocs([today, park], "/", null, [], [], now);
 
     expect(locs).toContain("/de/liste/zeit/heute/");
     expect(locs).toContain("/de/liste/aktivitaet/zeit/heute/");

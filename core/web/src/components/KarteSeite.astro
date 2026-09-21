@@ -61,7 +61,11 @@ const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const heading = filterHeading(state, labelByKey, quartierNameBySlug);
 const title = kartePageTitle(state, labelByKey, quartierNameBySlug);
 const description = karteMetaDescription(state, labelByKey, quartierNameBySlug);
-const canonicalPath = karteFilterPath(state, base);
+const canonicalState =
+  state.typ === "treffpunkt" && state.zeit !== null
+    ? { ...state, zeit: null }
+    : state;
+const canonicalPath = karteFilterPath(canonicalState, base);
 const canonical = canonicalUrl(canonicalPath, site);
 const listJsonLd = buildListJsonLd({
   state: { ...state, page: 1 },

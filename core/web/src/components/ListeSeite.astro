@@ -65,7 +65,11 @@ const description = filterMetaDescription(
   labelByKey,
   quartierNameBySlug,
 );
-const canonical = canonicalUrl(filterPagePath(state, base), site);
+const canonicalState =
+  state.typ === "treffpunkt" && state.zeit !== null
+    ? { ...state, zeit: null }
+    : state;
+const canonical = canonicalUrl(filterPagePath(canonicalState, base), site);
 const jsonLd = buildListJsonLd({
   state,
   heading,

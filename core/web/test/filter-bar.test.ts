@@ -113,4 +113,29 @@ describe("FilterBar", () => {
     expect(agenda).toContain("private, no-store");
     expect(agenda).not.toContain("browseNeedsRequestClock");
   });
+
+  it("canonicalizes typed Treffpunkte zeit pages to zeit-less URLs", () => {
+    const liste = readFileSync(
+      join(webRoot, "src/components/ListeSeite.astro"),
+      "utf8",
+    );
+    const karte = readFileSync(
+      join(webRoot, "src/components/KarteSeite.astro"),
+      "utf8",
+    );
+    for (const src of [liste, karte]) {
+      expect(src).toContain('state.typ === "treffpunkt" && state.zeit !== null');
+      expect(src).toMatch(/\{\s*\.\.\.state,\s*zeit:\s*null\s*\}/);
+    }
+  });
+
+  it("types AnsichtNav views so agenda push type-checks", () => {
+    const ansicht = readFileSync(
+      join(webRoot, "src/components/AnsichtNav.astro"),
+      "utf8",
+    );
+    expect(ansicht).toContain(
+      'const views: { id: Props["current"]; label: string; href: string }[] = [',
+    );
+  });
 });

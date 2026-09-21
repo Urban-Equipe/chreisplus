@@ -15,7 +15,7 @@ interface Props {
 
 const { current, state, base } = Astro.props;
 
-const views = [
+const views: { id: Props["current"]; label: string; href: string }[] = [
   {
     id: "liste" as const,
     label: "Liste",
