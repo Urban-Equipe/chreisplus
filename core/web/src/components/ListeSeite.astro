@@ -48,7 +48,7 @@ const quartiere = loadQuartiere(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const now = resolveNow();
-if (browseNeedsRequestClock(state)) {
+if (browseNeedsRequestClock(state) && state.typ !== "treffpunkt") {
   Astro.response.headers.set("Cache-Control", "private, no-store");
 }
 const filtered = applyFilter(entities, state, byId, {

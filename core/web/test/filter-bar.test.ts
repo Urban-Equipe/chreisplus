@@ -90,4 +90,27 @@ describe("FilterBar", () => {
     );
     expect(css).toMatch(/\.filter-bar__quartier ul\s*\{[^}]*z-index:/s);
   });
+
+  it("does not no-store Treffpunkte Liste/Karte just because zeit is set", () => {
+    const liste = readFileSync(
+      join(webRoot, "src/components/ListeSeite.astro"),
+      "utf8",
+    );
+    const karte = readFileSync(
+      join(webRoot, "src/components/KarteSeite.astro"),
+      "utf8",
+    );
+    const agenda = readFileSync(
+      join(webRoot, "src/components/AgendaSeite.astro"),
+      "utf8",
+    );
+    expect(liste).toContain("browseNeedsRequestClock");
+    expect(liste).toContain('state.typ !== "treffpunkt"');
+    expect(liste).toContain("private, no-store");
+    expect(karte).toContain("browseNeedsRequestClock");
+    expect(karte).toContain('state.typ !== "treffpunkt"');
+    expect(karte).toContain("private, no-store");
+    expect(agenda).toContain("private, no-store");
+    expect(agenda).not.toContain("browseNeedsRequestClock");
+  });
 });
