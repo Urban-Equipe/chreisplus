@@ -153,31 +153,31 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
           sourceUrl={sourceUrl}
           standVisible={standVisible}
         />
+        {showOrt && (
+          <DetailOrt
+            card={
+              treffpunktOk !== null
+                ? cardModel(
+                    treffpunktOk,
+                    entities,
+                    labelByKey,
+                    base,
+                    null,
+                    themeAssets,
+                  )
+                : null
+            }
+            featuresJson={
+              pin !== null
+                ? JSON.stringify(buildMapFeatures([entity], byId, base))
+                : null
+            }
+            styleUrl={`${base}karte/basemap-style.json`}
+            pinColor={pins.pinColor}
+            pinStrokeColor={pins.pinStrokeColor}
+          />
+        )}
       </div>
-      {showOrt && (
-        <DetailOrt
-          card={
-            treffpunktOk !== null
-              ? cardModel(
-                  treffpunktOk,
-                  entities,
-                  labelByKey,
-                  base,
-                  null,
-                  themeAssets,
-                )
-              : null
-          }
-          featuresJson={
-            pin !== null
-              ? JSON.stringify(buildMapFeatures([entity], byId, base))
-              : null
-          }
-          styleUrl={`${base}karte/basemap-style.json`}
-          pinColor={pins.pinColor}
-          pinStrokeColor={pins.pinStrokeColor}
-        />
-      )}
       <SiteFuss base={base} />
     </main>
   </body>

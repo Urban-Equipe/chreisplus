@@ -155,24 +155,32 @@ describe("DetailOrt", () => {
     expect(astro).not.toContain("eintrags-liste");
   });
 
-  it("places the map in the next listing column and uses 3:2 when stacked or solo", () => {
+  it("stacks the locator at prose width instead of stretching a listing-grid cell", () => {
     const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
     expect(css).toMatch(
-      /\.detail-ort\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s,
+      /\.detail-ort\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s,
     );
-    expect(css).toMatch(/\.detail-ort\s*\{[^}]*align-items:\s*stretch/s);
-    expect(css).toMatch(
-      /\.detail-ort--solo\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s,
+    expect(css).not.toMatch(
+      /\.detail-ort\s*\{[^}]*grid-template-columns:\s*repeat\(3/s,
     );
-    expect(css).toMatch(
-      /@media \(max-width: 63\.999rem\)[\s\S]*\.detail-ort:not\(\.detail-ort--solo\)\s*\{[^}]*repeat\(2/s,
-    );
-    expect(css).toMatch(
-      /@media \(max-width: 39\.999rem\)[\s\S]*\.detail-ort:not\(\.detail-ort--solo\)\s*\{[^}]*minmax\(0,\s*1fr\)/s,
-    );
-    expect(css).toMatch(/\.detail-ort--solo[\s\S]*aspect-ratio:\s*3\s*\/\s*2/);
-    expect(css).toMatch(
-      /@media \(max-width: 39\.999rem\)[\s\S]*aspect-ratio:\s*3\s*\/\s*2/,
-    );
+    expect(css).not.toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
+  });
+
+  it("mounts DetailOrt inside the detail prose shell on all three pages", () => {
+    for (const page of [
+      "aktivitaet/[slug].astro",
+      "ressource/[slug].astro",
+      "treffpunkt/[slug].astro",
+    ]) {
+      const astro = readFileSync(
+        join(webRoot, "src/pages/de", page),
+        "utf8",
+      );
+      const formAt = astro.indexOf("<KorrekturhinweisForm");
+      const mapAt = astro.indexOf("<DetailOrt");
+      expect(formAt, page).toBeGreaterThan(-1);
+      expect(mapAt, page).toBeGreaterThan(formAt);
+      expect(astro.slice(formAt, mapAt), page).not.toContain("</div>");
+    }
   });
 });

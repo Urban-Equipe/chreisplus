@@ -166,11 +166,15 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
 });
 
 describe("detail mini-map CSS file", () => {
-  it("does not apply browse 28rem min-height to the locator", () => {
+  it("uses the browse canvas height for the locator", () => {
     const detail = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
     const karte = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
-    expect(detail).not.toMatch(/min-height:\s*28rem/);
+    expect(detail).not.toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
+    expect(karte).toMatch(/\.karte-canvas\s*\{[^}]*min-height:\s*28rem/s);
     expect(karte).toMatch(
+      /@media \(max-width: 40rem\)[\s\S]*\.karte-canvas\s*\{[^}]*min-height:\s*22rem/s,
+    );
+    expect(karte).not.toMatch(
       /\.karte-wrap--locator \.karte-canvas\s*\{[^}]*min-height:\s*0/s,
     );
   });
