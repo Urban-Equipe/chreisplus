@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-21T13:55:00.000Z",
+  "generatedAt": "2026-09-21T14:14:51.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -36,7 +36,7 @@
       },
       "muted": {
         "role": "neutral",
-        "displayName": "Muted Grey",
+        "displayName": "Muted",
         "canonical": "#A7A5A6",
         "tonalRamp": [
           "#313030",
@@ -51,7 +51,7 @@
       },
       "brand-logo": {
         "role": "secondary",
-        "displayName": "Brand Logo Accent",
+        "displayName": "Brand logo accent",
         "canonical": "#48BDE8",
         "tonalRamp": [
           "#1A3640",
@@ -248,68 +248,58 @@
     "typographyMeta": {
       "display": {
         "displayName": "HL1",
-        "purpose": "Type-group titles and page headings: Roboto Black, ALL CAPS, type-colour underline."
+        "purpose": "Type-group titles (Aktivitäten, Ressourcen, Treffpunkte): Roboto Black 900, about 1.125rem in the header, uppercase, line-height 0.95. Browse page headings are visually hidden; the agenda hub keeps a visible Agenda h1."
       },
       "headline": {
         "displayName": "HL2",
-        "purpose": "Nav category items and subheads: Roboto Black, lowercase."
+        "purpose": "Nav category items (essen, machen, lernen, spielen, treffen) and other subheads: Roboto Black 900, lowercase. Distinguish from HL1 by casing."
       },
       "title": {
         "displayName": "Card title",
-        "purpose": "Eintrags-Karte titles: Black, uppercase, line-height 0.95."
+        "purpose": "Eintrags-Karte titles linking to detail: Black 900, uppercase, line-height 0.95."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Descriptions, addresses, times, form copy: Regular, sentence case. Nested detail prose 48rem; page chrome 90rem."
+        "purpose": "Descriptions, addresses, times, form copy: Regular 400, sentence case, 1rem / 1.4. Nested detail prose max inline size 48rem; page chrome stays 90rem."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Compact Black labels (search, meta, buttons)."
+        "purpose": "Search field label, Suche typeline, header “Zur Suchseite”, compact meta: Black 900, 0.875rem. Map attribution is Regular 0.75rem, not a new family."
       }
     },
     "shadows": [],
     "motion": [
       {
         "name": "nav-unfold",
-        "value": "280ms cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Desktop type-menu folded-leaf reveal; stagger 35ms per item; skip when prefers-reduced-motion."
-      },
-      {
-        "name": "nav-chevron",
-        "value": "180ms ease-out",
-        "purpose": "Desktop summary chevron rotate from 45deg to 225deg."
+        "value": "280ms cubic-bezier(0.16, 1, 0.3, 1), 35ms stagger, rotateX",
+        "purpose": "Desktop type-menu folded-leaf unfold (reverse on close). prefers-reduced-motion: reduce shows items immediately."
       }
     ],
     "breakpoints": [
       {
         "name": "card-1col",
         "value": "39.999rem",
-        "purpose": "Max width for single-column listing cards."
+        "purpose": "Below 40rem, listing cards are one column."
       },
       {
         "name": "card-2col",
         "value": "40rem",
-        "purpose": "Two-column listing cards until desktop."
+        "purpose": "From 40rem to 64rem, listing cards are two columns."
       },
       {
         "name": "desktop",
         "value": "64rem",
-        "purpose": "Five-column header, three type columns, three-column cards, folded-leaf nav."
+        "purpose": "From 64rem: three-column cards and five-column header (wordmark, three type columns, search)."
       },
       {
         "name": "content-max",
         "value": "90rem",
-        "purpose": "Shared page chrome column (--content-max-inline) for wide and diagnose shells."
+        "purpose": "Shared page chrome column (--content-max-inline) for .page-shell--wide and .page-shell--diagnose."
       },
       {
         "name": "detail-prose",
         "value": "48rem",
-        "purpose": "Nested reading measure on entity detail and Rechtliches / Open Data / Quellenverzeichnis (--detail-prose-max-inline). Detail locator maps share this column."
-      },
-      {
-        "name": "map-canvas",
-        "value": "40rem",
-        "purpose": "Browse and detail locator canvas min-height drops from 28rem to 22rem below 40rem."
+        "purpose": "Nested reading measure (--detail-prose-max-inline) on entity detail and on Rechtliches / Open Data / Quellenverzeichnis."
       }
     ]
   },
@@ -342,9 +332,9 @@
       "name": "Marker Link",
       "kind": "custom",
       "refersTo": "marker-link",
-      "description": "Quelle link: self-hosted highlighter brush fill, no underline, outline on focus.",
-      "html": "<p class=\"ds-quelle\">Quelle: <a class=\"ds-marker\" href=\"#\">stadt-zuerich.ch</a></p>",
-      "css": ".ds-quelle { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-marker { background-color: var(--color-type-aktivitaet-marker, var(--color-ink)); background-image: none; border: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; color: var(--color-type-aktivitaet-marker-text, var(--color-paper)); font-weight: 400; margin: -0.06em -0.18em; padding: 0.05em 0.22em 0.08em; text-decoration: none; -webkit-mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); -webkit-mask-position: center; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 128% 100%; mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); mask-mode: alpha; mask-position: center; mask-repeat: no-repeat; mask-size: 128% 100%; } .ds-marker:hover { filter: brightness(1.06); text-decoration: none; } .ds-marker:focus-visible { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 3px; text-decoration: none; }"
+      "description": "Quelle hostname on every Eintrags-Karte and detail: self-hosted highlighter brush fill (--marker-bg / --marker-text), Regular 400, no underline, outline on focus.",
+      "html": "<a class=\"ds-marker\" href=\"#\">stadt-zuerich.ch</a>",
+      "css": ".ds-marker { background-color: var(--marker-bg, var(--color-type-aktivitaet-marker, var(--color-ink))); background-image: none; border: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; color: var(--marker-text, var(--color-type-aktivitaet-marker-text, var(--color-paper))); font-weight: 400; margin: -0.06em -0.18em; padding: 0.05em 0.22em 0.08em; text-decoration: none; -webkit-mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); -webkit-mask-position: center; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 128% 100%; mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); mask-mode: alpha; mask-position: center; mask-repeat: no-repeat; mask-size: 128% 100%; } .ds-marker:hover { filter: brightness(1.06); text-decoration: none; } .ds-marker:focus-visible { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 3px; text-decoration: none; }"
     },
     {
       "name": "Category Icon Chip",
@@ -352,15 +342,15 @@
       "refersTo": "category-chip",
       "description": "Stable category identity: 44px circle, type marker colours, icon not hue.",
       "html": "<span class=\"ds-chip\" title=\"essen\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg><span class=\"ds-chip__name\">essen</span></span>",
-      "css": ".ds-chip { align-items: center; background: var(--color-type-aktivitaet-marker, var(--color-ink)); border: 2px solid var(--color-type-aktivitaet-marker-text, var(--color-paper)); border-radius: 50%; box-sizing: border-box; color: var(--color-type-aktivitaet-marker-text, var(--color-paper)); display: inline-flex; height: 44px; justify-content: center; width: 44px; } .ds-chip__name { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; } .ds-chip:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-chip:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "css": ".ds-chip { align-items: center; background: var(--marker-bg, var(--color-type-aktivitaet-marker, var(--color-ink))); border: 2px solid var(--marker-text, var(--color-type-aktivitaet-marker-text, var(--color-paper))); border-radius: 50%; box-sizing: border-box; color: var(--marker-text, var(--color-type-aktivitaet-marker-text, var(--color-paper))); display: inline-flex; height: 44px; justify-content: center; width: 44px; } .ds-chip__name { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; } .ds-chip:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-chip:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Entry Card",
       "kind": "card",
       "refersTo": "entry-card",
-      "description": "Listing tile: 3:2 media, circular category chip, Black caps title, optional description, hostname marker-link; whole card opens detail except the hostname.",
+      "description": "Listing tile: 3:2 media, circular category chip, Black caps title, optional description, hostname marker-link with no “Quelle:” prefix; whole card opens detail except the hostname. Liste/Karte have no time box.",
       "html": "<article class=\"ds-card\"><div class=\"ds-card__media\"><span class=\"ds-chip\" title=\"machen\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg></span></div><div class=\"ds-card__body\"><h3><a href=\"#\">Offene Werkstatt</a></h3><p><a class=\"ds-marker\" href=\"#\">quelle.example</a></p></div></article>",
-      "css": ".ds-card { position: relative; --card-type: var(--color-type-aktivitaet); color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); gap: 0.75rem; max-width: 22rem; } .ds-card__media { align-items: start; aspect-ratio: 3 / 2; background: var(--card-type); display: flex; padding: 0.75rem; } .ds-chip { align-items: center; background: var(--color-type-aktivitaet-marker, var(--color-ink)); border: 2px solid var(--color-type-aktivitaet-marker-text, var(--color-paper)); border-radius: 50%; color: var(--color-type-aktivitaet-marker-text, var(--color-paper)); display: inline-flex; height: 44px; justify-content: center; width: 44px; } .ds-card__body { display: grid; gap: 0.25rem; } .ds-card__body h3 { font-weight: 900; line-height: 0.95; margin: 0; text-transform: uppercase; } .ds-card__body h3 a { color: inherit; text-decoration: none; } .ds-card__body h3 a::after { content: \"\"; inset: 0; position: absolute; z-index: 1; } .ds-card__body h3 a:hover, .ds-card__body h3 a:focus-visible { text-decoration: underline; text-decoration-thickness: 0.12em; text-underline-offset: 0.16em; } .ds-card__body p { margin: 0; } .ds-card .ds-marker { position: relative; z-index: 2; } .ds-marker { background-color: var(--color-type-aktivitaet-marker, var(--color-ink)); background-image: none; border: 0; box-decoration-break: clone; color: var(--color-type-aktivitaet-marker-text, var(--color-paper)); font-weight: 400; margin: -0.06em -0.18em; padding: 0.05em 0.22em 0.08em; text-decoration: none; mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); mask-mode: alpha; mask-position: center; mask-repeat: no-repeat; mask-size: 128% 100%; -webkit-mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); -webkit-mask-position: center; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 128% 100%; } .ds-marker:hover { filter: brightness(1.06); text-decoration: none; } .ds-marker:focus-visible { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 3px; text-decoration: none; }"
+      "css": ".ds-card { position: relative; --card-type: var(--color-type-aktivitaet); color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); gap: 0.75rem; max-width: 22rem; } .ds-card__media { align-items: start; aspect-ratio: 3 / 2; background: var(--card-type); display: flex; padding: 0.75rem; } .ds-chip { align-items: center; background: var(--marker-bg, var(--color-type-aktivitaet-marker, var(--color-ink))); border: 2px solid var(--marker-text, var(--color-type-aktivitaet-marker-text, var(--color-paper))); border-radius: 50%; color: var(--marker-text, var(--color-type-aktivitaet-marker-text, var(--color-paper))); display: inline-flex; height: 44px; justify-content: center; width: 44px; } .ds-card__body { display: grid; gap: 0.25rem; } .ds-card__body h3 { font-weight: 900; line-height: 0.95; margin: 0; text-transform: uppercase; } .ds-card__body h3 a { color: inherit; text-decoration: none; } .ds-card__body h3 a::after { content: \"\"; inset: 0; position: absolute; z-index: 1; } .ds-card__body h3 a:hover, .ds-card__body h3 a:focus-visible { text-decoration: underline; text-decoration-thickness: 0.12em; text-underline-offset: 0.16em; } .ds-card__body p { margin: 0; } .ds-card .ds-marker { position: relative; z-index: 2; } .ds-marker { background-color: var(--marker-bg, var(--color-type-aktivitaet-marker, var(--color-ink))); background-image: none; border: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; color: var(--marker-text, var(--color-type-aktivitaet-marker-text, var(--color-paper))); font-weight: 400; margin: -0.06em -0.18em; padding: 0.05em 0.22em 0.08em; text-decoration: none; -webkit-mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); -webkit-mask-position: center; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 128% 100%; mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); mask-mode: alpha; mask-position: center; mask-repeat: no-repeat; mask-size: 128% 100%; } .ds-marker:hover { filter: brightness(1.06); text-decoration: none; } .ds-marker:focus-visible { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 3px; text-decoration: none; }"
     },
     {
       "name": "Ansicht Nav",
@@ -369,14 +359,6 @@
       "description": "Icon segmented control for Liste, Karte, Agenda. Current segment is ink-filled.",
       "html": "<nav class=\"ds-ansicht\" aria-label=\"Ansicht\"><a class=\"ds-ansicht__item\" href=\"#\" title=\"Liste\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 7h14M5 12h14M5 17h10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" /></svg><span class=\"ds-vh\">Liste</span></a><span class=\"ds-ansicht__item ds-ansicht__item--current\" aria-current=\"page\" title=\"Karte\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2v-13Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" /><path d=\"M9 4.5v13M15 6.5v13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" /></svg><span class=\"ds-vh\">Karte</span></span><a class=\"ds-ansicht__item\" href=\"#\" title=\"Agenda\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"4\" y=\"6\" width=\"16\" height=\"14\" rx=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" /><path d=\"M8 4v4M16 4v4M4 10h16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" /></svg><span class=\"ds-vh\">Agenda</span></a></nav>",
       "css": ".ds-ansicht { border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); display: inline-flex; font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-ansicht__item { align-items: center; color: inherit; display: inline-flex; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; padding: 0.35rem 0.8rem; text-decoration: none; } .ds-ansicht__item:not(:last-child) { border-inline-end: 2px solid var(--color-ink); } .ds-ansicht__item:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-ansicht__item:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-ansicht__item--current { background: var(--color-ink); color: var(--color-paper); } .ds-vh { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; }"
-    },
-    {
-      "name": "Agenda Day Rail",
-      "kind": "nav",
-      "refersTo": "ansicht-current",
-      "description": "Sticky seven-day Agenda rail: paper, 1px ink-mix hairline, square slots, ink/paper interpolating dial. Desktop Montag…Sonntag; below 64rem MO…SO. Not type-colour.",
-      "html": "<nav class=\"ds-rail\" aria-label=\"Tage\"><div class=\"ds-rail__track\"><a class=\"ds-rail__day\" href=\"#\">Mo</a><a class=\"ds-rail__day\" href=\"#\">Di</a><a class=\"ds-rail__day\" href=\"#\">Mi</a><a class=\"ds-rail__day\" href=\"#\">Do</a><a class=\"ds-rail__day\" href=\"#\">Fr</a><a class=\"ds-rail__day\" href=\"#\">Sa</a><a class=\"ds-rail__day\" href=\"#\">So</a></div><div class=\"ds-rail__dial\" aria-hidden=\"true\"><span>Mo</span></div></nav>",
-      "css": ".ds-rail { background: var(--color-paper); border-block-end: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent); color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); position: sticky; top: 0; } .ds-rail__track, .ds-rail__dial { grid-area: 1 / 1; } .ds-rail__track { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: relative; z-index: 1; } .ds-rail__day { align-items: center; color: inherit; display: inline-flex; font-weight: 900; justify-content: center; min-height: 2.75rem; text-decoration: none; } .ds-rail__day:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-rail__day:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-rail__dial { background: var(--color-ink); color: var(--color-paper); display: flex; align-items: center; justify-content: center; font-weight: 900; min-height: 2.75rem; pointer-events: none; width: calc(100% / 7); z-index: 2; }"
     },
     {
       "name": "Type Nav Group",
@@ -390,9 +372,9 @@
       "name": "Map Canvas",
       "kind": "custom",
       "refersTo": "karte-canvas",
-      "description": "Browse and detail locator frame: muted wash, mixed-ink hairline, square corners, border-box. Canvas min-height 28rem (22rem below 40rem). On detail pages it sits in the 48rem prose column. Not a floating card; no drop shadow.",
+      "description": "Map canvas: muted wash with a square frame and mixed-ink hairline, not a floating card. No drop shadow.",
       "html": "<div class=\"ds-karte\"><div class=\"ds-karte__canvas\" aria-label=\"Interaktive Karte\"></div><p class=\"ds-karte__attr\">Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps</p></div>",
-      "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0; box-sizing: border-box; min-height: 28rem; overflow: hidden; width: 100%; } @media (max-width: 40rem) { .ds-karte__canvas { min-height: 22rem; } } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0; box-sizing: border-box; min-height: 12rem; overflow: hidden; width: 100%; } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Option Chip",
@@ -405,11 +387,11 @@
   ],
   "narrative": {
     "northStar": "Quiet Seasonal Atlas",
-    "overview": "Visual authority is the Designkonzept (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped theme.yml / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.\n\nThe surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows, no decorative chrome. Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Colour is reserved for the three public entity types (Aktivität · Ressource · Treffpunkt) and changes with the operator’s active season. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line chreis / plus.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is an accordion of three type groups; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
+    "overview": "Visual authority is the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.\n\nThe surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows, no decorative chrome. Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Colour is reserved for the three public entity types (Aktivität · Ressource · Treffpunkt) and changes with the operator’s active season. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line **chreis / plus**.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is an accordion of three type groups; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
     "keyCharacteristics": [
       "Quiet paper surface; content supplies the energy",
       "Colour = entity type × season; icons = category",
-      "Neutrals (ink, paper, muted) never change with the season",
+      "Neutrals (`ink`, paper, muted) never change with the season",
       "Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase",
       "Marker-link on every card and detail; hover/focus always has a non-colour cue",
       "Rectangular controls and 2.75rem touch targets; category chips are the only circles",
@@ -428,7 +410,7 @@
       },
       {
         "name": "The Season-Stable Neutrals Rule",
-        "body": "Ink {colors.ink}, paper white, and muted grey do not change with the season. Type fills do.",
+        "body": "Ink `{colors.ink}`, paper white, and muted grey do not change with the season. Type fills do.",
         "section": "colors"
       },
       {
@@ -476,18 +458,18 @@
       "Do keep the surface quiet and let listing content (photos, titles, marker-links) supply energy.",
       "Do map colour only to Aktivität / Ressource / Treffpunkt using the season × type table in Colors, then pair it with a stable category icon.",
       "Do put a marker-link on every card and detail, with a brush-shaped fill and a focus outline (never an underline), and keep APCA/WCAG pairs green for every season.",
-      "Do self-host Roboto Regular + Black (woff2, font-display: swap) and every other asset (scripts, tiles, icons) on our hosts.",
+      "Do self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons) on our hosts.",
       "Do design mobile first: accordion type nav, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
-      "Do use ink {colors.ink} (not #000000), paper white, and muted {colors.muted} as season-stable neutrals.",
-      "Do label Ressourcen in the header as räume · wissen · unterstützung.",
+      "Do use ink `{colors.ink}` (not `#000000`), paper white, and muted `{colors.muted}` as season-stable neutrals.",
+      "Do label Ressourcen in the header as `räume · wissen · unterstützung`.",
       "Do follow the Image Cascade Rule; Ressource stays tint + icon in this system."
     ],
     "donts": [
       "Don't underline marker-links; the brush fill is the highlight. Focus uses outline.",
       "Don't load Google Fonts, serif faces, or any font/script/tile/cookie from a foreign host.",
-      "Don't use pure black #000000 for ink or wordmark.",
+      "Don't use pure black `#000000` for ink or wordmark.",
       "Don't treat the desktop mockup mega-menu (three always-open columns) as the mobile or default system.",
-      "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native <details> overlay in FilterBar.",
+      "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native `<details>` overlay in FilterBar.",
       "Don't revive two-letter oversized graphics or Ressource photos.",
       "Don't invent testimonials, partner logos, usage numbers, or extra public locales.",
       "Don't add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas."
