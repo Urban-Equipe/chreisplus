@@ -51,6 +51,12 @@
         ],
         "createdAt": "2026-09-10T12:06:18.476Z",
         "reason": "Scaled visual-companion wireframes, not product UI; miniature mockups cannot use the production type/radius ramp."
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "0.75rem",
+        "createdAt": "2026-09-21T07:58:26.090Z",
+        "reason": "DESIGN.md Typography already documents map attribution as Regular 0.75rem"
       }
     ]
   }

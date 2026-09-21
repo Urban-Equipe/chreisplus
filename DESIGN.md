@@ -51,10 +51,6 @@ typography:
     letterSpacing: "normal"
 rounded:
   none: "0"
-  md: "0.75rem"
-  lg: "1rem"
-  cut: "0 0.75rem 0.75rem 0.75rem"
-  pill: "999px"
   circle: "50%"
 spacing:
   2xs: "0.25rem"
@@ -70,21 +66,21 @@ components:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
     typography: "{typography.label}"
-    rounded: "{rounded.cut}"
+    rounded: "{rounded.none}"
     padding: "0.55rem 1rem"
     height: "{spacing.touch}"
   input-search:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "0 0 0 0.75rem"
+    rounded: "{rounded.none}"
     padding: "0.55rem 0.75rem"
     height: "{spacing.touch}"
-  input-cut:
+  input:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.cut}"
+    rounded: "{rounded.none}"
     padding: "0.65rem 0.75rem"
     height: "{spacing.touch}"
   marker-link:
@@ -101,18 +97,18 @@ components:
   ansicht-current:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.none}"
     height: "{spacing.touch}"
     padding: "0.35rem 0.8rem"
-  option-pill:
+  option:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.none}"
     padding: "0.35rem 0.7rem"
-  option-pill-checked:
+  option-checked:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.none}"
     padding: "0.35rem 0.7rem"
 ---
 
@@ -134,7 +130,7 @@ Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, F
 - Neutrals (`ink`, paper, muted) never change with the season
 - Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase
 - Marker-link on every card and detail; hover/focus always has a non-colour cue
-- Cut-corner controls (square top-left) and 2.75rem touch targets
+- Rectangular controls and 2.75rem touch targets; category chips are the only circles
 - WCAG 2.2 AA + APCA gated per season
 
 ## Colors
@@ -220,7 +216,7 @@ Public UI language is German (`de`). Do not add locales in chrome.
 
 ## Elevation & Depth
 
-Flat paper. No `box-shadow`. Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour underline on HL1 and desktop type titles. Type fill appears as a full-bleed media tint when there is no photo. Marker-links are highlighter slabs, not lifted pills. Map canvas is a muted wash with a cut-corner frame, not a floating card.
+Flat paper. No `box-shadow`. Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour underline on HL1 and desktop type titles. Type fill appears as a full-bleed media tint when there is no photo. Marker-links are highlighter slabs, not lifted pills. Map canvas is a muted wash with a square frame, not a floating card.
 
 ### Named Rules
 
@@ -228,11 +224,11 @@ Flat paper. No `box-shadow`. Depth is a 1px hairline mixed from ink (about 18–
 
 ## Shapes
 
-Cards and media are square-cornered. The signature control is a **cut corner**: top-left square, the other three corners at 0.75rem (inputs, primary buttons, map popups). The map canvas uses the same idea at 1rem. Search splits the pair: field rounds only the bottom-left, submit rounds the right side. Category identity chips are 44×44 circles. Frequency / option choices are pills (`999px`). Header links stay radius 0. Do not mix a global 8px Material radius onto cards.
+Cards and media are square-cornered. Controls, inputs, buttons, overlays, map chrome, and option chips are rectangles (`border-radius: 0`). Category identity chips are the only circles (44×44). Do not mix cut-corners, stadium pills, split-radius search, or a global 8px Material radius onto cards.
 
 ### Named Rules
 
-**The Cut-Corner Rule.** Primary fields and filled buttons use square top-left + 0.75rem on the other corners. Circles are for category icons only; pills are for selectable options.
+**The Sharp Geometry Rule.** Every chrome element is a rectangle or a full circle. Circles are for category icon chips only. No hybrid forms (cut-corner, pill, or mixed radii).
 
 ## Components
 
@@ -240,7 +236,7 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 
 ### Buttons
 
-- **Shape:** cut-corner (`0 0.75rem 0.75rem 0.75rem`), 2px ink border, min-height 2.75rem, padding about 0.55rem 1rem, Black 900.
+- **Shape:** square (`border-radius: 0`), 2px ink border, min-height 2.75rem, padding about 0.55rem 1rem, Black 900.
 - **Primary:** ink fill, paper text (Suchen, Bestätigungslink senden, Meldung submit).
 - **Hover / Focus:** hover mixes ink about 84% toward paper (search submit) or equivalent darkening; `:focus-visible` is a 3px `--focus-color` outline, offset 2px. Always a non-colour cue.
 - **Secondary / Ghost:** not a second filled style. Text links inherit ink and use underline thickness 0.12em / offset 0.16em.
@@ -248,8 +244,8 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 ### Chips
 
 - **Category icon chip:** 44×44 circle on the card media, 2px ring in marker-text against marker fill (or type fill). Masked instance SVG at 24px, or a stroke fallback asterisk. Label is visually hidden; `title` may remain on the markup for the accessible name fallback but is not a hover tooltip on listing cards because the detail hit-target covers the media. Not hue-coded by category.
-- **Option pill:** paper fill, 1px ink border, `999px` radius; checked = ink fill / paper text (Abo frequency, Meldung options).
-- **Eigenschaften placeholder:** muted-on-paper pill, 0.8125rem Black, 1px ink-mix border — style only, no live `eigenschaften` data.
+- **Option chip:** paper fill, 1px ink border, square corners; checked = ink fill / paper text (Abo frequency, Meldung options).
+- **Eigenschaften placeholder:** muted-on-paper rectangle, 0.8125rem Black, 1px ink-mix border — style only, no live `eigenschaften` data.
 
 ### Cards / Containers
 
@@ -258,14 +254,14 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 - **Shadow Strategy:** none.
 - **Border:** none on the card; map uses a mixed ink hairline.
 - **Internal Padding:** 0.75rem gap between media and body; body stack gap 0.25rem; chips inset 0.75rem from the media top-left; agenda/detail occurrence time box inset 0.75rem from the media top-right.
-- **Body:** Black uppercase title (detail link), optional Regular description, hostname marker-link with no “Quelle:” prefix. Place, category text, and times are not in the body. Category icon chips stay on the media. On Agenda and on Treffpunkt related Aktivitäten, occurrence start/end clock times sit in a small cut-corner box on the photo (top-right) using `--marker-bg` / `--marker-text`. Liste, Karte, Ressourcen, and Treffpunkt cards have no time box.
+- **Body:** Black uppercase title (detail link), optional Regular description, hostname marker-link with no “Quelle:” prefix. Place, category text, and times are not in the body. Category icon chips stay on the media. On Agenda and on Treffpunkt related Aktivitäten, occurrence start/end clock times sit in a small square box on the photo (top-right) using `--marker-bg` / `--marker-text` and a 2px paper border. Liste, Karte, Ressourcen, and Treffpunkt cards have no time box.
 - **Hit target:** the title link stretches across the article to open detail; the hostname stays a separate source link above that overlay. Do not wrap the article in `<a>`.
 
 **The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → generic per-category fallback. Ressource: no image — type colour + icon only. Two-letter oversized graphics are dropped.
 
 ### Inputs / Fields
 
-- **Style:** paper fill, ink border (2px on search, 1px on Abo/Meldung), cut-corner (search field is the split-radius variant), min-height 2.75rem.
+- **Style:** paper fill, ink border (2px on search, 1px on Abo/Meldung), square corners, min-height 2.75rem.
 - **Focus:** 3px `--focus-color` outline, offset 2px.
 - **Error / Disabled:** no separate visual error token in 2.9 chrome; keep ink/paper and the outline.
 
@@ -274,7 +270,7 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 - **Portal header:** three `<details>` groups — Aktivitäten, Ressourcen, Treffpunkte. Summaries are HL1 (Black, CSS uppercase), ink, with a type-colour down-arrow. The current type group’s summary is type-fill with marker-text (`site-header__group--current`). A 1px ink-mix hairline runs the content width at the logo/title baseline; the 4px type-colour rule hangs from that hairline (top edge flush with it) on inactive groups; drawers hang from the rail. Category rows are compact, Black 900, vertically centered, with a type-colour rule above the first item and below each row. Type colour is the title rule, the arrow, and the item rules — not the text. Desktop open/close uses a staggered folded-leaf motion (reverse on close). One group may be open; on small viewports they stack under logo + search, still on the hairline. Drawer destinations: Aktivitäten (Alle + categories) open Agenda; Treffpunkte (Alle + categories) open Karte; Alle Ressourcen opens Liste.
 - **Category links:** HL2 lowercase from instance `kategorien.yml` (essen, machen, lernen, spielen, treffen when present). Hover/focus: muted wash + focus outline. Desktop open state uses a staggered “folded leaf” unfold (`rotateX`, 280ms, 35ms stagger); `prefers-reduced-motion: reduce` shows items immediately. Same mounts as the parent drawer (Agenda for Aktivitäten, Karte for Treffpunkte).
 - **Ressourcen labels:** `räume · wissen · unterstützung` as orientation text (not links). Only “Alle Ressourcen” goes to the Ressource list until a Ressourcenart filter exists. Mockup labels “räume mieten” / “freiwillig engagieren” are obsolete.
-- **AnsichtNav:** icon segmented control (Liste, Karte, Agenda) with a 2px ink frame, 0.75rem outer radius, 2.75rem segments. Current page is ink fill / paper icon; others are paper with a 10% ink hover wash. Visible names are visually hidden; `title` + accessible name remain. This is the shipped view switch.
+- **AnsichtNav:** icon segmented control (Liste, Karte, Agenda) with a 2px ink frame, square outer corners, 2.75rem segments. Current page is ink fill / paper icon; others are paper with a 10% ink hover wash. Visible names are visually hidden; `title` + accessible name remain. This is the shipped view switch.
 - **Filter chrome:** wrapping FilterBar (`AnsichtNav`, category icon chips, time links, quartier `<details>` overlay). Inactive chips use type-text (or ink) on paper; selected chips use type fill + marker-text. Browse `h1` is visually hidden except `/de/agenda/`, which shows Agenda.
 
 ### Marker-link (signature)
@@ -307,4 +303,4 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Don't** invent a FILTER mega-dropdown from the desktop comps; quartier is a native `<details>` overlay in FilterBar.
 - **Don't** revive two-letter oversized graphics or Ressource photos.
 - **Don't** invent testimonials, partner logos, usage numbers, or extra public locales.
-- **Don't** add drop shadows, a third Roboto cut, or a second type family to “enrich” the quiet atlas.
+- **Don't** add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.

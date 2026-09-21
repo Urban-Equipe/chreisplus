@@ -8,7 +8,7 @@
   overflow: hidden;
   border: 1px solid
     color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
-  border-radius: 0 1rem 1rem 1rem;
+  border-radius: 0;
   background: color-mix(
     in srgb,
     var(--color-muted, #a7a5a6) 30%,
@@ -32,10 +32,21 @@
 
 .karte-canvas .maplibregl-popup-content {
   background: var(--color-paper, #fff);
-  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  border-radius: 0;
   color: var(--color-ink, #231f20);
   padding: 0.75rem 1rem;
   font: 0.9rem / 1.4 var(--font-sans, system-ui, sans-serif);
+}
+
+.karte-canvas .maplibregl-popup-close-button {
+  border-radius: 0;
+}
+
+.karte-canvas .maplibregl-ctrl,
+.karte-canvas .maplibregl-ctrl button,
+.karte-canvas .maplibregl-ctrl.maplibregl-compact,
+.karte-canvas .maplibregl-ctrl-attrib-button {
+  border-radius: 0;
 }
 
 .karte-canvas .maplibregl-popup-content a {

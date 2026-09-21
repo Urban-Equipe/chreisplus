@@ -84,7 +84,8 @@ describe("EintragsKarte theming", () => {
     expect(rule).toContain("pointer-events: none;");
     expect(rule).toContain("background: var(--marker-bg");
     expect(rule).toContain("color: var(--marker-text");
-    expect(rule).toContain("border-radius: 0 0.75rem 0.75rem 0.75rem;");
+    expect(rule).toContain("border: 2px solid var(--color-paper");
+    expect(rule).toContain("border-radius: 0;");
     expect(rule).toContain("font-weight: 900");
     expect(rule).toContain("font-variant-numeric: tabular-nums");
   });
