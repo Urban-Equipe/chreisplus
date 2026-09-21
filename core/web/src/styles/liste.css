@@ -432,6 +432,22 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   font-weight: 600;
 }
 
+html:has(.agenda-rail) {
+  scroll-behavior: smooth;
+}
+
+html.agenda-rail--dragging {
+  -webkit-user-select: none;
+  scroll-behavior: auto;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.agenda-rail) {
+    scroll-behavior: auto;
+  }
+}
+
 .agenda-rail {
   background: var(--color-paper, #fff);
   border-block-end: 1px solid
@@ -439,6 +455,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   display: grid;
   position: sticky;
   top: 0;
+  -webkit-user-select: none;
   user-select: none;
   z-index: 4;
 }

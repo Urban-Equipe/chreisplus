@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  AGENDA_RAIL_DRAGGING_CLASS,
   anchorYFromDialT,
   dialTFromAnchor,
   dialTFromClientX,
   grabOffsetFromClientX,
+  jumpScrollBehavior,
 } from "../src/scripts/agenda-day-rail";
 import { webRoot } from "./helpers/build-harness";
 
@@ -77,6 +79,24 @@ describe("mountAgendaDayRail layout cache", () => {
     expect(src).toContain('window.addEventListener("mousemove"');
     expect(src).toContain('window.addEventListener("touchmove"');
     expect(src).not.toContain('dial?.addEventListener("pointermove"');
+  });
+
+  it("suppresses native text selection for the whole drag, including mouse", () => {
+    expect(src).toContain('addEventListener("selectstart"');
+    expect(src).toContain("event.preventDefault()");
+    expect(src).not.toContain('event.pointerType !== "mouse"');
+    expect(src).toContain(AGENDA_RAIL_DRAGGING_CLASS);
+  });
+
+  it("scrubs the page instantly while the dial is held", () => {
+    expect(src).toContain('behavior: "instant"');
+  });
+});
+
+describe("jumpScrollBehavior", () => {
+  it("smooth-scrolls day jumps unless motion is reduced", () => {
+    expect(jumpScrollBehavior(false)).toBe("smooth");
+    expect(jumpScrollBehavior(true)).toBe("instant");
   });
 });
 

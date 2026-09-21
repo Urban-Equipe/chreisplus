@@ -1,3 +1,9 @@
+export const AGENDA_RAIL_DRAGGING_CLASS = "agenda-rail--dragging";
+
+export function jumpScrollBehavior(reducedMotion: boolean): ScrollBehavior {
+  return reducedMotion ? "instant" : "smooth";
+}
+
 export function dialTFromAnchor(anchorY: number, tops: number[]): number {
   if (tops.length === 0) {
     return 0;
@@ -155,7 +161,22 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     );
     applyDial(nav, dialT);
     const anchorY = anchorYFromDialT(dialT, tops);
-    window.scrollTo(0, anchorY - rect.height);
+    window.scrollTo({ top: anchorY - rect.height, behavior: "instant" });
+  };
+
+  const onSelectStart = (event: Event) => {
+    event.preventDefault();
+  };
+
+  const setDragging = (next: boolean) => {
+    dragging = next;
+    document.documentElement.classList.toggle(AGENDA_RAIL_DRAGGING_CLASS, next);
+    if (next) {
+      document.addEventListener("selectstart", onSelectStart);
+      window.getSelection()?.removeAllRanges();
+      return;
+    }
+    document.removeEventListener("selectstart", onSelectStart);
   };
 
   const stopWindowDrag = () => {
@@ -171,7 +192,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     if (!dragging) {
       return;
     }
-    dragging = false;
+    setDragging(false);
     lastAppliedX = Number.NaN;
     stopWindowDrag();
     if (allowClick && !moved) {
@@ -182,12 +203,26 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
       );
       const href = links[index]?.getAttribute("href");
       if (href) {
-        window.location.hash = href.replace(/^#/, "");
+        const id = href.replace(/^#/, "");
+        const section = document.getElementById(id);
+        if (section !== null) {
+          const reduced = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
+          section.scrollIntoView({
+            behavior: jumpScrollBehavior(reduced),
+            block: "start",
+          });
+        }
+        if (id !== "" && window.location.hash !== `#${id}`) {
+          history.pushState(null, "", `#${id}`);
+        }
       }
     }
   };
 
   const onPointerMove = (event: PointerEvent) => {
+    event.preventDefault();
     dragToClientX(event.clientX);
   };
 
@@ -227,10 +262,8 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     ) {
       return;
     }
-    if (event.pointerType !== "mouse") {
-      event.preventDefault();
-    }
-    dragging = true;
+    event.preventDefault();
+    setDragging(true);
     moved = false;
     startX = event.clientX;
     lastAppliedX = Number.NaN;
@@ -244,7 +277,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     } catch {
       // Synthetic or unsupported pointers still work through window listeners.
     }
-    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointermove", onPointerMove, { passive: false });
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
@@ -280,6 +313,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     window.removeEventListener("load", onLayout);
     past?.removeEventListener("toggle", onLayout);
     dial?.removeEventListener("pointerdown", onPointerDown);
+    setDragging(false);
     if (raf !== 0) {
       cancelAnimationFrame(raf);
     }

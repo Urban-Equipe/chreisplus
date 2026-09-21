@@ -18,5 +18,17 @@ describe("agenda rail CSS", () => {
     expect(css).toMatch(
       /\.agenda-rail__track:focus-within\s*~\s*\.agenda-rail__dial\s*\{[^}]*z-index:\s*0/s,
     );
+    expect(css).toMatch(
+      /html:has\(\.agenda-rail\)\s*\{[^}]*scroll-behavior:\s*smooth/s,
+    );
+    expect(css).toMatch(
+      /prefers-reduced-motion:\s*reduce[\s\S]*html:has\(\.agenda-rail\)\s*\{[^}]*scroll-behavior:\s*auto/s,
+    );
+    expect(css).toMatch(
+      /html\.agenda-rail--dragging\s*\{[^}]*user-select:\s*none/s,
+    );
+    expect(css).toMatch(
+      /html\.agenda-rail--dragging\s*\{[^}]*scroll-behavior:\s*auto/s,
+    );
   });
 });
