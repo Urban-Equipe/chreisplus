@@ -3,6 +3,7 @@ name: Angebote Altstadthaus
 organisation:
   name: Altstadthaus
   website: https://altstadthaus.ch
+  adresse: Obmannamtsgasse 15, 8001 Zürich
 adapter: crawl
 url: https://www.altstadthaus.ch/programm/angebote-altstadthaus
 frequenz: taeglich

@@ -15,6 +15,7 @@ import { indexById, resolveRef } from "../detail/related";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
+import { organisationPlace } from "../geo/organisation";
 import { ENTITY_MEDIA_PREFIX, entityMediaUrl } from "../media-url";
 import { themeAssetUrl } from "../theme/asset-url";
 import {
@@ -142,6 +143,14 @@ function placeFor(
   const quartier = stringField(entity, "quartier");
   if (adresse !== null || quartier !== null) {
     return { kind: "address", adresse, quartier };
+  }
+  const viaOrg = organisationPlace(entity, byId);
+  if (viaOrg !== null) {
+    return {
+      kind: "address",
+      adresse: viaOrg.adresse,
+      quartier: viaOrg.quartier,
+    };
   }
   const weblokalisierung = stringField(entity, "weblokalisierung");
   if (weblokalisierung !== null) {

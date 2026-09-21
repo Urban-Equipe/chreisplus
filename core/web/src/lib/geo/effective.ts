@@ -1,6 +1,7 @@
 import { stringField } from "../detail/accessors";
 import { resolveRef } from "../detail/related";
 import type { JoinedEntity } from "../types";
+import { resolveOrganisation } from "./organisation";
 
 export function effectiveQuartier(
   entity: JoinedEntity,
@@ -12,6 +13,9 @@ export function effectiveQuartier(
     if (own !== null) return own;
   }
   const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
-  if (treffpunkt === null || treffpunkt.entitaet !== "treffpunkt") return null;
-  return stringField(treffpunkt, "quartier");
+  if (treffpunkt !== null && treffpunkt.entitaet === "treffpunkt") {
+    return stringField(treffpunkt, "quartier");
+  }
+  const org = resolveOrganisation(entity, byId);
+  return org !== null ? stringField(org, "quartier") : null;
 }

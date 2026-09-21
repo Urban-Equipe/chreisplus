@@ -21,16 +21,23 @@ describe("Header filter state and current type", () => {
     expect(header).toContain("site-header__group--current");
   });
 
-  it("fills the current summary with type colour and marker-text", () => {
+  it("colours the current summary with type-on-paper text, without a fill", () => {
     expect(kopfCss).toContain(".site-header__group--current");
     expect(kopfCss).toMatch(
-      /\.site-header__group--aktivitaet\s*\{[^}]*--group-on-fill:\s*var\(--color-type-aktivitaet-marker-text\)/s,
+      /\.site-header__group--aktivitaet\s*\{[^}]*--group-text:\s*var\(--color-type-aktivitaet-text\)/s,
     );
     expect(kopfCss).toMatch(
-      /\.site-header__group--current summary\s*\{[^}]*background:\s*var\(--group-color\)/s,
+      /\.site-header__group--current summary\s*\{[^}]*color:\s*var\(--group-text\)/s,
+    );
+    expect(kopfCss).not.toMatch(
+      /\.site-header__group--current summary\s*\{[^}]*background:/s,
     );
     expect(kopfCss).toMatch(
-      /\.site-header__group--current summary\s*\{[^}]*color:\s*var\(--group-on-fill\)/s,
+      /\.site-header__group--current \.site-header__arrow\s*\{[^}]*color:\s*var\(--group-text\)/s,
+    );
+    expect(kopfCss).not.toContain("--group-on-fill");
+    expect(kopfCss).not.toMatch(
+      /\.site-header__group--current summary::before/,
     );
   });
 });

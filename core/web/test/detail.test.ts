@@ -928,6 +928,35 @@ describe("buildJsonLd", () => {
     expect(organizer.url).toBe("https://example.org");
   });
 
+  it("uses organisation address before VirtualLocation", () => {
+    const haus = entity({
+      id: "og_haus",
+      entitaet: "organisation",
+      slug: "haus",
+      name: "Haus",
+      adresse: "Langmauerstrasse 7, 8006 Zürich",
+      titel: undefined,
+    });
+    const kursAtHaus = entity({
+      id: "ak_haus",
+      entitaet: "aktivitaet",
+      slug: "haus-kurs",
+      organisation_id: "og_haus",
+      weblokalisierung: "https://haus.example/kurs",
+      start: "2026-09-01T18:00:00+02:00",
+    });
+    const ld = buildJsonLd({
+      entity: kursAtHaus,
+      entities: [kursAtHaus, haus],
+      base,
+      site,
+    });
+    expect(ld.location).toEqual({
+      "@type": "Place",
+      address: "Langmauerstrasse 7, 8006 Zürich",
+    });
+  });
+
   it("omits location when none of the four inputs resolve", () => {
     const ld = buildJsonLd({
       entity: noLocation,

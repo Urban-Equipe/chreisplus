@@ -22,15 +22,30 @@ def test_skips_without_geocoder():
     assert lookup is None
 
 
-def test_skips_ressource_and_organisation():
+def test_skips_ressource():
     fake = FakeGeocoder(HIT)
     doc = {"adresse": "Teststrasse 1", "lat": None, "lon": None}
-    for entitaet in ("ressource", "organisation"):
-        out, issues, lookup = apply_geocode(doc, entitaet, fake)
-        assert lookup is None
-        assert issues == []
-        assert out["lat"] is None
+    out, issues, lookup = apply_geocode(doc, "ressource", fake)
+    assert lookup is None
+    assert issues == []
+    assert out["lat"] is None
     assert fake.calls == []
+
+
+def test_geocodes_organisation():
+    fake = FakeGeocoder(HIT)
+    doc = {
+        "adresse": "Langmauerstrasse 7, 8006 Zürich",
+        "lat": None,
+        "lon": None,
+        "external_id": "qh6:qh6",
+    }
+    out, issues, lookup = apply_geocode(doc, "organisation", fake)
+    assert fake.calls == ["Langmauerstrasse 7, 8006 Zürich"]
+    assert lookup == HIT
+    assert issues == []
+    assert out["lat"] == 47.38
+    assert out["lon"] == 8.54
 
 
 def test_skips_empty_or_non_string_adresse():

@@ -20,6 +20,7 @@ def test_qh6_quelle_loads():
     assert source.url == "https://qh6.ch/was-laeuft-im-quartierhaus/"
     assert source.organisation["name"] == "Quartierhaus Kreis 6"
     assert source.organisation["website"] == "https://qh6.ch/"
+    assert source.organisation["adresse"] == "Langmauerstrasse 7, 8006 Zürich"
     assert source.item_selector == "#veranstaltungen tbody tr"
     assert source.selectors == {
         "title": "td:first-child a",

@@ -1,3 +1,4 @@
+import { organisationPlace } from "../geo/organisation";
 import type { JoinedEntity } from "../types";
 import { slugOf, stringField, titelDe } from "./accessors";
 import { canonicalUrl, entityPath, type RoutedType } from "./paths";
@@ -34,6 +35,11 @@ function eventLocation(
   const adresse = stringField(entity, "adresse");
   if (adresse !== null) {
     return { "@type": "Place", address: adresse };
+  }
+
+  const viaOrg = organisationPlace(entity, byId);
+  if (viaOrg?.adresse !== null && viaOrg?.adresse !== undefined) {
+    return { "@type": "Place", address: viaOrg.adresse };
   }
 
   const web = stringField(entity, "weblokalisierung");

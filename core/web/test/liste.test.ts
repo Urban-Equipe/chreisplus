@@ -208,6 +208,32 @@ describe("cardModel", () => {
     });
   });
 
+  it("uses organisation address before weblokalisierung", () => {
+    const haus = entity({
+      id: "og_haus",
+      entitaet: "organisation",
+      slug: "haus",
+      name: "Haus",
+      adresse: "Langmauerstrasse 7, 8006 Zürich",
+      quartier: "Hottingen",
+      titel: undefined,
+    });
+    const kurs = entity({
+      id: "ak_kurs",
+      entitaet: "aktivitaet",
+      slug: "kurs",
+      organisation_id: "og_haus",
+      weblokalisierung: "https://haus.example/kurs",
+      start: "2026-09-01T18:00:00+02:00",
+    });
+    const card = cardModel(kurs, [kurs, haus], new Map(), "/");
+    expect(card.place).toEqual({
+      kind: "address",
+      adresse: "Langmauerstrasse 7, 8006 Zürich",
+      quartier: "Hottingen",
+    });
+  });
+
   it("adds themed type, image, and icon fields", () => {
     const labels = new Map([["meet", "Treffen"]]);
     const all = [park, woche, kueche];

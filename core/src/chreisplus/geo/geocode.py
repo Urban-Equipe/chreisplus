@@ -7,7 +7,7 @@ from typing import Literal, Protocol
 
 from chreisplus.issues import RecordIssue
 
-GEOCODE_ENTITY_TYPES = frozenset({"treffpunkt", "aktivitaet"})
+GEOCODE_ENTITY_TYPES = frozenset({"treffpunkt", "aktivitaet", "organisation"})
 ALLOWED_ORIGINS = frozenset({"address", "gazetteer", "swissnames"})
 GEOCODER_ID = "geoadmin-searchserver"
 GEOCODER_VERSION = 1

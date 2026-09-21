@@ -3,6 +3,7 @@ name: Quartierhaus Kreis 6 Kurse
 organisation:
   name: Quartierhaus Kreis 6
   website: https://qh6.ch/
+  adresse: Langmauerstrasse 7, 8006 Zürich
 adapter: crawl
 url: https://qh6.ch/was-laeuft-im-quartierhaus/
 frequenz: taeglich

@@ -28,6 +28,7 @@ import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import { indexById, resolveRef } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { loadKategorien } from "../../../lib/export/load-config";
+import { organisationPlace } from "../../../lib/geo/organisation";
 import { buildMapFeatures } from "../../../lib/karte/features";
 import { pinColorsForEntity } from "../../../lib/karte/pin-colors";
 import { resolveMapPin } from "../../../lib/karte/resolve-pin";
@@ -128,10 +129,19 @@ if (treffpunktOk !== null) {
   };
 } else if (adresse !== null || quartier !== null) {
   place = { kind: "address", adresse, quartier };
-} else if (weblokalisierung !== null) {
-  place = { kind: "web", url: weblokalisierung };
-} else if (orgName !== null) {
-  place = { kind: "org", name: orgName };
+} else {
+  const viaOrg = organisationPlace(entity, byId);
+  if (viaOrg !== null) {
+    place = {
+      kind: "address",
+      adresse: viaOrg.adresse,
+      quartier: viaOrg.quartier,
+    };
+  } else if (weblokalisierung !== null) {
+    place = { kind: "web", url: weblokalisierung };
+  } else if (orgName !== null) {
+    place = { kind: "org", name: orgName };
+  }
 }
 ---
 

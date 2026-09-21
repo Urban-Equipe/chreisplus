@@ -3,6 +3,7 @@ name: Veranstaltungen Stolze Hüsli
 organisation:
   name: Stolze Hüsli
   website: https://stolze-huesli.ch
+  adresse: Ottikerstrasse 51, 8006 Zürich
 adapter: ics
 url: https://stolze-huesli.ch/events/?ical=1
 frequenz: taeglich

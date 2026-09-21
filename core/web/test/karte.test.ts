@@ -78,6 +78,99 @@ describe("resolveMapPin", () => {
     });
   });
 
+  it("inherits organisation coordinates", () => {
+    const haus = ent({
+      id: "og_haus",
+      entitaet: "organisation",
+      slug: "haus",
+      name: "Haus",
+      lat: 47.39,
+      lon: 8.55,
+      titel: undefined,
+    });
+    const pin = resolveMapPin(
+      ent({
+        id: "ak_kurs",
+        entitaet: "aktivitaet",
+        slug: "kurs",
+        organisation_id: "og_haus",
+        treffpunkt_id: null,
+        lat: null,
+        lon: null,
+      }),
+      new Map([[haus.id, haus]]),
+      "/",
+    );
+    expect(pin).toMatchObject({
+      lat: 47.39,
+      lon: 8.55,
+      href: "/de/aktivitaet/kurs/",
+    });
+  });
+
+  it("does not pin at the organisation seat when a treffpunkt is linked", () => {
+    const park = ent({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+      slug: "park",
+      titel: { de: "Park" },
+    });
+    const haus = ent({
+      id: "og_haus",
+      entitaet: "organisation",
+      slug: "haus",
+      name: "Haus",
+      lat: 47.39,
+      lon: 8.55,
+      titel: undefined,
+    });
+    expect(
+      resolveMapPin(
+        ent({
+          id: "ak_kurs",
+          entitaet: "aktivitaet",
+          slug: "kurs",
+          organisation_id: "og_haus",
+          treffpunkt_id: "tp_park",
+          lat: null,
+          lon: null,
+        }),
+        new Map([
+          [park.id, park],
+          [haus.id, haus],
+        ]),
+        "/",
+      ),
+    ).toBeNull();
+  });
+
+  it("inherits og_{source} organisation coordinates when organisation_id is absent", () => {
+    const haus = ent({
+      id: "og_haus",
+      entitaet: "organisation",
+      slug: "haus",
+      source: "haus",
+      name: "Haus",
+      lat: 47.39,
+      lon: 8.55,
+      titel: undefined,
+    });
+    const pin = resolveMapPin(
+      ent({
+        id: "ak_kurs",
+        entitaet: "aktivitaet",
+        slug: "kurs",
+        source: "haus",
+        treffpunkt_id: null,
+        lat: null,
+        lon: null,
+      }),
+      new Map([[haus.id, haus]]),
+      "/",
+    );
+    expect(pin).toMatchObject({ lat: 47.39, lon: 8.55 });
+  });
+
   it("returns null for web-only aktivitaet", () => {
     expect(
       resolveMapPin(

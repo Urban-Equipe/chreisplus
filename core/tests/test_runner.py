@@ -2806,6 +2806,70 @@ bildrechte: keine
 aktiv: true
 """
 
+ORG_ADRESSE_YML = """\
+id: haus
+name: Haus Agenda
+organisation:
+  name: Haus
+  website: https://haus.example
+  adresse: Langmauerstrasse 7, 8006 Zürich
+adapter: rest
+url: file:events.json
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: id
+mapping:
+  titel: title
+  start: start
+  weblokalisierung: url
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def test_organisation_adresse_is_geocoded(tmp_path: Path):
+    fixtures = tmp_path / "fx"
+    fixtures.mkdir()
+    (fixtures / "events.json").write_text(
+        json.dumps(
+            [
+                {
+                    "id": "e1",
+                    "title": "Kurs",
+                    "start": "2026-09-01T18:00:00+02:00",
+                    "url": "https://haus.example/kurs",
+                }
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "haus.yml", ORG_ADRESSE_YML)
+    fake = RecordingGeocoder(
+        GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address")
+    )
+
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW, geocoder=fake
+    )
+
+    assert code == 0
+    assert fake.calls == ["Langmauerstrasse 7, 8006 Zürich"]
+    src = source_by_id(report, "haus")
+    assert src["geocode"]["hit"] == 1
+    org = json.loads(
+        (instance / "data" / "organisationen" / "haus.json").read_text(encoding="utf-8")
+    )
+    assert org["adresse"] == "Langmauerstrasse 7, 8006 Zürich"
+    assert org["lat"] == 47.38
+    assert org["lon"] == 8.54
+    assert org["quartier"] == "Testquartier"
+
 
 def test_dry_run_live_geocode_builds_production_geocoder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

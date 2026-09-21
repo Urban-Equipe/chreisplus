@@ -1,5 +1,6 @@
 import { entityPath, type RoutedType } from "../detail/paths";
 import { resolveRef } from "../detail/related";
+import { organisationCoordinates } from "../geo/organisation";
 import type { JoinedEntity } from "../types";
 
 export type MapPin = {
@@ -46,15 +47,13 @@ function resolveCoordinates(
     return { lat: entity.lat, lon: entity.lon };
   }
   const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
-  if (
-    treffpunkt !== null &&
-    treffpunkt.entitaet === "treffpunkt" &&
-    isFiniteNumber(treffpunkt.lat) &&
-    isFiniteNumber(treffpunkt.lon)
-  ) {
-    return { lat: treffpunkt.lat, lon: treffpunkt.lon };
+  if (treffpunkt !== null && treffpunkt.entitaet === "treffpunkt") {
+    if (isFiniteNumber(treffpunkt.lat) && isFiniteNumber(treffpunkt.lon)) {
+      return { lat: treffpunkt.lat, lon: treffpunkt.lon };
+    }
+    return null;
   }
-  return null;
+  return organisationCoordinates(entity, byId);
 }
 
 export function resolveMapPin(
