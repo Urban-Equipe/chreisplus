@@ -23,6 +23,7 @@ import { formatAgendaPageStand } from "../lib/zeit/stand";
 import { remainingWindow, windowFor } from "../lib/zeit/windows";
 import AboPanel from "./AboPanel.astro";
 import AgendaDayGroups from "./AgendaDayGroups.astro";
+import AgendaDayRail from "./AgendaDayRail.astro";
 import DetailHead from "./DetailHead.astro";
 import FilterBar from "./FilterBar.astro";
 import Header from "./Header.astro";
@@ -150,6 +151,7 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
           />
         </details>
       )}
+      <AgendaDayRail days={week} />
       <AgendaDayGroups
         groups={remainingGroups}
         entities={entities}

@@ -1,0 +1,30 @@
+---
+import type { AgendaWeekDay } from "../lib/agenda/week";
+
+interface Props {
+  days: AgendaWeekDay[];
+}
+
+const { days } = Astro.props;
+---
+
+<nav class="agenda-rail" data-agenda-rail aria-label="Tage">
+  <div class="agenda-rail__track">
+    {days.map((day) => (
+      <a class="agenda-rail__day" href={day.href} aria-label={day.labelLong}>
+        <span class="agenda-rail__long" aria-hidden="true">{day.labelLong}</span>
+        <span class="agenda-rail__short" aria-hidden="true">{day.labelShort}</span>
+      </a>
+    ))}
+  </div>
+  <div class="agenda-rail__dial" data-agenda-rail-dial aria-hidden="true">
+    <div class="agenda-rail__dial-labels">
+      {days.map((day) => (
+        <span class="agenda-rail__day">
+          <span class="agenda-rail__long">{day.labelLong}</span>
+          <span class="agenda-rail__short">{day.labelShort}</span>
+        </span>
+      ))}
+    </div>
+  </div>
+</nav>

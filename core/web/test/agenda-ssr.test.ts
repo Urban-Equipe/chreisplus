@@ -86,6 +86,14 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(filter).not.toContain("Diese Woche");
     expect(filter).not.toContain("/zeit/");
 
+    expect(html).toContain('aria-label="Tage"');
+    expect(html).toContain("data-agenda-rail");
+    expect(html).toContain('aria-label="Dienstag"');
+    expect(html).toContain(">DI<");
+    expect(html).toMatch(
+      /aria-label="Filter"[\s\S]*agenda-stand[\s\S]*data-agenda-rail[\s\S]*id="tag-2026-09-01"/,
+    );
+
     const heute = await fetchSsr(origin, "/de/agenda/zeit/heute/");
     expect(heute.status).toBe(200);
     const heuteHtml = await heute.text();
@@ -157,6 +165,15 @@ describe("agenda SSR after kurs is past", {
 
   afterAll(async () => {
     await close?.();
+  });
+
+  it("places the day rail after past details on /de/agenda/", async () => {
+    const response = await fetchSsr(origin, "/de/agenda/");
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toMatch(
+      /agenda-past[\s\S]*data-agenda-rail[\s\S]*id="tag-2026-09-01"/,
+    );
   });
 
   it("shows past details and empty remaining on heute", async () => {
