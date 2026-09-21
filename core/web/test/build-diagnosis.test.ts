@@ -363,11 +363,11 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(heuteAgendaResponse.status).toBe(200);
       const heuteAgenda = await heuteAgendaResponse.text();
-      expectHiddenFilterHeading(heuteAgenda, "Aktivitäten – Heute");
+      expectHiddenFilterHeading(heuteAgenda, "Aktivitäten");
       expect(heuteAgenda).toContain(">Kurs</a>");
       expect(heuteAgenda).not.toContain("Deutsche Reihe ohne Start");
-      expect(heuteAgenda).toContain('href="/de/liste/aktivitaet/zeit/heute/"');
-      expect(heuteAgenda).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
+      expect(heuteAgenda).toContain('href="/de/liste/aktivitaet/"');
+      expect(heuteAgenda).toContain('href="/de/karte/aktivitaet/"');
 
       const heuteListeResponse = await fetchSsr(
         server.origin,
@@ -377,10 +377,10 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       const heuteListe = await heuteListeResponse.text();
       expect(heuteListe).not.toContain("Deutsche Reihe ohne Start");
       expect(heuteListe).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
-      expect(heuteListe).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
+      expect(heuteListe).toContain('href="/de/agenda/aktivitaet/"');
       const heutePortal = portalNavHtml(heuteListe);
       expect(heutePortal).toContain('href="/de/karte/treffpunkt/zeit/heute/"');
-      expect(heutePortal).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
+      expect(heutePortal).toContain('href="/de/agenda/aktivitaet/"');
       const treffZeitResponse = await fetchSsr(
         server.origin,
         "/de/karte/treffpunkt/zeit/heute/",
@@ -399,9 +399,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(ansichtHtml(treffZeit)).not.toContain("/de/agenda/");
       expect(ansichtHtml(treffZeit)).toContain("/de/liste/treffpunkt/");
       const treffZeitPortal = portalNavHtml(treffZeit);
-      expect(treffZeitPortal).toContain(
-        'href="/de/agenda/aktivitaet/zeit/heute/"',
-      );
+      expect(treffZeitPortal).toContain('href="/de/agenda/aktivitaet/"');
+      expect(treffZeitPortal).not.toContain("/de/agenda/aktivitaet/zeit/");
 
       const treffAgendaResponse = await fetchSsr(
         server.origin,
@@ -414,9 +413,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       const heuteAgendaFilter = heuteAgenda.slice(
         heuteAgenda.indexOf('aria-label="Filter"'),
       );
-      expect(heuteAgendaFilter).toMatch(
-        /<a(?=[^>]*href="\/de\/agenda\/aktivitaet\/")(?=[^>]*aria-current="true")[^>]*>/,
-      );
+      expect(heuteAgendaFilter).toContain('href="#tag-2026-09-01"');
+      expect(heuteAgendaFilter).not.toContain("/zeit/");
       expect(heuteAgendaFilter).not.toContain('<span aria-current="page">');
 
       const heuteKarteResponse = await fetchSsr(
@@ -426,7 +424,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(heuteKarteResponse.status).toBe(200);
       const heuteKarte = await heuteKarteResponse.text();
       expect(heuteKarte).toContain('href="/de/liste/aktivitaet/zeit/heute/"');
-      expect(heuteKarte).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
+      expect(heuteKarte).toContain('href="/de/agenda/aktivitaet/"');
 
       for (const rel of [
         "src/components/EntryCard.astro",
@@ -731,7 +729,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "/de/karte/treffpunkt/quartier/testquartier/",
       );
       expect(sitemap).not.toContain("/de/karte/treffpunkt/2/");
-      expect(sitemap).toContain("<loc>/de/agenda/zeit/heute/</loc>");
+      expect(sitemap).not.toContain("<loc>/de/agenda/zeit/heute/</loc>");
       expect(sitemap).toContain("/de/suche/</loc>");
       expect(sitemap).not.toContain("?q=");
       expect(existsSync(join(clientDist, "de/suche/index.html"))).toBe(true);

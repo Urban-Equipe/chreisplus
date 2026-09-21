@@ -317,7 +317,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   min-inline-size: 12rem;
   padding: 0.35rem 0.75rem;
   position: absolute;
-  z-index: 3;
+  z-index: 5;
 }
 
 nav[aria-label="Filter"] a,
@@ -403,6 +403,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   border-block-start: 2px solid var(--color-type-aktivitaet, #ffd84d);
   margin-top: 2rem;
   padding-block-start: 0.5rem;
+  scroll-margin-top: 3rem;
 }
 
 .agenda-day h2 {
@@ -429,4 +430,87 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   cursor: pointer;
   font-size: 1rem;
   font-weight: 600;
+}
+
+.agenda-rail {
+  background: var(--color-paper, #fff);
+  border-block-end: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
+  display: grid;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+
+.agenda-rail__track,
+.agenda-rail__dial {
+  grid-area: 1 / 1;
+}
+
+.agenda-rail__track {
+  position: relative;
+  z-index: 1;
+}
+
+.agenda-rail__track,
+.agenda-rail__dial-labels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.agenda-rail__day {
+  align-items: center;
+  color: var(--color-ink, #231f20);
+  display: inline-flex;
+  font-weight: 900;
+  justify-content: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a.agenda-rail__day:focus-visible {
+  outline: 3px solid var(--focus-color, var(--color-ink, #231f20));
+  outline-offset: 2px;
+}
+
+.agenda-rail__dial {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+  cursor: ew-resize;
+  overflow: hidden;
+  pointer-events: none;
+  touch-action: none;
+  width: calc(100% / 7);
+  z-index: 2;
+}
+
+.agenda-rail__track:focus-within ~ .agenda-rail__dial {
+  z-index: 0;
+}
+
+.agenda-rail__dial .agenda-rail__day {
+  color: var(--color-paper, #fff);
+}
+
+.agenda-rail__dial-labels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  width: 700%;
+}
+
+@media (max-width: 63.999rem) {
+  .agenda-rail__long {
+    display: none;
+  }
+
+  .agenda-rail__short {
+    display: inline;
+  }
+}
+
+@media (min-width: 64rem) {
+  .agenda-rail__short {
+    display: none;
+  }
 }

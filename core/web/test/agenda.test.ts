@@ -21,7 +21,7 @@ describe("agenda paths", () => {
 
     expect(agendaHubPath("/")).toBe("/de/agenda/");
     expect(agendaHubPath("/app")).toBe("/app/de/agenda/");
-    expect(agendaFilterPath(today, "/")).toBe("/de/agenda/zeit/heute/");
+    expect(agendaFilterPath(today, "/")).toBe("/de/agenda/");
   });
 
   it("preserves all filters across the three view toggles and resets the page", () => {
@@ -37,7 +37,9 @@ describe("agenda paths", () => {
 
     expect(toggleListeHref(state, "/")).toBe(`/de/liste/${suffix}`);
     expect(toggleKarteHref(state, "/")).toBe(`/de/karte/${suffix}`);
-    expect(toggleAgendaHref(state, "/")).toBe(`/de/agenda/${suffix}`);
+    expect(toggleAgendaHref(state, "/")).toBe(
+      `/de/agenda/aktivitaet/kategorie/bildung+familie/quartier/altstetten/`,
+    );
   });
 });
 
@@ -70,9 +72,7 @@ describe("agendaLocs", () => {
 
     expect(locs).toContain("/de/agenda/");
     expect(locs).toContain("/de/agenda/aktivitaet/");
-    expect(locs).toContain("/de/agenda/zeit/heute/");
-    expect(locs).toContain("/de/agenda/aktivitaet/zeit/heute/");
-    expect(locs).not.toContain("/de/agenda/treffpunkt/zeit/heute/");
+    expect(locs.some((loc) => loc.includes("/zeit/"))).toBe(false);
     expect(locs).not.toContain("/de/agenda/zeit/wochenende/");
     expect(locs.some((loc) => loc.endsWith("/2/"))).toBe(false);
   });
@@ -85,7 +85,8 @@ describe("agendaLocs", () => {
       null,
       now,
     );
-    expect(locs).toContain("/de/agenda/zeit/heute/");
+    expect(locs).toContain("/de/agenda/");
+    expect(locs.some((loc) => loc.includes("/zeit/"))).toBe(false);
   });
 
   it("omits the agenda hub when the seven-day window has no hits", () => {
@@ -117,7 +118,6 @@ describe("agendaLocs", () => {
       expect(sitemap).toContain("<loc>/de/liste/zeit/heute/</loc>");
       expect(sitemap).toContain("<loc>/de/karte/zeit/heute/</loc>");
       expect(sitemap).toContain("<loc>/de/agenda/</loc>");
-      expect(sitemap).toContain("<loc>/de/agenda/aktivitaet/zeit/heute/</loc>");
       expect(sitemap).not.toMatch(/\/de\/agenda\/.*\/2\/<\/loc>/);
     } finally {
       if (previousBuild === undefined) {

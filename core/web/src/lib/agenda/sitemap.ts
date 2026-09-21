@@ -2,10 +2,9 @@ import { canonicalUrl } from "../detail/paths";
 import { indexById } from "../detail/related";
 import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
-import { LIST_TYPES, type ListType } from "../liste/constants";
+import { LIST_TYPES } from "../liste/constants";
 import type { JoinedEntity } from "../types";
 import { resolveNow } from "../zeit/now";
-import type { ZeitFacette } from "../zeit/windows";
 import { agendaFilterPath, agendaHubPath } from "./paths";
 
 export function agendaLocs(
@@ -16,8 +15,6 @@ export function agendaLocs(
 ): string[] {
   const locs: string[] = [];
   const byId = indexById(entities);
-  const typs: (ListType | null)[] = [...LIST_TYPES, null];
-
   const defaultState: FilterState = {
     typ: null,
     kategorien: [],
@@ -43,26 +40,6 @@ export function agendaLocs(
     });
     if (hits.length > 0) {
       locs.push(canonicalUrl(agendaFilterPath(state, base), site));
-    }
-  }
-
-  for (const zeit of ["heute", "wochenende", "woche"] satisfies ZeitFacette[]) {
-    for (const typ of typs) {
-      const state: FilterState = {
-        typ,
-        kategorien: [],
-        quartier: null,
-        zeit,
-        page: 1,
-      };
-      const hits = applyFilter(entities, state, byId, {
-        mount: "agenda",
-        now,
-        cutPast: false,
-      });
-      if (hits.length > 0) {
-        locs.push(canonicalUrl(agendaFilterPath(state, base), site));
-      }
     }
   }
 

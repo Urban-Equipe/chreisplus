@@ -1,0 +1,21 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { webRoot } from "./helpers/build-harness";
+
+describe("agenda rail CSS", () => {
+  const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
+  it("sticks the rail and shortens labels below desktop", () => {
+    expect(css).toMatch(/\.agenda-rail\s*\{[^}]*position:\s*sticky/s);
+    expect(css).toMatch(/\.agenda-rail\s*\{[^}]*top:\s*0/s);
+    expect(css).toMatch(/\.agenda-day\s*\{[^}]*scroll-margin-top:/s);
+    expect(css).toContain(".agenda-rail__short");
+    expect(css).toContain(".agenda-rail__long");
+    expect(css).toMatch(/\.agenda-rail__dial\s*\{[^}]*pointer-events:\s*none/s);
+    expect(css).toMatch(/\.agenda-rail__dial\s*\{[^}]*touch-action:\s*none/s);
+    expect(css).toMatch(/\.agenda-rail__day\s*\{[^}]*white-space:\s*nowrap/s);
+    expect(css).toMatch(
+      /\.agenda-rail__track:focus-within\s*~\s*\.agenda-rail__dial\s*\{[^}]*z-index:\s*0/s,
+    );
+  });
+});

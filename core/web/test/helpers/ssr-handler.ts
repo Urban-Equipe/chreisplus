@@ -60,6 +60,7 @@ export async function startSsrServer(env: NodeJS.ProcessEnv): Promise<{
 export async function fetchSsr(
   origin: string,
   pathname: string,
+  init?: RequestInit,
 ): Promise<Response> {
-  return fetch(`${origin}${pathname}`);
+  return fetch(`${origin}${pathname}`, init);
 }

@@ -46,6 +46,10 @@ def test_haversine_forty_metres_is_within_radius():
     assert haversine_m(47.38, 8.54, 47.38, 8.5405) < MATCH_RADIUS_M
 
 
+def test_haversine_one_hundred_fifty_metres_is_within_radius():
+    assert haversine_m(47.38, 8.54, 47.38, 8.542) < MATCH_RADIUS_M
+
+
 def test_haversine_five_hundred_metres_is_outside_radius():
     assert haversine_m(47.38, 8.54, 47.38, 8.547) > MATCH_RADIUS_M
 
@@ -53,8 +57,10 @@ def test_haversine_five_hundred_metres_is_outside_radius():
 def test_places_match_treffpunkt_coords():
     a = {"entitaet": "treffpunkt", "lat": 47.38, "lon": 8.54}
     near = {"entitaet": "treffpunkt", "lat": 47.38, "lon": 8.5405}
+    mid = {"entitaet": "treffpunkt", "lat": 47.38, "lon": 8.542}
     far = {"entitaet": "treffpunkt", "lat": 47.38, "lon": 8.547}
     assert places_match(a, near) is True
+    assert places_match(a, mid) is True
     assert places_match(a, far) is False
 
 
