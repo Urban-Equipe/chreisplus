@@ -155,6 +155,13 @@ describe("DetailOrt", () => {
     expect(astro).not.toContain("eintrags-liste");
   });
 
+  it("fills the nested prose shell so a locator map is not shrink-wrapped to the canvas", () => {
+    const css = readFileSync(join(webRoot, "src/styles/theme.css"), "utf8");
+    expect(css).toMatch(
+      /\.page-shell--detail-prose\s*\{[^}]*inline-size:\s*100%/s,
+    );
+  });
+
   it("stacks the locator at prose width instead of stretching a listing-grid cell", () => {
     const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
     expect(css).toMatch(

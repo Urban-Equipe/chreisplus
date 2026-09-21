@@ -45,6 +45,7 @@ body {
 }
 
 .page-shell--detail-prose {
+  inline-size: 100%;
   max-inline-size: min(var(--detail-prose-max-inline), 100%);
 }
 

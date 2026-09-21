@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-21T13:55:00.000Z",
+  "generatedAt": "2026-09-21T16:10:00.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -304,7 +304,7 @@
       {
         "name": "detail-prose",
         "value": "48rem",
-        "purpose": "Nested reading measure on entity detail and Rechtliches / Open Data / Quellenverzeichnis (--detail-prose-max-inline). Detail locator maps share this column."
+        "purpose": "Nested reading measure on entity detail and Rechtliches / Open Data / Quellenverzeichnis (--detail-prose-max-inline). inline-size 100% so sparse children (detail locator maps) fill the column instead of shrink-wrapping."
       },
       {
         "name": "map-canvas",
@@ -390,7 +390,7 @@
       "name": "Map Canvas",
       "kind": "custom",
       "refersTo": "karte-canvas",
-      "description": "Browse and detail locator frame: muted wash, mixed-ink hairline, square corners, border-box. Canvas min-height 28rem (22rem below 40rem). On detail pages it sits in the 48rem prose column. Not a floating card; no drop shadow.",
+      "description": "Browse and detail locator frame: muted wash, mixed-ink hairline, square corners, border-box. Canvas min-height 28rem (22rem below 40rem). On detail pages it sits in the 48rem nested prose column (`inline-size: 100%`). Not a floating card; no drop shadow.",
       "html": "<div class=\"ds-karte\"><div class=\"ds-karte__canvas\" aria-label=\"Interaktive Karte\"></div><p class=\"ds-karte__attr\">Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps</p></div>",
       "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0; box-sizing: border-box; min-height: 28rem; overflow: hidden; width: 100%; } @media (max-width: 40rem) { .ds-karte__canvas { min-height: 22rem; } } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
@@ -448,7 +448,7 @@
       },
       {
         "name": "The Shared Chrome Column Rule",
-        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis.",
+        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure.",
         "section": "layout"
       },
       {
