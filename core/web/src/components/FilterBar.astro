@@ -1,5 +1,6 @@
 ---
 import { agendaFilterPath } from "../lib/agenda/paths";
+import { agendaWeekDays, nextSaturdayDayKey } from "../lib/agenda/week";
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { toggleKategorie, withQuartier, withZeit } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
@@ -8,6 +9,7 @@ import { karteFilterPath } from "../lib/karte/paths";
 import { resolveConfiguredIconSrc } from "../lib/liste/card";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
+import { resolveNow } from "../lib/zeit/now";
 import type { ZeitFacette } from "../lib/zeit/windows";
 import AnsichtNav from "./AnsichtNav.astro";
 import CategoryIconChip from "./CategoryIconChip.astro";
@@ -20,6 +22,18 @@ interface Props {
 }
 
 const { state, base, current } = Astro.props;
+const now = resolveNow();
+const week = agendaWeekDays(now);
+const agendaZeitLinks =
+  current === "agenda"
+    ? [
+        { href: week[0].href, label: "Heute" },
+        {
+          href: `#tag-${nextSaturdayDayKey(now)}`,
+          label: "Dieses Wochenende",
+        },
+      ]
+    : null;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
@@ -75,14 +89,18 @@ const typeVars =
       })}
     </ul>
     <p class="filter-bar__zeit">
-      {ZEIT_LABELS.map(({ value, label }) => (
-        <a
-          href={hrefFor(withZeit(state, state.zeit === value ? null : value))}
-          aria-current={state.zeit === value ? "true" : undefined}
-        >
-          {label}
-        </a>
-      ))}
+      {agendaZeitLinks
+        ? agendaZeitLinks.map(({ href, label }) => (
+            <a href={href}>{label}</a>
+          ))
+        : ZEIT_LABELS.map(({ value, label }) => (
+            <a
+              href={hrefFor(withZeit(state, state.zeit === value ? null : value))}
+              aria-current={state.zeit === value ? "true" : undefined}
+            >
+              {label}
+            </a>
+          ))}
     </p>
     <details class="filter-bar__quartier">
       <summary>

@@ -78,6 +78,14 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('id="tag-2026-09-07"');
     expect((html.match(/class="agenda-day"/g) ?? []).length).toBeGreaterThanOrEqual(7);
 
+    const filter = html.slice(html.indexOf('aria-label="Filter"'));
+    expect(filter).toContain('href="#tag-2026-09-01"');
+    expect(filter).toContain(">Heute<");
+    expect(filter).toContain('href="#tag-2026-09-05"');
+    expect(filter).toContain(">Dieses Wochenende<");
+    expect(filter).not.toContain("Diese Woche");
+    expect(filter).not.toContain("/zeit/");
+
     const heute = await fetchSsr(origin, "/de/agenda/zeit/heute/");
     expect(heute.status).toBe(200);
     const heuteHtml = await heute.text();
