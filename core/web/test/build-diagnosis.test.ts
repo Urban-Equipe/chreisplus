@@ -29,6 +29,12 @@ function portalNavHtml(html: string): string {
   );
 }
 
+function ansichtHtml(html: string): string {
+  const start = html.indexOf('aria-label="Ansicht"');
+  const filter = html.indexOf('aria-label="Filter"');
+  return html.slice(start, filter === -1 ? undefined : filter);
+}
+
 function groupSummary(
   portal: string,
   typ: "aktivitaet" | "ressource" | "treffpunkt",
@@ -375,6 +381,35 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       const heutePortal = portalNavHtml(heuteListe);
       expect(heutePortal).toContain('href="/de/karte/treffpunkt/zeit/heute/"');
       expect(heutePortal).toContain('href="/de/agenda/aktivitaet/zeit/heute/"');
+      const treffZeitResponse = await fetchSsr(
+        server.origin,
+        "/de/karte/treffpunkt/zeit/heute/",
+      );
+      expect(treffZeitResponse.status).toBe(200);
+      expect(treffZeitResponse.headers.get("cache-control") ?? "").not.toMatch(
+        /no-store/,
+      );
+      const treffZeit = await treffZeitResponse.text();
+      expectHiddenFilterHeading(treffZeit, "Treffpunkte");
+      expect(treffZeit).toContain('href="/de/treffpunkt/park/"');
+      const treffZeitFilter = treffZeit.slice(
+        treffZeit.indexOf('aria-label="Filter"'),
+      );
+      expect(treffZeitFilter).not.toContain("Heute");
+      expect(ansichtHtml(treffZeit)).not.toContain("/de/agenda/");
+      expect(ansichtHtml(treffZeit)).toContain("/de/liste/treffpunkt/");
+      const treffZeitPortal = portalNavHtml(treffZeit);
+      expect(treffZeitPortal).toContain(
+        'href="/de/agenda/aktivitaet/zeit/heute/"',
+      );
+
+      const treffAgendaResponse = await fetchSsr(
+        server.origin,
+        "/de/agenda/treffpunkt/",
+      );
+      expect(treffAgendaResponse.status).toBe(200);
+      const treffAgenda = await treffAgendaResponse.text();
+      expect(ansichtHtml(treffAgenda)).toContain("Agenda");
       expect(heuteListe).toContain('href="/de/liste/aktivitaet/"');
       const heuteAgendaFilter = heuteAgenda.slice(
         heuteAgenda.indexOf('aria-label="Filter"'),
@@ -434,7 +469,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(meetFilter).not.toContain(">Ressourcen<");
       expect(meetFilter).not.toContain(">Alle<");
       expect(meetFilter).toContain("Alle Quartiere");
-      expect(meetFilter).toContain("Heute");
+      expect(meetFilter).not.toContain("Heute");
+      expect(meetFilter).not.toContain("Dieses Wochenende");
+      expect(meetFilter).not.toContain("Diese Woche");
+      const meetAnsicht = ansichtHtml(meetListe);
+      expect(meetAnsicht).not.toContain("/de/agenda/");
+      expect(meetAnsicht).toContain("/de/karte/treffpunkt/");
+      expect(meetAnsicht).toContain('title="Liste"');
       expect(meetListe).toContain('class="filter-bar"');
       expect(meetPortal).toContain("site-header__group--current");
       expect(meetFilter).toMatch(
