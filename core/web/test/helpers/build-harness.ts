@@ -234,7 +234,7 @@ export function stripUmamiScripts(html: string): string {
 }
 
 const AGENDA_RAIL_MODULE_SCRIPT =
-  /<script\b[^>]*\btype=["']module["'][^>]*(?:\bsrc="[^"]*(?:AgendaDayRail|agenda-day-rail)[^"]*"[^>]*>\s*<\/script>|>[\s\S]*?\[data-agenda-rail\][\s\S]*?<\/script>)/gi;
+  /<script\b[^>]*\btype=["']module["'][^>]*(?:\bsrc="[^"]*(?:AgendaDayRail|agenda-day-rail)[^"]*"[^>]*>\s*<\/script>|>(?:(?!<\/script>)[\s\S])*\[data-agenda-rail\][\s\S]*?<\/script>)/gi;
 
 export function stripAgendaRailModuleScripts(html: string): string {
   return html.replace(AGENDA_RAIL_MODULE_SCRIPT, "");
