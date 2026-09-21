@@ -94,7 +94,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     raf = requestAnimationFrame(applyFromScroll);
   };
 
-  const onResize = () => {
+  const onLayout = () => {
     tops = sectionTops(nav);
     if (raf !== 0) {
       cancelAnimationFrame(raf);
@@ -150,8 +150,23 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     }
   };
 
+  const past = document.querySelector(".agenda-past");
+  const layoutRoot = nav.parentElement;
+  const resizeObserver =
+    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onLayout);
+  if (resizeObserver !== null) {
+    if (layoutRoot !== null) {
+      resizeObserver.observe(layoutRoot);
+    }
+    if (past instanceof HTMLElement) {
+      resizeObserver.observe(past);
+    }
+  }
+
   window.addEventListener("scroll", syncFromScroll, { passive: true });
-  window.addEventListener("resize", onResize);
+  window.addEventListener("resize", onLayout);
+  window.addEventListener("load", onLayout);
+  past?.addEventListener("toggle", onLayout);
   dial?.addEventListener("pointerdown", onPointerDown);
   dial?.addEventListener("pointermove", onPointerMove);
   dial?.addEventListener("pointerup", onPointerUp);
@@ -159,8 +174,11 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
   applyFromScroll();
 
   return () => {
+    resizeObserver?.disconnect();
     window.removeEventListener("scroll", syncFromScroll);
-    window.removeEventListener("resize", onResize);
+    window.removeEventListener("resize", onLayout);
+    window.removeEventListener("load", onLayout);
+    past?.removeEventListener("toggle", onLayout);
     dial?.removeEventListener("pointerdown", onPointerDown);
     dial?.removeEventListener("pointermove", onPointerMove);
     dial?.removeEventListener("pointerup", onPointerUp);

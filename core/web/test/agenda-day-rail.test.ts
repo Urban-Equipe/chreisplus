@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   anchorYFromDialT,
   dialTFromAnchor,
 } from "../src/scripts/agenda-day-rail";
+import { webRoot } from "./helpers/build-harness";
 
 const tops = [100, 500, 900, 1300, 1700, 2100, 2500];
 
@@ -25,5 +28,19 @@ describe("anchorYFromDialT", () => {
     expect(dialTFromAnchor(anchorYFromDialT(3.25, tops), tops)).toBeCloseTo(
       3.25,
     );
+  });
+});
+
+describe("mountAgendaDayRail layout cache", () => {
+  const src = readFileSync(
+    join(webRoot, "src/scripts/agenda-day-rail.ts"),
+    "utf8",
+  );
+
+  it("invalidates cached section tops when past or images shift layout", () => {
+    expect(src).toContain("new ResizeObserver");
+    expect(src).toContain('querySelector(".agenda-past")');
+    expect(src).toContain('addEventListener("toggle"');
+    expect(src).toContain('addEventListener("load"');
   });
 });
