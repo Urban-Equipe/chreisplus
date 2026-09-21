@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-21T16:10:00.000Z",
+  "generatedAt": "2026-09-21T16:12:00.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -374,9 +374,9 @@
       "name": "Agenda Day Rail",
       "kind": "nav",
       "refersTo": "ansicht-current",
-      "description": "Sticky seven-day Agenda rail: paper, 1px ink-mix hairline, square slots, ink/paper interpolating dial. Desktop Montag…Sonntag; below 64rem MO…SO. Not type-colour.",
-      "html": "<nav class=\"ds-rail\" aria-label=\"Tage\"><div class=\"ds-rail__track\"><a class=\"ds-rail__day\" href=\"#\">Mo</a><a class=\"ds-rail__day\" href=\"#\">Di</a><a class=\"ds-rail__day\" href=\"#\">Mi</a><a class=\"ds-rail__day\" href=\"#\">Do</a><a class=\"ds-rail__day\" href=\"#\">Fr</a><a class=\"ds-rail__day\" href=\"#\">Sa</a><a class=\"ds-rail__day\" href=\"#\">So</a></div><div class=\"ds-rail__dial\" aria-hidden=\"true\"><span>Mo</span></div></nav>",
-      "css": ".ds-rail { background: var(--color-paper); border-block-end: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent); color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); position: sticky; top: 0; } .ds-rail__track, .ds-rail__dial { grid-area: 1 / 1; } .ds-rail__track { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: relative; z-index: 1; } .ds-rail__day { align-items: center; color: inherit; display: inline-flex; font-weight: 900; justify-content: center; min-height: 2.75rem; text-decoration: none; } .ds-rail__day:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-rail__day:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-rail__dial { background: var(--color-ink); color: var(--color-paper); display: flex; align-items: center; justify-content: center; font-weight: 900; min-height: 2.75rem; pointer-events: none; width: calc(100% / 7); z-index: 2; }"
+      "description": "Sticky seven-day Agenda rail: paper, 1px ink-mix hairline, square slots, ink/paper interpolating dial. Desktop Montag…Sonntag; below 64rem MO…SO. Drag the dial to scrub; uncovered days stay hash links. Not type-colour.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Tage\"><div class=\"ds-rail__track\"><a class=\"ds-rail__day\" href=\"#\">MO</a><a class=\"ds-rail__day\" href=\"#\">DI</a><a class=\"ds-rail__day\" href=\"#\">MI</a><a class=\"ds-rail__day\" href=\"#\">DO</a><a class=\"ds-rail__day\" href=\"#\">FR</a><a class=\"ds-rail__day\" href=\"#\">SA</a><a class=\"ds-rail__day\" href=\"#\">SO</a></div><div class=\"ds-rail__dial\" aria-hidden=\"true\"><span>MO</span></div></nav>",
+      "css": ".ds-rail { background: var(--color-paper); border-block-end: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent); color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); position: sticky; top: 0; user-select: none; } .ds-rail__track, .ds-rail__dial { grid-area: 1 / 1; } .ds-rail__track { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: relative; z-index: 1; } .ds-rail__day { align-items: center; color: inherit; display: inline-flex; font-weight: 900; justify-content: center; min-height: 2.75rem; text-decoration: none; white-space: nowrap; } .ds-rail__day:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-rail__day:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-rail__dial { background: var(--color-ink); color: var(--color-paper); cursor: ew-resize; display: flex; align-items: center; justify-content: center; font-weight: 900; min-height: 2.75rem; overflow: hidden; pointer-events: none; touch-action: none; width: calc(100% / 7); z-index: 2; }"
     },
     {
       "name": "Type Nav Group",

@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   anchorYFromDialT,
   dialTFromAnchor,
+  dialTFromClientX,
+  grabOffsetFromClientX,
 } from "../src/scripts/agenda-day-rail";
 import { webRoot } from "./helpers/build-harness";
 
@@ -31,6 +33,32 @@ describe("anchorYFromDialT", () => {
   });
 });
 
+describe("dialTFromClientX", () => {
+  const slot = 100;
+  const left = 40;
+
+  it("maps the pointer through a captured grab offset so the thumb does not jump", () => {
+    const currentDialT = 2;
+    const grabLeftEdge = grabOffsetFromClientX(
+      left + 2 * slot,
+      left,
+      slot,
+      currentDialT,
+    );
+    expect(dialTFromClientX(left + 2 * slot, left, slot, grabLeftEdge, 6)).toBe(
+      2,
+    );
+    expect(dialTFromClientX(left + 3 * slot, left, slot, grabLeftEdge, 6)).toBe(
+      3,
+    );
+  });
+
+  it("clamps to the first and last slots", () => {
+    expect(dialTFromClientX(left - 50, left, slot, 0.5, 6)).toBe(0);
+    expect(dialTFromClientX(left + 20 * slot, left, slot, 0.5, 6)).toBe(6);
+  });
+});
+
 describe("mountAgendaDayRail layout cache", () => {
   const src = readFileSync(
     join(webRoot, "src/scripts/agenda-day-rail.ts"),
@@ -42,5 +70,12 @@ describe("mountAgendaDayRail layout cache", () => {
     expect(src).toContain('querySelector(".agenda-past")');
     expect(src).toContain('addEventListener("toggle"');
     expect(src).toContain('addEventListener("load"');
+  });
+
+  it("keeps drag after scroll by listening on window, not only the thumb", () => {
+    expect(src).toContain('window.addEventListener("pointermove"');
+    expect(src).toContain('window.addEventListener("mousemove"');
+    expect(src).toContain('window.addEventListener("touchmove"');
+    expect(src).not.toContain('dial?.addEventListener("pointermove"');
   });
 });

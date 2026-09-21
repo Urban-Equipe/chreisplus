@@ -439,6 +439,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   display: grid;
   position: sticky;
   top: 0;
+  user-select: none;
   z-index: 4;
 }
 

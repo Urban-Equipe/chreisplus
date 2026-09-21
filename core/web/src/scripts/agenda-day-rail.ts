@@ -37,6 +37,32 @@ export function anchorYFromDialT(dialT: number, tops: number[]): number {
   return tops[i] + frac * (tops[i + 1] - tops[i]);
 }
 
+export function grabOffsetFromClientX(
+  clientX: number,
+  railLeft: number,
+  slot: number,
+  currentDialT: number,
+): number {
+  if (slot <= 0) {
+    return 0.5;
+  }
+  return (clientX - railLeft) / slot - currentDialT;
+}
+
+export function dialTFromClientX(
+  clientX: number,
+  railLeft: number,
+  slot: number,
+  grabOffset: number,
+  lastIndex: number,
+): number {
+  if (slot <= 0 || lastIndex < 0) {
+    return 0;
+  }
+  const t = (clientX - railLeft) / slot - grabOffset;
+  return Math.min(lastIndex, Math.max(0, t));
+}
+
 function sectionTops(nav: HTMLElement): number[] {
   const links = [
     ...nav.querySelectorAll<HTMLAnchorElement>(".agenda-rail__track a"),
@@ -71,6 +97,8 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
   let dragging = false;
   let moved = false;
   let startX = 0;
+  let grabOffset = 0.5;
+  let lastAppliedX = Number.NaN;
   let tops = sectionTops(nav);
   let raf = 0;
 
@@ -103,51 +131,125 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     applyFromScroll();
   };
 
-  const onPointerDown = (event: PointerEvent) => {
-    if (dial === null) {
-      return;
-    }
-    dragging = true;
-    moved = false;
-    startX = event.clientX;
-    tops = sectionTops(nav);
-    dial.setPointerCapture(event.pointerId);
-  };
+  const lastIndex = Math.max(0, links.length - 1);
 
-  const onPointerMove = (event: PointerEvent) => {
-    if (!dragging || dial === null) {
+  const dragToClientX = (clientX: number) => {
+    if (!dragging) {
       return;
     }
-    if (Math.abs(event.clientX - startX) > 4) {
+    if (clientX === lastAppliedX) {
+      return;
+    }
+    lastAppliedX = clientX;
+    if (Math.abs(clientX - startX) > 4) {
       moved = true;
     }
     const rect = nav.getBoundingClientRect();
     const slot = rect.width / 7;
-    const dialT = Math.min(
-      6,
-      Math.max(0, (event.clientX - rect.left) / slot - 0.5),
+    const dialT = dialTFromClientX(
+      clientX,
+      rect.left,
+      slot,
+      grabOffset,
+      lastIndex,
     );
     applyDial(nav, dialT);
     const anchorY = anchorYFromDialT(dialT, tops);
-    window.scrollTo(0, anchorY - nav.getBoundingClientRect().height);
+    window.scrollTo(0, anchorY - rect.height);
   };
 
-  const onPointerUp = (event: PointerEvent) => {
+  const stopWindowDrag = () => {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("mousemove", onMouseMove);
+    window.removeEventListener("mouseup", onMouseUp);
+    window.removeEventListener("touchmove", onTouchMove);
+    window.removeEventListener("touchend", onTouchEnd);
+  };
+
+  const finishDrag = (clientX: number, allowClick: boolean) => {
     if (!dragging) {
       return;
     }
     dragging = false;
-    if (!moved) {
+    lastAppliedX = Number.NaN;
+    stopWindowDrag();
+    if (allowClick && !moved) {
       const rect = nav.getBoundingClientRect();
       const index = Math.min(
-        links.length - 1,
-        Math.max(0, Math.floor(((event.clientX - rect.left) / rect.width) * 7)),
+        lastIndex,
+        Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * 7)),
       );
       const href = links[index]?.getAttribute("href");
       if (href) {
         window.location.hash = href.replace(/^#/, "");
       }
     }
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    dragToClientX(event.clientX);
+  };
+
+  const onMouseMove = (event: MouseEvent) => {
+    if (event.buttons === 0) {
+      return;
+    }
+    dragToClientX(event.clientX);
+  };
+
+  const onTouchMove = (event: TouchEvent) => {
+    const touch = event.touches[0];
+    if (touch === undefined) {
+      return;
+    }
+    event.preventDefault();
+    dragToClientX(touch.clientX);
+  };
+
+  const onPointerUp = (event: PointerEvent) => {
+    finishDrag(event.clientX, true);
+  };
+
+  const onMouseUp = (event: MouseEvent) => {
+    finishDrag(event.clientX, true);
+  };
+
+  const onTouchEnd = (event: TouchEvent) => {
+    const touch = event.changedTouches[0];
+    finishDrag(touch === undefined ? startX : touch.clientX, true);
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (
+      dial === null ||
+      (event.pointerType === "mouse" && event.button !== 0)
+    ) {
+      return;
+    }
+    if (event.pointerType !== "mouse") {
+      event.preventDefault();
+    }
+    dragging = true;
+    moved = false;
+    startX = event.clientX;
+    lastAppliedX = Number.NaN;
+    tops = sectionTops(nav);
+    const rect = nav.getBoundingClientRect();
+    const slot = rect.width / 7;
+    const current = dialTFromAnchor(window.scrollY + rect.height, tops);
+    grabOffset = grabOffsetFromClientX(event.clientX, rect.left, slot, current);
+    try {
+      dial.setPointerCapture(event.pointerId);
+    } catch {
+      // Synthetic or unsupported pointers still work through window listeners.
+    }
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
   };
 
   const past = document.querySelector(".agenda-past");
@@ -168,21 +270,16 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
   window.addEventListener("load", onLayout);
   past?.addEventListener("toggle", onLayout);
   dial?.addEventListener("pointerdown", onPointerDown);
-  dial?.addEventListener("pointermove", onPointerMove);
-  dial?.addEventListener("pointerup", onPointerUp);
-  dial?.addEventListener("pointercancel", onPointerUp);
   applyFromScroll();
 
   return () => {
+    stopWindowDrag();
     resizeObserver?.disconnect();
     window.removeEventListener("scroll", syncFromScroll);
     window.removeEventListener("resize", onLayout);
     window.removeEventListener("load", onLayout);
     past?.removeEventListener("toggle", onLayout);
     dial?.removeEventListener("pointerdown", onPointerDown);
-    dial?.removeEventListener("pointermove", onPointerMove);
-    dial?.removeEventListener("pointerup", onPointerUp);
-    dial?.removeEventListener("pointercancel", onPointerUp);
     if (raf !== 0) {
       cancelAnimationFrame(raf);
     }
