@@ -108,7 +108,7 @@ describe("detail action rail CSS", () => {
       /@media\s*\(min-width:\s*54rem\)\s*\{[^}]*\.detail-hero\s*>\s*\.detail-actions\s*\{[^}]*flex-direction:\s*column/s,
     );
     expect(detailCss).toMatch(
-      /@media\s*\(min-width:\s*54rem\)\s*\{[^}]*grid-row-start:\s*2/s,
+      /@media\s*\(min-width:\s*54rem\)\s*\{\s*\.detail-hero\s*>\s*\.detail-actions\s*\{(?:(?!grid-row-start)[^}])*\}\s*\.detail-hero:has\(>\s*\.detail-hero__bild\)\s*>\s*\.detail-actions\s*\{[^}]*grid-row-start:\s*2/s,
     );
   });
 

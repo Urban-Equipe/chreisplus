@@ -136,6 +136,9 @@
     align-self: start;
     flex-direction: column;
     grid-column: 2;
+  }
+
+  .detail-hero:has(> .detail-hero__bild) > .detail-actions {
     grid-row-start: 2;
   }
 }
