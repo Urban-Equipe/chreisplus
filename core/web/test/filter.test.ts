@@ -377,12 +377,10 @@ describe("applyFilter", () => {
       ),
     ).toEqual([]);
     expect(
-      applyFilter(
-        entities,
-        { ...state, kategorien: ["meet"] },
-        byId,
-        { mount: "liste", now },
-      ).map((e) => e.id),
+      applyFilter(entities, { ...state, kategorien: ["meet"] }, byId, {
+        mount: "liste",
+        now,
+      }).map((e) => e.id),
     ).toEqual(["tp_park"]);
   });
 
@@ -736,9 +734,9 @@ describe("filter headings", () => {
     expect(filterMetaDescription(state, labels, names)).toBe(
       "Liste der Treffpunkte, Treffen.",
     );
-    expect(
-      filterHeading({ ...state, typ: "aktivitaet" }, labels, names),
-    ).toBe("Aktivitäten – Treffen – Diese Woche");
+    expect(filterHeading({ ...state, typ: "aktivitaet" }, labels, names)).toBe(
+      "Aktivitäten – Treffen – Diese Woche",
+    );
   });
 });
 

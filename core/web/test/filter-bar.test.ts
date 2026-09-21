@@ -124,7 +124,9 @@ describe("FilterBar", () => {
       "utf8",
     );
     for (const src of [liste, karte]) {
-      expect(src).toContain('state.typ === "treffpunkt" && state.zeit !== null');
+      expect(src).toContain(
+        'state.typ === "treffpunkt" && state.zeit !== null',
+      );
       expect(src).toMatch(/\{\s*\.\.\.state,\s*zeit:\s*null\s*\}/);
     }
   });
