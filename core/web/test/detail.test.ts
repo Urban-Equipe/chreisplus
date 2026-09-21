@@ -549,6 +549,46 @@ describe("treffpunktDetails", () => {
     expect(details?.merkmale.zielgruppe[0]?.label).toBe("Zielgruppe");
   });
 
+  it("drops Anreise (ZVV) merkmale and keeps other hinweise", () => {
+    const details = treffpunktDetails(
+      entity({
+        merkmale: [
+          {
+            gruppe: "hinweis",
+            bezeichnung: { de: "Anreise (ZVV)" },
+            werte: [
+              "https://www.zvv.ch/de/fahrplan-und-informationen/fahrplan.html?toname=Park",
+            ],
+          },
+          {
+            gruppe: "hinweis",
+            bezeichnung: { de: "ÖV-Anbindung" },
+            werte: ["https://www.zvv.ch/de/index.html"],
+          },
+        ],
+      }),
+    );
+    expect(details?.merkmale.hinweis.map((item) => item.label)).toEqual([
+      "ÖV-Anbindung",
+    ]);
+  });
+
+  it("returns null when Anreise (ZVV) is the only extra field", () => {
+    expect(
+      treffpunktDetails(
+        entity({
+          merkmale: [
+            {
+              gruppe: "hinweis",
+              bezeichnung: { de: "Anreise (ZVV)" },
+              werte: ["https://www.zvv.ch/de"],
+            },
+          ],
+        }),
+      ),
+    ).toBeNull();
+  });
+
   it("returns null when all structures are empty", () => {
     expect(
       treffpunktDetails(

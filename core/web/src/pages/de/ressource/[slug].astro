@@ -1,4 +1,5 @@
 ---
+import DetailActions from "../../../components/DetailActions.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import DetailOrt from "../../../components/DetailOrt.astro";
 import Header from "../../../components/Header.astro";
@@ -21,6 +22,7 @@ import {
 import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import { indexById, resolveRef } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
+import { zvvFahrplanHref } from "../../../lib/detail/zvv";
 import { loadKategorien } from "../../../lib/export/load-config";
 import { buildMapFeatures } from "../../../lib/karte/features";
 import { pinColorsForEntity } from "../../../lib/karte/pin-colors";
@@ -94,6 +96,8 @@ const treffpunktOk =
     ? treffpunkt
     : null;
 const pin = resolveMapPin(entity, byId, base);
+const zvvHref =
+  pin === null ? null : zvvFahrplanHref({ title, lat: pin.lat, lon: pin.lon });
 const showOrt = treffpunktOk !== null || pin !== null;
 const pins = pinColorsForEntity(entity.entitaet, theme.types);
 ---
@@ -122,6 +126,7 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
             <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
           )}
           <h1>{title}</h1>
+          <DetailActions zvvHref={zvvHref} />
           {capped !== null && <p>{capped}</p>}
           {treffpunktOk !== null && (
             <p>
