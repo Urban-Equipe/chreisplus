@@ -95,7 +95,9 @@ describe("detail action rail CSS", () => {
     expect(themeCss).toMatch(
       /\.page-shell--detail-prose:has\(\.detail-actions\)\s*\{[^}]*max-inline-size:\s*min\(\s*calc\(\s*var\(--detail-prose-max-inline\)\s*\+\s*1rem\s*\+\s*2\.75rem\s*\)/s,
     );
-    expect(detailCss).toMatch(/\.detail-hero\s*\{[^}]*display:\s*grid/s);
+    expect(detailCss).toMatch(
+      /\.detail-hero:has\(>\s*\.detail-actions\)\s*\{[^}]*display:\s*grid/s,
+    );
     expect(detailCss).toMatch(
       /\.detail-hero\s*>\s*\.detail-actions\s*\{[^}]*flex-direction:\s*row/s,
     );
@@ -106,7 +108,7 @@ describe("detail action rail CSS", () => {
       /@media\s*\(min-width:\s*54rem\)\s*\{[^}]*\.detail-hero\s*>\s*\.detail-actions\s*\{[^}]*flex-direction:\s*column/s,
     );
     expect(detailCss).toMatch(
-      /@media\s*\(min-width:\s*54rem\)\s*\{[^}]*grid-row:\s*2\s*\/\s*-1/s,
+      /@media\s*\(min-width:\s*54rem\)\s*\{[^}]*grid-row-start:\s*2/s,
     );
   });
 
