@@ -58,6 +58,20 @@ describe("FilterBar", () => {
     expect(src).not.toContain("--marker-bg");
   });
 
+  it("hides Agenda and Zeit chips when typ is Treffpunkte", () => {
+    const filterBar = readFileSync(path, "utf8");
+    const ansicht = readFileSync(
+      join(webRoot, "src/components/AnsichtNav.astro"),
+      "utf8",
+    );
+    expect(ansicht).toContain('state.typ !== "treffpunkt"');
+    expect(ansicht).toContain('current === "agenda"');
+    expect(filterBar).toContain('state.typ !== "treffpunkt"');
+    expect(filterBar).toMatch(
+      /state\.typ !== "treffpunkt"[\s\S]*filter-bar__zeit/,
+    );
+  });
+
   it("styles the open quartier details as a select overlay", () => {
     const src = readFileSync(path, "utf8");
     expect(src).toContain("<details");

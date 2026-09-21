@@ -26,12 +26,14 @@ const views = [
     label: "Karte",
     href: toggleKarteHref(state, base),
   },
-  {
+];
+if (state.typ !== "treffpunkt" || current === "agenda") {
+  views.push({
     id: "agenda" as const,
     label: "Agenda",
     href: toggleAgendaHref(state, base),
-  },
-];
+  });
+}
 ---
 
 <nav aria-label="Ansicht" class="ansicht-toggle">
