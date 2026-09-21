@@ -234,16 +234,25 @@ export function stripUmamiScripts(html: string): string {
 }
 
 const AGENDA_RAIL_MODULE_SCRIPT =
-  /<script\b[^>]*\btype=["']module["'][^>]*(?:\bsrc="[^"]*(?:AgendaDayRail|agenda-day-rail)[^"]*"[^>]*>\s*<\/script>|>(?:(?!<\/script>)[\s\S])*\[data-agenda-rail\][\s\S]*?<\/script>)/gi;
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*(?:AgendaDayRail|agenda-day-rail)[^"]*"[^>]*>\s*<\/script>/gi;
 
 export function stripAgendaRailModuleScripts(html: string): string {
   return html.replace(AGENDA_RAIL_MODULE_SCRIPT, "");
 }
 
+const SUCHE_PAGE_MODULE_SCRIPT =
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*(?:SuchePageClient|suche-page-client)[^"]*"[^>]*>\s*<\/script>/gi;
+
+export function stripSuchePageModuleScripts(html: string): string {
+  return html.replace(SUCHE_PAGE_MODULE_SCRIPT, "");
+}
+
 export function assertNoClientJs(html: string) {
-  const withoutUmami = stripAgendaRailModuleScripts(stripUmamiScripts(html));
-  expect(withoutUmami).not.toMatch(/<script[^>]*\ssrc=/i);
-  for (const m of withoutUmami.matchAll(/<script\b([^>]*)>/gi)) {
+  const withoutAllowed = stripSuchePageModuleScripts(
+    stripAgendaRailModuleScripts(stripUmamiScripts(html)),
+  );
+  expect(withoutAllowed).not.toMatch(/<script[^>]*\ssrc=/i);
+  for (const m of withoutAllowed.matchAll(/<script\b([^>]*)>/gi)) {
     expect(m[1]).toMatch(/type=["']application\/ld\+json["']/);
   }
 }

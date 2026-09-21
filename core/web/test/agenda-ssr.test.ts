@@ -91,7 +91,10 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('aria-label="Tage"');
     expect(html).toContain("data-agenda-rail");
     expect(html).toMatch(
-      /<script\b[^>]*\btype=["']module["'][^>]*(?:\bsrc="[^"]*(?:AgendaDayRail|agenda-day-rail)|>(?:(?!<\/script>)[\s\S])*\[data-agenda-rail\])/i,
+      /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="\/_astro\/[^"]*(?:AgendaDayRail|agenda-day-rail)[^"]*\.js"/i,
+    );
+    expect(html).not.toMatch(
+      /<script\b[^>]*\btype=["']module["'][^>]*>\s*(?:import|const|document)/i,
     );
     expect(html).toContain('aria-label="Dienstag"');
     expect(html).toContain(">DI<");

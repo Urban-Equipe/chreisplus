@@ -774,6 +774,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(sucheHintText).toContain(
         "Sie können weiterhin über Liste, Treffpunkte, Aktivitäten und Ressourcen stöbern.",
       );
+      expect(sucheHtml).toMatch(
+        /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="\/_astro\/[^"]*(?:SuchePageClient|suche-page-client)[^"]*\.js"/i,
+      );
+      expect(sucheHtml).not.toMatch(
+        /<script\b[^>]*\btype=["']module["'][^>]*>\s*(?:import|const|document)/i,
+      );
+      assertNoClientJs(sucheHtml);
 
       const listHtml = readFileSync(
         join(clientDist, "de/liste/treffpunkt/index.html"),

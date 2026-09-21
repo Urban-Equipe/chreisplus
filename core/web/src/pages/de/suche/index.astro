@@ -2,6 +2,7 @@
 import DetailHead from "../../../components/DetailHead.astro";
 import Header from "../../../components/Header.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
+import SuchePageClient from "../../../components/SuchePageClient.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { canonicalUrl } from "../../../lib/detail/paths";
 import { parseSiteOrigin } from "../../../lib/detail/site";
@@ -44,33 +45,6 @@ const jsonLd = buildSucheJsonLd(base, site);
       <ul class="suche-treffer" id="suche-ergebnisse" aria-live="polite"></ul>
       <SiteFuss base={base} />
     </main>
-    <script>
-    import { mountSuche } from "../../../scripts/suche-client";
-
-    const form = document.getElementById("suche-hauptform");
-    const input = document.getElementById("site-suche");
-    const results = document.getElementById("suche-ergebnisse");
-    const emptyEl = document.getElementById("suche-leer");
-    const noneEl = document.getElementById("suche-keine");
-    const hintEl = document.getElementById("suche-js-hinweis");
-    if (
-      form instanceof HTMLFormElement &&
-      input instanceof HTMLInputElement &&
-      results instanceof HTMLUListElement &&
-      emptyEl instanceof HTMLElement &&
-      noneEl instanceof HTMLElement &&
-      hintEl instanceof HTMLElement
-    ) {
-      mountSuche({
-        base: import.meta.env.BASE_URL,
-        form,
-        input,
-        results,
-        emptyEl,
-        noneEl,
-        hintEl,
-      });
-    }
-    </script>
+    <SuchePageClient />
   </body>
 </html>

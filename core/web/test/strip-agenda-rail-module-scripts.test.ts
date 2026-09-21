@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { stripAgendaRailModuleScripts } from "./helpers/build-harness";
 
 describe("stripAgendaRailModuleScripts", () => {
-  it("strips an inline module whose body contains [data-agenda-rail]", () => {
+  it("does not strip an inline module whose body contains [data-agenda-rail]", () => {
     const html = `<html><script type="module">document.querySelector("[data-agenda-rail]")</script></html>`;
-    expect(stripAgendaRailModuleScripts(html)).toBe("<html></html>");
+    expect(stripAgendaRailModuleScripts(html)).toBe(html);
   });
 
   it("strips src modules named AgendaDayRail or agenda-day-rail", () => {
@@ -15,13 +15,11 @@ describe("stripAgendaRailModuleScripts", () => {
     expect(stripAgendaRailModuleScripts(chunk)).toBe("");
   });
 
-  it("does not remove a preceding unrelated module when a later script has [data-agenda-rail]", () => {
+  it("leaves a preceding unrelated module and an inline rail script untouched", () => {
     const html = [
       `<script type="module">console.log("leak")</script>`,
       `<script type="module">document.querySelector("[data-agenda-rail]")</script>`,
     ].join("");
-    expect(stripAgendaRailModuleScripts(html)).toBe(
-      `<script type="module">console.log("leak")</script>`,
-    );
+    expect(stripAgendaRailModuleScripts(html)).toBe(html);
   });
 });

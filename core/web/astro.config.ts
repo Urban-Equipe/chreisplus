@@ -62,5 +62,11 @@ export default defineConfig({
     // MapLibre starts its worker with { type: "module" }, so the emitted
     // worker bundle has to be an ES module too.
     worker: { format: "es" },
+    build: {
+      // Small processed <script> tags are otherwise inlined as type=module
+      // bodies. Production CSP is script-src 'self' without unsafe-inline,
+      // so client modules must stay hashed /_astro/*.js files.
+      assetsInlineLimit: 0,
+    },
   },
 });
