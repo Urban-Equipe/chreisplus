@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-17T18:41:00.000Z",
+  "generatedAt": "2026-09-21T08:06:00.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -313,25 +313,25 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ink cut-corner submit used on search, Abo, and Meldung.",
+      "description": "Ink square submit used on search, Abo, and Meldung.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">Suchen</button>",
-      "css": ".ds-btn-primary { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0 0.75rem 0.75rem 0.75rem; color: var(--color-paper); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; } .ds-btn-primary:hover { background: color-mix(in srgb, var(--color-ink) 84%, var(--color-paper)); } .ds-btn-primary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-btn-primary:active { background: var(--color-ink); }"
+      "css": ".ds-btn-primary { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-paper); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; } .ds-btn-primary:hover { background: color-mix(in srgb, var(--color-ink) 84%, var(--color-paper)); } .ds-btn-primary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-btn-primary:active { background: var(--color-ink); }"
     },
     {
       "name": "Search Field",
       "kind": "input",
       "refersTo": "input-search",
-      "description": "Split-radius search: paper field, ink submit, 2.75rem hits.",
+      "description": "Square search pair: paper field, ink submit, 2.75rem hits.",
       "html": "<form class=\"ds-search\" role=\"search\"><label class=\"ds-search__label\" for=\"ds-q\">Suche</label><div class=\"ds-search__row\"><input id=\"ds-q\" class=\"ds-search__input\" type=\"search\" name=\"q\" /><button class=\"ds-search__btn\" type=\"submit\">Suchen</button></div></form>",
-      "css": ".ds-search { display: grid; gap: 0.25rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); color: var(--color-ink); } .ds-search__label { font-size: 0.875rem; font-weight: 900; } .ds-search__row { display: flex; min-width: 0; } .ds-search__input { appearance: none; background: var(--color-paper); border: 2px solid var(--color-ink); border-inline-end: 0; border-radius: 0 0 0 0.75rem; color: var(--color-ink); flex: 1 1 auto; font: inherit; min-height: 2.75rem; min-width: 0; padding: 0.55rem 0.75rem; } .ds-search__btn { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0 0.75rem 0.75rem 0; color: var(--color-paper); cursor: pointer; font: inherit; font-weight: 900; min-height: 2.75rem; padding-inline: 0.9rem; } .ds-search__input:focus-visible, .ds-search__btn:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-search__btn:hover { background: color-mix(in srgb, var(--color-ink) 84%, var(--color-paper)); }"
+      "css": ".ds-search { display: grid; gap: 0.25rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); color: var(--color-ink); } .ds-search__label { font-size: 0.875rem; font-weight: 900; } .ds-search__row { display: flex; min-width: 0; } .ds-search__input { appearance: none; background: var(--color-paper); border: 2px solid var(--color-ink); border-inline-end: 0; border-radius: 0; color: var(--color-ink); flex: 1 1 auto; font: inherit; min-height: 2.75rem; min-width: 0; padding: 0.55rem 0.75rem; } .ds-search__btn { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-paper); cursor: pointer; font: inherit; font-weight: 900; min-height: 2.75rem; padding-inline: 0.9rem; } .ds-search__input:focus-visible, .ds-search__btn:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-search__btn:hover { background: color-mix(in srgb, var(--color-ink) 84%, var(--color-paper)); }"
     },
     {
-      "name": "Cut-corner Field",
+      "name": "Text Field",
       "kind": "input",
-      "refersTo": "input-cut",
-      "description": "Abo/Meldung text field: square top-left, 0.75rem elsewhere.",
+      "refersTo": "input",
+      "description": "Abo/Meldung text field: paper fill, 1px ink border, square corners.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">E-Mail</span><input class=\"ds-field__input\" type=\"email\" autocomplete=\"email\" /></label>",
-      "css": ".ds-field { display: grid; color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-field__label { font-weight: 400; } .ds-field__input { background: var(--color-paper); border: 1px solid var(--color-ink); border-radius: 0 0.75rem 0.75rem 0.75rem; color: var(--color-ink); font: inherit; margin-block: 0.25rem 0; max-width: 32rem; min-height: 2.75rem; padding: 0.65rem 0.75rem; width: 100%; } .ds-field__input:hover { border-color: var(--color-ink); } .ds-field__input:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "css": ".ds-field { display: grid; color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-field__label { font-weight: 400; } .ds-field__input { background: var(--color-paper); border: 1px solid var(--color-ink); border-radius: 0; color: var(--color-ink); font: inherit; margin-block: 0.25rem 0; max-width: 32rem; min-height: 2.75rem; padding: 0.65rem 0.75rem; width: 100%; } .ds-field__input:hover { border-color: var(--color-ink); } .ds-field__input:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Marker Link",
@@ -363,7 +363,7 @@
       "refersTo": "ansicht-current",
       "description": "Icon segmented control for Liste, Karte, Agenda. Current segment is ink-filled.",
       "html": "<nav class=\"ds-ansicht\" aria-label=\"Ansicht\"><a class=\"ds-ansicht__item\" href=\"#\" title=\"Liste\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 7h14M5 12h14M5 17h10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" /></svg><span class=\"ds-vh\">Liste</span></a><span class=\"ds-ansicht__item ds-ansicht__item--current\" aria-current=\"page\" title=\"Karte\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2v-13Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" /><path d=\"M9 4.5v13M15 6.5v13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" /></svg><span class=\"ds-vh\">Karte</span></span><a class=\"ds-ansicht__item\" href=\"#\" title=\"Agenda\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"4\" y=\"6\" width=\"16\" height=\"14\" rx=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" /><path d=\"M8 4v4M16 4v4M4 10h16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" /></svg><span class=\"ds-vh\">Agenda</span></a></nav>",
-      "css": ".ds-ansicht { border: 2px solid var(--color-ink); border-radius: 0.75rem; color: var(--color-ink); display: inline-flex; font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-ansicht__item { align-items: center; color: inherit; display: inline-flex; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; padding: 0.35rem 0.8rem; text-decoration: none; } .ds-ansicht__item:not(:last-child) { border-inline-end: 2px solid var(--color-ink); } .ds-ansicht__item:first-child { border-radius: 0.6rem 0 0 0.6rem; } .ds-ansicht__item:last-child { border-radius: 0 0.6rem 0.6rem 0; } .ds-ansicht__item:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-ansicht__item:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-ansicht__item--current { background: var(--color-ink); color: var(--color-paper); } .ds-vh { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; }"
+      "css": ".ds-ansicht { border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); display: inline-flex; font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-ansicht__item { align-items: center; color: inherit; display: inline-flex; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; padding: 0.35rem 0.8rem; text-decoration: none; } .ds-ansicht__item:not(:last-child) { border-inline-end: 2px solid var(--color-ink); } .ds-ansicht__item:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-ansicht__item:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-ansicht__item--current { background: var(--color-ink); color: var(--color-paper); } .ds-vh { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; }"
     },
     {
       "name": "Type Nav Group",
@@ -377,17 +377,17 @@
       "name": "Map Canvas",
       "kind": "custom",
       "refersTo": "karte-canvas",
-      "description": "Browse and detail map frame: muted wash, mixed-ink hairline, 1rem cut corner. Not a floating card; no drop shadow.",
+      "description": "Browse and detail map frame: muted wash, mixed-ink hairline, square corners. Not a floating card; no drop shadow.",
       "html": "<div class=\"ds-karte\"><div class=\"ds-karte__canvas\" aria-label=\"Interaktive Karte\"></div><p class=\"ds-karte__attr\">Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps</p></div>",
-      "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0 1rem 1rem 1rem; min-height: 12rem; overflow: hidden; width: 100%; } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0; min-height: 12rem; overflow: hidden; width: 100%; } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
-      "name": "Option Pill",
+      "name": "Option Chip",
       "kind": "chip",
-      "refersTo": "option-pill",
-      "description": "Selectable frequency/option pill: paper rest, ink when checked.",
+      "refersTo": "option",
+      "description": "Selectable frequency/option chip: paper rest, ink when checked, square corners.",
       "html": "<div class=\"ds-pills\"><label class=\"ds-pill\"><input type=\"radio\" name=\"ds-freq\" value=\"woechentlich\" checked /> Wöchentlich</label><label class=\"ds-pill\"><input type=\"radio\" name=\"ds-freq\" value=\"monatlich\" /> Monatlich</label></div>",
-      "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-pill { background: var(--color-paper); border: 1px solid var(--color-ink); border-radius: 999px; color: var(--color-ink); cursor: pointer; padding: 0.35rem 0.7rem; } .ds-pill:has(input:checked) { background: var(--color-ink); color: var(--color-paper); } .ds-pill:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-pill:focus-within { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-pill input { margin-inline-end: 0.35rem; }"
+      "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-pill { background: var(--color-paper); border: 1px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; padding: 0.35rem 0.7rem; } .ds-pill:has(input:checked) { background: var(--color-ink); color: var(--color-paper); } .ds-pill:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-pill:focus-within { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-pill input { margin-inline-end: 0.35rem; }"
     }
   ],
   "narrative": {
@@ -399,7 +399,7 @@
       "Neutrals (ink, paper, muted) never change with the season",
       "Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase",
       "Marker-link on every card and detail; hover/focus always has a non-colour cue",
-      "Cut-corner controls (square top-left) and 2.75rem touch targets",
+      "Rectangular controls and 2.75rem touch targets; category chips are the only circles",
       "WCAG 2.2 AA + APCA gated per season"
     ],
     "rules": [
@@ -449,8 +449,8 @@
         "section": "elevation"
       },
       {
-        "name": "The Cut-Corner Rule",
-        "body": "Primary fields and filled buttons use square top-left + 0.75rem on the other corners. Circles are for category icons only; pills are for selectable options.",
+        "name": "The Sharp Geometry Rule",
+        "body": "Every chrome element is a rectangle or a full circle. Circles are for category icon chips only. No hybrid forms (cut-corner, pill, or mixed radii).",
         "section": "shapes"
       },
       {
@@ -477,7 +477,7 @@
       "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native <details> overlay in FilterBar.",
       "Don't revive two-letter oversized graphics or Ressource photos.",
       "Don't invent testimonials, partner logos, usage numbers, or extra public locales.",
-      "Don't add drop shadows, a third Roboto cut, or a second type family to “enrich” the quiet atlas."
+      "Don't add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas."
     ]
   }
 }

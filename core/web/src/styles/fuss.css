@@ -51,7 +51,7 @@
 
 .site-fuss__cc {
   background: var(--color-ink, #231f20);
-  border-radius: 2px;
+  border-radius: 0;
   color: var(--color-paper, #fff);
   font-size: 0.62rem;
   font-weight: 700;

@@ -32,7 +32,7 @@ describe("FilterBar", () => {
       /\.filter-bar__quartier\s*\{[^}]*margin-inline-start:\s*auto/s,
     );
     expect(css).toMatch(
-      /\.filter-bar__quartier summary\s*\{[^}]*border-radius:\s*0 0\.75rem 0\.75rem 0\.75rem/s,
+      /\.filter-bar__quartier summary\s*\{[^}]*border-radius:\s*0;/s,
     );
   });
 

@@ -61,7 +61,8 @@ html {
 
 .entry-card__time {
   background: var(--marker-bg, var(--color-type-aktivitaet-marker));
-  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  border: 2px solid var(--color-paper, #fff);
+  border-radius: 0;
   color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
   font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
   font-size: 0.875rem;
@@ -190,7 +191,7 @@ html {
   );
   border: 1px solid
     color-mix(in srgb, var(--color-ink, #231f20) 32%, transparent);
-  border-radius: 999px;
+  border-radius: 0;
   color: var(--color-ink, #231f20);
   display: inline-flex;
   font-size: 0.875rem;
@@ -213,7 +214,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   display: inline-flex;
   margin-block: 0.15rem 1rem;
   border: 2px solid var(--color-ink, #231f20);
-  border-radius: 0.75rem;
+  border-radius: 0;
 }
 
 .filter-bar {
@@ -288,7 +289,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 .filter-bar__quartier summary {
   align-items: center;
   border: 2px solid var(--color-ink, #231f20);
-  border-radius: 0 0.75rem 0.75rem 0.75rem;
+  border-radius: 0;
   cursor: pointer;
   display: inline-flex;
   font-weight: 900;
@@ -309,6 +310,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 .filter-bar__quartier ul {
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0;
   inset-inline-end: 0;
   list-style: none;
   margin: 0;
@@ -348,16 +350,6 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 nav[aria-label="Ansicht"] a:not(:last-child),
 nav[aria-label="Ansicht"] span[aria-current="page"]:not(:last-child) {
   border-inline-end: 2px solid var(--color-ink, #231f20);
-}
-
-nav[aria-label="Ansicht"] a:first-child,
-nav[aria-label="Ansicht"] span[aria-current="page"]:first-child {
-  border-radius: 0.75rem 0 0 0.75rem;
-}
-
-nav[aria-label="Ansicht"] a:last-child,
-nav[aria-label="Ansicht"] span[aria-current="page"]:last-child {
-  border-radius: 0 0.75rem 0.75rem 0;
 }
 
 nav[aria-label="Ansicht"] a:hover {

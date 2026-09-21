@@ -19,7 +19,7 @@
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #231f20);
   border-inline-end: 0;
-  border-radius: 0 0 0 0.75rem;
+  border-radius: 0;
   color: var(--color-ink, #231f20);
   flex: 1 1 auto;
   font: inherit;
@@ -31,7 +31,7 @@
 .site-suche button {
   background: var(--color-ink, #231f20);
   border: 2px solid var(--color-ink, #231f20);
-  border-radius: 0 0.75rem 0.75rem 0;
+  border-radius: 0;
   color: var(--color-paper, #fff);
   cursor: pointer;
   font: inherit;
