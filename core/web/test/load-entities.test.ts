@@ -43,7 +43,9 @@ describe("requireSchemasDir", () => {
     resetSchemasDirCache();
     try {
       expect(requireSourceSchemasDir()).toMatch(/core[/\\]schemas$/);
-      expect(requireSourceSchemasDir()).not.toBe(process.env.CHREISPLUS_SCHEMAS);
+      expect(requireSourceSchemasDir()).not.toBe(
+        process.env.CHREISPLUS_SCHEMAS,
+      );
     } finally {
       resetSchemasDirCache();
       if (saved === undefined) {
