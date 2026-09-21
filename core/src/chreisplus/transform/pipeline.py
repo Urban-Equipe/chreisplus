@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chreisplus.geo.geocode import (
-    GEOCODE_ENTITY_TYPES,
     Geocoder,
     GeoLookup,
     apply_geocode,
@@ -107,7 +106,7 @@ def transform_record(
     geocode_issues: list[RecordIssue] = []
     lookup: GeoLookup | None = None
     doc, geocode_issues, lookup = apply_geocode(doc, source.entitaet, geocoder)
-    if source.entitaet in GEOCODE_ENTITY_TYPES:
+    if source.entitaet in {"treffpunkt", "aktivitaet"}:
         doc.setdefault("lat", None)
         doc.setdefault("lon", None)
     issues: list[RecordIssue] = list(geocode_issues)
@@ -122,7 +121,9 @@ def transform_record(
         doc.get("lon"),
         instance_dir / "geo" / "quartiere.geojson",
     )
-    if source.entitaet in {"treffpunkt", "aktivitaet"}:
+    if source.entitaet in {"treffpunkt", "aktivitaet"} or (
+        source.entitaet == "organisation" and doc.get("lat") is not None
+    ):
         doc["quartier"] = quartier
         doc["kreis"] = kreis
         doc["ausserhalb_perimeter"] = ausserhalb

@@ -15,6 +15,7 @@ def test_altstadthaus_crawl_fetches_listing_fixture():
     assert source.adapter == "crawl"
     assert source.entitaet == "aktivitaet"
     assert source.organisation["name"] == "Altstadthaus"
+    assert source.organisation["adresse"] == "Obmannamtsgasse 15, 8001 Zürich"
     assert source.url == ("https://www.altstadthaus.ch/programm/angebote-altstadthaus")
     assert source.pagination is None
     assert "beschreibung" not in (source.selectors or {})

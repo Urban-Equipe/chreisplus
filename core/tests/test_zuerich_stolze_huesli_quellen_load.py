@@ -16,6 +16,7 @@ def test_stolze_huesli_quelle_loads():
     assert source.external_id_path == "uid"
     assert source.url == "https://stolze-huesli.ch/events/?ical=1"
     assert source.organisation["name"] == "Stolze Hüsli"
+    assert source.organisation["adresse"] == "Ottikerstrasse 51, 8006 Zürich"
     assert source.mapping == {
         "titel": "summary",
         "beschreibung": "description",

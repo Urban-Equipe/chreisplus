@@ -317,6 +317,23 @@ describe("buildCalendarIcs", () => {
     expect(ics).not.toContain("ak_bare@chreisplus");
   });
 
+  it("uses organisation adresse as LOCATION fallback", () => {
+    const haus: JoinedEntity = {
+      ...oneOff,
+      id: "og_haus",
+      external_id: "haus:haus",
+      entitaet: "organisation",
+      adresse: "Langmauerstrasse 7, 8006 Zürich",
+    };
+    const kurs: JoinedEntity = {
+      ...oneOff,
+      id: "ak_haus",
+      organisation_id: "og_haus",
+    };
+    const ics = buildCalendarIcs([kurs, haus], "Aktivitäten");
+    expect(ics).toContain("LOCATION:Langmauerstrasse 7\\, 8006 Zürich");
+  });
+
   it("skips naive and date-only starts; keeps offset/Z DTSTART", () => {
     const naive: JoinedEntity = {
       ...weekly,
@@ -459,6 +476,26 @@ describe("buildExports", () => {
       }).get(`export/quartier/${slug}.ics`) ?? ""
     );
   }
+
+  it("inherits organisation quartier in quartier ICS slices", () => {
+    const haus = {
+      ...oneOff,
+      id: "og_haus",
+      external_id: "haus:haus",
+      entitaet: "organisation" as const,
+      titel: undefined,
+      quartier: "Testquartier",
+    };
+    const inherited = {
+      ...oneOff,
+      id: "ak_org",
+      external_id: "haus:event-1",
+      organisation_id: "og_haus",
+      quartier: null,
+    };
+    const ics = quartierIcs([inherited, haus]);
+    expect(ics).toContain("ak_org@chreisplus");
+  });
 
   it("inherits Treffpunkt quartier in quartier ICS slices", () => {
     const place = tp({ id: "tp_q", quartier: "Testquartier" });

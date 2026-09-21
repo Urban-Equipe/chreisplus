@@ -69,4 +69,18 @@ describe("effectiveQuartier", () => {
   it("returns null when treffpunkt_id points at a non-treffpunkt entity", () => {
     expect(effectiveQuartier(wrongRef, byId)).toBeNull();
   });
+
+  it("inherits organisation quartier when treffpunkt is missing", () => {
+    const haus = entity({
+      id: "og_haus",
+      entitaet: "organisation",
+      quartier: "Hottingen",
+    });
+    const kurs = entity({
+      id: "ak_kurs",
+      entitaet: "aktivitaet",
+      organisation_id: "og_haus",
+    });
+    expect(effectiveQuartier(kurs, indexById([haus, kurs]))).toBe("Hottingen");
+  });
 });

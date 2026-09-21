@@ -136,7 +136,8 @@
       "required": ["name"],
       "properties": {
         "name": {"type": "string"},
-        "website": {"type": "string"}
+        "website": {"type": "string"},
+        "adresse": {"type": "string"}
       },
       "additionalProperties": true
     },

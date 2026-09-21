@@ -1,5 +1,6 @@
 import { publicQuelleHref } from "../detail/quelle-href";
 import { indexById } from "../detail/related";
+import { organisationPlace } from "../geo/organisation";
 import type { JoinedEntity } from "../types";
 import { ISO_DATETIME_WITH_OFFSET } from "../zeit/parse-instant";
 import { rruleValue } from "../zeit/rrule-value";
@@ -144,6 +145,11 @@ function vevent(
   lines.push(`SUMMARY:${escapeText(titelDe(entity))}`);
   if (typeof entity.adresse === "string" && entity.adresse.length > 0) {
     lines.push(`LOCATION:${escapeText(entity.adresse)}`);
+  } else {
+    const viaOrg = organisationPlace(entity, byId);
+    if (viaOrg?.adresse !== null && viaOrg?.adresse !== undefined) {
+      lines.push(`LOCATION:${escapeText(viaOrg.adresse)}`);
+    }
   }
   const quelleHref = publicQuelleHref(entity, byId);
   if (quelleHref !== null) {

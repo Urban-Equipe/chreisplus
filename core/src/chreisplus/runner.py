@@ -18,8 +18,14 @@ from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig, load_http_config
 from chreisplus.adapters.registry import fetch_batch
 from chreisplus.adapters.result import AdapterBatch
-from chreisplus.geo.geocode import Geocoder, GeoLookup, normalize_address_key
+from chreisplus.geo.geocode import (
+    Geocoder,
+    GeoLookup,
+    apply_geocode,
+    normalize_address_key,
+)
 from chreisplus.geo.geocode_cache import build_production_geocoder
+from chreisplus.geo.quartier import assign_quartier
 from chreisplus.health import classify_source_health
 from chreisplus.health_log import log_source_run
 from chreisplus.issues import RecordIssue
@@ -631,7 +637,21 @@ def _import_batch(
             changed += 1
 
     if source.entitaet != "organisation":
-        org_doc = _organisation_doc(source, now_iso)
+        org_index = load_index(instance_dir, "organisation", source.id)
+        org_external_id = upsert_key(source.id, source.id)
+        existing_org = _load_existing(org_index, org_external_id)
+        org_geocoder = geocoder
+        if isinstance(existing_org, dict) and existing_org.get("manuell_bearbeitet"):
+            org_geocoder = None
+        org_doc, org_lookup, org_issues = _organisation_doc(
+            source,
+            instance_dir,
+            now_iso,
+            geocoder=org_geocoder,
+            existing=existing_org,
+        )
+        geocode_counts = _note_geocode(geocode_counts, org_lookup)
+        alerts.extend(_issue_alert(issue) for issue in org_issues)
         org_errors = validate_entity(
             org_doc, "organisation", load_kategorien(instance_dir)
         )
@@ -644,7 +664,6 @@ def _import_batch(
                 }
             )
         else:
-            org_index = load_index(instance_dir, "organisation", source.id)
             org_outcome = _upsert(
                 instance_dir,
                 org_doc,
@@ -1259,9 +1278,19 @@ def _usable_external_id(record: dict, source: Source) -> str | None:
     return text or None
 
 
-def _organisation_doc(source: Source, now_iso: str) -> dict:
+def _organisation_doc(
+    source: Source,
+    instance_dir: Path,
+    now_iso: str,
+    *,
+    geocoder: Geocoder | None = None,
+    existing: dict | None = None,
+) -> tuple[dict, GeoLookup | None, list[RecordIssue]]:
     org = source.organisation
-    return {
+    adresse = org.get("adresse")
+    if not isinstance(adresse, str) or not adresse.strip():
+        adresse = None
+    doc: dict = {
         "id": f"og_{source.id}",
         "slug": source.id,
         "external_id": upsert_key(source.id, source.id),
@@ -1273,6 +1302,23 @@ def _organisation_doc(source: Source, now_iso: str) -> dict:
         "name": org["name"],
         "website": org.get("website"),
     }
+    if adresse is not None:
+        doc["adresse"] = adresse
+    lookup: GeoLookup | None = None
+    issues: list[RecordIssue] = []
+    if adresse is not None:
+        doc, issues, lookup = apply_geocode(doc, "organisation", geocoder)
+        _keep_stored_geo(doc, existing, lookup)
+        quartier, kreis, ausserhalb = assign_quartier(
+            doc.get("lat"),
+            doc.get("lon"),
+            instance_dir / "geo" / "quartiere.geojson",
+        )
+        if doc.get("lat") is not None or quartier is not None:
+            doc["quartier"] = quartier
+            doc["kreis"] = kreis
+            doc["ausserhalb_perimeter"] = ausserhalb
+    return doc, lookup, issues
 
 
 def _upsert(

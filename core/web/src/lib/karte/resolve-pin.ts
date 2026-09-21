@@ -1,5 +1,6 @@
 import { entityPath, type RoutedType } from "../detail/paths";
 import { resolveRef } from "../detail/related";
+import { organisationCoordinates } from "../geo/organisation";
 import type { JoinedEntity } from "../types";
 
 export type MapPin = {
@@ -54,7 +55,7 @@ function resolveCoordinates(
   ) {
     return { lat: treffpunkt.lat, lon: treffpunkt.lon };
   }
-  return null;
+  return organisationCoordinates(entity, byId);
 }
 
 export function resolveMapPin(
