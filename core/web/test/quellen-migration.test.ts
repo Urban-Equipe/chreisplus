@@ -70,7 +70,7 @@ describe("quellen hooks", () => {
     expect(hook).toContain("onRecordCreate");
     expect(hook).toContain("onRecordUpdate");
     expect(hook).toContain(HINWEIS);
-    expect(hook).toContain('e.record.set("hinweis"');
+    expect(hook).toMatch(/e\.record\.set\(\s*"hinweis"/);
   });
 
   it("matches the meldungen create pattern: set then next, no original()", () => {
