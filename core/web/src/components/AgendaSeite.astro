@@ -1,5 +1,6 @@
 ---
 import { agendaFilterPath } from "../lib/agenda/paths";
+import { agendaWeekDays, fillWeekGroups } from "../lib/agenda/week";
 import { canonicalUrl } from "../lib/detail/paths";
 import { indexById } from "../lib/detail/related";
 import { parseSiteOrigin } from "../lib/detail/site";
@@ -53,7 +54,7 @@ const filtered = applyFilter(entities, state, byId, {
   now,
   cutPast: false,
 });
-const cal = windowFor({ zeit: state.zeit, mount: "agenda", now });
+const cal = windowFor({ zeit: null, mount: "agenda", now });
 if (cal === null) {
   throw new Error("Agenda requires a time window");
 }
@@ -69,6 +70,8 @@ void Astro.request.url;
 const rows = split.remaining;
 const pastRows = split.past;
 const dayGroups = agendaDayGroups(rows);
+const week = agendaWeekDays(now);
+const remainingGroups = fillWeekGroups(week, dayGroups);
 const pastDayGroups = agendaDayGroups(pastRows);
 const seenEntities = new Set<(typeof entities)[number]>();
 const uniqueEntities = rows.flatMap((row) => {
@@ -147,19 +150,16 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
           />
         </details>
       )}
-      {rows.length === 0 ? (
-        <p>Keine Einträge.</p>
-      ) : (
-        <AgendaDayGroups
-          groups={dayGroups}
-          entities={entities}
-          labelByKey={labelByKey}
-          base={base}
-          themeAssets={themeAssets}
-          filter={state}
-          dayFormatter={dayFormatter}
-        />
-      )}
+      <AgendaDayGroups
+        groups={remainingGroups}
+        entities={entities}
+        labelByKey={labelByKey}
+        base={base}
+        themeAssets={themeAssets}
+        filter={state}
+        dayFormatter={dayFormatter}
+        sectionIdForDay={(key) => `tag-${key}`}
+      />
       <AboPanel
         state={state}
         mount="agenda"

@@ -74,6 +74,9 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain("Stand: 01.09.2026, 10:30");
     expect(html).not.toContain('<time datetime="2026-09-01T13:00:00.000Z"');
     expect(response.headers.get("cache-control")).toMatch(/no-store/);
+    expect(html).toContain('id="tag-2026-09-01"');
+    expect(html).toContain('id="tag-2026-09-07"');
+    expect((html.match(/class="agenda-day"/g) ?? []).length).toBeGreaterThanOrEqual(7);
 
     const heute = await fetchSsr(origin, "/de/agenda/zeit/heute/");
     expect(heute.status).toBe(200);
@@ -83,6 +86,18 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
     );
     expect(heuteHtml).toContain("Stand: 01.09.2026, 10:30");
+  });
+
+  it("emits empty remaining days instead of a page-level empty paragraph", async () => {
+    const response = await fetchSsr(origin, "/de/agenda/");
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+    expect((main.match(/id="tag-2026-09-0[1-7]"/g) ?? []).length).toBe(7);
+    expect(main).toContain("Keine Einträge.");
+    expect(main).not.toMatch(
+      /<p>Keine Einträge\.<\/p>\s*<section class="agenda-day"/,
+    );
   });
 });
 

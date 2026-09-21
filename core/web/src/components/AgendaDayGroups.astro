@@ -14,6 +14,7 @@ interface Props {
   themeAssets: CardThemeAssets;
   filter: FilterState | null;
   dayFormatter: Intl.DateTimeFormat;
+  sectionIdForDay?: (dayKey: string) => string | undefined;
 }
 
 const {
@@ -24,29 +25,34 @@ const {
   themeAssets,
   filter,
   dayFormatter,
+  sectionIdForDay,
 } = Astro.props;
 ---
 
 {groups.map(([dayKey, dayRows]) => (
-  <section class="agenda-day">
+  <section class="agenda-day" id={sectionIdForDay?.(dayKey)}>
     <h2>
       <time datetime={dayKey}>{dayFormatter.format(dayHeadingInstant(dayKey))}</time>
     </h2>
-    <ul class="eintrags-liste">
-      {dayRows.map(({ entity, occurrence }) => (
-        <EntryCard
-          model={cardModel(
-            entity,
-            entities,
-            labelByKey,
-            base,
-            filter,
-            themeAssets,
-          )}
-          heading="h3"
-          timeOverlay={timeOverlayForOccurrence(occurrence)}
-        />
-      ))}
-    </ul>
+    {dayRows.length === 0 ? (
+      <p>Keine Einträge.</p>
+    ) : (
+      <ul class="eintrags-liste">
+        {dayRows.map(({ entity, occurrence }) => (
+          <EntryCard
+            model={cardModel(
+              entity,
+              entities,
+              labelByKey,
+              base,
+              filter,
+              themeAssets,
+            )}
+            heading="h3"
+            timeOverlay={timeOverlayForOccurrence(occurrence)}
+          />
+        ))}
+      </ul>
+    )}
   </section>
 ))}
