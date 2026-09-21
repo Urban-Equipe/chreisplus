@@ -48,7 +48,7 @@ const quartiere = loadQuartiere(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const now = resolveNow();
-if (browseNeedsRequestClock(state)) {
+if (browseNeedsRequestClock(state) && state.typ !== "treffpunkt") {
   Astro.response.headers.set("Cache-Control", "private, no-store");
 }
 const filtered = applyFilter(entities, state, byId, {
@@ -65,7 +65,11 @@ const description = filterMetaDescription(
   labelByKey,
   quartierNameBySlug,
 );
-const canonical = canonicalUrl(filterPagePath(state, base), site);
+const canonicalState =
+  state.typ === "treffpunkt" && state.zeit !== null
+    ? { ...state, zeit: null }
+    : state;
+const canonical = canonicalUrl(filterPagePath(canonicalState, base), site);
 const jsonLd = buildListJsonLd({
   state,
   heading,

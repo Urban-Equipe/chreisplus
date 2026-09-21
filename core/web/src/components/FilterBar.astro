@@ -88,20 +88,22 @@ const typeVars =
         );
       })}
     </ul>
-    <p class="filter-bar__zeit">
-      {agendaZeitLinks
-        ? agendaZeitLinks.map(({ href, label }) => (
-            <a href={href}>{label}</a>
-          ))
-        : ZEIT_LABELS.map(({ value, label }) => (
-            <a
-              href={hrefFor(withZeit(state, state.zeit === value ? null : value))}
-              aria-current={state.zeit === value ? "true" : undefined}
-            >
-              {label}
-            </a>
-          ))}
-    </p>
+    {(agendaZeitLinks !== null || state.typ !== "treffpunkt") && (
+      <p class="filter-bar__zeit">
+        {agendaZeitLinks
+          ? agendaZeitLinks.map(({ href, label }) => (
+              <a href={href}>{label}</a>
+            ))
+          : ZEIT_LABELS.map(({ value, label }) => (
+              <a
+                href={hrefFor(withZeit(state, state.zeit === value ? null : value))}
+                aria-current={state.zeit === value ? "true" : undefined}
+              >
+                {label}
+              </a>
+            ))}
+      </p>
+    )}
     <details class="filter-bar__quartier">
       <summary>
         {quartierName ?? "Quartier"}

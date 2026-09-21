@@ -78,6 +78,9 @@ export function karteLocs(
   }
   for (const zeit of ["heute", "wochenende", "woche"] satisfies ZeitFacette[]) {
     for (const typ of typs) {
+      if (typ === "treffpunkt") {
+        continue;
+      }
       const state: FilterState = {
         typ,
         kategorien: [],

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-21T08:06:00.000Z",
+  "generatedAt": "2026-09-21T13:55:00.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -304,7 +304,12 @@
       {
         "name": "detail-prose",
         "value": "48rem",
-        "purpose": "Nested reading measure on entity detail and Rechtliches / Open Data / Quellenverzeichnis (--detail-prose-max-inline)."
+        "purpose": "Nested reading measure on entity detail and Rechtliches / Open Data / Quellenverzeichnis (--detail-prose-max-inline). Detail locator maps share this column."
+      },
+      {
+        "name": "map-canvas",
+        "value": "40rem",
+        "purpose": "Browse and detail locator canvas min-height drops from 28rem to 22rem below 40rem."
       }
     ]
   },
@@ -366,20 +371,28 @@
       "css": ".ds-ansicht { border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); display: inline-flex; font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-ansicht__item { align-items: center; color: inherit; display: inline-flex; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; padding: 0.35rem 0.8rem; text-decoration: none; } .ds-ansicht__item:not(:last-child) { border-inline-end: 2px solid var(--color-ink); } .ds-ansicht__item:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-ansicht__item:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-ansicht__item--current { background: var(--color-ink); color: var(--color-paper); } .ds-vh { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; }"
     },
     {
+      "name": "Agenda Day Rail",
+      "kind": "nav",
+      "refersTo": "ansicht-current",
+      "description": "Sticky seven-day Agenda rail: paper, 1px ink-mix hairline, square slots, ink/paper interpolating dial. Desktop Montag…Sonntag; below 64rem MO…SO. Not type-colour.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Tage\"><div class=\"ds-rail__track\"><a class=\"ds-rail__day\" href=\"#\">Mo</a><a class=\"ds-rail__day\" href=\"#\">Di</a><a class=\"ds-rail__day\" href=\"#\">Mi</a><a class=\"ds-rail__day\" href=\"#\">Do</a><a class=\"ds-rail__day\" href=\"#\">Fr</a><a class=\"ds-rail__day\" href=\"#\">Sa</a><a class=\"ds-rail__day\" href=\"#\">So</a></div><div class=\"ds-rail__dial\" aria-hidden=\"true\"><span>Mo</span></div></nav>",
+      "css": ".ds-rail { background: var(--color-paper); border-block-end: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent); color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); position: sticky; top: 0; } .ds-rail__track, .ds-rail__dial { grid-area: 1 / 1; } .ds-rail__track { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); position: relative; z-index: 1; } .ds-rail__day { align-items: center; color: inherit; display: inline-flex; font-weight: 900; justify-content: center; min-height: 2.75rem; text-decoration: none; } .ds-rail__day:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-rail__day:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-rail__dial { background: var(--color-ink); color: var(--color-paper); display: flex; align-items: center; justify-content: center; font-weight: 900; min-height: 2.75rem; pointer-events: none; width: calc(100% / 7); z-index: 2; }"
+    },
+    {
       "name": "Type Nav Group",
       "kind": "nav",
       "refersTo": "display",
-      "description": "Portal type accordion: HL1 summary, HL2 category links, type-colour underline. Aktivitäten open Agenda; Treffpunkte open Karte; Alle Ressourcen opens Liste.",
-      "html": "<details class=\"ds-group\" open><summary>Aktivitäten</summary><ul class=\"ds-group__links\"><li><a href=\"#\">Alle Aktivitäten</a></li><li><a href=\"#\">essen</a></li><li><a href=\"#\">machen</a></li></ul></details>",
-      "css": ".ds-group { --group-color: var(--color-type-aktivitaet, var(--color-ink)); --group-text-color: var(--color-type-aktivitaet-text, var(--color-ink)); color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-group summary { align-items: center; border-block-end: 4px solid var(--group-color); color: var(--group-text-color); cursor: pointer; display: flex; font-size: 1.125rem; font-weight: 900; justify-content: space-between; list-style: none; min-height: 2.75rem; text-transform: uppercase; } .ds-group summary::-webkit-details-marker { display: none; } .ds-group summary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-group__links { list-style: none; margin: 0; padding: 0.35rem 0 0; } .ds-group__links a { border-block-end: 1px solid color-mix(in srgb, var(--group-color) 32%, transparent); color: inherit; display: block; font-weight: 900; min-height: 2.75rem; padding: 0.65rem 0.75rem; text-decoration: none; text-transform: lowercase; } .ds-group__links a:hover, .ds-group__links a:focus-visible { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 28%, transparent); } .ds-group__links a:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "description": "Portal type accordion: HL1 summary on paper, HL2 category links, 4px type-colour underline on every group. Current group uses APCA type-on-paper text (no fill); inactive labels stay ink. Aktivitäten open Agenda; Treffpunkte open Karte; Alle Ressourcen opens Liste.",
+      "html": "<details class=\"ds-group ds-group--current\" open><summary>Aktivitäten</summary><ul class=\"ds-group__links\"><li><a href=\"#\">Alle Aktivitäten</a></li><li><a href=\"#\">essen</a></li><li><a href=\"#\">machen</a></li></ul></details>",
+      "css": ".ds-group { --group-color: var(--color-type-aktivitaet, var(--color-ink)); --group-text-color: var(--color-type-aktivitaet-text, var(--color-ink)); background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-group summary { align-items: center; background: var(--color-paper); border-block-end: 4px solid var(--group-color); color: var(--color-ink); cursor: pointer; display: flex; font-size: 1.125rem; font-weight: 900; justify-content: space-between; list-style: none; min-height: 2.75rem; text-transform: uppercase; } .ds-group--current summary { color: var(--group-text-color); } .ds-group summary::-webkit-details-marker { display: none; } .ds-group summary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-group__links { list-style: none; margin: 0; padding: 0.35rem 0 0; } .ds-group__links a { border-block-end: 1px solid color-mix(in srgb, var(--group-color) 32%, transparent); color: inherit; display: block; font-weight: 900; min-height: 2.75rem; padding: 0.65rem 0.75rem; text-decoration: none; text-transform: lowercase; } .ds-group__links a:hover, .ds-group__links a:focus-visible { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 28%, transparent); } .ds-group__links a:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Map Canvas",
       "kind": "custom",
       "refersTo": "karte-canvas",
-      "description": "Browse and detail map frame: muted wash, mixed-ink hairline, square corners. Not a floating card; no drop shadow.",
+      "description": "Browse and detail locator frame: muted wash, mixed-ink hairline, square corners, border-box. Canvas min-height 28rem (22rem below 40rem). On detail pages it sits in the 48rem prose column. Not a floating card; no drop shadow.",
       "html": "<div class=\"ds-karte\"><div class=\"ds-karte__canvas\" aria-label=\"Interaktive Karte\"></div><p class=\"ds-karte__attr\">Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps</p></div>",
-      "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0; min-height: 12rem; overflow: hidden; width: 100%; } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0; box-sizing: border-box; min-height: 28rem; overflow: hidden; width: 100%; } @media (max-width: 40rem) { .ds-karte__canvas { min-height: 22rem; } } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Option Chip",

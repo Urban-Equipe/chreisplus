@@ -311,10 +311,15 @@ describe("karteLocs", () => {
       entitaet: "aktivitaet",
       start: "2026-09-01T18:00:00+02:00",
     });
-    const locs = karteLocs([today], "/", null, [], [], now);
+    const park = ent({
+      id: "tp_park",
+      entitaet: "treffpunkt",
+    });
+    const locs = karteLocs([today, park], "/", null, [], [], now);
 
     expect(locs).toContain("/de/karte/zeit/heute/");
     expect(locs).toContain("/de/karte/aktivitaet/zeit/heute/");
+    expect(locs).not.toContain("/de/karte/treffpunkt/zeit/heute/");
     expect(locs).not.toContain("/de/karte/ressource/zeit/heute/");
     expect(locs).not.toContain("/de/karte/zeit/wochenende/");
   });

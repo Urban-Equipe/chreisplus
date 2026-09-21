@@ -16,7 +16,14 @@ const heading = card !== null ? "Treffpunkt" : "Ort";
 const solo = card === null;
 ---
 
-<section class:list={["detail-ort", solo && "detail-ort--solo"]}>
+<section
+  class:list={[
+    "detail-ort",
+    "page-shell",
+    "page-shell--detail-prose",
+    solo && "detail-ort--solo",
+  ]}
+>
   <h2>{heading}</h2>
   {card !== null && (
     <ul class="detail-ort__cards">
