@@ -48,6 +48,13 @@ body {
   max-inline-size: min(var(--detail-prose-max-inline), 100%);
 }
 
+.page-shell--detail-prose:has(.detail-actions) {
+  max-inline-size: min(
+    calc(var(--detail-prose-max-inline) + 1rem + 2.75rem),
+    100%
+  );
+}
+
 h1,
 h2,
 h3 {
