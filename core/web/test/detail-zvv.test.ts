@@ -1,9 +1,22 @@
-import { readFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { zvvFahrplanHref } from "../src/lib/detail/zvv";
-import { webRoot } from "./helpers/build-harness";
+import {
+  BUILD_TEST_TIMEOUT,
+  buildWithSanitizedEnv,
+  clientDist,
+  mini,
+  webRoot,
+} from "./helpers/build-harness";
 
 function parseHref(href: string): URL {
   return new URL(href);
@@ -116,5 +129,117 @@ describe("detail action rail CSS", () => {
     expect(detailCss).toMatch(
       /\.detail-actions__zvv:focus-visible\s*\{[^}]*outline:\s*3px\s+solid\s+var\(--focus-color/s,
     );
+  });
+});
+
+describe("detail ZVV rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
+  it("renders Fahrplan on geolocated pages and skips pages without a pin", () => {
+    buildWithSanitizedEnv(mini);
+
+    const parkHref = zvvFahrplanHref({
+      title: "Park",
+      lat: 47.38,
+      lon: 8.54,
+    });
+    const wocheHref = zvvFahrplanHref({
+      title: "Wöchentlich",
+      lat: 47.38,
+      lon: 8.54,
+    });
+    const kuecheHref = zvvFahrplanHref({
+      title: "Küche",
+      lat: 47.38,
+      lon: 8.54,
+    });
+
+    const park = readFileSync(
+      join(clientDist, "de/treffpunkt/park/index.html"),
+      "utf8",
+    );
+    const woche = readFileSync(
+      join(clientDist, "de/aktivitaet/woche/index.html"),
+      "utf8",
+    );
+    const kueche = readFileSync(
+      join(clientDist, "de/ressource/kueche/index.html"),
+      "utf8",
+    );
+    const kurs = readFileSync(
+      join(clientDist, "de/aktivitaet/kurs/index.html"),
+      "utf8",
+    );
+
+    for (const [html, href] of [
+      [park, parkHref],
+      [woche, wocheHref],
+      [kueche, kuecheHref],
+    ] as const) {
+      expect(href).not.toBeNull();
+      expect(html).toContain('class="detail-actions"');
+      expect(html).toContain(`href="${href?.replaceAll("&", "&amp;")}"`);
+      expect(html).toContain('aria-label="Fahrplan (ZVV)"');
+      expect(html).not.toContain('target="_blank"');
+    }
+
+    const parkH1 = park.indexOf("<h1>Park</h1>");
+    const parkActions = park.indexOf('class="detail-actions"');
+    const parkBody = park.indexOf('class="detail-prose__beschreibung"');
+    expect(parkH1).toBeGreaterThan(-1);
+    expect(parkActions).toBeGreaterThan(parkH1);
+    expect(parkBody).toBeGreaterThan(parkActions);
+
+    expect(kurs).not.toContain('class="detail-actions"');
+    expect(kurs).not.toContain("Fahrplan (ZVV)");
+    expect(park).not.toContain("Anreise (ZVV)");
+    expect(park).toContain("www.zvv.ch/de/index.html");
+  });
+
+  it("omits Anreise (ZVV) from Zusatzangaben HTML", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-zvv-hide-"));
+    try {
+      cpSync(mini, dir, { recursive: true });
+      writeFileSync(
+        join(dir, "data", "treffpunkte", "src-a", "tp_anreise.json"),
+        `${JSON.stringify(
+          {
+            adresse: "Hide Street 1",
+            ausserhalb_perimeter: false,
+            external_id: "src-a:anreise-1",
+            first_seen: "2026-08-28T12:00:00+02:00",
+            id: "tp_anreise",
+            kategorien: ["meet"],
+            lat: 47.39,
+            lizenz: "cc0",
+            lon: 8.55,
+            manuell_bearbeitet: false,
+            merkmale: [
+              {
+                bezeichnung: { de: "Anreise (ZVV)" },
+                gruppe: "hinweis",
+                werte: [
+                  "https://www.zvv.ch/de/fahrplan-und-informationen/fahrplan.html?toname=Hidden",
+                ],
+              },
+            ],
+            slug: "anreise",
+            source: "src-a",
+            source_url: "https://example.org/anreise",
+            titel: { de: "Anreise Hide" },
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      buildWithSanitizedEnv(dir);
+      const html = readFileSync(
+        join(clientDist, "de/treffpunkt/anreise/index.html"),
+        "utf8",
+      );
+      expect(html).toContain('aria-label="Fahrplan (ZVV)"');
+      expect(html).not.toContain("Anreise (ZVV)");
+      expect(html).not.toContain("<h2>Ausstattung und Angebote</h2>");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
