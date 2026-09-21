@@ -15,7 +15,7 @@ interface Props {
 
 const { current, state, base } = Astro.props;
 
-const views = [
+const views: { id: Props["current"]; label: string; href: string }[] = [
   {
     id: "liste" as const,
     label: "Liste",
@@ -26,12 +26,14 @@ const views = [
     label: "Karte",
     href: toggleKarteHref(state, base),
   },
-  {
+];
+if (state.typ !== "treffpunkt" || current === "agenda") {
+  views.push({
     id: "agenda" as const,
     label: "Agenda",
     href: toggleAgendaHref(state, base),
-  },
-];
+  });
+}
 ---
 
 <nav aria-label="Ansicht" class="ansicht-toggle">

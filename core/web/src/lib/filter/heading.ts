@@ -60,7 +60,7 @@ export function filterHeading(
   } else {
     heading = "";
   }
-  if (state.zeit !== null) {
+  if (state.zeit !== null && state.typ !== "treffpunkt") {
     heading =
       heading.length === 0
         ? ZEIT_HEADING[state.zeit]
@@ -122,7 +122,7 @@ export function filterMetaDescription(
   } else {
     core = "Liste";
   }
-  if (state.zeit !== null) {
+  if (state.zeit !== null && state.typ !== "treffpunkt") {
     core = `${core}, ${ZEIT_DESCRIPTION[state.zeit]}`;
   }
   return withPageSuffix(`${core}.`, state.page);

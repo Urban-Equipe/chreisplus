@@ -58,6 +58,20 @@ describe("FilterBar", () => {
     expect(src).not.toContain("--marker-bg");
   });
 
+  it("hides Agenda and Zeit chips when typ is Treffpunkte", () => {
+    const filterBar = readFileSync(path, "utf8");
+    const ansicht = readFileSync(
+      join(webRoot, "src/components/AnsichtNav.astro"),
+      "utf8",
+    );
+    expect(ansicht).toContain('state.typ !== "treffpunkt"');
+    expect(ansicht).toContain('current === "agenda"');
+    expect(filterBar).toContain('state.typ !== "treffpunkt"');
+    expect(filterBar).toMatch(
+      /state\.typ !== "treffpunkt"[\s\S]*filter-bar__zeit/,
+    );
+  });
+
   it("styles the open quartier details as a select overlay", () => {
     const src = readFileSync(path, "utf8");
     expect(src).toContain("<details");
@@ -75,5 +89,55 @@ describe("FilterBar", () => {
       /\.filter-bar__quartier ul\s*\{[^}]*border:[^;]*var\(--color-ink/s,
     );
     expect(css).toMatch(/\.filter-bar__quartier ul\s*\{[^}]*z-index:/s);
+  });
+
+  it("does not no-store Treffpunkte Liste/Karte just because zeit is set", () => {
+    const liste = readFileSync(
+      join(webRoot, "src/components/ListeSeite.astro"),
+      "utf8",
+    );
+    const karte = readFileSync(
+      join(webRoot, "src/components/KarteSeite.astro"),
+      "utf8",
+    );
+    const agenda = readFileSync(
+      join(webRoot, "src/components/AgendaSeite.astro"),
+      "utf8",
+    );
+    expect(liste).toContain("browseNeedsRequestClock");
+    expect(liste).toContain('state.typ !== "treffpunkt"');
+    expect(liste).toContain("private, no-store");
+    expect(karte).toContain("browseNeedsRequestClock");
+    expect(karte).toContain('state.typ !== "treffpunkt"');
+    expect(karte).toContain("private, no-store");
+    expect(agenda).toContain("private, no-store");
+    expect(agenda).not.toContain("browseNeedsRequestClock");
+  });
+
+  it("canonicalizes typed Treffpunkte zeit pages to zeit-less URLs", () => {
+    const liste = readFileSync(
+      join(webRoot, "src/components/ListeSeite.astro"),
+      "utf8",
+    );
+    const karte = readFileSync(
+      join(webRoot, "src/components/KarteSeite.astro"),
+      "utf8",
+    );
+    for (const src of [liste, karte]) {
+      expect(src).toContain(
+        'state.typ === "treffpunkt" && state.zeit !== null',
+      );
+      expect(src).toMatch(/\{\s*\.\.\.state,\s*zeit:\s*null\s*\}/);
+    }
+  });
+
+  it("types AnsichtNav views so agenda push type-checks", () => {
+    const ansicht = readFileSync(
+      join(webRoot, "src/components/AnsichtNav.astro"),
+      "utf8",
+    );
+    expect(ansicht).toContain(
+      'const views: { id: Props["current"]; label: string; href: string }[] = [',
+    );
   });
 });

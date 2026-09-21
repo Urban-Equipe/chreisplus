@@ -38,19 +38,23 @@ export function applyFilter(
   byId: Map<string, JoinedEntity>,
   options?: ApplyFilterOptions,
 ): JoinedEntity[] {
-  const cal = options
-    ? windowFor({
-        zeit: state.zeit,
-        mount: options.mount,
-        now: options.now,
-      })
-    : state.zeit !== null
+  const mount = options?.mount ?? "liste";
+  const skipZeit = state.typ === "treffpunkt" && mount !== "agenda";
+  const cal = skipZeit
+    ? null
+    : options
       ? windowFor({
           zeit: state.zeit,
-          mount: "liste",
-          now: resolveNow(),
+          mount: options.mount,
+          now: options.now,
         })
-      : null;
+      : state.zeit !== null
+        ? windowFor({
+            zeit: state.zeit,
+            mount: "liste",
+            now: resolveNow(),
+          })
+        : null;
   const clock = options?.now ?? resolveNow();
   const cutPast = options?.cutPast ?? true;
   const window =
