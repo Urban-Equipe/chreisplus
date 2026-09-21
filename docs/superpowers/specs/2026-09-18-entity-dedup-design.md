@@ -53,14 +53,14 @@ Success is the acceptance tests in §10, run offline in CI.
 | Where | Pipeline. One published survivor per cluster |
 | Evidence | Unmerged per-source snapshots in `state/` so merge is recomputed each run |
 | Name | Lenient normalize + distinctive-token Jaccard ≥ 0.8 |
-| Place | Haversine ≤ 75 m (Ressource: same `treffpunkt_id` after Treffpunkt clustering, else own coordinates) |
+| Place | Haversine ≤ 200 m (Ressource: same `treffpunkt_id` after Treffpunkt clustering, else own coordinates) |
 | Aktivität time | Interval overlap, same calendar day, equal RRULE, or mixed weekday+time rule |
 | Survivor | Earliest `first_seen`, then lexicographic `id`. `id` / `slug` never change |
 | Content | Field-wise union, not winner-takes-all |
 | Provenance | Optional `quellen[]` on the published file when a cluster has ≥ 2 members |
 | Manual files | Never written. Automatic duplicate is not published |
 | Generic titles | After stopwords, **at least one token on each side** or it is not a name match |
-| Transitive | Union-find: A~B and B~C in one cluster even if A is farther from C than 75 m |
+| Transitive | Union-find: A~B and B~C in one cluster even if A is farther from C than 200 m |
 | Organisation | Out of scope |
 
 ---
@@ -173,9 +173,9 @@ If either side has **zero** remaining tokens, it is **not** a name match. Bare *
 
 **Treffpunkt and Aktivität:** both must have finite `lat`/`lon`. If an Aktivität has none, inherit from the linked Treffpunkt **after** Treffpunkt clustering (snapshot `treffpunkt_id` remapped). Still missing → no match.
 
-Distance: haversine ≤ **75** metres.
+Distance: haversine ≤ **200** metres.
 
-**Ressource:** if both have a non-null `treffpunkt_id` after remap, they match on place iff those ids are equal. Otherwise both must have finite own `lat`/`lon` and haversine ≤ 75 m. One with a Treffpunkt and one with only coordinates: resolve the Treffpunkt’s coordinates and apply 75 m.
+**Ressource:** if both have a non-null `treffpunkt_id` after remap, they match on place iff those ids are equal. Otherwise both must have finite own `lat`/`lon` and haversine ≤ 200 m. One with a Treffpunkt and one with only coordinates: resolve the Treffpunkt’s coordinates and apply 200 m.
 
 ### 5.3 Aktivität time
 
@@ -192,7 +192,7 @@ Two Ping-Pong nights at the same GZ on Tuesday vs Thursday do not match. The sam
 
 ### 5.4 Blocking and clustering
 
-Do not compare every title to every title. For geo types, project each point into a grid with cell size `MATCH_RADIUS_M` (75 m): `lat_cell = floor(lat * 111_320 / 75)`, `lon_cell = floor(lon * 111_320 * cos(radians(lat)) / 75)`. Compare a point only to others in the same cell or the eight neighbours (so pairs within 75 m that straddle an edge are not missed). Ressourcen that both have a Treffpunkt id block on that id instead of the grid.
+Do not compare every title to every title. For geo types, project each point into a grid with cell size `MATCH_RADIUS_M` (200 m): `lat_cell = floor(lat * 111_320 / 200)`, `lon_cell = floor(lon * 111_320 * cos(radians(lat)) / 200)`. Compare a point only to others in the same cell or the eight neighbours (so pairs within 200 m that straddle an edge are not missed). Ressourcen that both have a Treffpunkt id block on that id instead of the grid.
 
 Build an undirected graph of matching pairs, connected components via union-find. That is the cluster.
 
@@ -335,9 +335,9 @@ Frontend tests: a fixture entity with two `quellen` hrefs renders two Quelle lin
 ## 11. Implementation notes (not extra scope)
 
 - Pure functions in `transform/dedup.py` are unit-tested without the runner.
-- Haversine in metres; 75 is a named constant (`MATCH_RADIUS_M`).
+- Haversine in metres; 200 is a named constant (`MATCH_RADIUS_M`).
 - Jaccard uses sets of tokens, not bags.
-- Grid blocking must not miss pairs within 75 m that straddle a cell edge (hence neighbouring cells).
+- Grid blocking must not miss pairs within 200 m that straddle a cell edge (hence neighbouring cells).
 - Feldreferenz follow-up (Notion, not this repo): document optional `quellen` and that `external_id` remains the **ingest** key, not the only published identity.
 
 ---
