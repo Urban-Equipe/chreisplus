@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { loadEntities, resetEntityCache } from "../src/lib/load-entities";
 import {
   requireSchemasDir,
+  requireSourceSchemasDir,
   resetSchemasDirCache,
   resolveInstanceDir,
 } from "../src/lib/paths";
@@ -34,6 +35,23 @@ describe("resolveInstanceDir", () => {
 describe("requireSchemasDir", () => {
   it("resolves core/schemas from cwd core/web", () => {
     expect(requireSchemasDir()).toMatch(/schemas$/);
+  });
+
+  it("ignores CHREISPLUS_SCHEMAS so build can copy into dist/schemas", () => {
+    const saved = process.env.CHREISPLUS_SCHEMAS;
+    process.env.CHREISPLUS_SCHEMAS = join(tmpdir(), "missing-dist-schemas");
+    resetSchemasDirCache();
+    try {
+      expect(requireSourceSchemasDir()).toMatch(/core[/\\]schemas$/);
+      expect(requireSourceSchemasDir()).not.toBe(process.env.CHREISPLUS_SCHEMAS);
+    } finally {
+      resetSchemasDirCache();
+      if (saved === undefined) {
+        delete process.env.CHREISPLUS_SCHEMAS;
+      } else {
+        process.env.CHREISPLUS_SCHEMAS = saved;
+      }
+    }
   });
 
   it("resolves schemas via CHREISPLUS_SCHEMAS when cwd is unrelated", () => {

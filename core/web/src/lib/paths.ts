@@ -27,9 +27,40 @@ function schemasCandidates(): string[] {
   return out;
 }
 
+/** Canonical `core/schemas` — never `CHREISPLUS_SCHEMAS` or `dist/schemas`. */
+function sourceSchemasCandidates(): string[] {
+  const out: string[] = [];
+  if (typeof import.meta.url === "string") {
+    const here = dirname(fileURLToPath(import.meta.url));
+    out.push(join(here, "..", "..", "..", "schemas"));
+  }
+  out.push(join(WEB_ROOT, "..", "schemas"));
+  return out;
+}
+
+function isExistingDir(dir: string): boolean {
+  return existsSync(dir) && statSync(dir).isDirectory();
+}
+
 /** Clears cached schema dir resolution (tests only). */
 export function resetSchemasDirCache(): void {
   cachedSchemasDir = null;
+}
+
+/**
+ * Source JSON schemas for shipping into `dist/schemas`.
+ * Ignores `CHREISPLUS_SCHEMAS`, which deploy scripts set to the dest path
+ * before `astro build` (that dest is empty until this copy runs).
+ */
+export function requireSourceSchemasDir(): string {
+  for (const dir of sourceSchemasCandidates()) {
+    if (isExistingDir(dir)) {
+      return dir;
+    }
+  }
+  throw new Error(
+    `Source SCHEMAS_DIR not found. Tried: ${sourceSchemasCandidates().join(", ")}.`,
+  );
 }
 
 /** Fail fast when no schema directory can be resolved. */
@@ -38,7 +69,7 @@ export function requireSchemasDir(): string {
     return cachedSchemasDir;
   }
   for (const dir of schemasCandidates()) {
-    if (existsSync(dir) && statSync(dir).isDirectory()) {
+    if (isExistingDir(dir)) {
       cachedSchemasDir = dir;
       return dir;
     }

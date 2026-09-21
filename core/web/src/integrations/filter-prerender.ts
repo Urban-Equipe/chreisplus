@@ -8,7 +8,7 @@ import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { staticFilterPaths } from "../lib/filter/enumerate";
 import { staticMapFilterPaths } from "../lib/karte/enumerate";
 import { loadEntities } from "../lib/load-entities";
-import { requireSchemasDir, resolveInstanceDir } from "../lib/paths";
+import { requireSourceSchemasDir, resolveInstanceDir } from "../lib/paths";
 
 const webRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -42,7 +42,7 @@ export function filterPrerender(): AstroIntegration {
           process.cwd(),
         );
         const distDir = join(webRoot, "dist");
-        cpSync(requireSchemasDir(), join(distDir, "schemas"), {
+        cpSync(requireSourceSchemasDir(), join(distDir, "schemas"), {
           recursive: true,
         });
         const manifestPath = join(distDir, "filter-prerender-paths.json");

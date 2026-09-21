@@ -78,7 +78,7 @@ describe("quellen hooks", () => {
       hook.indexOf("onRecordCreate"),
       hook.indexOf("onRecordUpdate"),
     );
-    expect(createHook).toContain('e.record.set(');
+    expect(createHook).toContain("e.record.set(");
     expect(createHook).toContain('"hinweis"');
     expect(createHook).toContain(HINWEIS);
     expect(createHook).toContain("e.next()");

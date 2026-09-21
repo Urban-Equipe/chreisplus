@@ -73,4 +73,12 @@ describe("astro build meta", { timeout: BUILD_TEST_TIMEOUT }, () => {
       existsSync(join(webRoot, "dist", "schemas", "treffpunkt.json")),
     ).toBe(true);
   });
+
+  it("ships JSON schemas when CHREISPLUS_SCHEMAS already points at dist/schemas", () => {
+    const dest = join(webRoot, "dist", "schemas");
+    mkdirSync(dest, { recursive: true });
+    writeFileSync(join(dest, "stale.json"), "{}\n");
+    build(mini, { CHREISPLUS_SCHEMAS: dest });
+    expect(existsSync(join(dest, "treffpunkt.json"))).toBe(true);
+  });
 });

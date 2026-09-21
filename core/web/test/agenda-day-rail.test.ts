@@ -79,3 +79,14 @@ describe("mountAgendaDayRail layout cache", () => {
     expect(src).not.toContain('dial?.addEventListener("pointermove"');
   });
 });
+
+describe("agenda day rail CSP loading", () => {
+  it("loads the client as an external module, not an inline script", () => {
+    const astro = readFileSync(
+      join(webRoot, "src/components/AgendaDayRail.astro"),
+      "utf8",
+    );
+    expect(astro).toContain('src="../scripts/agenda-day-rail-client.ts"');
+    expect(astro).not.toMatch(/<script>\s*import \{ mountAgendaDayRail \}/);
+  });
+});
