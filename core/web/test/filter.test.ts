@@ -341,6 +341,51 @@ describe("applyFilter", () => {
     expect(hits.map((e) => e.id)).toEqual(["ak_today"]);
   });
 
+  it("typed Treffpunkte on Liste/Karte keep places when zeit is set", () => {
+    const now = new Date("2026-09-01T10:00:00+02:00");
+    const today = entity({
+      id: "ak_today",
+      entitaet: "aktivitaet",
+      start: "2026-09-01T18:00:00+02:00",
+    });
+    const entities = [park, parkWithQ, today];
+    const byId = indexById(entities);
+    const state: FilterState = {
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
+      zeit: "heute",
+      page: 1,
+    };
+    expect(
+      applyFilter(entities, state, byId, { mount: "liste", now }).map(
+        (e) => e.id,
+      ),
+    ).toEqual(["tp_park", "tp_q"]);
+    expect(
+      applyFilter(entities, state, byId, { mount: "karte", now }).map(
+        (e) => e.id,
+      ),
+    ).toEqual(["tp_park", "tp_q"]);
+    expect(applyFilter(entities, state, byId).map((e) => e.id)).toEqual([
+      "tp_park",
+      "tp_q",
+    ]);
+    expect(
+      applyFilter(entities, state, byId, { mount: "agenda", now }).map(
+        (e) => e.id,
+      ),
+    ).toEqual([]);
+    expect(
+      applyFilter(
+        entities,
+        { ...state, kategorien: ["meet"] },
+        byId,
+        { mount: "liste", now },
+      ).map((e) => e.id),
+    ).toEqual(["tp_park"]);
+  });
+
   it("agenda mount without zeit still time-filters", () => {
     const buildInstant = new Date("2026-09-01T10:00:00+02:00");
     const thisWeek = entity({
