@@ -2,7 +2,7 @@ import { canonicalUrl } from "../detail/paths";
 import { indexById } from "../detail/related";
 import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
-import { LIST_TYPES, type ListType } from "../liste/constants";
+import { LIST_TYPES } from "../liste/constants";
 import type { JoinedEntity } from "../types";
 import { resolveNow } from "../zeit/now";
 import { agendaFilterPath, agendaHubPath } from "./paths";

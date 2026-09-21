@@ -11,5 +11,11 @@ describe("agenda rail CSS", () => {
     expect(css).toMatch(/\.agenda-day\s*\{[^}]*scroll-margin-top:/s);
     expect(css).toContain(".agenda-rail__short");
     expect(css).toContain(".agenda-rail__long");
+    expect(css).toMatch(/\.agenda-rail__dial\s*\{[^}]*pointer-events:\s*none/s);
+    expect(css).toMatch(/\.agenda-rail__dial\s*\{[^}]*touch-action:\s*none/s);
+    expect(css).toMatch(/\.agenda-rail__day\s*\{[^}]*white-space:\s*nowrap/s);
+    expect(css).toMatch(
+      /\.agenda-rail__track:focus-within\s*~\s*\.agenda-rail__dial\s*\{[^}]*z-index:\s*0/s,
+    );
   });
 });

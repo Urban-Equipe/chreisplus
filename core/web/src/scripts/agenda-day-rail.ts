@@ -71,14 +71,36 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
   let dragging = false;
   let moved = false;
   let startX = 0;
+  let tops = sectionTops(nav);
+  let raf = 0;
 
-  const syncFromScroll = () => {
+  if (dial !== null) {
+    dial.style.pointerEvents = "auto";
+  }
+
+  const applyFromScroll = () => {
+    raf = 0;
     if (dragging) {
       return;
     }
-    const tops = sectionTops(nav);
     const anchorY = window.scrollY + nav.getBoundingClientRect().height;
     applyDial(nav, dialTFromAnchor(anchorY, tops));
+  };
+
+  const syncFromScroll = () => {
+    if (dragging || raf !== 0) {
+      return;
+    }
+    raf = requestAnimationFrame(applyFromScroll);
+  };
+
+  const onResize = () => {
+    tops = sectionTops(nav);
+    if (raf !== 0) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    applyFromScroll();
   };
 
   const onPointerDown = (event: PointerEvent) => {
@@ -88,6 +110,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     dragging = true;
     moved = false;
     startX = event.clientX;
+    tops = sectionTops(nav);
     dial.setPointerCapture(event.pointerId);
   };
 
@@ -105,7 +128,6 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
       Math.max(0, (event.clientX - rect.left) / slot - 0.5),
     );
     applyDial(nav, dialT);
-    const tops = sectionTops(nav);
     const anchorY = anchorYFromDialT(dialT, tops);
     window.scrollTo(0, anchorY - nav.getBoundingClientRect().height);
   };
@@ -129,19 +151,22 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
   };
 
   window.addEventListener("scroll", syncFromScroll, { passive: true });
-  window.addEventListener("resize", syncFromScroll);
+  window.addEventListener("resize", onResize);
   dial?.addEventListener("pointerdown", onPointerDown);
   dial?.addEventListener("pointermove", onPointerMove);
   dial?.addEventListener("pointerup", onPointerUp);
   dial?.addEventListener("pointercancel", onPointerUp);
-  syncFromScroll();
+  applyFromScroll();
 
   return () => {
     window.removeEventListener("scroll", syncFromScroll);
-    window.removeEventListener("resize", syncFromScroll);
+    window.removeEventListener("resize", onResize);
     dial?.removeEventListener("pointerdown", onPointerDown);
     dial?.removeEventListener("pointermove", onPointerMove);
     dial?.removeEventListener("pointerup", onPointerUp);
     dial?.removeEventListener("pointercancel", onPointerUp);
+    if (raf !== 0) {
+      cancelAnimationFrame(raf);
+    }
   };
 }

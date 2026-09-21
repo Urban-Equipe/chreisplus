@@ -317,7 +317,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   min-inline-size: 12rem;
   padding: 0.35rem 0.75rem;
   position: absolute;
-  z-index: 3;
+  z-index: 5;
 }
 
 nav[aria-label="Filter"] a,
@@ -466,6 +466,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   justify-content: center;
   min-height: 2.75rem;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 a.agenda-rail__day:focus-visible {
@@ -478,9 +479,14 @@ a.agenda-rail__day:focus-visible {
   color: var(--color-paper, #fff);
   cursor: ew-resize;
   overflow: hidden;
-  pointer-events: auto;
+  pointer-events: none;
+  touch-action: none;
   width: calc(100% / 7);
   z-index: 2;
+}
+
+.agenda-rail__track:focus-within ~ .agenda-rail__dial {
+  z-index: 0;
 }
 
 .agenda-rail__dial .agenda-rail__day {

@@ -76,7 +76,9 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(response.headers.get("cache-control")).toMatch(/no-store/);
     expect(html).toContain('id="tag-2026-09-01"');
     expect(html).toContain('id="tag-2026-09-07"');
-    expect((html.match(/class="agenda-day"/g) ?? []).length).toBeGreaterThanOrEqual(7);
+    expect(
+      (html.match(/class="agenda-day"/g) ?? []).length,
+    ).toBeGreaterThanOrEqual(7);
 
     const filter = html.slice(html.indexOf('aria-label="Filter"'));
     expect(filter).toContain('href="#tag-2026-09-01"');
@@ -88,6 +90,9 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
 
     expect(html).toContain('aria-label="Tage"');
     expect(html).toContain("data-agenda-rail");
+    expect(html).toMatch(
+      /<script\b[^>]*\btype=["']module["'][^>]*(?:\bsrc="[^"]*(?:AgendaDayRail|agenda-day-rail)|>(?:(?!<\/script>)[\s\S])*\[data-agenda-rail\])/i,
+    );
     expect(html).toContain('aria-label="Dienstag"');
     expect(html).toContain(">DI<");
     expect(html).toMatch(
@@ -128,11 +133,9 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(woche.headers.get("location")).toMatch(/\/de\/agenda\/$/);
     expect(woche.headers.get("location")).not.toContain("#");
 
-    const typed = await fetchSsr(
-      origin,
-      "/de/agenda/aktivitaet/zeit/heute/",
-      { redirect: "manual" },
-    );
+    const typed = await fetchSsr(origin, "/de/agenda/aktivitaet/zeit/heute/", {
+      redirect: "manual",
+    });
     expect(typed.status).toBe(302);
     expect(typed.headers.get("location")).toMatch(
       /\/de\/agenda\/aktivitaet\/#tag-2026-09-01$/,

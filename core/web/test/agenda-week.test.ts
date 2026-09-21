@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { agendaFilterPath } from "../src/lib/agenda/paths";
 import {
   agendaWeekDays,
   agendaZeitLocation,
   fillWeekGroups,
   nextSaturdayDayKey,
 } from "../src/lib/agenda/week";
-import { agendaFilterPath } from "../src/lib/agenda/paths";
 import type { FilterState } from "../src/lib/filter/state";
 
 const tue = new Date("2026-09-01T15:00:00+02:00");
@@ -44,12 +44,12 @@ describe("agendaWeekDays", () => {
 describe("nextSaturdayDayKey", () => {
   it("lands on Saturday inside the seven-day window", () => {
     expect(nextSaturdayDayKey(tue)).toBe("2026-09-05");
-    expect(
-      nextSaturdayDayKey(new Date("2026-09-05T10:00:00+02:00")),
-    ).toBe("2026-09-05");
-    expect(
-      nextSaturdayDayKey(new Date("2026-09-06T10:00:00+02:00")),
-    ).toBe("2026-09-12");
+    expect(nextSaturdayDayKey(new Date("2026-09-05T10:00:00+02:00"))).toBe(
+      "2026-09-05",
+    );
+    expect(nextSaturdayDayKey(new Date("2026-09-06T10:00:00+02:00"))).toBe(
+      "2026-09-12",
+    );
   });
 });
 
@@ -77,15 +77,15 @@ describe("agendaZeitLocation", () => {
   });
 
   it("strips zeit and appends the matching hash", () => {
-    expect(
-      agendaZeitLocation({ ...blank, zeit: "heute" }, tue, "/"),
-    ).toBe("/de/agenda/#tag-2026-09-01");
-    expect(
-      agendaZeitLocation({ ...blank, zeit: "wochenende" }, tue, "/"),
-    ).toBe("/de/agenda/#tag-2026-09-05");
-    expect(
-      agendaZeitLocation({ ...blank, zeit: "woche" }, tue, "/"),
-    ).toBe("/de/agenda/");
+    expect(agendaZeitLocation({ ...blank, zeit: "heute" }, tue, "/")).toBe(
+      "/de/agenda/#tag-2026-09-01",
+    );
+    expect(agendaZeitLocation({ ...blank, zeit: "wochenende" }, tue, "/")).toBe(
+      "/de/agenda/#tag-2026-09-05",
+    );
+    expect(agendaZeitLocation({ ...blank, zeit: "woche" }, tue, "/")).toBe(
+      "/de/agenda/",
+    );
     expect(
       agendaZeitLocation(
         { ...blank, typ: "aktivitaet", zeit: "heute" },
@@ -98,8 +98,8 @@ describe("agendaZeitLocation", () => {
 
 describe("agendaFilterPath zeit", () => {
   it("never serializes zeit", () => {
-    expect(
-      agendaFilterPath({ ...blank, zeit: "heute", page: 4 }, "/"),
-    ).toBe("/de/agenda/");
+    expect(agendaFilterPath({ ...blank, zeit: "heute", page: 4 }, "/")).toBe(
+      "/de/agenda/",
+    );
   });
 });

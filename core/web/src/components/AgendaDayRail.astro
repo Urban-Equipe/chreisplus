@@ -10,7 +10,7 @@ const { days } = Astro.props;
 
 <nav class="agenda-rail" data-agenda-rail aria-label="Tage">
   <div class="agenda-rail__track">
-    {days.map((day) => (
+    {days.map((day) => ( // biome-ignore lint/a11y/useAnchorContent: Accessible name is aria-label; visible spans stay aria-hidden so only one name is announced.
       <a class="agenda-rail__day" href={day.href} aria-label={day.labelLong}>
         <span class="agenda-rail__long" aria-hidden="true">{day.labelLong}</span>
         <span class="agenda-rail__short" aria-hidden="true">{day.labelShort}</span>
@@ -30,10 +30,10 @@ const { days } = Astro.props;
 </nav>
 
 <script>
-  import { mountAgendaDayRail } from "../scripts/agenda-day-rail";
+import { mountAgendaDayRail } from "../scripts/agenda-day-rail";
 
-  const nav = document.querySelector("[data-agenda-rail]");
-  if (nav instanceof HTMLElement) {
-    mountAgendaDayRail(nav);
-  }
+const nav = document.querySelector("[data-agenda-rail]");
+if (nav instanceof HTMLElement) {
+  mountAgendaDayRail(nav);
+}
 </script>
