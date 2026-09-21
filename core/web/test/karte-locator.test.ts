@@ -166,21 +166,23 @@ describe("DetailOrt", () => {
     expect(css).not.toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
   });
 
-  it("mounts DetailOrt inside the detail prose shell on all three pages", () => {
+  it("keeps DetailOrt a 48rem shell sibling so Korrekturhinweis is not section+section", () => {
+    const component = readFileSync(
+      join(webRoot, "src/components/DetailOrt.astro"),
+      "utf8",
+    );
+    expect(component).toContain("page-shell--detail-prose");
     for (const page of [
       "aktivitaet/[slug].astro",
       "ressource/[slug].astro",
       "treffpunkt/[slug].astro",
     ]) {
-      const astro = readFileSync(
-        join(webRoot, "src/pages/de", page),
-        "utf8",
-      );
+      const astro = readFileSync(join(webRoot, "src/pages/de", page), "utf8");
       const formAt = astro.indexOf("<KorrekturhinweisForm");
       const mapAt = astro.indexOf("<DetailOrt");
       expect(formAt, page).toBeGreaterThan(-1);
       expect(mapAt, page).toBeGreaterThan(formAt);
-      expect(astro.slice(formAt, mapAt), page).not.toContain("</div>");
+      expect(astro.slice(formAt, mapAt), page).toContain("</div>");
     }
   });
 });

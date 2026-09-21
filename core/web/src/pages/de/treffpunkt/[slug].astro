@@ -177,16 +177,16 @@ const zusatzangaben = treffpunktDetails(entity);
           sourceUrl={sourceUrl}
           standVisible={standVisible}
         />
-        {pin !== null && (
-          <DetailOrt
-            card={null}
-            featuresJson={JSON.stringify(buildMapFeatures([entity], byId, base))}
-            styleUrl={`${base}karte/basemap-style.json`}
-            pinColor={pins.pinColor}
-            pinStrokeColor={pins.pinStrokeColor}
-          />
-        )}
       </div>
+      {pin !== null && (
+        <DetailOrt
+          card={null}
+          featuresJson={JSON.stringify(buildMapFeatures([entity], byId, base))}
+          styleUrl={`${base}karte/basemap-style.json`}
+          pinColor={pins.pinColor}
+          pinStrokeColor={pins.pinStrokeColor}
+        />
+      )}
       {relatedAk.length > 0 && (
         <section>
           <h2>Aktivitäten</h2>
