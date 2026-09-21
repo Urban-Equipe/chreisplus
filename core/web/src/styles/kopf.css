@@ -64,17 +64,17 @@
 
 .site-header__group--aktivitaet {
   --group-color: var(--color-type-aktivitaet);
-  --group-on-fill: var(--color-type-aktivitaet-marker-text);
+  --group-text: var(--color-type-aktivitaet-text);
 }
 
 .site-header__group--ressource {
   --group-color: var(--color-type-ressource);
-  --group-on-fill: var(--color-type-ressource-marker-text);
+  --group-text: var(--color-type-ressource-text);
 }
 
 .site-header__group--treffpunkt {
   --group-color: var(--color-type-treffpunkt);
-  --group-on-fill: var(--color-type-treffpunkt-marker-text);
+  --group-text: var(--color-type-treffpunkt-text);
 }
 
 .site-header__group summary {
@@ -121,16 +121,11 @@
 }
 
 .site-header__group--current summary {
-  background: var(--group-color);
-  color: var(--group-on-fill);
-}
-
-.site-header__group--current summary::before {
-  display: none;
+  color: var(--group-text);
 }
 
 .site-header__group--current .site-header__arrow {
-  color: var(--group-on-fill);
+  color: var(--group-text);
 }
 
 .site-header__links {
