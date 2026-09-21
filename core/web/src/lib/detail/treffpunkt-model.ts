@@ -280,6 +280,9 @@ function parseMerkmale(raw: unknown): TreffpunktDetailModel["merkmale"] {
     if (label === null) {
       continue;
     }
+    if (label === "Anreise (ZVV)") {
+      continue;
+    }
     const values = Array.isArray(source.werte)
       ? source.werte
           .map((value) => nonEmptyString(value))
