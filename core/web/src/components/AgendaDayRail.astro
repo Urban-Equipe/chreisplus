@@ -28,3 +28,12 @@ const { days } = Astro.props;
     </div>
   </div>
 </nav>
+
+<script>
+  import { mountAgendaDayRail } from "../scripts/agenda-day-rail";
+
+  const nav = document.querySelector("[data-agenda-rail]");
+  if (nav instanceof HTMLElement) {
+    mountAgendaDayRail(nav);
+  }
+</script>

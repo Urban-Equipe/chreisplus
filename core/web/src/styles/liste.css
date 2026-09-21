@@ -447,6 +447,11 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   grid-area: 1 / 1;
 }
 
+.agenda-rail__track {
+  position: relative;
+  z-index: 1;
+}
+
 .agenda-rail__track,
 .agenda-rail__dial-labels {
   display: grid;
@@ -471,9 +476,11 @@ a.agenda-rail__day:focus-visible {
 .agenda-rail__dial {
   background: var(--color-ink, #231f20);
   color: var(--color-paper, #fff);
+  cursor: ew-resize;
   overflow: hidden;
-  pointer-events: none;
+  pointer-events: auto;
   width: calc(100% / 7);
+  z-index: 2;
 }
 
 .agenda-rail__dial .agenda-rail__day {
