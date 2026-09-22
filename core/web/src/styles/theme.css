@@ -67,8 +67,11 @@ body {
 .page-shell--detail-prose:has(.detail-when):has(.detail-actions) {
   max-inline-size: min(
     calc(
-      var(--detail-when-inline) + 1rem + var(--detail-prose-max-inline) + 1rem +
-        2.75rem
+      var(--detail-when-inline) +
+      1rem +
+      var(--detail-prose-max-inline) +
+      1rem +
+      2.75rem
     ),
     100%
   );

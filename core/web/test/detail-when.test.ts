@@ -24,9 +24,7 @@ describe("activity when rail source", () => {
     expect(page).toContain('class="detail-when__date"');
     expect(page).toContain('class="detail-when__span"');
     expect(page).toContain('class="detail-prose__beschreibung"');
-    expect(page).not.toMatch(
-      /class="detail-hero__copy"[\s\S]*formatWallClock/,
-    );
+    expect(page).not.toMatch(/class="detail-hero__copy"[\s\S]*formatWallClock/);
     expect(page).not.toMatch(
       /<p>\s*\{start !== null && <time datetime=\{start\}>\{formatWallClock\(start\)\}/,
     );
@@ -38,15 +36,11 @@ describe("activity when rail CSS", () => {
   const themeCss = readSrc("styles/theme.css");
 
   it("keeps 48rem copy and places a left when-rail from 54rem up", () => {
-    expect(themeCss).toMatch(
-      /--detail-when-inline:\s*9rem/,
-    );
+    expect(themeCss).toMatch(/--detail-when-inline:\s*9rem/);
     expect(themeCss).toMatch(
       /\.page-shell--detail-prose:has\(\.detail-when\)\s*\{[^}]*max-inline-size:\s*min\(\s*calc\(\s*var\(--detail-when-inline\)\s*\+\s*1rem\s*\+\s*var\(--detail-prose-max-inline\)/s,
     );
-    expect(detailCss).toMatch(
-      /\.detail-hero__split\s*\{[^}]*display:\s*grid/s,
-    );
+    expect(detailCss).toMatch(/\.detail-hero__split\s*\{[^}]*display:\s*grid/s);
     expect(detailCss).toMatch(
       /@media\s*\(min-width:\s*54rem\)\s*\{[^}]*\.detail-hero__split:has\(>\s*\.detail-when\)\s*\{[^}]*grid-template-columns:\s*var\(--detail-when-inline\)\s*minmax\(0,\s*1fr\)/s,
     );
