@@ -200,7 +200,7 @@ Wordmark (Designkonzept): two-line **chreis / plus**, Roboto Black 900, lowercas
 
 Mobile-first. Logo and search sit above three stacked `<details>` type groups. Below 40rem, listing cards are one column; from 40rem to 64rem, two columns; from 64rem, three columns. From 64rem the header becomes a five-column grid: wordmark, three type columns (subgrid when supported), search. That desktop row is an expansion of the accordion, not a always-open three-column mega-menu.
 
-Page chrome shares one column: `.page-shell--wide` and `.page-shell--diagnose` both use `--content-max-inline` (90rem) with `max-inline-size: min(var(--content-max-inline), 100% - 2rem)` and shell padding `clamp(1rem, 3vw, 1.5rem)`. Browse hubs, Diagnose, Danke/Fehler, 404, Abo, and Quelle-melden sit in that column so header, body, and footer align at every viewport. Nested `.page-shell--detail-prose` (`--detail-prose-max-inline`: 48rem) is the reading measure on entity detail pages and on Rechtliches, Open Data, and Quellenverzeichnis (wide outer shell, 48rem inner column). It is not a page-level main shell. That nested column is `inline-size: 100%` capped at 48rem (or 48rem plus the ZVV rail when `.detail-actions` is present), so sparse blocks such as the detail locator map fill the same measure as the hero prose and do not shrink-wrap to the canvas.
+Page chrome shares one column: `.page-shell--wide` and `.page-shell--diagnose` both use `--content-max-inline` (90rem) with `max-inline-size: min(var(--content-max-inline), 100% - 2rem)` and shell padding `clamp(1rem, 3vw, 1.5rem)`. Browse hubs, Diagnose, Danke/Fehler, 404, Abo, and Quelle-melden sit in that column so header, body, and footer align at every viewport. Nested `.page-shell--detail-prose` (`--detail-prose-max-inline`: 48rem) is the reading measure on entity detail pages and on Rechtliches, Open Data, and Quellenverzeichnis (wide outer shell, 48rem inner column). It is not a page-level main shell. That nested column is `inline-size: 100%` capped at 48rem, plus `--detail-when-inline` (9rem) and 1rem when `.detail-when` is present, plus the 2.75rem ZVV rail and 1rem when `.detail-actions` is present. Sparse blocks such as the detail locator map fill the same measure as the hero prose and do not shrink-wrap to the canvas. From 54rem, Aktivität detail places clock and date in a 9rem left rail beside the 48rem copy; below 54rem that rail stacks above the copy.
 
 Rhythm is a 0.25rem-based stack: 0.25 / 0.35 / 0.5 / 0.75 / 1 / 1.5 / 2rem, with header block-end `clamp(1.5rem, 4vw, 3rem)` and card grid gap `clamp(1.25rem, 2.4vw, 2rem)`. Interactive hits are at least 2.75rem (44px). Filter state is URL-native. The current header type group uses type-colour text (`--color-type-*-text`) on paper, with no fill; FilterBar holds icon categories, time links, and a native quartier `<details>` overlay. Liste / Karte / Agenda share the same filter dialect and switch via `AnsichtNav`.
 
@@ -210,9 +210,11 @@ Public UI language is German (`de`). Do not add locales in chrome.
 
 **The Mobile-First Rule.** Design the narrow viewport first. Do not treat desktop mockup mega-menu, three-column-only tiles, or FILTER dropdowns as the system.
 
-**The Shared Chrome Column Rule.** Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure.
+**The Shared Chrome Column Rule.** Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell only for the Aktivität when-rail and the ZVV action rail, never by shrinking the 48rem copy.
 
 **The Touch-44 Rule.** Controls, nav rows, chips, and Ansicht segments are at least 2.75rem in the hit axis.
+
+**The When-Leads Rule.** On Aktivität detail, the clock span is the primary when-signal: Roboto Black 1.125rem, left of the description, never inside the copy shell. Calendar date is Regular 0.875rem under the clock. Recurrence stays in that rail; when there is no start/end clock it takes the Black treatment.
 
 ## Elevation & Depth
 
@@ -274,6 +276,10 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 - **Agenda day rail:** seven square weekday links above remaining day sections, sticky at `top: 0`, paper background, 1px ink-mix hairline. Desktop (`64rem+`): `Montag` … `Sonntag`. Below: `MO` `DI` `MI` `DO` `FR` `SA` `SO`. Ink/paper interpolating dial (one slot, clipped inverted labels). Drag the dial to scrub the week (instant scroll, no text selection); uncovered days stay real hash links with smooth scroll except when `prefers-reduced-motion: reduce`. `user-select: none` on the rail and on the page while the dial is held. Not type-colour. No pill, no shadow.
 - **Filter chrome:** wrapping FilterBar (`AnsichtNav`, category icon chips, time links, quartier `<details>` overlay). Inactive chips use type-text (or ink) on paper; selected chips use type fill + marker-text. Browse `h1` is visually hidden except `/de/agenda/`, which shows Agenda.
 
+### Detail when-rail
+
+Aktivität detail only. A 9rem left rail (`.detail-when`) sits beside `.detail-hero__copy` from 54rem; below that it stacks above the copy. The clock span leads (Black 1.125rem, `tabular-nums`, `nowrap`). The calendar date follows (Regular 0.875rem, tabular). Recurrence is Regular 0.875rem under a clock, or Black 1.125rem when it is the only when-signal. Copy’s first child has no block-start margin so the clock shares a baseline with the first line of description. Date and time do not appear in the prose shell. Treffpunkt and Ressource pages have no when-rail.
+
 ### Marker-link (signature)
 
 Text-marker swipe on **every** Eintrags-Karte and detail Quelle (and matching detail outbound links). Fill `--marker-bg`, text `--marker-text`, Regular 400 (not Black). The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges, `box-decoration-break: clone` across wrapped lines. No underline at rest or hover. Hover: slight brightness lift. Focus: 2px `--focus-color` outline (WCAG 1.4.1 — colour is not the only cue). Contrast/APCA is checked for all four seasons. Do not load brush artwork from a foreign host.
@@ -294,6 +300,7 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Do** use ink `{colors.ink}` (not `#000000`), paper white, and muted `{colors.muted}` as season-stable neutrals.
 - **Do** label Ressourcen in the header as `räume · wissen · unterstützung`.
 - **Do** follow the Image Cascade Rule; Ressource stays tint + icon in this system.
+- **Do** put Aktivität start/end/recurrence in the left when-rail (clock Black, date Regular), not in the description paragraph.
 
 ### Don't:
 
@@ -305,3 +312,4 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Don't** revive two-letter oversized graphics or Ressource photos.
 - **Don't** invent testimonials, partner logos, usage numbers, or extra public locales.
 - **Don't** add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.
+- **Don't** format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.

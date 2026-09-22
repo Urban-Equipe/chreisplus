@@ -141,4 +141,75 @@
   .detail-hero:has(> .detail-hero__bild) > .detail-actions {
     grid-row-start: 2;
   }
+
+  .detail-hero:has(> .detail-actions):has(.detail-when) {
+    grid-template-columns:
+      minmax(
+        0,
+        calc(var(--detail-when-inline) + 1rem + var(--detail-prose-max-inline))
+      )
+      2.75rem;
+  }
+}
+
+.detail-hero__split {
+  align-items: start;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.detail-hero__copy {
+  min-width: 0;
+}
+
+.detail-hero__copy > :first-child {
+  margin-block-start: 0;
+}
+
+.detail-when {
+  align-content: start;
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.detail-when__date,
+.detail-when__span,
+.detail-when__wiederholung {
+  margin: 0;
+}
+
+.detail-when__span {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.detail-when__date {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.detail-when__wiederholung {
+  font-size: 0.875rem;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.detail-when:not(:has(.detail-when__span)) .detail-when__wiederholung {
+  font-size: 1.125rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+@media (min-width: 54rem) {
+  .detail-hero__split:has(> .detail-when) {
+    grid-template-columns: var(--detail-when-inline) minmax(0, 1fr);
+  }
 }

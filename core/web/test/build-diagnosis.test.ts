@@ -661,7 +661,10 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "utf8",
       );
       expectSiteKopf(wocheHtml);
-      expect(wocheHtml).toContain("02.09.2026 18:00");
+      expect(wocheHtml).toContain('class="detail-when"');
+      expect(wocheHtml).toContain("02.09.2026");
+      expect(wocheHtml).toContain("18:00");
+      expect(wocheHtml).not.toContain("02.09.2026 18:00");
       expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");
       expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
       expect(wocheHtml).toContain("<h2>Treffpunkt</h2>");

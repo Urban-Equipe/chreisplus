@@ -15,7 +15,8 @@ import {
 import {
   capBeschreibung,
   formatStandVisible,
-  formatWallClock,
+  formatWallDate,
+  formatWallTime,
   provenanceQuelleLinks,
   quelleLinkText,
 } from "../../../lib/detail/format";
@@ -117,6 +118,15 @@ const start = stringField(entity, "start");
 const ende = stringField(entity, "ende");
 const wiederholung = stringField(entity, "wiederholung");
 const showTime = start !== null || ende !== null || wiederholung !== null;
+const startDate = start === null ? "" : formatWallDate(start);
+const endeDate = ende === null ? "" : formatWallDate(ende);
+const startClock = start === null ? "" : formatWallTime(start);
+const endeClock = ende === null ? "" : formatWallTime(ende);
+const whenDateIso = start ?? ende;
+const whenDateVisible = startDate || endeDate;
+const showEndeDate =
+  endeDate !== "" && startDate !== "" && endeDate !== startDate;
+const showClock = startClock !== "" || endeClock !== "";
 
 type PlaceView =
   | { kind: "treffpunkt"; href: string; label: string }
@@ -174,60 +184,85 @@ if (treffpunktOk !== null) {
           )}
           <h1>{title}</h1>
           <DetailActions zvvHref={zvvHref} />
-          {capped !== null && <p>{capped}</p>}
-          {place?.kind === "treffpunkt" && (
-            <p>
-              <a href={place.href}>{place.label}</a>
-            </p>
-          )}
-          {place?.kind === "address" && (
-            <p>
-              {[place.adresse, place.quartier].filter(Boolean).join(", ")}
-            </p>
-          )}
-          {place?.kind === "web" && (
-            <p>
-              <a href={place.url}>{place.url}</a>
-            </p>
-          )}
-          {place?.kind === "org" && <p>{place.name}</p>}
-          {showTime && (
-            <p>
-              {start !== null && <time datetime={start}>{formatWallClock(start)}</time>}
-              {ende !== null && (
-                <>
-                  {" "}
-                  <time datetime={ende}>{formatWallClock(ende)}</time>
-                </>
-              )}
-              {wiederholung !== null && <span>{wiederholung}</span>}
-            </p>
-          )}
-          {orgName !== null && (
-            <p>
-              {orgName}
-              {orgWebsite !== null && (
-                <>
-                  {" "}
-                  <a href={orgWebsite}>{orgWebsite}</a>
-                </>
-              )}
-            </p>
-          )}
-          {quelleLinks.map((link) => (
-            <p>
-              Quelle: <a class="marker-link" href={link.href}>{link.text}</a>
-            </p>
-          ))}
-          <p>
-            {entity.last_seen ? (
-              <>
-                Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
-              </>
-            ) : (
-              "Stand unbekannt"
+          <div class="detail-hero__split">
+            {showTime && (
+              <aside class="detail-when" aria-label="Datum und Zeit">
+                {showClock && (
+                  <p class="detail-when__span">
+                    {startClock !== "" && start !== null && (
+                      <time datetime={start}>{startClock}</time>
+                    )}
+                    {endeClock !== "" && ende !== null && (
+                      <>
+                        {startClock !== "" ? " – " : ""}
+                        <time datetime={ende}>{endeClock}</time>
+                      </>
+                    )}
+                  </p>
+                )}
+                {whenDateIso !== null && whenDateVisible !== "" && (
+                  <p class="detail-when__date">
+                    <time datetime={whenDateIso}>{whenDateVisible}</time>
+                    {showEndeDate && ende !== null && (
+                      <>
+                        {" – "}
+                        <time datetime={ende}>{endeDate}</time>
+                      </>
+                    )}
+                  </p>
+                )}
+                {wiederholung !== null && (
+                  <p class="detail-when__wiederholung">{wiederholung}</p>
+                )}
+              </aside>
             )}
-          </p>
+            <div class="detail-hero__copy">
+              {capped !== null && (
+                <p class="detail-prose__beschreibung">{capped}</p>
+              )}
+              {place?.kind === "treffpunkt" && (
+                <p>
+                  <a href={place.href}>{place.label}</a>
+                </p>
+              )}
+              {place?.kind === "address" && (
+                <p>
+                  {[place.adresse, place.quartier].filter(Boolean).join(", ")}
+                </p>
+              )}
+              {place?.kind === "web" && (
+                <p>
+                  <a href={place.url}>{place.url}</a>
+                </p>
+              )}
+              {place?.kind === "org" && <p>{place.name}</p>}
+              {orgName !== null && (
+                <p>
+                  {orgName}
+                  {orgWebsite !== null && (
+                    <>
+                      {" "}
+                      <a href={orgWebsite}>{orgWebsite}</a>
+                    </>
+                  )}
+                </p>
+              )}
+              {quelleLinks.map((link) => (
+                <p>
+                  Quelle: <a class="marker-link" href={link.href}>{link.text}</a>
+                </p>
+              ))}
+              <p>
+                {entity.last_seen ? (
+                  <>
+                    Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
+                  </>
+                ) : (
+                  "Stand unbekannt"
+                )}
+              </p>
+            </div>
+          </div>
         </div>
         <KorrekturhinweisForm
           base={base}

@@ -145,3 +145,19 @@ export function formatWallClock(iso: string): string {
   }
   return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
 }
+
+export function formatWallDate(iso: string): string {
+  const parts = parseLocalComponents(iso);
+  if (!parts) {
+    return "";
+  }
+  return `${parts.day}.${parts.month}.${parts.year}`;
+}
+
+export function formatWallTime(iso: string): string {
+  const parts = parseLocalComponents(iso);
+  if (!parts || parts.hour === undefined || parts.minute === undefined) {
+    return "";
+  }
+  return `${parts.hour}:${parts.minute}`;
+}
