@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-21T16:12:00.000Z",
+  "generatedAt": "2026-09-22T08:52:00.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -307,6 +307,16 @@
         "purpose": "Nested reading measure on entity detail and Rechtliches / Open Data / Quellenverzeichnis (--detail-prose-max-inline). inline-size 100% so sparse children (detail locator maps) fill the column instead of shrink-wrapping."
       },
       {
+        "name": "detail-when",
+        "value": "9rem",
+        "purpose": "Aktivität detail left rail for clock/date/recurrence (--detail-when-inline). From 54rem it sits beside 48rem copy; below 54rem it stacks above copy."
+      },
+      {
+        "name": "detail-rail",
+        "value": "54rem",
+        "purpose": "Breakpoint where the Aktivität when-rail and the ZVV action rail sit beside hero copy instead of stacking."
+      },
+      {
         "name": "map-canvas",
         "value": "40rem",
         "purpose": "Browse and detail locator canvas min-height drops from 28rem to 22rem below 40rem."
@@ -401,6 +411,14 @@
       "description": "Selectable frequency/option chip: paper rest, ink when checked, square corners.",
       "html": "<div class=\"ds-pills\"><label class=\"ds-pill\"><input type=\"radio\" name=\"ds-freq\" value=\"woechentlich\" checked /> Wöchentlich</label><label class=\"ds-pill\"><input type=\"radio\" name=\"ds-freq\" value=\"monatlich\" /> Monatlich</label></div>",
       "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-pill { background: var(--color-paper); border: 1px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; padding: 0.35rem 0.7rem; } .ds-pill:has(input:checked) { background: var(--color-ink); color: var(--color-paper); } .ds-pill:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-pill:focus-within { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-pill input { margin-inline-end: 0.35rem; }"
+    },
+    {
+      "name": "Detail When Rail",
+      "kind": "custom",
+      "refersTo": "detail-when",
+      "description": "Aktivität detail left rail: Black clock span leads, Regular date under it, recurrence in the same stack. Not used on Treffpunkt or Ressource.",
+      "html": "<div class=\"ds-when-split\"><aside class=\"ds-when\" aria-label=\"Datum und Zeit\"><p class=\"ds-when__span\"><time datetime=\"2026-09-25T17:00:00+02:00\">17:00</time> – <time datetime=\"2026-09-25T21:00:00+02:00\">21:00</time></p><p class=\"ds-when__date\"><time datetime=\"2026-09-25T17:00:00+02:00\">25.09.2026</time></p></aside><div class=\"ds-when-copy\"><p>Einmal pro Monat treffen wir uns im GZ Seebach, kochen und essen zusammen.</p></div></div>",
+      "css": ".ds-when-split { align-items: start; color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); gap: 1rem; grid-template-columns: 9rem minmax(0, 1fr); } .ds-when { align-content: start; display: grid; gap: 0.25rem; } .ds-when__span { font-size: 1.125rem; font-variant-numeric: tabular-nums; font-weight: 900; line-height: 1.2; margin: 0; white-space: nowrap; } .ds-when__date { font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 400; line-height: 1.2; margin: 0; } .ds-when-copy { min-width: 0; } .ds-when-copy > :first-child { margin-block-start: 0; } .ds-when-copy p { line-height: 1.4; }"
     }
   ],
   "narrative": {
@@ -448,12 +466,17 @@
       },
       {
         "name": "The Shared Chrome Column Rule",
-        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure.",
+        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell only for the Aktivität when-rail and the ZVV action rail, never by shrinking the 48rem copy.",
         "section": "layout"
       },
       {
         "name": "The Touch-44 Rule",
         "body": "Controls, nav rows, chips, and Ansicht segments are at least 2.75rem in the hit axis.",
+        "section": "layout"
+      },
+      {
+        "name": "The When-Leads Rule",
+        "body": "On Aktivität detail, the clock span is the primary when-signal: Roboto Black 1.125rem, left of the description, never inside the copy shell. Calendar date is Regular 0.875rem under the clock. Recurrence stays in that rail; when there is no start/end clock it takes the Black treatment.",
         "section": "layout"
       },
       {
@@ -480,7 +503,8 @@
       "Do design mobile first: accordion type nav, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
       "Do use ink {colors.ink} (not #000000), paper white, and muted {colors.muted} as season-stable neutrals.",
       "Do label Ressourcen in the header as räume · wissen · unterstützung.",
-      "Do follow the Image Cascade Rule; Ressource stays tint + icon in this system."
+      "Do follow the Image Cascade Rule; Ressource stays tint + icon in this system.",
+      "Do put Aktivität start/end/recurrence in the left when-rail (clock Black, date Regular), not in the description paragraph."
     ],
     "donts": [
       "Don't underline marker-links; the brush fill is the highlight. Focus uses outline.",
@@ -490,7 +514,8 @@
       "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native <details> overlay in FilterBar.",
       "Don't revive two-letter oversized graphics or Ressource photos.",
       "Don't invent testimonials, partner logos, usage numbers, or extra public locales.",
-      "Don't add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas."
+      "Don't add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.",
+      "Don't format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph."
     ]
   }
 }

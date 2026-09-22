@@ -16,6 +16,8 @@ import {
   capBeschreibung,
   formatStandVisible,
   formatWallClock,
+  formatWallDate,
+  formatWallTime,
   provenanceQuelleLinks,
   quelleLinkText,
 } from "../src/lib/detail/format";
@@ -315,6 +317,26 @@ describe("formatWallClock", () => {
 
   it("returns empty string when the string does not parse", () => {
     expect(formatWallClock("not-a-date")).toBe("");
+  });
+});
+
+describe("formatWallDate", () => {
+  it("returns DD.MM.YYYY without the clock", () => {
+    expect(formatWallDate("2026-09-01T18:00:00+02:00")).toBe("01.09.2026");
+  });
+
+  it("returns empty string when the string does not parse", () => {
+    expect(formatWallDate("not-a-date")).toBe("");
+  });
+});
+
+describe("formatWallTime", () => {
+  it("returns HH:MM from a datetime", () => {
+    expect(formatWallTime("2026-09-01T18:00:00+02:00")).toBe("18:00");
+  });
+
+  it("returns empty string for a date-only value", () => {
+    expect(formatWallTime("2026-09-02")).toBe("");
   });
 });
 

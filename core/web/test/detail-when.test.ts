@@ -1,0 +1,100 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import {
+  BUILD_TEST_TIMEOUT,
+  buildWithSanitizedEnv,
+  clientDist,
+  mini,
+  webRoot,
+} from "./helpers/build-harness";
+
+function readSrc(relativePath: string): string {
+  return readFileSync(join(webRoot, "src", relativePath), "utf8");
+}
+
+describe("activity when rail source", () => {
+  const page = readSrc("pages/de/aktivitaet/[slug].astro");
+
+  it("puts date and time in a left sidebar, not in the copy shell", () => {
+    expect(page).toContain('class="detail-hero__split"');
+    expect(page).toContain('class="detail-when"');
+    expect(page).toContain('class="detail-hero__copy"');
+    expect(page).toContain('class="detail-when__date"');
+    expect(page).toContain('class="detail-when__span"');
+    expect(page).toContain('class="detail-prose__beschreibung"');
+    expect(page).not.toMatch(
+      /class="detail-hero__copy"[\s\S]*formatWallClock/,
+    );
+    expect(page).not.toMatch(
+      /<p>\s*\{start !== null && <time datetime=\{start\}>\{formatWallClock\(start\)\}/,
+    );
+  });
+});
+
+describe("activity when rail CSS", () => {
+  const detailCss = readSrc("styles/detail.css");
+  const themeCss = readSrc("styles/theme.css");
+
+  it("keeps 48rem copy and places a left when-rail from 54rem up", () => {
+    expect(themeCss).toMatch(
+      /--detail-when-inline:\s*9rem/,
+    );
+    expect(themeCss).toMatch(
+      /\.page-shell--detail-prose:has\(\.detail-when\)\s*\{[^}]*max-inline-size:\s*min\(\s*calc\(\s*var\(--detail-when-inline\)\s*\+\s*1rem\s*\+\s*var\(--detail-prose-max-inline\)/s,
+    );
+    expect(detailCss).toMatch(
+      /\.detail-hero__split\s*\{[^}]*display:\s*grid/s,
+    );
+    expect(detailCss).toMatch(
+      /@media\s*\(min-width:\s*54rem\)\s*\{[^}]*\.detail-hero__split:has\(>\s*\.detail-when\)\s*\{[^}]*grid-template-columns:\s*var\(--detail-when-inline\)\s*minmax\(0,\s*1fr\)/s,
+    );
+    expect(detailCss).toMatch(
+      /\.detail-when__span\s*\{[^}]*font-weight:\s*900/s,
+    );
+    expect(detailCss).toMatch(
+      /\.detail-when__span\s*\{[^}]*white-space:\s*nowrap/s,
+    );
+    expect(detailCss).toMatch(
+      /\.detail-hero__copy\s*>\s*:first-child\s*\{[^}]*margin-block-start:\s*0/s,
+    );
+  });
+});
+
+describe("activity when rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
+  it("renders date and clock span beside copy on the activity page", () => {
+    buildWithSanitizedEnv(mini);
+
+    const woche = readFileSync(
+      join(clientDist, "de/aktivitaet/woche/index.html"),
+      "utf8",
+    );
+    const kurs = readFileSync(
+      join(clientDist, "de/aktivitaet/kurs/index.html"),
+      "utf8",
+    );
+    const park = readFileSync(
+      join(clientDist, "de/treffpunkt/park/index.html"),
+      "utf8",
+    );
+
+    expect(woche).toContain('class="detail-when"');
+    expect(woche).toContain('class="detail-hero__copy"');
+    expect(woche).toMatch(
+      /<p class="detail-when__date">\s*<time datetime="2026-09-02T18:00:00\+02:00">02\.09\.2026<\/time>/,
+    );
+    expect(woche).toMatch(
+      /<p class="detail-when__span">\s*<time datetime="2026-09-02T18:00:00\+02:00">18:00<\/time>/,
+    );
+    expect(woche).toContain("FREQ=WEEKLY;BYDAY=WE");
+    expect(woche).not.toContain("02.09.2026 18:00");
+
+    expect(kurs).toMatch(
+      /<p class="detail-when__span">[\s\S]*<time datetime="2026-09-01T18:00:00\+02:00">18:00<\/time>[\s\S]*<time datetime="2026-09-01T18:45:00\+02:00">18:45<\/time>/,
+    );
+    expect(kurs).not.toContain("01.09.2026 18:00");
+
+    expect(park).not.toContain('class="detail-when"');
+  });
+});
