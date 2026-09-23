@@ -330,6 +330,66 @@
     },
     "query": {"type": "string", "minLength": 1},
     "records_path": {"type": "string", "minLength": 1},
+    "params": {
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "number", "boolean"]
+      }
+    },
+    "zeitraum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["von", "bis", "param_von", "param_bis", "format"],
+      "properties": {
+        "von": { "const": "heute" },
+        "bis": { "const": "P3M" },
+        "param_von": { "type": "string", "minLength": 1 },
+        "param_bis": { "type": "string", "minLength": 1 },
+        "format": { "type": "string", "minLength": 1 }
+      }
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "number", "boolean"]
+            }
+          },
+          "inject": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    },
+    "merge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "occurrences"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "strip_query": { "type": "boolean" },
+        "occurrences": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "ende"],
+          "properties": {
+            "start": { "type": "string", "minLength": 1 },
+            "ende": { "type": "string", "minLength": 1 }
+          }
+        },
+        "strip_prefixes": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "records": {
       "type": "array",
       "minItems": 1,
@@ -409,9 +469,42 @@
         "required": ["query", "records_path"]
       },
       "else": {
+        "properties": {"query": false}
+      }
+    },
+    {
+      "if": {
+        "properties": {"adapter": {"enum": ["graphql", "rest"]}},
+        "required": ["adapter"]
+      },
+      "then": {},
+      "else": {
+        "properties": {"records_path": false}
+      }
+    },
+    {
+      "if": {
+        "properties": {"adapter": {"const": "rest"}},
+        "required": ["adapter"]
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {"required": ["variants"]},
+            "then": {"required": ["merge", "records_path"]}
+          },
+          {
+            "if": {"required": ["merge"]},
+            "then": {"required": ["records_path"]}
+          }
+        ]
+      },
+      "else": {
         "properties": {
-          "query": false,
-          "records_path": false
+          "params": false,
+          "zeitraum": false,
+          "variants": false,
+          "merge": false
         }
       }
     },

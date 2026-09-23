@@ -173,3 +173,7 @@ class Source:
     adapter_timeout_s: float | None = None
     records: tuple[dict[str, Any], ...] = ()
     exclude: tuple[str, ...] = ()
+    params: dict[str, str] | None = None
+    zeitraum: dict | None = None
+    variants: tuple[dict, ...] = ()
+    merge: dict | None = None
