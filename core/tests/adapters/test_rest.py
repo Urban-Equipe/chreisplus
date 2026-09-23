@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from chreisplus.adapters.registry import fetch, fetch_batch
-from chreisplus.adapters.rest import fetch as rest_fetch
+from chreisplus.adapters.rest import _merge_rows, fetch as rest_fetch
 from chreisplus.register.models import Source
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
@@ -153,6 +153,38 @@ def test_registry_passes_now_to_rest(monkeypatch):
     now = datetime(2026, 9, 23, 12, 0, tzinfo=ZoneInfo("Europe/Zurich"))
     fetch_batch(_source(records_path="results"), FIXTURES, now=now)
     assert seen["now"] is now
+
+
+def test_merge_base_fields_from_earliest_dated_row_when_undated_first():
+    merge = {
+        "key": "href",
+        "strip_query": True,
+        "occurrences": {"start": "eventDateStart", "ende": "eventDateEnd"},
+    }
+    rows = [
+        {
+            "heading": "Undated heading",
+            "href": "/de/serie.html?calentry=undated",
+            "eventDateStart": "",
+            "image": "/content/dam/wrong.jpg",
+        },
+        {
+            "heading": "Dated heading",
+            "href": "/de/serie.html?calentry=1",
+            "eventDateStart": "2026-09-23T15:00:00",
+            "eventDateEnd": "2026-09-23T16:00:00",
+            "image": "/content/dam/right.jpg",
+        },
+    ]
+    merged = _merge_rows(rows, merge, "https://www.example.org/kalender.html")
+    assert len(merged) == 1
+    row = merged[0]
+    assert row["heading"] == "Dated heading"
+    assert row["href"] == "https://www.example.org/de/serie.html?calentry=1"
+    assert row["image"] == "https://www.example.org/content/dam/right.jpg"
+    assert [item["start"] for item in row["occurrences"]] == [
+        "2026-09-23T15:00:00",
+    ]
 
 
 def test_variants_merge_by_path_union_rubrik_and_occurrences(monkeypatch):

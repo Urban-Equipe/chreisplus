@@ -115,7 +115,16 @@ def _merge_rows(
             return "" if value is None else str(value)
 
         ordered = sorted(group, key=start_of)
-        base = dict(ordered[0])
+        dated_in_order: list[tuple[str, dict[str, Any]]] = []
+        for row in group:
+            start = get_by_dotted_path(row, occ_cfg["start"])
+            if start is not None and str(start).strip():
+                dated_in_order.append((str(start), row))
+        if dated_in_order:
+            dated_in_order.sort(key=lambda item: item[0])
+            base = dict(dated_in_order[0][1])
+        else:
+            base = dict(ordered[0])
         occurrences: list[dict[str, Any]] = []
         seen: set[tuple[str, str | None]] = set()
         for row in ordered:
