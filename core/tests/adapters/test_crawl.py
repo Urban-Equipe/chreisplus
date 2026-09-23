@@ -968,8 +968,12 @@ def test_listing_exclude_strips_copiar_input(tmp_path: Path):
         url="file:agenda.html",
         item_selector="div[id]",
         exclude=("input",),
-        selectors={"title": "h3", "id": "::attr(id)"},
+        selectors={"title": "h3", "heading_html": "h3::html", "id": "::attr(id)"},
     )
     rows = fetch(source, tmp_path)
-    assert rows == [{"id": "521", "title": "Open Mic ()"}]
+    assert rows == [
+        {"id": "521", "title": "Open Mic ()", "heading_html": "Open Mic ()"}
+    ]
     assert "Copiar" not in rows[0]["title"]
+    assert "Copiar" not in (rows[0]["heading_html"] or "")
+    assert "<input" not in (rows[0]["heading_html"] or "").lower()
