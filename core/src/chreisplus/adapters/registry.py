@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,8 +26,9 @@ def fetch(
     source: Source,
     fixtures_dir: Path,
     http: HttpConfig | None = None,
+    now: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    return fetch_batch(source, fixtures_dir, http).records
+    return fetch_batch(source, fixtures_dir, http, now=now).records
 
 
 def fetch_batch(
@@ -34,11 +36,14 @@ def fetch_batch(
     fixtures_dir: Path,
     http: HttpConfig | None = None,
     follow_prior: dict | None = None,
+    now: datetime | None = None,
 ) -> AdapterBatch:
     if source.adapter == "crawl":
         return crawl.fetch_batch(source, fixtures_dir, http, follow_prior=follow_prior)
     if source.adapter == "geojson":
         return geojson.fetch_batch(source, fixtures_dir, http)
+    if source.adapter == "rest":
+        return AdapterBatch(records=rest.fetch(source, fixtures_dir, http, now=now))
     try:
         fn = ADAPTERS[source.adapter]
     except KeyError as exc:

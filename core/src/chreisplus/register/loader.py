@@ -86,6 +86,38 @@ def _load_media(raw: dict) -> MediaConfig | HttpImagesMediaConfig | None:
     )
 
 
+def _as_query_params(raw: object) -> dict[str, str]:
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, str] = {}
+    for key, value in raw.items():
+        if isinstance(value, bool):
+            out[str(key)] = "true" if value else "false"
+        elif value is None:
+            out[str(key)] = ""
+        else:
+            out[str(key)] = str(value)
+    return out
+
+
+def _load_variants(raw: dict) -> tuple[dict, ...]:
+    items = raw.get("variants")
+    if not items:
+        return ()
+    loaded: list[dict] = []
+    for item in items:
+        loaded.append(
+            {
+                "params": _as_query_params(item.get("params") or {}),
+                "inject": {
+                    str(key): str(value)
+                    for key, value in (item.get("inject") or {}).items()
+                },
+            }
+        )
+    return tuple(loaded)
+
+
 def _load_geo(raw: dict) -> GeoConfig | None:
     value = raw.get("geo")
     if value is None:
@@ -134,6 +166,10 @@ def load_quelle_file(path: Path) -> Source:
         adapter_timeout_s=raw.get("adapter_timeout_s"),
         records=tuple(raw.get("records") or ()),
         exclude=tuple(raw.get("exclude") or ()),
+        params=_as_query_params(raw["params"]) if "params" in raw else None,
+        zeitraum=raw.get("zeitraum"),
+        variants=_load_variants(raw),
+        merge=raw.get("merge"),
     )
 
 

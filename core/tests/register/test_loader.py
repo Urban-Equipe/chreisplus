@@ -68,6 +68,86 @@ def test_non_graphql_forbids_query_and_records_path():
     assert validate_quelle(raw)
 
 
+REST_MIN = """
+id: search
+name: Search
+organisation:
+  name: Org
+  website: https://example.org
+adapter: rest
+url: https://example.org/search
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: path
+records_path: results
+params:
+  limit: 1000
+  q: ""
+zeitraum:
+  von: heute
+  bis: P3M
+  param_von: q_date
+  param_bis: q_dateend
+  format: "%d.%m.%Y"
+variants:
+  - {}
+  - params:
+      q_category: events:category/ausstellung
+    inject:
+      rubrik: Ausstellung
+merge:
+  key: href
+  strip_query: true
+  occurrences:
+    start: eventDateStart
+    ende: eventDateEnd
+  strip_prefixes:
+    eventLocation: "(weitere Daten vorhanden)"
+mapping:
+  titel: heading
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def test_rest_allows_records_path_forbids_query():
+    raw = yaml.safe_load(REST_MIN)
+    assert validate_quelle(raw) == []
+    raw["query"] = "{ ping }"
+    assert validate_quelle(raw)
+
+
+def test_rest_variants_require_merge_and_records_path():
+    raw = yaml.safe_load(REST_MIN)
+    del raw["merge"]
+    assert validate_quelle(raw)
+    raw = yaml.safe_load(REST_MIN)
+    del raw["records_path"]
+    assert validate_quelle(raw)
+
+
+def test_loads_rest_search_fields(tmp_path: Path):
+    path = tmp_path / "search.yml"
+    path.write_text(REST_MIN, encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.records_path == "results"
+    assert source.params == {"limit": "1000", "q": ""}
+    assert source.zeitraum == {
+        "von": "heute",
+        "bis": "P3M",
+        "param_von": "q_date",
+        "param_bis": "q_dateend",
+        "format": "%d.%m.%Y",
+    }
+    assert len(source.variants) == 2
+    assert source.variants[0] == {"params": {}, "inject": {}}
+    assert source.variants[1]["params"] == {"q_category": "events:category/ausstellung"}
+    assert source.variants[1]["inject"] == {"rubrik": "Ausstellung"}
+    assert source.merge["key"] == "href"
+    assert source.merge["occurrences"]["start"] == "eventDateStart"
+
+
 def test_load_quelle_file(tmp_path: Path):
     p = tmp_path / "gz-test.yml"
     p.write_text(MIN, encoding="utf-8")

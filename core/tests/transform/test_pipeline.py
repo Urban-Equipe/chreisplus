@@ -664,3 +664,36 @@ def test_pipeline_uses_karte_datum_without_termine_table():
     assert result.document["start"] == "2026-08-31T18:00:00+02:00"
     assert result.document["ende"] == "2026-08-31T19:00:00+02:00"
     assert result.document["wiederholung"] is None
+
+
+def test_occurrences_set_wiederholung(tmp_path: Path):
+    source = Source(
+        id="cal",
+        name="Cal",
+        organisation={"name": "Org"},
+        adapter="rest",
+        url="file:x.json",
+        frequenz="taeglich",
+        entitaet="aktivitaet",
+        external_id_path="path",
+        mapping={"titel": "heading", "weblokalisierung": "href"},
+        kategorien_mapping=None,
+        defaults={"kategorien": ["meet"]},
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+    )
+    raw = {
+        "path": "/de/serie.html",
+        "heading": "Serie",
+        "href": "https://example.org/de/serie.html",
+        "karte_datum": "01.01.2020",
+        "occurrences": [
+            {"start": "2026-09-23T15:00:00", "ende": "2026-09-23T16:00:00"},
+            {"start": "2026-09-30T15:00:00", "ende": "2026-09-30T16:00:00"},
+        ],
+    }
+    outcome = transform_record(raw, source, INSTANCE, now_iso=NOW)
+    assert isinstance(outcome, TransformOutcome)
+    assert outcome.document["start"] is None
+    assert outcome.document["wiederholung"] == "mittwochs 15:00–16:00 · 2 Termine"

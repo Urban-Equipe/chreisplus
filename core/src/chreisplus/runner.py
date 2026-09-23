@@ -369,7 +369,7 @@ def _run_source(
                     fingerprint=row["fingerprint"], followed=True
                 )
     try:
-        batch = _fetch_with_timeout(source, fixtures_dir, http, follow_prior)
+        batch = _fetch_with_timeout(source, fixtures_dir, http, follow_prior, now)
     except Exception as exc:  # noqa: BLE001
         return source_report(
             id=source.id,
@@ -1113,12 +1113,18 @@ def _fetch_with_timeout(
     fixtures_dir: Path,
     http: HttpConfig | None,
     follow_prior: dict[str, FollowPrior] | None = None,
+    now: datetime | None = None,
 ) -> AdapterBatch:
     timeout = _adapter_timeout_s(source)
     executor = ThreadPoolExecutor(max_workers=1)
     try:
         future = executor.submit(
-            fetch_batch, source, fixtures_dir, http, follow_prior=follow_prior
+            fetch_batch,
+            source,
+            fixtures_dir,
+            http,
+            follow_prior=follow_prior,
+            now=now,
         )
         return future.result(timeout=timeout)
     except FuturesTimeout as exc:

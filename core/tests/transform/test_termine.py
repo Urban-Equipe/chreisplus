@@ -1,6 +1,6 @@
 import pytest
 
-from chreisplus.transform.termine import TerminError, apply_termine
+from chreisplus.transform.termine import TerminError, apply_occurrences, apply_termine
 
 TABLE_ONE = (
     "<table><tr><td>Mo.</td><td>31.08.2026</td><td>10:15–11:15 Uhr</td></tr></table>"
@@ -202,3 +202,51 @@ def test_karte_datum_overnight_range_rolls_ende_to_next_day():
     )
     assert r.start == "2026-09-18T18:00:00+02:00"
     assert r.ende == "2026-09-19T02:00:00+02:00"
+
+
+def test_one_occurrence_sets_zurich_offset():
+    result = apply_occurrences(
+        [
+            {
+                "start": "2026-09-23T15:00:00",
+                "ende": "2026-09-23T16:00:00",
+            }
+        ]
+    )
+    assert result.start == "2026-09-23T15:00:00+02:00"
+    assert result.ende == "2026-09-23T16:00:00+02:00"
+    assert result.wiederholung is None
+
+
+def test_same_weekday_clock_compact_wiederholung():
+    result = apply_occurrences(
+        [
+            {
+                "start": "2026-09-23T15:00:00",
+                "ende": "2026-09-23T16:00:00",
+            },
+            {
+                "start": "2026-09-30T15:00:00",
+                "ende": "2026-09-30T16:00:00",
+            },
+        ]
+    )
+    assert result.start is None
+    assert result.ende is None
+    assert result.wiederholung == "mittwochs 15:00–16:00 · 2 Termine"
+
+
+def test_mixed_occurrences_summary():
+    result = apply_occurrences(
+        [
+            {"start": "2026-09-23T15:00:00", "ende": "2026-09-23T16:00:00"},
+            {"start": "2026-09-24T10:00:00", "ende": None},
+        ]
+    )
+    assert result.start is None
+    assert result.wiederholung == "mehrere Termine (2) · 23.09.2026–24.09.2026"
+
+
+def test_empty_occurrences_raises():
+    with pytest.raises(TerminError, match="no usable dates"):
+        apply_occurrences([])

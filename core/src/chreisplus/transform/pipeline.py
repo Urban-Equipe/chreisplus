@@ -18,7 +18,7 @@ from chreisplus.transform.kategorien_map import apply_kategorien_mapping
 from chreisplus.transform.mapping import get_by_dotted_path, map_record
 from chreisplus.transform.normalize import normalize
 from chreisplus.transform.source_geo import prepare_source_geo
-from chreisplus.transform.termine import TerminError, apply_termine
+from chreisplus.transform.termine import TerminError, apply_occurrences, apply_termine
 from chreisplus.transform.treffpunkt_ref import gz_slug_from_url, treffpunkt_id_from_url
 from chreisplus.transform.validate import validate_entity
 
@@ -63,7 +63,19 @@ def transform_record(
     elif doc.get("kategorien") is None and defaults is not None:
         doc["kategorien"] = defaults
 
-    if any(
+    if "occurrences" in raw:
+        try:
+            termine = apply_occurrences(raw.get("occurrences"))
+        except TerminError as exc:
+            return TransformError(
+                external_id=external_id,
+                fields=["start", "wiederholung"],
+                message=str(exc),
+            )
+        doc["start"] = termine.start
+        doc["ende"] = termine.ende
+        doc["wiederholung"] = termine.wiederholung
+    elif any(
         key in raw for key in ("termine_html", "nextdate2", "nextdate", "karte_datum")
     ):
         try:

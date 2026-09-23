@@ -1,0 +1,139 @@
+id: stadt-zuerich-veranstaltungen
+name: Veranstaltungen der Stadt Zürich
+organisation:
+  name: Stadt Zürich
+  website: https://www.stadt-zuerich.ch
+adapter: rest
+url: https://www.stadt-zuerich.ch/stzh/search
+public_url: https://www.stadt-zuerich.ch/de/aktuell/veranstaltungen.html
+frequenz: taeglich
+adapter_timeout_s: 120
+entitaet: aktivitaet
+external_id: path
+records_path: results
+params:
+  lang: de
+  compResource: /content/web/de/aktuell/veranstaltungen/jcr:content/mainparsys/search
+  limit: 1000
+  q: ""
+zeitraum:
+  von: heute
+  bis: P3M
+  param_von: q_date
+  param_bis: q_dateend
+  format: "%d.%m.%Y"
+variants:
+  - {}
+  - params:
+      q_category: events:category/ausstellung
+    inject:
+      rubrik: Ausstellung
+  - params:
+      q_category: events:category/bildung
+    inject:
+      rubrik: Bildung
+  - params:
+      q_category: events:category/fest
+    inject:
+      rubrik: Fest
+  - params:
+      q_category: events:category/fuehrung
+    inject:
+      rubrik: Führung & Besichtigung
+  - params:
+      q_category: events:category/info
+    inject:
+      rubrik: Infoveranstaltung
+  - params:
+      q_category: events:category/kulinarik
+    inject:
+      rubrik: Kulinarik
+  - params:
+      q_category: events:category/kunst
+    inject:
+      rubrik: Kunst
+  - params:
+      q_category: events:category/kurs
+    inject:
+      rubrik: Kurs
+  - params:
+      q_category: events:category/lesung
+    inject:
+      rubrik: Lesung
+  - params:
+      q_category: events:category/markt
+    inject:
+      rubrik: Markt
+  - params:
+      q_category: events:category/musik
+    inject:
+      rubrik: Musik
+  - params:
+      q_category: events:category/sport
+    inject:
+      rubrik: Sport
+  - params:
+      q_category: events:category/tagung
+    inject:
+      rubrik: Tagung
+  - params:
+      q_category: events:category/tanz-theater
+    inject:
+      rubrik: Tanz & Theater
+  - params:
+      q_category: events:category/verschiedenes
+    inject:
+      rubrik: Verschiedenes
+merge:
+  key: href
+  strip_query: true
+  occurrences:
+    start: eventDateStart
+    ende: eventDateEnd
+  strip_prefixes:
+    eventLocation: "(weitere Daten vorhanden)"
+mapping:
+  titel: heading
+  beschreibung: description
+  weblokalisierung: href
+  adresse: eventLocation
+  kategorien: rubrik
+  bilder:
+    path: _media.bilder
+kategorien_mapping:
+  Ausstellung: [lernen]
+  Bildung: [lernen]
+  Fest: [treffen]
+  Führung & Besichtigung: [lernen]
+  Infoveranstaltung: [lernen]
+  Kulinarik: [essen]
+  Kunst: [machen]
+  Kurs: [lernen]
+  Lesung: [lernen]
+  Markt: [treffen]
+  Musik: [machen]
+  Sport: [spielen]
+  Tagung: [lernen]
+  Tanz & Theater: [machen]
+  Verschiedenes: [treffen]
+defaults:
+  kategorien: [treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 1000
+    max_total_bytes: 209715200
+geo:
+  required: false
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

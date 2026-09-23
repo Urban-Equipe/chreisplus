@@ -1,0 +1,33 @@
+{
+  "results": [
+    {
+      "heading": "Serie Alpha",
+      "description": "Zwei Termine.",
+      "href": "/de/aktuell/serie-alpha.html?calentry=1",
+      "eventDateStart": "2026-09-23T15:00:00",
+      "eventDateEnd": "2026-09-23T16:00:00",
+      "eventLocation": "(weitere Daten vorhanden)",
+      "rubrik": "Ausstellung"
+    },
+    {
+      "heading": "Serie Alpha",
+      "description": "Zwei Termine.",
+      "href": "/de/aktuell/serie-alpha.html?calentry=2",
+      "eventDateStart": "2026-09-24T15:00:00",
+      "eventDateEnd": "2026-09-24T16:00:00",
+      "eventLocation": "(weitere Daten vorhanden)",
+      "rubrik": "Ausstellung"
+    },
+    {
+      "heading": "Once Beta",
+      "description": "Ein Termin.",
+      "href": "/de/aktuell/once-beta.html",
+      "image": "file:gz-oerlikon/angebote/yoga.jpg",
+      "eventDateStart": "2026-09-25T10:00:00",
+      "eventDateEnd": "2026-09-25T11:00:00",
+      "eventLocation": "(weitere Daten vorhanden)"
+    }
+  ],
+  "meta": { "total": 3 },
+  "error": false
+}
