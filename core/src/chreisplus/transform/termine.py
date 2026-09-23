@@ -262,7 +262,6 @@ def apply_occurrences(occurrences: list[dict] | None) -> TerminResult:
     else:
         last = parsed[-1][0]
         summary = (
-            f"mehrere Termine ({len(parsed)}) · "
-            f"{first_start:%d.%m.%Y}–{last:%d.%m.%Y}"
+            f"mehrere Termine ({len(parsed)}) · {first_start:%d.%m.%Y}–{last:%d.%m.%Y}"
         )
     return TerminResult(start=None, ende=None, wiederholung=summary)

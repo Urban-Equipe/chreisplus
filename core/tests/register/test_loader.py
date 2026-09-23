@@ -142,9 +142,7 @@ def test_loads_rest_search_fields(tmp_path: Path):
     }
     assert len(source.variants) == 2
     assert source.variants[0] == {"params": {}, "inject": {}}
-    assert source.variants[1]["params"] == {
-        "q_category": "events:category/ausstellung"
-    }
+    assert source.variants[1]["params"] == {"q_category": "events:category/ausstellung"}
     assert source.variants[1]["inject"] == {"rubrik": "Ausstellung"}
     assert source.merge["key"] == "href"
     assert source.merge["occurrences"]["start"] == "eventDateStart"

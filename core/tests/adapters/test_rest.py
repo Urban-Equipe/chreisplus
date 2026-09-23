@@ -7,30 +7,31 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from chreisplus.adapters.registry import fetch, fetch_batch
-from chreisplus.adapters.rest import _merge_rows, fetch as rest_fetch
+from chreisplus.adapters.rest import _merge_rows
+from chreisplus.adapters.rest import fetch as rest_fetch
 from chreisplus.register.models import Source
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
 
 def _source(**overrides) -> Source:
-    data = dict(
-        id="s",
-        name="s",
-        organisation={"name": "s", "website": "https://example.org"},
-        adapter="rest",
-        url="file:treffpunkte.json",
-        frequenz="taeglich",
-        entitaet="aktivitaet",
-        external_id_path="path",
-        mapping={},
-        kategorien_mapping=None,
-        defaults=None,
-        lizenz="cc0",
-        bildrechte="keine",
-        aktiv=True,
-        public_url="https://www.example.org/kalender.html",
-    )
+    data = {
+        "id": "s",
+        "name": "s",
+        "organisation": {"name": "s", "website": "https://example.org"},
+        "adapter": "rest",
+        "url": "file:treffpunkte.json",
+        "frequenz": "taeglich",
+        "entitaet": "aktivitaet",
+        "external_id_path": "path",
+        "mapping": {},
+        "kategorien_mapping": None,
+        "defaults": None,
+        "lizenz": "cc0",
+        "bildrechte": "keine",
+        "aktiv": True,
+        "public_url": "https://www.example.org/kalender.html",
+    }
     data.update(overrides)
     return Source(**data)
 
