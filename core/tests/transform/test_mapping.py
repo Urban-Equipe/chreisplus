@@ -124,6 +124,18 @@ def test_html_text_preserves_paragraph_boundaries():
     )
 
 
+def test_strip_empty_parens_removes_empty_parentheses():
+    expression = {"path": "title", "transform": "strip_empty_parens"}
+
+    assert evaluate_expression({"title": "Open Mic ()"}, expression) == "Open Mic"
+
+
+def test_strip_empty_parens_leaves_title_without_parens_unchanged():
+    expression = {"path": "title", "transform": "strip_empty_parens"}
+
+    assert evaluate_expression({"title": "Open Mic"}, expression) == "Open Mic"
+
+
 def test_html_text_preserves_list_item_boundaries():
     expression = {"path": "properties.note", "transform": "html_text"}
 

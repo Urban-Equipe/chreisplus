@@ -171,3 +171,5 @@ class Source:
     query: str | None = None
     records_path: str | None = None
     adapter_timeout_s: float | None = None
+    records: tuple[dict[str, Any], ...] = ()
+    exclude: tuple[str, ...] = ()

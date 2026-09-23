@@ -953,3 +953,27 @@ def test_follow_extracts_lozad_image_not_logo(tmp_path: Path):
     )
     assert "logo.svg" not in (batch.records[0]["image"] or "")
     assert batch.records[0]["detail"] is not None
+
+
+def test_listing_exclude_strips_copiar_input(tmp_path: Path):
+    html = (
+        "<div id='521' style='border: 1px solid #000'>"
+        "<h3>Open Mic (<input type='button' value='Copiar enlace'>)</h3>"
+        "<p><b>01.10.2026 19:00</b></p>"
+        "</div>"
+    )
+    page = tmp_path / "agenda.html"
+    page.write_text(html, encoding="utf-8")
+    source = _src(
+        url="file:agenda.html",
+        item_selector="div[id]",
+        exclude=("input",),
+        selectors={"title": "h3", "heading_html": "h3::html", "id": "::attr(id)"},
+    )
+    rows = fetch(source, tmp_path)
+    assert rows == [
+        {"id": "521", "title": "Open Mic ()", "heading_html": "Open Mic ()"}
+    ]
+    assert "Copiar" not in rows[0]["title"]
+    assert "Copiar" not in (rows[0]["heading_html"] or "")
+    assert "<input" not in (rows[0]["heading_html"] or "").lower()

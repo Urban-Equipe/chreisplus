@@ -133,6 +133,7 @@ def _fetch_primary(
             source.item_selector,
             source.selectors,
             page_url=url,
+            exclude=source.exclude,
         )
         if not page_rows:
             break
@@ -172,6 +173,7 @@ def _fetch_wordpress_ajax(
             source.item_selector,
             source.selectors,
             page_url=source.url,
+            exclude=source.exclude,
         )
         num_all_pages = int(payload.get("num_all_pages") or 1)
         _require_complete(
@@ -210,6 +212,7 @@ def _fetch_wordpress_ajax(
             source.item_selector,
             source.selectors,
             page_url=source.url,
+            exclude=source.exclude,
         )
         rows.extend(page_rows)
         if payload.get("found") is not None:
@@ -276,6 +279,7 @@ def _extract_page(
     selectors: dict[str, str],
     *,
     page_url: str,
+    exclude: tuple[str, ...] = (),
 ) -> list[dict[str, Any]]:
     tree = HTMLParser(html)
     rows: list[dict[str, Any]] = []
@@ -284,6 +288,7 @@ def _extract_page(
     except Exception as exc:
         raise ValueError(f"invalid item_selector {item_selector!r}") from exc
     for node in nodes:
+        _apply_exclude(node, exclude)
         row: dict[str, Any] = {}
         for key, spec in selectors.items():
             row[key] = _extract_field(node, spec, page_url)
@@ -307,7 +312,7 @@ def _external_id(
     return upsert_key(source_id, text) if text else None
 
 
-def _apply_exclude(tree: HTMLParser, exclude: tuple[str, ...]) -> None:
+def _apply_exclude(tree: Any, exclude: tuple[str, ...]) -> None:
     for spec in exclude:
         try:
             found = tree.css(spec)

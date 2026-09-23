@@ -1,0 +1,50 @@
+id: punto-de-encuentro
+name: Agenda Punto de Encuentro
+organisation:
+  name: Punto de Encuentro
+  website: https://puntodeencuentro.ch
+  adresse: Josefstrasse 102, 8005 Zürich
+adapter: crawl
+url: https://puntodeencuentro.ch/agenda.php
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: id
+item_selector: 'div[id][style*="border: 1px solid"]'
+exclude:
+  - input
+selectors:
+  id: "::attr(id)"
+  title: h3
+  karte_datum: p b
+  detail: "p:nth-of-type(2)::html"
+  image: img::attr(src)
+mapping:
+  titel:
+    path: title
+    transform: strip_empty_parens
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung:
+    join:
+      - const: "https://puntodeencuentro.ch/agenda.php#"
+      - id
+    separator: ""
+  treffpunkt_id:
+    const: tp_punto-de-encuentro
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 50
+    max_total_bytes: 20971520
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

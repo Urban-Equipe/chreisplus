@@ -33,13 +33,13 @@ bildrechte: keine
 aktiv: true
 """
 
-MANUELL_YML = """\
+BROKEN_REST_YML = """\
 id: crawl-src
 name: Crawl
 organisation:
   name: Crawl Org
-adapter: manuell
-url: file:unused.json
+adapter: rest
+url: file:does-not-exist.json
 frequenz: taeglich
 entitaet: treffpunkt
 external_id: id
@@ -140,7 +140,7 @@ def test_cli_dry_run_after_run_preserves_bytes(
 
 def test_cli_all_due_failed_exit_1(tmp_path: Path):
     instance = seed_instance(tmp_path / "inst")
-    write_quelle(instance, "crawl.yml", MANUELL_YML)
+    write_quelle(instance, "crawl.yml", BROKEN_REST_YML)
 
     with pytest.raises(SystemExit) as exc:
         main(["run", "--instance", str(instance), "--force"])

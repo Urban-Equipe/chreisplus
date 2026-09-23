@@ -161,6 +161,7 @@ def _mapped(expression: object) -> dict:
         {"path": "summary", "transform": "html_text"},
         {"path": "summary", "transform": "collapse_doubled_text"},
         {"path": "summary", "transform": "drop_null_segments"},
+        {"path": "summary", "transform": "strip_empty_parens"},
         {"path": "summary", "transform": ["html_text", "drop_null_segments"]},
         {"coalesce": ["summary", {"const": "Ohne Titel"}]},
         {"join": ["summary", "location"], "separator": ", "},
@@ -662,4 +663,65 @@ def test_http_images_requires_url_path_and_positive_limits():
     assert validate_quelle(raw)
     raw = yaml.safe_load(HTTP_IMAGES_YML)
     raw["media"]["limits"]["max_entries"] = 0
+    assert validate_quelle(raw)
+
+
+MANUELL = """
+id: hand
+name: Hand
+organisation:
+  name: Org
+  website: https://example.org
+adapter: manuell
+url: https://example.org/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: one
+    titel: One
+mapping:
+  titel: titel
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+
+def test_loads_manuell_records(tmp_path: Path):
+    path = tmp_path / "hand.yml"
+    path.write_text(MANUELL, encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.adapter == "manuell"
+    assert source.records == ({"id": "one", "titel": "One"},)
+
+
+def test_manuell_requires_records():
+    raw = yaml.safe_load(MANUELL)
+    del raw["records"]
+    assert validate_quelle(raw)
+
+
+def test_manuell_rejects_empty_records():
+    raw = yaml.safe_load(MANUELL)
+    raw["records"] = []
+    assert validate_quelle(raw)
+
+
+def test_non_manuell_forbids_records():
+    raw = yaml.safe_load(MIN)
+    raw["records"] = [{"id": "x"}]
+    assert validate_quelle(raw)
+
+
+def test_loads_crawl_listing_exclude(tmp_path: Path):
+    path = tmp_path / "source.yml"
+    path.write_text(CRAWL + "\nexclude:\n  - input\n", encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.exclude == ("input",)
+
+
+def test_non_crawl_forbids_listing_exclude():
+    raw = yaml.safe_load(MIN)
+    raw["exclude"] = ["input"]
     assert validate_quelle(raw)
