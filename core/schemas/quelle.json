@@ -330,6 +330,18 @@
     },
     "query": {"type": "string", "minLength": 1},
     "records_path": {"type": "string", "minLength": 1},
+    "records": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "minProperties": 1
+      }
+    },
+    "exclude": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    },
     "pagination": {
       "type": "object",
       "oneOf": [
@@ -383,7 +395,8 @@
           "selectors": false,
           "pagination": false,
           "enrichments": false,
-          "follow": false
+          "follow": false,
+          "exclude": false
         }
       }
     },
@@ -399,6 +412,20 @@
         "properties": {
           "query": false,
           "records_path": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"adapter": {"const": "manuell"}},
+        "required": ["adapter"]
+      },
+      "then": {
+        "required": ["records"]
+      },
+      "else": {
+        "properties": {
+          "records": false
         }
       }
     }
