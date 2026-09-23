@@ -193,3 +193,76 @@ def _combine(date: datetime, clock: str) -> str:
     time = datetime.strptime(clock, "%H:%M").time()  # noqa: DTZ007
     naive = datetime.combine(date.date(), time)
     return _as_zurich(naive).isoformat(timespec="seconds")
+
+
+_DAY_NAMES = tuple(_WEEKDAYS.values())
+
+
+def apply_occurrences(occurrences: list[dict] | None) -> TerminResult:
+    parsed: list[tuple[datetime, datetime | None]] = []
+    seen: set[tuple[str, str | None]] = set()
+    for item in occurrences or []:
+        if not isinstance(item, dict):
+            continue
+        start_raw = item.get("start")
+        if start_raw is None or not str(start_raw).strip():
+            continue
+        start = _parse_fallback(str(start_raw))
+        if start is None:
+            continue
+        ende_raw = item.get("ende")
+        ende = (
+            _parse_fallback(str(ende_raw))
+            if ende_raw is not None and str(ende_raw).strip()
+            else None
+        )
+        key = (
+            start.isoformat(timespec="seconds"),
+            None if ende is None else ende.isoformat(timespec="seconds"),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        parsed.append((start, ende))
+    parsed.sort(key=lambda pair: pair[0])
+    if not parsed:
+        raise TerminError("no usable dates")
+    if len(parsed) == 1:
+        start, ende = parsed[0]
+        return TerminResult(
+            start=start.isoformat(timespec="seconds"),
+            ende=None if ende is None else ende.isoformat(timespec="seconds"),
+            wiederholung=None,
+        )
+    first_start, first_ende = parsed[0]
+
+    def clock(value: datetime) -> tuple[int, int]:
+        return (value.hour, value.minute)
+
+    same = all(
+        occ[0].weekday() == first_start.weekday()
+        and clock(occ[0]) == clock(first_start)
+        and (
+            (occ[1] is None and first_ende is None)
+            or (
+                occ[1] is not None
+                and first_ende is not None
+                and clock(occ[1]) == clock(first_ende)
+            )
+        )
+        for occ in parsed
+    )
+    if same:
+        time_range = first_start.strftime("%H:%M")
+        if first_ende is not None:
+            time_range += f"–{first_ende.strftime('%H:%M')}"
+        summary = (
+            f"{_DAY_NAMES[first_start.weekday()]} {time_range} · {len(parsed)} Termine"
+        )
+    else:
+        last = parsed[-1][0]
+        summary = (
+            f"mehrere Termine ({len(parsed)}) · "
+            f"{first_start:%d.%m.%Y}–{last:%d.%m.%Y}"
+        )
+    return TerminResult(start=None, ende=None, wiederholung=summary)
