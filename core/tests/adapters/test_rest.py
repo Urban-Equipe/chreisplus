@@ -153,3 +153,109 @@ def test_registry_passes_now_to_rest(monkeypatch):
     now = datetime(2026, 9, 23, 12, 0, tzinfo=ZoneInfo("Europe/Zurich"))
     fetch_batch(_source(records_path="results"), FIXTURES, now=now)
     assert seen["now"] is now
+
+
+def test_variants_merge_by_path_union_rubrik_and_occurrences(monkeypatch):
+    payloads = {
+        "": {
+            "results": [
+                {
+                    "heading": "Serie",
+                    "href": "/de/serie.html?calentry=1",
+                    "eventDateStart": "2026-09-23T15:00:00",
+                    "eventDateEnd": "2026-09-23T16:00:00",
+                    "eventLocation": "(weitere Daten vorhanden) Sackzelg 27, 8047 Zürich",
+                    "image": "/content/dam/a.jpg",
+                },
+                {
+                    "heading": "Serie",
+                    "href": "/de/serie.html?calentry=2",
+                    "eventDateStart": "2026-09-30T15:00:00",
+                    "eventDateEnd": "2026-09-30T16:00:00",
+                    "eventLocation": "(weitere Daten vorhanden) Sackzelg 27, 8047 Zürich",
+                    "image": "/content/dam/a.jpg",
+                },
+                {
+                    "heading": "Once",
+                    "href": "/de/once.html",
+                    "eventDateStart": "2026-09-25T10:00:00",
+                    "eventLocation": "(weitere Daten vorhanden)",
+                },
+            ],
+            "meta": {"total": 3},
+        },
+        "events:category/ausstellung": {
+            "results": [
+                {
+                    "heading": "Serie",
+                    "href": "/de/serie.html?calentry=1",
+                    "eventDateStart": "2026-09-23T15:00:00",
+                    "eventDateEnd": "2026-09-23T16:00:00",
+                    "image": "/content/dam/a.jpg",
+                }
+            ],
+            "meta": {"total": 1},
+        },
+        "events:category/kunst": {
+            "results": [
+                {
+                    "heading": "Serie",
+                    "href": "/de/serie.html?calentry=1",
+                    "eventDateStart": "2026-09-23T15:00:00",
+                    "eventDateEnd": "2026-09-23T16:00:00",
+                    "image": "/content/dam/a.jpg",
+                }
+            ],
+            "meta": {"total": 1},
+        },
+    }
+
+    def fake_get(url, fixtures_dir, http=None):
+        parsed = urlparse(url)
+        category = parse_qs(parsed.query).get("q_category", [""])[0]
+        return json.dumps(payloads[category]).encode()
+
+    monkeypatch.setattr("chreisplus.adapters.rest.get_payload", fake_get)
+    src = _source(
+        url="https://example.org/search",
+        records_path="results",
+        params={"lang": "de"},
+        variants=(
+            {"params": {}, "inject": {}},
+            {
+                "params": {"q_category": "events:category/ausstellung"},
+                "inject": {"rubrik": "Ausstellung"},
+            },
+            {
+                "params": {"q_category": "events:category/kunst"},
+                "inject": {"rubrik": "Kunst"},
+            },
+        ),
+        merge={
+            "key": "href",
+            "strip_query": True,
+            "occurrences": {
+                "start": "eventDateStart",
+                "ende": "eventDateEnd",
+            },
+            "strip_prefixes": {
+                "eventLocation": "(weitere Daten vorhanden)",
+            },
+        },
+    )
+    rows = rest_fetch(src, FIXTURES)
+    by_path = {row["path"]: row for row in rows}
+    assert set(by_path) == {"/de/serie.html", "/de/once.html"}
+    serie = by_path["/de/serie.html"]
+    assert serie["rubrik"] == ["Ausstellung", "Kunst"]
+    assert [item["start"] for item in serie["occurrences"]] == [
+        "2026-09-23T15:00:00",
+        "2026-09-30T15:00:00",
+    ]
+    assert serie["href"] == "https://www.example.org/de/serie.html?calentry=1"
+    assert serie["image"] == "https://www.example.org/content/dam/a.jpg"
+    assert serie["eventLocation"] == "Sackzelg 27, 8047 Zürich"
+    once = by_path["/de/once.html"]
+    assert "rubrik" not in once
+    assert "eventLocation" not in once
+    assert len(once["occurrences"]) == 1
