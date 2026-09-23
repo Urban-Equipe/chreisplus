@@ -19,7 +19,9 @@ selectors:
   detail: "p:nth-of-type(2)::html"
   image: img::attr(src)
 mapping:
-  titel: title
+  titel:
+    path: title
+    transform: strip_empty_parens
   beschreibung:
     path: detail
     transform: html_text

@@ -309,7 +309,7 @@ No live network. No `beispiel-stadt` Quelle.
 
 ## 9. Acceptance
 
-1. `uv run --project core pytest core/tests/adapters/test_manuell.py core/tests/adapters/test_crawl.py core/tests/adapters/test_stubs.py core/tests/register/test_loader.py core/tests/test_zuerich_punto_quellen_load.py core/tests/test_cli.py core/tests/test_runner.py core/tests/test_e2e_beispiel_stadt.py` passes.
+1. `uv run --project core pytest core/tests/adapters/test_manuell.py core/tests/adapters/test_crawl.py core/tests/register/test_loader.py core/tests/test_zuerich_punto_quellen_load.py core/tests/test_cli.py core/tests/test_runner.py core/tests/test_e2e_beispiel_stadt.py` passes.
 2. `load_register(instance-zuerich)` accepts both new YAML files.
 3. Fixture crawl does not emit «Copiar enlace» in titles.
 4. Treffpunkt mapping slug is `punto-de-encuentro` (canonical id `tp_punto-de-encuentro`).

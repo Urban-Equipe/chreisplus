@@ -161,6 +161,7 @@ def _mapped(expression: object) -> dict:
         {"path": "summary", "transform": "html_text"},
         {"path": "summary", "transform": "collapse_doubled_text"},
         {"path": "summary", "transform": "drop_null_segments"},
+        {"path": "summary", "transform": "strip_empty_parens"},
         {"path": "summary", "transform": ["html_text", "drop_null_segments"]},
         {"coalesce": ["summary", {"const": "Ohne Titel"}]},
         {"join": ["summary", "location"], "separator": ", "},

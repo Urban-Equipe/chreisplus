@@ -3,8 +3,8 @@
   "$defs": {
     "transformName": {
       "type": "string",
-      "description": "Generic, source-independent value transforms. html_text turns markup into plain text lines, collapse_doubled_text folds a value that is exactly its own first half repeated twice, drop_null_segments removes semicolon-separated segments that are exact null placeholders.",
-      "enum": ["html_text", "collapse_doubled_text", "drop_null_segments"]
+      "description": "Generic, source-independent value transforms. html_text turns markup into plain text lines, collapse_doubled_text folds a value that is exactly its own first half repeated twice, drop_null_segments removes semicolon-separated segments that are exact null placeholders, strip_empty_parens removes empty parentheses and trims.",
+      "enum": ["html_text", "collapse_doubled_text", "drop_null_segments", "strip_empty_parens"]
     },
     "scalarOrNull": {"type": ["string", "number", "boolean", "null"]},
     "mappingExpression": {

@@ -14,6 +14,7 @@ _BLOCK_BOUNDARY_TAG = re.compile(
     flags=re.IGNORECASE,
 )
 _WHITESPACE = re.compile(r"\s")
+_EMPTY_PARENS = re.compile(r"\s*\(\s*\)")
 
 
 def html_text(value: Any) -> str:
@@ -65,10 +66,15 @@ def drop_null_segments(value: Any) -> str:
     )
 
 
+def strip_empty_parens(value: Any) -> str:
+    return _EMPTY_PARENS.sub("", str(value)).strip()
+
+
 TRANSFORMS = {
     "html_text": html_text,
     "collapse_doubled_text": collapse_doubled_text,
     "drop_null_segments": drop_null_segments,
+    "strip_empty_parens": strip_empty_parens,
 }
 
 
