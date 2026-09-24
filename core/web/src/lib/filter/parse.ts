@@ -55,6 +55,7 @@ export function parseFilterPath(
   let typ: ListType | null = null;
   let kategorien: string[] = [];
   let quartier: string | null = null;
+  let kreis: number | null = null;
   let zeit: ZeitFacette | null = null;
   let page = 1;
 
@@ -123,7 +124,9 @@ export function parseFilterPath(
     quartier === null &&
     zeit === null
   ) {
-    return options.allowRoot ? { typ, kategorien, quartier, zeit, page } : null;
+    return options.allowRoot
+      ? { typ, kategorien, quartier, kreis, zeit, page }
+      : null;
   }
-  return { typ, kategorien, quartier, zeit, page };
+  return { typ, kategorien, quartier, kreis, zeit, page };
 }

@@ -32,6 +32,7 @@ const filterState: FilterState = {
   typ: "aktivitaet",
   kategorien: [],
   quartier: null,
+  kreis: null,
   zeit: null,
   page: 1,
 };

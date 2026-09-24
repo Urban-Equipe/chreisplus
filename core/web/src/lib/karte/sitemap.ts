@@ -25,6 +25,7 @@ export function karteLocs(
       typ,
       kategorien: [],
       quartier: null,
+      kreis: null,
       zeit: null,
       page: 1,
     };
@@ -44,6 +45,7 @@ export function karteLocs(
         typ,
         kategorien: [kat.key],
         quartier: null,
+        kreis: null,
         zeit: null,
         page: 1,
       };
@@ -63,6 +65,7 @@ export function karteLocs(
         typ,
         kategorien: [],
         quartier: q.slug,
+        kreis: null,
         zeit: null,
         page: 1,
       };
@@ -85,6 +88,7 @@ export function karteLocs(
         typ,
         kategorien: [],
         quartier: null,
+        kreis: null,
         zeit,
         page: 1,
       };

@@ -256,6 +256,7 @@ describe("karte paths", () => {
     typ: "treffpunkt" as const,
     kategorien: ["food"],
     quartier: null,
+    kreis: null,
     zeit: null,
     page: 3,
   };

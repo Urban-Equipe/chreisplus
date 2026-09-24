@@ -32,6 +32,7 @@ export function listLocs(
             typ: "aktivitaet",
             kategorien: [],
             quartier: null,
+            kreis: null,
             zeit: null,
             page: 1,
           },
@@ -60,6 +61,7 @@ export function listLocs(
         typ,
         kategorien: [kat.key],
         quartier: null,
+        kreis: null,
         zeit: null,
         page: 1,
       };
@@ -79,6 +81,7 @@ export function listLocs(
         typ,
         kategorien: [],
         quartier: q.slug,
+        kreis: null,
         zeit: null,
         page: 1,
       };
@@ -101,6 +104,7 @@ export function listLocs(
         typ,
         kategorien: [],
         quartier: null,
+        kreis: null,
         zeit,
         page: 1,
       };

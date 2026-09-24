@@ -14,6 +14,7 @@ const blank: FilterState = {
   typ: null,
   kategorien: [],
   quartier: null,
+  kreis: null,
   zeit: null,
   page: 1,
 };

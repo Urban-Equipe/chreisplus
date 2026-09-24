@@ -16,6 +16,7 @@ export function normalizeAboState(
       a.localeCompare(b),
     ),
     quartier: state.quartier,
+    kreis: state.kreis,
     zeit: null,
     page: 1,
   };

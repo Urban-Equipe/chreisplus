@@ -233,7 +233,7 @@ export function cardModel(
       key,
       label,
       href: filterPagePath(
-        { typ: type, kategorien: [key], quartier: null, zeit: null, page: 1 },
+        { typ: type, kategorien: [key], quartier: null, kreis: null, zeit: null, page: 1 },
         base,
       ),
     };

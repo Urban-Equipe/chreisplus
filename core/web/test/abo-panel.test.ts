@@ -173,6 +173,7 @@ describe("AboPanel integration", () => {
           typ: "aktivitaet",
           kategorien: ["food"],
           quartier: null,
+          kreis: null,
           zeit: "heute",
           page: 2,
         },

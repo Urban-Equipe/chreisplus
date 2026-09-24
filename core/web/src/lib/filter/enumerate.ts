@@ -42,7 +42,7 @@ export function enumerateFilterStates(
           ) {
             continue;
           }
-          out.push({ typ, kategorien, quartier, zeit, page: 1 });
+          out.push({ typ, kategorien, quartier, kreis: null, zeit, page: 1 });
         }
       }
     }
@@ -93,6 +93,7 @@ export function staticFilterPathsWithHits(
       typ,
       kategorien: [],
       quartier: null,
+      kreis: null,
       zeit: null,
       page: 1,
     }).join("/");
