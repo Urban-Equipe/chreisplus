@@ -394,6 +394,12 @@ import { fileURLToPath } from "node:url";
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 
 describe("DetailHead jsonLd", () => {
+  const headProps = {
+    title: "Kreis 4",
+    description: "Treffpunkte und Aktivitäten in Kreis 4.",
+    canonical: "https://example.test/de/kreis/4/",
+  };
+
   it("emits the script only when jsonLd is passed", () => {
     const head = readFileSync(
       join(webRoot, "src/components/DetailHead.astro"),
@@ -402,5 +408,50 @@ describe("DetailHead jsonLd", () => {
     expect(head).toContain("jsonLd?: Record<string, unknown>");
     expect(head).toContain("jsonLd !== undefined &&");
     expect(head).toContain('type="application/ld+json"');
+  });
+
+  it("renders JSON-LD only when jsonLd is supplied", async () => {
+    const { defineConfig, getViteConfig } = await import("astro/config");
+    const { experimental_AstroContainer: AstroContainer } = await import(
+      "astro/container"
+    );
+    const { createServer } = await import("vite");
+
+    const viteConfig = await getViteConfig(
+      {},
+      defineConfig({
+        configFile: false,
+        root: webRoot,
+        srcDir: "./src",
+      }),
+    )({ mode: "test", command: "serve" });
+    const server = await createServer(viteConfig);
+    await server.pluginContainer.buildStart({});
+    try {
+      const DetailHead = (
+        await server.ssrLoadModule("/src/components/DetailHead.astro")
+      ).default;
+      const container = await AstroContainer.create();
+
+      const withoutJsonLd = await container.renderToString(DetailHead, {
+        props: headProps,
+      });
+      expect(withoutJsonLd).not.toContain("application/ld+json");
+
+      const withJsonLd = await container.renderToString(DetailHead, {
+        props: {
+          ...headProps,
+          jsonLd: {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: "Kreis 4",
+          },
+        },
+      });
+      expect(withJsonLd).toContain("application/ld+json");
+      expect(withJsonLd).toContain("CollectionPage");
+    } finally {
+      await server.close();
+    }
   });
 });
