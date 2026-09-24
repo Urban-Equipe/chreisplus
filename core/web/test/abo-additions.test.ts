@@ -49,6 +49,7 @@ function buildInput(
     through,
     base: "/",
     siteOrigin: "https://chreisplus.test",
+    quartiere: [],
     ...overrides,
   };
 }

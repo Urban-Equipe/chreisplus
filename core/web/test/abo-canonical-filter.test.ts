@@ -23,7 +23,13 @@ describe("Abo canonical filter v1", () => {
       filterPath: "/",
     });
     expect(
-      parseAboFilter(1, "/", new Set(["food"]), new Set(["wipkingen"])),
+      parseAboFilter(
+        1,
+        "/",
+        new Set(["food"]),
+        new Set(["wipkingen"]),
+        new Set(),
+      ),
     ).toEqual(all);
   });
 
@@ -66,5 +72,23 @@ describe("Abo canonical filter v1", () => {
       ),
     ).toBeNull();
     expect(exactCalendarHref(all, "/")).toBeNull();
+  });
+
+  it("round-trips kreis paths and skips ICS when kreis is set", () => {
+    const keyed = new Set(["food"]);
+    const slugs = new Set(["wipkingen"]);
+    const knrs = new Set([4]);
+    const state: FilterState = {
+      ...all,
+      typ: "aktivitaet",
+      kreis: 4,
+    };
+    expect(serializeAboFilter(state, "liste").filterPath).toBe(
+      "/aktivitaet/kreis/4/",
+    );
+    expect(
+      parseAboFilter(1, "/aktivitaet/kreis/4/", keyed, slugs, knrs),
+    ).toEqual({ ...state, page: 1, zeit: null });
+    expect(exactCalendarHref(state, "/")).toBeNull();
   });
 });

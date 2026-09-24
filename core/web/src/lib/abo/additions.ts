@@ -2,6 +2,7 @@ import { Temporal } from "@js-temporal/polyfill";
 
 import { quelleLinkText } from "../detail/format";
 import { canonicalUrl } from "../detail/paths";
+import type { QuartierDef } from "../export/load-config";
 import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
 import { cardModel, type PlaceView } from "../liste/card";
@@ -31,6 +32,7 @@ export type SelectAdditionsInput = {
   through: Date;
   base: string;
   siteOrigin: string;
+  quartiere: QuartierDef[];
 };
 
 const ISO_INSTANT =
@@ -118,6 +120,7 @@ export function selectAdditions(input: SelectAdditionsInput): DigestSelection {
   const filtered = applyFilter(input.entities, input.state, input.byId, {
     mount: "liste",
     now: input.through,
+    quartiere: input.quartiere,
   });
   const afterMs = input.after.getTime();
   const throughMs = input.through.getTime();

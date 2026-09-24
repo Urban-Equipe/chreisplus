@@ -1,4 +1,8 @@
-import { loadKategorien, loadQuartiere } from "../export/load-config";
+import {
+  kreisNumbers,
+  loadKategorien,
+  loadQuartiere,
+} from "../export/load-config";
 import { createMemoryRateLimit } from "../meldung/rate-limit";
 import { resolveInstanceDir } from "../paths";
 import { aboScopeHeading, parseAboFilter } from "./canonical-filter";
@@ -28,15 +32,24 @@ function instanceDir(): string {
 function scopeResolver() {
   const dir = instanceDir();
   const labels = new Map(loadKategorien(dir).map((k) => [k.key, k.labelDe]));
-  const quartiers = new Map(loadQuartiere(dir).map((q) => [q.slug, q.name]));
+  const quartiere = loadQuartiere(dir);
+  const quartiers = new Map(quartiere.map((q) => [q.slug, q.name]));
   const allowedKeys = new Set(labels.keys());
   const quartierSlugs = new Set(quartiers.keys());
+  const allowedKreis = new Set(kreisNumbers(quartiere));
 
   return {
     allowedKeys,
     quartierSlugs,
+    allowedKreis,
     resolveScope(filterPath: string): string {
-      const state = parseAboFilter(1, filterPath, allowedKeys, quartierSlugs);
+      const state = parseAboFilter(
+        1,
+        filterPath,
+        allowedKeys,
+        quartierSlugs,
+        allowedKreis,
+      );
       if (state === null) {
         return "Alle neuen Einträge";
       }
@@ -70,6 +83,7 @@ export function subscribeDeps(): SubscribeDeps {
       validationConfig: {
         allowedKeys: scope.allowedKeys,
         quartierSlugs: scope.quartierSlugs,
+        allowedKreis: scope.allowedKreis,
       },
       resolveScope: scope.resolveScope,
     };
