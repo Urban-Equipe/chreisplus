@@ -74,7 +74,7 @@ export function filterHeading(
   }
   if (
     state.zeit !== null &&
-    (state.typ !== "treffpunkt" || place !== null)
+    (state.typ !== "treffpunkt" || state.kreis !== null)
   ) {
     heading =
       heading.length === 0

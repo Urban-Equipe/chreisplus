@@ -908,6 +908,20 @@ describe("filter headings", () => {
         names,
       ),
     ).toBe("Treffpunkte in Testquartier");
+    expect(
+      filterHeading(
+        {
+          typ: "treffpunkt",
+          kategorien: [],
+          quartier: "testquartier",
+          kreis: null,
+          zeit: "woche",
+          page: 1,
+        },
+        labels,
+        names,
+      ),
+    ).toBe("Treffpunkte in Testquartier");
   });
 
   it("omits zeit labels for Treffpunkte", () => {
