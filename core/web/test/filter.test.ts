@@ -20,6 +20,7 @@ import {
   ensureKategorie,
   forPortalType,
   toggleKategorie,
+  withKreis,
   withPage,
   withQuartier,
   withTyp,
@@ -915,6 +916,31 @@ describe("filter href helpers and paths", () => {
     ).toBe("/de/liste/");
   });
 
+  it("withKreis and withQuartier are exclusive", () => {
+    const fromQuartier = withKreis(
+      { ...base, quartier: "testquartier" },
+      4,
+    );
+    expect(fromQuartier).toEqual({
+      ...base,
+      quartier: null,
+      kreis: 4,
+      page: 1,
+    });
+    expect(withQuartier({ ...fromQuartier, page: 3 }, "testquartier")).toEqual({
+      ...base,
+      quartier: "testquartier",
+      kreis: null,
+      page: 1,
+    });
+    expect(withKreis(fromQuartier, null)).toEqual({
+      ...base,
+      quartier: null,
+      kreis: null,
+      page: 1,
+    });
+  });
+
   it("forPortalType clears categories and keep facets; ensureKategorie never turns a key off", () => {
     const withPlace = {
       ...base,
@@ -927,6 +953,16 @@ describe("filter href helpers and paths", () => {
       kategorien: [],
       quartier: "testquartier",
       kreis: null,
+      zeit: "heute",
+      page: 1,
+    });
+    expect(
+      forPortalType({ ...withPlace, kreis: 4, quartier: null }, "aktivitaet"),
+    ).toEqual({
+      typ: "aktivitaet",
+      kategorien: [],
+      quartier: null,
+      kreis: 4,
       zeit: "heute",
       page: 1,
     });

@@ -21,7 +21,14 @@ export function withQuartier(
   state: FilterState,
   slug: string | null,
 ): FilterState {
-  return resetPage({ ...state, quartier: slug });
+  return resetPage({ ...state, quartier: slug, kreis: null });
+}
+
+export function withKreis(
+  state: FilterState,
+  n: number | null,
+): FilterState {
+  return resetPage({ ...state, kreis: n, quartier: null });
 }
 
 export function withZeit(
