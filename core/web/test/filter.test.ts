@@ -623,6 +623,49 @@ describe("applyFilter", () => {
       "ak_2100",
     ]);
   });
+
+  it("matches Kreis via quartier slugs, not entity.kreis", () => {
+    const defs = [
+      { name: "Hard", slug: "hard", kreis: 4 },
+      { name: "Langstrasse", slug: "langstrasse", kreis: 4 },
+      { name: "Escher Wyss", slug: "escher-wyss", kreis: 5 },
+    ];
+    const hard = entity({
+      id: "tp_hard",
+      entitaet: "treffpunkt",
+      quartier: "Hard",
+    });
+    const escher = entity({
+      id: "tp_escher",
+      entitaet: "treffpunkt",
+      quartier: "Escher Wyss",
+    });
+    const child = entity({
+      id: "ak_hard",
+      entitaet: "aktivitaet",
+      treffpunkt_id: "tp_hard",
+    });
+    const none = entity({
+      id: "tp_none",
+      entitaet: "treffpunkt",
+    });
+    const entities = [hard, escher, child, none];
+    const byIdLocal = indexById(entities);
+    const state: FilterState = {
+      typ: null,
+      kategorien: [],
+      quartier: null,
+      kreis: 4,
+      zeit: null,
+      page: 1,
+    };
+    expect(
+      applyFilter(entities, state, byIdLocal, { quartiere: defs }).map(
+        (e) => e.id,
+      ),
+    ).toEqual(["tp_hard", "ak_hard"]);
+    expect(() => applyFilter(entities, state, byIdLocal)).toThrow(/quartiere/);
+  });
 });
 
 const labels = new Map([

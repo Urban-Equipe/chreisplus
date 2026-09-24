@@ -1,3 +1,4 @@
+import type { QuartierDef } from "../export/load-config";
 import { slugifyQuartier } from "../export/slug";
 import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
@@ -13,9 +14,10 @@ import {
 import type { FilterState } from "./state";
 
 export type ApplyFilterOptions = {
-  mount: BrowseMount;
-  now: Date;
+  mount?: BrowseMount;
+  now?: Date;
   cutPast?: boolean;
+  quartiere?: QuartierDef[];
 };
 
 export const entityQuartier = effectiveQuartier;
@@ -39,14 +41,15 @@ export function applyFilter(
   options?: ApplyFilterOptions,
 ): JoinedEntity[] {
   const mount = options?.mount ?? "liste";
+  const clock = options?.now ?? resolveNow();
   const skipZeit = state.typ === "treffpunkt" && mount !== "agenda";
   const cal = skipZeit
     ? null
-    : options
+    : options !== undefined
       ? windowFor({
           zeit: state.zeit,
-          mount: options.mount,
-          now: options.now,
+          mount,
+          now: clock,
         })
       : state.zeit !== null
         ? windowFor({
@@ -55,7 +58,6 @@ export function applyFilter(
             now: resolveNow(),
           })
         : null;
-  const clock = options?.now ?? resolveNow();
   const cutPast = options?.cutPast ?? true;
   const window =
     cal === null ? null : cutPast ? remainingWindow(cal, clock) : cal;
@@ -87,6 +89,19 @@ export function applyFilter(
     if (state.quartier !== null) {
       const name = effectiveQuartier(entity, byId);
       if (name === null || slugifyQuartier(name) !== state.quartier) {
+        return false;
+      }
+    }
+    if (state.kreis !== null) {
+      const defs = options?.quartiere;
+      if (defs === undefined) {
+        throw new Error("applyFilter: quartiere required when kreis is set");
+      }
+      const slugs = new Set(
+        defs.filter((q) => q.kreis === state.kreis).map((q) => q.slug),
+      );
+      const name = effectiveQuartier(entity, byId);
+      if (name === null || !slugs.has(slugifyQuartier(name))) {
         return false;
       }
     }
