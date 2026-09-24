@@ -44,7 +44,7 @@ export function parseAboFilter(
   )
     return null;
   const segments = path === "/" ? [] : path.split("/").filter(Boolean);
-  const parsed = parseFilterPath(segments, allowedKeys, quartierSlugs, {
+  const parsed = parseFilterPath(segments, allowedKeys, quartierSlugs, new Set(), {
     allowRoot: true,
   });
   if (parsed === null || parsed.page !== 1 || parsed.zeit !== null) return null;

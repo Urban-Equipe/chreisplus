@@ -31,7 +31,9 @@ export function serializeFilterPath(state: FilterState): string[] {
       [...state.kategorien].sort((a, b) => a.localeCompare(b)).join("+"),
     );
   }
-  if (state.quartier !== null) {
+  if (state.kreis !== null) {
+    segs.push("kreis", String(state.kreis));
+  } else if (state.quartier !== null) {
     segs.push("quartier", state.quartier);
   }
   if (state.zeit !== null) {
@@ -49,6 +51,7 @@ export function parseFilterPath(
   segments: string[],
   allowedKeys: Set<string>,
   quartierSlugs: Set<string>,
+  allowedKreis: Set<number> = new Set(),
   options: ParseFilterOptions = {},
 ): FilterState | null {
   let i = 0;
@@ -82,7 +85,24 @@ export function parseFilterPath(
     i += 1;
   }
 
-  if (i < segments.length && segments[i] === "quartier") {
+  if (i < segments.length && segments[i] === "kreis") {
+    i += 1;
+    const raw = segments[i];
+    if (
+      raw === undefined ||
+      raw.length === 0 ||
+      !/^[0-9]+$/.test(raw) ||
+      (raw.length > 1 && raw.startsWith("0"))
+    ) {
+      return null;
+    }
+    const n = Number.parseInt(raw, 10);
+    if (!Number.isInteger(n) || !allowedKreis.has(n)) {
+      return null;
+    }
+    kreis = n;
+    i += 1;
+  } else if (i < segments.length && segments[i] === "quartier") {
     i += 1;
     const slug = segments[i];
     if (slug === undefined || slug.length === 0 || !quartierSlugs.has(slug)) {
@@ -122,6 +142,7 @@ export function parseFilterPath(
     typ === null &&
     kategorien.length === 0 &&
     quartier === null &&
+    kreis === null &&
     zeit === null
   ) {
     return options.allowRoot

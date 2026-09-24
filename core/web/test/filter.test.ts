@@ -37,10 +37,11 @@ import type { JoinedEntity } from "../src/lib/types";
 
 const keys = new Set(["food", "make", "meet"]);
 const slugs = new Set(["testquartier", "2"]);
+const kreise = new Set([1, 4]);
 
 function roundTrip(state: FilterState): void {
   const segs = serializeFilterPath(state);
-  expect(parseFilterPath(segs, keys, slugs)).toEqual(state);
+  expect(parseFilterPath(segs, keys, slugs, kreise)).toEqual(state);
 }
 
 describe("parseFilterPath / serializeFilterPath", () => {
@@ -107,15 +108,25 @@ describe("parseFilterPath / serializeFilterPath", () => {
   });
 
   it("rejects unknown zeit tokens and zeit after seite", () => {
-    expect(parseFilterPath(["zeit", "morgen"], keys, slugs)).toBeNull();
+    expect(parseFilterPath(["zeit", "morgen"], keys, slugs, kreise)).toBeNull();
     expect(
-      parseFilterPath(["aktivitaet", "2", "zeit", "heute"], keys, slugs),
+      parseFilterPath(
+        ["aktivitaet", "2", "zeit", "heute"],
+        keys,
+        slugs,
+        kreise,
+      ),
     ).toBeNull();
   });
 
   it("parses zeit before seite", () => {
     expect(
-      parseFilterPath(["aktivitaet", "zeit", "wochenende", "2"], keys, slugs),
+      parseFilterPath(
+        ["aktivitaet", "zeit", "wochenende", "2"],
+        keys,
+        slugs,
+        kreise,
+      ),
     ).toEqual({
       typ: "aktivitaet",
       kategorien: [],
@@ -127,8 +138,10 @@ describe("parseFilterPath / serializeFilterPath", () => {
   });
 
   it("rejects empty root by default and accepts it with allowRoot", () => {
-    expect(parseFilterPath([], keys, slugs)).toBeNull();
-    expect(parseFilterPath([], keys, slugs, { allowRoot: true })).toEqual({
+    expect(parseFilterPath([], keys, slugs, kreise)).toBeNull();
+    expect(
+      parseFilterPath([], keys, slugs, kreise, { allowRoot: true }),
+    ).toEqual({
       typ: null,
       kategorien: [],
       quartier: null,
@@ -139,19 +152,32 @@ describe("parseFilterPath / serializeFilterPath", () => {
   });
 
   it("rejects non-canonical and unknown paths", () => {
-    expect(parseFilterPath(["kategorie", "meet+food"], keys, slugs)).toBeNull();
-    expect(parseFilterPath(["kategorie", "nonesuch"], keys, slugs)).toBeNull();
-    expect(parseFilterPath(["treffpunkt", "1"], keys, slugs)).toBeNull();
-    expect(parseFilterPath(["treffpunkt", "02"], keys, slugs)).toBeNull();
-    expect(parseFilterPath([], keys, slugs)).toBeNull();
-    expect(parseFilterPath(["quartier"], keys, slugs)).toBeNull();
     expect(
-      parseFilterPath(["kategorie", "food", "treffpunkt"], keys, slugs),
+      parseFilterPath(["kategorie", "meet+food"], keys, slugs, kreise),
+    ).toBeNull();
+    expect(
+      parseFilterPath(["kategorie", "nonesuch"], keys, slugs, kreise),
+    ).toBeNull();
+    expect(
+      parseFilterPath(["treffpunkt", "1"], keys, slugs, kreise),
+    ).toBeNull();
+    expect(
+      parseFilterPath(["treffpunkt", "02"], keys, slugs, kreise),
+    ).toBeNull();
+    expect(parseFilterPath([], keys, slugs, kreise)).toBeNull();
+    expect(parseFilterPath(["quartier"], keys, slugs, kreise)).toBeNull();
+    expect(
+      parseFilterPath(
+        ["kategorie", "food", "treffpunkt"],
+        keys,
+        slugs,
+        kreise,
+      ),
     ).toBeNull();
   });
 
   it("treats trailing 2 after quartier keyword as slug, then optional page", () => {
-    expect(parseFilterPath(["quartier", "2"], keys, slugs)).toEqual({
+    expect(parseFilterPath(["quartier", "2"], keys, slugs, kreise)).toEqual({
       typ: null,
       kategorien: [],
       quartier: "2",
@@ -159,7 +185,9 @@ describe("parseFilterPath / serializeFilterPath", () => {
       zeit: null,
       page: 1,
     });
-    expect(parseFilterPath(["quartier", "2", "2"], keys, slugs)).toEqual({
+    expect(
+      parseFilterPath(["quartier", "2", "2"], keys, slugs, kreise),
+    ).toEqual({
       typ: null,
       kategorien: [],
       quartier: "2",
@@ -177,6 +205,45 @@ describe("parseFilterPath / serializeFilterPath", () => {
         page: 1,
       }),
     ).toEqual(["treffpunkt"]);
+  });
+
+  it("round-trips kreis and rejects padded, unknown, and combined place tokens", () => {
+    roundTrip({
+      typ: null,
+      kategorien: [],
+      quartier: null,
+      kreis: 4,
+      zeit: null,
+      page: 1,
+    });
+    roundTrip({
+      typ: "aktivitaet",
+      kategorien: [],
+      quartier: null,
+      kreis: 4,
+      zeit: "woche",
+      page: 2,
+    });
+    expect(parseFilterPath(["kreis", "04"], keys, slugs, kreise)).toBeNull();
+    expect(parseFilterPath(["kreis", "999"], keys, slugs, kreise)).toBeNull();
+    expect(
+      parseFilterPath(
+        ["kreis", "4", "quartier", "testquartier"],
+        keys,
+        slugs,
+        kreise,
+      ),
+    ).toBeNull();
+    expect(
+      serializeFilterPath({
+        typ: null,
+        kategorien: [],
+        quartier: "testquartier",
+        kreis: null,
+        zeit: null,
+        page: 1,
+      }),
+    ).toEqual(["quartier", "testquartier"]);
   });
 });
 
