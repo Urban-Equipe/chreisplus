@@ -255,3 +255,134 @@ describe("selectKreisActivities", () => {
     expect(slugs(groups)).toEqual([]);
   });
 });
+
+import { agendaFilterPath } from "../src/lib/agenda/paths";
+import { buildSeoFiles } from "../src/lib/detail/seo-files";
+import { karteFilterPath } from "../src/lib/karte/paths";
+import {
+  kreisActivityState,
+  kreisHeaderState,
+  kreisLanding,
+  kreisLandingJsonLd,
+  kreisLandingLocs,
+  kreisPlaceState,
+} from "../src/lib/kreis/landing";
+
+describe("kreis landing bundle", () => {
+  const now = new Date("2026-09-24T18:00:00+02:00");
+  const buildInstant = new Date("2026-09-24T08:00:00.000Z");
+
+  it("points Alle anzeigen at Agenda and Karte for that Kreis", () => {
+    expect(agendaFilterPath(kreisActivityState(4), "/")).toBe(
+      "/de/agenda/aktivitaet/kreis/4/",
+    );
+    expect(karteFilterPath(kreisPlaceState(4), "/")).toBe(
+      "/de/karte/treffpunkt/kreis/4/",
+    );
+    expect(kreisHeaderState(4)).toEqual({
+      typ: null,
+      kategorien: [],
+      quartier: null,
+      kreis: 4,
+      zeit: null,
+      page: 1,
+    });
+  });
+
+  it("is indexable when a past Aktivität is the only member", () => {
+    const entities = [
+      ak("old", "2026-08-01T10:00:00+02:00", "2026-08-01T11:00:00+02:00"),
+    ];
+    const landing = kreisLanding({
+      entities,
+      quartiere,
+      knr: 4,
+      now,
+      buildInstant,
+    });
+    expect(landing.indexable).toBe(true);
+    expect(landing.activities.today).toEqual([]);
+    expect(kreisLandingJsonLd({
+      knr: 4,
+      landing,
+      base: "/",
+      site: "https://example.test",
+    })).toBeNull();
+  });
+
+  it("lists shown cards in JSON-LD, activities first", () => {
+    const entities = [
+      ak("tod-0", "2026-09-24T19:00:00+02:00", "2026-09-24T20:00:00+02:00"),
+      place("park"),
+    ];
+    const landing = kreisLanding({
+      entities,
+      quartiere,
+      knr: 4,
+      now,
+      buildInstant,
+    });
+    expect(landing.indexable).toBe(true);
+    const jsonLd = kreisLandingJsonLd({
+      knr: 4,
+      landing,
+      base: "/",
+      site: "https://example.test",
+    });
+    expect(jsonLd).toMatchObject({
+      "@type": "CollectionPage",
+      "@id": "https://example.test/de/kreis/4/",
+      url: "https://example.test/de/kreis/4/",
+      name: "Kreis 4",
+      mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: 2,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            item: { "@id": "https://example.test/de/aktivitaet/tod-0/" },
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            item: { "@id": "https://example.test/de/treffpunkt/park/" },
+          },
+        ],
+      },
+    });
+  });
+
+  it("omits a Kreis with no Treffpunkt and no Aktivität from the sitemap", () => {
+    const entities = [place("park"), place("other", "Escher Wyss")];
+    expect(kreisLandingLocs(entities, "/", null, quartiere)).toEqual([
+      "/de/kreis/4/",
+      "/de/kreis/5/",
+    ]);
+    expect(kreisLandingLocs([place("park")], "/", null, quartiere)).toEqual([
+      "/de/kreis/4/",
+    ]);
+    const files = buildSeoFiles({
+      entities: [place("park")],
+      base: "/",
+      site: null,
+      kategorien: [],
+      quartiere,
+      now,
+    });
+    const sitemap = files.get("sitemap.xml") ?? "";
+    expect(sitemap).toContain("/de/kreis/4/</loc>");
+    expect(sitemap).not.toContain("/de/kreis/5/");
+  });
+
+  it("is not indexable when the Kreis has neither type", () => {
+    const landing = kreisLanding({
+      entities: [],
+      quartiere,
+      knr: 4,
+      now,
+      buildInstant,
+    });
+    expect(landing.indexable).toBe(false);
+  });
+});

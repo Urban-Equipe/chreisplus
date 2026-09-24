@@ -3,6 +3,7 @@ import { exportHref } from "../export/build";
 import type { KategorieDef, QuartierDef } from "../export/load-config";
 import { fussLocs } from "../fuss/sitemap";
 import { karteLocs } from "../karte/sitemap";
+import { kreisLandingLocs } from "../kreis/landing";
 import { listLocs } from "../liste/sitemap";
 import { meldungLocs } from "../meldung/sitemap";
 import { sucheLocs } from "../suche/sitemap";
@@ -63,6 +64,7 @@ export function buildSeoFiles(input: {
     ...listLocs(entities, base, site, kategorien, quartiere, now),
     ...karteLocs(entities, base, site, kategorien, quartiere, now),
     ...agendaLocs(entities, base, site, now),
+    ...kreisLandingLocs(entities, base, site, quartiere),
     ...sucheLocs(base, site),
     ...meldungLocs(base, site),
     ...fussLocs(base, site),

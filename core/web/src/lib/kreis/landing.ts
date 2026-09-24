@@ -1,5 +1,9 @@
 import { slugOf } from "../detail/accessors";
-import type { QuartierDef } from "../export/load-config";
+import { canonicalUrl, entityPath, type RoutedType } from "../detail/paths";
+import { indexById } from "../detail/related";
+import { kreisNumbers, type QuartierDef } from "../export/load-config";
+import { slugifyQuartier } from "../export/slug";
+import { effectiveQuartier } from "../geo/effective";
 import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
 import type { JoinedEntity } from "../types";
@@ -62,7 +66,18 @@ export function treffpunktSampleRank(
   return hash >>> 0;
 }
 
-function placeState(knr: number): FilterState {
+export function kreisActivityState(knr: number): FilterState {
+  return {
+    typ: "aktivitaet",
+    kategorien: [],
+    quartier: null,
+    kreis: knr,
+    zeit: null,
+    page: 1,
+  };
+}
+
+export function kreisPlaceState(knr: number): FilterState {
   return {
     typ: "treffpunkt",
     kategorien: [],
@@ -73,6 +88,38 @@ function placeState(knr: number): FilterState {
   };
 }
 
+export function kreisHeaderState(knr: number): FilterState {
+  return {
+    typ: null,
+    kategorien: [],
+    quartier: null,
+    kreis: knr,
+    zeit: null,
+    page: 1,
+  };
+}
+
+function kreisMembers(
+  entities: JoinedEntity[],
+  byId: Map<string, JoinedEntity>,
+  quartiere: QuartierDef[],
+  knr: number,
+): JoinedEntity[] {
+  const slugs = new Set(
+    quartiere.filter((quartier) => quartier.kreis === knr).map((quartier) => quartier.slug),
+  );
+  return entities.filter((entity) => {
+    if (entity.entitaet !== "treffpunkt" && entity.entitaet !== "aktivitaet") {
+      return false;
+    }
+    const name = effectiveQuartier(entity, byId);
+    if (name === null) {
+      return false;
+    }
+    return slugs.has(slugifyQuartier(name));
+  });
+}
+
 export function selectKreisPlaces(input: {
   entities: JoinedEntity[];
   byId: Map<string, JoinedEntity>;
@@ -81,7 +128,7 @@ export function selectKreisPlaces(input: {
   now: Date;
   buildInstant: Date;
 }): JoinedEntity[] {
-  const hits = applyFilter(input.entities, placeState(input.knr), input.byId, {
+  const hits = applyFilter(input.entities, kreisPlaceState(input.knr), input.byId, {
     mount: "liste",
     now: input.now,
     quartiere: input.quartiere,
@@ -99,17 +146,6 @@ export function selectKreisPlaces(input: {
     .slice(0, 6);
 }
 
-function activityState(knr: number): FilterState {
-  return {
-    typ: "aktivitaet",
-    kategorien: [],
-    quartier: null,
-    kreis: knr,
-    zeit: null,
-    page: 1,
-  };
-}
-
 export function selectKreisActivities(input: {
   entities: JoinedEntity[];
   byId: Map<string, JoinedEntity>;
@@ -119,7 +155,7 @@ export function selectKreisActivities(input: {
 }): KreisActivityGroups {
   const filtered = applyFilter(
     input.entities,
-    activityState(input.knr),
+    kreisActivityState(input.knr),
     input.byId,
     {
       mount: "agenda",
@@ -164,4 +200,81 @@ export function selectKreisActivities(input: {
       rows: dayRows,
     })),
   };
+}
+
+export type KreisLanding = {
+  activities: KreisActivityGroups;
+  places: JoinedEntity[];
+  indexable: boolean;
+};
+
+export function kreisLanding(input: {
+  entities: JoinedEntity[];
+  quartiere: QuartierDef[];
+  knr: number;
+  now: Date;
+  buildInstant: Date;
+}): KreisLanding {
+  const byId = indexById(input.entities);
+  const activities = selectKreisActivities({ ...input, byId });
+  const places = selectKreisPlaces({ ...input, byId });
+  return {
+    activities,
+    places,
+    indexable:
+      kreisMembers(input.entities, byId, input.quartiere, input.knr).length >
+      0,
+  };
+}
+
+export function kreisLandingJsonLd(input: {
+  knr: number;
+  landing: KreisLanding;
+  base: string;
+  site: string | null;
+}): Record<string, unknown> | null {
+  const cards = [
+    ...input.landing.activities.today.map((row) => row.entity),
+    ...input.landing.activities.laterDays.flatMap((day) =>
+      day.rows.map((row) => row.entity),
+    ),
+    ...input.landing.places,
+  ];
+  if (cards.length === 0) {
+    return null;
+  }
+  const id = canonicalUrl(kreisLandingPath(input.knr, input.base), input.site);
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": id,
+    url: id,
+    name: `Kreis ${input.knr}`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: cards.length,
+      itemListElement: cards.map((entity, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@id": canonicalUrl(
+            entityPath(entity.entitaet as RoutedType, slugOf(entity), input.base),
+            input.site,
+          ),
+        },
+      })),
+    },
+  };
+}
+
+export function kreisLandingLocs(
+  entities: JoinedEntity[],
+  base: string,
+  site: string | null,
+  quartiere: QuartierDef[],
+): string[] {
+  const byId = indexById(entities);
+  return kreisNumbers(quartiere)
+    .filter((knr) => kreisMembers(entities, byId, quartiere, knr).length > 0)
+    .map((knr) => canonicalUrl(kreisLandingPath(knr, base), site));
 }
