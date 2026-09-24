@@ -865,6 +865,51 @@ describe("filter headings", () => {
     ).toBe("Liste in Testquartier, diese Woche, Seite 2.");
   });
 
+  it("uses im for Kreis and in for Quartier", () => {
+    const kreis4: FilterState = {
+      typ: "treffpunkt",
+      kategorien: [],
+      quartier: null,
+      kreis: 4,
+      zeit: null,
+      page: 1,
+    };
+    expect(filterHeading(kreis4, labels, names)).toBe("Treffpunkte im Kreis 4");
+    expect(
+      filterHeading({ ...kreis4, typ: null }, labels, names),
+    ).toBe("Im Kreis 4");
+    expect(
+      filterHeading(
+        { ...kreis4, kategorien: ["food"] },
+        labels,
+        names,
+      ),
+    ).toBe("Treffpunkte – Essen im Kreis 4");
+    expect(
+      filterHeading({ ...kreis4, zeit: "woche" }, labels, names),
+    ).toBe("Treffpunkte im Kreis 4 – Diese Woche");
+    expect(filterMetaDescription(kreis4, labels, names)).toBe(
+      "Liste der Treffpunkte im Kreis 4.",
+    );
+    expect(
+      filterMetaDescription({ ...kreis4, typ: null }, labels, names),
+    ).toBe("Liste im Kreis 4.");
+    expect(
+      filterHeading(
+        {
+          typ: "treffpunkt",
+          kategorien: [],
+          quartier: "testquartier",
+          kreis: null,
+          zeit: null,
+          page: 1,
+        },
+        labels,
+        names,
+      ),
+    ).toBe("Treffpunkte in Testquartier");
+  });
+
   it("omits zeit labels for Treffpunkte", () => {
     const state: FilterState = {
       typ: "treffpunkt",
