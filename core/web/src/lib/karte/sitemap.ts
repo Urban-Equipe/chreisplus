@@ -1,8 +1,8 @@
 import { canonicalUrl } from "../detail/paths";
 import { indexById } from "../detail/related";
 import {
-  kreisNumbers,
   type KategorieDef,
+  kreisNumbers,
   type QuartierDef,
 } from "../export/load-config";
 import { applyFilter } from "../filter/apply";

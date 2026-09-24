@@ -40,8 +40,7 @@ function placeParts(
     return { label: `Kreis ${state.kreis}`, mid: "im", mixed: "Im" };
   }
   if (state.quartier !== null) {
-    const label =
-      quartierNameBySlug.get(state.quartier) ?? state.quartier;
+    const label = quartierNameBySlug.get(state.quartier) ?? state.quartier;
     return { label, mid: "in", mixed: "In" };
   }
   return null;
@@ -72,10 +71,7 @@ export function filterHeading(
   } else {
     heading = "";
   }
-  if (
-    state.zeit !== null &&
-    (state.typ !== "treffpunkt" || state.kreis !== null)
-  ) {
+  if (state.zeit !== null && state.typ !== "treffpunkt") {
     heading =
       heading.length === 0
         ? ZEIT_HEADING[state.zeit]

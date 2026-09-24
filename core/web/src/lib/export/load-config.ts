@@ -10,9 +10,7 @@ export type QuartierDef = { name: string; slug: string; kreis: number | null };
 export function kreisNumbers(quartiere: QuartierDef[]): number[] {
   const nums = [
     ...new Set(
-      quartiere
-        .map((q) => q.kreis)
-        .filter((n): n is number => n !== null),
+      quartiere.map((q) => q.kreis).filter((n): n is number => n !== null),
     ),
   ];
   nums.sort((a, b) => a - b);

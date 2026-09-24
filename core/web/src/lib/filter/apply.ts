@@ -14,8 +14,8 @@ import {
 import type { FilterState } from "./state";
 
 export type ApplyFilterOptions = {
-  mount?: BrowseMount;
-  now?: Date;
+  mount: BrowseMount;
+  now: Date;
   cutPast?: boolean;
   quartiere?: QuartierDef[];
 };
@@ -41,15 +41,14 @@ export function applyFilter(
   options?: ApplyFilterOptions,
 ): JoinedEntity[] {
   const mount = options?.mount ?? "liste";
-  const clock = options?.now ?? resolveNow();
   const skipZeit = state.typ === "treffpunkt" && mount !== "agenda";
   const cal = skipZeit
     ? null
-    : options !== undefined
+    : options
       ? windowFor({
           zeit: state.zeit,
-          mount,
-          now: clock,
+          mount: options.mount,
+          now: options.now,
         })
       : state.zeit !== null
         ? windowFor({
@@ -58,12 +57,24 @@ export function applyFilter(
             now: resolveNow(),
           })
         : null;
+  const clock = options?.now ?? resolveNow();
   const cutPast = options?.cutPast ?? true;
   const window =
     cal === null ? null : cutPast ? remainingWindow(cal, clock) : cal;
   const timeWindowEmpty = cal !== null && window === null;
   const remainingOpen =
     cal === null && cutPast ? openRemainingWindow(clock) : null;
+
+  let kreisSlugs: Set<string> | null = null;
+  if (state.kreis !== null) {
+    const defs = options?.quartiere;
+    if (defs === undefined) {
+      throw new Error("applyFilter: quartiere required when kreis is set");
+    }
+    kreisSlugs = new Set(
+      defs.filter((q) => q.kreis === state.kreis).map((q) => q.slug),
+    );
+  }
 
   return entities.filter((entity) => {
     if (timeWindowEmpty) {
@@ -92,16 +103,9 @@ export function applyFilter(
         return false;
       }
     }
-    if (state.kreis !== null) {
-      const defs = options?.quartiere;
-      if (defs === undefined) {
-        throw new Error("applyFilter: quartiere required when kreis is set");
-      }
-      const slugs = new Set(
-        defs.filter((q) => q.kreis === state.kreis).map((q) => q.slug),
-      );
+    if (kreisSlugs !== null) {
       const name = effectiveQuartier(entity, byId);
-      if (name === null || !slugs.has(slugifyQuartier(name))) {
+      if (name === null || !kreisSlugs.has(slugifyQuartier(name))) {
         return false;
       }
     }

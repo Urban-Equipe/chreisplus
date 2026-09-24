@@ -325,7 +325,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   position: static;
 }
 
-.filter-bar__ort-group > p {
+.filter-bar__ort-panel > p {
   font-weight: 900;
   margin: 0.5rem 0 0;
 }

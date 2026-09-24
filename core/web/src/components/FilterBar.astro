@@ -63,9 +63,7 @@ const quartierName =
       state.quartier);
 const knrs = kreisNumbers(quartiere);
 const summaryLabel =
-  state.kreis !== null
-    ? `Kreis ${state.kreis}`
-    : (quartierName ?? "Quartier");
+  state.kreis !== null ? `Kreis ${state.kreis}` : (quartierName ?? "Quartier");
 const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   { value: "heute", label: "Heute" },
   { value: "wochenende", label: "Dieses Wochenende" },
@@ -130,9 +128,9 @@ const typeVars =
           </li>
         </ul>
         {knrs.length > 0 && (
-          <div class="filter-bar__ort-group" role="group" aria-label="Kreise">
+          <>
             <p>Kreise</p>
-            <ul>
+            <ul aria-label="Kreise">
               {knrs.map((n) =>
                 state.kreis === n ? (
                   <li>
@@ -145,24 +143,22 @@ const typeVars =
                 ),
               )}
             </ul>
-          </div>
+          </>
         )}
-        <div class="filter-bar__ort-group" role="group" aria-label="Quartiere">
-          <p>Quartiere</p>
-          <ul>
-            {quartiere.map((q) =>
-              state.quartier === q.slug ? (
-                <li>
-                  <span aria-current="true">{q.name}</span>
-                </li>
-              ) : (
-                <li>
-                  <a href={hrefFor(withQuartier(state, q.slug))}>{q.name}</a>
-                </li>
-              ),
-            )}
-          </ul>
-        </div>
+        <p>Quartiere</p>
+        <ul aria-label="Quartiere">
+          {quartiere.map((q) =>
+            state.quartier === q.slug ? (
+              <li>
+                <span aria-current="true">{q.name}</span>
+              </li>
+            ) : (
+              <li>
+                <a href={hrefFor(withQuartier(state, q.slug))}>{q.name}</a>
+              </li>
+            ),
+          )}
+        </ul>
       </div>
     </details>
   </nav>
