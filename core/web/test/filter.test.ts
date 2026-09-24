@@ -1016,7 +1016,7 @@ describe("listLocs simple facets", () => {
       { key: "food", labelDe: "Essen" },
       { key: "meet", labelDe: "Treffen" },
     ];
-    const quarts = [{ name: "Testquartier", slug: "testquartier" }];
+    const quarts = [{ name: "Testquartier", slug: "testquartier", kreis: 1 }];
     const locs = listLocs([park, woche], "/", null, kats, quarts);
     expect(locs).toContain("/de/liste/kategorie/meet/");
     expect(locs).toContain("/de/liste/kategorie/food/");

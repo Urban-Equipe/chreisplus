@@ -295,7 +295,7 @@ describe("karteLocs", () => {
       "/",
       null,
       [{ key: "meet", labelDe: "Treffen" }],
-      [{ name: "Testquartier", slug: "testquartier" }],
+      [{ name: "Testquartier", slug: "testquartier", kreis: 1 }],
     );
     expect(locs[0]).toBe("/de/karte/");
     expect(locs).toContain("/de/karte/treffpunkt/");
