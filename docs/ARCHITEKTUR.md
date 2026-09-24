@@ -55,6 +55,7 @@ Agenda- und `zeit/`-URLs brauchen den Node-Prozess; ohne Node liefert Caddy 503.
 **Dauerhaft serverseitig** (Node-Prozess, `@astrojs/node`) bleiben u. a.:
 
 - Alle `/de/agenda/*`-URLs und Liste/Karte mit `zeit/` (keine statischen Dateien)
+- Kreis-Landings unter `/de/kreis/*`
 - Filter unter `/de/liste/*` und `/de/karte/*` ohne `zeit/` und ohne statischen
   Treffer (`prerender = false`)
 - Meldungs-Relay `POST /de/meldung/senden/`

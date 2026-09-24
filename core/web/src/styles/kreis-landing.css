@@ -1,0 +1,21 @@
+.kreis-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  margin-block-start: 1rem;
+  padding: 0.55rem 1rem;
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+  font-weight: 900;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: 0;
+}
+
+.kreis-more:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
