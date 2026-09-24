@@ -6,6 +6,7 @@ import type { JoinedEntity } from "../src/lib/types";
 import {
   kreisLandingPath,
   parseKreisKnr,
+  selectKreisActivities,
   selectKreisPlaces,
   treffpunktSampleRank,
 } from "../src/lib/kreis/landing";
@@ -110,5 +111,147 @@ describe("selectKreisPlaces", () => {
     const outsider = place("other", "Escher Wyss");
     (outsider as { kreis: number }).kreis = 4;
     expect(sample(publishA, [outsider])).not.toContain("other");
+  });
+});
+
+function ak(
+  slug: string,
+  start: string,
+  ende: string | null,
+  quartier = "Hard",
+): JoinedEntity {
+  return {
+    id: `ak_${slug}`,
+    external_id: slug,
+    source: "test",
+    last_seen: null,
+    first_seen: "2026-01-01T00:00:00+01:00",
+    entitaet: "aktivitaet",
+    slug,
+    titel: { de: slug },
+    start,
+    ende,
+    quartier,
+  } as JoinedEntity;
+}
+
+describe("selectKreisActivities", () => {
+  const now = new Date("2026-09-24T18:00:00+02:00");
+
+  function shown(entities: JoinedEntity[]) {
+    return selectKreisActivities({
+      entities,
+      byId: indexById(entities),
+      quartiere,
+      knr: 4,
+      now,
+    });
+  }
+
+  function slugs(groups: ReturnType<typeof shown>): string[] {
+    return [
+      ...groups.today.map((row) => row.entity.slug),
+      ...groups.laterDays.flatMap((day) =>
+        day.rows.map((row) => row.entity.slug),
+      ),
+    ];
+  }
+
+  it("drops an ended occurrence and keeps one still running and one later today", () => {
+    const groups = shown([
+      ak("ended", "2026-09-24T16:00:00+02:00", "2026-09-24T17:00:00+02:00"),
+      ak("running", "2026-09-24T17:00:00+02:00", "2026-09-24T19:00:00+02:00"),
+      ak("later", "2026-09-24T20:00:00+02:00", "2026-09-24T21:00:00+02:00"),
+    ]);
+    expect(slugs(groups)).toEqual(["running", "later"]);
+    expect(groups.todayKey).toBe("2026-09-24");
+    expect(groups.laterDays).toEqual([]);
+  });
+
+  it("keeps an overnight occurrence on today", () => {
+    const groups = shown([
+      ak("overnight", "2026-09-23T22:00:00+02:00", "2026-09-24T23:00:00+02:00"),
+    ]);
+    expect(groups.today.map((row) => row.dayKey)).toEqual(["2026-09-24"]);
+    expect(slugs(groups)).toEqual(["overnight"]);
+  });
+
+  it("shows every remaining card today when that is already nine or more", () => {
+    const entities = Array.from({ length: 12 }, (_, index) =>
+      ak(
+        `tod-${String(index).padStart(2, "0")}`,
+        "2026-09-24T19:00:00+02:00",
+        "2026-09-24T20:00:00+02:00",
+      ),
+    );
+    entities.push(
+      ak("fri", "2026-09-25T10:00:00+02:00", "2026-09-25T11:00:00+02:00"),
+    );
+    const groups = shown(entities);
+    expect(groups.today).toHaveLength(12);
+    expect(groups.laterDays).toEqual([]);
+    expect(groups.today.every((row) => row.dayKey === "2026-09-24")).toBe(
+      true,
+    );
+  });
+
+  it("fills from the next day until nine when today has three", () => {
+    const entities = [
+      ak("tod-0", "2026-09-24T19:00:00+02:00", "2026-09-24T20:00:00+02:00"),
+      ak("tod-1", "2026-09-24T19:30:00+02:00", "2026-09-24T20:30:00+02:00"),
+      ak("tod-2", "2026-09-24T20:00:00+02:00", "2026-09-24T21:00:00+02:00"),
+      ...Array.from({ length: 8 }, (_, index) =>
+        ak(
+          `fri-${index}`,
+          `2026-09-25T${String(8 + index).padStart(2, "0")}:00:00+02:00`,
+          `2026-09-25T${String(9 + index).padStart(2, "0")}:00:00+02:00`,
+        ),
+      ),
+    ];
+    const groups = shown(entities);
+    expect(groups.today.map((row) => row.entity.slug)).toEqual([
+      "tod-0",
+      "tod-1",
+      "tod-2",
+    ]);
+    expect(groups.laterDays.map((day) => day.dayKey)).toEqual(["2026-09-25"]);
+    expect(groups.laterDays[0]?.rows.map((row) => row.entity.slug)).toEqual([
+      "fri-0",
+      "fri-1",
+      "fri-2",
+      "fri-3",
+      "fri-4",
+      "fri-5",
+    ]);
+  });
+
+  it("shows the whole window when fewer than nine remain", () => {
+    const groups = shown([
+      ak("tod-0", "2026-09-24T19:00:00+02:00", "2026-09-24T20:00:00+02:00"),
+      ak("tod-1", "2026-09-24T19:30:00+02:00", "2026-09-24T20:30:00+02:00"),
+      ak("tod-2", "2026-09-24T20:00:00+02:00", "2026-09-24T21:00:00+02:00"),
+      ak("fri-0", "2026-09-25T10:00:00+02:00", "2026-09-25T11:00:00+02:00"),
+    ]);
+    expect(slugs(groups)).toEqual(["tod-0", "tod-1", "tod-2", "fri-0"]);
+  });
+
+  it("returns an empty list when the seven-day window has nothing left", () => {
+    const groups = shown([
+      ak("old", "2026-08-01T10:00:00+02:00", "2026-08-01T11:00:00+02:00"),
+    ]);
+    expect(groups.today).toEqual([]);
+    expect(groups.laterDays).toEqual([]);
+  });
+
+  it("excludes an Aktivität whose Quartier is in another Kreis", () => {
+    const groups = shown([
+      ak(
+        "elsewhere",
+        "2026-09-24T19:00:00+02:00",
+        "2026-09-24T20:00:00+02:00",
+        "Escher Wyss",
+      ),
+    ]);
+    expect(slugs(groups)).toEqual([]);
   });
 });
