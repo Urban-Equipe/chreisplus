@@ -466,7 +466,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(meetFilter).not.toContain(">Aktivitäten<");
       expect(meetFilter).not.toContain(">Ressourcen<");
       expect(meetFilter).not.toContain(">Alle<");
-      expect(meetFilter).toContain("Alle Quartiere");
+      expect(meetFilter).toContain("Alle Orte");
+      expect(meetFilter).toContain("Kreis 1");
+      expect(meetFilter).toContain("Testquartier");
       expect(meetFilter).not.toContain("Heute");
       expect(meetFilter).not.toContain("Dieses Wochenende");
       expect(meetFilter).not.toContain("Diese Woche");
@@ -485,6 +487,60 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(meetFilter).toMatch(
         /<span class="visually-hidden"[^>]*>\s*Treffen\s*<\/span>/,
       );
+
+      const kreisListe = join(clientDist, "de/liste/kreis/1/index.html");
+      const quartierListe = join(
+        clientDist,
+        "de/liste/quartier/testquartier/index.html",
+      );
+      expect(existsSync(kreisListe)).toBe(existsSync(quartierListe));
+      const hrefs = (html: string) =>
+        [
+          ...html.matchAll(
+            /href="\/de\/(?:treffpunkt|aktivitaet|ressource)\/[^"]+"/g,
+          ),
+        ].map((m) => m[0]);
+      if (existsSync(kreisListe) && existsSync(quartierListe)) {
+        const kreisHtml = readFileSync(kreisListe, "utf8");
+        const quartierHtml = readFileSync(quartierListe, "utf8");
+        expect(kreisHtml).toContain('aria-current="true"');
+        expect(kreisHtml).toContain("Kreis 1");
+        expect(kreisHtml).not.toMatch(/<a[^>]*>\s*Kreis 1\s*<\/a>/);
+        expect(hrefs(kreisHtml)).toEqual(hrefs(quartierHtml));
+      } else {
+        const kreisResponse = await fetchSsr(
+          server.origin,
+          "/de/liste/kreis/1/",
+        );
+        expect(kreisResponse.status).toBe(200);
+        const quartierResponse = await fetchSsr(
+          server.origin,
+          "/de/liste/quartier/testquartier/",
+        );
+        expect(quartierResponse.status).toBe(200);
+        const kreisHtml = await kreisResponse.text();
+        const quartierHtml = await quartierResponse.text();
+        expect(kreisHtml).toContain('aria-current="true"');
+        expect(kreisHtml).toContain("Kreis 1");
+        expect(kreisHtml).not.toMatch(/<a[^>]*>\s*Kreis 1\s*<\/a>/);
+        expect(hrefs(kreisHtml)).toEqual(hrefs(quartierHtml));
+        expect(kreisHtml.includes("Keine Einträge.")).toBe(
+          quartierHtml.includes("Keine Einträge."),
+        );
+        expect(kreisHtml.includes('class="entry-card"')).toBe(
+          quartierHtml.includes('class="entry-card"'),
+        );
+      }
+
+      const kreisKarte = join(
+        clientDist,
+        "de/karte/treffpunkt/kreis/1/index.html",
+      );
+      const quartierKarte = join(
+        clientDist,
+        "de/karte/treffpunkt/quartier/testquartier/index.html",
+      );
+      expect(existsSync(kreisKarte)).toBe(existsSync(quartierKarte));
 
       expect(
         existsSync(

@@ -143,12 +143,41 @@ describe.skipIf(!beispiel)(
       expect(detailLocs.length).toBe(detailCount);
 
       expect(existsSync(join(clientDist, "de/liste/index.html"))).toBe(true);
+      const quartiereGeo = JSON.parse(
+        readFileSync(
+          join(beispiel as string, "geo", "quartiere.geojson"),
+          "utf8",
+        ),
+      ) as { features: { properties: { kreis?: number } }[] };
+      const n = quartiereGeo.features
+        .map((f) => f.properties.kreis)
+        .find((v) => v != null);
+      expect(n).toEqual(expect.any(Number));
       const server = await startSsrServer({
         CHREISPLUS_INSTANCE: beispiel as string,
         CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00",
         CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
       });
       try {
+        const kreisListePath = join(
+          clientDist,
+          `de/liste/kreis/${n}/index.html`,
+        );
+        if (existsSync(kreisListePath)) {
+          expect(existsSync(kreisListePath)).toBe(true);
+        } else {
+          const kreisResponse = await fetchSsr(
+            server.origin,
+            `/de/liste/kreis/${n}/`,
+          );
+          expect(kreisResponse.status).toBe(200);
+          const kreisHtml = await kreisResponse.text();
+          if (kreisHtml.includes("Keine Einträge.")) {
+            expect(kreisHtml).toContain('content="noindex"');
+          } else {
+            expect(kreisHtml).toContain('class="entry-card"');
+          }
+        }
         for (const type of ["treffpunkt", "aktivitaet", "ressource"]) {
           let listHtml: string;
           if (type === "aktivitaet") {
