@@ -32,31 +32,42 @@ function categoryPhrase(
   return `${head} und ${labels[labels.length - 1]}`;
 }
 
+function placeParts(
+  state: FilterState,
+  quartierNameBySlug: Map<string, string>,
+): { label: string; mid: "in" | "im"; mixed: "In" | "Im" } | null {
+  if (state.kreis !== null) {
+    return { label: `Kreis ${state.kreis}`, mid: "im", mixed: "Im" };
+  }
+  if (state.quartier !== null) {
+    const label = quartierNameBySlug.get(state.quartier) ?? state.quartier;
+    return { label, mid: "in", mixed: "In" };
+  }
+  return null;
+}
+
 export function filterHeading(
   state: FilterState,
   labelByKey: Map<string, string>,
   quartierNameBySlug: Map<string, string>,
 ): string {
   const cats = categoryPhrase(state.kategorien, labelByKey);
-  const place =
-    state.quartier === null
-      ? ""
-      : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
+  const place = placeParts(state, quartierNameBySlug);
   let heading: string;
   if (state.typ !== null) {
     heading = LIST_HEADING[state.typ];
     if (cats.length > 0) {
       heading = `${heading} – ${cats}`;
     }
-    if (place.length > 0) {
-      heading = `${heading} in ${place}`;
+    if (place !== null) {
+      heading = `${heading} ${place.mid} ${place.label}`;
     }
-  } else if (cats.length > 0 && place.length > 0) {
-    heading = `${cats} in ${place}`;
+  } else if (cats.length > 0 && place !== null) {
+    heading = `${cats} ${place.mid} ${place.label}`;
   } else if (cats.length > 0) {
     heading = cats;
-  } else if (place.length > 0) {
-    heading = `In ${place}`;
+  } else if (place !== null) {
+    heading = `${place.mixed} ${place.label}`;
   } else {
     heading = "";
   }
@@ -102,23 +113,23 @@ export function filterMetaDescription(
   quartierNameBySlug: Map<string, string>,
 ): string {
   const cats = categoryPhrase(state.kategorien, labelByKey);
-  const place =
-    state.quartier === null
-      ? ""
-      : (quartierNameBySlug.get(state.quartier) ?? state.quartier);
+  const place = placeParts(state, quartierNameBySlug);
   let core: string;
   if (state.typ !== null) {
     core = `Liste der ${LIST_HEADING[state.typ]}`;
     if (cats.length > 0) {
       core = `${core}, ${cats}`;
     }
-    if (place.length > 0) {
-      core = `${core} in ${place}`;
+    if (place !== null) {
+      core = `${core} ${place.mid} ${place.label}`;
     }
   } else if (cats.length > 0) {
-    core = place.length > 0 ? `Liste, ${cats} in ${place}` : `Liste, ${cats}`;
-  } else if (place.length > 0) {
-    core = `Liste in ${place}`;
+    core =
+      place !== null
+        ? `Liste, ${cats} ${place.mid} ${place.label}`
+        : `Liste, ${cats}`;
+  } else if (place !== null) {
+    core = `Liste ${place.mid} ${place.label}`;
   } else {
     core = "Liste";
   }

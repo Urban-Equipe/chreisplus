@@ -15,6 +15,7 @@ describe("agenda paths", () => {
       typ: null,
       kategorien: [],
       quartier: null,
+      kreis: null,
       zeit: "heute",
       page: 4,
     };
@@ -29,6 +30,7 @@ describe("agenda paths", () => {
       typ: "aktivitaet",
       kategorien: ["bildung", "familie"],
       quartier: "altstetten",
+      kreis: null,
       zeit: "woche",
       page: 3,
     };

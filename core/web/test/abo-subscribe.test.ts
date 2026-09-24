@@ -31,6 +31,7 @@ const KEYS = {
 const CONFIG: SubscribeValidationConfig = {
   allowedKeys: new Set(["food", "make"]),
   quartierSlugs: new Set(["wipkingen"]),
+  allowedKreis: new Set(),
 };
 
 function scopeFor(path: string): string {
@@ -39,6 +40,7 @@ function scopeFor(path: string): string {
     path,
     CONFIG.allowedKeys,
     CONFIG.quartierSlugs,
+    CONFIG.allowedKreis,
   );
   if (!state) return "Alle neuen Einträge";
   const labels = new Map([

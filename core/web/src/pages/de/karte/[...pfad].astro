@@ -1,7 +1,11 @@
 ---
 // Hit-path enumeration: filter-prerender integration (getStaticPaths ignored when prerender = false).
 import KarteSeite from "../../../components/KarteSeite.astro";
-import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
+import {
+  kreisNumbers,
+  loadKategorien,
+  loadQuartiere,
+} from "../../../lib/export/load-config";
 import { parseFilterPath } from "../../../lib/filter/parse";
 import { resolveInstanceDir } from "../../../lib/paths";
 
@@ -12,12 +16,19 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const allowedKeys = new Set(loadKategorien(instanceDir).map((k) => k.key));
-const quartierSlugs = new Set(loadQuartiere(instanceDir).map((q) => q.slug));
+const quartiere = loadQuartiere(instanceDir);
+const quartierSlugs = new Set(quartiere.map((q) => q.slug));
+const allowedKreis = new Set(kreisNumbers(quartiere));
 const raw = Astro.params.pfad;
 const segments = Array.isArray(raw)
   ? raw
   : (raw ?? "").split("/").filter((s) => s.length > 0);
-const state = parseFilterPath(segments, allowedKeys, quartierSlugs);
+const state = parseFilterPath(
+  segments,
+  allowedKeys,
+  quartierSlugs,
+  allowedKreis,
+);
 if (state === null || state.page !== 1) {
   return new Response(null, { status: 404, statusText: "Not Found" });
 }

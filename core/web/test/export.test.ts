@@ -19,6 +19,7 @@ import { buildLizenzTxt, LICENSE_SCOPE } from "../src/lib/export/constants";
 import { buildTreffpunkteGeojson } from "../src/lib/export/geojson";
 import { buildCalendarIcs } from "../src/lib/export/ics";
 import {
+  kreisNumbers,
   loadKategorien,
   loadQuartierBounds,
   loadQuartiere,
@@ -72,8 +73,43 @@ describe("loadKategorien", () => {
 describe("loadQuartiere", () => {
   it("slugs Testquartier", () => {
     expect(loadQuartiere(mini)).toEqual([
-      { name: "Testquartier", slug: "testquartier" },
+      { name: "Testquartier", slug: "testquartier", kreis: 1 },
     ]);
+  });
+
+  it("reads integer kreis and lists distinct knr sorted", () => {
+    expect(kreisNumbers(loadQuartiere(mini))).toEqual([1]);
+  });
+
+  it("throws when properties.kreis is present but not a non-negative integer", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-kreis-bad-"));
+    mkdirSync(join(dir, "geo"), { recursive: true });
+    writeFileSync(
+      join(dir, "geo", "quartiere.geojson"),
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { name: "Bad", kreis: "4" },
+            geometry: { type: "Point", coordinates: [0, 0] },
+          },
+        ],
+      }),
+      "utf8",
+    );
+    expect(() => loadQuartiere(dir)).toThrow(/kreis/);
+  });
+
+  it("kreisNumbers omits null and sorts numerically", () => {
+    expect(
+      kreisNumbers([
+        { name: "A", slug: "a", kreis: 12 },
+        { name: "B", slug: "b", kreis: null },
+        { name: "C", slug: "c", kreis: 2 },
+        { name: "D", slug: "d", kreis: 12 },
+      ]),
+    ).toEqual([2, 12]);
   });
 
   it("loads the combined geometry bounds", () => {
@@ -513,8 +549,8 @@ describe("buildExports", () => {
   };
 
   const quartierDefs = [
-    { name: "Testquartier", slug: "testquartier" },
-    { name: "Anderes Quartier", slug: "anderes-quartier" },
+    { name: "Testquartier", slug: "testquartier", kreis: 1 },
+    { name: "Anderes Quartier", slug: "anderes-quartier", kreis: null },
   ];
 
   function quartierIcs(

@@ -7,6 +7,7 @@ export type FilterState = {
   typ: ListType | null;
   kategorien: string[];
   quartier: string | null;
+  kreis: number | null;
   zeit: ZeitFacette | null;
   page: number;
 };

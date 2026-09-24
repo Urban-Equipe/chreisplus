@@ -1,4 +1,5 @@
 import { indexById } from "../detail/related";
+import { kreisNumbers, type QuartierDef } from "../export/load-config";
 import { LIST_TYPES, type ListType, PAGE_SIZE } from "../liste/constants";
 import { paginate } from "../liste/paginate";
 import { sortByTitelDe } from "../liste/sort";
@@ -24,25 +25,38 @@ function categorySubsets(keys: string[]): string[][] {
 export function enumerateFilterStates(
   keys: string[],
   quartierSlugs: string[],
+  kreisNs: number[] = [],
 ): FilterState[] {
   const typs: (ListType | null)[] = [null, ...LIST_TYPES];
   const kats = categorySubsets(keys);
-  const quartiers: (string | null)[] = [null, ...quartierSlugs];
+  const places: { quartier: string | null; kreis: number | null }[] = [
+    { quartier: null, kreis: null },
+    ...quartierSlugs.map((slug) => ({ quartier: slug, kreis: null })),
+    ...kreisNs.map((n) => ({ quartier: null, kreis: n })),
+  ];
   const zeiten: (ZeitFacette | null)[] = [null, "heute", "wochenende", "woche"];
   const out: FilterState[] = [];
   for (const typ of typs) {
     for (const kategorien of kats) {
-      for (const quartier of quartiers) {
+      for (const place of places) {
         for (const zeit of zeiten) {
           if (
             typ === null &&
             kategorien.length === 0 &&
-            quartier === null &&
+            place.quartier === null &&
+            place.kreis === null &&
             zeit === null
           ) {
             continue;
           }
-          out.push({ typ, kategorien, quartier, zeit, page: 1 });
+          out.push({
+            typ,
+            kategorien,
+            quartier: place.quartier,
+            kreis: place.kreis,
+            zeit,
+            page: 1,
+          });
         }
       }
     }
@@ -53,7 +67,7 @@ export function enumerateFilterStates(
 export function staticFilterPathsWithHits(
   entities: JoinedEntity[],
   keys: string[],
-  quartierSlugs: string[],
+  quartiere: QuartierDef[],
   mount: FilterMount,
 ): { params: { pfad: string } }[] {
   if (mount === "agenda") {
@@ -63,10 +77,17 @@ export function staticFilterPathsWithHits(
   const now = resolveNow();
   const paths: { params: { pfad: string } }[] = [];
   const seen = new Set<string>();
-  for (const state of enumerateFilterStates(keys, quartierSlugs)) {
+  const slugs = quartiere.map((q) => q.slug);
+  const knrs = kreisNumbers(quartiere);
+  for (const state of enumerateFilterStates(keys, slugs, knrs)) {
     if (browseNeedsRequestClock(state)) continue;
     const hits = sortByTitelDe(
-      applyFilter(entities, state, byId, { mount, now, cutPast: false }),
+      applyFilter(entities, state, byId, {
+        mount,
+        now,
+        cutPast: false,
+        quartiere,
+      }),
     );
     if (hits.length === 0) continue;
     const { totalPages } = paginate(hits, PAGE_SIZE, 1);
@@ -93,6 +114,7 @@ export function staticFilterPathsWithHits(
       typ,
       kategorien: [],
       quartier: null,
+      kreis: null,
       zeit: null,
       page: 1,
     }).join("/");
@@ -107,7 +129,7 @@ export function staticFilterPathsWithHits(
 export function staticFilterPaths(
   entities: JoinedEntity[],
   keys: string[],
-  quartierSlugs: string[],
+  quartiere: QuartierDef[],
 ): { params: { pfad: string } }[] {
-  return staticFilterPathsWithHits(entities, keys, quartierSlugs, "liste");
+  return staticFilterPathsWithHits(entities, keys, quartiere, "liste");
 }

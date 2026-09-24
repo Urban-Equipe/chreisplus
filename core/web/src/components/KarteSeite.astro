@@ -54,7 +54,7 @@ if (browseNeedsRequestClock(state) && state.typ !== "treffpunkt") {
   Astro.response.headers.set("Cache-Control", "private, no-store");
 }
 const filtered = sortByTitelDe(
-  applyFilter(entities, state, byId, { mount: "karte", now }),
+  applyFilter(entities, state, byId, { mount: "karte", now, quartiere }),
 );
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);

@@ -16,6 +16,7 @@ export function normalizeAboState(
       a.localeCompare(b),
     ),
     quartier: state.quartier,
+    kreis: state.kreis,
     zeit: null,
     page: 1,
   };
@@ -35,6 +36,7 @@ export function parseAboFilter(
   path: string,
   allowedKeys: Set<string>,
   quartierSlugs: Set<string>,
+  allowedKreis: Set<number>,
 ): FilterState | null {
   if (
     version !== ABO_FILTER_VERSION ||
@@ -43,9 +45,15 @@ export function parseAboFilter(
   )
     return null;
   const segments = path === "/" ? [] : path.split("/").filter(Boolean);
-  const parsed = parseFilterPath(segments, allowedKeys, quartierSlugs, {
-    allowRoot: true,
-  });
+  const parsed = parseFilterPath(
+    segments,
+    allowedKeys,
+    quartierSlugs,
+    allowedKreis,
+    {
+      allowRoot: true,
+    },
+  );
   if (parsed === null || parsed.page !== 1 || parsed.zeit !== null) return null;
   return serializeAboFilter(parsed, "liste").filterPath === path
     ? parsed
@@ -64,7 +72,12 @@ export function exactCalendarHref(
   state: FilterState,
   base: string,
 ): string | null {
-  if (state.typ !== "aktivitaet" || state.quartier !== null) return null;
+  if (
+    state.typ !== "aktivitaet" ||
+    state.quartier !== null ||
+    state.kreis !== null
+  )
+    return null;
   if (state.kategorien.length === 0)
     return exportHref(base, "export/aktivitaeten.ics");
   if (state.kategorien.length === 1) {

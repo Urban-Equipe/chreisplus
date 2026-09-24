@@ -19,6 +19,7 @@ export function agendaLocs(
     typ: null,
     kategorien: [],
     quartier: null,
+    kreis: null,
     zeit: null,
     page: 1,
   };

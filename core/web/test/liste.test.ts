@@ -177,6 +177,7 @@ describe("cardModel", () => {
       typ: "treffpunkt",
       kategorien: ["meet"],
       quartier: null,
+      kreis: null,
       zeit: null,
       page: 1,
     });
@@ -325,6 +326,7 @@ describe("cardModel", () => {
         typ: "treffpunkt",
         kategorien: ["meet"],
         quartier: null,
+        kreis: null,
         zeit: null,
         page: 1,
       }).categories,
@@ -374,6 +376,7 @@ describe("list JSON-LD", () => {
       typ: "treffpunkt",
       kategorien: [],
       quartier: null,
+      kreis: null,
       zeit: null,
       page: 2,
     };
@@ -402,6 +405,7 @@ describe("list JSON-LD", () => {
       typ: "treffpunkt",
       kategorien: [],
       quartier: null,
+      kreis: null,
       zeit: null,
       page: 1,
     };

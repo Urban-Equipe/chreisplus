@@ -5,7 +5,17 @@ import { parse } from "yaml";
 import { slugifyQuartier } from "./slug";
 
 export type KategorieDef = { key: string; labelDe: string };
-export type QuartierDef = { name: string; slug: string };
+export type QuartierDef = { name: string; slug: string; kreis: number | null };
+
+export function kreisNumbers(quartiere: QuartierDef[]): number[] {
+  const nums = [
+    ...new Set(
+      quartiere.map((q) => q.kreis).filter((n): n is number => n !== null),
+    ),
+  ];
+  nums.sort((a, b) => a - b);
+  return nums;
+}
 export type MapBounds = [[number, number], [number, number]];
 
 const KEY_RE = /^[a-z0-9_-]+$/;
@@ -113,7 +123,24 @@ function loadQuartiereUncached(instanceDir: string): QuartierDef[] {
       );
     }
     seen.set(slug, name);
-    out.push({ name, slug });
+    const rawKreis =
+      props !== null && typeof props === "object" && !Array.isArray(props)
+        ? (props as { kreis?: unknown }).kreis
+        : undefined;
+    let kreis: number | null = null;
+    if (rawKreis !== undefined && rawKreis !== null) {
+      if (
+        typeof rawKreis !== "number" ||
+        !Number.isInteger(rawKreis) ||
+        rawKreis < 0
+      ) {
+        throw new Error(
+          `quartiere.geojson feature '${name}' has invalid properties.kreis in ${path}`,
+        );
+      }
+      kreis = rawKreis;
+    }
+    out.push({ name, slug, kreis });
   }
   out.sort((a, b) => a.slug.localeCompare(b.slug));
   return out;
