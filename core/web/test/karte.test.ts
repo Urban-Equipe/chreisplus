@@ -256,6 +256,7 @@ describe("karte paths", () => {
     typ: "treffpunkt" as const,
     kategorien: ["food"],
     quartier: null,
+    kreis: null,
     zeit: null,
     page: 3,
   };
@@ -295,12 +296,13 @@ describe("karteLocs", () => {
       "/",
       null,
       [{ key: "meet", labelDe: "Treffen" }],
-      [{ name: "Testquartier", slug: "testquartier" }],
+      [{ name: "Testquartier", slug: "testquartier", kreis: 1 }],
     );
     expect(locs[0]).toBe("/de/karte/");
     expect(locs).toContain("/de/karte/treffpunkt/");
     expect(locs).toContain("/de/karte/treffpunkt/kategorie/meet/");
     expect(locs).toContain("/de/karte/treffpunkt/quartier/testquartier/");
+    expect(locs).toContain("/de/karte/treffpunkt/kreis/1/");
     expect(locs.some((l) => /\/de\/karte\/.*\/2\/$/.test(l))).toBe(false);
   });
 
@@ -347,7 +349,11 @@ describe("staticMapFilterPaths", () => {
       lon: 8.54,
       kategorien: ["meet"],
     });
-    const paths = staticMapFilterPaths([park], ["meet"], ["testquartier"]);
+    const paths = staticMapFilterPaths(
+      [park],
+      ["meet"],
+      [{ name: "Testquartier", slug: "testquartier", kreis: 1 }],
+    );
     expect(paths.some((p) => /(^|\/)\d+$/.test(p.params.pfad))).toBe(false);
     expect(paths.some((p) => p.params.pfad === "treffpunkt")).toBe(true);
   });

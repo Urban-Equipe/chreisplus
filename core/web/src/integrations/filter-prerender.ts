@@ -16,14 +16,16 @@ function enumerateHitPaths(
   instanceDir: string,
 ): { mount: string; pfad: string }[] {
   const keys = loadKategorien(instanceDir).map((k) => k.key);
-  const slugs = loadQuartiere(instanceDir).map((q) => q.slug);
+  const quartiere = loadQuartiere(instanceDir);
   const entities = loadEntities(instanceDir);
   return [
-    ...staticFilterPaths(entities, keys, slugs).map(({ params: { pfad } }) => ({
-      mount: "liste",
-      pfad,
-    })),
-    ...staticMapFilterPaths(entities, keys, slugs).map(
+    ...staticFilterPaths(entities, keys, quartiere).map(
+      ({ params: { pfad } }) => ({
+        mount: "liste",
+        pfad,
+      }),
+    ),
+    ...staticMapFilterPaths(entities, keys, quartiere).map(
       ({ params: { pfad } }) => ({
         mount: "karte",
         pfad,

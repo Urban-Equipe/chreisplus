@@ -34,6 +34,8 @@ const FILTER_CONFIG = {
   quartierSlugs: new Set(["wipkingen"]),
   labels: new Map([["food", "Essen"]]),
   quartiers: new Map([["wipkingen", "Wipkingen"]]),
+  allowedKreis: new Set<number>(),
+  quartiere: [] as { name: string; slug: string; kreis: number | null }[],
 };
 
 const PRIMARY_ABO_ID = "abcdefghijklmno";

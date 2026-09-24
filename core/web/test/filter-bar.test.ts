@@ -18,7 +18,12 @@ describe("FilterBar", () => {
     expect(src).toContain("withZeit");
     expect(src).toContain('aria-label="Filter"');
     expect(src).toContain("<details");
-    expect(src).toContain("Alle Quartiere");
+    expect(src).toContain("Alle Orte");
+    expect(src).not.toContain("Alle Quartiere");
+    expect(src).toContain("withKreis");
+    expect(src).toContain('aria-label="Kreise"');
+    expect(src).toContain('aria-label="Quartiere"');
+    expect(src).toContain("filter-bar__ort-panel");
     expect(src).toContain("Heute");
     expect(src).toContain("Dieses Wochenende");
     expect(src).toContain("Diese Woche");
@@ -80,15 +85,15 @@ describe("FilterBar", () => {
       /\.filter-bar__quartier\s*\{[^}]*position:\s*relative/s,
     );
     expect(css).toMatch(
-      /\.filter-bar__quartier ul\s*\{[^}]*position:\s*absolute/s,
+      /\.filter-bar__ort-panel\s*\{[^}]*position:\s*absolute/s,
     );
     expect(css).toMatch(
-      /\.filter-bar__quartier ul\s*\{[^}]*background:\s*var\(--color-paper/s,
+      /\.filter-bar__ort-panel\s*\{[^}]*background:\s*var\(--color-paper/s,
     );
     expect(css).toMatch(
-      /\.filter-bar__quartier ul\s*\{[^}]*border:[^;]*var\(--color-ink/s,
+      /\.filter-bar__ort-panel\s*\{[^}]*border:[^;]*var\(--color-ink/s,
     );
-    expect(css).toMatch(/\.filter-bar__quartier ul\s*\{[^}]*z-index:/s);
+    expect(css).toMatch(/\.filter-bar__ort-panel\s*\{[^}]*z-index:/s);
   });
 
   it("does not no-store Treffpunkte Liste/Karte just because zeit is set", () => {

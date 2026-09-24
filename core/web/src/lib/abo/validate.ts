@@ -4,6 +4,7 @@ import type { AboFilterVersion, AboFrequenz } from "./types";
 export type SubscribeValidationConfig = {
   allowedKeys: Set<string>;
   quartierSlugs: Set<string>;
+  allowedKreis: Set<number>;
 };
 
 export type SubscribeInput = {
@@ -76,6 +77,7 @@ export function validateSubscribeForm(
     filterPathRaw,
     config.allowedKeys,
     config.quartierSlugs,
+    config.allowedKreis,
   );
   if (parsed === null) {
     return { ok: false, error: "filter_pfad" };

@@ -12,7 +12,11 @@ import { type AboEnv, readAboEnv } from "../lib/abo/env";
 import { pollBounceMailbox } from "../lib/abo/imap";
 import { createAboMailSender } from "../lib/abo/mail";
 import { createAboClient } from "../lib/abo/pocketbase";
-import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
+import {
+  kreisNumbers,
+  loadKategorien,
+  loadQuartiere,
+} from "../lib/export/load-config";
 import { loadEntities } from "../lib/load-entities";
 import { smtpTransportOptions } from "../lib/mail/smtp";
 import { resolveInstanceDir } from "../lib/paths";
@@ -108,16 +112,17 @@ function buildBatchDeps(
           .loadKategorien(instanceDir)
           .map((entry) => [entry.key, entry.labelDe]),
       );
+      const quartiere = deps.loadQuartiere(instanceDir);
       const quartiers = new Map(
-        deps
-          .loadQuartiere(instanceDir)
-          .map((entry) => [entry.slug, entry.name]),
+        quartiere.map((entry) => [entry.slug, entry.name]),
       );
       return {
         allowedKeys: new Set(labels.keys()),
         quartierSlugs: new Set(quartiers.keys()),
         labels,
         quartiers,
+        allowedKreis: new Set(kreisNumbers(quartiere)),
+        quartiere,
       };
     },
     now: deps.now,

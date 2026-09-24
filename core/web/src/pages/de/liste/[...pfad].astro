@@ -2,7 +2,11 @@
 // Hit-path enumeration: filter-prerender integration (getStaticPaths ignored when prerender = false).
 import ListeSeite from "../../../components/ListeSeite.astro";
 import { indexById } from "../../../lib/detail/related";
-import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
+import {
+  kreisNumbers,
+  loadKategorien,
+  loadQuartiere,
+} from "../../../lib/export/load-config";
 import { applyFilter } from "../../../lib/filter/apply";
 import { parseFilterPath } from "../../../lib/filter/parse";
 import { PAGE_SIZE } from "../../../lib/liste/constants";
@@ -19,12 +23,19 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const allowedKeys = new Set(loadKategorien(instanceDir).map((k) => k.key));
-const quartierSlugs = new Set(loadQuartiere(instanceDir).map((q) => q.slug));
+const quartiere = loadQuartiere(instanceDir);
+const quartierSlugs = new Set(quartiere.map((q) => q.slug));
+const allowedKreis = new Set(kreisNumbers(quartiere));
 const raw = Astro.params.pfad;
 const segments = Array.isArray(raw)
   ? raw
   : (raw ?? "").split("/").filter((s) => s.length > 0);
-const state = parseFilterPath(segments, allowedKeys, quartierSlugs);
+const state = parseFilterPath(
+  segments,
+  allowedKeys,
+  quartierSlugs,
+  allowedKreis,
+);
 if (state === null) {
   return new Response(null, { status: 404, statusText: "Not Found" });
 }
@@ -35,6 +46,7 @@ const now = resolveNow();
 const filtered = applyFilter(entities, state, byId, {
   mount: "liste",
   now,
+  quartiere,
 });
 const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, state.page);
 if (state.page > slice.totalPages) {

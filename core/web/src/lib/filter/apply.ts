@@ -1,3 +1,4 @@
+import type { QuartierDef } from "../export/load-config";
 import { slugifyQuartier } from "../export/slug";
 import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
@@ -16,6 +17,7 @@ export type ApplyFilterOptions = {
   mount: BrowseMount;
   now: Date;
   cutPast?: boolean;
+  quartiere?: QuartierDef[];
 };
 
 export const entityQuartier = effectiveQuartier;
@@ -63,6 +65,17 @@ export function applyFilter(
   const remainingOpen =
     cal === null && cutPast ? openRemainingWindow(clock) : null;
 
+  let kreisSlugs: Set<string> | null = null;
+  if (state.kreis !== null) {
+    const defs = options?.quartiere;
+    if (defs === undefined) {
+      throw new Error("applyFilter: quartiere required when kreis is set");
+    }
+    kreisSlugs = new Set(
+      defs.filter((q) => q.kreis === state.kreis).map((q) => q.slug),
+    );
+  }
+
   return entities.filter((entity) => {
     if (timeWindowEmpty) {
       return false;
@@ -87,6 +100,12 @@ export function applyFilter(
     if (state.quartier !== null) {
       const name = effectiveQuartier(entity, byId);
       if (name === null || slugifyQuartier(name) !== state.quartier) {
+        return false;
+      }
+    }
+    if (kreisSlugs !== null) {
+      const name = effectiveQuartier(entity, byId);
+      if (name === null || !kreisSlugs.has(slugifyQuartier(name))) {
         return false;
       }
     }

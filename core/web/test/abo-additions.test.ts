@@ -32,6 +32,7 @@ const filterState: FilterState = {
   typ: "aktivitaet",
   kategorien: [],
   quartier: null,
+  kreis: null,
   zeit: null,
   page: 1,
 };
@@ -48,6 +49,7 @@ function buildInput(
     through,
     base: "/",
     siteOrigin: "https://chreisplus.test",
+    quartiere: [],
     ...overrides,
   };
 }

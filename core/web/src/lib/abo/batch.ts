@@ -1,4 +1,5 @@
 import { indexById } from "../detail/related";
+import type { QuartierDef } from "../export/load-config";
 import type { JoinedEntity } from "../types";
 import {
   DigestEntityError,
@@ -99,6 +100,8 @@ export type BatchDeps = {
     quartierSlugs: Set<string>;
     labels: Map<string, string>;
     quartiers: Map<string, string>;
+    allowedKreis: Set<number>;
+    quartiere: QuartierDef[];
   };
   now: () => Date;
   buildInstant: Date;
@@ -274,6 +277,7 @@ async function processDueAbo(
       leased.filterPath,
       filterConfig.allowedKeys,
       filterConfig.quartierSlugs,
+      filterConfig.allowedKreis,
     );
     if (filterState === null) {
       pushAboError(summary, { aboId: leased.id, class: "SavedFilterError" });
@@ -300,6 +304,7 @@ async function processDueAbo(
         through: buildInstant,
         base: deps.base,
         siteOrigin: deps.publicOrigin,
+        quartiere: filterConfig.quartiere,
       });
     } catch (error) {
       if (error instanceof DigestEntityError) {

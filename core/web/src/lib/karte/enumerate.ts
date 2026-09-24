@@ -1,10 +1,11 @@
+import type { QuartierDef } from "../export/load-config";
 import { staticFilterPathsWithHits } from "../filter/enumerate";
 import type { JoinedEntity } from "../types";
 
 export function staticMapFilterPaths(
   entities: JoinedEntity[],
   keys: string[],
-  quartierSlugs: string[],
+  quartiere: QuartierDef[],
 ): { params: { pfad: string } }[] {
-  return staticFilterPathsWithHits(entities, keys, quartierSlugs, "karte");
+  return staticFilterPathsWithHits(entities, keys, quartiere, "karte");
 }
