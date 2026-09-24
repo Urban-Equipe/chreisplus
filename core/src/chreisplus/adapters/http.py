@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import quote, unquote, urlencode, urlparse
+from urllib.parse import quote, unquote, urlencode, urlparse, urlunparse
 from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
 
@@ -125,6 +125,22 @@ def _longest_robots_rule_allows(
     return True if longest is None else longest.allowance
 
 
+def _encoded_request_url(url: str) -> str:
+    """Percent-encode path characters urllib rejects (e.g. spaces)."""
+    parsed = urlparse(url)
+    path = quote(unquote(parsed.path), safe="/:@")
+    return urlunparse(
+        (
+            parsed.scheme,
+            parsed.netloc,
+            path,
+            parsed.params,
+            parsed.query,
+            parsed.fragment,
+        )
+    )
+
+
 def _http_get(url: str, cfg: HttpConfig) -> bytes:
     host = urlparse(url).hostname or ""
     last = cfg.last_start.get(host)
@@ -134,7 +150,9 @@ def _http_get(url: str, cfg: HttpConfig) -> bytes:
             cfg.sleep(wait)
     cfg.last_start[host] = cfg.monotonic()
 
-    request = Request(url, headers={"User-Agent": cfg.user_agent})
+    request = Request(
+        _encoded_request_url(url), headers={"User-Agent": cfg.user_agent}
+    )
     attempts = cfg.max_retries + 1
     for i in range(attempts):
         try:
@@ -173,7 +191,7 @@ def _http_post_bytes(
     cfg.last_start[host] = cfg.monotonic()
 
     request = Request(
-        url,
+        _encoded_request_url(url),
         data=body,
         headers={
             "User-Agent": cfg.user_agent,

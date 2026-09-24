@@ -887,6 +887,8 @@ def _start_media(
                 if images:
                     record["_media"] = {"bilder": images}
     except Exception as exc:  # noqa: BLE001
+        for record in records:
+            record.pop("_media", None)
         preserved = _MediaRun(
             configured=True,
             status=MEDIA_PRESERVED,

@@ -6,6 +6,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from http.client import InvalidURL
+
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig
 from chreisplus.media.zip_images import MediaStats, PreparedMedia, _remove_tree
@@ -231,7 +233,7 @@ def prepare_http_images(
             else:
                 try:
                     body = get_payload(image_url, fixtures_dir, http)
-                except (OSError, PermissionError, TimeoutError, ValueError):
+                except (OSError, PermissionError, TimeoutError, ValueError, InvalidURL):
                     if stored and _apply_stored_fallback(
                         stored,
                         source,

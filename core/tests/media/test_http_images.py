@@ -239,6 +239,51 @@ def test_prepare_http_images_fallback_writes_bilder_by_key(tmp_path: Path, monke
     prepared.cleanup()
 
 
+def test_prepare_http_images_skips_invalidurl_without_aborting_batch(
+    tmp_path: Path, monkeypatch
+):
+    from http.client import InvalidURL
+
+    from chreisplus.media.http_images import prepare_http_images
+
+    def fake_get(url, fixtures_dir, http=None):
+        if "Talente" in url:
+            raise InvalidURL(
+                "URL can't contain control characters. "
+                "'/Junge Talente.jpg' (found at least ' ')"
+            )
+        return JPEG
+
+    monkeypatch.setattr("chreisplus.media.http_images.get_payload", fake_get)
+    source = _source()
+    good = "https://example.org/a.jpg"
+    records = [
+        {"url": "https://example.org/a", "image": good, "title": "A"},
+        {
+            "url": "https://example.org/b",
+            "image": "https://example.org/Junge Talente.jpg",
+            "title": "B",
+        },
+    ]
+    followed = {upsert_key("prog", rec["url"]): "1" for rec in records}
+    prepared = prepare_http_images(
+        records,
+        source,
+        tmp_path,
+        fixtures_dir=tmp_path,
+        http=None,
+        index={},
+        skipped_follow=(),
+        followed_ok=followed,
+    )
+    digest = hashlib.sha256(good.encode("utf-8")).hexdigest()
+    assert records[0]["_media"]["bilder"][0]["bild_url"] == f"/bilder/prog/{digest}.jpg"
+    assert "_media" not in records[1]
+    assert prepared.stats.selected == 1
+    assert prepared.stats.missing == 1
+    prepared.cleanup()
+
+
 def test_prepare_http_images_skips_svg_and_data_uri(tmp_path: Path, monkeypatch):
     from chreisplus.media.http_images import prepare_http_images
 

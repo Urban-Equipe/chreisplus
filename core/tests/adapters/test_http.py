@@ -196,6 +196,27 @@ def test_retry_429_then_ok():
     assert n["i"] == 2
 
 
+def test_get_encodes_spaces_in_path():
+    class H(_BodyHandler):
+        body = b"jpeg"
+        hits: ClassVar[list[str]] = []
+
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                self.send_error(404)
+                return
+            super().do_GET()
+
+    H.hits = []
+    with _serve(H) as origin:
+        body = get(
+            f"{origin}/Junge Talente.jpg",
+            HttpConfig(rate_limit_seconds=0),
+        )
+    assert body == b"jpeg"
+    assert any(path.endswith("/Junge%20Talente.jpg") for path in H.hits)
+
+
 def test_404_not_retried():
     class H(_BodyHandler):
         def do_GET(self) -> None:
