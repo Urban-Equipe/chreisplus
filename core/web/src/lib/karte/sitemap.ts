@@ -1,6 +1,10 @@
 import { canonicalUrl } from "../detail/paths";
 import { indexById } from "../detail/related";
-import type { KategorieDef, QuartierDef } from "../export/load-config";
+import {
+  kreisNumbers,
+  type KategorieDef,
+  type QuartierDef,
+} from "../export/load-config";
 import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
 import { LIST_TYPES, type ListType } from "../liste/constants";
@@ -32,6 +36,7 @@ export function karteLocs(
     const hits = applyFilter(entities, state, byId, {
       mount: "karte",
       now,
+      quartiere,
     });
     if (typ === "aktivitaet" || hits.length > 0) {
       locs.push(canonicalUrl(karteFilterPath(state, base), site));
@@ -52,6 +57,7 @@ export function karteLocs(
       const hits = applyFilter(entities, state, byId, {
         mount: "karte",
         now,
+        quartiere,
       });
       if (hits.length === 0) {
         continue;
@@ -72,6 +78,28 @@ export function karteLocs(
       const hits = applyFilter(entities, state, byId, {
         mount: "karte",
         now,
+        quartiere,
+      });
+      if (hits.length === 0) {
+        continue;
+      }
+      locs.push(canonicalUrl(karteFilterPath(state, base), site));
+    }
+  }
+  for (const knr of kreisNumbers(quartiere)) {
+    for (const typ of typs) {
+      const state: FilterState = {
+        typ,
+        kategorien: [],
+        quartier: null,
+        kreis: knr,
+        zeit: null,
+        page: 1,
+      };
+      const hits = applyFilter(entities, state, byId, {
+        mount: "karte",
+        now,
+        quartiere,
       });
       if (hits.length === 0) {
         continue;
@@ -96,6 +124,7 @@ export function karteLocs(
         mount: "karte",
         now,
         cutPast: false,
+        quartiere,
       });
       if (hits.length === 0) {
         continue;

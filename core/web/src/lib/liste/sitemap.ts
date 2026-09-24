@@ -1,6 +1,10 @@
 import { canonicalUrl } from "../detail/paths";
 import { indexById } from "../detail/related";
-import type { KategorieDef, QuartierDef } from "../export/load-config";
+import {
+  kreisNumbers,
+  type KategorieDef,
+  type QuartierDef,
+} from "../export/load-config";
 import { applyFilter } from "../filter/apply";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
@@ -37,7 +41,7 @@ export function listLocs(
             page: 1,
           },
           byId,
-          { mount: "liste", now },
+          { mount: "liste", now, quartiere },
         ),
       );
       locs.push(canonicalUrl(listPagePath("aktivitaet", 1, base), site));
@@ -68,6 +72,7 @@ export function listLocs(
       const hits = applyFilter(entities, state, byId, {
         mount: "liste",
         now,
+        quartiere,
       });
       if (hits.length === 0) {
         continue;
@@ -88,6 +93,28 @@ export function listLocs(
       const hits = applyFilter(entities, state, byId, {
         mount: "liste",
         now,
+        quartiere,
+      });
+      if (hits.length === 0) {
+        continue;
+      }
+      locs.push(canonicalUrl(filterPagePath(state, base), site));
+    }
+  }
+  for (const knr of kreisNumbers(quartiere)) {
+    for (const typ of typs) {
+      const state: FilterState = {
+        typ,
+        kategorien: [],
+        quartier: null,
+        kreis: knr,
+        zeit: null,
+        page: 1,
+      };
+      const hits = applyFilter(entities, state, byId, {
+        mount: "liste",
+        now,
+        quartiere,
       });
       if (hits.length === 0) {
         continue;
@@ -112,6 +139,7 @@ export function listLocs(
         mount: "liste",
         now,
         cutPast: false,
+        quartiere,
       });
       if (hits.length === 0) {
         continue;

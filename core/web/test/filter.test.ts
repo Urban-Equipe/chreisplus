@@ -1102,6 +1102,7 @@ describe("enumerateFilterStates", () => {
           s.typ === null &&
           s.kategorien.length === 0 &&
           s.quartier === null &&
+          s.kreis === null &&
           s.zeit === null,
       ),
     ).toBe(false);
@@ -1136,6 +1137,19 @@ describe("enumerateFilterStates", () => {
       ),
     ).toBe(true);
   });
+
+  it("enumerates Kreis as an alternative place, not a cartesian with quartier", () => {
+    const states = enumerateFilterStates(["food"], ["testquartier"], [4]);
+    expect(states).toHaveLength(95);
+    expect(states.every((s) => s.kreis === null || s.quartier === null)).toBe(
+      true,
+    );
+    expect(
+      states.some(
+        (s) => s.kreis === 4 && s.quartier === null && s.typ === "treffpunkt",
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("staticFilterPathsWithHits", () => {
@@ -1148,7 +1162,7 @@ describe("staticFilterPathsWithHits", () => {
     const paths = staticFilterPathsWithHits(
       [park],
       ["food", "meet"],
-      ["testquartier"],
+      [{ name: "Testquartier", slug: "testquartier", kreis: null }],
       "liste",
     );
     const pfads = paths.map((p) => p.params.pfad);
@@ -1251,6 +1265,7 @@ describe("listLocs simple facets", () => {
       id: "tp_park",
       entitaet: "treffpunkt",
       slug: "park",
+      quartier: "Testquartier",
       kategorien: ["meet"],
     });
     const woche = entity({
@@ -1269,7 +1284,9 @@ describe("listLocs simple facets", () => {
     expect(locs).toContain("/de/liste/kategorie/meet/");
     expect(locs).toContain("/de/liste/kategorie/food/");
     expect(locs).toContain("/de/liste/aktivitaet/quartier/testquartier/");
-    expect(locs).not.toContain("/de/liste/treffpunkt/quartier/testquartier/");
+    expect(locs).toContain("/de/liste/treffpunkt/quartier/testquartier/");
+    expect(locs).toContain("/de/liste/kreis/1/");
+    expect(locs).not.toContain("/de/liste/kategorie/meet/kreis/1/");
     expect(locs).not.toContain("/de/liste/kategorie/food+meet/");
     expect(locs).not.toContain(
       "/de/liste/kategorie/food/quartier/testquartier/",
