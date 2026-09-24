@@ -307,17 +307,27 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   color: var(--color-ink, #231f20);
 }
 
-.filter-bar__quartier ul {
+.filter-bar__ort-panel {
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #231f20);
   border-radius: 0;
   inset-inline-end: 0;
-  list-style: none;
-  margin: 0;
   min-inline-size: 12rem;
   padding: 0.35rem 0.75rem;
   position: absolute;
   z-index: 5;
+}
+
+.filter-bar__ort-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: static;
+}
+
+.filter-bar__ort-group > p {
+  font-weight: 900;
+  margin: 0.5rem 0 0;
 }
 
 nav[aria-label="Filter"] a,

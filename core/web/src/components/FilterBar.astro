@@ -1,8 +1,17 @@
 ---
 import { agendaFilterPath } from "../lib/agenda/paths";
 import { agendaWeekDays, nextSaturdayDayKey } from "../lib/agenda/week";
-import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
-import { toggleKategorie, withQuartier, withZeit } from "../lib/filter/hrefs";
+import {
+  kreisNumbers,
+  loadKategorien,
+  loadQuartiere,
+} from "../lib/export/load-config";
+import {
+  toggleKategorie,
+  withKreis,
+  withQuartier,
+  withZeit,
+} from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
 import { karteFilterPath } from "../lib/karte/paths";
@@ -52,6 +61,11 @@ const quartierName =
     ? null
     : (quartiere.find((q) => q.slug === state.quartier)?.name ??
       state.quartier);
+const knrs = kreisNumbers(quartiere);
+const summaryLabel =
+  state.kreis !== null
+    ? `Kreis ${state.kreis}`
+    : (quartierName ?? "Quartier");
 const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   { value: "heute", label: "Heute" },
   { value: "wochenende", label: "Dieses Wochenende" },
@@ -106,25 +120,50 @@ const typeVars =
     )}
     <details class="filter-bar__quartier">
       <summary>
-        {quartierName ?? "Quartier"}
+        {summaryLabel}
         <NavArrow />
       </summary>
-      <ul>
-        <li>
-          <a href={hrefFor(withQuartier(state, null))}>Alle Quartiere</a>
-        </li>
-        {quartiere.map((q) =>
-          state.quartier === q.slug ? (
-            <li>
-              <span aria-current="true">{q.name}</span>
-            </li>
-          ) : (
-            <li>
-              <a href={hrefFor(withQuartier(state, q.slug))}>{q.name}</a>
-            </li>
-          ),
+      <div class="filter-bar__ort-panel">
+        <ul>
+          <li>
+            <a href={hrefFor(withKreis(state, null))}>Alle Orte</a>
+          </li>
+        </ul>
+        {knrs.length > 0 && (
+          <div class="filter-bar__ort-group" role="group" aria-label="Kreise">
+            <p>Kreise</p>
+            <ul>
+              {knrs.map((n) =>
+                state.kreis === n ? (
+                  <li>
+                    <span aria-current="true">Kreis {n}</span>
+                  </li>
+                ) : (
+                  <li>
+                    <a href={hrefFor(withKreis(state, n))}>Kreis {n}</a>
+                  </li>
+                ),
+              )}
+            </ul>
+          </div>
         )}
-      </ul>
+        <div class="filter-bar__ort-group" role="group" aria-label="Quartiere">
+          <p>Quartiere</p>
+          <ul>
+            {quartiere.map((q) =>
+              state.quartier === q.slug ? (
+                <li>
+                  <span aria-current="true">{q.name}</span>
+                </li>
+              ) : (
+                <li>
+                  <a href={hrefFor(withQuartier(state, q.slug))}>{q.name}</a>
+                </li>
+              ),
+            )}
+          </ul>
+        </div>
+      </div>
     </details>
   </nav>
 </div>
