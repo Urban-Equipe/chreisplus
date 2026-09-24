@@ -386,3 +386,21 @@ describe("kreis landing bundle", () => {
     expect(landing.indexable).toBe(false);
   });
 });
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const webRoot = fileURLToPath(new URL("..", import.meta.url));
+
+describe("DetailHead jsonLd", () => {
+  it("emits the script only when jsonLd is passed", () => {
+    const head = readFileSync(
+      join(webRoot, "src/components/DetailHead.astro"),
+      "utf8",
+    );
+    expect(head).toContain("jsonLd?: Record<string, unknown>");
+    expect(head).toContain("jsonLd !== undefined &&");
+    expect(head).toContain('type="application/ld+json"');
+  });
+});
