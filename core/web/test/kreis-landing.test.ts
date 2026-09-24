@@ -1,15 +1,29 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
+import { agendaFilterPath } from "../src/lib/agenda/paths";
+import { slugOf } from "../src/lib/detail/accessors";
 import { indexById } from "../src/lib/detail/related";
+import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import type { QuartierDef } from "../src/lib/export/load-config";
-import type { JoinedEntity } from "../src/lib/types";
+import { karteFilterPath } from "../src/lib/karte/paths";
 import {
+  kreisActivityState,
+  kreisHeaderState,
+  kreisLanding,
+  kreisLandingJsonLd,
+  kreisLandingLocs,
   kreisLandingPath,
+  kreisPlaceState,
   parseKreisKnr,
   selectKreisActivities,
   selectKreisPlaces,
   treffpunktSampleRank,
 } from "../src/lib/kreis/landing";
+import type { JoinedEntity } from "../src/lib/types";
 
 describe("parseKreisKnr", () => {
   const allowed = new Set([0, 4]);
@@ -109,7 +123,7 @@ describe("selectKreisPlaces", () => {
 
   it("ignores another Kreis even when entity.kreis is set", () => {
     const outsider = place("other", "Escher Wyss");
-    (outsider as { kreis: number }).kreis = 4;
+    (outsider as Record<string, unknown>).kreis = 4;
     expect(sample(publishA, [outsider])).not.toContain("other");
   });
 });
@@ -150,9 +164,9 @@ describe("selectKreisActivities", () => {
 
   function slugs(groups: ReturnType<typeof shown>): string[] {
     return [
-      ...groups.today.map((row) => row.entity.slug),
+      ...groups.today.map((row) => slugOf(row.entity)),
       ...groups.laterDays.flatMap((day) =>
-        day.rows.map((row) => row.entity.slug),
+        day.rows.map((row) => slugOf(row.entity)),
       ),
     ];
   }
@@ -190,9 +204,7 @@ describe("selectKreisActivities", () => {
     const groups = shown(entities);
     expect(groups.today).toHaveLength(12);
     expect(groups.laterDays).toEqual([]);
-    expect(groups.today.every((row) => row.dayKey === "2026-09-24")).toBe(
-      true,
-    );
+    expect(groups.today.every((row) => row.dayKey === "2026-09-24")).toBe(true);
   });
 
   it("fills from the next day until nine when today has three", () => {
@@ -256,18 +268,6 @@ describe("selectKreisActivities", () => {
   });
 });
 
-import { agendaFilterPath } from "../src/lib/agenda/paths";
-import { buildSeoFiles } from "../src/lib/detail/seo-files";
-import { karteFilterPath } from "../src/lib/karte/paths";
-import {
-  kreisActivityState,
-  kreisHeaderState,
-  kreisLanding,
-  kreisLandingJsonLd,
-  kreisLandingLocs,
-  kreisPlaceState,
-} from "../src/lib/kreis/landing";
-
 describe("kreis landing bundle", () => {
   const now = new Date("2026-09-24T18:00:00+02:00");
   const buildInstant = new Date("2026-09-24T08:00:00.000Z");
@@ -302,12 +302,14 @@ describe("kreis landing bundle", () => {
     });
     expect(landing.indexable).toBe(true);
     expect(landing.activities.today).toEqual([]);
-    expect(kreisLandingJsonLd({
-      knr: 4,
-      landing,
-      base: "/",
-      site: "https://example.test",
-    })).toBeNull();
+    expect(
+      kreisLandingJsonLd({
+        knr: 4,
+        landing,
+        base: "/",
+        site: "https://example.test",
+      }),
+    ).toBeNull();
   });
 
   it("lists shown cards in JSON-LD, activities first", () => {
@@ -387,10 +389,6 @@ describe("kreis landing bundle", () => {
   });
 });
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 
 describe("DetailHead jsonLd", () => {
@@ -411,7 +409,7 @@ describe("DetailHead jsonLd", () => {
   });
 
   it("renders JSON-LD only when jsonLd is supplied", async () => {
-    const { defineConfig, getViteConfig } = await import("astro/config");
+    const { getViteConfig } = await import("astro/config");
     const { experimental_AstroContainer: AstroContainer } = await import(
       "astro/container"
     );
@@ -419,11 +417,11 @@ describe("DetailHead jsonLd", () => {
 
     const viteConfig = await getViteConfig(
       {},
-      defineConfig({
+      {
         configFile: false,
         root: webRoot,
         srcDir: "./src",
-      }),
+      },
     )({ mode: "test", command: "serve" });
     const server = await createServer(viteConfig);
     await server.pluginContainer.buildStart({});

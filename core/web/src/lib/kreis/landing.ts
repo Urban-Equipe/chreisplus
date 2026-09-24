@@ -3,9 +3,9 @@ import { canonicalUrl, entityPath, type RoutedType } from "../detail/paths";
 import { indexById } from "../detail/related";
 import { kreisNumbers, type QuartierDef } from "../export/load-config";
 import { slugifyQuartier } from "../export/slug";
-import { effectiveQuartier } from "../geo/effective";
 import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
+import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
 import { type AgendaRow, agendaRows, partitionAgendaRows } from "../zeit/rows";
 import { remainingWindow, windowFor } from "../zeit/windows";
@@ -106,7 +106,9 @@ function kreisMembers(
   knr: number,
 ): JoinedEntity[] {
   const slugs = new Set(
-    quartiere.filter((quartier) => quartier.kreis === knr).map((quartier) => quartier.slug),
+    quartiere
+      .filter((quartier) => quartier.kreis === knr)
+      .map((quartier) => quartier.slug),
   );
   return entities.filter((entity) => {
     if (entity.entitaet !== "treffpunkt" && entity.entitaet !== "aktivitaet") {
@@ -128,11 +130,16 @@ export function selectKreisPlaces(input: {
   now: Date;
   buildInstant: Date;
 }): JoinedEntity[] {
-  const hits = applyFilter(input.entities, kreisPlaceState(input.knr), input.byId, {
-    mount: "liste",
-    now: input.now,
-    quartiere: input.quartiere,
-  });
+  const hits = applyFilter(
+    input.entities,
+    kreisPlaceState(input.knr),
+    input.byId,
+    {
+      mount: "liste",
+      now: input.now,
+      quartiere: input.quartiere,
+    },
+  );
   return [...hits]
     .sort((left, right) => {
       const diff =
@@ -222,8 +229,7 @@ export function kreisLanding(input: {
     activities,
     places,
     indexable:
-      kreisMembers(input.entities, byId, input.quartiere, input.knr).length >
-      0,
+      kreisMembers(input.entities, byId, input.quartiere, input.knr).length > 0,
   };
 }
 
@@ -258,7 +264,11 @@ export function kreisLandingJsonLd(input: {
         position: index + 1,
         item: {
           "@id": canonicalUrl(
-            entityPath(entity.entitaet as RoutedType, slugOf(entity), input.base),
+            entityPath(
+              entity.entitaet as RoutedType,
+              slugOf(entity),
+              input.base,
+            ),
             input.site,
           ),
         },

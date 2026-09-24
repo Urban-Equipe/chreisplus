@@ -287,7 +287,7 @@ Preview und Accessibility-Inventar:
 
 Treffpunkt- und Ressource-Liste/Karte **ohne** `zeit/` bleiben **hit-only** als statische HTML-Dateien; gültige Kombinationen ohne Treffer werden **on demand** per kleinem Node-Prozess (`@astrojs/node`, `npm run preview:node` im `core/web`-Artefakt) aus dem gleichen Instanz-Snapshot gerendert.
 
-Aktivität- und gemischte (`typ` ungesetzt) Liste/Karte sind **immer** Node-SSR — wie Agenda (`/de/agenda/*`) und Liste/Karte mit `zeit/` — und liegen nicht in `dist/client/`. Production lässt `CHREISPLUS_NOW` ungesetzt (Anzeigeuhr ist `new Date()`). Ist Node down, antwortet Caddy mit 503 auf diese SSR-URLs.
+Aktivität- und gemischte (`typ` ungesetzt) Liste/Karte sind **immer** Node-SSR — wie Agenda (`/de/agenda/*`), Kreis-Landings (`/de/kreis/*`) und Liste/Karte mit `zeit/` — und liegen nicht in `dist/client/`. Production lässt `CHREISPLUS_NOW` ungesetzt (Anzeigeuhr ist `new Date()`). Ist Node down, antwortet Caddy mit 503 auf diese SSR-URLs.
 
 | Komponente | Pfad / Befehl |
 |---|---|
@@ -297,7 +297,7 @@ Aktivität- und gemischte (`typ` ungesetzt) Liste/Karte sind **immer** Node-SSR 
 | JSON-Schemas | `core/web/dist/schemas/` (aus Build) oder `CHREISPLUS_SCHEMAS` — **Pflicht für SSR** |
 | Eingefrorene Uhr | `CHREISPLUS_BUILD_TIME` **oder** `{instance}/state/build-meta.json` — **Pflicht in Production-SSR**; aktivierte Snapshot-Meta, nicht veraltete systemd-Werte |
 
-**Caddy:** statische Dateien zuerst; für die drei Mount-Prefixe Datei-Treffer → `file_server`, sonst `reverse_proxy` zum Node-Prozess; `handle_errors` liefert `503.html` bei Proxy-Ausfall. Beispiel: [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
+**Caddy:** statische Dateien zuerst; für die vier Mount-Prefixe Datei-Treffer → `file_server`, sonst `reverse_proxy` zum Node-Prozess; `handle_errors` liefert `503.html` bei Proxy-Ausfall. Beispiel: [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
 
 **Atomarer Deploy:** Symlink-Wechsel aktualisiert `dist/` **und** den Node-Prozess (Reload/Restart mit neuem `CHREISPLUS_INSTANCE` und gleichem `buildInstant`), damit Prerender und SSR während des Rollouts nicht auseinanderlaufen. Operatoren müssen `CHREISPLUS_BUILD_TIME` setzen oder `state/build-meta.json` mit dem Instanz-Bundle ausliefern.
 

@@ -9,6 +9,7 @@ export function a11yPaths(base = "/"): string[] {
     `${b}de/liste/ressource/`,
     `${b}de/karte/`,
     `${b}de/agenda/`,
+    `${b}de/kreis/1/`,
     // Filtered list with Mail-Abo closing panel (no signed tokens)
     `${b}de/liste/aktivitaet/kategorie/food/`,
     // Mail-Abo tokenless invalid/privacy-neutral states
