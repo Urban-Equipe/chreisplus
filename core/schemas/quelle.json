@@ -364,6 +364,10 @@
           "inject": {
             "type": "object",
             "additionalProperties": { "type": "string" }
+          },
+          "drop": {
+            "type": "boolean",
+            "description": "When true, event paths from this variant are removed after merge and do not contribute fields."
           }
         }
       }

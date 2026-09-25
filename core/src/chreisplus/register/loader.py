@@ -106,15 +106,16 @@ def _load_variants(raw: dict) -> tuple[dict, ...]:
         return ()
     loaded: list[dict] = []
     for item in items:
-        loaded.append(
-            {
-                "params": _as_query_params(item.get("params") or {}),
-                "inject": {
-                    str(key): str(value)
-                    for key, value in (item.get("inject") or {}).items()
-                },
-            }
-        )
+        loaded_item = {
+            "params": _as_query_params(item.get("params") or {}),
+            "inject": {
+                str(key): str(value)
+                for key, value in (item.get("inject") or {}).items()
+            },
+        }
+        if item.get("drop") is True:
+            loaded_item["drop"] = True
+        loaded.append(loaded_item)
     return tuple(loaded)
 
 

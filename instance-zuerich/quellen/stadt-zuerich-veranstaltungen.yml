@@ -84,6 +84,10 @@ variants:
       q_category: events:category/verschiedenes
     inject:
       rubrik: Verschiedenes
+  # Zielgruppe «Fachpersonen» under Erweiterte Optionen. Matching events are not imported.
+  - params:
+      q_target_groups: events:audience/fachpersonen
+    drop: true
 merge:
   key: href
   strip_query: true
