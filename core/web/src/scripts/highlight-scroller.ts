@@ -15,28 +15,31 @@ export function highlightScrollBehavior(
   return reducedMotion ? "instant" : "smooth";
 }
 
-function visibleItemIndex(
-  track: Element,
-  items: readonly HTMLElement[],
-): number {
+const SAME_SNAP_PX = 1;
+
+function itemSnaps(track: Element, items: readonly HTMLElement[]): number[] {
   const viewportWidth = track.clientWidth;
-  if (items.length === 0 || viewportWidth <= 0) {
-    return 0;
-  }
+  const maxScroll = Math.max(0, track.scrollWidth - viewportWidth);
   const trackRect = track.getBoundingClientRect();
   const viewportCenter = trackRect.left + viewportWidth / 2;
   const scrollLeft = track.scrollLeft;
-  const maxScroll = Math.max(0, track.scrollWidth - viewportWidth);
+  return items.map((item) => {
+    const rect = item.getBoundingClientRect();
+    const ideal = scrollLeft + (rect.left + rect.width / 2 - viewportCenter);
+    return Math.min(maxScroll, Math.max(0, ideal));
+  });
+}
+
+function indexForSnaps(
+  snaps: readonly number[],
+  scrollLeft: number,
+  maxScroll: number,
+): number {
   let nearest = 0;
   let nearestDistance = Number.POSITIVE_INFINITY;
-  let nearestSnap = 0;
-  for (let i = 0; i < items.length; i++) {
-    const rect = items[i]?.getBoundingClientRect();
-    if (rect === undefined) {
-      continue;
-    }
-    const ideal = scrollLeft + (rect.left + rect.width / 2 - viewportCenter);
-    const snapped = Math.min(maxScroll, Math.max(0, ideal));
+  let nearestSnap = snaps[0] ?? 0;
+  for (let i = 0; i < snaps.length; i++) {
+    const snapped = snaps[i] ?? 0;
     const distance = Math.abs(snapped - scrollLeft);
     const tiedAtEnd =
       distance === nearestDistance &&
@@ -50,6 +53,40 @@ function visibleItemIndex(
     }
   }
   return nearest;
+}
+
+function stepToDifferentSnap(
+  snaps: readonly number[],
+  current: number,
+  direction: -1 | 1,
+): number {
+  const origin = snaps[current];
+  if (origin === undefined) {
+    return current;
+  }
+  const toward = direction === 1 ? 1 : -1;
+  for (let i = current + toward; i >= 0 && i < snaps.length; i += toward) {
+    const snap = snaps[i];
+    if (snap !== undefined && Math.abs(snap - origin) >= SAME_SNAP_PX) {
+      return i;
+    }
+  }
+  return current;
+}
+
+function visibleItemIndex(
+  track: Element,
+  items: readonly HTMLElement[],
+): { index: number; snaps: number[] } {
+  if (items.length === 0 || track.clientWidth <= 0) {
+    return { index: 0, snaps: items.map(() => 0) };
+  }
+  const snaps = itemSnaps(track, items);
+  const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+  return {
+    index: indexForSnaps(snaps, track.scrollLeft, maxScroll),
+    snaps,
+  };
 }
 
 export function mountHighlightScroller(
@@ -68,25 +105,35 @@ export function mountHighlightScroller(
 
   const track = items[0]?.parentElement ?? null;
   let index = 0;
+  let snaps: number[] = [];
+  const readVisible = () => {
+    if (track === null) {
+      snaps = items.map(() => 0);
+      return;
+    }
+    const visible = visibleItemIndex(track, items);
+    index = visible.index;
+    snaps = visible.snaps;
+  };
   const sync = () => {
     for (const button of buttons) {
       const raw = Number(button.getAttribute("data-highlight-dir"));
       const direction = raw === -1 || raw === 1 ? raw : 1;
-      button.disabled = stepIndex(index, direction, items.length) === index;
+      const next =
+        snaps.length === items.length
+          ? stepToDifferentSnap(snaps, index, direction)
+          : stepIndex(index, direction, items.length);
+      button.disabled = next === index;
     }
   };
   const followVisible = () => {
-    if (track === null) {
-      return;
-    }
-    index = visibleItemIndex(track, items);
+    readVisible();
     sync();
   };
   if (track !== null) {
     track.addEventListener("scroll", followVisible, { passive: true });
   }
   followVisible();
-  sync();
 
   for (const button of buttons) {
     button.addEventListener("click", () => {
@@ -94,10 +141,8 @@ export function mountHighlightScroller(
       if (raw !== -1 && raw !== 1) {
         return;
       }
-      if (track !== null) {
-        index = visibleItemIndex(track, items);
-      }
-      const next = stepIndex(index, raw, items.length);
+      readVisible();
+      const next = stepToDifferentSnap(snaps, index, raw);
       if (next === index) {
         return;
       }
