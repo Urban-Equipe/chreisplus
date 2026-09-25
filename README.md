@@ -109,6 +109,9 @@ an `MODERATION_EMAIL`. Die Moderations-Mail enthält bewusst keine
 Kontaktadresse, sondern nur `Kontakt: vorhanden` bzw. `keine`; die Adresse steht
 im PocketBase-Admin.
 
+`POST /de/hervorheben/senden/` nimmt einen Tipp auf eine Detailseite an und
+schreibt eine Zeile in die Collection `hervorhebungen`. Ein öffentlicher Tipp löst keinen Neuaufbau aus.
+
 Die Rate-Limit-Kennung stammt aus `X-Forwarded-For`. Caddy **überschreibt**
 diesen Header für den Relay (`header_up X-Forwarded-For {remote_host}`), damit
 Clients ihn nicht fälschen können; der Relay wertet den letzten Eintrag aus,
