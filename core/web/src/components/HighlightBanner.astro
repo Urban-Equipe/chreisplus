@@ -1,0 +1,49 @@
+---
+import { type HighlightCard, ZUFALLSTREFFER } from "../lib/hervorhebung/model";
+import "../styles/highlight.css";
+
+interface Props {
+  cards: HighlightCard[];
+}
+
+const { cards } = Astro.props;
+---
+
+{cards.length > 0 && (
+    <section class="highlight" aria-label="Hervorhebungen" data-highlight>
+      <ol class="highlight-track" tabindex="0">
+        {cards.map((card) => (
+          <li class="highlight-item" data-highlight-item>
+            <a class="highlight-card" href={card.href}>
+              <span class="highlight-media" data-type={card.typeKey}>
+                {card.imageSrc !== null ? (
+                  <img class="highlight-image" src={card.imageSrc} alt="" />
+                ) : (
+                  <span class="highlight-tint" aria-hidden="true" />
+                )}
+              </span>
+              <span class="highlight-copy">
+                {card.category !== null && (
+                  <span class="hl2 highlight-category">{card.category}</span>
+                )}
+                <span class="highlight-label">{ZUFALLSTREFFER}</span>
+                <span class="highlight-title">{card.title}</span>
+                {card.description !== null && (
+                  <span class="highlight-text">{card.description}</span>
+                )}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div class="highlight-controls">
+        <button type="button" data-highlight-dir="-1" hidden>
+          Zurück
+        </button>
+        <button type="button" data-highlight-dir="1" hidden>
+          Weiter
+        </button>
+      </div>
+      <script src="../scripts/highlight-scroller-client.ts"></script>
+    </section>
+  )}

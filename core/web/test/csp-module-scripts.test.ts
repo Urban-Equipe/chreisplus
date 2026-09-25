@@ -36,6 +36,26 @@ const nav = document.querySelector("[data-agenda-rail]");</script>`,
     );
   });
 
+  it("allows a hashed highlight-scroller src", () => {
+    assertNoClientJs(
+      `<script type="module" src="/_astro/highlight-scroller-client.abc123.js"></script>`,
+    );
+  });
+
+  it("allows a hashed HighlightBanner component-script src", () => {
+    assertNoClientJs(
+      `<script type="module" src="/_astro/HighlightBanner.astro_astro_type_script_index_0_lang.abc123.js"></script>`,
+    );
+  });
+
+  it("rejects an inline highlight bootstrap", () => {
+    expect(() =>
+      assertNoClientJs(
+        `<script type="module">import { mountHighlightScroller } from "./highlight-scroller";</script>`,
+      ),
+    ).toThrow();
+  });
+
   it("rejects processed inline suche bootstrap", () => {
     expect(() =>
       assertNoClientJs(
