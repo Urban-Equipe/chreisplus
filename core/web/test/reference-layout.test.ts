@@ -52,6 +52,14 @@ const DIAGNOSE_CSS_IMPORTERS = [
     mainShell: 'class="page-shell page-shell--diagnose"',
   },
   {
+    path: "pages/de/hervorheben/danke.astro",
+    mainShell: 'class="page-shell page-shell--diagnose"',
+  },
+  {
+    path: "pages/de/hervorheben/fehler.astro",
+    mainShell: 'class="page-shell page-shell--diagnose"',
+  },
+  {
     path: "pages/404.astro",
     mainShell: 'class="page-shell page-shell--diagnose"',
   },
