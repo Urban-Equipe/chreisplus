@@ -84,10 +84,25 @@ variants:
       q_category: events:category/verschiedenes
     inject:
       rubrik: Verschiedenes
-  # Zielgruppe «Fachpersonen» under Erweiterte Optionen. Matching events are not imported.
+  # Hide an event only when Fachpersonen is its sole Zielgruppe.
   - params:
       q_target_groups: events:audience/fachpersonen
     drop: true
+  - params:
+      q_target_groups: events:audience/erwachsene
+    exempt: true
+  - params:
+      q_target_groups: events:audience/familien
+    exempt: true
+  - params:
+      q_target_groups: events:audience/jugendliche
+    exempt: true
+  - params:
+      q_target_groups: events:audience/kinder
+    exempt: true
+  - params:
+      q_target_groups: events:audience/aeltere
+    exempt: true
 merge:
   key: href
   strip_query: true
