@@ -15,6 +15,28 @@ export function highlightScrollBehavior(
   return reducedMotion ? "instant" : "smooth";
 }
 
+function visibleItemIndex(
+  track: Element,
+  items: readonly HTMLElement[],
+): number {
+  const trackRect = track.getBoundingClientRect();
+  const viewportCenter = trackRect.left + trackRect.width / 2;
+  let nearest = 0;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < items.length; i++) {
+    const rect = items[i]?.getBoundingClientRect();
+    if (rect === undefined) {
+      continue;
+    }
+    const distance = Math.abs(rect.left + rect.width / 2 - viewportCenter);
+    if (distance < nearestDistance) {
+      nearest = i;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
 export function mountHighlightScroller(
   root: ParentNode,
   reducedMotion: boolean,
@@ -29,6 +51,7 @@ export function mountHighlightScroller(
     button.hidden = false;
   }
 
+  const track = items[0]?.parentElement ?? null;
   let index = 0;
   const sync = () => {
     for (const button of buttons) {
@@ -37,6 +60,17 @@ export function mountHighlightScroller(
       button.disabled = stepIndex(index, direction, items.length) === index;
     }
   };
+  const followVisible = () => {
+    if (track === null) {
+      return;
+    }
+    index = visibleItemIndex(track, items);
+    sync();
+  };
+  if (track !== null) {
+    track.addEventListener("scroll", followVisible, { passive: true });
+  }
+  followVisible();
   sync();
 
   for (const button of buttons) {
@@ -44,6 +78,9 @@ export function mountHighlightScroller(
       const raw = Number(button.getAttribute("data-highlight-dir"));
       if (raw !== -1 && raw !== 1) {
         return;
+      }
+      if (track !== null) {
+        index = visibleItemIndex(track, items);
       }
       const next = stepIndex(index, raw, items.length);
       if (next === index) {

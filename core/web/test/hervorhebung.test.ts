@@ -22,6 +22,7 @@ import type { QuellenAktivSnapshot } from "../src/lib/quellen/aktiv";
 import type { JoinedEntity } from "../src/lib/types";
 import {
   highlightScrollBehavior,
+  mountHighlightScroller,
   stepIndex,
 } from "../src/scripts/highlight-scroller";
 import { webRoot } from "./helpers/build-harness";
@@ -400,6 +401,85 @@ describe("highlight scroller", () => {
     );
     expect(`${src}\n${client}`).not.toMatch(/setInterval|setTimeout/);
     expect(client).toContain("[data-highlight]");
+  });
+
+  it("follows a native swipe so Weiter does not jump backward", () => {
+    const itemWidth = 280;
+    const gap = 12;
+    const viewportWidth = 320;
+    const scrolled: number[] = [];
+    const scrollLeft = { value: 0 };
+    const scrollListeners: Array<() => void> = [];
+    const track = {
+      getBoundingClientRect() {
+        return { left: 0, width: viewportWidth };
+      },
+      addEventListener(type: string, listener: () => void) {
+        if (type === "scroll") {
+          scrollListeners.push(listener);
+        }
+      },
+    };
+    const items = [0, 1, 2].map((i) => ({
+      parentElement: track,
+      getBoundingClientRect() {
+        const left = i * (itemWidth + gap) - scrollLeft.value;
+        return { left, width: itemWidth };
+      },
+      scrollIntoView() {
+        scrolled.push(i);
+      },
+    }));
+    const buttons = [-1, 1].map((dir) => {
+      const clicks: Array<() => void> = [];
+      return {
+        hidden: true,
+        disabled: false,
+        getAttribute(name: string) {
+          return name === "data-highlight-dir" ? String(dir) : null;
+        },
+        addEventListener(type: string, listener: () => void) {
+          if (type === "click") {
+            clicks.push(listener);
+          }
+        },
+        click() {
+          for (const listener of clicks) {
+            listener();
+          }
+        },
+      };
+    });
+    const root = {
+      querySelectorAll(selector: string) {
+        if (selector === "[data-highlight-item]") {
+          return items;
+        }
+        if (selector === "[data-highlight-dir]") {
+          return buttons;
+        }
+        return [];
+      },
+    };
+
+    mountHighlightScroller(root as unknown as ParentNode, false);
+
+    const back = buttons[0];
+    const forward = buttons[1];
+    expect(back?.disabled).toBe(true);
+    expect(forward?.disabled).toBe(false);
+
+    const card2Center = 2 * (itemWidth + gap) + itemWidth / 2;
+    scrollLeft.value = card2Center - viewportWidth / 2;
+    for (const listener of scrollListeners) {
+      listener();
+    }
+
+    expect(forward?.disabled).toBe(true);
+    forward?.click();
+    expect(scrolled).toEqual([]);
+    back?.click();
+    expect(scrolled).toEqual([1]);
   });
 });
 
