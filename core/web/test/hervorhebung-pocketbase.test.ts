@@ -44,9 +44,7 @@ describe("createHervorhebungClient", () => {
   });
 
   it("returns null when the entry has no row", async () => {
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValue(jsonResponse({ items: [] }));
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ items: [] }));
     const client = createHervorhebungClient(config, fetchImpl);
 
     await expect(
