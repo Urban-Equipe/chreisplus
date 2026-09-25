@@ -111,7 +111,7 @@ im PocketBase-Admin.
 
 `POST /de/hervorheben/senden/` nimmt einen Tipp auf eine Detailseite an und
 schreibt eine Zeile in die Collection `hervorhebungen`. Ein öffentlicher Tipp löst keinen Neuaufbau aus.
-Eine Statusänderung auf fixiert oder gesperrt, oder zurück, startet denselben Neuaufbau. Ein neuer Eintrag, der schon fixiert oder gesperrt ist, ebenfalls. chreisplus quellen-aktiv schreibt dabei auch state/hervorhebungen.json.
+Eine Statusänderung auf `fixiert` oder `gesperrt`, oder zurück, startet denselben Neuaufbau. Ein neuer Eintrag, der schon `fixiert` oder `gesperrt` ist, ebenfalls. `chreisplus quellen-aktiv` schreibt dabei auch `state/hervorhebungen.json`.
 
 Die Rate-Limit-Kennung stammt aus `X-Forwarded-For`. Caddy **überschreibt**
 diesen Header für den Relay (`header_up X-Forwarded-For {remote_host}`), damit
