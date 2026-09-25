@@ -42,7 +42,7 @@ def test_hit_is_replayed_without_inner_call(tmp_path: Path):
             "origin": "address",
             "stored_at": NOW.isoformat(),
             "ttl_days": None,
-            "version": 1,
+            "version": 2,
         }
     )
 

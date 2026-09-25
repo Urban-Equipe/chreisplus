@@ -19,7 +19,7 @@ from chreisplus.geo.geocode import (
     SWISS_MIN_LAT,
     SWISS_MIN_LON,
     GeoLookup,
-    collapse_whitespace,
+    geocode_search_text,
 )
 
 SEARCH_URL = "https://api3.geo.admin.ch/rest/services/api/SearchServer"
@@ -36,12 +36,12 @@ class GeoAdminGeocoder:
         self._http = http
 
     def geocode(self, address: str) -> GeoLookup:
-        text = collapse_whitespace(address)
+        text = geocode_search_text(address)
         query = urlencode(
             {
                 "searchText": text,
                 "type": "locations",
-                "origins": "address,gazetteer,swissnames",
+                "origins": "address,gazetteer",
                 "sr": "4326",
                 "limit": "5",
             }
