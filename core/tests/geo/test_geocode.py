@@ -64,7 +64,10 @@ def test_geocode_search_text_keeps_street_and_postal_code(address, expected):
 
 def test_geocode_search_text_caps_word_count_when_no_street():
     address = "eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf"
-    assert geocode_search_text(address) == "drei vier fünf sechs sieben acht neun zehn elf zwölf"
+    assert (
+        geocode_search_text(address)
+        == "drei vier fünf sechs sieben acht neun zehn elf zwölf"
+    )
     assert len(geocode_search_text(address).split(" ")) == 10
 
 
