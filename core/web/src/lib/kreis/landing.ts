@@ -52,6 +52,21 @@ export function kreisLandingPath(knr: number, base: string): string {
   return `${prefix(base)}de/kreis/${knr}/`;
 }
 
+export function kreisQueryTarget(
+  value: string | null,
+  allowed: ReadonlySet<number>,
+  base: string,
+): string | null {
+  if (value === null) {
+    return null;
+  }
+  const knr = parseKreisKnr(value, allowed);
+  if (knr === null) {
+    return null;
+  }
+  return kreisLandingPath(knr, base);
+}
+
 export function treffpunktSampleRank(
   buildInstant: Date,
   scope: number | string,
