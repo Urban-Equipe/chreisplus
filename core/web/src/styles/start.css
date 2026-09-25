@@ -95,11 +95,11 @@
   padding-block-start: 1.5rem;
 }
 
-.start-page > section h2 {
+.start-page > section > h2 {
   margin-block: 0 0.75rem;
 }
 
-.start-page > section h3 {
+.start-page > section > h3 {
   margin-block: 1.5rem 0.5rem;
 }
 

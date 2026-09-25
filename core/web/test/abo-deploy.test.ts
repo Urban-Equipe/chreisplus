@@ -352,6 +352,28 @@ describe("Abo deployment policy", () => {
     expect(filterIdx).toBeLessThan(staticIdx);
   });
 
+  it("proxies exact start-page paths through Node SSR before static try_files", () => {
+    const matcherLine = caddy.split("\n").find((line) => {
+      if (!/\bpath\b/.test(line)) {
+        return false;
+      }
+      const paths = line.replace(/^.*\bpath\s+/, "").trim().split(/\s+/);
+      return (
+        paths.includes("/") && paths.includes("/de") && paths.includes("/de/")
+      );
+    });
+    expect(
+      matcherLine,
+      "SSR matcher missing exact paths /, /de, /de/",
+    ).toBeTruthy();
+
+    const matcherName = matcherLine!.trim().match(/^@\S+/)?.[0];
+    expect(matcherName, "SSR matcher name").toBeTruthy();
+    const handleIdx = blockIndex(caddy, `handle ${matcherName}`);
+    const staticIdx = blockIndex(caddy, "\thandle {\n\t\ttry_files");
+    expect(handleIdx).toBeLessThan(staticIdx);
+  });
+
   it("forwards the public HTTPS origin so Astro accepts same-site form POSTs", () => {
     const astroConfig = readRepo("core/web/astro.config.ts");
     expect(astroConfig).toContain("allowedDomainsFromSite");

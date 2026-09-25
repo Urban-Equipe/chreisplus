@@ -92,6 +92,17 @@ example.org {
 		}
 	}
 
+	# Start page is Node SSR (`prerender = false`); the build emits no index.html.
+	@start_page path / /de /de/
+	handle @start_page {
+		reverse_proxy localhost:4321
+
+		handle_errors {
+			rewrite * /503.html
+			file_server
+		}
+	}
+
 	handle {
 		try_files {path} {path}/index.html
 		file_server
@@ -107,6 +118,7 @@ example.org {
 #   @meldung_relay path /portal/de/meldung/senden /portal/de/meldung/senden/
 #   @abo_routes path /portal/de/abo/*
 #   @filter_mounts path /portal/de/liste/* /portal/de/karte/* /portal/de/agenda/* /portal/de/kreis/*
+#   @start_page path /portal/ /portal/de /portal/de/
 # Caddy root stays /var/www/chreisplus/current/core/web/dist/client; HTML hrefs
 # already include the /portal/ prefix from import.meta.env.BASE_URL.
 # Set Environment=CHREISPLUS_BASE=/portal/ in Node SSR and batch systemd blocks.

@@ -54,7 +54,7 @@ ExecStart=/usr/bin/node /var/www/chreisplus/current/core/web/dist/server/entry.m
 
 Dann `CHREISPLUS_SITE` in `stage-release.sh` auf dieselbe HTTPS-Origin setzen und mit `PB_API_TOKEN` (und optional `PB_HOST_URL`) ausführen (`bash docs/deploy/stage-release.sh`). Das Skript startet die Pipeline mit `--force` gegen die gestagte Instanz (Adapter in Aktion), baut die Site und aktiviert `current/`. Ohne Token bricht es ab, damit die Harvest nicht auf YAML-`aktiv` fail-open geht.
 
-**Adapter sehen:** nach dem Lauf `{instance}/state/run-report.json` — pro Quelle `status`, `new`, `changed`, `removed`, `errors`. Die Diagnose-Seite `/de/` zeigt denselben Stand. Ein zweiter Lauf ohne `--force` überspringt nicht fällige Quellen.
+**Adapter sehen:** nach dem Lauf `{instance}/state/run-report.json` — pro Quelle `status`, `new`, `changed`, `removed`, `errors`. Die Diagnose-Seite `/diagnostics/` zeigt denselben Stand. Ein zweiter Lauf ohne `--force` überspringt nicht fällige Quellen.
 
 **Performance messen:** `"duration"` in `run-report.json` ist die Pipeline-Gesamtzeit in Sekunden. Zusätzlich `time` um `npm run build` im Skript bzw. nach dem Deploy:
 
@@ -287,7 +287,7 @@ Preview und Accessibility-Inventar:
 
 Treffpunkt- und Ressource-Liste/Karte **ohne** `zeit/` bleiben **hit-only** als statische HTML-Dateien; gültige Kombinationen ohne Treffer werden **on demand** per kleinem Node-Prozess (`@astrojs/node`, `npm run preview:node` im `core/web`-Artefakt) aus dem gleichen Instanz-Snapshot gerendert.
 
-Aktivität- und gemischte (`typ` ungesetzt) Liste/Karte sind **immer** Node-SSR — wie Agenda (`/de/agenda/*`), Kreis-Landings (`/de/kreis/*`) und Liste/Karte mit `zeit/` — und liegen nicht in `dist/client/`. Production lässt `CHREISPLUS_NOW` ungesetzt (Anzeigeuhr ist `new Date()`). Ist Node down, antwortet Caddy mit 503 auf diese SSR-URLs.
+Aktivität- und gemischte (`typ` ungesetzt) Liste/Karte sind **immer** Node-SSR — wie die Startseite (`/` und `/de/`), Agenda (`/de/agenda/*`), Kreis-Landings (`/de/kreis/*`) und Liste/Karte mit `zeit/` — und liegen nicht in `dist/client/`. Production lässt `CHREISPLUS_NOW` ungesetzt (Anzeigeuhr ist `new Date()`). Ist Node down, antwortet Caddy mit 503 auf diese SSR-URLs.
 
 | Komponente | Pfad / Befehl |
 |---|---|
