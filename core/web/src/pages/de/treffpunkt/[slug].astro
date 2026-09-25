@@ -5,6 +5,7 @@ import DetailHead from "../../../components/DetailHead.astro";
 import DetailOrt from "../../../components/DetailOrt.astro";
 import EntryCard from "../../../components/EntryCard.astro";
 import Header from "../../../components/Header.astro";
+import HervorhebenForm from "../../../components/HervorhebenForm.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
@@ -174,6 +175,11 @@ const zusatzangaben = treffpunktDetails(entity);
           </p>
           {zusatzangaben !== null && <TreffpunktZusatzangaben model={zusatzangaben} />}
         </div>
+        <HervorhebenForm
+          base={base}
+          eintragId={entity.id}
+          entityTyp="treffpunkt"
+        />
         <KorrekturhinweisForm
           base={base}
           eintragId={entity.id}
