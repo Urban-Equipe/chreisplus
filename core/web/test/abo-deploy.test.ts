@@ -357,7 +357,10 @@ describe("Abo deployment policy", () => {
       if (!/\bpath\b/.test(line)) {
         return false;
       }
-      const paths = line.replace(/^.*\bpath\s+/, "").trim().split(/\s+/);
+      const paths = line
+        .replace(/^.*\bpath\s+/, "")
+        .trim()
+        .split(/\s+/);
       return (
         paths.includes("/") && paths.includes("/de") && paths.includes("/de/")
       );
@@ -366,8 +369,11 @@ describe("Abo deployment policy", () => {
       matcherLine,
       "SSR matcher missing exact paths /, /de, /de/",
     ).toBeTruthy();
+    if (!matcherLine) {
+      return;
+    }
 
-    const matcherName = matcherLine!.trim().match(/^@\S+/)?.[0];
+    const matcherName = matcherLine.trim().match(/^@\S+/)?.[0];
     expect(matcherName, "SSR matcher name").toBeTruthy();
     const handleIdx = blockIndex(caddy, `handle ${matcherName}`);
     const staticIdx = blockIndex(caddy, "\thandle {\n\t\ttry_files");
