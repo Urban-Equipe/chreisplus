@@ -63,4 +63,18 @@ const nav = document.querySelector("[data-agenda-rail]");</script>`,
       ),
     ).toThrow();
   });
+
+  it("allows a hashed HervorhebenForm component-script src", () => {
+    assertNoClientJs(
+      `<script type="module" src="/_astro/HervorhebenForm.astro_astro_type_script_index_0_lang.Bd-Nh7rA.js"></script>`,
+    );
+  });
+
+  it("rejects processed inline hervorheben bootstrap", () => {
+    expect(() =>
+      assertNoClientJs(
+        `<script type="module">document.querySelector("form[data-hervorheben]")</script>`,
+      ),
+    ).toThrow();
+  });
 });

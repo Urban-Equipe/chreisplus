@@ -3,6 +3,7 @@ import DetailActions from "../../../components/DetailActions.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import DetailOrt from "../../../components/DetailOrt.astro";
 import Header from "../../../components/Header.astro";
+import HervorhebenForm from "../../../components/HervorhebenForm.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
@@ -150,6 +151,11 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
             )}
           </p>
         </div>
+        <HervorhebenForm
+          base={base}
+          eintragId={entity.id}
+          entityTyp="ressource"
+        />
         <KorrekturhinweisForm
           base={base}
           eintragId={entity.id}
