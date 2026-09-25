@@ -18,7 +18,10 @@ describe.skipIf(!beispiel)(
   () => {
     it("matches glob inventory and the last run-report", async () => {
       build(beispiel as string);
-      const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
+      const html = readFileSync(
+        join(clientDist, "diagnostics", "index.html"),
+        "utf8",
+      );
       const dataDir = join(beispiel as string, "data");
       const files = globJson(dataDir);
       expect(files.length).toBeGreaterThan(0);

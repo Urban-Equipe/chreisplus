@@ -11,6 +11,10 @@ import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import type { QuartierDef } from "../src/lib/export/load-config";
 import { karteFilterPath } from "../src/lib/karte/paths";
 import {
+  cityActivityState,
+  cityLanding,
+  cityLandingJsonLd,
+  cityPlaceState,
   kreisActivityState,
   kreisHeaderState,
   kreisLanding,
@@ -18,9 +22,13 @@ import {
   kreisLandingLocs,
   kreisLandingPath,
   kreisPlaceState,
+  kreisQueryTarget,
   parseKreisKnr,
+  selectCityActivities,
+  selectCityPlaces,
   selectKreisActivities,
   selectKreisPlaces,
+  startPath,
   treffpunktSampleRank,
 } from "../src/lib/kreis/landing";
 import type { JoinedEntity } from "../src/lib/types";
@@ -386,6 +394,114 @@ describe("kreis landing bundle", () => {
       buildInstant,
     });
     expect(landing.indexable).toBe(false);
+  });
+});
+
+describe("city start", () => {
+  const now = new Date("2026-09-24T18:00:00+02:00");
+  const buildInstant = new Date("2026-09-24T08:00:00.000Z");
+
+  it("points Alle anzeigen at the unfiltered Agenda and Karte", () => {
+    expect(startPath("/")).toBe("/de/");
+    expect(startPath("/app")).toBe("/app/de/");
+    expect(agendaFilterPath(cityActivityState(), "/")).toBe(
+      "/de/agenda/aktivitaet/",
+    );
+    expect(karteFilterPath(cityPlaceState(), "/")).toBe(
+      "/de/karte/treffpunkt/",
+    );
+  });
+
+  it("redirects only a known Kreis query", () => {
+    const allowed = new Set([4]);
+    expect(kreisQueryTarget("4", allowed, "/")).toBe("/de/kreis/4/");
+    expect(kreisQueryTarget("4", allowed, "/app")).toBe("/app/de/kreis/4/");
+    expect(kreisQueryTarget(null, allowed, "/")).toBeNull();
+    expect(kreisQueryTarget("", allowed, "/")).toBeNull();
+    expect(kreisQueryTarget("04", allowed, "/")).toBeNull();
+    expect(kreisQueryTarget("99", allowed, "/")).toBeNull();
+  });
+
+  it("includes Aktivitäten from every Kreis", () => {
+    const hard = ak(
+      "hard",
+      "2026-09-24T19:00:00+02:00",
+      "2026-09-24T20:00:00+02:00",
+      "Hard",
+    );
+    const wyss = ak(
+      "wyss",
+      "2026-09-24T19:30:00+02:00",
+      "2026-09-24T20:30:00+02:00",
+      "Escher Wyss",
+    );
+    const entities = [hard, wyss];
+    const groups = selectCityActivities({
+      entities,
+      byId: indexById(entities),
+      quartiere,
+      now,
+    });
+    expect([
+      ...groups.today.map((row) => slugOf(row.entity)),
+      ...groups.laterDays.flatMap((day) =>
+        day.rows.map((row) => slugOf(row.entity)),
+      ),
+    ]).toEqual(["hard", "wyss"]);
+  });
+
+  it("samples Treffpunkte from the whole city, stable for one publish", () => {
+    const entities = [
+      place("hard-a"),
+      place("hard-b"),
+      place("wyss", "Escher Wyss"),
+    ];
+    const picked = () =>
+      selectCityPlaces({
+        entities,
+        byId: indexById(entities),
+        quartiere,
+        now,
+        buildInstant,
+      }).map((entity) => entity.slug);
+    const first = picked();
+    expect(picked()).toEqual(first);
+    expect(first).toContain("wyss");
+    expect(first).toHaveLength(3);
+  });
+
+  it("lists shown city cards in JSON-LD and omits an empty page", () => {
+    const entities = [
+      ak("tod-0", "2026-09-24T19:00:00+02:00", "2026-09-24T20:00:00+02:00"),
+      place("park"),
+      place("wyss", "Escher Wyss"),
+    ];
+    const landing = cityLanding({ entities, quartiere, now, buildInstant });
+    expect(landing.places.map((entity) => entity.slug)).toContain("wyss");
+    expect(
+      cityLandingJsonLd({
+        landing,
+        base: "/",
+        site: "https://example.test",
+      }),
+    ).toMatchObject({
+      "@type": "CollectionPage",
+      "@id": "https://example.test/de/",
+      url: "https://example.test/de/",
+      name: "Was läuft im",
+    });
+    expect(
+      cityLandingJsonLd({
+        landing: cityLanding({
+          entities: [],
+          quartiere,
+          now,
+          buildInstant,
+        }),
+        base: "/",
+        site: "https://example.test",
+      }),
+    ).toBeNull();
   });
 });
 

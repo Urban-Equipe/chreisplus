@@ -65,7 +65,10 @@ describe("beispiel-stadt theme", () => {
         ).toBe(true);
       }
 
-      const html = readFileSync(join(clientDist, "de/index.html"), "utf8");
+      const html = readFileSync(
+        join(clientDist, "diagnostics/index.html"),
+        "utf8",
+      );
       expect(html).toContain("--color-type-aktivitaet:#F1471D");
       expect(html).toContain("--color-brand-logo:#48BDE8");
       expect(html).toContain("--color-type-aktivitaet-marker:");

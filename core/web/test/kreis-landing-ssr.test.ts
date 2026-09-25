@@ -16,6 +16,7 @@ import {
   build,
   clientDist,
   mini,
+  stripUmamiScripts,
 } from "./helpers/build-harness";
 import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
@@ -109,5 +110,88 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
   it("404s a leading zero and an unknown number", async () => {
     expect((await fetchSsr(origin, "/de/kreis/04/")).status).toBe(404);
     expect((await fetchSsr(origin, "/de/kreis/99/")).status).toBe(404);
+  });
+
+  it("renders the city start page at / and /de/ and keeps Diagnose at /diagnostics/", async () => {
+    for (const pathname of ["/", "/de/"]) {
+      const response = await fetchSsr(origin, pathname);
+      expect(response.status, pathname).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      const html = await response.text();
+      expect(html).toContain('<h1 id="start-was">Was läuft im</h1>');
+      expect(html).toContain("<title>Was läuft im</title>");
+      expect(html).toContain("Aktivitäten und Treffpunkte.");
+      expect(html).toContain('<link rel="canonical" href="/de/">');
+      expect(html).toContain(">Kreis wählen<");
+      expect(html).toContain('value="1"');
+      expect(html).toContain('data-href="/de/kreis/1/"');
+      expect(html).toContain(">Kreis 1<");
+      expect(html).toContain('value="2"');
+      expect(html).toContain('data-href="/de/kreis/2/"');
+      expect(html).toContain('aria-label="Weiter"');
+      expect(html).toContain('class="site-header__arrow"');
+      expect(html).toContain('class="start-select-chevron"');
+      expect(html).toContain('<form class="start-form" method="get">');
+      expect(html).toContain("Die Wahl öffnet den Kreis.");
+      expect(html).toContain('id="start-kreis-hint"');
+      expect(html).toContain('aria-describedby="start-kreis-hint"');
+      expect(html).toContain('class="start-select-wrap"');
+      expect(html.indexOf('id="start-kreis-hint"')).toBeLessThan(
+        html.indexOf('id="start-kreis"'),
+      );
+      expect(stripUmamiScripts(html)).toMatch(
+        /<script\b[^>]*\bsrc="\/[^"]+"[^>]*>\s*<\/script>/,
+      );
+      const h2 = [...html.matchAll(/<h2\b[^>]*>([^<]*)<\/h2>/g)].map(
+        (match) => match[1],
+      );
+      expect(h2).toEqual(["Das läuft heute", "Warst du schon mal hier?"]);
+      expect(html).toContain('href="/de/agenda/aktivitaet/"');
+      expect(html).toContain('href="/de/karte/treffpunkt/"');
+      expect(html).not.toContain("/de/agenda/aktivitaet/kreis/");
+      expect(html).not.toContain("/de/karte/treffpunkt/kreis/");
+      expect(html).not.toContain('class="filter-bar"');
+      expect(html).not.toContain("abo-panel");
+      const scripts = [
+        ...stripUmamiScripts(html).matchAll(
+          /<script\b([^>]*)>([\s\S]*?)<\/script>/gi,
+        ),
+      ];
+      for (const match of scripts) {
+        const attrs = match[1] ?? "";
+        if (/application\/ld\+json/.test(attrs)) {
+          continue;
+        }
+        expect(attrs, pathname).toMatch(/\bsrc="\/[^"]+"/);
+        expect((match[2] ?? "").trim(), pathname).toBe("");
+      }
+    }
+
+    const known = await fetchSsr(origin, "/?kreis=1", { redirect: "manual" });
+    expect(known.status).toBe(302);
+    expect(known.headers.get("cache-control")).toBe("private, no-store");
+    expect(known.headers.get("location")).toMatch(/\/de\/kreis\/1\/$/);
+    const knownDe = await fetchSsr(origin, "/de/?kreis=1", {
+      redirect: "manual",
+    });
+    expect(knownDe.status).toBe(302);
+    expect(knownDe.headers.get("location")).toMatch(/\/de\/kreis\/1\/$/);
+
+    const bad = await fetchSsr(origin, "/?kreis=04", { redirect: "manual" });
+    expect(bad.status).toBe(200);
+    expect(await bad.text()).toContain("Was läuft im");
+    const unknown = await fetchSsr(origin, "/?kreis=99", {
+      redirect: "manual",
+    });
+    expect(unknown.status).toBe(200);
+
+    const diagnosis = await fetchSsr(origin, "/diagnostics/");
+    expect(diagnosis.status).toBe(200);
+    const diagnosisHtml = await diagnosis.text();
+    expect(diagnosisHtml).toContain("<h1>Diagnose</h1>");
+    expect(diagnosisHtml).toContain("Einträge je Entität");
+
+    expect(existsSync(join(clientDist, "de/index.html"))).toBe(false);
+    expect(existsSync(join(clientDist, "index.html"))).toBe(false);
   });
 });
