@@ -2,7 +2,8 @@
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { loadHervorhebung } from "../lib/hervorhebung/config";
 import { highlightCards } from "../lib/hervorhebung/model";
-import { selectHighlights } from "../lib/hervorhebung/select";
+import { selectBanner } from "../lib/hervorhebung/select";
+import { loadHervorhebungenSnapshot } from "../lib/hervorhebung/snapshot";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadQuellenAktivSnapshot } from "../lib/quellen/aktiv";
@@ -24,7 +25,7 @@ const quartiere = loadQuartiere(instanceDir);
 const entities = loadEntities(instanceDir);
 const kategorien = loadKategorien(instanceDir);
 const cards = highlightCards(
-  selectHighlights({
+  selectBanner({
     entities,
     quartiere,
     scope: kreis,
@@ -32,6 +33,7 @@ const cards = highlightCards(
     buildInstant: resolveBuildInstant(),
     config,
     quellenAktiv: loadQuellenAktivSnapshot(instanceDir),
+    hervorhebungen: loadHervorhebungenSnapshot(instanceDir),
   }),
   kategorien,
   import.meta.env.BASE_URL,

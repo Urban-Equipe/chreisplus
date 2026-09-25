@@ -312,7 +312,11 @@ describe("highlightCards", () => {
     const entity = place("park");
     entity.kategorien = ["meet", "food"];
     entity.beschreibung = { de: "Kurz" };
-    const [card] = highlightCards([entity], kategorien, "/");
+    const [card] = highlightCards(
+      [{ entity, label: ZUFALLSTREFFER }],
+      kategorien,
+      "/",
+    );
     expect(ZUFALLSTREFFER).toBe("Zufallstreffer");
     expect(card).toMatchObject({
       id: "tp_park",
@@ -342,7 +346,10 @@ describe("highlightCards", () => {
     room.id = "rs_kueche";
     room.bilder = [{ bild_url: "/bilder/kueche.jpg", bild_herkunft: "eigen" }];
     const cards = highlightCards(
-      [own, foreign, hosted, host, room],
+      [own, foreign, hosted, host, room].map((entity) => ({
+        entity,
+        label: ZUFALLSTREFFER,
+      })),
       kategorien,
       "/",
     );
@@ -368,7 +375,11 @@ describe("highlightCards", () => {
     const entity = place("lang");
     entity.kategorien = ["unbekannt"];
     entity.beschreibung = { de: "a".repeat(200) };
-    const [card] = highlightCards([entity], kategorien, "/");
+    const [card] = highlightCards(
+      [{ entity, label: ZUFALLSTREFFER }],
+      kategorien,
+      "/",
+    );
     expect(card?.category).toBeNull();
     expect(card?.description?.endsWith("…")).toBe(true);
     expect([...(card?.description ?? "")].length).toBeLessThanOrEqual(160);
@@ -412,6 +423,7 @@ const bannerCards: HighlightCard[] = [
     description: "Kurz",
     imageSrc: "/bilder/a.jpg",
     typeKey: "treffpunkt",
+    label: ZUFALLSTREFFER,
   },
   {
     id: "ak_b",
@@ -421,6 +433,7 @@ const bannerCards: HighlightCard[] = [
     description: null,
     imageSrc: null,
     typeKey: "aktivitaet",
+    label: ZUFALLSTREFFER,
   },
 ];
 
@@ -474,6 +487,12 @@ describe("HighlightBanner", () => {
       /<script\b[^>]*\btype="module"[^>]*\bsrc="[^"]*HighlightBanner\.astro[^"]*"/,
     );
     expect(html.match(/data-highlight-item/g)).toHaveLength(2);
+  });
+
+  it("prints Tipp on a tipped card and not the draw label", async () => {
+    const html = await renderBanner([{ ...bannerCards[0], label: "Tipp" }]);
+    expect(html).toContain("Tipp");
+    expect(html).not.toContain("Zufallstreffer");
   });
 
   it("renders no section when there is nothing to show", async () => {
