@@ -1,4 +1,26 @@
 ---
-return Astro.redirect(`${import.meta.env.BASE_URL}de/`);
+export const prerender = false;
+
+import StartSeite from "../components/StartSeite.astro";
+import { kreisNumbers, loadQuartiere } from "../lib/export/load-config";
+import { kreisQueryTarget } from "../lib/kreis/landing";
+import { resolveInstanceDir } from "../lib/paths";
+
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const allowed = new Set(kreisNumbers(loadQuartiere(instanceDir)));
+const target = kreisQueryTarget(
+  Astro.url.searchParams.get("kreis"),
+  allowed,
+  import.meta.env.BASE_URL,
+);
+if (target !== null) {
+  const redirected = Astro.redirect(target, 302);
+  redirected.headers.set("Cache-Control", "private, no-store");
+  return redirected;
+}
 ---
 
+<StartSeite />

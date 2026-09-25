@@ -127,7 +127,7 @@ describe("reference layout", () => {
       'class="visually-hidden"',
     );
 
-    expect(read("pages/de/index.astro")).toContain(
+    expect(read("components/StartSeite.astro")).toContain(
       "<Header base={base} activeType={null}",
     );
     expect(read("pages/de/karte/index.astro")).toContain(

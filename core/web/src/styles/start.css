@@ -13,55 +13,46 @@
   text-wrap: balance;
 }
 
-.start-kreise {
+.start-form {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 
-.start-kreis {
-  align-items: center;
+.start-select {
+  appearance: none;
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0;
   box-sizing: border-box;
   color: var(--color-ink, #231f20);
-  display: inline-flex;
+  font: inherit;
   font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
   font-weight: 900;
-  justify-content: center;
   line-height: 1.2;
   min-height: 2.75rem;
-  min-width: 2.75rem;
   padding: 0.35rem 0.7rem;
-  text-decoration: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .start-kreis {
-    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
+.start-go {
+  align-items: center;
+  background: var(--color-ink, #231f20);
+  border: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  color: var(--color-paper, #fff);
+  display: inline-flex;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.55rem 1rem;
 }
 
-.start-kreis:hover {
-  background: color-mix(
-    in srgb,
-    var(--color-ink, #231f20) 10%,
-    var(--color-paper, #fff)
-  );
-}
-
-.start-kreis:focus-visible {
+.start-select:focus-visible,
+.start-go:focus-visible {
   outline: 3px solid var(--focus-color, #231f20);
   outline-offset: 2px;
-}
-
-.start-page ::selection {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
 }
 
 .start-page > section {
@@ -77,4 +68,9 @@
 
 .start-page > section h3 {
   margin-block: 1.5rem 0.5rem;
+}
+
+.start-page ::selection {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
 }

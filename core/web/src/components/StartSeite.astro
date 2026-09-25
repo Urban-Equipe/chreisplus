@@ -1,0 +1,195 @@
+---
+import { agendaFilterPath } from "../lib/agenda/paths";
+import { canonicalUrl } from "../lib/detail/paths";
+import { parseSiteOrigin } from "../lib/detail/site";
+import {
+  kreisNumbers,
+  loadKategorien,
+  loadQuartiere,
+} from "../lib/export/load-config";
+import { karteFilterPath } from "../lib/karte/paths";
+import {
+  cityActivityState,
+  cityLanding,
+  cityLandingJsonLd,
+  cityPlaceState,
+  kreisLandingPath,
+  startPath,
+} from "../lib/kreis/landing";
+import { cardModel } from "../lib/liste/card";
+import { timeOverlayForOccurrence } from "../lib/liste/time-overlay";
+import { loadEntities } from "../lib/load-entities";
+import { resolveInstanceDir } from "../lib/paths";
+import { loadTheme } from "../lib/theme/load-theme";
+import { resolveBuildInstant } from "../lib/zeit/build-instant";
+import { resolveNow } from "../lib/zeit/now";
+import { dayHeadingInstant } from "../lib/zeit/rows";
+import { formatAgendaPageStand } from "../lib/zeit/stand";
+import DetailHead from "./DetailHead.astro";
+import EntryCard from "./EntryCard.astro";
+import Header from "./Header.astro";
+import NavArrow from "./NavArrow.astro";
+import SiteFuss from "./SiteFuss.astro";
+import StartHighlight from "./StartHighlight.astro";
+import ThemeStyles from "./ThemeStyles.astro";
+import "../styles/kreis-landing.css";
+import "../styles/liste.css";
+import "../styles/start.css";
+import "../styles/theme.css";
+
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const quartiere = loadQuartiere(instanceDir);
+const entities = loadEntities(instanceDir);
+const now = resolveNow();
+const buildInstant = resolveBuildInstant();
+const landing = cityLanding({ entities, quartiere, now, buildInstant });
+const activityState = cityActivityState();
+const placeState = cityPlaceState();
+const kategorien = loadKategorien(instanceDir);
+const labelByKey = new Map(
+  kategorien.map((kategorie) => [kategorie.key, kategorie.labelDe]),
+);
+const themeAssets = loadTheme(instanceDir).assets;
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const canonical = canonicalUrl(startPath(base), site);
+const jsonLd = cityLandingJsonLd({ landing, base, site });
+const stand = formatAgendaPageStand(buildInstant);
+const kreise = kreisNumbers(quartiere);
+const dayFormatter = new Intl.DateTimeFormat("de-CH", {
+  timeZone: "Europe/Zurich",
+  weekday: "long",
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+});
+const activityEmpty =
+  landing.activities.today.length === 0 &&
+  landing.activities.laterDays.length === 0;
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+void Astro.request.url;
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead
+      title="Was läuft im"
+      description="Aktivitäten und Treffpunkte."
+      canonical={canonical}
+      jsonLd={jsonLd === null ? undefined : jsonLd}
+    />
+    <ThemeStyles />
+  </head>
+  <body>
+    <main class="page-shell page-shell--wide start-page">
+      <Header base={base} activeType={null} />
+      <div class="start-hero">
+        <h1 id="start-was">Was läuft im</h1>
+        <form class="start-form" method="get">
+          <select
+            id="start-kreis"
+            class="start-select"
+            name="kreis"
+            aria-labelledby="start-was"
+          >
+            <option value="" selected>Kreis wählen</option>
+            {kreise.map((knr) => (
+                <option value={String(knr)} data-href={kreisLandingPath(knr, base)}>
+                  Kreis {knr}
+                </option>
+              ))}
+          </select>
+          <button class="start-go" type="submit" aria-label="Weiter">
+            <NavArrow />
+          </button>
+        </form>
+      </div>
+      <p class="agenda-stand">
+        <time datetime={stand.datetime}>{stand.visible}</time>
+      </p>
+      <StartHighlight />
+      <section aria-labelledby="stadt-heute">
+        <h2 id="stadt-heute">Das läuft heute</h2>
+        {landing.activities.today.length > 0 && (
+            <ul class="eintrags-liste">
+              {landing.activities.today.map((row) => (
+                <EntryCard
+                  model={cardModel(
+                    row.entity,
+                    entities,
+                    labelByKey,
+                    base,
+                    activityState,
+                    themeAssets,
+                  )}
+                  heading="h3"
+                  timeOverlay={timeOverlayForOccurrence(row.occurrence)}
+                />
+              ))}
+            </ul>
+          )}
+        {landing.activities.laterDays.map((day) => (
+            <>
+              <h3>
+                <time datetime={day.dayKey}>
+                  {dayFormatter.format(dayHeadingInstant(day.dayKey))}
+                </time>
+              </h3>
+              <ul class="eintrags-liste">
+                {day.rows.map((row) => (
+                  <EntryCard
+                    model={cardModel(
+                      row.entity,
+                      entities,
+                      labelByKey,
+                      base,
+                      activityState,
+                      themeAssets,
+                    )}
+                    heading="h3"
+                    timeOverlay={timeOverlayForOccurrence(row.occurrence)}
+                  />
+                ))}
+              </ul>
+            </>
+          ))}
+        {activityEmpty && <p>Keine Einträge.</p>}
+        <a class="kreis-more" href={agendaFilterPath(activityState, base)}>
+          Alle anzeigen
+        </a>
+      </section>
+      <section aria-labelledby="stadt-treffpunkte">
+        <h2 id="stadt-treffpunkte">Warst du schon mal hier?</h2>
+        {landing.places.length > 0 ? (
+            <ul class="eintrags-liste">
+              {landing.places.map((entity) => (
+                <EntryCard
+                  model={cardModel(
+                    entity,
+                    entities,
+                    labelByKey,
+                    base,
+                    placeState,
+                    themeAssets,
+                  )}
+                  heading="h3"
+                />
+              ))}
+            </ul>
+          ) : (
+            <p>Keine Einträge.</p>
+          )}
+        <a class="kreis-more" href={karteFilterPath(placeState, base)}>
+          Alle anzeigen
+        </a>
+      </section>
+      <SiteFuss base={base} />
+    </main>
+    <script src="../scripts/start-kreis.ts"></script>
+  </body>
+</html>
