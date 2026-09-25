@@ -24,9 +24,14 @@ def test_veranstaltungen_quelle_load():
     assert source.zeitraum is not None
     assert source.zeitraum["bis"] == "P3M"
     assert source.zeitraum["von"] == "heute"
-    assert len(source.variants) == 16
+    assert len(source.variants) == 17
     assert source.variants[0] == {"params": {}, "inject": {}}
     assert source.variants[1]["inject"]["rubrik"] == "Ausstellung"
+    assert source.variants[-1] == {
+        "params": {"q_target_groups": "events:audience/fachpersonen"},
+        "inject": {},
+        "drop": True,
+    }
     assert source.merge is not None
     assert source.merge["key"] == "href"
     assert source.mapping["titel"] == "heading"
