@@ -24,15 +24,18 @@
   outline-offset: 2px;
 }
 
-.hervorheben button[data-state="vorgemerkt"] {
+.hervorheben button:disabled {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
   cursor: default;
+  opacity: 1;
 }
 
-.hervorheben-status {
+.hervorheben .hervorheben-status {
   margin-block: 1rem 0;
 }
 
-.hervorheben-status:empty {
+.hervorheben .hervorheben-status:empty {
   margin: 0;
 }
 

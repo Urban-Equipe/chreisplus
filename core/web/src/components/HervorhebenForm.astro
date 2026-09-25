@@ -64,6 +64,7 @@ for (const form of document.querySelectorAll("form[data-hervorheben]")) {
     event.preventDefault();
     button.dataset.state = "pending";
     button.disabled = true;
+    form.setAttribute("aria-busy", "true");
     try {
       const response = await fetch(form.action, {
         method: "POST",
@@ -74,10 +75,8 @@ for (const form of document.querySelectorAll("form[data-hervorheben]")) {
       if (!response.ok || payload.ok !== true) {
         throw new Error("tipp failed");
       }
-      button.disabled = false;
       button.dataset.state = "vorgemerkt";
       button.textContent = HERVORHEBEN_VORGEMERKT;
-      button.setAttribute("aria-disabled", "true");
       if (live instanceof HTMLElement) {
         live.textContent = HERVORHEBEN_BESTAETIGUNG;
       }
@@ -87,6 +86,8 @@ for (const form of document.querySelectorAll("form[data-hervorheben]")) {
       if (live instanceof HTMLElement) {
         live.textContent = HERVORHEBEN_FEHLER;
       }
+    } finally {
+      form.removeAttribute("aria-busy");
     }
   });
 }

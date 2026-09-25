@@ -41,6 +41,8 @@ describe("highlight form on detail pages", () => {
     expect(`${component}\n${css}`).not.toContain("anzahl_tipps");
     expect(component).not.toContain("8090");
     expect(component).not.toMatch(/\/api\/collections\//);
+    expect(css).toMatch(/button:disabled[\s\S]*opacity:\s*1/);
+    expect(component).toContain("aria-busy");
   });
 
   it("confirms without indexing the result pages", () => {
