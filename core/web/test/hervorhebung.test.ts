@@ -408,9 +408,11 @@ describe("highlight scroller", () => {
     const gap = 12;
     const viewportWidth = 320;
     const scrolled: number[] = [];
-    const scrollLeft = { value: 0 };
     const scrollListeners: Array<() => void> = [];
     const track = {
+      scrollLeft: 0,
+      clientWidth: viewportWidth,
+      scrollWidth: 3 * itemWidth + 2 * gap,
       getBoundingClientRect() {
         return { left: 0, width: viewportWidth };
       },
@@ -423,7 +425,7 @@ describe("highlight scroller", () => {
     const items = [0, 1, 2].map((i) => ({
       parentElement: track,
       getBoundingClientRect() {
-        const left = i * (itemWidth + gap) - scrollLeft.value;
+        const left = i * (itemWidth + gap) - track.scrollLeft;
         return { left, width: itemWidth };
       },
       scrollIntoView() {
@@ -470,7 +472,7 @@ describe("highlight scroller", () => {
     expect(forward?.disabled).toBe(false);
 
     const card2Center = 2 * (itemWidth + gap) + itemWidth / 2;
-    scrollLeft.value = card2Center - viewportWidth / 2;
+    track.scrollLeft = card2Center - viewportWidth / 2;
     for (const listener of scrollListeners) {
       listener();
     }
@@ -480,6 +482,95 @@ describe("highlight scroller", () => {
     expect(scrolled).toEqual([]);
     back?.click();
     expect(scrolled).toEqual([1]);
+  });
+
+  it("disables the end buttons when wide cards cannot reach the track center", () => {
+    const itemWidth = 448;
+    const gap = 12;
+    const viewportWidth = 1200;
+    const count = 3;
+    const scrolled: number[] = [];
+    const scrollListeners: Array<() => void> = [];
+    const track = {
+      scrollLeft: 0,
+      clientWidth: viewportWidth,
+      scrollWidth: count * itemWidth + (count - 1) * gap,
+      getBoundingClientRect() {
+        return { left: 0, width: viewportWidth };
+      },
+      addEventListener(type: string, listener: () => void) {
+        if (type === "scroll") {
+          scrollListeners.push(listener);
+        }
+      },
+    };
+    const items = [0, 1, 2].map((i) => ({
+      parentElement: track,
+      getBoundingClientRect() {
+        const left = i * (itemWidth + gap) - track.scrollLeft;
+        return { left, width: itemWidth };
+      },
+      scrollIntoView() {
+        scrolled.push(i);
+      },
+    }));
+    const buttons = [-1, 1].map((dir) => {
+      const clicks: Array<() => void> = [];
+      return {
+        hidden: true,
+        disabled: false,
+        getAttribute(name: string) {
+          return name === "data-highlight-dir" ? String(dir) : null;
+        },
+        addEventListener(type: string, listener: () => void) {
+          if (type === "click") {
+            clicks.push(listener);
+          }
+        },
+        click() {
+          for (const listener of clicks) {
+            listener();
+          }
+        },
+      };
+    });
+    const root = {
+      querySelectorAll(selector: string) {
+        if (selector === "[data-highlight-item]") {
+          return items;
+        }
+        if (selector === "[data-highlight-dir]") {
+          return buttons;
+        }
+        return [];
+      },
+    };
+
+    mountHighlightScroller(root as unknown as ParentNode, false);
+
+    const back = buttons[0];
+    const forward = buttons[1];
+    expect(back?.disabled).toBe(true);
+    expect(forward?.disabled).toBe(false);
+    forward?.click();
+    expect(scrolled).toEqual([1]);
+
+    track.scrollLeft = track.scrollWidth - track.clientWidth;
+    for (const listener of scrollListeners) {
+      listener();
+    }
+    expect(forward?.disabled).toBe(true);
+    expect(back?.disabled).toBe(false);
+    forward?.click();
+    expect(scrolled).toEqual([1]);
+
+    const middleCenter = itemWidth + gap + itemWidth / 2;
+    track.scrollLeft = middleCenter - viewportWidth / 2;
+    for (const listener of scrollListeners) {
+      listener();
+    }
+    forward?.click();
+    expect(scrolled).toEqual([1, 2]);
   });
 });
 

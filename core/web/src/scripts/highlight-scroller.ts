@@ -19,19 +19,34 @@ function visibleItemIndex(
   track: Element,
   items: readonly HTMLElement[],
 ): number {
+  const viewportWidth = track.clientWidth;
+  if (items.length === 0 || viewportWidth <= 0) {
+    return 0;
+  }
   const trackRect = track.getBoundingClientRect();
-  const viewportCenter = trackRect.left + trackRect.width / 2;
+  const viewportCenter = trackRect.left + viewportWidth / 2;
+  const scrollLeft = track.scrollLeft;
+  const maxScroll = Math.max(0, track.scrollWidth - viewportWidth);
   let nearest = 0;
   let nearestDistance = Number.POSITIVE_INFINITY;
+  let nearestSnap = 0;
   for (let i = 0; i < items.length; i++) {
     const rect = items[i]?.getBoundingClientRect();
     if (rect === undefined) {
       continue;
     }
-    const distance = Math.abs(rect.left + rect.width / 2 - viewportCenter);
-    if (distance < nearestDistance) {
+    const ideal = scrollLeft + (rect.left + rect.width / 2 - viewportCenter);
+    const snapped = Math.min(maxScroll, Math.max(0, ideal));
+    const distance = Math.abs(snapped - scrollLeft);
+    const tiedAtEnd =
+      distance === nearestDistance &&
+      maxScroll > 0 &&
+      snapped === maxScroll &&
+      nearestSnap === maxScroll;
+    if (distance < nearestDistance || tiedAtEnd) {
       nearest = i;
       nearestDistance = distance;
+      nearestSnap = snapped;
     }
   }
   return nearest;
