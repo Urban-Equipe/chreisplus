@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -34,9 +34,7 @@ describe("highlight tip deploy", () => {
     expect(relayAt).toBeLessThan(staticAt);
   });
 
-  it("does not ship a rebuild hook for a public tip", () => {
-    const hooks = readdirSync(join(repoRoot, "core/pocketbase/pb_hooks"));
-    expect(hooks.some((name) => name.includes("hervorhebung"))).toBe(false);
+  it("does not rebuild the site for a public tip", () => {
     for (const relativePath of [
       "core/web/src/lib/hervorhebung/handle-submit.ts",
       "core/pocketbase/pb_migrations/1790200000_hervorhebungen.js",
@@ -52,6 +50,27 @@ describe("highlight tip deploy", () => {
     expect(readme).toContain("POST /de/hervorheben/senden/");
     expect(readme).toContain(
       "Ein öffentlicher Tipp löst keinen Neuaufbau aus.",
+    );
+    expect(readme).toContain(
+      "Eine Statusänderung auf `fixiert` oder `gesperrt`, oder zurück, startet den Neuaufbau mit [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh).",
+    );
+    expect(readme).toContain(
+      "Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.",
+    );
+    expect(readme).toContain(
+      "Ohne `QUELLEN_REBUILD_URL` bleibt der Status gespeichert, und es startet kein Neuaufbau.",
+    );
+    expect(readme).toContain(
+      "`chreisplus quellen-aktiv` schreibt dabei auch `state/hervorhebungen.json`.",
+    );
+    const pocketbase = readRepo("core/pocketbase/README.md");
+    expect(pocketbase).toContain("## Highlights (`hervorhebungen`)");
+    expect(pocketbase).toContain("QUELLEN_REBUILD_URL");
+    expect(pocketbase).toContain("state/hervorhebungen.json");
+    expect(pocketbase).toContain("docs/deploy/rebuild-site.sh");
+    expect(pocketbase).toContain("the previous site stays visible.");
+    expect(pocketbase).toContain(
+      "the status still saves and nothing is posted.",
     );
   });
 });

@@ -111,6 +111,7 @@ im PocketBase-Admin.
 
 `POST /de/hervorheben/senden/` nimmt einen Tipp auf eine Detailseite an und
 schreibt eine Zeile in die Collection `hervorhebungen`. Ein öffentlicher Tipp löst keinen Neuaufbau aus.
+Eine Statusänderung auf `fixiert` oder `gesperrt`, oder zurück, startet den Neuaufbau mit [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh). Ein neuer Eintrag, der schon `fixiert` oder `gesperrt` ist, ebenfalls. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar. `chreisplus quellen-aktiv` schreibt dabei auch `state/hervorhebungen.json`. Ohne `QUELLEN_REBUILD_URL` bleibt der Status gespeichert, und es startet kein Neuaufbau.
 
 Die Rate-Limit-Kennung stammt aus `X-Forwarded-For`. Caddy **überschreibt**
 diesen Header für den Relay (`header_up X-Forwarded-For {remote_host}`), damit
