@@ -24,16 +24,31 @@ _POSTAL_CITY = re.compile(r"^(?P<plz>\d{4})\s+(?P<city>.+)$")
 _POSTAL_ONLY = re.compile(r"^(?P<plz>\d{4})$")
 _STREET_PREPOSITIONS = frozenset(
     {
+        "al",
+        "alla",
         "am",
         "an",
+        "au",
         "auf",
         "aus",
+        "aux",
         "beim",
+        "da",
+        "de",
+        "dei",
+        "del",
+        "della",
+        "delle",
         "der",
         "des",
+        "di",
         "die",
+        "du",
         "im",
         "in",
+        "la",
+        "le",
+        "les",
         "ob",
         "unter",
         "vom",
@@ -42,6 +57,94 @@ _STREET_PREPOSITIONS = frozenset(
         "zu",
         "zum",
         "zur",
+    }
+)
+# A street token has a stem plus one of these endings ("Langstrasse", "Rennweg").
+_STREET_SUFFIXES = (
+    "strasse",
+    "gässli",
+    "gassli",
+    "gasse",
+    "platz",
+    "allee",
+    "allée",
+    "quai",
+    "graben",
+    "brücke",
+    "bruecke",
+    "steig",
+    "stieg",
+    "weg",
+)
+_STREET_LEADING = frozenset(
+    {
+        "allee",
+        "allée",
+        "avenue",
+        "boulevard",
+        "chemin",
+        "corso",
+        "impasse",
+        "passage",
+        "piazza",
+        "place",
+        "quai",
+        "route",
+        "rue",
+        "sentier",
+        "strada",
+        "via",
+        "viale",
+        "vicolo",
+    }
+)
+_STREET_ADJECTIVES = frozenset(
+    {
+        "alte",
+        "aussere",
+        "äussere",
+        "grande",
+        "grand",
+        "grosse",
+        "hintere",
+        "hohe",
+        "innere",
+        "kleine",
+        "kurze",
+        "lange",
+        "mittlere",
+        "neue",
+        "nouvelle",
+        "nouveau",
+        "obere",
+        "petit",
+        "petite",
+        "untere",
+        "vieux",
+        "vieille",
+        "vordere",
+    }
+)
+# Numbered rooms and halls are not house numbers ("Saal 2", "Halle 3").
+_NOT_STREET_NOUNS = frozenset(
+    {
+        "aula",
+        "bar",
+        "büro",
+        "buero",
+        "club",
+        "eingang",
+        "foyer",
+        "halle",
+        "lokal",
+        "raum",
+        "saal",
+        "salle",
+        "sporthalle",
+        "stock",
+        "trakt",
+        "turnhalle",
+        "zimmer",
     }
 )
 SWISS_MIN_LAT = 45.80
@@ -106,7 +209,7 @@ def _extract_street_postal(parts: list[str]) -> str | None:
     street = None
     for part in parts:
         match = _STREET_ONLY.match(part)
-        if match:
+        if match and _looks_like_street(match.group("head")):
             street = f"{match.group('head')} {match.group('num')}"
     if street is None:
         return None
@@ -140,18 +243,66 @@ def _city_before(parts: list[str], postal_index: int) -> str | None:
     return city
 
 
+def _token(word: str) -> str:
+    return word.casefold().strip(".")
+
+
+def _is_preposition(word: str) -> bool:
+    return _token(word) in _STREET_PREPOSITIONS
+
+
+def _is_adjective(word: str) -> bool:
+    return _token(word) in _STREET_ADJECTIVES
+
+
+def _is_street_suffix(word: str) -> bool:
+    token = _token(word)
+    return any(
+        len(token) > len(suffix) and token.endswith(suffix)
+        for suffix in _STREET_SUFFIXES
+    )
+
+
+def _designator_index(words: list[str]) -> int | None:
+    for index in range(len(words) - 1, -1, -1):
+        word = words[index]
+        if _is_street_suffix(word) or _token(word) in _STREET_LEADING:
+            return index
+    return None
+
+
+def _street_core_start(words: list[str]) -> int:
+    """Index where the street name starts inside a venue-prefixed head."""
+    start = _designator_index(words)
+    if start is None:
+        start = len(words) - 1
+    while start > 0 and (
+        _is_preposition(words[start - 1]) or _is_adjective(words[start - 1])
+    ):
+        start -= 1
+    return start
+
+
+def _looks_like_street(head: str) -> bool:
+    """True when a comma-part is a street, not a numbered room or event."""
+    words = head.split(" ")
+    if not words or _token(words[-1]) in _NOT_STREET_NOUNS:
+        return False
+    designator = _designator_index(words)
+    if designator is not None:
+        return all(
+            _is_preposition(word) or _is_adjective(word) for word in words[:designator]
+        )
+    if len(words) < 2:
+        return False
+    return all(_is_preposition(word) or _is_adjective(word) for word in words[:-1])
+
+
 def _street_name(head: str) -> str:
     words = head.split(" ")
     if len(words) <= 1:
         return head
-    kept = [words[-1]]
-    index = len(words) - 2
-    while index >= 0 and words[index].casefold() in _STREET_PREPOSITIONS:
-        kept.append(words[index])
-        index -= 1
-    if index < 0:
-        return head
-    return " ".join(reversed(kept))
+    return " ".join(words[_street_core_start(words) :])
 
 
 def normalize_address_key(address: str) -> str:

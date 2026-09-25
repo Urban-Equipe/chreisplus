@@ -56,6 +56,24 @@ HIT = GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address", label="A")
         ("Quartiertreff Hirslanden", "Quartiertreff Hirslanden"),
         ("Hertensteinstrasse 20", "Hertensteinstrasse 20"),
         ("Auf der Mauer 5, 8001 Zürich", "Auf der Mauer 5, 8001 Zürich"),
+        ("Alte Landstrasse 12 8001 Zürich", "Alte Landstrasse 12, 8001 Zürich"),
+        ("Rue de la Gare 4 1205 Genève", "Rue de la Gare 4, 1205 Genève"),
+        (
+            "Jugendhaus, Obere Zäune 17, 8001 Zürich",
+            "Obere Zäune 17, 8001 Zürich",
+        ),
+        (
+            "Gemeindehaus An der Langstrasse 3 8001 Zürich",
+            "An der Langstrasse 3, 8001 Zürich",
+        ),
+        (
+            "Saal 2, Gemeinschaftszentrum Wipkingen, 8001 Zürich",
+            "Saal 2, Gemeinschaftszentrum Wipkingen, 8001 Zürich",
+        ),
+        (
+            "Halle 3, Schulhaus Letzi, 8046 Zürich",
+            "Halle 3, Schulhaus Letzi, 8046 Zürich",
+        ),
     ],
 )
 def test_geocode_search_text_keeps_street_and_postal_code(address, expected):
