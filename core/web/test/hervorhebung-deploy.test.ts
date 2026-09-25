@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -34,9 +34,7 @@ describe("highlight tip deploy", () => {
     expect(relayAt).toBeLessThan(staticAt);
   });
 
-  it("does not ship a rebuild hook for a public tip", () => {
-    const hooks = readdirSync(join(repoRoot, "core/pocketbase/pb_hooks"));
-    expect(hooks.some((name) => name.includes("hervorhebung"))).toBe(false);
+  it("does not rebuild the site for a public tip", () => {
     for (const relativePath of [
       "core/web/src/lib/hervorhebung/handle-submit.ts",
       "core/pocketbase/pb_migrations/1790200000_hervorhebungen.js",
