@@ -51,5 +51,15 @@ describe("highlight tip deploy", () => {
     expect(readme).toContain(
       "Ein öffentlicher Tipp löst keinen Neuaufbau aus.",
     );
+    expect(readme).toContain(
+      "Eine Statusänderung auf fixiert oder gesperrt, oder zurück, startet denselben Neuaufbau.",
+    );
+    expect(readme).toContain(
+      "chreisplus quellen-aktiv schreibt dabei auch state/hervorhebungen.json.",
+    );
+    const pocketbase = readRepo("core/pocketbase/README.md");
+    expect(pocketbase).toContain("## Highlights (`hervorhebungen`)");
+    expect(pocketbase).toContain("QUELLEN_REBUILD_URL");
+    expect(pocketbase).toContain("state/hervorhebungen.json");
   });
 });

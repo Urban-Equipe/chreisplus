@@ -143,6 +143,22 @@ option: for a boolean, that option means “must be true” and would reject the
 required initial value `false`. The `status` default is applied by the create
 hook because select fields do not support custom schema defaults.
 
+## Highlights (`hervorhebungen`)
+
+Admin-only collection. Public API rules stay `null`. In PocketBase Admin, set
+`status` to `fixiert` or `gesperrt` to pin or block an entry. `gueltig_bis` is
+optional on a pin. `notiz` stays in Admin and is omitted from
+`state/hervorhebungen.json`.
+
+`hervorhebungen.pb.js` POSTs the same `QUELLEN_REBUILD_URL` (optional
+`QUELLEN_REBUILD_TOKEN`) as a Quellen `aktiv` change when a row is created
+with status `fixiert` or `gesperrt`, or when an update changes `status` to
+either value or back. A public tip keeps status `tipp` and does not rebuild.
+Editing only `notiz`, `gueltig_bis`, or `anzahl_tipps` does not rebuild.
+
+`chreisplus quellen-aktiv` refreshes `state/hervorhebungen.json` on that
+rebuild. A tip that already has `sichtbar_ab` is not stamped again.
+
 ## Superuser and relay token
 
 Create or update a local superuser:

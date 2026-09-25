@@ -1,10 +1,13 @@
 import json
 import shutil
+from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from chreisplus.cli import main
+from chreisplus.hervorhebungen import SyncResult as HighlightSync
 
 CORE = Path(__file__).resolve().parents[1]
 BEISPIEL = CORE / "beispiel-stadt"
@@ -166,6 +169,63 @@ def test_cli_quellen_aktiv_writes_snapshot_without_token(tmp_path: Path):
         (instance / "state" / "quellen_aktiv.json").read_text(encoding="utf-8")
     )
     assert payload["quellen"]["orte"] is True
+
+
+def test_cli_quellen_aktiv_syncs_highlights(monkeypatch, tmp_path: Path):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    seen = {}
+
+    def fake_highlights(instance_dir, **kwargs):
+        seen["instance"] = instance_dir
+        seen["kwargs"] = kwargs
+        return HighlightSync(ok=True)
+
+    monkeypatch.setattr("chreisplus.cli.sync_hervorhebungen", fake_highlights)
+    with pytest.raises(SystemExit) as exc:
+        main(["quellen-aktiv", "--instance", str(instance)])
+
+    assert exc.value.code == 0
+    assert seen["instance"] == instance
+    assert isinstance(seen["kwargs"]["now"], datetime)
+    assert seen["kwargs"]["now"].tzinfo is not None
+
+
+def test_cli_quellen_aktiv_exits_1_when_highlights_fail(monkeypatch, tmp_path: Path):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    def fake_highlights(instance_dir, **kwargs):
+        return HighlightSync(ok=False, error="down")
+
+    monkeypatch.setattr("chreisplus.cli.sync_hervorhebungen", fake_highlights)
+    with pytest.raises(SystemExit) as exc:
+        main(["quellen-aktiv", "--instance", str(instance)])
+
+    assert exc.value.code == 1
+    assert not (instance / "state" / "hervorhebungen.json").exists()
+
+
+def test_cli_quellen_aktiv_skips_highlights_when_sources_fail(
+    monkeypatch, tmp_path: Path
+):
+    instance = seed_instance(tmp_path / "inst")
+    called = {"n": 0}
+
+    def fake_sources(instance_dir, **kwargs):
+        return SimpleNamespace(ok=False, error="down")
+
+    def fake_highlights(instance_dir, **kwargs):
+        called["n"] += 1
+        return HighlightSync(ok=True)
+
+    monkeypatch.setattr("chreisplus.cli.sync_quellen_aktiv", fake_sources)
+    monkeypatch.setattr("chreisplus.cli.sync_hervorhebungen", fake_highlights)
+    with pytest.raises(SystemExit) as exc:
+        main(["quellen-aktiv", "--instance", str(instance)])
+
+    assert exc.value.code == 1
+    assert called["n"] == 0
 
 
 def test_run_enables_live_geocode(monkeypatch, tmp_path: Path):
