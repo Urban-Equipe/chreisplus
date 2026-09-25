@@ -91,19 +91,24 @@ void Astro.request.url;
       <div class="start-hero">
         <h1 id="start-was">Was läuft im</h1>
         <form class="start-form" method="get">
-          <select
-            id="start-kreis"
-            class="start-select"
-            name="kreis"
-            aria-labelledby="start-was"
-          >
-            <option value="" selected>Kreis wählen</option>
-            {kreise.map((knr) => (
-                <option value={String(knr)} data-href={kreisLandingPath(knr, base)}>
-                  Kreis {knr}
-                </option>
-              ))}
-          </select>
+          <p id="start-kreis-hint" class="start-hint">Die Wahl öffnet den Kreis.</p>
+          <span class="start-select-wrap">
+            <select
+              id="start-kreis"
+              class="start-select"
+              name="kreis"
+              aria-labelledby="start-was"
+              aria-describedby="start-kreis-hint"
+            >
+              <option value="" selected>Kreis wählen</option>
+              {kreise.map((knr) => (
+                  <option value={String(knr)} data-href={kreisLandingPath(knr, base)}>
+                    Kreis {knr}
+                  </option>
+                ))}
+            </select>
+            <NavArrow />
+          </span>
           <button class="start-go" type="submit" aria-label="Weiter">
             <NavArrow />
           </button>
