@@ -141,6 +141,22 @@ def _entry(row: dict, sichtbar: datetime | None, gueltig: datetime | None) -> di
     }
 
 
+def _tip_opens_window(
+    row: dict,
+    sichtbar: datetime | None,
+    gueltig: datetime | None,
+    now: datetime,
+) -> bool:
+    if row.get("status") != "tipp":
+        return False
+    if sichtbar is None:
+        return True
+    if gueltig is None or gueltig >= now:
+        return False
+    letzter = parse_instant(row.get("letzter_tipp_am"))
+    return letzter is not None and letzter > gueltig
+
+
 def sync_hervorhebungen(
     instance_dir: Path,
     *,
@@ -173,7 +189,7 @@ def sync_hervorhebungen(
                 raise TypeError("hervorhebungen row is missing an id")
             sichtbar = parse_instant(row.get("sichtbar_ab"))
             gueltig = parse_instant(row.get("gueltig_bis"))
-            if row.get("status") == "tipp" and sichtbar is None:
+            if _tip_opens_window(row, sichtbar, gueltig, now):
                 sichtbar = now.astimezone(UTC)
                 gueltig = sichtbar + timedelta(days=laufzeit)
                 if not dry_run:

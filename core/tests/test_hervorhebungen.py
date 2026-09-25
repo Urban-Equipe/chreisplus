@@ -125,6 +125,182 @@ def test_new_tip_is_stamped_for_three_days(tmp_path: Path):
     }
 
 
+def test_expired_tip_with_a_later_tip_starts_a_new_window(tmp_path: Path):
+    instance = tmp_path / "inst"
+    write_config(instance)
+    fake = FakePB(
+        [
+            tip(
+                "rec1",
+                "tp_park",
+                sichtbar_ab="2026-09-25T08:00:00.000Z",
+                gueltig_bis="2026-09-28T08:00:00.000Z",
+                letzter_tipp_am="2026-09-29T10:00:00.000Z",
+            )
+        ]
+    )
+    build = datetime(2026, 9, 30, 8, 0, tzinfo=UTC)
+    result = sync_hervorhebungen(
+        instance,
+        now=build,
+        environ={"PB_API_TOKEN": "tok"},
+        urlopen=fake,
+    )
+    assert result.ok is True
+    patches = [call for call in fake.calls if call.get_method() == "PATCH"]
+    assert len(patches) == 1
+    body = json.loads(patches[0].data.decode())
+    assert body == {
+        "sichtbar_ab": "2026-09-30T08:00:00.000Z",
+        "gueltig_bis": "2026-10-03T08:00:00.000Z",
+    }
+    row = snapshot_of(instance)["eintraege"][0]
+    assert row["sichtbar_ab"] == "2026-09-30T08:00:00.000Z"
+    assert row["gueltig_bis"] == "2026-10-03T08:00:00.000Z"
+    assert row["status"] == "tipp"
+
+    later = sync_hervorhebungen(
+        instance,
+        now=datetime(2026, 10, 1, 8, 0, tzinfo=UTC),
+        environ={"PB_API_TOKEN": "tok"},
+        urlopen=fake,
+    )
+    assert later.ok is True
+    assert len([call for call in fake.calls if call.get_method() == "PATCH"]) == 1
+    kept = snapshot_of(instance)["eintraege"][0]
+    assert kept["sichtbar_ab"] == "2026-09-30T08:00:00.000Z"
+    assert kept["gueltig_bis"] == "2026-10-03T08:00:00.000Z"
+
+
+def test_click_during_the_open_window_does_not_extend_it(tmp_path: Path):
+    instance = tmp_path / "inst"
+    write_config(instance)
+    fake = FakePB(
+        [
+            tip(
+                "rec1",
+                "tp_park",
+                sichtbar_ab="2026-09-25T08:00:00.000Z",
+                gueltig_bis="2026-09-28T08:00:00.000Z",
+                letzter_tipp_am="2026-09-26T12:00:00.000Z",
+            )
+        ]
+    )
+    result = sync_hervorhebungen(
+        instance,
+        now=datetime(2026, 9, 26, 18, 0, tzinfo=UTC),
+        environ={"PB_API_TOKEN": "tok"},
+        urlopen=fake,
+    )
+    assert result.ok is True
+    assert [call.get_method() for call in fake.calls] == ["GET"]
+    row = snapshot_of(instance)["eintraege"][0]
+    assert row["sichtbar_ab"] == "2026-09-25T08:00:00.000Z"
+    assert row["gueltig_bis"] == "2026-09-28T08:00:00.000Z"
+
+
+def test_expired_tip_without_a_later_tip_keeps_the_old_window(tmp_path: Path):
+    instance = tmp_path / "inst"
+    write_config(instance)
+    fake = FakePB(
+        [
+            tip(
+                "rec1",
+                "tp_park",
+                sichtbar_ab="2026-09-25T08:00:00.000Z",
+                gueltig_bis="2026-09-28T08:00:00.000Z",
+                letzter_tipp_am="2026-09-25T07:00:00.000Z",
+            )
+        ]
+    )
+    result = sync_hervorhebungen(
+        instance,
+        now=datetime(2026, 9, 30, 8, 0, tzinfo=UTC),
+        environ={"PB_API_TOKEN": "tok"},
+        urlopen=fake,
+    )
+    assert result.ok is True
+    assert [call.get_method() for call in fake.calls] == ["GET"]
+    row = snapshot_of(instance)["eintraege"][0]
+    assert row["sichtbar_ab"] == "2026-09-25T08:00:00.000Z"
+    assert row["gueltig_bis"] == "2026-09-28T08:00:00.000Z"
+
+
+def test_click_inside_the_window_does_not_restart_it_after_expiry(tmp_path: Path):
+    instance = tmp_path / "inst"
+    write_config(instance)
+    fake = FakePB(
+        [
+            tip(
+                "rec1",
+                "tp_park",
+                sichtbar_ab="2026-09-25T08:00:00.000Z",
+                gueltig_bis="2026-09-28T08:00:00.000Z",
+                letzter_tipp_am="2026-09-26T12:00:00.000Z",
+            )
+        ]
+    )
+    result = sync_hervorhebungen(
+        instance,
+        now=datetime(2026, 9, 30, 8, 0, tzinfo=UTC),
+        environ={"PB_API_TOKEN": "tok"},
+        urlopen=fake,
+    )
+    assert result.ok is True
+    assert [call.get_method() for call in fake.calls] == ["GET"]
+    row = snapshot_of(instance)["eintraege"][0]
+    assert row["gueltig_bis"] == "2026-09-28T08:00:00.000Z"
+
+
+def test_expired_pinned_and_blocked_rows_ignore_a_later_tip(tmp_path: Path):
+    instance = tmp_path / "inst"
+    write_config(instance)
+    fake = FakePB(
+        [
+            tip(
+                "pin",
+                "tp_pin",
+                status="fixiert",
+                sichtbar_ab="2026-09-01T00:00:00.000Z",
+                gueltig_bis="2026-09-04T00:00:00.000Z",
+                letzter_tipp_am="2026-09-20T00:00:00.000Z",
+            ),
+            tip(
+                "block",
+                "tp_block",
+                status="gesperrt",
+                sichtbar_ab="2026-09-01T00:00:00.000Z",
+                gueltig_bis="2026-09-04T00:00:00.000Z",
+                letzter_tipp_am="2026-09-20T00:00:00.000Z",
+            ),
+        ]
+    )
+    result = sync_hervorhebungen(
+        instance,
+        now=datetime(2026, 9, 30, 8, 0, tzinfo=UTC),
+        environ={"PB_API_TOKEN": "tok"},
+        urlopen=fake,
+    )
+    assert result.ok is True
+    assert [call.get_method() for call in fake.calls] == ["GET"]
+    assert snapshot_of(instance)["eintraege"] == [
+        {
+            "entity_id": "tp_block",
+            "entity_typ": "treffpunkt",
+            "gueltig_bis": "2026-09-04T00:00:00.000Z",
+            "sichtbar_ab": "2026-09-01T00:00:00.000Z",
+            "status": "gesperrt",
+        },
+        {
+            "entity_id": "tp_pin",
+            "entity_typ": "treffpunkt",
+            "gueltig_bis": "2026-09-04T00:00:00.000Z",
+            "sichtbar_ab": "2026-09-01T00:00:00.000Z",
+            "status": "fixiert",
+        },
+    ]
+
+
 def test_second_build_does_not_move_the_window(tmp_path: Path):
     instance = tmp_path / "inst"
     write_config(instance)
