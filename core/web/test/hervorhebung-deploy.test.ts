@@ -52,7 +52,13 @@ describe("highlight tip deploy", () => {
       "Ein öffentlicher Tipp löst keinen Neuaufbau aus.",
     );
     expect(readme).toContain(
-      "Eine Statusänderung auf `fixiert` oder `gesperrt`, oder zurück, startet denselben Neuaufbau.",
+      "Eine Statusänderung auf `fixiert` oder `gesperrt`, oder zurück, startet den Neuaufbau mit [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh).",
+    );
+    expect(readme).toContain(
+      "Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.",
+    );
+    expect(readme).toContain(
+      "Ohne `QUELLEN_REBUILD_URL` bleibt der Status gespeichert, und es startet kein Neuaufbau.",
     );
     expect(readme).toContain(
       "`chreisplus quellen-aktiv` schreibt dabei auch `state/hervorhebungen.json`.",
@@ -61,5 +67,10 @@ describe("highlight tip deploy", () => {
     expect(pocketbase).toContain("## Highlights (`hervorhebungen`)");
     expect(pocketbase).toContain("QUELLEN_REBUILD_URL");
     expect(pocketbase).toContain("state/hervorhebungen.json");
+    expect(pocketbase).toContain("docs/deploy/rebuild-site.sh");
+    expect(pocketbase).toContain("the previous site stays visible.");
+    expect(pocketbase).toContain(
+      "the status still saves and nothing is posted.",
+    );
   });
 });

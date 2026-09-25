@@ -159,6 +159,12 @@ Editing only `notiz`, `gueltig_bis`, or `anzahl_tipps` does not rebuild.
 `chreisplus quellen-aktiv` refreshes `state/hervorhebungen.json` on that
 rebuild. A tip that already has `sichtbar_ab` is not stamped again.
 
+That rebuild is
+[`docs/deploy/rebuild-site.sh`](../../docs/deploy/rebuild-site.sh), the same
+script as a Quellen `aktiv` change. It can take several minutes. Until the new
+release is live, the previous site stays visible. If `QUELLEN_REBUILD_URL` is
+unset, the status still saves and nothing is posted.
+
 ## Superuser and relay token
 
 Create or update a local superuser:

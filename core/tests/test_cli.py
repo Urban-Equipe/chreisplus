@@ -194,6 +194,10 @@ def test_cli_quellen_aktiv_syncs_highlights(monkeypatch, tmp_path: Path):
 def test_cli_quellen_aktiv_exits_1_when_highlights_fail(monkeypatch, tmp_path: Path):
     instance = seed_instance(tmp_path / "inst")
     write_quelle(instance, "orte.yml", ORTE_YML)
+    snapshot = instance / "state" / "hervorhebungen.json"
+    snapshot.parent.mkdir(parents=True)
+    kept = '{"eintraege":["bleibt"]}\n'
+    snapshot.write_text(kept, encoding="utf-8")
 
     def fake_highlights(instance_dir, **kwargs):
         return HighlightSync(ok=False, error="down")
@@ -203,7 +207,7 @@ def test_cli_quellen_aktiv_exits_1_when_highlights_fail(monkeypatch, tmp_path: P
         main(["quellen-aktiv", "--instance", str(instance)])
 
     assert exc.value.code == 1
-    assert not (instance / "state" / "hervorhebungen.json").exists()
+    assert snapshot.read_text(encoding="utf-8") == kept
 
 
 def test_cli_quellen_aktiv_skips_highlights_when_sources_fail(
