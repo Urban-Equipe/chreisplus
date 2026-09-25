@@ -432,3 +432,185 @@ def test_truncated_drop_variant_fails_the_source(monkeypatch):
     )
     with pytest.raises(ValueError, match="truncated"):
         rest_fetch(src, FIXTURES)
+
+
+def test_exempt_variant_keeps_events_that_also_have_another_zielgruppe(monkeypatch):
+    payloads = {
+        "": {
+            "results": [
+                {
+                    "heading": "Public talk",
+                    "href": "/de/public.html",
+                    "eventDateStart": "2026-09-25T10:00:00",
+                    "eventDateEnd": "2026-09-25T11:00:00",
+                },
+                {
+                    "heading": "Specialist course",
+                    "href": "/de/only-fach.html?calentry=1",
+                    "eventDateStart": "2026-09-26T10:00:00",
+                    "eventDateEnd": "2026-09-26T12:00:00",
+                },
+                {
+                    "heading": "Open workshop",
+                    "href": "/de/also-public.html",
+                    "eventDateStart": "2026-09-27T18:00:00",
+                    "eventDateEnd": "2026-09-27T20:00:00",
+                },
+            ],
+            "meta": {"total": 3},
+        },
+        "events:category/kurs": {
+            "results": [
+                {
+                    "heading": "Open workshop",
+                    "href": "/de/also-public.html",
+                    "eventDateStart": "2026-09-27T18:00:00",
+                    "eventDateEnd": "2026-09-27T20:00:00",
+                }
+            ],
+            "meta": {"total": 1},
+        },
+        "events:audience/fachpersonen": {
+            "results": [
+                {
+                    "heading": "Specialist course",
+                    "href": "/de/only-fach.html?calentry=1",
+                    "eventDateStart": "2026-09-26T10:00:00",
+                },
+                {
+                    "heading": "Open workshop",
+                    "href": "/de/also-public.html",
+                    "eventDateStart": "2026-09-27T18:00:00",
+                },
+            ],
+            "meta": {"total": 2},
+        },
+        "events:audience/erwachsene": {
+            "results": [
+                {
+                    "heading": "Open workshop",
+                    "href": "/de/also-public.html",
+                    "eventDateStart": "2026-10-01T18:00:00",
+                    "eventDateEnd": "2026-10-01T20:00:00",
+                },
+                {
+                    "heading": "Adults only",
+                    "href": "/de/adults-only.html",
+                    "eventDateStart": "2026-10-02T18:00:00",
+                },
+            ],
+            "meta": {"total": 2},
+        },
+    }
+
+    def fake_get(url, fixtures_dir, http=None):
+        parsed = urlparse(url)
+        query = parse_qs(parsed.query)
+        if "q_target_groups" in query:
+            key = query["q_target_groups"][0]
+        else:
+            key = query.get("q_category", [""])[0]
+        return json.dumps(payloads[key]).encode()
+
+    monkeypatch.setattr("chreisplus.adapters.rest.get_payload", fake_get)
+    src = _source(
+        url="https://example.org/search",
+        records_path="results",
+        params={"lang": "de"},
+        variants=(
+            {"params": {}, "inject": {}},
+            {
+                "params": {"q_category": "events:category/kurs"},
+                "inject": {"rubrik": "Kurs"},
+            },
+            {
+                "params": {"q_target_groups": "events:audience/fachpersonen"},
+                "drop": True,
+            },
+            {
+                "params": {"q_target_groups": "events:audience/erwachsene"},
+                "exempt": True,
+            },
+        ),
+        merge={
+            "key": "href",
+            "strip_query": True,
+            "occurrences": {
+                "start": "eventDateStart",
+                "ende": "eventDateEnd",
+            },
+        },
+    )
+    rows = rest_fetch(src, FIXTURES)
+    by_path = {row["path"]: row for row in rows}
+    assert set(by_path) == {"/de/public.html", "/de/also-public.html"}
+    workshop = by_path["/de/also-public.html"]
+    assert workshop["rubrik"] == ["Kurs"]
+    assert [item["start"] for item in workshop["occurrences"]] == [
+        "2026-09-27T18:00:00",
+    ]
+
+
+def test_truncated_exempt_variant_fails_the_source(monkeypatch):
+    payloads = {
+        "": {
+            "results": [
+                {
+                    "heading": "Open workshop",
+                    "href": "/de/also-public.html",
+                    "eventDateStart": "2026-09-27T18:00:00",
+                }
+            ],
+            "meta": {"total": 1},
+        },
+        "events:audience/fachpersonen": {
+            "results": [
+                {
+                    "heading": "Open workshop",
+                    "href": "/de/also-public.html",
+                    "eventDateStart": "2026-09-27T18:00:00",
+                }
+            ],
+            "meta": {"total": 1},
+        },
+        "events:audience/erwachsene": {
+            "results": [
+                {
+                    "heading": "Open workshop",
+                    "href": "/de/also-public.html",
+                    "eventDateStart": "2026-09-27T18:00:00",
+                }
+            ],
+            "meta": {"total": 5},
+        },
+    }
+
+    def fake_get(url, fixtures_dir, http=None):
+        parsed = urlparse(url)
+        query = parse_qs(parsed.query)
+        key = query.get("q_target_groups", query.get("q_category", [""]))[0]
+        return json.dumps(payloads[key]).encode()
+
+    monkeypatch.setattr("chreisplus.adapters.rest.get_payload", fake_get)
+    src = _source(
+        url="https://example.org/search",
+        records_path="results",
+        variants=(
+            {"params": {}, "inject": {}},
+            {
+                "params": {"q_target_groups": "events:audience/fachpersonen"},
+                "drop": True,
+            },
+            {
+                "params": {"q_target_groups": "events:audience/erwachsene"},
+                "exempt": True,
+            },
+        ),
+        merge={
+            "key": "href",
+            "strip_query": True,
+            "occurrences": {"start": "eventDateStart", "ende": "eventDateEnd"},
+        },
+    )
+    with pytest.raises(ValueError, match="truncated"):
+        rest_fetch(src, FIXTURES)

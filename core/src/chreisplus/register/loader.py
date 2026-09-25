@@ -115,6 +115,8 @@ def _load_variants(raw: dict) -> tuple[dict, ...]:
         }
         if item.get("drop") is True:
             loaded_item["drop"] = True
+        if item.get("exempt") is True:
+            loaded_item["exempt"] = True
         loaded.append(loaded_item)
     return tuple(loaded)
 

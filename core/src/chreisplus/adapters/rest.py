@@ -184,6 +184,7 @@ def fetch(
     shared = _query_map(source, now)
     rows: list[dict[str, Any]] = []
     drop_keys: set[str] = set()
+    exempt_keys: set[str] = set()
     for variant in variants:
         query = dict(shared)
         query.update(variant.get("params") or {})
@@ -194,22 +195,24 @@ def fetch(
             if not isinstance(payload, list):
                 raise TypeError("REST payload must be a JSON array")
             chunk = [item for item in payload if isinstance(item, dict)]
-        if variant.get("drop"):
+        if variant.get("drop") or variant.get("exempt"):
             if source.merge is None:
-                raise ValueError("REST drop variant requires merge")
+                raise ValueError("REST drop or exempt variant requires merge")
+            target = exempt_keys if variant.get("exempt") else drop_keys
             for item in chunk:
                 key = _group_key(item, source.merge)
                 if key:
-                    drop_keys.add(key)
+                    target.add(key)
             continue
         inject = variant.get("inject") or {}
         rows.extend(_inject(item, inject) for item in chunk)
     if source.merge is None:
         return rows
     merged = _merge_rows(rows, source.merge, source.public_url)
-    if not drop_keys:
+    dropped = drop_keys - exempt_keys
+    if not dropped:
         return merged
-    return [row for row in merged if row.get("path") not in drop_keys]
+    return [row for row in merged if row.get("path") not in dropped]
 
 
 def _records_from_object(payload: Any, records_path: str) -> list[dict[str, Any]]:
