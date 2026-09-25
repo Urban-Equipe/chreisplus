@@ -113,6 +113,21 @@ def test_non_string_origin_beside_allowed_is_hit():
     assert lookup.origin == "address"
 
 
+def test_request_strips_venue_prefix():
+    seen: list[str] = []
+
+    def fetch(url: str) -> bytes:
+        seen.append(url)
+        return (FIXTURES / "unique-address.json").read_bytes()
+
+    GeoAdminGeocoder(fetch=fetch).geocode(
+        "Debattierhaus Karl der Grosse, Kirchgasse 14, 8001 Zürich"
+    )
+    query = parse_qs(urlparse(seen[0]).query)
+    assert query["searchText"] == ["Kirchgasse 14, 8001 Zürich"]
+    assert query["origins"] == ["address,gazetteer"]
+
+
 def test_request_url_and_whitespace():
     seen: list[str] = []
 
@@ -126,6 +141,6 @@ def test_request_url_and_whitespace():
     query = parse_qs(parsed.query)
     assert query["searchText"] == ["Teststrasse 1"]
     assert query["type"] == ["locations"]
-    assert query["origins"] == ["address,gazetteer,swissnames"]
+    assert query["origins"] == ["address,gazetteer"]
     assert query["sr"] == ["4326"]
     assert query["limit"] == ["5"]

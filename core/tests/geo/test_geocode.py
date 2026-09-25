@@ -1,4 +1,6 @@
-from chreisplus.geo.geocode import GeoLookup, apply_geocode
+import pytest
+
+from chreisplus.geo.geocode import GeoLookup, apply_geocode, geocode_search_text
 
 
 class FakeGeocoder:
@@ -12,6 +14,58 @@ class FakeGeocoder:
 
 
 HIT = GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address", label="A")
+
+
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        ("  Obmannamtsgasse   15,  8001 Zürich ", "Obmannamtsgasse 15, 8001 Zürich"),
+        (
+            "Kirche St. Jakob - Kirchenschiff, Stauffacherstrasse 34, 8004 Zürich",
+            "Stauffacherstrasse 34, 8004 Zürich",
+        ),
+        (
+            "Debattierhaus Karl der Grosse, Kirchgasse 14, 8001 Zürich",
+            "Kirchgasse 14, 8001 Zürich",
+        ),
+        (
+            "Spielbaracke Kanzlei, Spielbaracke Kanzleiareal Langstrasse 34 8004 Zürich",
+            "Langstrasse 34, 8004 Zürich",
+        ),
+        (
+            "Eingang gegenüber dem Rest vom alten Güterbahnhof, Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich",
+            "Hohlstrasse 290, 8004 Zürich",
+        ),
+        (
+            "Foyer Kirchgemeindehaus Johanneskirche, Limmatstrasse 114, Zürich, 8005",
+            "Limmatstrasse 114, 8005 Zürich",
+        ),
+        (
+            "Johanneskirche Kirchgemeindehaus – Hans Bader-Saal, Limmatstrasse 112, Zürich, 8005, Switzerland",
+            "Limmatstrasse 112, 8005 Zürich",
+        ),
+        (
+            "Quartierzentrum Schütze, Heinrichstrasse 238, Zürich, Zürich, 8005, Switzerland",
+            "Heinrichstrasse 238, 8005 Zürich",
+        ),
+        (
+            "Treffpunkt: Wilder Mann, Freiestrasse 221, 8032 Zürich",
+            "Freiestrasse 221, 8032 Zürich",
+        ),
+        ("Riedenhaldenstrasse 11, 8046 Züric", "Riedenhaldenstrasse 11, 8046 Züric"),
+        ("Quartiertreff Hirslanden", "Quartiertreff Hirslanden"),
+        ("Hertensteinstrasse 20", "Hertensteinstrasse 20"),
+        ("Auf der Mauer 5, 8001 Zürich", "Auf der Mauer 5, 8001 Zürich"),
+    ],
+)
+def test_geocode_search_text_keeps_street_and_postal_code(address, expected):
+    assert geocode_search_text(address) == expected
+
+
+def test_geocode_search_text_caps_word_count_when_no_street():
+    address = "eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf"
+    assert geocode_search_text(address) == "drei vier fünf sechs sieben acht neun zehn elf zwölf"
+    assert len(geocode_search_text(address).split(" ")) == 10
 
 
 def test_skips_without_geocoder():
