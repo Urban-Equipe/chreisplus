@@ -150,9 +150,7 @@ def _http_get(url: str, cfg: HttpConfig) -> bytes:
             cfg.sleep(wait)
     cfg.last_start[host] = cfg.monotonic()
 
-    request = Request(
-        _encoded_request_url(url), headers={"User-Agent": cfg.user_agent}
-    )
+    request = Request(_encoded_request_url(url), headers={"User-Agent": cfg.user_agent})
     attempts = cfg.max_retries + 1
     for i in range(attempts):
         try:

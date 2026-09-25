@@ -4,9 +4,8 @@ import hashlib
 import json
 import shutil
 import tempfile
-from pathlib import Path
-
 from http.client import InvalidURL
+from pathlib import Path
 
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig
