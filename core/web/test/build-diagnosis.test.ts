@@ -131,7 +131,7 @@ function expectEntryCardInSection(
 }
 
 describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
-  it("writes /de/ diagnosis HTML for the mini-instance", async () => {
+  it("writes /diagnostics/ HTML for the mini-instance", async () => {
     const { instanceDir, output: buildOutput } = buildWithGermanSeriesFixture();
     const server = await startSsrServer({
       CHREISPLUS_INSTANCE: instanceDir,
@@ -140,7 +140,10 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
     });
     try {
       expect(buildOutput).toMatch(/Indexed [1-9]\d* pages/);
-      const html = readFileSync(join(clientDist, "de", "index.html"), "utf8");
+      const html = readFileSync(
+        join(clientDist, "diagnostics", "index.html"),
+        "utf8",
+      );
       expectSiteKopf(html);
       expectDiagnoseShell(html);
       expect(html).toContain('lang="de"');

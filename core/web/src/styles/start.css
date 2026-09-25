@@ -1,0 +1,80 @@
+.start-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-block-end: 1.5rem;
+}
+
+.start-hero h1 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+.start-kreise {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.start-kreis {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #231f20);
+  box-sizing: border-box;
+  color: var(--color-ink, #231f20);
+  display: inline-flex;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  justify-content: center;
+  line-height: 1.2;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.35rem 0.7rem;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .start-kreis {
+    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+.start-kreis:hover {
+  background: color-mix(
+    in srgb,
+    var(--color-ink, #231f20) 10%,
+    var(--color-paper, #fff)
+  );
+}
+
+.start-kreis:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
+.start-page ::selection {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+}
+
+.start-page > section {
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  margin-block-start: 2rem;
+  padding-block-start: 1.5rem;
+}
+
+.start-page > section h2 {
+  margin-block: 0 0.75rem;
+}
+
+.start-page > section h3 {
+  margin-block: 1.5rem 0.5rem;
+}

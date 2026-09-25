@@ -1,218 +1,191 @@
 ---
+export const prerender = false;
+
+import DetailHead from "../../components/DetailHead.astro";
+import EntryCard from "../../components/EntryCard.astro";
 import Header from "../../components/Header.astro";
 import SiteFuss from "../../components/SiteFuss.astro";
+import StartHighlight from "../../components/StartHighlight.astro";
 import ThemeStyles from "../../components/ThemeStyles.astro";
-import Umami from "../../components/Umami.astro";
-import { exportHref, exportManifest } from "../../lib/export/build";
-import { loadKategorien, loadQuartiere } from "../../lib/export/load-config";
+import { agendaFilterPath } from "../../lib/agenda/paths";
+import { canonicalUrl } from "../../lib/detail/paths";
+import { parseSiteOrigin } from "../../lib/detail/site";
 import {
-  buildInventory,
-  loadRunReport,
-  sourceHealthRows,
-} from "../../lib/inventory";
-import { karteHubPath } from "../../lib/karte/paths";
-import { listHubPath } from "../../lib/liste/paths";
+  kreisNumbers,
+  loadKategorien,
+  loadQuartiere,
+} from "../../lib/export/load-config";
+import { karteFilterPath } from "../../lib/karte/paths";
+import {
+  cityActivityState,
+  cityLanding,
+  cityLandingJsonLd,
+  cityPlaceState,
+  kreisLandingPath,
+  startPath,
+} from "../../lib/kreis/landing";
+import { cardModel } from "../../lib/liste/card";
+import { timeOverlayForOccurrence } from "../../lib/liste/time-overlay";
 import { loadEntities } from "../../lib/load-entities";
 import { resolveInstanceDir } from "../../lib/paths";
-import "../../styles/diagnose.css";
+import { loadTheme } from "../../lib/theme/load-theme";
+import { resolveBuildInstant } from "../../lib/zeit/build-instant";
+import { resolveNow } from "../../lib/zeit/now";
+import { dayHeadingInstant } from "../../lib/zeit/rows";
+import { formatAgendaPageStand } from "../../lib/zeit/stand";
+import "../../styles/kreis-landing.css";
+import "../../styles/liste.css";
+import "../../styles/start.css";
 import "../../styles/theme.css";
 
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
 );
-const entities = loadEntities(instanceDir);
-const inventory = buildInventory(entities);
-const report = loadRunReport(instanceDir);
-
-const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
-const exportLinks = exportManifest(kategorien, quartiere);
+const entities = loadEntities(instanceDir);
+const now = resolveNow();
+const buildInstant = resolveBuildInstant();
+const landing = cityLanding({
+  entities,
+  quartiere,
+  now,
+  buildInstant,
+});
+const activityState = cityActivityState();
+const placeState = cityPlaceState();
+const kategorien = loadKategorien(instanceDir);
+const labelByKey = new Map(
+  kategorien.map((kategorie) => [kategorie.key, kategorie.labelDe]),
+);
+const themeAssets = loadTheme(instanceDir).assets;
 const base = import.meta.env.BASE_URL;
-const geojsonLinks = exportLinks.filter((l) => l.group === "geojson");
-const kalenderLinks = exportLinks.filter((l) => l.group === "kalender");
-const lizenzLinks = exportLinks.filter((l) => l.group === "lizenz");
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const canonical = canonicalUrl(startPath(base), site);
+const jsonLd = cityLandingJsonLd({ landing, base, site });
+const stand = formatAgendaPageStand(buildInstant);
+const kreise = kreisNumbers(quartiere);
+const dayFormatter = new Intl.DateTimeFormat("de-CH", {
+  timeZone: "Europe/Zurich",
+  weekday: "long",
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+});
+const activityEmpty =
+  landing.activities.today.length === 0 &&
+  landing.activities.laterDays.length === 0;
 
-const entityOrder = [
-  "treffpunkt",
-  "aktivitaet",
-  "ressource",
-  "organisation",
-] as const;
-const entityLabel: Record<(typeof entityOrder)[number], string> = {
-  treffpunkt: "Treffpunkt",
-  aktivitaet: "Aktivität",
-  ressource: "Ressource",
-  organisation: "Organisation",
-};
-const sources = Object.keys(inventory.bySource).sort();
+Astro.response.headers.set("Cache-Control", "private, no-store");
+void Astro.request.url;
 ---
 
 <!doctype html>
 <html lang="de">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Diagnose</title>
-    <Umami />
+    <DetailHead
+      title="Was läuft im"
+      description="Aktivitäten und Treffpunkte."
+      canonical={canonical}
+      jsonLd={jsonLd === null ? undefined : jsonLd}
+    />
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--diagnose">
+    <main class="page-shell page-shell--wide start-page">
       <Header base={base} activeType={null} />
-      <h1>Diagnose</h1>
-      <section aria-labelledby="bestand">
-        <h2 id="bestand">Bestand</h2>
-        <table>
-          <caption>
-            Einträge je Entität
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Entität</th>
-              <th scope="col">Anzahl</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entityOrder.map((key) => (
-                <tr>
-                  <td>{entityLabel[key]}</td>
-                  <td>{inventory.byEntitaet[key]}</td>
-                </tr>
+      <div class="start-hero">
+        <h1 id="start-was">Was läuft im</h1>
+        <nav aria-labelledby="start-was">
+          <ul class="start-kreise">
+            {kreise.map((knr) => (
+                <li>
+                  <a class="start-kreis" href={kreisLandingPath(knr, base)}>
+                    Kreis {knr}
+                  </a>
+                </li>
               ))}
-          </tbody>
-        </table>
-        <table>
-          <caption>
-            Einträge je Quelle
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Quelle</th>
-              <th scope="col">Anzahl</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sources.map((source) => (
-                <tr>
-                  <td>{source}</td>
-                  <td>{inventory.bySource[source]}</td>
-                </tr>
+          </ul>
+        </nav>
+      </div>
+      <p class="agenda-stand">
+        <time datetime={stand.datetime}>{stand.visible}</time>
+      </p>
+      <StartHighlight />
+      <section aria-labelledby="stadt-heute">
+        <h2 id="stadt-heute">Das läuft heute</h2>
+        {landing.activities.today.length > 0 && (
+            <ul class="eintrags-liste">
+              {landing.activities.today.map((row) => (
+                <EntryCard
+                  model={cardModel(
+                    row.entity,
+                    entities,
+                    labelByKey,
+                    base,
+                    activityState,
+                    themeAssets,
+                  )}
+                  heading="h3"
+                  timeOverlay={timeOverlayForOccurrence(row.occurrence)}
+                />
               ))}
-          </tbody>
-        </table>
-        <p>
-          last_seen gesetzt: {inventory.lastSeenSet} von{" "}
-          {inventory.total}
-          {" "}(fehlend: {inventory.lastSeenMissing})
-        </p>
-      </section>
-      <section aria-labelledby="letzter-lauf">
-        <h2 id="letzter-lauf">Letzter Pipeline-Lauf</h2>
-        {report === null ? (
-            <p>Keine Datei state/run-report.json vorhanden.</p>
-          ) : (
-            <>
-              <table>
-                <caption>Zählungen aus dem Laufbericht</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Feld</th>
-                    <th scope="col">Wert</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>new</td>
-                    <td>{report.new}</td>
-                  </tr>
-                  <tr>
-                    <td>changed</td>
-                    <td>{report.changed}</td>
-                  </tr>
-                  <tr>
-                    <td>removed</td>
-                    <td>{report.removed}</td>
-                  </tr>
-                  <tr>
-                    <td>errors</td>
-                    <td>{report.errors.length}</td>
-                  </tr>
-                  <tr>
-                    <td>skipped</td>
-                    <td>{report.skipped}</td>
-                  </tr>
-                  <tr>
-                    <td>duration</td>
-                    <td>{report.duration}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <table>
-                <caption>
-                  Quellen in diesem Lauf
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Quelle</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Health</th>
-                    <th scope="col">Anzahl</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sourceHealthRows(report).map((row) => (
-                      <tr>
-                        <td>{row.id}</td>
-                        <td>{row.status}</td>
-                        <td>
-                          {row.health === "fail"
-                            ? "Fehler"
-                            : row.health === "warn"
-                              ? "Warnung"
-                              : row.health === "ok"
-                                ? "ok"
-                                : "—"}
-                        </td>
-                        <td>{row.itemCount === null ? "—" : row.itemCount}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </>
+            </ul>
           )}
+        {landing.activities.laterDays.map((day) => (
+            <>
+              <h3>
+                <time datetime={day.dayKey}>
+                  {dayFormatter.format(dayHeadingInstant(day.dayKey))}
+                </time>
+              </h3>
+              <ul class="eintrags-liste">
+                {day.rows.map((row) => (
+                  <EntryCard
+                    model={cardModel(
+                      row.entity,
+                      entities,
+                      labelByKey,
+                      base,
+                      activityState,
+                      themeAssets,
+                    )}
+                    heading="h3"
+                    timeOverlay={timeOverlayForOccurrence(row.occurrence)}
+                  />
+                ))}
+              </ul>
+            </>
+          ))}
+        {activityEmpty && <p>Keine Einträge.</p>}
+        <a class="kreis-more" href={agendaFilterPath(activityState, base)}>
+          Alle anzeigen
+        </a>
       </section>
-      <section aria-labelledby="exporte">
-        <h2 id="exporte">Exporte</h2>
-        <p>GeoJSON</p>
-        <ul>
-          {geojsonLinks.map((link) => (
-              <li>
-                <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
-              </li>
-            ))}
-        </ul>
-        <p>Kalender</p>
-        <ul>
-          {kalenderLinks.map((link) => (
-              <li>
-                <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
-              </li>
-            ))}
-        </ul>
-        <p>Lizenz</p>
-        <ul>
-          {lizenzLinks.map((link) => (
-              <li>
-                <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
-              </li>
-            ))}
-        </ul>
-      </section>
-      <section aria-labelledby="seiten">
-        <h2 id="seiten">Seiten</h2>
-        <a href={listHubPath(base)}>Liste</a>
-        <a href={karteHubPath(base)}>Karte</a>
+      <section aria-labelledby="stadt-treffpunkte">
+        <h2 id="stadt-treffpunkte">Warst du schon mal hier?</h2>
+        {landing.places.length > 0 ? (
+            <ul class="eintrags-liste">
+              {landing.places.map((entity) => (
+                <EntryCard
+                  model={cardModel(
+                    entity,
+                    entities,
+                    labelByKey,
+                    base,
+                    placeState,
+                    themeAssets,
+                  )}
+                  heading="h3"
+                />
+              ))}
+            </ul>
+          ) : (
+            <p>Keine Einträge.</p>
+          )}
+        <a class="kreis-more" href={karteFilterPath(placeState, base)}>
+          Alle anzeigen
+        </a>
       </section>
       <SiteFuss base={base} />
     </main>

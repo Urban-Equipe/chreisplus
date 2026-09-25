@@ -54,10 +54,10 @@ export function kreisLandingPath(knr: number, base: string): string {
 
 export function treffpunktSampleRank(
   buildInstant: Date,
-  knr: number,
+  scope: number | string,
   slug: string,
 ): number {
-  const text = `${buildInstant.toISOString()}\n${knr}\n${slug}`;
+  const text = `${buildInstant.toISOString()}\n${scope}\n${slug}`;
   let hash = 0x811c9dc5;
   for (const byte of new TextEncoder().encode(text)) {
     hash ^= byte;
@@ -66,26 +66,34 @@ export function treffpunktSampleRank(
   return hash >>> 0;
 }
 
-export function kreisActivityState(knr: number): FilterState {
+function typedState(
+  typ: "aktivitaet" | "treffpunkt",
+  kreis: number | null,
+): FilterState {
   return {
-    typ: "aktivitaet",
+    typ,
     kategorien: [],
     quartier: null,
-    kreis: knr,
+    kreis,
     zeit: null,
     page: 1,
   };
 }
 
+export function kreisActivityState(knr: number): FilterState {
+  return typedState("aktivitaet", knr);
+}
+
+export function cityActivityState(): FilterState {
+  return typedState("aktivitaet", null);
+}
+
 export function kreisPlaceState(knr: number): FilterState {
-  return {
-    typ: "treffpunkt",
-    kategorien: [],
-    quartier: null,
-    kreis: knr,
-    zeit: null,
-    page: 1,
-  };
+  return typedState("treffpunkt", knr);
+}
+
+export function cityPlaceState(): FilterState {
+  return typedState("treffpunkt", null);
 }
 
 export function kreisHeaderState(knr: number): FilterState {
@@ -122,17 +130,18 @@ function kreisMembers(
   });
 }
 
-export function selectKreisPlaces(input: {
+function selectPlaces(input: {
   entities: JoinedEntity[];
   byId: Map<string, JoinedEntity>;
   quartiere: QuartierDef[];
-  knr: number;
+  kreis: number | null;
+  scope: number | string;
   now: Date;
   buildInstant: Date;
 }): JoinedEntity[] {
   const hits = applyFilter(
     input.entities,
-    kreisPlaceState(input.knr),
+    typedState("treffpunkt", input.kreis),
     input.byId,
     {
       mount: "liste",
@@ -143,8 +152,8 @@ export function selectKreisPlaces(input: {
   return [...hits]
     .sort((left, right) => {
       const diff =
-        treffpunktSampleRank(input.buildInstant, input.knr, slugOf(left)) -
-        treffpunktSampleRank(input.buildInstant, input.knr, slugOf(right));
+        treffpunktSampleRank(input.buildInstant, input.scope, slugOf(left)) -
+        treffpunktSampleRank(input.buildInstant, input.scope, slugOf(right));
       if (diff !== 0) {
         return diff;
       }
@@ -153,16 +162,45 @@ export function selectKreisPlaces(input: {
     .slice(0, 6);
 }
 
-export function selectKreisActivities(input: {
+export function selectKreisPlaces(input: {
   entities: JoinedEntity[];
   byId: Map<string, JoinedEntity>;
   quartiere: QuartierDef[];
   knr: number;
   now: Date;
+  buildInstant: Date;
+}): JoinedEntity[] {
+  return selectPlaces({
+    ...input,
+    kreis: input.knr,
+    scope: input.knr,
+  });
+}
+
+export function selectCityPlaces(input: {
+  entities: JoinedEntity[];
+  byId: Map<string, JoinedEntity>;
+  quartiere: QuartierDef[];
+  now: Date;
+  buildInstant: Date;
+}): JoinedEntity[] {
+  return selectPlaces({
+    ...input,
+    kreis: null,
+    scope: "stadt",
+  });
+}
+
+function selectActivities(input: {
+  entities: JoinedEntity[];
+  byId: Map<string, JoinedEntity>;
+  quartiere: QuartierDef[];
+  kreis: number | null;
+  now: Date;
 }): KreisActivityGroups {
   const filtered = applyFilter(
     input.entities,
-    kreisActivityState(input.knr),
+    typedState("aktivitaet", input.kreis),
     input.byId,
     {
       mount: "agenda",
@@ -209,6 +247,25 @@ export function selectKreisActivities(input: {
   };
 }
 
+export function selectKreisActivities(input: {
+  entities: JoinedEntity[];
+  byId: Map<string, JoinedEntity>;
+  quartiere: QuartierDef[];
+  knr: number;
+  now: Date;
+}): KreisActivityGroups {
+  return selectActivities({ ...input, kreis: input.knr });
+}
+
+export function selectCityActivities(input: {
+  entities: JoinedEntity[];
+  byId: Map<string, JoinedEntity>;
+  quartiere: QuartierDef[];
+  now: Date;
+}): KreisActivityGroups {
+  return selectActivities({ ...input, kreis: null });
+}
+
 export type KreisLanding = {
   activities: KreisActivityGroups;
   places: JoinedEntity[];
@@ -233,29 +290,53 @@ export function kreisLanding(input: {
   };
 }
 
-export function kreisLandingJsonLd(input: {
-  knr: number;
-  landing: KreisLanding;
+export type CityLanding = {
+  activities: KreisActivityGroups;
+  places: JoinedEntity[];
+};
+
+export function startPath(base: string): string {
+  return `${prefix(base)}de/`;
+}
+
+export function cityLanding(input: {
+  entities: JoinedEntity[];
+  quartiere: QuartierDef[];
+  now: Date;
+  buildInstant: Date;
+}): CityLanding {
+  const byId = indexById(input.entities);
+  return {
+    activities: selectCityActivities({ ...input, byId }),
+    places: selectCityPlaces({ ...input, byId }),
+  };
+}
+
+function collectionJsonLd(input: {
+  name: string;
+  path: string;
+  activities: KreisActivityGroups;
+  places: JoinedEntity[];
   base: string;
   site: string | null;
 }): Record<string, unknown> | null {
   const cards = [
-    ...input.landing.activities.today.map((row) => row.entity),
-    ...input.landing.activities.laterDays.flatMap((day) =>
+    ...input.activities.today.map((row) => row.entity),
+    ...input.activities.laterDays.flatMap((day) =>
       day.rows.map((row) => row.entity),
     ),
-    ...input.landing.places,
+    ...input.places,
   ];
   if (cards.length === 0) {
     return null;
   }
-  const id = canonicalUrl(kreisLandingPath(input.knr, input.base), input.site);
+  const id = canonicalUrl(input.path, input.site);
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     "@id": id,
     url: id,
-    name: `Kreis ${input.knr}`,
+    name: input.name,
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: cards.length,
@@ -275,6 +356,37 @@ export function kreisLandingJsonLd(input: {
       })),
     },
   };
+}
+
+export function kreisLandingJsonLd(input: {
+  knr: number;
+  landing: KreisLanding;
+  base: string;
+  site: string | null;
+}): Record<string, unknown> | null {
+  return collectionJsonLd({
+    name: `Kreis ${input.knr}`,
+    path: kreisLandingPath(input.knr, input.base),
+    activities: input.landing.activities,
+    places: input.landing.places,
+    base: input.base,
+    site: input.site,
+  });
+}
+
+export function cityLandingJsonLd(input: {
+  landing: CityLanding;
+  base: string;
+  site: string | null;
+}): Record<string, unknown> | null {
+  return collectionJsonLd({
+    name: "Was läuft im",
+    path: startPath(input.base),
+    activities: input.landing.activities,
+    places: input.landing.places,
+    base: input.base,
+    site: input.site,
+  });
 }
 
 export function kreisLandingLocs(

@@ -36,7 +36,7 @@ function expectShellContract(options: {
 
 const DIAGNOSE_CSS_IMPORTERS = [
   {
-    path: "pages/de/index.astro",
+    path: "pages/diagnostics/index.astro",
     mainShell: 'class="page-shell page-shell--diagnose"',
   },
   {

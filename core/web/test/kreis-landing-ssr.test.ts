@@ -110,4 +110,37 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect((await fetchSsr(origin, "/de/kreis/04/")).status).toBe(404);
     expect((await fetchSsr(origin, "/de/kreis/99/")).status).toBe(404);
   });
+
+  it("renders the city start page and keeps diagnosis at /diagnostics/", async () => {
+    const response = await fetchSsr(origin, "/de/");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const html = await response.text();
+    expect(html).toContain('<h1 id="start-was">Was läuft im</h1>');
+    expect(html).toContain("<title>Was läuft im</title>");
+    expect(html).toContain('href="/de/kreis/1/"');
+    expect(html).toContain('href="/de/kreis/2/"');
+    expect(html).toContain(">Kreis 1<");
+    expect(html).toContain(">Kreis 2<");
+    expect(html).toContain('href="/de/agenda/aktivitaet/"');
+    expect(html).toContain('href="/de/karte/treffpunkt/"');
+    expect(html).not.toContain('href="/de/agenda/aktivitaet/kreis/');
+    expect(html).not.toContain('href="/de/karte/treffpunkt/kreis/');
+    expect(html).toContain("Alle anzeigen");
+    expect(html).toContain("Stand: 01.09.2026, 10:30");
+    expect(html).not.toContain('class="filter-bar"');
+    expect(html).not.toContain("abo-panel");
+    const h2 = [...html.matchAll(/<h2\b[^>]*>([^<]*)<\/h2>/g)].map(
+      (match) => match[1],
+    );
+    expect(h2).toEqual(["Das läuft heute", "Warst du schon mal hier?"]);
+    assertNoClientJs(html);
+    expect(existsSync(join(clientDist, "de/index.html"))).toBe(false);
+
+    const diagnosis = await fetchSsr(origin, "/diagnostics/");
+    expect(diagnosis.status).toBe(200);
+    const diagnosisHtml = await diagnosis.text();
+    expect(diagnosisHtml).toContain("<h1>Diagnose</h1>");
+    expect(diagnosisHtml).toContain("Einträge je Entität");
+  });
 });
