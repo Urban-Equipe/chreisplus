@@ -662,6 +662,126 @@ describe("highlight scroller", () => {
     back?.click();
     expect(scrolled).toEqual([2, 4, 4, 2]);
   });
+
+  it("reads snaps again on resize and on the first layout", () => {
+    const itemWidth = 448;
+    const gap = 12;
+    const count = 7;
+    const scrollWidth = count * itemWidth + (count - 1) * gap;
+    const scrolled: number[] = [];
+    const scrollListeners: Array<() => void> = [];
+    const resizeListeners: Array<() => void> = [];
+    const layoutListeners: Array<() => void> = [];
+    const view = {
+      addEventListener(type: string, listener: () => void) {
+        if (type === "resize") {
+          resizeListeners.push(listener);
+        }
+      },
+      ResizeObserver: class {
+        #onLayout: () => void;
+        constructor(onLayout: () => void) {
+          this.#onLayout = onLayout;
+        }
+        observe() {
+          layoutListeners.push(this.#onLayout);
+        }
+      },
+    };
+    const track = {
+      scrollLeft: 0,
+      clientWidth: 0,
+      scrollWidth,
+      ownerDocument: { defaultView: view },
+      getBoundingClientRect() {
+        return { left: 0, width: track.clientWidth };
+      },
+      addEventListener(type: string, listener: () => void) {
+        if (type === "scroll") {
+          scrollListeners.push(listener);
+        }
+      },
+    };
+    const items = Array.from({ length: count }, (_, i) => ({
+      parentElement: track,
+      getBoundingClientRect() {
+        const left = i * (itemWidth + gap) - track.scrollLeft;
+        return { left, width: itemWidth };
+      },
+      scrollIntoView() {
+        scrolled.push(i);
+      },
+    }));
+    const buttons = [-1, 1].map((dir) => {
+      const clicks: Array<() => void> = [];
+      return {
+        hidden: true,
+        disabled: false,
+        getAttribute(name: string) {
+          return name === "data-highlight-dir" ? String(dir) : null;
+        },
+        addEventListener(type: string, listener: () => void) {
+          if (type === "click") {
+            clicks.push(listener);
+          }
+        },
+        click() {
+          for (const listener of clicks) {
+            listener();
+          }
+        },
+      };
+    });
+    const root = {
+      querySelectorAll(selector: string) {
+        if (selector === "[data-highlight-item]") {
+          return items;
+        }
+        if (selector === "[data-highlight-dir]") {
+          return buttons;
+        }
+        return [];
+      },
+    };
+
+    mountHighlightScroller(root as unknown as ParentNode, false);
+    const back = buttons[0];
+    const forward = buttons[1];
+    expect(back?.disabled).toBe(true);
+    expect(forward?.disabled).toBe(true);
+
+    track.clientWidth = 1440;
+    for (const listener of layoutListeners) {
+      listener();
+    }
+    expect(back?.disabled).toBe(true);
+    expect(forward?.disabled).toBe(false);
+
+    track.clientWidth = scrollWidth;
+    for (const listener of resizeListeners) {
+      listener();
+    }
+    expect(back?.disabled).toBe(true);
+    expect(forward?.disabled).toBe(true);
+
+    track.clientWidth = 1440;
+    for (const listener of resizeListeners) {
+      listener();
+    }
+    expect(scrollListeners).toHaveLength(1);
+    expect(back?.disabled).toBe(true);
+    expect(forward?.disabled).toBe(false);
+    forward?.click();
+    expect(scrolled).toEqual([2]);
+
+    const card3Center = 3 * (itemWidth + gap) + itemWidth / 2;
+    track.scrollLeft = card3Center - track.clientWidth / 2;
+    for (const listener of scrollListeners) {
+      listener();
+    }
+    forward?.click();
+    expect(scrolled).toEqual([2, 4]);
+  });
 });
 
 const bannerCards: HighlightCard[] = [

@@ -74,6 +74,17 @@ function stepToDifferentSnap(
   return current;
 }
 
+function watchLayout(track: Element, onLayout: () => void): void {
+  const view = track.ownerDocument?.defaultView;
+  view?.addEventListener("resize", onLayout);
+  const Observer = view?.ResizeObserver;
+  if (typeof Observer !== "function") {
+    return;
+  }
+  const observer = new Observer(onLayout);
+  observer.observe(track);
+}
+
 function visibleItemIndex(
   track: Element,
   items: readonly HTMLElement[],
@@ -132,6 +143,7 @@ export function mountHighlightScroller(
   };
   if (track !== null) {
     track.addEventListener("scroll", followVisible, { passive: true });
+    watchLayout(track, followVisible);
   }
   followVisible();
 
