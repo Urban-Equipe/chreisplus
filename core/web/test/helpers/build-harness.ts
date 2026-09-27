@@ -240,6 +240,13 @@ export function stripAgendaRailModuleScripts(html: string): string {
   return html.replace(AGENDA_RAIL_MODULE_SCRIPT, "");
 }
 
+const HIGHLIGHT_MODULE_SCRIPT =
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*(?:HighlightBanner|highlight-scroller)[^"]*"[^>]*>\s*<\/script>/gi;
+
+export function stripHighlightModuleScripts(html: string): string {
+  return html.replace(HIGHLIGHT_MODULE_SCRIPT, "");
+}
+
 const SUCHE_PAGE_MODULE_SCRIPT =
   /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*(?:SuchePageClient|suche-page-client)[^"]*"[^>]*>\s*<\/script>/gi;
 
@@ -256,8 +263,10 @@ export function stripHervorhebenFormModuleScripts(html: string): string {
 
 export function assertNoClientJs(html: string) {
   const withoutAllowed = stripHervorhebenFormModuleScripts(
-    stripSuchePageModuleScripts(
-      stripAgendaRailModuleScripts(stripUmamiScripts(html)),
+    stripHighlightModuleScripts(
+      stripSuchePageModuleScripts(
+        stripAgendaRailModuleScripts(stripUmamiScripts(html)),
+      ),
     ),
   );
   expect(withoutAllowed).not.toMatch(/<script[^>]*\ssrc=/i);

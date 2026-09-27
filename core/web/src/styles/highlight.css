@@ -1,0 +1,152 @@
+.highlight {
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  margin-block-start: 2rem;
+  padding-block-start: 1.5rem;
+}
+
+.highlight ::selection {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+}
+
+.highlight-track {
+  display: flex;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  overflow-x: auto;
+  padding: 0;
+  scroll-padding-inline: 0.75rem;
+  scroll-snap-type: x mandatory;
+  scrollbar-color: var(--color-ink, #231f20) transparent;
+}
+
+.highlight-track:focus-visible,
+.highlight-card:focus-visible,
+.highlight-controls button:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
+.highlight-item {
+  flex: 0 0 min(28rem, 78%);
+  scroll-snap-align: center;
+}
+
+.highlight-card {
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 100%;
+  text-decoration: none;
+}
+
+.highlight-media {
+  aspect-ratio: 3 / 2;
+  background: var(--highlight-type, var(--color-ink, #231f20));
+  overflow: hidden;
+}
+
+.highlight-media[data-type="aktivitaet"] {
+  --highlight-type: var(--color-type-aktivitaet, #231f20);
+}
+
+.highlight-media[data-type="treffpunkt"] {
+  --highlight-type: var(--color-type-treffpunkt, #231f20);
+}
+
+.highlight-media[data-type="ressource"] {
+  --highlight-type: var(--color-type-ressource, #231f20);
+}
+
+.highlight-image,
+.highlight-tint {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.highlight-image {
+  object-fit: cover;
+}
+
+.highlight-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.highlight-category {
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.highlight-label {
+  align-self: flex-start;
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1.2;
+  padding: 0.15rem 0.4rem;
+}
+
+.highlight-title {
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.highlight-card:hover .highlight-title,
+.highlight-card:focus-visible .highlight-title {
+  text-decoration: underline;
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.16em;
+}
+
+.highlight-text {
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.highlight-controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+}
+
+.highlight-controls:not(:has(button:not([hidden]))) {
+  display: none;
+}
+
+.highlight-controls button {
+  background: var(--color-ink, #231f20);
+  border: 0;
+  border-radius: 0;
+  color: var(--color-paper, #fff);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 900;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.55rem 1rem;
+}
+
+.highlight-controls button:disabled {
+  opacity: 0.35;
+}
+
+.highlight-controls button[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight-track {
+    scroll-behavior: auto;
+  }
+}

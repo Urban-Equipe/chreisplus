@@ -92,6 +92,10 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       "Das läuft heute im Kreis 1",
       "Warst du schon mal hier?",
     ]);
+    expect(html).toContain('aria-label="Hervorhebungen"');
+    expect(html).toContain("Zufallstreffer");
+    expect(html).toContain('href="/de/aktivitaet/woche/"');
+    expect(html).not.toContain('href="/de/treffpunkt/park/"');
     assertNoClientJs(html);
     expect(existsSync(join(clientDist, "de/kreis/1/index.html"))).toBe(false);
   });
@@ -102,6 +106,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     const html = await response.text();
     expect(html).toContain('content="noindex"');
     expect(html).toContain("Keine Einträge.");
+    expect(html).not.toContain("Zufallstreffer");
     expect(html).not.toContain('type="application/ld+json"');
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/2/"');
     expect(html).toContain('href="/de/karte/treffpunkt/kreis/2/"');
@@ -146,6 +151,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
         (match) => match[1],
       );
       expect(h2).toEqual(["Das läuft heute", "Warst du schon mal hier?"]);
+      expect(html).toContain('aria-label="Hervorhebungen"');
+      expect(html).toContain("Zufallstreffer");
+      expect(html).toContain('href="/de/treffpunkt/park/"');
       expect(html).toContain('href="/de/agenda/aktivitaet/"');
       expect(html).toContain('href="/de/karte/treffpunkt/"');
       expect(html).not.toContain("/de/agenda/aktivitaet/kreis/");

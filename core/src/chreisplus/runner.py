@@ -28,6 +28,7 @@ from chreisplus.geo.geocode_cache import build_production_geocoder
 from chreisplus.geo.quartier import assign_quartier
 from chreisplus.health import classify_source_health
 from chreisplus.health_log import log_source_run
+from chreisplus.hervorhebungen import sync_hervorhebungen
 from chreisplus.issues import RecordIssue
 from chreisplus.media.http_images import prepare_http_images
 from chreisplus.media.zip_images import (
@@ -125,6 +126,26 @@ def load_follow_fingerprints(instance_dir: Path) -> dict[str, dict[str, dict]]:
     return out
 
 
+def _pocketbase_unavailable(
+    instance_dir: Path, started: float, *, dry_run: bool
+) -> tuple[int, dict]:
+    entries = []
+    for path in sorted(instance_dir.glob("quellen/*.yml")):
+        entries.append(
+            source_report(
+                id=path.stem,
+                status="skipped",
+                skip_reason="pocketbase unavailable",
+            )
+        )
+    report = build_report(entries, time.perf_counter() - started)
+    if dry_run:
+        sys.stdout.write(dumps_report(report))
+    else:
+        write_json(instance_dir / RUN_REPORT_PATH, report)
+    return 1, report
+
+
 def run(
     instance_dir: Path,
     *,
@@ -145,21 +166,11 @@ def run(
 
     sync = sync_quellen_aktiv(instance_dir, dry_run=dry_run)
     if not sync.ok:
-        entries = []
-        for path in sorted(instance_dir.glob("quellen/*.yml")):
-            entries.append(
-                source_report(
-                    id=path.stem,
-                    status="skipped",
-                    skip_reason="pocketbase unavailable",
-                )
-            )
-        report = build_report(entries, time.perf_counter() - started)
-        if dry_run:
-            sys.stdout.write(dumps_report(report))
-        else:
-            write_json(instance_dir / RUN_REPORT_PATH, report)
-        return 1, report
+        return _pocketbase_unavailable(instance_dir, started, dry_run=dry_run)
+
+    highlights = sync_hervorhebungen(instance_dir, dry_run=dry_run, now=now)
+    if not highlights.ok:
+        return _pocketbase_unavailable(instance_dir, started, dry_run=dry_run)
 
     members = load_members(instance_dir)
     cluster_rows = load_cluster_rows(instance_dir)
