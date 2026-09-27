@@ -254,10 +254,19 @@ export function stripSuchePageModuleScripts(html: string): string {
   return html.replace(SUCHE_PAGE_MODULE_SCRIPT, "");
 }
 
+const HERVORHEBEN_FORM_MODULE_SCRIPT =
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*HervorhebenForm[^"]*"[^>]*>\s*<\/script>/gi;
+
+export function stripHervorhebenFormModuleScripts(html: string): string {
+  return html.replace(HERVORHEBEN_FORM_MODULE_SCRIPT, "");
+}
+
 export function assertNoClientJs(html: string) {
-  const withoutAllowed = stripHighlightModuleScripts(
-    stripSuchePageModuleScripts(
-      stripAgendaRailModuleScripts(stripUmamiScripts(html)),
+  const withoutAllowed = stripHervorhebenFormModuleScripts(
+    stripHighlightModuleScripts(
+      stripSuchePageModuleScripts(
+        stripAgendaRailModuleScripts(stripUmamiScripts(html)),
+      ),
     ),
   );
   expect(withoutAllowed).not.toMatch(/<script[^>]*\ssrc=/i);

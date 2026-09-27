@@ -5,7 +5,15 @@ import type { KategorieDef } from "../export/load-config";
 import { entityMediaUrl } from "../media-url";
 import type { JoinedEntity } from "../types";
 
+export const TIPP = "Tipp";
 export const ZUFALLSTREFFER = "Zufallstreffer";
+
+export type HighlightLabel = typeof TIPP | typeof ZUFALLSTREFFER;
+
+export type HighlightChoice = {
+  entity: JoinedEntity;
+  label: HighlightLabel;
+};
 
 export type HighlightCard = {
   id: string;
@@ -15,6 +23,7 @@ export type HighlightCard = {
   description: string | null;
   imageSrc: string | null;
   typeKey: RoutedType;
+  label: HighlightLabel;
 };
 
 function categoryLabel(
@@ -64,11 +73,11 @@ function routedType(entity: JoinedEntity): RoutedType {
 }
 
 export function highlightCards(
-  entities: JoinedEntity[],
+  choices: HighlightChoice[],
   kategorien: KategorieDef[],
   base: string,
 ): HighlightCard[] {
-  return entities.map((entity) => {
+  return choices.map(({ entity, label }) => {
     const text = beschreibungDe(entity);
     return {
       id: entity.id,
@@ -78,6 +87,7 @@ export function highlightCards(
       description: text === null ? null : capBeschreibung(text),
       imageSrc: ownImage(entity, base),
       typeKey: routedType(entity),
+      label,
     };
   });
 }

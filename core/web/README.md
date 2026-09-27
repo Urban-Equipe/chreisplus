@@ -119,6 +119,21 @@ Optional sind `PB_URL` (Standard `http://127.0.0.1:8090`) und `PB_COLLECTION`
 verwendet. Sämtliche Variablen sind ausschließlich serverseitig zu setzen und
 dürfen nicht als `PUBLIC_*` an den Browser ausgeliefert werden.
 
+### Tipp-Relay
+
+`POST /de/hervorheben/senden/` läuft im selben Node-SSR-Prozess. Der Browser
+spricht nicht mit PocketBase. Ein öffentlicher Tipp löst keinen Neuaufbau aus.
+
+- `PB_API_TOKEN` — Superuser-Token, Schreibzugriff auf `hervorhebungen`
+- `HERVORHEBUNG_RATE_LIMIT_SALT` — Salt für die gehashte IP; in Produktion
+  zwingend. 20 Tipps pro Stunde und IP, nur im Prozessspeicher
+- optional `PB_URL` (Standard `http://127.0.0.1:8090`)
+
+Die Collection heisst fest `hervorhebungen`, unabhängig von `PB_COLLECTION`.
+Die Instanz ist der Ordnername von `CHREISPLUS_INSTANCE`. Gespeichert werden
+Eintrag, Typ, Status, Zeitpunkt und Zähler. Keine IP, kein Cookie, kein
+Fingerabdruck. `sichtbar_ab` und `gueltig_bis` setzt dieser Relay nicht.
+
 ### Mail-Abo (Block 4)
 
 Public routes under `/de/abo/*` run in the same Node SSR process as Meldungen.

@@ -1,5 +1,5 @@
 ---
-import { type HighlightCard, ZUFALLSTREFFER } from "../lib/hervorhebung/model";
+import type { HighlightCard } from "../lib/hervorhebung/model";
 import "../styles/highlight.css";
 
 interface Props {
@@ -26,7 +26,7 @@ const { cards } = Astro.props;
                 {card.category !== null && (
                   <span class="hl2 highlight-category">{card.category}</span>
                 )}
-                <span class="highlight-label">{ZUFALLSTREFFER}</span>
+                <span class="highlight-label">{card.label}</span>
                 <span class="highlight-title">{card.title}</span>
                 {card.description !== null && (
                   <span class="highlight-text">{card.description}</span>
