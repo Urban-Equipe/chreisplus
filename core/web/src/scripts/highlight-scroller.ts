@@ -1,12 +1,61 @@
+export const HIGHLIGHT_ADVANCE_MS = 4000;
+
 export function stepIndex(
   current: number,
   direction: -1 | 1,
   count: number,
 ): number {
-  if (count <= 0) {
+  if (count <= 1) {
     return 0;
   }
-  return Math.min(count - 1, Math.max(0, current + direction));
+  return (current + direction + count) % count;
+}
+
+export function timerRuns(state: {
+  count: number;
+  pointerInside: boolean;
+  focusInside: boolean;
+  reducedMotion: boolean;
+}): boolean {
+  return (
+    state.count >= 2 &&
+    !state.pointerInside &&
+    !state.focusInside &&
+    !state.reducedMotion
+  );
+}
+
+export function domIndexForReal(realIndex: number, count: number): number {
+  if (count < 2) {
+    return realIndex;
+  }
+  return realIndex + 1;
+}
+
+export function realIndexFromDom(domIndex: number, count: number): number {
+  if (count < 2) {
+    return 0;
+  }
+  if (domIndex <= 0) {
+    return count - 1;
+  }
+  if (domIndex >= count + 1) {
+    return 0;
+  }
+  return domIndex - 1;
+}
+
+export function highlightSide(
+  domIndex: number,
+  centeredDom: number,
+): "before" | "center" | "after" {
+  if (domIndex < centeredDom) {
+    return "before";
+  }
+  if (domIndex > centeredDom) {
+    return "after";
+  }
+  return "center";
 }
 
 export function highlightScrollBehavior(

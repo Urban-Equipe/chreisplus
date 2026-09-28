@@ -21,9 +21,14 @@ import {
 import type { QuellenAktivSnapshot } from "../src/lib/quellen/aktiv";
 import type { JoinedEntity } from "../src/lib/types";
 import {
+  domIndexForReal,
+  HIGHLIGHT_ADVANCE_MS,
   highlightScrollBehavior,
+  highlightSide,
   mountHighlightScroller,
+  realIndexFromDom,
   stepIndex,
+  timerRuns,
 } from "../src/scripts/highlight-scroller";
 import { webRoot } from "./helpers/build-harness";
 
@@ -388,12 +393,42 @@ describe("highlightCards", () => {
 });
 
 describe("highlight scroller", () => {
-  it("steps one card and clamps at the ends", () => {
-    expect(stepIndex(0, -1, 7)).toBe(0);
+  it("wraps one step and stays put for a single slide", () => {
+    expect(stepIndex(0, -1, 7)).toBe(6);
+    expect(stepIndex(6, 1, 7)).toBe(0);
     expect(stepIndex(0, 1, 7)).toBe(1);
-    expect(stepIndex(6, 1, 7)).toBe(6);
     expect(stepIndex(0, 1, 1)).toBe(0);
+    expect(stepIndex(0, -1, 1)).toBe(0);
     expect(stepIndex(3, 1, 0)).toBe(0);
+  });
+
+  it("advances every 4000ms only when two slides can move unattended", () => {
+    expect(HIGHLIGHT_ADVANCE_MS).toBe(4000);
+    const running = {
+      count: 3,
+      pointerInside: false,
+      focusInside: false,
+      reducedMotion: false,
+    };
+    expect(timerRuns(running)).toBe(true);
+    expect(timerRuns({ ...running, count: 1 })).toBe(false);
+    expect(timerRuns({ ...running, pointerInside: true })).toBe(false);
+    expect(timerRuns({ ...running, focusInside: true })).toBe(false);
+    expect(timerRuns({ ...running, reducedMotion: true })).toBe(false);
+  });
+
+  it("maps end clones back to the real slides", () => {
+    expect(domIndexForReal(0, 1)).toBe(0);
+    expect(realIndexFromDom(0, 1)).toBe(0);
+    expect(domIndexForReal(0, 3)).toBe(1);
+    expect(domIndexForReal(2, 3)).toBe(3);
+    expect(realIndexFromDom(0, 3)).toBe(2);
+    expect(realIndexFromDom(1, 3)).toBe(0);
+    expect(realIndexFromDom(3, 3)).toBe(2);
+    expect(realIndexFromDom(4, 3)).toBe(0);
+    expect(highlightSide(0, 1)).toBe("before");
+    expect(highlightSide(1, 1)).toBe("center");
+    expect(highlightSide(2, 1)).toBe("after");
   });
 
   it("scrolls instantly when motion is reduced", () => {
