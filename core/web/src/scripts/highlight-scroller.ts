@@ -464,19 +464,16 @@ export function mountHighlightScroller(
   track.addEventListener("scroll", settle, { passive: true });
   const endPointer = () => {
     pointerDown = false;
+    view?.removeEventListener("pointerup", endPointer);
+    view?.removeEventListener("pointercancel", endPointer);
     finishReducedSnap();
   };
-  track.addEventListener("pointerdown", (event) => {
+  track.addEventListener("pointerdown", () => {
     pointerDown = true;
     snapLock = null;
     track.style.scrollSnapType = "";
-    const pointerId = event?.pointerId;
-    if (
-      typeof track.setPointerCapture === "function" &&
-      typeof pointerId === "number"
-    ) {
-      track.setPointerCapture(pointerId);
-    }
+    view?.addEventListener("pointerup", endPointer);
+    view?.addEventListener("pointercancel", endPointer);
   });
   track.addEventListener("pointerup", endPointer);
   track.addEventListener("pointercancel", endPointer);

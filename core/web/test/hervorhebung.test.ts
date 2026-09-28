@@ -1238,10 +1238,34 @@ describe("highlight scroller", () => {
     carousel.fire("scroll");
     expect(carousel.scrollLeft).toBe(140);
 
-    carousel.fire("pointercancel");
+    carousel.fireView("pointercancel");
 
     expect(carousel.scrollLeft).toBe(100);
-    expect(carousel.captured).toEqual([3]);
+    expect(carousel.captured).toEqual([]);
+    expect(carousel.viewListenerCount("pointerup")).toBe(0);
+    expect(carousel.viewListenerCount("pointercancel")).toBe(0);
+  });
+
+  it("keeps a card press from retargeting the click to the track", () => {
+    const carousel = mountReducedCarousel();
+    const centredLink = carousel.kids[1]?.link;
+    const neighbour = carousel.kids[2];
+    carousel.fire("pointerdown", { pointerId: 3 });
+    expect(carousel.captured).toEqual([]);
+
+    carousel.scrollLeft = 140;
+    carousel.fire("scroll");
+    carousel.fireView("pointerup");
+    expect(carousel.scrollLeft).toBe(100);
+
+    const centred = carousel.click(centredLink);
+    expect(centred.target).toBe(centredLink);
+    expect(centred.prevented).toBe(false);
+
+    const moved = carousel.click(neighbour);
+    expect(moved.target).toBe(neighbour);
+    expect(moved.prevented).toBe(true);
+    expect(carousel.scrollLeft).toBe(200);
   });
 });
 
@@ -1508,6 +1532,7 @@ function mountReducedCarousel(options?: { width?: number }) {
   let scrollLeft = width <= 0 ? 0 : 100;
   let onLayout: (() => void) | undefined;
   const captured: number[] = [];
+  const viewListeners = new Map<string, Set<() => void>>();
   const listeners = new Map<
     string,
     Array<(event?: { pointerId?: number }) => void>
@@ -1548,6 +1573,12 @@ function mountReducedCarousel(options?: { width?: number }) {
           if (type === "resize") {
             onLayout = listener;
           }
+          const set = viewListeners.get(type) ?? new Set();
+          set.add(listener);
+          viewListeners.set(type, set);
+        },
+        removeEventListener(type: string, listener: () => void) {
+          viewListeners.get(type)?.delete(listener);
         },
         ResizeObserver: class {
           constructor(callback: () => void) {
@@ -1697,12 +1728,25 @@ function mountReducedCarousel(options?: { width?: number }) {
       }
     },
     click(target: unknown) {
+      const delivered = captured.length > 0 ? track : target;
+      let prevented = false;
       for (const listener of rootListeners.get("click") ?? []) {
         listener({
-          target,
-          preventDefault() {},
+          target: delivered,
+          preventDefault() {
+            prevented = true;
+          },
         });
       }
+      return { target: delivered, prevented };
+    },
+    fireView(type: string) {
+      for (const listener of viewListeners.get(type) ?? []) {
+        listener();
+      }
+    },
+    viewListenerCount(type: string) {
+      return viewListeners.get(type)?.size ?? 0;
     },
   };
 }
