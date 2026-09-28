@@ -114,8 +114,13 @@ def _list_rows(
             raise TypeError("hervorhebungen list has no items")
         rows.extend(items)
         total_pages = listed.get("totalPages", 1)
-        if not isinstance(total_pages, int) or total_pages < 1:
+        if not isinstance(total_pages, int):
             raise ValueError("hervorhebungen list has no page count")
+        # PocketBase 0.40 reports totalPages 0 when the filtered list is empty.
+        if total_pages < 1:
+            if items:
+                raise ValueError("hervorhebungen list has no page count")
+            return rows
         if page >= total_pages:
             return rows
         page += 1
