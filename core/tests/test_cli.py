@@ -168,6 +168,20 @@ def test_cli_quellen_aktiv_writes_snapshot_without_token(tmp_path: Path):
     assert payload["quellen"]["orte"] is True
 
 
+def test_cli_saison_without_token_exits_0(tmp_path: Path):
+    instance = tmp_path / "inst"
+    instance.mkdir()
+    (instance / "theme.yml").write_text(
+        "active_season: herbst\n", encoding="utf-8"
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        main(["saison", "--instance", str(instance)])
+
+    assert exc.value.code == 0
+    assert not (instance / "state" / "saison.json").exists()
+
+
 def test_run_enables_live_geocode(monkeypatch, tmp_path: Path):
     seen = {}
 

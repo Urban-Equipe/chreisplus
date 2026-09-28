@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from chreisplus.quellen_aktiv import sync_quellen_aktiv
+from chreisplus.saison import sync_saison
 from chreisplus.runner import run
 
 _FIXTURES_DIR = Path(__file__).resolve().parents[2] / "fixtures"
@@ -20,9 +21,16 @@ def main(argv: list[str] | None = None) -> None:
         "quellen-aktiv", help="Sync source on/off flags and write the snapshot"
     )
     aktiv_p.add_argument("--instance", type=Path, required=True)
+    saison_p = sub.add_parser(
+        "saison", help="Sync the live season and write the snapshot"
+    )
+    saison_p.add_argument("--instance", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "quellen-aktiv":
         result = sync_quellen_aktiv(args.instance)
+        raise SystemExit(0 if result.ok else 1)
+    if args.command == "saison":
+        result = sync_saison(args.instance)
         raise SystemExit(0 if result.ok else 1)
     code, _report = run(
         args.instance,
