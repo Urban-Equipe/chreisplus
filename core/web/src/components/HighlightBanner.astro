@@ -10,40 +10,30 @@ const { cards } = Astro.props;
 ---
 
 {cards.length > 0 && (
-    <section class="highlight" aria-label="Hervorhebungen" data-highlight>
-      <ol class="highlight-track" tabindex="0">
-        {cards.map((card) => (
-          <li class="highlight-item" data-highlight-item>
-            <a class="highlight-card" href={card.href}>
-              <span class="highlight-media" data-type={card.typeKey}>
-                {card.imageSrc !== null ? (
-                  <img class="highlight-image" src={card.imageSrc} alt="" />
-                ) : (
-                  <span class="highlight-tint" aria-hidden="true" />
-                )}
-              </span>
-              <span class="highlight-copy">
+  <section class="highlight" aria-label="Hervorhebungen" data-highlight>
+    <ol class="highlight-track" tabindex="0">
+      {cards.map((card) => (
+        <li class="highlight-item" data-highlight-item data-type={card.typeKey}>
+          <a class="highlight-card" href={card.href}>
+            <span class="highlight-content">
+              <span class="highlight-chips">
                 {card.category !== null && (
-                  <span class="hl2 highlight-category">{card.category}</span>
+                  <span class="highlight-chip">{card.category}</span>
                 )}
-                <span class="highlight-label">{card.label}</span>
-                <span class="highlight-title">{card.title}</span>
-                {card.description !== null && (
-                  <span class="highlight-text">{card.description}</span>
-                )}
+                <span class="highlight-chip">{card.label}</span>
               </span>
-            </a>
-          </li>
-        ))}
-      </ol>
-      <div class="highlight-controls">
-        <button type="button" data-highlight-dir="-1" hidden>
-          Zurück
-        </button>
-        <button type="button" data-highlight-dir="1" hidden>
-          Weiter
-        </button>
-      </div>
-      <script src="../scripts/highlight-scroller-client.ts"></script>
-    </section>
-  )}
+              {card.imageSrc !== null && (
+                <img class="highlight-image" src={card.imageSrc} alt="" />
+              )}
+              <span class="highlight-title">{card.title}</span>
+              {card.description !== null && (
+                <span class="highlight-text">{card.description}</span>
+              )}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <script src="../scripts/highlight-scroller-client.ts"></script>
+  </section>
+)}

@@ -891,12 +891,16 @@ describe("HighlightBanner", () => {
     expect(html).toContain("Alpha");
     expect(html).toContain("Kurz");
     expect(html).toContain('src="/bilder/a.jpg"');
+    expect(html).not.toContain("Zurück");
+    expect(html).not.toContain("Weiter");
+    expect(html).not.toContain("highlight-tint");
+    expect(html).not.toContain("data-highlight-clone");
+    expect(html).not.toContain("aria-hidden");
     expect(html).toContain('data-type="treffpunkt"');
     expect(html).toContain('data-type="aktivitaet"');
-    expect(html).toContain("highlight-tint");
-    expect(html).toContain(">Zurück<");
-    expect(html).toContain(">Weiter<");
-    expect(html).toContain("hidden");
+    expect(html).toContain('class="highlight-chip"');
+    expect(html).toContain("highlight-content");
+    expect(html.match(/<img\b/g)).toHaveLength(1);
     expect(html).not.toMatch(/<h2\b/);
     expect(html).toContain('aria-label="Hervorhebungen"');
     expect(html).toMatch(
