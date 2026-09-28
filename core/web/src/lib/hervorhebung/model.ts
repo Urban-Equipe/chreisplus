@@ -61,6 +61,10 @@ function ownImage(entity: JoinedEntity, base: string): string | null {
   return entityMediaUrl((first as { bild_url?: unknown }).bild_url, base);
 }
 
+export function hasOwnHighlightImage(entity: JoinedEntity): boolean {
+  return ownImage(entity, "/") !== null;
+}
+
 function routedType(entity: JoinedEntity): RoutedType {
   if (
     entity.entitaet === "treffpunkt" ||

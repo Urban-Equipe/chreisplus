@@ -10,6 +10,7 @@ import { occurrences } from "../zeit/occurrences";
 import { openRemainingWindow, type TimeWindow } from "../zeit/windows";
 import type { HervorhebungConfig } from "./config";
 import {
+  hasOwnHighlightImage,
   type HighlightChoice,
   type HighlightLabel,
   TIPP,
@@ -251,7 +252,10 @@ export function selectBanner(input: HighlightQuery): HighlightChoice[] {
     input.config.plaetze - shownFixed.length - shownTips.length;
   const random = input.entities
     .filter(
-      (entity) => eligible(entity, byId, input) && !exclude.has(entity.id),
+      (entity) =>
+        eligible(entity, byId, input) &&
+        !exclude.has(entity.id) &&
+        hasOwnHighlightImage(entity),
     )
     .sort(
       byRank((entity) =>

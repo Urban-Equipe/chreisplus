@@ -128,6 +128,7 @@ function place(
     entitaet: "treffpunkt",
     slug,
     titel: { de: slug },
+    bilder: [{ bild_url: `/bilder/${slug}.jpg`, bild_herkunft: "eigen" }],
     ...(quartier === null ? {} : { quartier }),
   } as JoinedEntity;
 }
@@ -150,6 +151,16 @@ function activity(
     start,
     ...extra,
   } as JoinedEntity;
+}
+
+function withImage(entity: JoinedEntity): JoinedEntity {
+  entity.bilder = [
+    {
+      bild_url: `/bilder/${String(entity.slug)}.jpg`,
+      bild_herkunft: "eigen",
+    },
+  ];
+  return entity;
 }
 
 function slugsOf(
@@ -272,7 +283,7 @@ describe("selectHighlights", () => {
       activity("vergangen", "2026-09-20T10:00:00+02:00", {
         ende: "2026-09-20T12:00:00+02:00",
       }),
-      activity("im-vorlauf", "2026-09-25T10:00:00+02:00"),
+      withImage(activity("im-vorlauf", "2026-09-25T10:00:00+02:00")),
       activity("zu-spaet", "2026-10-20T10:00:00+02:00"),
     ];
     expect(slugsOf(entities, "stadt").sort()).toEqual(["im-vorlauf"]);
@@ -280,9 +291,11 @@ describe("selectHighlights", () => {
 
   it("keeps a running recurrence whose next date is outside the lead", () => {
     const entities = [
-      activity("reihe", "2026-10-20T10:00:00+02:00", {
-        wiederholung: "FREQ=WEEKLY",
-      }),
+      withImage(
+        activity("reihe", "2026-10-20T10:00:00+02:00", {
+          wiederholung: "FREQ=WEEKLY",
+        }),
+      ),
       activity("aus", "2026-08-01T10:00:00+02:00", {
         wiederholung: "FREQ=DAILY;UNTIL=20260815T000000Z",
       }),
@@ -320,6 +333,7 @@ describe("highlightCards", () => {
     const entity = place("park");
     entity.kategorien = ["meet", "food"];
     entity.beschreibung = { de: "Kurz" };
+    delete entity.bilder;
     const [card] = highlightCards(
       [{ entity, label: ZUFALLSTREFFER }],
       kategorien,
