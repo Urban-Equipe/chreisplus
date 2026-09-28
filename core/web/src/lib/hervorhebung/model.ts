@@ -3,7 +3,6 @@ import { capBeschreibung } from "../detail/format";
 import { entityPath, type RoutedType } from "../detail/paths";
 import type { KategorieDef } from "../export/load-config";
 import { entityMediaUrl } from "../media-url";
-import { hasUnsafeAsciiWhitespaceOrControl } from "../theme/resolve-image";
 import type { JoinedEntity } from "../types";
 
 export const TIPP = "Tipp";
@@ -47,31 +46,6 @@ function categoryLabel(
   return null;
 }
 
-function remoteHighlightUrl(src: unknown): string | null {
-  if (
-    typeof src !== "string" ||
-    src.length === 0 ||
-    hasUnsafeAsciiWhitespaceOrControl(src)
-  ) {
-    return null;
-  }
-  let url: URL;
-  try {
-    url = new URL(src);
-  } catch {
-    return null;
-  }
-  if (
-    (url.protocol !== "http:" && url.protocol !== "https:") ||
-    url.username !== "" ||
-    url.password !== "" ||
-    url.hostname.length === 0
-  ) {
-    return null;
-  }
-  return src;
-}
-
 function highlightImage(entity: JoinedEntity, base: string): string | null {
   const bilder = entity.bilder;
   if (!Array.isArray(bilder) || bilder.length === 0) {
@@ -81,8 +55,7 @@ function highlightImage(entity: JoinedEntity, base: string): string | null {
   if (first === null || typeof first !== "object") {
     return null;
   }
-  const src = (first as { bild_url?: unknown }).bild_url;
-  return remoteHighlightUrl(src) ?? entityMediaUrl(src, base);
+  return entityMediaUrl((first as { bild_url?: unknown }).bild_url, base);
 }
 
 export function hasOwnHighlightImage(entity: JoinedEntity): boolean {
