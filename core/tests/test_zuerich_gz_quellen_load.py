@@ -57,13 +57,19 @@ def test_gz_quellen_load():
     assert aktivitaet.follow.exclude == (".social-bookmark-icons",)
     assert aktivitaet.follow.required is False
     assert aktivitaet.mapping["beschreibung"] == {
-        "path": "detail",
-        "transform": "html_text",
+        "join": [
+            {"path": "detail", "transform": "html_text"},
+            {"path": "facts_left", "transform": "html_text"},
+            {"path": "facts_right", "transform": "html_text"},
+        ],
+        "separator": "\n",
     }
     from chreisplus.register.models import HttpImagesMediaConfig
 
     assert aktivitaet.follow.selectors == {
-        "detail": ".partial::html",
+        "detail": ".partial > .col-xl-8 > .row > .col-xl-6:nth-child(2)::html",
+        "facts_left": ".partial .col-lg-6:nth-child(1)::html",
+        "facts_right": ".partial .col-lg-6:nth-child(2)::html",
         "image": "img.lozad::attr(data-src)",
     }
     assert aktivitaet.mapping["bilder"] == {"path": "_media.bilder"}

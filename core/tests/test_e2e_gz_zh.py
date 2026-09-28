@@ -38,8 +38,14 @@ mapping:
   weblokalisierung: url
   kategorien: sparten
   beschreibung:
-    path: detail
-    transform: html_text
+    join:
+      - path: detail
+        transform: html_text
+      - path: facts_left
+        transform: html_text
+      - path: facts_right
+        transform: html_text
+    separator: "\\n"
   bilder:
     path: _media.bilder
 kategorien_mapping:
@@ -55,7 +61,9 @@ pagination:
 follow:
   url: url
   selectors:
-    detail: ".partial::html"
+    detail: ".partial > .col-xl-8 > .row > .col-xl-6:nth-child(2)::html"
+    facts_left: ".partial .col-lg-6:nth-child(1)::html"
+    facts_right: ".partial .col-lg-6:nth-child(2)::html"
     image: "img.lozad::attr(data-src)"
   exclude:
     - .social-bookmark-icons
@@ -229,14 +237,14 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
     assert aktivitaeten_by_title["Yoga"]["treffpunkt_id"] == "tp_gz-oerlikon"
     assert aktivitaeten_by_title["Spieltreff"]["treffpunkt_id"] == "tp_gz-affoltern"
     yoga = aktivitaeten_by_title["Yoga"]
-    lines = [line for line in yoga["beschreibung"]["de"].splitlines() if line]
-    assert lines[0] == "Kosten"
-    assert "gratis" in yoga["beschreibung"]["de"]
-    assert "ohne Anmeldung" in yoga["beschreibung"]["de"]
-    assert "Im Sprach-Café üben." in yoga["beschreibung"]["de"]
+    assert yoga["beschreibung"]["de"] == (
+        "Im Sprach-Café üben.\nDaten\nmontags\nKosten\ngratis\nAnmeldung\nohne Anmeldung"
+    )
     assert "Facebook" not in yoga["beschreibung"]["de"]
     spiel = aktivitaeten_by_title["Spieltreff"]
-    assert "5 Franken" in spiel["beschreibung"]["de"]
+    assert spiel["beschreibung"]["de"] == (
+        "Offener Treff zum Spielen.\nOrt\nSaal\nKosten\n5 Franken\nAnmeldung\nohne Anmeldung"
+    )
     assert "Facebook" not in spiel["beschreibung"]["de"]
     assert yoga["bilder"][0]["bild_herkunft"] == "quelle"
     assert yoga["bilder"][0]["bild_url"].startswith("/bilder/gz-zh/")

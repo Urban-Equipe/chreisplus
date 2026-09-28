@@ -1119,18 +1119,29 @@ def _adapter_timeout_s(source: Source) -> float:
     return float(source.adapter_timeout_s)
 
 
+def _expression_reads_follow(expr: object, keys: dict[str, str]) -> bool:
+    if isinstance(expr, str):
+        return expr in keys
+    if not isinstance(expr, dict):
+        return False
+    path = expr.get("path")
+    if isinstance(path, str) and path in keys:
+        return True
+    parts = expr.get("join")
+    return isinstance(parts, list) and any(
+        _expression_reads_follow(part, keys) for part in parts
+    )
+
+
 def _follow_mapped_fields(source: Source) -> tuple[str, ...]:
     if source.follow is None:
         return ()
-    names: list[str] = []
     keys = source.follow.selectors
-    for name, expr in source.mapping.items():
-        if isinstance(expr, str):
-            if expr in keys:
-                names.append(name)
-        elif isinstance(expr, dict) and expr.get("path") in keys:
-            names.append(name)
-    return tuple(names)
+    return tuple(
+        name
+        for name, expr in source.mapping.items()
+        if _expression_reads_follow(expr, keys)
+    )
 
 
 def _carry_follow_fields(document: dict, existing: dict, source: Source) -> None:
