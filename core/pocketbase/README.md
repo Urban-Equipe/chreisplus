@@ -118,9 +118,14 @@ Changing `saison` POSTs the same `QUELLEN_REBUILD_URL` (and optional
 runs `chreisplus saison` and then the site build. Until the new release is
 live, the previous site stays visible.
 
-If `QUELLEN_REBUILD_URL` is unset, the season still saves and the public site
-waits for the next publish. The build reads `state/saison.json`. Without
-`PB_API_TOKEN`, that file is removed and `theme.yml` `active_season` is used.
+After a season change, `rebuild_status` is `gestartet` when the rebuild POST
+returns 2xx, and `fehlgeschlagen` otherwise. `rebuild_hinweis` is
+`Neuaufbau wurde angefordert. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.`
+when it started, and
+`Neuaufbau nicht gestartet: QUELLEN_REBUILD_URL ist nicht gesetzt.`
+when `QUELLEN_REBUILD_URL` is missing. The season still saves. The build reads
+`state/saison.json`. Without `PB_API_TOKEN`, that file is removed and
+`theme.yml` `active_season` is used.
 
 Operator smoke (not part of `pytest` / `npm test`): set Sommer, wait for the
 rebuild, confirm the public type colors match the Sommer row in `theme.yml`,
