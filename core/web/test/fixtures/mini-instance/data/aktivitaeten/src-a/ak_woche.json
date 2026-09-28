@@ -1,5 +1,12 @@
 {
   "adresse": "Teststrasse 1",
+  "beschreibung": { "de": "Wöchentlicher Treff im Testquartier." },
+  "bilder": [
+    {
+      "bild_url": "/bilder/src-a/woche.jpg",
+      "bild_herkunft": "eigen"
+    }
+  ],
   "external_id": "src-a:event-2",
   "first_seen": "2026-08-28T12:00:00+02:00",
   "id": "ak_woche",
