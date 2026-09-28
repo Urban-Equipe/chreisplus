@@ -48,7 +48,11 @@ def _load_follow(raw: dict) -> CrawlFollow | None:
 
 
 def _static_image_file(quelle_path: Path, raw_file: object) -> Path:
-    if not isinstance(raw_file, str) or raw_file == "" or raw_file.startswith(("/", "\\")):
+    if (
+        not isinstance(raw_file, str)
+        or raw_file == ""
+        or raw_file.startswith(("/", "\\"))
+    ):
         raise ValueError("static_image file must be a relative path")
     relative = PurePosixPath(raw_file)
     if relative.is_absolute() or ".." in relative.parts or "\\" in raw_file:

@@ -2162,7 +2162,9 @@ PNG_LOGO = b"\x89PNG\r\n\x1a\n" + b"shared-logo"
 
 def test_static_image_is_published_once_for_every_record(tmp_path: Path):
     fixtures = tmp_path / "fixtures"
-    write_places_geojson(fixtures, [("p1", "NBH Eins"), ("p2", "Verein Nachbarschaftshilfe")])
+    write_places_geojson(
+        fixtures, [("p1", "NBH Eins"), ("p2", "Verein Nachbarschaftshilfe")]
+    )
     instance = seed_instance(tmp_path / "inst")
     (instance / "quellen" / "logo.png").write_bytes(PNG_LOGO)
     write_quelle(instance, "places.yml", STATIC_PLACES_YML)

@@ -205,11 +205,7 @@ def test_live_zuerich_opendata_sources_import_with_playground_images(tmp_path: P
     assert nachbar_media["selected"] == len(docs[NACHBARSCHAFTSHILFE]), report
     assert nachbar_media["missing"] == 0, report
     logo = (
-        instance
-        / "data"
-        / "bilder"
-        / NACHBARSCHAFTSHILFE
-        / "nachbarschaft-zuerich.png"
+        instance / "data" / "bilder" / NACHBARSCHAFTSHILFE / "nachbarschaft-zuerich.png"
     )
     assert logo.is_file()
     for doc in docs[NACHBARSCHAFTSHILFE]:
