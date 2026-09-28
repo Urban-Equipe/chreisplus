@@ -1,0 +1,87 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const pocketbaseRoot = fileURLToPath(
+  new URL("../../pocketbase", import.meta.url),
+);
+
+describe("saison migration", () => {
+  const source = readFileSync(
+    join(pocketbaseRoot, "pb_migrations/1790583780_saison.js"),
+    "utf8",
+  );
+
+  it("is admin-only with one season select per instance", () => {
+    expect(source).toContain('name: "saison"');
+    expect(source).toMatch(/listRule:\s*null/);
+    expect(source).toMatch(/viewRule:\s*null/);
+    expect(source).toMatch(/createRule:\s*null/);
+    expect(source).toMatch(/updateRule:\s*null/);
+    expect(source).toMatch(/deleteRule:\s*null/);
+    const fieldsStart = source.indexOf("fields: [");
+    const fieldsEnd = source.indexOf("\n      ],", fieldsStart);
+    const fieldsSource = source.slice(fieldsStart, fieldsEnd);
+    const hinweisAt = fieldsSource.indexOf('name: "hinweis"');
+    const instanceAt = fieldsSource.indexOf('name: "instance"');
+    const saisonAt = fieldsSource.indexOf('name: "saison"');
+    expect(hinweisAt).toBeGreaterThan(0);
+    expect(hinweisAt).toBeLessThan(instanceAt);
+    expect(instanceAt).toBeLessThan(saisonAt);
+    expect(source).toMatch(/name: "hinweis"[\s\S]{0,80}max:\s*500/);
+    expect(source).toMatch(/name: "saison"[\s\S]{0,200}maxSelect:\s*1/);
+    expect(source).toContain(
+      'values: ["fruehling", "sommer", "herbst", "winter"]',
+    );
+    expect(source).toContain("idx_saison_instance");
+    expect(source).toContain(
+      "CREATE UNIQUE INDEX idx_saison_instance ON saison (instance)",
+    );
+    expect(source).toContain('name: "created"');
+    expect(source).toContain('name: "updated"');
+  });
+});
+
+const SAISON_HINWEIS =
+  "Vorsicht: Das Ändern der Saison startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
+
+describe("saison hooks", () => {
+  const hook = readFileSync(
+    join(pocketbaseRoot, "pb_hooks/saison.pb.js"),
+    "utf8",
+  );
+
+  it("freezes the caution copy on create and update", () => {
+    expect(hook).toContain("onRecordCreate");
+    expect(hook).toContain("onRecordUpdate");
+    expect(hook).toContain(SAISON_HINWEIS);
+    expect(hook).toMatch(/e\.record\.set\(\s*"hinweis"/);
+    expect(Buffer.byteLength(SAISON_HINWEIS, "utf8")).toBeLessThanOrEqual(500);
+  });
+
+  it("does not POST a rebuild when creating a row", () => {
+    const createHook = hook.slice(
+      hook.indexOf("onRecordCreate"),
+      hook.indexOf("onRecordUpdate"),
+    );
+    expect(createHook).toContain("e.record.set(");
+    expect(createHook).toContain(SAISON_HINWEIS);
+    expect(createHook).toContain("e.next()");
+    expect(createHook).not.toContain("$http");
+    expect(createHook).not.toContain("original()");
+  });
+
+  it("posts the rebuild URL only when saison changes", () => {
+    expect(hook).toContain("onRecordAfterUpdateSuccess");
+    expect(hook).toContain("QUELLEN_REBUILD_URL");
+    expect(hook).toContain("QUELLEN_REBUILD_TOKEN");
+    expect(hook).toContain("$http.send");
+    expect(hook).toContain('reason: "saison"');
+    expect(hook).toContain('getString("saison")');
+    expect(hook).toContain('getString("instance")');
+    expect(hook).toContain("original()");
+    expect(hook).toContain("if (!saisonChanged)");
+    expect(hook).not.toContain("quellen.aktiv");
+  });
+});
