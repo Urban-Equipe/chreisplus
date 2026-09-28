@@ -1,4 +1,5 @@
 export const HIGHLIGHT_ADVANCE_MS = 4000;
+const SCROLL_END_FALLBACK_MS = 100;
 
 export function stepIndex(
   current: number,
@@ -229,7 +230,11 @@ export function mountHighlightScroller(
   let pointerInside = false;
   let focusInside = false;
   let timer: number | null = null;
+  let placed = count < 2;
+  let placing = false;
+  let scrollEndTimer: number | null = null;
   const view = track.ownerDocument?.defaultView ?? undefined;
+  const scrollEndSupported = view !== undefined && "onscrollend" in view;
 
   const mark = () => {
     section?.setAttribute("data-highlight-ready", "");
@@ -289,7 +294,76 @@ export function mountHighlightScroller(
     return domIndexForReal(toReal, count);
   };
 
+  const clearScrollEndFallback = () => {
+    if (scrollEndTimer !== null) {
+      view?.clearTimeout(scrollEndTimer);
+      scrollEndTimer = null;
+    }
+  };
+
+  const placementLanded = (): boolean => {
+    if (track.clientWidth <= 0) {
+      return false;
+    }
+    if (placed) {
+      return true;
+    }
+    const target = domIndexForReal(0, count);
+    if (visibleItemIndex(track, items).index !== target) {
+      if (!placing) {
+        placing = true;
+        items[target]?.scrollIntoView({
+          behavior: "instant",
+          inline: "center",
+          block: "nearest",
+        });
+        placing = false;
+      }
+      if (visibleItemIndex(track, items).index !== target) {
+        return false;
+      }
+    }
+    placed = true;
+    return true;
+  };
+
+  const cloneJumpInProgress = (domIndex: number): boolean => {
+    const item = items[domIndex];
+    if (item?.hasAttribute("data-highlight-clone") !== true) {
+      return false;
+    }
+    return (
+      pendingDom === domIndexForReal(realIndexFromDom(domIndex, count), count)
+    );
+  };
+
+  const adoptAbandoned = () => {
+    if (!placementLanded() || pendingDom === null) {
+      return;
+    }
+    const visible = visibleItemIndex(track, items);
+    if (visible.index === pendingDom || cloneJumpInProgress(visible.index)) {
+      return;
+    }
+    real = realIndexFromDom(visible.index, count);
+    pendingDom = null;
+    mark();
+    arm();
+  };
+
+  const scheduleScrollEndFallback = () => {
+    if (scrollEndSupported || view === undefined || pendingDom === null) {
+      return;
+    }
+    clearScrollEndFallback();
+    scrollEndTimer = view.setTimeout(() => {
+      scrollEndTimer = null;
+      adoptAbandoned();
+    }, SCROLL_END_FALLBACK_MS);
+  };
+
   const scrollToReal = (next: number, behavior: ScrollBehavior) => {
+    clearScrollEndFallback();
     const fromReal = real;
     real = count < 2 ? 0 : (next + count) % count;
     const dom = scrollTargetDom(fromReal, real);
@@ -307,10 +381,15 @@ export function mountHighlightScroller(
     if (track.clientWidth <= 0) {
       return;
     }
-    const visible = visibleItemIndex(track, items);
-    if (pendingDom !== null && visible.index !== pendingDom) {
+    if (!placementLanded()) {
       return;
     }
+    const visible = visibleItemIndex(track, items);
+    if (pendingDom !== null && visible.index !== pendingDom) {
+      scheduleScrollEndFallback();
+      return;
+    }
+    clearScrollEndFallback();
     const landed = items[visible.index];
     if (landed?.hasAttribute("data-highlight-clone") === true) {
       real = realIndexFromDom(visible.index, count);
@@ -330,6 +409,9 @@ export function mountHighlightScroller(
   };
 
   track.addEventListener("scroll", settle, { passive: true });
+  if (scrollEndSupported) {
+    track.addEventListener("scrollend", adoptAbandoned, { passive: true });
+  }
   watchLayout(track, settle);
 
   section?.addEventListener("pointerenter", () => {
@@ -386,6 +468,21 @@ export function mountHighlightScroller(
       realIndexFromDom(domIndex, count),
       highlightScrollBehavior(reducedMotion),
     );
+    const centredLink = items[domIndexForReal(real, count)]?.querySelector("a");
+    if (event.target === centredLink) {
+      return;
+    }
+    const link = centredLink as {
+      focus?: (options?: FocusOptions) => void;
+    } | null;
+    if (typeof link?.focus === "function") {
+      link.focus({ preventScroll: true });
+      return;
+    }
+    const focusTrack = track as { focus?: (options?: FocusOptions) => void };
+    if (typeof focusTrack.focus === "function") {
+      focusTrack.focus({ preventScroll: true });
+    }
   });
 
   if (count >= 2) {

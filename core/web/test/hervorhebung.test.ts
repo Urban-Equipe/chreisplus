@@ -606,6 +606,7 @@ describe("highlight scroller", () => {
   it("scrolls a wrap onto the adjacent clone and ignores early scroll events", () => {
     const timeouts: Array<{ ms: number; fn: () => void }> = [];
     const view = {
+      onscrollend: null,
       setTimeout(fn: () => void, ms: number) {
         timeouts.push({ fn, ms });
         return timeouts.length;
@@ -965,7 +966,384 @@ describe("highlight scroller", () => {
     mountHighlightScroller(root as unknown as ParentNode, true);
     expect(timeouts).toEqual([]);
   });
+
+  it("adopts the visible slide when a programmatic scroll ends elsewhere", () => {
+    const carousel = mountCarousel({ scrollEnd: true });
+    carousel.press("ArrowRight");
+    expect(carousel.centred()).toBe(2);
+    carousel.fireScroll();
+    carousel.visible = 3;
+    carousel.fireScroll();
+    expect(carousel.centred()).toBe(2);
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
+
+    carousel.fireScrollEnd();
+
+    expect(carousel.centred()).toBe(3);
+    const advance = carousel.timeouts.find((entry) => entry.ms === 4000);
+    expect(advance).toBeDefined();
+    advance?.fn();
+    expect(carousel.scrolled.at(-1)).toEqual({ real: 0, clone: true });
+    expect(carousel.centred()).toBe(1);
+  });
+
+  it("does not arm when scrollend still shows the wrap clone", () => {
+    const carousel = mountCarousel({ scrollEnd: true });
+    carousel.press("ArrowLeft");
+    expect(carousel.centred()).toBe(3);
+    carousel.fireScroll();
+    carousel.visible = 0;
+    carousel.fireScroll();
+    expect(carousel.scrolled.at(-1)).toEqual({ real: 2, clone: false });
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
+
+    carousel.fireScrollEnd();
+
+    expect(carousel.centred()).toBe(3);
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
+  });
+
+  it("adopts the visible slide after a short pause when scrollend is missing", () => {
+    const carousel = mountCarousel({ scrollEnd: false });
+    carousel.press("ArrowRight");
+    carousel.fireScroll();
+    carousel.visible = 3;
+    carousel.fireScroll();
+    expect(carousel.centred()).toBe(2);
+
+    const fallback = carousel.timeouts.find((entry) => entry.ms < 4000);
+    expect(fallback).toBeDefined();
+    fallback?.fn();
+
+    expect(carousel.centred()).toBe(3);
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(true);
+  });
+
+  it("scrolls to the first real slide when width arrives at the leading clone", () => {
+    const carousel = mountCarousel({ scrollEnd: true, width: 0, visible: 0 });
+    carousel.settleLayout();
+    const before = carousel.scrolled.length;
+
+    carousel.width = 100;
+    carousel.settleLayout();
+
+    expect(carousel.scrolled.slice(before)).toEqual([
+      { real: 0, clone: false },
+    ]);
+    expect(carousel.centred()).toBe(1);
+  });
+
+  it("keeps the first placement when that scroll lands in the same turn", () => {
+    const carousel = mountCarousel({
+      scrollEnd: true,
+      width: 0,
+      visible: 0,
+      reenter: true,
+    });
+    carousel.width = 100;
+    carousel.settleLayout();
+    carousel.visible = 2;
+    carousel.fireScroll();
+
+    expect(carousel.centred()).toBe(2);
+  });
+
+  it("follows a later snap after the first real slide has been placed", () => {
+    const carousel = mountCarousel({ scrollEnd: true, width: 0, visible: 0 });
+    carousel.width = 100;
+    carousel.settleLayout();
+    carousel.visible = 1;
+    carousel.fireScroll();
+
+    carousel.visible = 2;
+    carousel.fireScroll();
+
+    expect(carousel.centred()).toBe(2);
+  });
+
+  it("moves focus from a clone to the centred link", () => {
+    const carousel = mountCarousel({ scrollEnd: true });
+    const clone = carousel.kids[0];
+    expect(clone).toBeDefined();
+    carousel.focused = clone?.link ?? null;
+    let prevented = false;
+    carousel.click(clone?.link, () => {
+      prevented = true;
+    });
+
+    expect(prevented).toBe(true);
+    expect(clone?.hasAttribute("aria-hidden")).toBe(true);
+    expect(carousel.focused).toBe(carousel.kids[3]?.link);
+    expect(carousel.focused).not.toBe(clone?.link);
+  });
+
+  it("moves focus to the track when the centred link cannot take focus", () => {
+    const carousel = mountCarousel({ scrollEnd: true, linkFocus: false });
+    const clone = carousel.kids[0];
+    carousel.focused = clone?.link ?? null;
+    carousel.click(clone?.link, () => {});
+
+    expect(carousel.focused).toBe(carousel.track);
+  });
 });
+
+type CarouselLink = {
+  href: string;
+  closest: (selector: string) => unknown;
+  focus?: () => void;
+  setAttribute: (name: string, value: string) => void;
+  removeAttribute: (name: string) => void;
+};
+
+type CarouselItem = {
+  real: number;
+  link: CarouselLink;
+  setAttribute: (name: string, value: string) => void;
+  getAttribute: (name: string) => string | null;
+  removeAttribute: (name: string) => void;
+  hasAttribute: (name: string) => boolean;
+  querySelector: (selector: string) => CarouselLink | null;
+  scrollIntoView: () => void;
+  cloneNode: () => CarouselItem;
+  getBoundingClientRect: () => { left: number; width: number };
+};
+
+function mountCarousel(options: {
+  scrollEnd: boolean;
+  width?: number;
+  visible?: number;
+  linkFocus?: boolean;
+  reenter?: boolean;
+}) {
+  const timeouts: Array<{ id: number; ms: number; fn: () => void }> = [];
+  let nextTimeout = 1;
+  const view: {
+    onscrollend?: null;
+    setTimeout: (fn: () => void, ms: number) => number;
+    clearTimeout: (id?: number) => void;
+    addEventListener: () => void;
+    ResizeObserver: new (callback: () => void) => { observe: () => void };
+  } = {
+    setTimeout(fn, ms) {
+      const id = nextTimeout++;
+      timeouts.push({ id, ms, fn });
+      return id;
+    },
+    clearTimeout(id) {
+      const index = timeouts.findIndex((entry) => entry.id === id);
+      if (index >= 0) {
+        timeouts.splice(index, 1);
+      }
+    },
+    addEventListener() {},
+    ResizeObserver: class {
+      constructor(callback: () => void) {
+        onLayout = callback;
+      }
+      observe() {}
+    },
+  };
+  if (options.scrollEnd) {
+    view.onscrollend = null;
+  }
+  let onLayout: (() => void) | undefined;
+  let visible = options.visible ?? 1;
+  let width = options.width ?? 100;
+  const scrolled: Array<{ real: number; clone: boolean }> = [];
+  const scrollListeners: Array<() => void> = [];
+  const scrollEndListeners: Array<() => void> = [];
+  let focused: unknown = null;
+  const kids: CarouselItem[] = [];
+
+  function makeItem(real: number, href: string): CarouselItem {
+    const item: CarouselItem = {
+      real,
+      link: {
+        href,
+        closest(selector: string) {
+          return selector === "[data-highlight-item]" ? item : null;
+        },
+        setAttribute() {},
+        removeAttribute(name: string) {
+          if (name === "href") {
+            this.href = "";
+          }
+        },
+      },
+      setAttribute(name: string, value: string) {
+        attrs.set(name, value);
+      },
+      getAttribute(name: string) {
+        return attrs.get(name) ?? null;
+      },
+      removeAttribute(name: string) {
+        attrs.delete(name);
+      },
+      hasAttribute(name: string) {
+        return attrs.has(name);
+      },
+      querySelector(selector: string) {
+        return selector === "a" ? item.link : null;
+      },
+      scrollIntoView() {
+        scrolled.push({
+          real: item.real,
+          clone: item.hasAttribute("data-highlight-clone"),
+        });
+        if (options.reenter === true && width > 0) {
+          const index = kids.indexOf(item);
+          if (index >= 0) {
+            visible = index;
+          }
+          for (const listener of scrollListeners) {
+            listener();
+          }
+        }
+      },
+      cloneNode() {
+        const copy = makeItem(item.real, item.link.href);
+        copy.setAttribute("data-highlight-clone", "");
+        return copy;
+      },
+      getBoundingClientRect() {
+        const index = kids.indexOf(item);
+        return { left: (index - visible) * 100, width: width > 0 ? 100 : 0 };
+      },
+    };
+    const attrs = new Map<string, string>();
+    if (options.linkFocus !== false) {
+      item.link.focus = () => {
+        focused = item.link;
+      };
+    }
+    return item;
+  }
+
+  for (const real of [0, 1, 2]) {
+    kids.push(makeItem(real, `/de/x/${real}/`));
+  }
+  const listeners = new Map<
+    string,
+    Array<(event: { target?: unknown; preventDefault: () => void }) => void>
+  >();
+  const track = {
+    get clientWidth() {
+      return width;
+    },
+    get scrollWidth() {
+      return width <= 0 ? 0 : kids.length * 100;
+    },
+    get scrollLeft() {
+      return width <= 0 ? 0 : visible * 100;
+    },
+    ownerDocument: { defaultView: view },
+    insertBefore(node: CarouselItem, before: CarouselItem) {
+      kids.splice(kids.indexOf(before), 0, node);
+    },
+    append(node: CarouselItem) {
+      kids.push(node);
+    },
+    getBoundingClientRect() {
+      return { left: 0, width };
+    },
+    addEventListener(type: string, listener: () => void) {
+      if (type === "scroll") {
+        scrollListeners.push(listener);
+      }
+      if (type === "scrollend") {
+        scrollEndListeners.push(listener);
+      }
+    },
+    focus() {
+      focused = track;
+    },
+  };
+  const root = {
+    setAttribute() {},
+    querySelector(selector: string) {
+      return selector === ".highlight-track" ? track : null;
+    },
+    querySelectorAll(selector: string) {
+      if (selector === "[data-highlight-item]") {
+        return kids;
+      }
+      return [];
+    },
+    addEventListener(
+      type: string,
+      listener: (event: {
+        key?: string;
+        target?: unknown;
+        preventDefault: () => void;
+      }) => void,
+    ) {
+      const list = listeners.get(type) ?? [];
+      list.push(listener);
+      listeners.set(type, list);
+    },
+    contains() {
+      return true;
+    },
+  };
+
+  mountHighlightScroller(root as unknown as ParentNode, false);
+
+  return {
+    kids,
+    track,
+    scrolled,
+    timeouts,
+    get visible() {
+      return visible;
+    },
+    set visible(next: number) {
+      visible = next;
+    },
+    get width() {
+      return width;
+    },
+    set width(next: number) {
+      width = next;
+    },
+    get focused() {
+      return focused;
+    },
+    set focused(next: unknown) {
+      focused = next;
+    },
+    centred() {
+      return kids.findIndex((item) =>
+        item.hasAttribute("data-highlight-centered"),
+      );
+    },
+    fireScroll() {
+      for (const listener of scrollListeners) {
+        listener();
+      }
+    },
+    fireScrollEnd() {
+      for (const listener of scrollEndListeners) {
+        listener();
+      }
+    },
+    settleLayout() {
+      onLayout?.();
+    },
+    press(key: "ArrowLeft" | "ArrowRight") {
+      for (const listener of listeners.get("keydown") ?? []) {
+        listener({
+          key,
+          preventDefault() {},
+        });
+      }
+    },
+    click(target: unknown, preventDefault: () => void) {
+      for (const listener of listeners.get("click") ?? []) {
+        listener({ target, preventDefault });
+      }
+    },
+  };
+}
 
 const bannerCards: HighlightCard[] = [
   {
