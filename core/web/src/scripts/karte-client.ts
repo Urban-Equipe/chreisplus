@@ -5,12 +5,13 @@ import * as maplibregl from "maplibre-gl";
 // bundler can discover, so point it at a worker Vite actually emits.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
-import { resolveMapPinColors } from "../lib/karte/pin-colors";
+import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
   applyViewportCardFilter,
   idsInBounds,
 } from "../lib/karte/viewport-cards";
+import type { EntityTypeKey } from "../lib/theme/types";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 let protocolRegistered = false;
@@ -90,7 +91,12 @@ function styleWithLocalPmtiles(styleUrl: string) {
 const FIT_BOUNDS = { padding: 48, maxZoom: 15 } as const;
 const DEFAULT_VIEW_ZOOM_PULLBACK = 2;
 
-export type KarteMode = "browse" | "locator";
+export type KarteMode = "browse" | "locator" | "area";
+
+export function karteModeFromDataset(value: string | undefined): KarteMode {
+  if (value === "locator" || value === "area") return value;
+  return "browse";
+}
 
 export function pinSourceOptions(
   features: FeatureCollection,
@@ -115,7 +121,74 @@ export function pinSourceOptions(
 }
 
 export function karteAddsClusterUi(mode: KarteMode): boolean {
-  return mode === "browse";
+  return mode !== "locator";
+}
+
+/** Treffpunkte sit at the coordinate. Aktivitäten and Ressourcen step aside so a shared Ort shows every type. */
+export const PIN_DRAW_ORDER = [
+  "treffpunkt",
+  "ressource",
+  "aktivitaet",
+] as const satisfies readonly EntityTypeKey[];
+
+export function pinScreenOffset(
+  type: EntityTypeKey,
+  mode: KarteMode,
+): [number, number] {
+  if (mode === "locator") return [0, 0];
+  if (type === "aktivitaet") return [16, -12];
+  if (type === "ressource") return [-16, 12];
+  return [0, 0];
+}
+
+export function featuresOfType(
+  features: FeatureCollection,
+  type: EntityTypeKey,
+): FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: features.features.filter(
+      (feature) => feature.properties?.entitaet === type,
+    ),
+  };
+}
+
+export function pinSourceId(type: EntityTypeKey): string {
+  return `pins-${type}`;
+}
+
+export function pinClusterLayerId(type: EntityTypeKey): string {
+  return `clusters-${type}`;
+}
+
+export function pinPointLayerId(type: EntityTypeKey): string {
+  return `unclustered-${type}`;
+}
+
+export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
+  for (const type of PIN_DRAW_ORDER) {
+    if (pinPointLayerId(type) === layerId) return type;
+  }
+  return null;
+}
+
+/**
+ * `circle-translate` moves the painted pin in screen pixels. The popup has to
+ * follow that point, not the geographic coordinate underneath.
+ */
+export function offsetLngLat(
+  coordinates: [number, number],
+  offset: [number, number],
+  project: (lngLat: [number, number]) => { x: number; y: number },
+  unproject: (point: { x: number; y: number }) => { lng: number; lat: number },
+): [number, number] {
+  if (offset[0] === 0 && offset[1] === 0) return coordinates;
+  const point = project(coordinates);
+  const shifted = unproject({
+    x: point.x + offset[0],
+    y: point.y + offset[1],
+  });
+  return [shifted.lng, shifted.lat];
 }
 
 export function zoomForDefaultView(fittedZoom: number): number {
@@ -123,7 +196,7 @@ export function zoomForDefaultView(fittedZoom: number): number {
 }
 
 export function zoomAfterFit(fittedZoom: number, mode: KarteMode): number {
-  return mode === "locator" ? fittedZoom : zoomForDefaultView(fittedZoom);
+  return mode === "browse" ? zoomForDefaultView(fittedZoom) : fittedZoom;
 }
 
 export function fitBoundsThenApplyModeZoom(
@@ -193,6 +266,11 @@ export function mountKarte(opts: {
     rootStyle.getPropertyValue("--color-type-treffpunkt-marker"),
     rootStyle.getPropertyValue("--color-type-treffpunkt-marker-text"),
   );
+  const markerColors = typeMarkerColors(
+    (property) => rootStyle.getPropertyValue(property),
+    pinFill,
+    pinStroke,
+  );
 
   const map = new maplibregl.Map({
     container: opts.container,
@@ -249,38 +327,56 @@ export function mountKarte(opts: {
       : null;
 
   map.on("load", () => {
-    map.addSource("pins", pinSourceOptions(opts.features, mode));
-
-    if (karteAddsClusterUi(mode)) {
-      map.addLayer({
-        id: "clusters",
+    for (const type of PIN_DRAW_ORDER) {
+      const sourceId = pinSourceId(type);
+      map.addSource(
+        sourceId,
+        pinSourceOptions(featuresOfType(opts.features, type), mode),
+      );
+      const offset = pinScreenOffset(type, mode);
+      const { fill, stroke } = markerColors[type];
+      if (karteAddsClusterUi(mode)) {
+        map.addLayer({
+          id: pinClusterLayerId(type),
+          type: "circle",
+          source: sourceId,
+          filter: ["has", "point_count"],
+          paint: {
+            "circle-color": fill,
+            "circle-radius": [
+              "step",
+              ["get", "point_count"],
+              18,
+              10,
+              24,
+              40,
+              30,
+            ],
+            "circle-stroke-color": stroke,
+            "circle-stroke-width": 2,
+            "circle-translate": offset,
+            "circle-translate-anchor": "viewport",
+          },
+        });
+      }
+      const pointLayer: maplibregl.CircleLayerSpecification = {
+        id: pinPointLayerId(type),
         type: "circle",
-        source: "pins",
-        filter: ["has", "point_count"],
+        source: sourceId,
         paint: {
-          "circle-color": pinFill,
-          "circle-radius": ["step", ["get", "point_count"], 18, 10, 24, 40, 30],
-          "circle-stroke-color": pinStroke,
+          "circle-color": fill,
+          "circle-radius": 7,
           "circle-stroke-width": 2,
+          "circle-stroke-color": stroke,
+          "circle-translate": offset,
+          "circle-translate-anchor": "viewport",
         },
-      });
+      };
+      if (karteAddsClusterUi(mode)) {
+        pointLayer.filter = ["!", ["has", "point_count"]];
+      }
+      map.addLayer(pointLayer);
     }
-
-    const unclusteredLayer: maplibregl.CircleLayerSpecification = {
-      id: "unclustered-point",
-      type: "circle",
-      source: "pins",
-      paint: {
-        "circle-color": pinFill,
-        "circle-radius": 7,
-        "circle-stroke-width": 2,
-        "circle-stroke-color": pinStroke,
-      },
-    };
-    if (karteAddsClusterUi(mode)) {
-      unclusteredLayer.filter = ["!", ["has", "point_count"]];
-    }
-    map.addLayer(unclusteredLayer);
 
     const bounds = new maplibregl.LngLatBounds();
     for (const feature of opts.features.features) {
@@ -311,49 +407,85 @@ export function mountKarte(opts: {
   });
 
   if (karteAddsClusterUi(mode)) {
-    map.on("click", "clusters", async (event) => {
-      const feature = map.queryRenderedFeatures(event.point, {
-        layers: ["clusters"],
-      })[0];
-      const clusterId = feature?.properties?.cluster_id;
-      if (typeof clusterId !== "number" || feature.geometry.type !== "Point")
-        return;
+    const clusterLayerIds = PIN_DRAW_ORDER.map((type) =>
+      pinClusterLayerId(type),
+    );
+    const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
+    let openingPopup = false;
 
-      const source = map.getSource("pins") as GeoJSONSource;
-      const zoom = await source.getClusterExpansionZoom(clusterId);
-      map.easeTo({
-        center: feature.geometry.coordinates as [number, number],
-        zoom,
+    for (const layerId of clusterLayerIds) {
+      map.on("click", layerId, async (event) => {
+        const feature = event.features?.find(
+          (candidate) => candidate.geometry.type === "Point",
+        );
+        const clusterId = feature?.properties?.cluster_id;
+        const sourceId = feature?.source;
+        if (
+          typeof clusterId !== "number" ||
+          typeof sourceId !== "string" ||
+          feature?.geometry.type !== "Point"
+        ) {
+          return;
+        }
+
+        const source = map.getSource(sourceId) as GeoJSONSource;
+        const zoom = await source.getClusterExpansionZoom(clusterId);
+        map.easeTo({
+          center: feature.geometry.coordinates as [number, number],
+          zoom,
+        });
       });
-    });
+    }
 
-    map.on("click", "unclustered-point", (event) => {
-      const feature = event.features?.find(
-        (candidate) => candidate.geometry.type === "Point",
-      );
-      if (feature?.geometry.type !== "Point") return;
+    for (const layerId of pointLayerIds) {
+      map.on("click", layerId, (event) => {
+        if (openingPopup) return;
+        openingPopup = true;
+        queueMicrotask(() => {
+          openingPopup = false;
+        });
+        const clicked = event.features?.find(
+          (candidate) => candidate.geometry.type === "Point",
+        );
+        if (clicked?.geometry.type !== "Point") return;
+        const [lon, lat] = clicked.geometry.coordinates;
+        if (typeof lon !== "number" || typeof lat !== "number") return;
 
-      const entries = popupEntries(event.features);
-      if (entries.length === 0) return;
-      const popup = document.createElement("div");
-      const list = document.createElement("ul");
-      for (const entry of entries) {
-        const item = document.createElement("li");
-        const link = document.createElement("a");
-        link.href = entry.href;
-        link.textContent = entry.titel;
-        item.append(link);
-        list.append(item);
-      }
-      popup.append(list);
+        const hits = map.queryRenderedFeatures(event.point, {
+          layers: pointLayerIds,
+        });
+        const entries = popupEntries(hits);
+        if (entries.length === 0) return;
+        const popup = document.createElement("div");
+        const list = document.createElement("ul");
+        for (const entry of entries) {
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = entry.href;
+          link.textContent = entry.titel;
+          item.append(link);
+          list.append(item);
+        }
+        popup.append(list);
 
-      new maplibregl.Popup()
-        .setLngLat(feature.geometry.coordinates as [number, number])
-        .setDOMContent(popup)
-        .addTo(map);
-    });
+        const type = typeFromPointLayer(layerId);
+        const anchor = offsetLngLat(
+          [lon, lat],
+          type === null ? [0, 0] : pinScreenOffset(type, mode),
+          (lngLat) => map.project(lngLat),
+          (point) => {
+            const lngLat = map.unproject([point.x, point.y]);
+            return { lng: lngLat.lng, lat: lngLat.lat };
+          },
+        );
+        new maplibregl.Popup()
+          .setLngLat(anchor)
+          .setDOMContent(popup)
+          .addTo(map);
+      });
+    }
 
-    for (const layer of ["clusters", "unclustered-point"]) {
+    for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
       map.on("mouseenter", layer, () => {
         map.getCanvas().style.cursor = "pointer";
       });

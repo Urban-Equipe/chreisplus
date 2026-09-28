@@ -21,6 +21,33 @@
   display: none;
 }
 
+.karte-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.karte-legende li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-ink, #231f20);
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.karte-legende__punkt {
+  box-sizing: border-box;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid var(--punkt-strich, var(--color-paper, #fff));
+  background: var(--punkt-farbe, var(--color-ink, #231f20));
+}
+
 .karte-attribution {
   margin-block: 0.4rem 0;
   color: color-mix(

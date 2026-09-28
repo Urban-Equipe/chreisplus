@@ -5,8 +5,12 @@ import { describe, expect, it } from "vitest";
 import { pinColorsForEntity } from "../src/lib/karte/pin-colors";
 import type { ThemeTypeColors } from "../src/lib/theme/types";
 import {
+  featuresOfType,
   fitBoundsThenApplyModeZoom,
   karteAddsClusterUi,
+  karteModeFromDataset,
+  offsetLngLat,
+  pinScreenOffset,
   pinSourceOptions,
   zoomAfterFit,
   zoomForDefaultView,
@@ -61,12 +65,17 @@ describe("locator vs browse map mode", () => {
   it("skips cluster layers and pin popups in locator mode", () => {
     expect(karteAddsClusterUi("locator")).toBe(false);
     expect(karteAddsClusterUi("browse")).toBe(true);
+    expect(karteAddsClusterUi("area")).toBe(true);
   });
 
-  it("does not apply the city zoom pullback in locator mode", () => {
+  it("frames area pins without the browse zoom pullback", () => {
     expect(zoomAfterFit(12, "locator")).toBe(12);
+    expect(zoomAfterFit(12, "area")).toBe(12);
     expect(zoomAfterFit(12, "browse")).toBe(zoomForDefaultView(12));
     expect(zoomAfterFit(12, "browse")).toBe(10);
+    expect(karteModeFromDataset("area")).toBe("area");
+    expect(karteModeFromDataset("locator")).toBe("locator");
+    expect(karteModeFromDataset(undefined)).toBe("browse");
   });
 
   it("fits pin bounds synchronously so zoomAfterFit sees the fitted zoom", () => {
@@ -93,6 +102,54 @@ describe("locator vs browse map mode", () => {
     zoom = 1;
     fitBoundsThenApplyModeZoom(map, bounds, "browse");
     expect(zoom).toBe(10);
+    zoom = 1;
+    fitBoundsThenApplyModeZoom(map, bounds, "area");
+    expect(zoom).toBe(12);
+  });
+});
+
+describe("typed pin layers", () => {
+  it("keeps each type in its own source and steps Aktivitäten off the Treffpunkt", () => {
+    const features: FeatureCollection = {
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [8.5, 47.3] },
+          properties: { entitaet: "aktivitaet", id: "ak" },
+        },
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [8.5, 47.3] },
+          properties: { entitaet: "treffpunkt", id: "tp" },
+        },
+      ],
+    };
+    expect(featuresOfType(features, "aktivitaet").features).toHaveLength(1);
+    expect(
+      featuresOfType(features, "treffpunkt").features[0]?.properties,
+    ).toMatchObject({
+      id: "tp",
+    });
+    expect(featuresOfType(features, "ressource").features).toHaveLength(0);
+    expect(pinScreenOffset("treffpunkt", "area")).toEqual([0, 0]);
+    expect(pinScreenOffset("aktivitaet", "area")).not.toEqual([0, 0]);
+    expect(pinScreenOffset("aktivitaet", "locator")).toEqual([0, 0]);
+  });
+
+  it("anchors an offset pin at its painted screen position", () => {
+    const project = ([lng, lat]: [number, number]) => ({
+      x: lng * 10,
+      y: lat * 10,
+    });
+    const unproject = ({ x, y }: { x: number; y: number }) => ({
+      lng: x / 10,
+      lat: y / 10,
+    });
+    expect(offsetLngLat([8, 47], [16, -12], project, unproject)).toEqual([
+      9.6, 45.8,
+    ]);
+    expect(offsetLngLat([8, 47], [0, 0], project, unproject)).toEqual([8, 47]);
   });
 });
 

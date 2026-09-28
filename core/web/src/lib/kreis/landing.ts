@@ -112,14 +112,33 @@ export function cityPlaceState(): FilterState {
 }
 
 export function kreisHeaderState(knr: number): FilterState {
+  return mapAreaState(knr);
+}
+
+/** Karte of every Aktivität, Ressource, and Treffpunkt, optionally in one Kreis. */
+export function mapAreaState(kreis: number | null): FilterState {
   return {
     typ: null,
     kategorien: [],
     quartier: null,
-    kreis: knr,
+    kreis,
     zeit: null,
     page: 1,
   };
+}
+
+export function selectMapEntities(input: {
+  entities: JoinedEntity[];
+  byId: Map<string, JoinedEntity>;
+  quartiere: QuartierDef[];
+  kreis: number | null;
+  now: Date;
+}): JoinedEntity[] {
+  return applyFilter(input.entities, mapAreaState(input.kreis), input.byId, {
+    mount: "karte",
+    now: input.now,
+    quartiere: input.quartiere,
+  });
 }
 
 function kreisMembers(

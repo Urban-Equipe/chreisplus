@@ -171,7 +171,10 @@ function readQuartiereGeojson(instanceDir: string): {
   return { parsed: parsed as { features: unknown[] }, path };
 }
 
-export function loadQuartierBounds(instanceDir: string): MapBounds | undefined {
+export function loadQuartierBounds(
+  instanceDir: string,
+  kreis?: number,
+): MapBounds | undefined {
   const { parsed } = readQuartiereGeojson(instanceDir);
   let minLon = Infinity;
   let minLat = Infinity;
@@ -192,6 +195,11 @@ export function loadQuartierBounds(instanceDir: string): MapBounds | undefined {
 
   for (const feature of parsed.features) {
     if (feature === null || typeof feature !== "object") continue;
+    if (kreis !== undefined) {
+      const properties = (feature as { properties?: { kreis?: unknown } })
+        .properties;
+      if (properties?.kreis !== kreis) continue;
+    }
     const geometry = (feature as { geometry?: unknown }).geometry;
     if (geometry === null || typeof geometry !== "object") continue;
     visit((geometry as { coordinates?: unknown }).coordinates);

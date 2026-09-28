@@ -13,6 +13,7 @@ import { browseNeedsRequestClock, type FilterState } from "../lib/filter/state";
 import { buildMapFeatures } from "../lib/karte/features";
 import { karteMetaDescription, kartePageTitle } from "../lib/karte/heading";
 import { karteFilterPath } from "../lib/karte/paths";
+import { pinColorsForEntity } from "../lib/karte/pin-colors";
 import { cardModel } from "../lib/liste/card";
 import { buildListJsonLd } from "../lib/liste/jsonld";
 import { sortByTitelDe } from "../lib/liste/sort";
@@ -78,6 +79,13 @@ const listJsonLd = buildListJsonLd({
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
 const noindex = filtered.length === 0;
 const features = buildMapFeatures(filtered, byId, base);
+const clusterPins =
+  state.typ === null
+    ? {
+        pinColor: theme.neutrals.ink,
+        pinStrokeColor: theme.neutrals.paper,
+      }
+    : pinColorsForEntity(state.typ, theme.types);
 ---
 
 <!doctype html>
@@ -101,8 +109,8 @@ const features = buildMapFeatures(filtered, byId, base);
         featuresJson={JSON.stringify(features)}
         styleUrl={`${base}karte/basemap-style.json`}
         initialBounds={initialBounds}
-        pinColor={theme.types.treffpunkt.markerFill}
-        pinStrokeColor={theme.types.treffpunkt.markerText}
+        pinColor={clusterPins.pinColor}
+        pinStrokeColor={clusterPins.pinStrokeColor}
       />
       {filtered.length === 0 ? (
           <p>Keine Einträge.</p>
