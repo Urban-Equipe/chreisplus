@@ -860,6 +860,7 @@ export function mountHighlightScroller(
     ...root.querySelectorAll<HTMLElement>("[data-highlight-item]"),
   ];
   let real = 0;
+  let pendingDom: number | null = null;
   let pointerInside = false;
   let focusInside = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -907,28 +908,49 @@ export function mountHighlightScroller(
     }, HIGHLIGHT_ADVANCE_MS);
   };
 
+  const scrollTargetDom = (fromReal: number, toReal: number): number => {
+    if (count >= 2 && fromReal === count - 1 && toReal === 0) {
+      return count + 1;
+    }
+    if (count >= 2 && fromReal === 0 && toReal === count - 1) {
+      return 0;
+    }
+    return domIndexForReal(toReal, count);
+  };
+
   const scrollToReal = (next: number, behavior: ScrollBehavior) => {
+    const fromReal = real;
     real = count < 2 ? 0 : (next + count) % count;
-    items[domIndexForReal(real, count)]?.scrollIntoView({
+    const dom = scrollTargetDom(fromReal, real);
+    pendingDom = dom;
+    clearTimer();
+    items[dom]?.scrollIntoView({
       behavior,
       inline: "center",
       block: "nearest",
     });
     mark();
-    arm();
   };
 
   const settle = () => {
     const visible = visibleItemIndex(track, items);
+    if (pendingDom !== null && visible.index !== pendingDom) {
+      return;
+    }
     const landed = items[visible.index];
-    real = realIndexFromDom(visible.index, count);
     if (landed?.hasAttribute("data-highlight-clone") === true) {
-      items[domIndexForReal(real, count)]?.scrollIntoView({
+      real = realIndexFromDom(visible.index, count);
+      pendingDom = domIndexForReal(real, count);
+      items[pendingDom]?.scrollIntoView({
         behavior: "instant",
         inline: "center",
         block: "nearest",
       });
+      mark();
+      return;
     }
+    real = realIndexFromDom(visible.index, count);
+    pendingDom = null;
     mark();
     arm();
   };

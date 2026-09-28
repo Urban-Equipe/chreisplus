@@ -80,7 +80,7 @@ Below `64rem` each slide is `86%` of the track. From `64rem` it is `68%`. One sl
 
 `highlightScrollBehavior(true)` stays `"instant"`. `highlightScrollBehavior(false)` stays `"smooth"`.
 
-When `count >= 2`, the script inserts a clone of the last slide before the first and a clone of the first slide after the last. Clones are not links, not tabbable, and `aria-hidden`. They exist so the end peeks show real content. When scrolling settles on a clone, the script jumps instantly to the matching real slide. Clicks on a clone centre that real slide.
+When `count >= 2`, the script inserts a clone of the last slide before the first and a clone of the first slide after the last. Clones are not links, not tabbable, and `aria-hidden`. They exist so the end peeks show real content. A step that wraps scrolls the adjacent clone into view. When scrolling settles on a clone, the script jumps instantly to the matching real slide. Scroll events before the destination is the nearest snap do not change the centred slide or restart the timer. Clicks on a clone centre that real slide. The click decision uses the same index as the centred mark.
 
 The script marks the centred real slide. Only that slide’s link is in tab order. The other real slides are `aria-hidden` and not tabbable until they are centred. A click on a non-centred slide, including a clone, centres it and does not navigate. A click on the centred link navigates.
 
