@@ -1012,7 +1012,12 @@ def _protect_retained_images(
     therefore outlive the swap and the bytes they point at have to outlive it
     too. The copy runs last and overwrites, which keeps the retained bytes even
     when the archive still ships the same path with different content.
+
+    A static image is one file owned by the source config and shared by every
+    record. A single retained document must not pin those bytes.
     """
+    if isinstance(source.media, StaticImageMediaConfig):
+        return
     for external_id in sorted(observed):
         path = index.get(external_id)
         if path is None:

@@ -898,16 +898,33 @@ def test_loads_a_static_image_next_to_the_source(tmp_path: Path):
         ("/tmp/logo.png", PNG_MAGIC, "relative"),
         ("assets/logo.png", None, "not found"),
         ("assets/logo.png", b"not-a-png", "PNG"),
+        ("assets/logo.jpg", PNG_MAGIC + b"logo", r"\.png"),
     ],
 )
 def test_static_image_rejects_an_unsafe_or_unreadable_file(
     tmp_path: Path, yml_file: str, body: bytes | None, message: str
 ):
     yml = STATIC_IMAGE_YML.replace("assets/logo.png", yml_file)
-    path = _write_static_source(tmp_path, yml, body if yml_file == "assets/logo.png" else None)
+    path = _write_static_source(
+        tmp_path, yml, body if yml_file.startswith("assets/") else None
+    )
     if yml_file == "../logo.png":
         (tmp_path.parent / "logo.png").write_bytes(PNG_MAGIC)
+    if yml_file == "assets/logo.jpg":
+        (tmp_path / "assets" / "logo.png").rename(tmp_path / "assets" / "logo.jpg")
     with pytest.raises(ValueError, match=message):
+        load_quelle_file(path)
+
+
+def test_static_image_rejects_a_symlink_outside_the_source_directory(tmp_path: Path):
+    outside = tmp_path.parent / "outside-logo.png"
+    outside.write_bytes(PNG_MAGIC)
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "logo.png").symlink_to(outside)
+    path = tmp_path / "places.yml"
+    path.write_text(STATIC_IMAGE_YML, encoding="utf-8")
+    with pytest.raises(ValueError, match="stay inside the source directory"):
         load_quelle_file(path)
 
 

@@ -203,12 +203,11 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     )
     assert logo.is_file()
     assert logo.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-    by_external = nachbar_docs
-    wiedikon = by_external["stadt-zuerich-nachbarschaftshilfe:nh-private"]
+    wiedikon = nachbar_docs["stadt-zuerich-nachbarschaftshilfe:nh-private"]
     assert wiedikon["titel"] == {"de": "Nachbarschaftshilfe Wiedikon"}
-    idaplatz = by_external["stadt-zuerich-nachbarschaftshilfe:nh-ohne-adresse"]
+    idaplatz = nachbar_docs["stadt-zuerich-nachbarschaftshilfe:nh-ohne-adresse"]
     assert idaplatz["titel"] == {"de": "Nachbarschaftshilfe Idaplatz"}
-    for doc in by_external.values():
+    for doc in nachbar_docs.values():
         assert doc["bilder"] == [
             {
                 "bild_url": (

@@ -12,6 +12,11 @@ def prepare_static_images(
     source: Source,
     instance_dir: Path,
 ) -> PreparedMedia:
+    """Stage the configured file once and attach it to every record.
+
+    ``MediaStats.matched`` and ``selected`` count records, while one file is
+    written.
+    """
     media = source.media
     if not isinstance(media, StaticImageMediaConfig):
         raise TypeError("source must define static_image media")

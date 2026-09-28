@@ -2204,6 +2204,39 @@ def test_static_image_is_published_once_for_every_record(tmp_path: Path):
     assert tree_bytes(instance / "data") == before
 
 
+def test_static_image_replacement_publishes_when_one_record_is_manual(
+    tmp_path: Path,
+):
+    fixtures = tmp_path / "fixtures"
+    write_places_geojson(fixtures, [("p1", "NBH Eins"), ("p2", "NBH Zwei")])
+    instance = seed_instance(tmp_path / "inst")
+    logo = instance / "quellen" / "logo.png"
+    logo.write_bytes(PNG_LOGO)
+    write_quelle(instance, "places.yml", STATIC_PLACES_YML)
+    published = instance / "data" / "bilder" / "places" / "logo.png"
+    assert not published.exists()
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0, report
+    assert published.read_bytes() == PNG_LOGO
+    mark_manual(instance, "places:p1")
+    replacement = b"\x89PNG\r\n\x1a\n" + b"replacement-logo"
+    logo.write_bytes(replacement)
+
+    second, second_report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert second == 0, second_report
+    entry = source_by_id(second_report, "places")
+    assert entry["media"]["status"] == "updated"
+    assert published.read_bytes() == replacement
+
+
 def test_static_image_empty_delivery_keeps_the_published_logo(tmp_path: Path):
     fixtures = tmp_path / "fixtures"
     write_places_geojson(fixtures, [("p1", "Platz A")])

@@ -56,7 +56,9 @@ def _static_image_file(quelle_path: Path, raw_file: object) -> Path:
     root = quelle_path.parent.resolve()
     resolved = (quelle_path.parent / Path(raw_file)).resolve()
     if resolved != root and root not in resolved.parents:
-        raise ValueError("static_image file must not contain '..'")
+        raise ValueError("static_image file must stay inside the source directory")
+    if not resolved.name.endswith(".png"):
+        raise ValueError(f"static_image file must be a .png: {raw_file}")
     if not resolved.is_file() or resolved.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError(f"static_image file not found or not a PNG: {raw_file}")
     return resolved
