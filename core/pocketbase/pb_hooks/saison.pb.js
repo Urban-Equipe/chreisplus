@@ -44,11 +44,39 @@ onRecordAfterUpdateSuccess((e) => {
   }
 
   function recordOutcome(status, hinweis) {
-    e.record.set("rebuild_status", status);
-    e.record.set("rebuild_hinweis", hinweis);
+    const postedSaison = e.record.getString("saison");
+    let current = null;
+    try {
+      current = e.app.findRecordById("saison", e.record.id);
+    } catch (findErr) {
+      try {
+        $app.logger().error(
+          "saison rebuild status save failed",
+          "error",
+          String(findErr),
+        );
+      } catch (logErr) {
+        // Logger must not mask the saved season.
+      }
+      return;
+    }
+    if (current.getString("saison") !== postedSaison) {
+      try {
+        $app.logger().error(
+          "saison rebuild status skipped",
+          "error",
+          "season changed again",
+        );
+      } catch (logErr) {
+        // Logger must not mask the saved season.
+      }
+      return;
+    }
+    current.set("rebuild_status", status);
+    current.set("rebuild_hinweis", hinweis);
     $app.store().set(rebuildGuardKey, true);
     try {
-      e.app.save(e.record);
+      e.app.save(current);
     } catch (saveErr) {
       try {
         $app.logger().error(

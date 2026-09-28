@@ -140,7 +140,10 @@ describe("saison hooks", () => {
     expect(after).toContain("QUELLEN_REBUILD_URL");
     expect(after).toContain("QUELLEN_REBUILD_TOKEN");
     expect(after).toContain("statusCode");
-    expect(after).toContain("e.app.save");
+    expect(after).toContain('e.app.findRecordById("saison"');
+    expect(after).toContain('current.getString("saison") !== postedSaison');
+    expect(after).toContain("e.app.save(current)");
+    expect(after).not.toContain("e.app.save(e.record)");
     expect(after).toContain("$app.logger().error");
     expect(after).toContain(
       "Neuaufbau wurde angefordert. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.",

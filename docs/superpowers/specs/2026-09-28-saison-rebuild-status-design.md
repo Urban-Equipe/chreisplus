@@ -94,8 +94,8 @@ Edit `core/pocketbase/pb_hooks/saison.pb.js` only.
 
 1. Read `original()` the same way as today. `saison` changed only when `original()` exists and `original().getString("saison")` differs from the saved value. Call `e.next()`. If `saison` did not change, return before reading the URL and before `$http.send`.
 2. Choose the outcome. A missing or blank `QUELLEN_REBUILD_URL` is the URL-missing failure, and the hook does not call `$http.send`. Otherwise POST the existing JSON body (`reason` `saison`, `instance`, `saison`), with `Authorization: Bearer <QUELLEN_REBUILD_TOKEN>` when that variable is non-blank, and `timeout: 30`. `$http.send` throws on timeout or network failure. A returned response uses `statusCode`. Status 200 through 299 is the started sentence. Any other status is `HTTP <statusCode>`. A thrown error is the error text.
-3. Set both fields on `e.record` from that one outcome and save that record once with `e.app.save`. PocketBase will run the update hooks again. Step 1 must return before `$http.send` on that second pass.
-4. Log every failure with `$app.logger().error`, including a failure of the status save. The season value from the first save stays saved when the status save fails.
+3. Reload the row with `findRecordById`. If its `saison` no longer equals the value on this hook's record, log and return without saving. Otherwise set both fields on the reloaded record and save that record once with `e.app.save`. Do not save the in-memory record from the first update. PocketBase will run the update hooks again. Step 1 must return before `$http.send` on that second pass.
+4. Log every failure with `$app.logger().error`, including a failure of the status save and a skipped save after a newer season change. The season value from the first save stays saved when the status save fails. A season saved while the rebuild request was still open stays saved.
 
 ## 7. Configuration and docs
 
