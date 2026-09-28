@@ -1,0 +1,31 @@
+---
+import Karte from "./Karte.astro";
+
+interface Props {
+  headingId: string;
+  featuresJson: string;
+  styleUrl: string;
+  moreHref: string;
+  hasPins: boolean;
+  initialBounds?: [[number, number], [number, number]];
+}
+
+const { headingId, featuresJson, styleUrl, moreHref, hasPins, initialBounds } =
+  Astro.props;
+---
+
+<section aria-labelledby={headingId}>
+  <h2 id={headingId}>Alles in deinem Quartier</h2>
+  {hasPins ? (
+    <Karte
+      featuresJson={featuresJson}
+      styleUrl={styleUrl}
+      initialBounds={initialBounds}
+      mode="area"
+      listHint={false}
+    />
+  ) : (
+    <p>Keine Einträge.</p>
+  )}
+  <a class="kreis-more" href={moreHref}>Treffpunkte anzeigen</a>
+</section>

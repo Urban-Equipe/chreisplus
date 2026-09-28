@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
-  assertNoClientJs,
+  assertNoClientJsExceptLocatorKarte,
   BUILD_TEST_TIMEOUT,
   build,
   clientDist,
@@ -76,10 +76,14 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain("<title>Kreis 1</title>");
     expect(html).toContain("Aktivitäten und Treffpunkte im Kreis 1.");
     expect(html).toContain("Das läuft heute im Kreis 1");
-    expect(html).toContain("Warst du schon mal hier?");
+    expect(html).toContain("Alles in deinem Quartier");
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/1/"');
-    expect(html).toContain('href="/de/karte/treffpunkt/kreis/1/"');
-    expect(html).toContain("Alle anzeigen");
+    expect(html).toContain('href="/de/karte/kreis/1/"');
+    expect(html).toContain("data-karte");
+    expect(html).toContain("/de/aktivitaet/woche/");
+    expect(html).toContain("Aktivitäten anzeigen");
+    expect(html).toContain("Treffpunkte anzeigen");
+    expect(html).not.toContain("Alle anzeigen");
     expect(html).toContain("Stand: 01.09.2026, 10:30");
     expect(html).not.toContain('content="noindex"');
     expect(html).toContain('type="application/ld+json"');
@@ -90,13 +94,13 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     );
     expect(h2).toEqual([
       "Das läuft heute im Kreis 1",
-      "Warst du schon mal hier?",
+      "Alles in deinem Quartier",
     ]);
     expect(html).toContain('aria-label="Hervorhebungen"');
     expect(html).toContain("Zufallstreffer");
     expect(html).toContain('href="/de/aktivitaet/woche/"');
     expect(html).not.toContain('href="/de/treffpunkt/park/"');
-    assertNoClientJs(html);
+    assertNoClientJsExceptLocatorKarte(html);
     expect(existsSync(join(clientDist, "de/kreis/1/index.html"))).toBe(false);
   });
 
@@ -109,7 +113,8 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).not.toContain("Zufallstreffer");
     expect(html).not.toContain('type="application/ld+json"');
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/2/"');
-    expect(html).toContain('href="/de/karte/treffpunkt/kreis/2/"');
+    expect(html).toContain('href="/de/karte/kreis/2/"');
+    expect(html).not.toContain("data-karte");
   });
 
   it("404s a leading zero and an unknown number", async () => {
@@ -152,12 +157,15 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       const h2 = [...html.matchAll(/<h2\b[^>]*>([^<]*)<\/h2>/g)].map(
         (match) => match[1],
       );
-      expect(h2).toEqual(["Das läuft heute", "Warst du schon mal hier?"]);
+      expect(h2).toEqual(["Das läuft heute", "Alles in deinem Quartier"]);
       expect(html).toContain('aria-label="Hervorhebungen"');
       expect(html).toContain("Zufallstreffer");
-      expect(html).toContain('href="/de/treffpunkt/park/"');
+      expect(html).toContain("/de/treffpunkt/park/");
+      expect(html).toContain("/de/ressource/kueche/");
+      expect(html).toContain("data-karte");
+      expect(html).toContain('class="karte-legende"');
       expect(html).toContain('href="/de/agenda/aktivitaet/"');
-      expect(html).toContain('href="/de/karte/treffpunkt/"');
+      expect(html).toContain('href="/de/karte/"');
       expect(html).not.toContain("/de/agenda/aktivitaet/kreis/");
       expect(html).not.toContain("/de/karte/treffpunkt/kreis/");
       expect(html).not.toContain('class="filter-bar"');

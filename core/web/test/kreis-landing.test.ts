@@ -14,20 +14,20 @@ import {
   cityActivityState,
   cityLanding,
   cityLandingJsonLd,
-  cityPlaceState,
   kreisActivityState,
   kreisHeaderState,
   kreisLanding,
   kreisLandingJsonLd,
   kreisLandingLocs,
   kreisLandingPath,
-  kreisPlaceState,
   kreisQueryTarget,
+  mapAreaState,
   parseKreisKnr,
   selectCityActivities,
   selectCityPlaces,
   selectKreisActivities,
   selectKreisPlaces,
+  selectMapEntities,
   startPath,
   treffpunktSampleRank,
 } from "../src/lib/kreis/landing";
@@ -157,6 +157,59 @@ function ak(
   } as JoinedEntity;
 }
 
+describe("selectMapEntities", () => {
+  const now = new Date("2026-09-24T18:00:00+02:00");
+
+  it("keeps Aktivitäten, Ressourcen and Treffpunkte in the Kreis and drops the rest", () => {
+    const park = place("park");
+    const kitchen = {
+      ...place("kueche"),
+      id: "rs_kueche",
+      entitaet: "ressource",
+      treffpunkt_id: park.id,
+      quartier: undefined,
+    } as JoinedEntity;
+    const meeting = ak(
+      "treffen",
+      "2026-09-24T19:00:00+02:00",
+      "2026-09-24T20:00:00+02:00",
+    );
+    const ended = ak(
+      "vorbei",
+      "2026-09-23T10:00:00+02:00",
+      "2026-09-23T11:00:00+02:00",
+    );
+    const elsewhere = place("wyss", "Escher Wyss");
+    const org = {
+      ...place("org"),
+      id: "og_org",
+      entitaet: "organisation",
+    } as JoinedEntity;
+    const entities = [park, kitchen, meeting, ended, elsewhere, org];
+    const picked = selectMapEntities({
+      entities,
+      byId: indexById(entities),
+      quartiere,
+      kreis: 4,
+      now,
+    }).map((entity) => entity.slug);
+    expect(picked.sort()).toEqual(["kueche", "park", "treffen"]);
+  });
+
+  it("includes every Kreis when kreis is null", () => {
+    const entities = [place("hard"), place("wyss", "Escher Wyss")];
+    expect(
+      selectMapEntities({
+        entities,
+        byId: indexById(entities),
+        quartiere,
+        kreis: null,
+        now,
+      }).map((entity) => entity.slug),
+    ).toEqual(["hard", "wyss"]);
+  });
+});
+
 describe("selectKreisActivities", () => {
   const now = new Date("2026-09-24T18:00:00+02:00");
 
@@ -284,9 +337,7 @@ describe("kreis landing bundle", () => {
     expect(agendaFilterPath(kreisActivityState(4), "/")).toBe(
       "/de/agenda/aktivitaet/kreis/4/",
     );
-    expect(karteFilterPath(kreisPlaceState(4), "/")).toBe(
-      "/de/karte/treffpunkt/kreis/4/",
-    );
+    expect(karteFilterPath(mapAreaState(4), "/")).toBe("/de/karte/kreis/4/");
     expect(kreisHeaderState(4)).toEqual({
       typ: null,
       kategorien: [],
@@ -407,9 +458,7 @@ describe("city start", () => {
     expect(agendaFilterPath(cityActivityState(), "/")).toBe(
       "/de/agenda/aktivitaet/",
     );
-    expect(karteFilterPath(cityPlaceState(), "/")).toBe(
-      "/de/karte/treffpunkt/",
-    );
+    expect(karteFilterPath(mapAreaState(null), "/")).toBe("/de/karte/");
   });
 
   it("redirects only a known Kreis query", () => {

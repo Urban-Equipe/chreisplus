@@ -1,4 +1,6 @@
 ---
+import { LIST_HEADING, type ListType } from "../lib/liste/constants";
+import { ENTITY_TYPE_KEYS, type EntityTypeKey } from "../lib/theme/types";
 import "../styles/karte.css";
 
 interface Props {
@@ -8,7 +10,8 @@ interface Props {
   initialBounds?: [[number, number], [number, number]];
   pinColor?: string;
   pinStrokeColor?: string;
-  mode?: "browse" | "locator";
+  mode?: "browse" | "locator" | "area";
+  listHint?: boolean;
 }
 
 const {
@@ -18,25 +21,58 @@ const {
   pinColor,
   pinStrokeColor,
   mode = "browse",
+  listHint = true,
 } = Astro.props;
+
+function legendTypes(json: string): EntityTypeKey[] {
+  try {
+    const parsed = JSON.parse(json) as {
+      features?: { properties?: { entitaet?: unknown } }[];
+    };
+    const present = new Set<string>();
+    for (const feature of parsed.features ?? []) {
+      const entitaet = feature.properties?.entitaet;
+      if (typeof entitaet === "string") present.add(entitaet);
+    }
+    return ENTITY_TYPE_KEYS.filter((key) => present.has(key));
+  } catch {
+    return [];
+  }
+}
+
+const legend = mode === "locator" ? [] : legendTypes(featuresJson);
+const showLegend = legend.length > 1;
 const containerId =
   Astro.props.containerId ??
   (mode === "locator" ? "chreisplus-detail-karte" : "chreisplus-karte");
 const wrapClass =
   mode === "locator" ? "karte-wrap karte-wrap--locator" : "karte-wrap";
 const hinweis =
-  mode === "locator"
+  mode === "locator" || !listHint
     ? "Die Karte benötigt JavaScript."
     : "Die interaktive Karte benötigt JavaScript. Die Liste darunter bleibt vollständig nutzbar.";
 ---
 
 <div class={wrapClass} data-karte-wrap>
   <p class="karte-js-hinweis">{hinweis}</p>
+  {showLegend && (
+    <ul class="karte-legende">
+      {legend.map((type) => (
+        <li>
+          <span
+            class="karte-legende__punkt"
+            style={`--punkt-farbe: var(--color-type-${type}-marker); --punkt-strich: var(--color-type-${type}-marker-text);`}
+          ></span>
+          {LIST_HEADING[type as ListType]}
+        </li>
+      ))}
+    </ul>
+  )}
   <section
     id={containerId}
     class="karte-canvas"
     data-karte
-    data-karte-mode={mode === "locator" ? "locator" : undefined}
+    data-karte-mode={mode === "browse" ? undefined : mode}
     data-style-url={styleUrl}
     data-features={featuresJson}
     data-pin-color={pinColor}
@@ -51,7 +87,7 @@ const hinweis =
 
 <script>
 import type { FeatureCollection } from "geojson";
-import { type KarteMode, mountKarte } from "../scripts/karte-client";
+import { karteModeFromDataset, mountKarte } from "../scripts/karte-client";
 
 for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
   if (element.dataset.karteMounted === "true") continue;
@@ -66,8 +102,7 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
         [number, number],
       ])
     : undefined;
-  const mode: KarteMode =
-    element.dataset.karteMode === "locator" ? "locator" : "browse";
+  const mode = karteModeFromDataset(element.dataset.karteMode);
   const list = document.querySelector<HTMLElement>("[data-karte-liste]");
   const emptyNote = document.querySelector<HTMLElement>(
     "[data-karte-leerer-ausschnitt]",
