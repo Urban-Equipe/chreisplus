@@ -227,14 +227,7 @@ describe("selectBanner", () => {
     const pictured = many.map((slug) => place(slug));
     const imageless = place("ohne-bild");
     delete imageless.bilder;
-    const remote = place("fremd");
-    remote.bilder = [
-      { bild_url: "https://cdn.example/a.jpg", bild_herkunft: "quelle" },
-    ];
-    const ressource = place("raum");
-    ressource.entitaet = "ressource";
-    ressource.id = "rs_raum";
-    const skipped = [imageless, remote, ressource];
+    const skipped = [imageless];
     const entities = [...pictured, ...skipped];
     const choices = banner(entities, null);
     const slugs = choices.map((choice) => String(choice.entity.slug));
@@ -256,6 +249,35 @@ describe("selectBanner", () => {
     expect(choices.every((choice) => choice.label === ZUFALLSTREFFER)).toBe(
       true,
     );
+  });
+
+  it("draws a remote image and a ressource photo, and shows both", () => {
+    const imageless = place("ohne-bild");
+    delete imageless.bilder;
+    const remote = place("fremd");
+    remote.bilder = [
+      { bild_url: "https://cdn.example/a.jpg", bild_herkunft: "quelle" },
+    ];
+    const ressource = place("raum");
+    ressource.entitaet = "ressource";
+    ressource.id = "rs_raum";
+    const script = place("script");
+    script.bilder = [
+      { bild_url: "javascript:alert(1)", bild_herkunft: "quelle" },
+    ];
+    const entities = [imageless, remote, ressource, script];
+    const choices = banner(entities, null);
+    expect(choices.map((choice) => String(choice.entity.slug))).toEqual(
+      ranked(["fremd", "raum"], "stadt", now, config7),
+    );
+    expect(choices.every((choice) => choice.label === ZUFALLSTREFFER)).toBe(
+      true,
+    );
+    const cards = highlightCards(choices, [], "/");
+    expect(cards.map((card) => card.imageSrc).sort()).toEqual([
+      "/bilder/raum.jpg",
+      "https://cdn.example/a.jpg",
+    ]);
   });
 
   it("shows every tip and fills the rest at random when fewer tips than free slots", () => {

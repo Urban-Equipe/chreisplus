@@ -351,12 +351,31 @@ describe("highlightCards", () => {
     });
   });
 
-  it("uses only the entry's own local image", () => {
+  it("shows the entry's own photo, including a remote URL and a ressource photo", () => {
     const own = place("own");
     own.bilder = [{ bild_url: "/bilder/own.jpg", bild_herkunft: "eigen" }];
     const foreign = place("foreign");
     foreign.bilder = [
       { bild_url: "https://cdn.example/a.jpg", bild_herkunft: "quelle" },
+    ];
+    const script = place("script");
+    script.bilder = [
+      { bild_url: "javascript:alert(1)", bild_herkunft: "quelle" },
+    ];
+    const embedded = place("embedded");
+    embedded.bilder = [
+      { bild_url: "data:image/png;base64,xx", bild_herkunft: "quelle" },
+    ];
+    const protocolRelative = place("protocol");
+    protocolRelative.bilder = [
+      { bild_url: "//cdn.example/a.jpg", bild_herkunft: "quelle" },
+    ];
+    const withPassword = place("password");
+    withPassword.bilder = [
+      {
+        bild_url: "https://user:pass@cdn.example/a.jpg",
+        bild_herkunft: "quelle",
+      },
     ];
     const host = place("ort");
     host.bilder = [{ bild_url: "/bilder/ort.jpg", bild_herkunft: "eigen" }];
@@ -368,7 +387,17 @@ describe("highlightCards", () => {
     room.id = "rs_kueche";
     room.bilder = [{ bild_url: "/bilder/kueche.jpg", bild_herkunft: "eigen" }];
     const cards = highlightCards(
-      [own, foreign, hosted, host, room].map((entity) => ({
+      [
+        own,
+        foreign,
+        hosted,
+        host,
+        room,
+        script,
+        embedded,
+        protocolRelative,
+        withPassword,
+      ].map((entity) => ({
         entity,
         label: ZUFALLSTREFFER,
       })),
@@ -377,10 +406,23 @@ describe("highlightCards", () => {
     );
     expect(cards.map((card) => card.imageSrc)).toEqual([
       "/bilder/own.jpg",
-      null,
+      "https://cdn.example/a.jpg",
       null,
       "/bilder/ort.jpg",
+      "/bilder/kueche.jpg",
       null,
+      null,
+      null,
+      null,
+    ]);
+    const rebased = highlightCards(
+      [own, foreign].map((entity) => ({ entity, label: ZUFALLSTREFFER })),
+      kategorien,
+      "/app/",
+    );
+    expect(rebased.map((card) => card.imageSrc)).toEqual([
+      "/app/bilder/own.jpg",
+      "https://cdn.example/a.jpg",
     ]);
     expect(cards[4]?.href).toBe("/de/ressource/kueche/");
     expect(cards.map((card) => card.typeKey)).toEqual([
@@ -389,6 +431,10 @@ describe("highlightCards", () => {
       "aktivitaet",
       "treffpunkt",
       "ressource",
+      "treffpunkt",
+      "treffpunkt",
+      "treffpunkt",
+      "treffpunkt",
     ]);
     expect(cards[2]?.href).toBe("/de/aktivitaet/kurs/");
   });
