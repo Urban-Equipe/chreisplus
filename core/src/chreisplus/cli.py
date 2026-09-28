@@ -36,6 +36,8 @@ def main(argv: list[str] | None = None) -> None:
         if not result.ok:
             raise SystemExit(1)
         highlights = sync_hervorhebungen(args.instance, now=datetime.now(UTC))
+        if not highlights.ok and highlights.error is not None:
+            print(highlights.error, file=sys.stderr)
         raise SystemExit(0 if highlights.ok else 1)
     if args.command == "saison":
         result = sync_saison(args.instance)

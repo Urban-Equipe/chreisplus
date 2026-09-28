@@ -1406,7 +1406,13 @@ function mountCarousel(options: {
   }
   const listeners = new Map<
     string,
-    Array<(event: { target?: unknown; preventDefault: () => void }) => void>
+    Array<
+      (event: {
+        key?: string;
+        target?: unknown;
+        preventDefault: () => void;
+      }) => void
+    >
   >();
   const track = {
     get clientWidth() {

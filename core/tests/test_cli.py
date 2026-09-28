@@ -211,6 +211,23 @@ def test_cli_quellen_aktiv_exits_1_when_highlights_fail(monkeypatch, tmp_path: P
     assert snapshot.read_text(encoding="utf-8") == kept
 
 
+def test_cli_quellen_aktiv_highlight_failure_writes_error_to_stderr(
+    monkeypatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+
+    def fake_highlights(instance_dir, **kwargs):
+        return HighlightSync(ok=False, error="highlight sync failed")
+
+    monkeypatch.setattr("chreisplus.cli.sync_hervorhebungen", fake_highlights)
+    with pytest.raises(SystemExit) as exc:
+        main(["quellen-aktiv", "--instance", str(instance)])
+
+    assert exc.value.code == 1
+    assert capsys.readouterr().err == "highlight sync failed\n"
+
+
 def test_cli_quellen_aktiv_skips_highlights_when_sources_fail(
     monkeypatch, tmp_path: Path
 ):

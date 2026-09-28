@@ -177,6 +177,10 @@ function sectionFromRoot(root: ParentNode): Element | null {
   return null;
 }
 
+function supportsScrollEnd(view: Window): boolean {
+  return "onscrollend" in view;
+}
+
 function realSlides(root: ParentNode): HTMLElement[] {
   const marked = [
     ...root.querySelectorAll<HTMLElement>(
@@ -238,7 +242,7 @@ export function mountHighlightScroller(
   let finishingSnap = false;
   let cloneJumpRequested = false;
   const view = track.ownerDocument?.defaultView ?? undefined;
-  const scrollEndSupported = view !== undefined && "onscrollend" in view;
+  const scrollEndSupported = view !== undefined && supportsScrollEnd(view);
 
   const mark = () => {
     section?.setAttribute("data-highlight-ready", "");
