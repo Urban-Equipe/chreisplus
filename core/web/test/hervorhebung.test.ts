@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -436,397 +436,242 @@ describe("highlight scroller", () => {
     expect(highlightScrollBehavior(false)).toBe("smooth");
   });
 
-  it("does not start a carousel timer", () => {
-    const src = readFileSync(
-      join(webRoot, "src/scripts/highlight-scroller.ts"),
-      "utf8",
-    );
-    const client = readFileSync(
-      join(webRoot, "src/scripts/highlight-scroller-client.ts"),
-      "utf8",
-    );
-    expect(`${src}\n${client}`).not.toMatch(/setInterval|setTimeout/);
-    expect(client).toContain("[data-highlight]");
-  });
-
-  it("follows a native swipe so Weiter does not jump backward", () => {
-    const itemWidth = 280;
-    const gap = 12;
-    const viewportWidth = 320;
-    const scrolled: number[] = [];
-    const scrollListeners: Array<() => void> = [];
-    const track = {
-      scrollLeft: 0,
-      clientWidth: viewportWidth,
-      scrollWidth: 3 * itemWidth + 2 * gap,
-      getBoundingClientRect() {
-        return { left: 0, width: viewportWidth };
-      },
-      addEventListener(type: string, listener: () => void) {
-        if (type === "scroll") {
-          scrollListeners.push(listener);
-        }
-      },
-    };
-    const items = [0, 1, 2].map((i) => ({
-      parentElement: track,
-      getBoundingClientRect() {
-        const left = i * (itemWidth + gap) - track.scrollLeft;
-        return { left, width: itemWidth };
-      },
-      scrollIntoView() {
-        scrolled.push(i);
-      },
-    }));
-    const buttons = [-1, 1].map((dir) => {
-      const clicks: Array<() => void> = [];
-      return {
-        hidden: true,
-        disabled: false,
-        getAttribute(name: string) {
-          return name === "data-highlight-dir" ? String(dir) : null;
-        },
-        addEventListener(type: string, listener: () => void) {
-          if (type === "click") {
-            clicks.push(listener);
-          }
-        },
-        click() {
-          for (const listener of clicks) {
-            listener();
-          }
-        },
-      };
-    });
-    const root = {
-      querySelectorAll(selector: string) {
-        if (selector === "[data-highlight-item]") {
-          return items;
-        }
-        if (selector === "[data-highlight-dir]") {
-          return buttons;
-        }
-        return [];
-      },
-    };
-
-    mountHighlightScroller(root as unknown as ParentNode, false);
-
-    const back = buttons[0];
-    const forward = buttons[1];
-    expect(back?.disabled).toBe(true);
-    expect(forward?.disabled).toBe(false);
-
-    const card2Center = 2 * (itemWidth + gap) + itemWidth / 2;
-    track.scrollLeft = card2Center - viewportWidth / 2;
-    for (const listener of scrollListeners) {
-      listener();
-    }
-
-    expect(forward?.disabled).toBe(true);
-    forward?.click();
-    expect(scrolled).toEqual([]);
-    back?.click();
-    expect(scrolled).toEqual([1]);
-  });
-
-  it("disables the end buttons when wide cards cannot reach the track center", () => {
-    const itemWidth = 448;
-    const gap = 12;
-    const viewportWidth = 1200;
-    const count = 3;
-    const scrolled: number[] = [];
-    const scrollListeners: Array<() => void> = [];
-    const track = {
-      scrollLeft: 0,
-      clientWidth: viewportWidth,
-      scrollWidth: count * itemWidth + (count - 1) * gap,
-      getBoundingClientRect() {
-        return { left: 0, width: viewportWidth };
-      },
-      addEventListener(type: string, listener: () => void) {
-        if (type === "scroll") {
-          scrollListeners.push(listener);
-        }
-      },
-    };
-    const items = [0, 1, 2].map((i) => ({
-      parentElement: track,
-      getBoundingClientRect() {
-        const left = i * (itemWidth + gap) - track.scrollLeft;
-        return { left, width: itemWidth };
-      },
-      scrollIntoView() {
-        scrolled.push(i);
-      },
-    }));
-    const buttons = [-1, 1].map((dir) => {
-      const clicks: Array<() => void> = [];
-      return {
-        hidden: true,
-        disabled: false,
-        getAttribute(name: string) {
-          return name === "data-highlight-dir" ? String(dir) : null;
-        },
-        addEventListener(type: string, listener: () => void) {
-          if (type === "click") {
-            clicks.push(listener);
-          }
-        },
-        click() {
-          for (const listener of clicks) {
-            listener();
-          }
-        },
-      };
-    });
-    const root = {
-      querySelectorAll(selector: string) {
-        if (selector === "[data-highlight-item]") {
-          return items;
-        }
-        if (selector === "[data-highlight-dir]") {
-          return buttons;
-        }
-        return [];
-      },
-    };
-
-    mountHighlightScroller(root as unknown as ParentNode, false);
-
-    const back = buttons[0];
-    const forward = buttons[1];
-    expect(back?.disabled).toBe(true);
-    expect(forward?.disabled).toBe(false);
-    forward?.click();
-    expect(scrolled).toEqual([1]);
-
-    track.scrollLeft = track.scrollWidth - track.clientWidth;
-    for (const listener of scrollListeners) {
-      listener();
-    }
-    expect(forward?.disabled).toBe(true);
-    expect(back?.disabled).toBe(false);
-    forward?.click();
-    expect(scrolled).toEqual([1]);
-
-    const middleCenter = itemWidth + gap + itemWidth / 2;
-    track.scrollLeft = middleCenter - viewportWidth / 2;
-    for (const listener of scrollListeners) {
-      listener();
-    }
-    forward?.click();
-    expect(scrolled).toEqual([1, 2]);
-  });
-
-  it("steps seven desktop cards to the next snap that actually moves", () => {
-    const itemWidth = 448;
-    const gap = 12;
-    const viewportWidth = 1440;
-    const count = 7;
-    const scrolled: number[] = [];
-    const scrollListeners: Array<() => void> = [];
-    const track = {
-      scrollLeft: 0,
-      clientWidth: viewportWidth,
-      scrollWidth: count * itemWidth + (count - 1) * gap,
-      getBoundingClientRect() {
-        return { left: 0, width: viewportWidth };
-      },
-      addEventListener(type: string, listener: () => void) {
-        if (type === "scroll") {
-          scrollListeners.push(listener);
-        }
-      },
-    };
-    const items = Array.from({ length: count }, (_, i) => ({
-      parentElement: track,
-      getBoundingClientRect() {
-        const left = i * (itemWidth + gap) - track.scrollLeft;
-        return { left, width: itemWidth };
-      },
-      scrollIntoView() {
-        scrolled.push(i);
-      },
-    }));
-    const buttons = [-1, 1].map((dir) => {
-      const clicks: Array<() => void> = [];
-      return {
-        hidden: true,
-        disabled: false,
-        getAttribute(name: string) {
-          return name === "data-highlight-dir" ? String(dir) : null;
-        },
-        addEventListener(type: string, listener: () => void) {
-          if (type === "click") {
-            clicks.push(listener);
-          }
-        },
-        click() {
-          for (const listener of clicks) {
-            listener();
-          }
-        },
-      };
-    });
-    const root = {
-      querySelectorAll(selector: string) {
-        if (selector === "[data-highlight-item]") {
-          return items;
-        }
-        if (selector === "[data-highlight-dir]") {
-          return buttons;
-        }
-        return [];
-      },
-    };
-
-    mountHighlightScroller(root as unknown as ParentNode, false);
-    const back = buttons[0];
-    const forward = buttons[1];
-    expect(back?.disabled).toBe(true);
-    expect(forward?.disabled).toBe(false);
-    forward?.click();
-    expect(scrolled).toEqual([2]);
-
-    track.scrollLeft = track.scrollWidth - track.clientWidth;
-    for (const listener of scrollListeners) {
-      listener();
-    }
-    expect(forward?.disabled).toBe(true);
-    expect(back?.disabled).toBe(false);
-    back?.click();
-    expect(scrolled).toEqual([2, 4]);
-
-    const card3Center = 3 * (itemWidth + gap) + itemWidth / 2;
-    track.scrollLeft = card3Center - viewportWidth / 2;
-    for (const listener of scrollListeners) {
-      listener();
-    }
-    forward?.click();
-    expect(scrolled).toEqual([2, 4, 4]);
-    back?.click();
-    expect(scrolled).toEqual([2, 4, 4, 2]);
-  });
-
-  it("reads snaps again on resize and on the first layout", () => {
-    const itemWidth = 448;
-    const gap = 12;
-    const count = 7;
-    const scrollWidth = count * itemWidth + (count - 1) * gap;
-    const scrolled: number[] = [];
-    const scrollListeners: Array<() => void> = [];
-    const resizeListeners: Array<() => void> = [];
-    const layoutListeners: Array<() => void> = [];
+  it("centres a neighbour without following the link and arms a 4s timer", () => {
+    const timeouts: Array<{ ms: number; fn: () => void }> = [];
     const view = {
-      addEventListener(type: string, listener: () => void) {
-        if (type === "resize") {
-          resizeListeners.push(listener);
-        }
+      setTimeout(fn: () => void, ms: number) {
+        timeouts.push({ fn, ms });
+        return timeouts.length;
       },
+      clearTimeout() {
+        timeouts.length = 0;
+      },
+      addEventListener() {},
       ResizeObserver: class {
-        #onLayout: () => void;
-        constructor(onLayout: () => void) {
-          this.#onLayout = onLayout;
-        }
-        observe() {
-          layoutListeners.push(this.#onLayout);
-        }
+        observe() {}
       },
     };
-    const track = {
-      scrollLeft: 0,
-      clientWidth: 0,
-      scrollWidth,
-      ownerDocument: { defaultView: view },
-      getBoundingClientRect() {
-        return { left: 0, width: track.clientWidth };
-      },
-      addEventListener(type: string, listener: () => void) {
-        if (type === "scroll") {
-          scrollListeners.push(listener);
-        }
-      },
-    };
-    const items = Array.from({ length: count }, (_, i) => ({
-      parentElement: track,
-      getBoundingClientRect() {
-        const left = i * (itemWidth + gap) - track.scrollLeft;
-        return { left, width: itemWidth };
-      },
-      scrollIntoView() {
-        scrolled.push(i);
-      },
-    }));
-    const buttons = [-1, 1].map((dir) => {
-      const clicks: Array<() => void> = [];
-      return {
-        hidden: true,
-        disabled: false,
-        getAttribute(name: string) {
-          return name === "data-highlight-dir" ? String(dir) : null;
-        },
-        addEventListener(type: string, listener: () => void) {
-          if (type === "click") {
-            clicks.push(listener);
+    const scrolled: number[] = [];
+    function makeItem(real: number, href: string) {
+      const link = {
+        href,
+        tabindex: "0",
+        setAttribute(name: string, value: string) {
+          if (name === "tabindex") {
+            this.tabindex = value;
           }
         },
-        click() {
-          for (const listener of clicks) {
-            listener();
+        removeAttribute(name: string) {
+          if (name === "href") {
+            this.href = "";
           }
         },
       };
-    });
+      const item = {
+        real,
+        attrs: new Map<string, string>(),
+        link,
+        parentElement: null as unknown,
+        setAttribute(name: string, value: string) {
+          this.attrs.set(name, value);
+        },
+        getAttribute(name: string) {
+          return this.attrs.get(name) ?? null;
+        },
+        removeAttribute(name: string) {
+          this.attrs.delete(name);
+        },
+        hasAttribute(name: string) {
+          return this.attrs.has(name);
+        },
+        querySelector(selector: string) {
+          return selector === "a" ? this.link : null;
+        },
+        scrollIntoView() {
+          scrolled.push(this.real);
+        },
+        cloneNode() {
+          const copy = makeItem(this.real, this.link.href);
+          copy.setAttribute("data-highlight-clone", "");
+          return copy;
+        },
+        getBoundingClientRect() {
+          return { left: 0, width: 100 };
+        },
+      };
+      return item;
+    }
+    const items = [0, 1, 2].map((real) => makeItem(real, `/de/x/${real}/`));
+    const kids = [...items];
+    const track = {
+      clientWidth: 300,
+      scrollWidth: 900,
+      scrollLeft: 0,
+      ownerDocument: { defaultView: view },
+      insertBefore(node: (typeof items)[0], before: (typeof items)[0]) {
+        kids.splice(kids.indexOf(before), 0, node);
+        node.parentElement = track;
+      },
+      append(node: (typeof items)[0]) {
+        kids.push(node);
+        node.parentElement = track;
+      },
+      getBoundingClientRect() {
+        return { left: 0, width: 300 };
+      },
+      addEventListener() {},
+    };
+    for (const item of items) {
+      item.parentElement = track;
+    }
+    const listeners = new Map<
+      string,
+      Array<
+        (event: {
+          key?: string;
+          target?: unknown;
+          preventDefault: () => void;
+        }) => void
+      >
+    >();
     const root = {
+      setAttribute() {},
+      querySelector(selector: string) {
+        return selector === ".highlight-track" ? track : null;
+      },
       querySelectorAll(selector: string) {
         if (selector === "[data-highlight-item]") {
-          return items;
-        }
-        if (selector === "[data-highlight-dir]") {
-          return buttons;
+          return kids;
         }
         return [];
+      },
+      addEventListener(
+        type: string,
+        listener: (event: {
+          key?: string;
+          target?: unknown;
+          preventDefault: () => void;
+        }) => void,
+      ) {
+        const list = listeners.get(type) ?? [];
+        list.push(listener);
+        listeners.set(type, list);
+      },
+      contains() {
+        return true;
       },
     };
 
     mountHighlightScroller(root as unknown as ParentNode, false);
-    const back = buttons[0];
-    const forward = buttons[1];
-    expect(back?.disabled).toBe(true);
-    expect(forward?.disabled).toBe(true);
 
-    track.clientWidth = 1440;
-    for (const listener of layoutListeners) {
-      listener();
-    }
-    expect(back?.disabled).toBe(true);
-    expect(forward?.disabled).toBe(false);
+    expect(kids).toHaveLength(5);
+    expect(kids[0]?.real).toBe(2);
+    expect(kids[4]?.real).toBe(0);
+    expect(kids[0]?.link.href).toBe("");
+    expect(kids[1]?.getAttribute("data-highlight-centered")).toBe("");
+    expect(kids[1]?.link.tabindex).toBe("0");
+    expect(kids[2]?.getAttribute("aria-hidden")).toBe("true");
+    expect(timeouts.map((entry) => entry.ms)).toEqual([4000]);
 
-    track.clientWidth = scrollWidth;
-    for (const listener of resizeListeners) {
-      listener();
+    let prevented = false;
+    const click = {
+      target: kids[2],
+      preventDefault() {
+        prevented = true;
+      },
+    };
+    for (const listener of listeners.get("click") ?? []) {
+      listener(click);
     }
-    expect(back?.disabled).toBe(true);
-    expect(forward?.disabled).toBe(true);
+    expect(prevented).toBe(true);
+    expect(scrolled).toContain(1);
 
-    track.clientWidth = 1440;
-    for (const listener of resizeListeners) {
-      listener();
+    prevented = false;
+    const centerClick = {
+      target: kids[1],
+      preventDefault() {
+        prevented = true;
+      },
+    };
+    for (const listener of listeners.get("click") ?? []) {
+      listener(centerClick);
     }
-    expect(scrollListeners).toHaveLength(1);
-    expect(back?.disabled).toBe(true);
-    expect(forward?.disabled).toBe(false);
-    forward?.click();
-    expect(scrolled).toEqual([2]);
+    expect(prevented).toBe(false);
+  });
 
-    const card3Center = 3 * (itemWidth + gap) + itemWidth / 2;
-    track.scrollLeft = card3Center - track.clientWidth / 2;
-    for (const listener of scrollListeners) {
-      listener();
-    }
-    forward?.click();
-    expect(scrolled).toEqual([2, 4]);
+  it("does not arm the timer when motion is reduced", () => {
+    const timeouts: number[] = [];
+    const view = {
+      setTimeout(_fn: () => void, ms: number) {
+        timeouts.push(ms);
+        return 1;
+      },
+      clearTimeout() {},
+      addEventListener() {},
+      ResizeObserver: class {
+        observe() {}
+      },
+    };
+    const item = {
+      attrs: new Map<string, string>(),
+      link: {
+        href: "/de/x/0/",
+        setAttribute() {},
+        removeAttribute() {},
+      },
+      setAttribute(name: string, value: string) {
+        this.attrs.set(name, value);
+      },
+      getAttribute(name: string) {
+        return this.attrs.get(name) ?? null;
+      },
+      removeAttribute(name: string) {
+        this.attrs.delete(name);
+      },
+      hasAttribute(name: string) {
+        return this.attrs.has(name);
+      },
+      querySelector() {
+        return this.link;
+      },
+      scrollIntoView() {},
+      cloneNode() {
+        return item;
+      },
+      getBoundingClientRect() {
+        return { left: 0, width: 100 };
+      },
+      parentElement: null as unknown,
+    };
+    const kids = [item, { ...item }];
+    const track = {
+      clientWidth: 300,
+      scrollWidth: 600,
+      scrollLeft: 0,
+      ownerDocument: { defaultView: view },
+      insertBefore() {},
+      append() {},
+      getBoundingClientRect() {
+        return { left: 0, width: 300 };
+      },
+      addEventListener() {},
+    };
+    item.parentElement = track;
+    const root = {
+      setAttribute() {},
+      querySelector() {
+        return track;
+      },
+      querySelectorAll() {
+        return kids;
+      },
+      addEventListener() {},
+      contains() {
+        return true;
+      },
+    };
+    mountHighlightScroller(root as unknown as ParentNode, true);
+    expect(timeouts).toEqual([]);
   });
 });
 

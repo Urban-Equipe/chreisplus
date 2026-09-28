@@ -64,8 +64,6 @@ export function highlightScrollBehavior(
   return reducedMotion ? "instant" : "smooth";
 }
 
-const SAME_SNAP_PX = 1;
-
 function itemSnaps(track: Element, items: readonly HTMLElement[]): number[] {
   const viewportWidth = track.clientWidth;
   const maxScroll = Math.max(0, track.scrollWidth - viewportWidth);
@@ -104,25 +102,6 @@ function indexForSnaps(
   return nearest;
 }
 
-function stepToDifferentSnap(
-  snaps: readonly number[],
-  current: number,
-  direction: -1 | 1,
-): number {
-  const origin = snaps[current];
-  if (origin === undefined) {
-    return current;
-  }
-  const toward = direction === 1 ? 1 : -1;
-  for (let i = current + toward; i >= 0 && i < snaps.length; i += toward) {
-    const snap = snaps[i];
-    if (snap !== undefined && Math.abs(snap - origin) >= SAME_SNAP_PX) {
-      return i;
-    }
-  }
-  return current;
-}
-
 function watchLayout(track: Element, onLayout: () => void): void {
   const view = track.ownerDocument?.defaultView;
   view?.addEventListener("resize", onLayout);
@@ -149,71 +128,250 @@ function visibleItemIndex(
   };
 }
 
+type HighlightClick = {
+  target: EventTarget | null;
+  preventDefault: () => void;
+};
+
+function isItem(value: unknown): value is HTMLElement {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "setAttribute" in value &&
+    "getAttribute" in value
+  );
+}
+
+function itemFromEvent(
+  event: HighlightClick,
+  items: readonly HTMLElement[],
+): HTMLElement | null {
+  const target = event.target as {
+    closest?: (selector: string) => unknown;
+  } | null;
+  if (target !== null && typeof target.closest === "function") {
+    const found = target.closest("[data-highlight-item]");
+    if (isItem(found) && items.includes(found)) {
+      return found;
+    }
+  }
+  if (isItem(target) && items.includes(target)) {
+    return target;
+  }
+  return null;
+}
+
+function sectionFromRoot(root: ParentNode): Element | null {
+  if (typeof Element !== "undefined" && root instanceof Element) {
+    return root;
+  }
+  if (
+    typeof root === "object" &&
+    root !== null &&
+    "setAttribute" in root &&
+    "addEventListener" in root
+  ) {
+    return root as unknown as Element;
+  }
+  return null;
+}
+
+function realSlides(root: ParentNode): HTMLElement[] {
+  const marked = [
+    ...root.querySelectorAll<HTMLElement>(
+      "[data-highlight-item]:not([data-highlight-clone])",
+    ),
+  ];
+  if (marked.length > 0) {
+    return marked;
+  }
+  return [
+    ...root.querySelectorAll<HTMLElement>("[data-highlight-item]"),
+  ].filter((item) => !item.hasAttribute("data-highlight-clone"));
+}
+
 export function mountHighlightScroller(
   root: ParentNode,
   reducedMotion: boolean,
 ): void {
+  const section = sectionFromRoot(root);
+  const track = root.querySelector<HTMLElement>(".highlight-track");
+  const initial = realSlides(root);
+  const count = initial.length;
+  if (track === null || count === 0) {
+    return;
+  }
+
+  if (count >= 2) {
+    const leading = initial[count - 1]?.cloneNode(true);
+    const trailing = initial[0]?.cloneNode(true);
+    for (const clone of [leading, trailing]) {
+      if (!isItem(clone)) {
+        continue;
+      }
+      clone.setAttribute("data-highlight-clone", "");
+      clone.setAttribute("aria-hidden", "true");
+      clone.querySelector("a")?.removeAttribute("href");
+    }
+    if (isItem(leading) && initial[0] !== undefined) {
+      track.insertBefore(leading, initial[0]);
+    }
+    if (isItem(trailing)) {
+      track.append(trailing);
+    }
+  }
+
   const items = [
     ...root.querySelectorAll<HTMLElement>("[data-highlight-item]"),
   ];
-  const buttons = [
-    ...root.querySelectorAll<HTMLButtonElement>("[data-highlight-dir]"),
-  ];
-  for (const button of buttons) {
-    button.hidden = false;
-  }
+  let real = 0;
+  let settledReal = 0;
+  let pointerInside = false;
+  let focusInside = false;
+  let timer: number | null = null;
+  const view = track.ownerDocument?.defaultView ?? undefined;
 
-  const track = items[0]?.parentElement ?? null;
-  let index = 0;
-  let snaps: number[] = [];
-  const readVisible = () => {
-    if (track === null) {
-      snaps = items.map(() => 0);
+  const mark = () => {
+    section?.setAttribute("data-highlight-ready", "");
+    const centeredDom = domIndexForReal(real, count);
+    items.forEach((item, domIndex) => {
+      const side = highlightSide(domIndex, centeredDom);
+      const link = item.querySelector("a");
+      const clone = item.hasAttribute("data-highlight-clone");
+      if (side === "center" && !clone) {
+        item.setAttribute("data-highlight-centered", "");
+        item.removeAttribute("data-highlight-side");
+        item.removeAttribute("aria-hidden");
+        link?.setAttribute("tabindex", "0");
+        return;
+      }
+      item.removeAttribute("data-highlight-centered");
+      item.setAttribute(
+        "data-highlight-side",
+        side === "center" ? "after" : side,
+      );
+      item.setAttribute("aria-hidden", "true");
+      link?.setAttribute("tabindex", "-1");
+    });
+  };
+
+  const clearTimer = () => {
+    if (timer !== null) {
+      view?.clearTimeout(timer);
+      timer = null;
+    }
+  };
+
+  const arm = () => {
+    clearTimer();
+    if (
+      view === undefined ||
+      !timerRuns({ count, pointerInside, focusInside, reducedMotion })
+    ) {
       return;
     }
-    const visible = visibleItemIndex(track, items);
-    index = visible.index;
-    snaps = visible.snaps;
+    timer = view.setTimeout(() => {
+      timer = null;
+      scrollToReal(
+        stepIndex(real, 1, count),
+        highlightScrollBehavior(reducedMotion),
+      );
+    }, HIGHLIGHT_ADVANCE_MS);
   };
-  const sync = () => {
-    for (const button of buttons) {
-      const raw = Number(button.getAttribute("data-highlight-dir"));
-      const direction = raw === -1 || raw === 1 ? raw : 1;
-      const next =
-        snaps.length === items.length
-          ? stepToDifferentSnap(snaps, index, direction)
-          : stepIndex(index, direction, items.length);
-      button.disabled = next === index;
-    }
-  };
-  const followVisible = () => {
-    readVisible();
-    sync();
-  };
-  if (track !== null) {
-    track.addEventListener("scroll", followVisible, { passive: true });
-    watchLayout(track, followVisible);
-  }
-  followVisible();
 
-  for (const button of buttons) {
-    button.addEventListener("click", () => {
-      const raw = Number(button.getAttribute("data-highlight-dir"));
-      if (raw !== -1 && raw !== 1) {
-        return;
-      }
-      readVisible();
-      const next = stepToDifferentSnap(snaps, index, raw);
-      if (next === index) {
-        return;
-      }
-      index = next;
-      items[index]?.scrollIntoView({
-        behavior: highlightScrollBehavior(reducedMotion),
+  const scrollToReal = (next: number, behavior: ScrollBehavior) => {
+    real = count < 2 ? 0 : (next + count) % count;
+    items[domIndexForReal(real, count)]?.scrollIntoView({
+      behavior,
+      inline: "center",
+      block: "nearest",
+    });
+    mark();
+    arm();
+  };
+
+  const settle = () => {
+    const visible = visibleItemIndex(track, items);
+    const landed = items[visible.index];
+    real = realIndexFromDom(visible.index, count);
+    settledReal = real;
+    if (landed?.hasAttribute("data-highlight-clone") === true) {
+      items[domIndexForReal(real, count)]?.scrollIntoView({
+        behavior: "instant",
         inline: "center",
         block: "nearest",
       });
-      sync();
+    }
+    mark();
+    arm();
+  };
+
+  track.addEventListener("scroll", settle, { passive: true });
+  watchLayout(track, settle);
+
+  section?.addEventListener("pointerenter", () => {
+    pointerInside = true;
+    arm();
+  });
+  section?.addEventListener("pointerleave", () => {
+    pointerInside = false;
+    arm();
+  });
+  section?.addEventListener("focusin", () => {
+    focusInside = true;
+    arm();
+  });
+  section?.addEventListener("focusout", (event) => {
+    const next = (event as FocusEvent).relatedTarget;
+    if (
+      typeof Node !== "undefined" &&
+      next instanceof Node &&
+      section?.contains(next)
+    ) {
+      return;
+    }
+    focusInside = false;
+    arm();
+  });
+  section?.addEventListener("keydown", (event) => {
+    const key = (event as KeyboardEvent).key;
+    if (key !== "ArrowLeft" && key !== "ArrowRight") {
+      return;
+    }
+    event.preventDefault();
+    const direction = key === "ArrowRight" ? 1 : -1;
+    scrollToReal(
+      stepIndex(real, direction, count),
+      highlightScrollBehavior(reducedMotion),
+    );
+  });
+  section?.addEventListener("click", (event) => {
+    const item = itemFromEvent(event, items);
+    if (item === null) {
+      return;
+    }
+    const domIndex = items.indexOf(item);
+    const centeredDom = domIndexForReal(settledReal, count);
+    if (
+      domIndex === centeredDom &&
+      !item.hasAttribute("data-highlight-clone")
+    ) {
+      return;
+    }
+    event.preventDefault();
+    scrollToReal(
+      realIndexFromDom(domIndex, count),
+      highlightScrollBehavior(reducedMotion),
+    );
+  });
+
+  if (count >= 2) {
+    items[domIndexForReal(0, count)]?.scrollIntoView({
+      behavior: "instant",
+      inline: "center",
+      block: "nearest",
     });
   }
+  mark();
+  arm();
 }
