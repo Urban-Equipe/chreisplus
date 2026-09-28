@@ -116,8 +116,12 @@ describe("saison hooks", () => {
     const after = hook.slice(hook.indexOf("onRecordAfterUpdateSuccess"));
     const guardAt = after.indexOf("if (!saisonChanged)");
     const sendAt = after.indexOf("$http.send");
+    const reentryAt = after.indexOf("$app.store()");
     expect(guardAt).toBeGreaterThan(0);
     expect(sendAt).toBeGreaterThan(guardAt);
+    expect(after).toContain("$app.store()");
+    expect(reentryAt).toBeGreaterThan(0);
+    expect(reentryAt).toBeLessThan(sendAt);
     expect(after).toContain("original()");
     expect(after).toContain('getString("saison")');
     expect(after).toContain('getString("instance")');

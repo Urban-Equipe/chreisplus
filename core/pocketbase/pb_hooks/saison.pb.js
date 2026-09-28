@@ -17,6 +17,12 @@ onRecordUpdate((e) => {
 }, "saison");
 
 onRecordAfterUpdateSuccess((e) => {
+  const rebuildGuardKey = "saison-rebuild:" + e.record.id;
+  if ($app.store().get(rebuildGuardKey)) {
+    e.next();
+    return;
+  }
+
   const original =
     typeof e.record.original === "function" ? e.record.original() : null;
   const saisonChanged =
@@ -40,6 +46,7 @@ onRecordAfterUpdateSuccess((e) => {
   function recordOutcome(status, hinweis) {
     e.record.set("rebuild_status", status);
     e.record.set("rebuild_hinweis", hinweis);
+    $app.store().set(rebuildGuardKey, true);
     try {
       e.app.save(e.record);
     } catch (saveErr) {
@@ -52,6 +59,8 @@ onRecordAfterUpdateSuccess((e) => {
       } catch (logErr) {
         // Logger must not mask the saved season.
       }
+    } finally {
+      $app.store().remove(rebuildGuardKey);
     }
   }
 
