@@ -989,6 +989,27 @@ describe("highlight scroller", () => {
     expect(carousel.centred()).toBe(1);
   });
 
+  it("jumps to the real slide when an abandoned scroll ends on a clone", () => {
+    const carousel = mountCarousel({ scrollEnd: true });
+    carousel.press("ArrowRight");
+    carousel.fireScroll();
+    carousel.visible = 0;
+    carousel.fireScroll();
+    expect(carousel.centred()).toBe(2);
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
+
+    carousel.fireScrollEnd();
+
+    expect(carousel.scrolled.at(-1)).toEqual({ real: 2, clone: false });
+    expect(carousel.centred()).toBe(2);
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
+
+    carousel.visible = 3;
+    carousel.fireScroll();
+    expect(carousel.centred()).toBe(3);
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(true);
+  });
+
   it("does not arm when scrollend still shows the wrap clone", () => {
     const carousel = mountCarousel({ scrollEnd: true });
     carousel.press("ArrowLeft");

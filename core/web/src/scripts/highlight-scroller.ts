@@ -348,6 +348,17 @@ export function mountHighlightScroller(
     if (visible.index === pendingDom || cloneJumpInProgress(visible.index)) {
       return;
     }
+    const landed = items[visible.index];
+    if (landed?.hasAttribute("data-highlight-clone") === true) {
+      real = realIndexFromDom(visible.index, count);
+      pendingDom = domIndexForReal(real, count);
+      items[pendingDom]?.scrollIntoView({
+        behavior: "instant",
+        inline: "center",
+        block: "nearest",
+      });
+      return;
+    }
     real = realIndexFromDom(visible.index, count);
     pendingDom = null;
     mark();
