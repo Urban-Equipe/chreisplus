@@ -53,7 +53,10 @@ def test_speak_out_maps_stable_id_hours_and_kontakt():
     assert entity_id == "tp_speak-out"
     assert mapped["kontakt"]["email"] == "mail@speakout-zueri.ch"
     assert mapped["kontakt"]["website"] == "https://www.speakout-zueri.ch/"
-    hours = {item["bezeichnung"]["de"]: item["wochentage"] for item in mapped["oeffnungszeiten"]}
+    hours = {
+        item["bezeichnung"]["de"]: item["wochentage"]
+        for item in mapped["oeffnungszeiten"]
+    }
     assert hours["Oktober bis Mai"]["mittwoch"] == "18:30–21:30"
     assert "mittwoch" not in hours["Juni bis September"]
     assert hours["Juni bis September"]["montag"] == "18:30–21:30"
