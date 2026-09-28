@@ -1010,6 +1010,53 @@ describe("highlight scroller", () => {
     expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(true);
   });
 
+  it("jumps off the leading clone when an arrow already requested that real slide", () => {
+    const carousel = mountCarousel({ scrollEnd: true });
+    carousel.fireScroll();
+    carousel.press("ArrowRight");
+    carousel.visible = 2;
+    carousel.fireScroll();
+    expect(carousel.centred()).toBe(2);
+
+    carousel.press("ArrowRight");
+    expect(carousel.centred()).toBe(3);
+    const before = carousel.scrolled.length;
+    carousel.visible = 0;
+    carousel.fireScroll();
+    carousel.fireScrollEnd();
+
+    expect(carousel.scrolled.slice(before)).toEqual([
+      { real: 2, clone: false },
+    ]);
+    expect(carousel.centred()).toBe(3);
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
+
+    carousel.visible = 3;
+    carousel.fireScroll();
+    expect(carousel.centred()).toBe(3);
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(true);
+  });
+
+  it("jumps off the trailing clone when an arrow already requested that real slide", () => {
+    const carousel = mountCarousel({ scrollEnd: true });
+    carousel.fireScroll();
+    carousel.press("ArrowRight");
+    carousel.visible = 2;
+    carousel.fireScroll();
+    carousel.press("ArrowLeft");
+    expect(carousel.centred()).toBe(1);
+    const before = carousel.scrolled.length;
+    carousel.visible = 4;
+    carousel.fireScroll();
+    carousel.fireScrollEnd();
+
+    expect(carousel.scrolled.slice(before)).toEqual([
+      { real: 0, clone: false },
+    ]);
+    expect(carousel.centred()).toBe(1);
+    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
+  });
+
   it("does not arm when scrollend still shows the wrap clone", () => {
     const carousel = mountCarousel({ scrollEnd: true });
     carousel.press("ArrowLeft");
@@ -1132,6 +1179,69 @@ describe("highlight scroller", () => {
 
     carousel.fire("pointerup");
     expect(carousel.scrollLeft).toBe(100);
+  });
+
+  it("keeps a reduced-motion arrow on the requested slide after the snap lock", () => {
+    const carousel = mountReducedCarousel();
+    carousel.scrollLeft = 140;
+    carousel.fire("scroll");
+    expect(carousel.scrollLeft).toBe(100);
+
+    carousel.press("ArrowRight");
+
+    expect(carousel.scrollLeft).toBe(200);
+    expect(carousel.centred()).toBe(2);
+  });
+
+  it("keeps a reduced-motion click on the requested slide after the snap lock", () => {
+    const carousel = mountReducedCarousel();
+    carousel.fire("pointerdown");
+    carousel.scrollLeft = 140;
+    carousel.fire("scroll");
+    carousel.fire("pointerup");
+    expect(carousel.scrollLeft).toBe(100);
+
+    carousel.click(carousel.kids[2]);
+
+    expect(carousel.scrollLeft).toBe(200);
+    expect(carousel.centred()).toBe(2);
+  });
+
+  it("keeps a reduced-motion wrap on the real slide after the snap lock", () => {
+    const carousel = mountReducedCarousel();
+    carousel.fire("wheel");
+    carousel.scrollLeft = 300;
+    carousel.fire("scroll");
+    expect(carousel.scrollLeft).toBe(300);
+
+    carousel.press("ArrowRight");
+
+    expect(carousel.scrollLeft).toBe(100);
+    expect(carousel.centred()).toBe(1);
+  });
+
+  it("stays on the first real slide when reduced-motion placement follows a zero-width track", () => {
+    const carousel = mountReducedCarousel({ width: 0 });
+    expect(carousel.scrollLeft).toBe(0);
+
+    carousel.width = 100;
+    carousel.settleLayout();
+
+    expect(carousel.scrollLeft).toBe(100);
+    expect(carousel.centred()).toBe(1);
+  });
+
+  it("snaps a reduced-motion drag when the pointer is cancelled", () => {
+    const carousel = mountReducedCarousel();
+    carousel.fire("pointerdown", { pointerId: 3 });
+    carousel.scrollLeft = 140;
+    carousel.fire("scroll");
+    expect(carousel.scrollLeft).toBe(140);
+
+    carousel.fire("pointercancel");
+
+    expect(carousel.scrollLeft).toBe(100);
+    expect(carousel.captured).toEqual([3]);
   });
 });
 
@@ -1393,14 +1503,34 @@ function mountCarousel(options: {
   };
 }
 
-function mountReducedCarousel() {
-  let scrollLeft = 100;
-  const listeners = new Map<string, Array<() => void>>();
+function mountReducedCarousel(options?: { width?: number }) {
+  let width = options?.width ?? 100;
+  let scrollLeft = width <= 0 ? 0 : 100;
+  let onLayout: (() => void) | undefined;
+  const captured: number[] = [];
+  const listeners = new Map<
+    string,
+    Array<(event?: { pointerId?: number }) => void>
+  >();
+  const rootListeners = new Map<
+    string,
+    Array<
+      (event: {
+        key?: string;
+        target?: unknown;
+        preventDefault: () => void;
+      }) => void
+    >
+  >();
   const kids: CarouselItem[] = [];
   const track = {
-    clientWidth: 100,
-    scrollWidth: 500,
     style: {} as { scrollSnapType?: string },
+    get clientWidth() {
+      return width;
+    },
+    get scrollWidth() {
+      return width <= 0 ? 0 : kids.length * 100;
+    },
     get scrollLeft() {
       return scrollLeft;
     },
@@ -1414,8 +1544,15 @@ function mountReducedCarousel() {
           return 1;
         },
         clearTimeout() {},
-        addEventListener() {},
+        addEventListener(type: string, listener: () => void) {
+          if (type === "resize") {
+            onLayout = listener;
+          }
+        },
         ResizeObserver: class {
+          constructor(callback: () => void) {
+            onLayout = callback;
+          }
           observe() {}
         },
       },
@@ -1427,12 +1564,18 @@ function mountReducedCarousel() {
       kids.push(node);
     },
     getBoundingClientRect() {
-      return { left: 0, width: 100 };
+      return { left: 0, width };
     },
-    addEventListener(type: string, listener: () => void) {
+    addEventListener(
+      type: string,
+      listener: (event?: { pointerId?: number }) => void,
+    ) {
       const list = listeners.get(type) ?? [];
       list.push(listener);
       listeners.set(type, list);
+    },
+    setPointerCapture(pointerId: number) {
+      captured.push(pointerId);
     },
     focus() {},
   };
@@ -1466,7 +1609,16 @@ function mountReducedCarousel() {
       querySelector(selector: string) {
         return selector === "a" ? item.link : null;
       },
-      scrollIntoView() {},
+      scrollIntoView() {
+        const index = kids.indexOf(item);
+        if (index < 0 || width <= 0) {
+          return;
+        }
+        scrollLeft = index * 100;
+        for (const listener of listeners.get("scroll") ?? []) {
+          listener();
+        }
+      },
       cloneNode() {
         const copy = makeItem(item.real);
         copy.setAttribute("data-highlight-clone", "");
@@ -1491,27 +1643,65 @@ function mountReducedCarousel() {
     querySelectorAll(selector: string) {
       return selector === "[data-highlight-item]" ? kids : [];
     },
-    addEventListener() {},
+    addEventListener(
+      type: string,
+      listener: (event: {
+        key?: string;
+        target?: unknown;
+        preventDefault: () => void;
+      }) => void,
+    ) {
+      const list = rootListeners.get(type) ?? [];
+      list.push(listener);
+      rootListeners.set(type, list);
+    },
     contains() {
       return false;
     },
   };
   mountHighlightScroller(root as unknown as ParentNode, true);
   return {
+    kids,
+    captured,
     get scrollLeft() {
       return scrollLeft;
     },
     set scrollLeft(value: number) {
       scrollLeft = value;
     },
+    get width() {
+      return width;
+    },
+    set width(next: number) {
+      width = next;
+    },
     centred() {
       return kids.findIndex((item) =>
         item.hasAttribute("data-highlight-centered"),
       );
     },
-    fire(type: string) {
+    fire(type: string, event?: { pointerId?: number }) {
       for (const listener of listeners.get(type) ?? []) {
-        listener();
+        listener(event);
+      }
+    },
+    settleLayout() {
+      onLayout?.();
+    },
+    press(key: "ArrowLeft" | "ArrowRight") {
+      for (const listener of rootListeners.get("keydown") ?? []) {
+        listener({
+          key,
+          preventDefault() {},
+        });
+      }
+    },
+    click(target: unknown) {
+      for (const listener of rootListeners.get("click") ?? []) {
+        listener({
+          target,
+          preventDefault() {},
+        });
       }
     },
   };
@@ -1670,5 +1860,9 @@ describe("highlight carousel css", () => {
     expect(css).toContain("mask-repeat: no-repeat");
     expect(css).toMatch(/mask-size:[^;]*100cqi/);
     expect(css).toMatch(/-webkit-mask-size:[^;]*100cqi/);
+    expect(css).toContain("mask-composite: add");
+    expect(css).toContain("-webkit-mask-composite: add");
+    expect(css).toContain("linear-gradient(#000, #000)");
+    expect(css).toContain("calc(100% - (100cqi - 100%) / 2)");
   });
 });

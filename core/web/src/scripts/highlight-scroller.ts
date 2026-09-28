@@ -236,6 +236,7 @@ export function mountHighlightScroller(
   let pointerDown = false;
   let snapLock: number | null = null;
   let finishingSnap = false;
+  let cloneJumpRequested = false;
   const view = track.ownerDocument?.defaultView ?? undefined;
   const scrollEndSupported = view !== undefined && "onscrollend" in view;
 
@@ -315,6 +316,7 @@ export function mountHighlightScroller(
     if (visibleItemIndex(track, items).index !== target) {
       if (!placing) {
         placing = true;
+        snapLock = null;
         items[target]?.scrollIntoView({
           behavior: "instant",
           inline: "center",
@@ -331,6 +333,9 @@ export function mountHighlightScroller(
   };
 
   const cloneJumpInProgress = (domIndex: number): boolean => {
+    if (!cloneJumpRequested) {
+      return false;
+    }
     const item = items[domIndex];
     if (item?.hasAttribute("data-highlight-clone") !== true) {
       return false;
@@ -352,6 +357,8 @@ export function mountHighlightScroller(
     if (landed?.hasAttribute("data-highlight-clone") === true) {
       real = realIndexFromDom(visible.index, count);
       pendingDom = domIndexForReal(real, count);
+      snapLock = null;
+      cloneJumpRequested = true;
       items[pendingDom]?.scrollIntoView({
         behavior: "instant",
         inline: "center",
@@ -361,6 +368,7 @@ export function mountHighlightScroller(
     }
     real = realIndexFromDom(visible.index, count);
     pendingDom = null;
+    cloneJumpRequested = false;
     mark();
     arm();
   };
@@ -378,6 +386,8 @@ export function mountHighlightScroller(
 
   const scrollToReal = (next: number, behavior: ScrollBehavior) => {
     clearScrollEndFallback();
+    snapLock = null;
+    cloneJumpRequested = false;
     const fromReal = real;
     real = count < 2 ? 0 : (next + count) % count;
     const dom = scrollTargetDom(fromReal, real);
@@ -434,6 +444,8 @@ export function mountHighlightScroller(
     if (landed?.hasAttribute("data-highlight-clone") === true) {
       real = realIndexFromDom(visible.index, count);
       pendingDom = domIndexForReal(real, count);
+      snapLock = null;
+      cloneJumpRequested = true;
       items[pendingDom]?.scrollIntoView({
         behavior: "instant",
         inline: "center",
@@ -444,28 +456,31 @@ export function mountHighlightScroller(
     }
     real = realIndexFromDom(visible.index, count);
     pendingDom = null;
+    cloneJumpRequested = false;
     mark();
     arm();
   };
 
   track.addEventListener("scroll", settle, { passive: true });
-  track.addEventListener("pointerdown", () => {
+  const endPointer = () => {
+    pointerDown = false;
+    finishReducedSnap();
+  };
+  track.addEventListener("pointerdown", (event) => {
     pointerDown = true;
     snapLock = null;
     track.style.scrollSnapType = "";
+    const pointerId = event?.pointerId;
+    if (
+      typeof track.setPointerCapture === "function" &&
+      typeof pointerId === "number"
+    ) {
+      track.setPointerCapture(pointerId);
+    }
   });
-  track.addEventListener("pointerup", () => {
-    pointerDown = false;
-    finishReducedSnap();
-  });
-  track.addEventListener(
-    "touchend",
-    () => {
-      pointerDown = false;
-      finishReducedSnap();
-    },
-    { passive: true },
-  );
+  track.addEventListener("pointerup", endPointer);
+  track.addEventListener("pointercancel", endPointer);
+  track.addEventListener("touchend", endPointer, { passive: true });
   track.addEventListener(
     "wheel",
     () => {
