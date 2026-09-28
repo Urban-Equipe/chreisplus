@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -19,6 +19,8 @@ import {
   selectHighlights,
 } from "../src/lib/hervorhebung/select";
 import type { QuellenAktivSnapshot } from "../src/lib/quellen/aktiv";
+import { contrastRatio } from "../src/lib/theme/contrast";
+import { FOCUS_MIN_RATIO } from "../src/lib/theme/hex";
 import type { JoinedEntity } from "../src/lib/types";
 import {
   domIndexForReal,
@@ -1085,6 +1087,31 @@ describe("highlight scroller", () => {
 
     expect(carousel.focused).toBe(carousel.track);
   });
+
+  it("snaps a reduced-motion scroll onto the nearest slide", () => {
+    const carousel = mountReducedCarousel();
+    carousel.scrollLeft = 140;
+    carousel.fire("scroll");
+
+    expect(carousel.scrollLeft).toBe(100);
+    expect(carousel.centred()).toBe(1);
+
+    carousel.fire("wheel");
+    carousel.scrollLeft = 240;
+    carousel.fire("scroll");
+    expect(carousel.scrollLeft).toBe(200);
+  });
+
+  it("leaves a reduced-motion drag on the finger until the pointer is up", () => {
+    const carousel = mountReducedCarousel();
+    carousel.fire("pointerdown");
+    carousel.scrollLeft = 140;
+    carousel.fire("scroll");
+    expect(carousel.scrollLeft).toBe(140);
+
+    carousel.fire("pointerup");
+    expect(carousel.scrollLeft).toBe(100);
+  });
 });
 
 type CarouselLink = {
@@ -1345,6 +1372,130 @@ function mountCarousel(options: {
   };
 }
 
+function mountReducedCarousel() {
+  let scrollLeft = 100;
+  const listeners = new Map<string, Array<() => void>>();
+  const kids: CarouselItem[] = [];
+  const track = {
+    clientWidth: 100,
+    scrollWidth: 500,
+    style: {} as { scrollSnapType?: string },
+    get scrollLeft() {
+      return scrollLeft;
+    },
+    set scrollLeft(value: number) {
+      scrollLeft = value;
+    },
+    ownerDocument: {
+      defaultView: {
+        onscrollend: null,
+        setTimeout() {
+          return 1;
+        },
+        clearTimeout() {},
+        addEventListener() {},
+        ResizeObserver: class {
+          observe() {}
+        },
+      },
+    },
+    insertBefore(node: CarouselItem, before: CarouselItem) {
+      kids.splice(kids.indexOf(before), 0, node);
+    },
+    append(node: CarouselItem) {
+      kids.push(node);
+    },
+    getBoundingClientRect() {
+      return { left: 0, width: 100 };
+    },
+    addEventListener(type: string, listener: () => void) {
+      const list = listeners.get(type) ?? [];
+      list.push(listener);
+      listeners.set(type, list);
+    },
+    focus() {},
+  };
+  function makeItem(real: number): CarouselItem {
+    const item: CarouselItem = {
+      real,
+      link: {
+        href: `/de/x/${real}/`,
+        closest() {
+          return item;
+        },
+        setAttribute() {},
+        removeAttribute(name: string) {
+          if (name === "href") {
+            this.href = "";
+          }
+        },
+      },
+      setAttribute(name: string, value: string) {
+        attrs.set(name, value);
+      },
+      getAttribute(name: string) {
+        return attrs.get(name) ?? null;
+      },
+      removeAttribute(name: string) {
+        attrs.delete(name);
+      },
+      hasAttribute(name: string) {
+        return attrs.has(name);
+      },
+      querySelector(selector: string) {
+        return selector === "a" ? item.link : null;
+      },
+      scrollIntoView() {},
+      cloneNode() {
+        const copy = makeItem(item.real);
+        copy.setAttribute("data-highlight-clone", "");
+        return copy;
+      },
+      getBoundingClientRect() {
+        const index = kids.indexOf(item);
+        return { left: index * 100 - scrollLeft, width: 100 };
+      },
+    };
+    const attrs = new Map<string, string>();
+    return item;
+  }
+  for (const real of [0, 1, 2]) {
+    kids.push(makeItem(real));
+  }
+  const root = {
+    setAttribute() {},
+    querySelector() {
+      return track;
+    },
+    querySelectorAll(selector: string) {
+      return selector === "[data-highlight-item]" ? kids : [];
+    },
+    addEventListener() {},
+    contains() {
+      return false;
+    },
+  };
+  mountHighlightScroller(root as unknown as ParentNode, true);
+  return {
+    get scrollLeft() {
+      return scrollLeft;
+    },
+    set scrollLeft(value: number) {
+      scrollLeft = value;
+    },
+    centred() {
+      return kids.findIndex((item) =>
+        item.hasAttribute("data-highlight-centered"),
+      );
+    },
+    fire(type: string) {
+      for (const listener of listeners.get(type) ?? []) {
+        listener();
+      }
+    },
+  };
+}
+
 const bannerCards: HighlightCard[] = [
   {
     id: "tp_a",
@@ -1434,5 +1585,69 @@ describe("HighlightBanner", () => {
     const html = await renderBanner([]);
     expect(html).not.toContain("data-highlight");
     expect(html).not.toContain("<section");
+  });
+});
+
+const SEASON_FILLS = {
+  fruehling: {
+    aktivitaet: "#FBC707",
+    ressource: "#33BBB4",
+    treffpunkt: "#F89A83",
+  },
+  sommer: {
+    aktivitaet: "#F799D1",
+    ressource: "#6A7D98",
+    treffpunkt: "#A884C1",
+  },
+  herbst: {
+    aktivitaet: "#F1471D",
+    ressource: "#305C13",
+    treffpunkt: "#F9A70D",
+  },
+  winter: {
+    aktivitaet: "#EC008C",
+    ressource: "#2E3192",
+    treffpunkt: "#771014",
+  },
+} as const;
+
+describe("highlight carousel css", () => {
+  const sheet = () =>
+    readFileSync(join(webRoot, "src/styles/highlight.css"), "utf8");
+
+  it("keeps the focus indicator at 3:1 on every seasonal type fill", () => {
+    const focus = sheet().match(
+      /\.highlight-track:focus-visible,\s*\.highlight-card:focus-visible\s*\{[^}]*\}/,
+    )?.[0];
+    expect(focus).toBeDefined();
+    expect(focus).toContain("var(--color-ink");
+    expect(focus).toContain("var(--color-paper");
+
+    const ink = "#231F20";
+    const paper = "#FFFFFF";
+    expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
+    for (const [season, types] of Object.entries(SEASON_FILLS)) {
+      for (const [typeKey, fill] of Object.entries(types)) {
+        const best = Math.max(
+          contrastRatio(ink, fill),
+          contrastRatio(paper, fill),
+        );
+        expect(best, `${season}/${typeKey}`).toBeGreaterThanOrEqual(
+          FOCUS_MIN_RATIO,
+        );
+      }
+    }
+  });
+
+  it("fades the visible neighbour peek toward the track edge", () => {
+    const css = sheet();
+    expect(css).toContain("container-type: inline-size");
+    expect(css).toContain("opacity: 0.45");
+    expect(css).toContain("flex: 0 0 86%");
+    expect(css).toContain("flex-basis: 68%");
+    expect(css).toContain("-webkit-mask-image:");
+    expect(css).toContain("mask-repeat: no-repeat");
+    expect(css).toMatch(/mask-size:[^;]*100cqi/);
+    expect(css).toMatch(/-webkit-mask-size:[^;]*100cqi/);
   });
 });

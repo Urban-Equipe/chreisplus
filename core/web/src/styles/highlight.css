@@ -11,6 +11,7 @@
 }
 
 .highlight-track {
+  container-type: inline-size;
   display: flex;
   gap: 0;
   list-style: none;
@@ -27,8 +28,9 @@
 
 .highlight-track:focus-visible,
 .highlight-card:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
-  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--color-ink, #231f20);
+  outline: 3px solid var(--color-paper, #fff);
+  outline-offset: 3px;
 }
 
 .highlight-item {
@@ -130,12 +132,26 @@
   .highlight-item[data-highlight-side="before"]
   .highlight-content {
   mask-image: linear-gradient(to right, transparent, #000);
+  mask-position: right 0 center;
+  mask-repeat: no-repeat;
+  mask-size: calc((100cqi - 100%) / 2) 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000);
+  -webkit-mask-position: right 0 center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: calc((100cqi - 100%) / 2) 100%;
 }
 
 .highlight[data-highlight-ready]
   .highlight-item[data-highlight-side="after"]
   .highlight-content {
   mask-image: linear-gradient(to left, transparent, #000);
+  mask-position: left 0 center;
+  mask-repeat: no-repeat;
+  mask-size: calc((100cqi - 100%) / 2) 100%;
+  -webkit-mask-image: linear-gradient(to left, transparent, #000);
+  -webkit-mask-position: left 0 center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: calc((100cqi - 100%) / 2) 100%;
 }
 
 @media (min-width: 64rem) {

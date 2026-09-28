@@ -233,6 +233,9 @@ export function mountHighlightScroller(
   let placed = count < 2;
   let placing = false;
   let scrollEndTimer: number | null = null;
+  let pointerDown = false;
+  let snapLock: number | null = null;
+  let finishingSnap = false;
   const view = track.ownerDocument?.defaultView ?? undefined;
   const scrollEndSupported = view !== undefined && "onscrollend" in view;
 
@@ -377,10 +380,36 @@ export function mountHighlightScroller(
     mark();
   };
 
-  const settle = () => {
-    if (track.clientWidth <= 0) {
+  const finishReducedSnap = () => {
+    if (
+      !reducedMotion ||
+      pointerDown ||
+      finishingSnap ||
+      track.clientWidth <= 0
+    ) {
       return;
     }
+    const visible = visibleItemIndex(track, items);
+    const target = snapLock ?? visible.snaps[visible.index];
+    if (target === undefined) {
+      return;
+    }
+    if (Math.abs(track.scrollLeft - target) <= 0.5) {
+      snapLock = target;
+      return;
+    }
+    finishingSnap = true;
+    snapLock = target;
+    track.style.scrollSnapType = "none";
+    track.scrollLeft = target;
+    finishingSnap = false;
+  };
+
+  const settle = () => {
+    if (track.clientWidth <= 0 || finishingSnap) {
+      return;
+    }
+    finishReducedSnap();
     if (!placementLanded()) {
       return;
     }
@@ -409,6 +438,30 @@ export function mountHighlightScroller(
   };
 
   track.addEventListener("scroll", settle, { passive: true });
+  track.addEventListener("pointerdown", () => {
+    pointerDown = true;
+    snapLock = null;
+    track.style.scrollSnapType = "";
+  });
+  track.addEventListener("pointerup", () => {
+    pointerDown = false;
+    finishReducedSnap();
+  });
+  track.addEventListener(
+    "touchend",
+    () => {
+      pointerDown = false;
+      finishReducedSnap();
+    },
+    { passive: true },
+  );
+  track.addEventListener(
+    "wheel",
+    () => {
+      snapLock = null;
+    },
+    { passive: true },
+  );
   if (scrollEndSupported) {
     track.addEventListener("scrollend", adoptAbandoned, { passive: true });
   }
