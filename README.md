@@ -23,6 +23,11 @@ und `PB_HOST_URL` (Standard `http://127.0.0.1:8090`) zu setzen; nicht die
 Docker-DNS-`PB_URL` des Node-Containers. Der PocketBase-Prozess benötigt
 `QUELLEN_REBUILD_URL`.
 
+Ein Wechsel der Saison in PocketBase (`saison`) startet dasselbe
+[`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh). Das Skript
+führt nach `chreisplus quellen-aktiv` auch `chreisplus saison` aus und
+übernimmt die Farben der gewählten Saison aus `theme.yml`.
+
 ### Internes Probe-Deployment
 
 Ziel dieses ersten Laufs: Adapter gegen die echten Zürich-Quellen sehen, Pipeline- und Seitenzeiten messen, die Site hinter Caddy ausliefern. HTTP Auth kommt später (`basic_auth` in der Caddyfile ist vorbereitet, aber auskommentiert). Mail-Abo, SMTP, IMAP und der tägliche Batch sind für die Probe **nicht** nötig; Node-SSR braucht nur Instanz, Schemas, Site und `HOST`/`PORT`. PocketBase kann später unter `/pb/` dazukommen.

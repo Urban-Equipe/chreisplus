@@ -21,6 +21,8 @@ const rootReadme = readFileSync(join(repoRoot, "README.md"), "utf8");
 
 const HINWEIS =
   "Vorsicht: Das Umschalten von «aktiv» startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
+const SAISON_HINWEIS =
+  "Vorsicht: Das Ändern der Saison startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
 
 describe("rebuild-site.sh", () => {
   it("rebuilds without crawling", () => {
@@ -87,5 +89,10 @@ describe("operator docs", () => {
     expect(arch).toMatch(/quellen/);
     expect(rootReadme).toContain("rebuild-site.sh");
     expect(rootReadme).toContain("quellen-aktiv");
+    expect(pocketbaseReadme).toContain("saison");
+    expect(pocketbaseReadme).toContain(SAISON_HINWEIS);
+    expect(pocketbaseReadme).toContain("QUELLEN_REBUILD_URL");
+    expect(arch).toContain("state/saison.json");
+    expect(rootReadme).toContain("chreisplus saison");
   });
 });

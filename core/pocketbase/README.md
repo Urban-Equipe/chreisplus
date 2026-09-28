@@ -100,6 +100,31 @@ Operator smoke (disposable data only): turn `aktiv` off → wait for rebuild →
 public detail URL gone from HTML, search, and exports → turn on → URL back.
 JSON files under `data/` stay on disk.
 
+## Season (`saison`)
+
+Admin-only collection with one row per instance directory name. The select
+`saison` is `fruehling`, `sommer`, `herbst`, or `winter`. Colors stay in
+`theme.yml`. The first sync creates the row from `active_season` and never
+overwrites `saison` after that. Creating a row does not rebuild.
+
+The first field, `hinweis`, is always:
+
+Vorsicht: Das Ändern der Saison startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.
+
+Changing `saison` POSTs the same `QUELLEN_REBUILD_URL` (and optional
+`QUELLEN_REBUILD_TOKEN`) as a Quellen `aktiv` toggle. The receiver runs
+[`docs/deploy/rebuild-site.sh`](../../docs/deploy/rebuild-site.sh), which
+runs `chreisplus saison` and then the site build. Until the new release is
+live, the previous site stays visible.
+
+If `QUELLEN_REBUILD_URL` is unset, the season still saves and the public site
+waits for the next publish. The build reads `state/saison.json`. Without
+`PB_API_TOKEN`, that file is removed and `theme.yml` `active_season` is used.
+
+Operator smoke (not part of `pytest` / `npm test`): set Sommer, wait for the
+rebuild, confirm the public type colors match the Sommer row in `theme.yml`,
+set Herbst, and confirm the colors match Herbst again.
+
 `abos` fields:
 
 - identity: `email` (stored trimmed and lower-cased by the typed server client),
