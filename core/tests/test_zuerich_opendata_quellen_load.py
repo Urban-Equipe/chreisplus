@@ -200,10 +200,18 @@ def test_kontakt_and_beschreibung_come_from_shared_source_fields():
             "email": "properties.mail",
             "telefonnummern": {"list": ["properties.tel", "properties.tel2"]},
         }
-        assert source.mapping["beschreibung"] == {
+    for path in QUARTIERTREFF_FAMILY:
+        assert load_quelle_file(path).mapping["beschreibung"] == {
             "path": "properties.bemerkung",
             "transform": TEXT_CLEANUP,
         }
+
+
+def test_playground_beschreibung_comes_from_besonderes():
+    assert load_quelle_file(SPIELPLAETZE).mapping["beschreibung"] == {
+        "path": "properties.besonderes",
+        "transform": TEXT_CLEANUP,
+    }
 
 
 def test_every_weekday_field_is_mapped_and_guards_its_own_schedule():
@@ -263,9 +271,6 @@ def test_zuerich_catalogue_values_map_onto_generic_merkmale_groups():
         ("ausstattung", "Infrastruktur"): [
             {"path": "properties.infrastruk", "transform": TEXT_CLEANUP},
             {"path": "properties.infrastruktur", "transform": TEXT_CLEANUP},
-        ],
-        ("hinweis", "Besonderes"): [
-            {"path": "properties.besonderes", "transform": TEXT_CLEANUP}
         ],
         ("zugaenglichkeit", "Hindernisfreiheit"): ["properties.hindernisfreiheit"],
         ("hinweis", "Anreise (ZVV)"): [
