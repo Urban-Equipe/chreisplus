@@ -57,6 +57,24 @@
         "value": "0.75rem",
         "createdAt": "2026-09-21T07:58:26.090Z",
         "reason": "DESIGN.md Typography already documents map attribution as Regular 0.75rem"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#000",
+        "files": [
+          "core/web/src/styles/highlight.css"
+        ],
+        "createdAt": "2026-09-28T13:24:46.909Z",
+        "reason": "Mask gradient stop in the highlight peek fade. #000 is the opaque end of a CSS mask, not a paint color, and the carousel task keeps that fade."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#000",
+        "files": [
+          "core/web/test/hervorhebung.test.ts"
+        ],
+        "createdAt": "2026-09-28T13:25:45.577Z",
+        "reason": "The highlight CSS test quotes the existing mask stop #000. That token is a CSS mask alpha, not a paint color."
       }
     ]
   }

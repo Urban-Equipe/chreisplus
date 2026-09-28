@@ -1984,8 +1984,9 @@ describe("highlight carousel css", () => {
     expect(css).not.toMatch(
       /\.highlight-item:not\(\[data-highlight-centered\]\)[\s\S]*?\{[^}]*opacity\s*:/,
     );
-    expect(css).toContain("flex: 0 0 86%");
-    expect(css).toContain("flex-basis: 68%");
+    expect(css).toContain("flex: 0 0 78%");
+    expect(css).toContain("flex-basis: 60%");
+    expect(css).toContain("flex-basis: 100%");
     expect(css).toContain("-webkit-mask-image:");
     expect(css).toContain("mask-repeat: no-repeat");
     expect(css).toMatch(/mask-size:[^;]*100cqi/);
@@ -1996,17 +1997,24 @@ describe("highlight carousel css", () => {
     expect(css).toContain("calc(100% - (100cqi - 100%) / 2)");
   });
 
-  it("places neighbour content in the peek and keeps text at full on-fill colour", () => {
+  it("keeps neighbour content centred and text at full on-fill colour", () => {
     const css = sheet();
-    expect(css).toMatch(
-      /\.highlight-item\[data-highlight-side="before"\][\s\S]*?align-items:\s*flex-end/,
-    );
-    expect(css).toMatch(
-      /\.highlight-item\[data-highlight-side="after"\][\s\S]*?align-items:\s*flex-start/,
-    );
-    expect(css).toContain("text-align: end");
-    expect(css).toContain("text-align: start");
-    expect(css).toMatch(/\.highlight-image\s*\{[^}]*opacity:\s*0\.55/);
+    expect(css).toMatch(/\.highlight-content\s*\{[^}]*align-items:\s*center;/);
+    expect(css).toMatch(/\.highlight-content\s*\{[^}]*text-align:\s*center;/);
+    expect(css).toMatch(/\.highlight-chips\s*\{[^}]*justify-content:\s*center;/);
+    expect(css).not.toMatch(/align-items:\s*flex-end/);
+    expect(css).not.toMatch(/align-items:\s*flex-start/);
+    expect(css).not.toContain("text-align: end");
+    expect(css).not.toContain("text-align: start");
+    expect(css).not.toMatch(/justify-content:\s*flex-end/);
+    expect(css).not.toMatch(/justify-content:\s*flex-start/);
+    expect(css).not.toContain("max-width: calc((100cqi - 100%) / 2)");
+    const sideImage = css.match(
+      /\.highlight-item\[data-highlight-side\]\s+\.highlight-image\s*\{[^}]*\}/,
+    )?.[0];
+    expect(sideImage).toBeDefined();
+    expect(sideImage).toMatch(/opacity:\s*0\.55/);
+    expect(sideImage).not.toMatch(/\bwidth:/);
     const sideText = css.match(
       /\.highlight-item\[data-highlight-side\]\s+\.highlight-title,[\s\S]*?\}/,
     )?.[0];
