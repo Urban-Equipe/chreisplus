@@ -36,7 +36,6 @@ from chreisplus.media.zip_images import (
     prepare_zip_images,
 )
 from chreisplus.quellen_aktiv import sync_quellen_aktiv
-from chreisplus.saison import sync_saison
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
 from chreisplus.register.models import HttpImagesMediaConfig, MediaConfig, Source
@@ -47,6 +46,7 @@ from chreisplus.report import (
     exit_code,
     source_report,
 )
+from chreisplus.saison import sync_saison
 from chreisplus.store.canonical import (
     delete_missing,
     load_index,

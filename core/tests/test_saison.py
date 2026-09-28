@@ -92,9 +92,7 @@ def test_creates_missing_row_from_theme_yml(tmp_path: Path):
     instance = _instance(tmp_path / "beispiel-stadt")
     fake = FakePB([])
 
-    result = sync_saison(
-        instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake
-    )
+    result = sync_saison(instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake)
 
     assert result.ok is True
     assert result.saison == "herbst"
@@ -108,13 +106,9 @@ def test_creates_missing_row_from_theme_yml(tmp_path: Path):
 
 def test_does_not_overwrite_existing_saison(tmp_path: Path):
     instance = _instance(tmp_path / "inst")
-    fake = FakePB(
-        [{"id": "rec1", "instance": "inst", "saison": "sommer"}]
-    )
+    fake = FakePB([{"id": "rec1", "instance": "inst", "saison": "sommer"}])
 
-    result = sync_saison(
-        instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake
-    )
+    result = sync_saison(instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake)
 
     assert result.ok is True
     assert result.saison == "sommer"
@@ -133,9 +127,7 @@ def test_pb_down_leaves_snapshot_bytes(tmp_path: Path):
     def boom(req, timeout=None):
         raise URLError("down")
 
-    result = sync_saison(
-        instance, environ={"PB_API_TOKEN": "tok"}, urlopen=boom
-    )
+    result = sync_saison(instance, environ={"PB_API_TOKEN": "tok"}, urlopen=boom)
 
     assert result.ok is False
     assert path.read_text(encoding="utf-8") == original
@@ -145,9 +137,7 @@ def test_invalid_stored_saison_does_not_write(tmp_path: Path):
     instance = _instance(tmp_path / "inst")
     fake = FakePB([{"id": "rec1", "instance": "inst", "saison": "banana"}])
 
-    result = sync_saison(
-        instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake
-    )
+    result = sync_saison(instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake)
 
     assert result.ok is False
     assert not snapshot_path(instance).exists()
@@ -157,9 +147,7 @@ def test_missing_theme_when_create_required_fails(tmp_path: Path):
     instance = _instance(tmp_path / "inst", theme=None)
     fake = FakePB([])
 
-    result = sync_saison(
-        instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake
-    )
+    result = sync_saison(instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake)
 
     assert result.ok is False
     assert not any(c.get_method() == "POST" for c in fake.calls)
@@ -175,9 +163,7 @@ def test_duplicate_rows_fail_without_writing(tmp_path: Path):
         ]
     )
 
-    result = sync_saison(
-        instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake
-    )
+    result = sync_saison(instance, environ={"PB_API_TOKEN": "tok"}, urlopen=fake)
 
     assert result.ok is False
     assert not snapshot_path(instance).exists()

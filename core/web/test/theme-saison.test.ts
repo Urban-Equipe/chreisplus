@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -82,10 +82,7 @@ describe("loadTheme season snapshot", () => {
     expect(loadTheme(dir).source).toBe("instance");
 
     resetThemeCache();
-    writeSnapshot(
-      dir,
-      JSON.stringify({ instance: "other", saison: "sommer" }),
-    );
+    writeSnapshot(dir, JSON.stringify({ instance: "other", saison: "sommer" }));
     expect(loadTheme(dir).activeSeason).toBe("herbst");
     expect(loadTheme(dir).source).toBe("instance");
   });

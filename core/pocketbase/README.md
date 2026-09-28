@@ -106,6 +106,7 @@ Admin-only collection with one row per instance directory name. The select
 `saison` is `fruehling`, `sommer`, `herbst`, or `winter`. Colors stay in
 `theme.yml`. The first sync creates the row from `active_season` and never
 overwrites `saison` after that. Creating a row does not rebuild.
+Restart PocketBase so migration `1790583780_saison.js` applies before the next pipeline run or rebuild.
 
 The first field, `hinweis`, is always:
 

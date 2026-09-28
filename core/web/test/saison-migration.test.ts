@@ -20,9 +20,12 @@ describe("saison migration", () => {
     expect(source).toMatch(/createRule:\s*null/);
     expect(source).toMatch(/updateRule:\s*null/);
     expect(source).toMatch(/deleteRule:\s*null/);
-    const hinweisAt = source.indexOf('name: "hinweis"');
-    const instanceAt = source.indexOf('name: "instance"');
-    const saisonAt = source.indexOf('name: "saison"');
+    const fieldsStart = source.indexOf("fields: [");
+    const fieldsEnd = source.indexOf("\n      ],", fieldsStart);
+    const fieldsSource = source.slice(fieldsStart, fieldsEnd);
+    const hinweisAt = fieldsSource.indexOf('name: "hinweis"');
+    const instanceAt = fieldsSource.indexOf('name: "instance"');
+    const saisonAt = fieldsSource.indexOf('name: "saison"');
     expect(hinweisAt).toBeGreaterThan(0);
     expect(hinweisAt).toBeLessThan(instanceAt);
     expect(instanceAt).toBeLessThan(saisonAt);

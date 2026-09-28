@@ -126,7 +126,9 @@ def sync_saison(
         if len(items) == 0:
             seeded = read_theme_active_season(instance_dir)
             if seeded is None:
-                return SaisonSyncResult(ok=False, error="theme.yml active_season missing")
+                return SaisonSyncResult(
+                    ok=False, error="theme.yml active_season missing"
+                )
             created = _pb_json(
                 f"{base}/api/collections/{col}/records",
                 token=pb.pb_token,

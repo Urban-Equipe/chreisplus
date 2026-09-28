@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from chreisplus.quellen_aktiv import sync_quellen_aktiv
-from chreisplus.saison import sync_saison
 from chreisplus.runner import run
+from chreisplus.saison import sync_saison
 
 _FIXTURES_DIR = Path(__file__).resolve().parents[2] / "fixtures"
 
@@ -28,9 +29,13 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if args.command == "quellen-aktiv":
         result = sync_quellen_aktiv(args.instance)
+        if not result.ok and result.error is not None:
+            print(result.error, file=sys.stderr)
         raise SystemExit(0 if result.ok else 1)
     if args.command == "saison":
         result = sync_saison(args.instance)
+        if not result.ok and result.error is not None:
+            print(result.error, file=sys.stderr)
         raise SystemExit(0 if result.ok else 1)
     code, _report = run(
         args.instance,

@@ -13,8 +13,8 @@ from chreisplus.adapters.result import AdapterBatch
 from chreisplus.geo.geocode import GeoLookup
 from chreisplus.geo.geocode_cache import CachedGeocoder
 from chreisplus.quellen_aktiv import SyncResult
-from chreisplus.saison import SaisonSyncResult
 from chreisplus.runner import _note_geocode, run
+from chreisplus.saison import SaisonSyncResult
 from chreisplus.store.canonical import load_entities, load_last_seen
 from chreisplus.store.serialize import dumps, write_json
 

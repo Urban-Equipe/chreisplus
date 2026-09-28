@@ -2,6 +2,7 @@ migrate(
   (app) => {
     const collection = new Collection({
       type: "base",
+      name: "saison",
       listRule: null,
       viewRule: null,
       createRule: null,
@@ -43,7 +44,6 @@ migrate(
       indexes: [
         "CREATE UNIQUE INDEX idx_saison_instance ON saison (instance)",
       ],
-      name: "saison",
     });
     app.save(collection);
   },
