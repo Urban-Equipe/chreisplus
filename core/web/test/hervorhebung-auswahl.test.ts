@@ -58,6 +58,7 @@ function place(
     entitaet: "treffpunkt",
     slug,
     titel: { de: slug },
+    bilder: [{ bild_url: `/bilder/${slug}.jpg`, bild_herkunft: "eigen" }],
     ...(quartier === null ? {} : { quartier }),
   } as JoinedEntity;
 }
@@ -223,9 +224,18 @@ describe("selectBanner", () => {
   const many = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"];
 
   it("keeps the stock draw when the snapshot is missing", () => {
-    const entities = many.map((slug) => place(slug));
+    const pictured = many.map((slug) => place(slug));
+    const imageless = place("ohne-bild");
+    delete imageless.bilder;
+    const skipped = [imageless];
+    const entities = [...pictured, ...skipped];
     const choices = banner(entities, null);
-    expect(choices.map((choice) => String(choice.entity.slug))).toEqual(
+    const slugs = choices.map((choice) => String(choice.entity.slug));
+    expect(slugs).toEqual(ranked(many, "stadt", now, config7).slice(0, 7));
+    for (const entity of skipped) {
+      expect(slugs).not.toContain(String(entity.slug));
+    }
+    expect(slugs).toEqual(
       selectHighlights({
         entities,
         quartiere,
@@ -241,8 +251,38 @@ describe("selectBanner", () => {
     );
   });
 
+  it("draws a remote image and a ressource photo, and shows both", () => {
+    const imageless = place("ohne-bild");
+    delete imageless.bilder;
+    const remote = place("fremd");
+    remote.bilder = [
+      { bild_url: "https://cdn.example/a.jpg", bild_herkunft: "quelle" },
+    ];
+    const ressource = place("raum");
+    ressource.entitaet = "ressource";
+    ressource.id = "rs_raum";
+    const script = place("script");
+    script.bilder = [
+      { bild_url: "javascript:alert(1)", bild_herkunft: "quelle" },
+    ];
+    const entities = [imageless, remote, ressource, script];
+    const choices = banner(entities, null);
+    expect(choices.map((choice) => String(choice.entity.slug))).toEqual(
+      ranked(["fremd", "raum"], "stadt", now, config7),
+    );
+    expect(choices.every((choice) => choice.label === ZUFALLSTREFFER)).toBe(
+      true,
+    );
+    const cards = highlightCards(choices, [], "/");
+    expect(cards.map((card) => card.imageSrc).sort()).toEqual([
+      "/bilder/raum.jpg",
+      "https://cdn.example/a.jpg",
+    ]);
+  });
+
   it("shows every tip and fills the rest at random when fewer tips than free slots", () => {
     const tips = ["t1", "t2"].map((slug) => place(slug));
+    delete tips[0]?.bilder;
     const pool = many.map((slug) => place(slug));
     const entities = [...pool, ...tips];
     const hervorhebungen = snapshot(tips.map((entity) => row(entity)));

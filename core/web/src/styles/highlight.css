@@ -34,9 +34,10 @@
 }
 
 .highlight-item {
+  aspect-ratio: 4 / 3;
   background: var(--highlight-fill, var(--color-ink, #231f20));
   color: var(--highlight-on-fill, var(--color-paper, #fff));
-  flex: 0 0 86%;
+  flex: 0 0 78%;
   scroll-snap-align: center;
 }
 
@@ -60,8 +61,10 @@
 }
 
 .highlight-card {
+  align-items: center;
   color: inherit;
   display: flex;
+  height: auto;
   min-height: 100%;
   text-decoration: none;
 }
@@ -71,7 +74,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding: 1.5rem 1rem 2rem;
+  justify-content: center;
+  padding: 2rem 1rem 2.5rem;
   text-align: center;
   width: 100%;
 }
@@ -94,7 +98,7 @@
 
 .highlight-image {
   display: block;
-  max-height: 16rem;
+  max-height: 18rem;
   max-width: 18rem;
   object-fit: cover;
   width: 70%;
@@ -125,8 +129,6 @@
 .highlight[data-highlight-ready]
   .highlight-item[data-highlight-side="before"]
   .highlight-content {
-  align-items: flex-end;
-  text-align: end;
   mask-image:
     linear-gradient(to right, transparent, #000 38%),
     linear-gradient(#000, #000);
@@ -154,8 +156,6 @@
 .highlight[data-highlight-ready]
   .highlight-item[data-highlight-side="after"]
   .highlight-content {
-  align-items: flex-start;
-  text-align: start;
   mask-image:
     linear-gradient(to left, transparent, #000 38%), linear-gradient(#000, #000);
   mask-position:
@@ -179,29 +179,9 @@
 }
 
 .highlight[data-highlight-ready]
-  .highlight-item[data-highlight-side="before"]
-  .highlight-chips {
-  justify-content: flex-end;
-}
-
-.highlight[data-highlight-ready]
-  .highlight-item[data-highlight-side="after"]
-  .highlight-chips {
-  justify-content: flex-start;
-}
-
-.highlight[data-highlight-ready]
-  .highlight-item[data-highlight-side]
-  .highlight-content
-  > * {
-  max-width: calc((100cqi - 100%) / 2);
-}
-
-.highlight[data-highlight-ready]
   .highlight-item[data-highlight-side]
   .highlight-image {
   opacity: 0.55;
-  width: calc((100cqi - 100%) / 2);
 }
 
 .highlight[data-highlight-ready]
@@ -215,7 +195,7 @@
 
 @media (min-width: 64rem) {
   .highlight-item {
-    flex-basis: 68%;
+    flex-basis: 60%;
   }
 
   .highlight-item:only-child {

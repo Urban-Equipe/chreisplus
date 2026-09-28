@@ -12,6 +12,7 @@ import type { HervorhebungConfig } from "./config";
 import {
   type HighlightChoice,
   type HighlightLabel,
+  hasOwnHighlightImage,
   TIPP,
   ZUFALLSTREFFER,
 } from "./model";
@@ -251,7 +252,10 @@ export function selectBanner(input: HighlightQuery): HighlightChoice[] {
     input.config.plaetze - shownFixed.length - shownTips.length;
   const random = input.entities
     .filter(
-      (entity) => eligible(entity, byId, input) && !exclude.has(entity.id),
+      (entity) =>
+        eligible(entity, byId, input) &&
+        !exclude.has(entity.id) &&
+        hasOwnHighlightImage(entity),
     )
     .sort(
       byRank((entity) =>
