@@ -165,6 +165,32 @@ export function pinPointLayerId(type: EntityTypeKey): string {
   return `unclustered-${type}`;
 }
 
+export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
+  for (const type of PIN_DRAW_ORDER) {
+    if (pinPointLayerId(type) === layerId) return type;
+  }
+  return null;
+}
+
+/**
+ * `circle-translate` moves the painted pin in screen pixels. The popup has to
+ * follow that point, not the geographic coordinate underneath.
+ */
+export function offsetLngLat(
+  coordinates: [number, number],
+  offset: [number, number],
+  project: (lngLat: [number, number]) => { x: number; y: number },
+  unproject: (point: { x: number; y: number }) => { lng: number; lat: number },
+): [number, number] {
+  if (offset[0] === 0 && offset[1] === 0) return coordinates;
+  const point = project(coordinates);
+  const shifted = unproject({
+    x: point.x + offset[0],
+    y: point.y + offset[1],
+  });
+  return [shifted.lng, shifted.lat];
+}
+
 export function zoomForDefaultView(fittedZoom: number): number {
   return Math.max(0, fittedZoom - DEFAULT_VIEW_ZOOM_PULLBACK);
 }
@@ -329,6 +355,7 @@ export function mountKarte(opts: {
             "circle-stroke-color": stroke,
             "circle-stroke-width": 2,
             "circle-translate": offset,
+            "circle-translate-anchor": "viewport",
           },
         });
       }
@@ -342,6 +369,7 @@ export function mountKarte(opts: {
           "circle-stroke-width": 2,
           "circle-stroke-color": stroke,
           "circle-translate": offset,
+          "circle-translate-anchor": "viewport",
         },
       };
       if (karteAddsClusterUi(mode)) {
@@ -416,14 +444,16 @@ export function mountKarte(opts: {
         queueMicrotask(() => {
           openingPopup = false;
         });
+        const clicked = event.features?.find(
+          (candidate) => candidate.geometry.type === "Point",
+        );
+        if (clicked?.geometry.type !== "Point") return;
+        const [lon, lat] = clicked.geometry.coordinates;
+        if (typeof lon !== "number" || typeof lat !== "number") return;
+
         const hits = map.queryRenderedFeatures(event.point, {
           layers: pointLayerIds,
         });
-        const feature = hits.find(
-          (candidate) => candidate.geometry.type === "Point",
-        );
-        if (feature?.geometry.type !== "Point") return;
-
         const entries = popupEntries(hits);
         if (entries.length === 0) return;
         const popup = document.createElement("div");
@@ -438,8 +468,18 @@ export function mountKarte(opts: {
         }
         popup.append(list);
 
+        const type = typeFromPointLayer(layerId);
+        const anchor = offsetLngLat(
+          [lon, lat],
+          type === null ? [0, 0] : pinScreenOffset(type, mode),
+          (lngLat) => map.project(lngLat),
+          (point) => {
+            const lngLat = map.unproject([point.x, point.y]);
+            return { lng: lngLat.lng, lat: lngLat.lat };
+          },
+        );
         new maplibregl.Popup()
-          .setLngLat(feature.geometry.coordinates as [number, number])
+          .setLngLat(anchor)
           .setDOMContent(popup)
           .addTo(map);
       });
