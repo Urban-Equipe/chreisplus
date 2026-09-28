@@ -42,6 +42,16 @@ describe("rebuild-site.sh", () => {
     );
   });
 
+  it("syncs the season after quellen and before npm ci", () => {
+    const quellenAt = script.indexOf("quellen-aktiv");
+    const saisonAt = script.indexOf("chreisplus saison");
+    const npmCiAt = script.indexOf("npm ci");
+    expect(quellenAt).toBeGreaterThan(0);
+    expect(saisonAt).toBeGreaterThan(quellenAt);
+    expect(npmCiAt).toBeGreaterThan(saisonAt);
+    expect(script).not.toMatch(/chreisplus run/);
+  });
+
   it("syncs PocketBase from the host loopback, not Compose DNS", () => {
     expect(script).toMatch(
       /PB_API_TOKEN:\?rebuild-site\.sh requires PB_API_TOKEN/,
