@@ -237,6 +237,16 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "file", "bild_herkunft"],
+          "properties": {
+            "type": {"const": "static_image"},
+            "file": {"type": "string", "minLength": 1},
+            "bild_herkunft": {"type": "string", "minLength": 1}
+          }
         }
       ]
     },

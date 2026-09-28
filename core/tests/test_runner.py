@@ -2126,6 +2126,115 @@ def test_zero_records_keep_media_stock_while_deletion_is_suppressed(tmp_path: Pa
     assert tree_bytes(instance / "data") == before
 
 
+STATIC_PLACES_YML = """\
+id: places
+name: Test Places
+organisation:
+  name: City
+  website: https://example.org
+adapter: geojson
+url: file:places.geojson
+public_url: https://data.example.org/dataset/places
+frequenz: taeglich
+entitaet: treffpunkt
+external_id: properties.poi_id
+mapping:
+  titel: properties.name
+  adresse: properties.adresse
+  lat: _geojson.lat
+  lon: _geojson.lon
+  bilder:
+    path: _media.bilder
+media:
+  type: static_image
+  file: logo.png
+  bild_herkunft: erlaubnis
+defaults:
+  kategorien:
+    - meet
+lizenz: cc0
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
+"""
+
+PNG_LOGO = b"\x89PNG\r\n\x1a\n" + b"shared-logo"
+
+
+def test_static_image_is_published_once_for_every_record(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_places_geojson(fixtures, [("p1", "NBH Eins"), ("p2", "Verein Nachbarschaftshilfe")])
+    instance = seed_instance(tmp_path / "inst")
+    (instance / "quellen" / "logo.png").write_bytes(PNG_LOGO)
+    write_quelle(instance, "places.yml", STATIC_PLACES_YML)
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0, report
+    entry = source_by_id(report, "places")
+    assert entry["media"] == {
+        "status": "updated",
+        "matched": 2,
+        "selected": 2,
+        "missing": 0,
+        "orphaned": 0,
+        "invalid": 0,
+    }
+    published = instance / "data" / "bilder" / "places" / "logo.png"
+    assert published.read_bytes() == PNG_LOGO
+    for external_id, titel in (
+        ("places:p1", "NBH Eins"),
+        ("places:p2", "Verein Nachbarschaftshilfe"),
+    ):
+        doc = read_document(instance, external_id)
+        assert doc["titel"]["de"] == titel
+        assert doc["bilder"] == [
+            {
+                "bild_url": "/bilder/places/logo.png",
+                "bild_herkunft": "erlaubnis",
+            }
+        ]
+    before = tree_bytes(instance / "data")
+    second, second_report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+    assert second == 0, second_report
+    assert tree_bytes(instance / "data") == before
+
+
+def test_static_image_empty_delivery_keeps_the_published_logo(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_places_geojson(fixtures, [("p1", "Platz A")])
+    instance = seed_instance(tmp_path / "inst")
+    (instance / "quellen" / "logo.png").write_bytes(PNG_LOGO)
+    write_quelle(instance, "places.yml", STATIC_PLACES_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    before = tree_bytes(instance / "data")
+
+    write_places_geojson(fixtures, [])
+    code, report = run(
+        instance,
+        fixtures_dir=fixtures,
+        force=True,
+        now=NOW + timedelta(hours=1),
+    )
+
+    assert code == 0, report
+    entry = source_by_id(report, "places")
+    assert entry["removed"] == 0
+    assert entry["media"] == {
+        "status": "preserved",
+        "matched": 0,
+        "selected": 0,
+        "missing": 0,
+        "orphaned": 0,
+        "invalid": 0,
+    }
+    assert tree_bytes(instance / "data") == before
+
+
 def test_manual_entity_keeps_image_bytes_when_archive_replaces_the_path(
     tmp_path: Path,
 ):

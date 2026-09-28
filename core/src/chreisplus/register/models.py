@@ -129,6 +129,13 @@ class HttpImagesMediaConfig:
 
 
 @dataclass(frozen=True)
+class StaticImageMediaConfig:
+    type: str
+    file: str
+    bild_herkunft: str
+
+
+@dataclass(frozen=True)
 class GeoConfig:
     """Source coordinate policy.
 
@@ -167,7 +174,7 @@ class Source:
     follow: CrawlFollow | None = None
     geo: GeoConfig | None = None
     public_url: str | None = None
-    media: MediaConfig | HttpImagesMediaConfig | None = None
+    media: MediaConfig | HttpImagesMediaConfig | StaticImageMediaConfig | None = None
     query: str | None = None
     records_path: str | None = None
     adapter_timeout_s: float | None = None

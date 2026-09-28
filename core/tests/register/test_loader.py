@@ -843,3 +843,77 @@ def test_non_crawl_forbids_listing_exclude():
     raw = yaml.safe_load(MIN)
     raw["exclude"] = ["input"]
     assert validate_quelle(raw)
+
+
+STATIC_IMAGE_YML = """\
+id: places
+name: Places
+organisation:
+  name: City
+adapter: geojson
+url: file:places.geojson
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: properties.id
+mapping:
+  titel: properties.name
+media:
+  type: static_image
+  file: assets/logo.png
+  bild_herkunft: erlaubnis
+lizenz: cc0
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
+"""
+
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+def _write_static_source(tmp_path: Path, yml: str, body: bytes | None) -> Path:
+    path = tmp_path / "places.yml"
+    path.write_text(yml, encoding="utf-8")
+    if body is not None:
+        asset = tmp_path / "assets"
+        asset.mkdir()
+        (asset / "logo.png").write_bytes(body)
+    return path
+
+
+def test_loads_a_static_image_next_to_the_source(tmp_path: Path):
+    from chreisplus.register.models import StaticImageMediaConfig
+
+    path = _write_static_source(tmp_path, STATIC_IMAGE_YML, PNG_MAGIC + b"logo")
+    source = load_quelle_file(path)
+
+    assert isinstance(source.media, StaticImageMediaConfig)
+    assert source.media.type == "static_image"
+    assert source.media.file == str((tmp_path / "assets" / "logo.png").resolve())
+    assert source.media.bild_herkunft == "erlaubnis"
+
+
+@pytest.mark.parametrize(
+    ("yml_file", "body", "message"),
+    [
+        ("../logo.png", PNG_MAGIC, r"\.\."),
+        ("/tmp/logo.png", PNG_MAGIC, "relative"),
+        ("assets/logo.png", None, "not found"),
+        ("assets/logo.png", b"not-a-png", "PNG"),
+    ],
+)
+def test_static_image_rejects_an_unsafe_or_unreadable_file(
+    tmp_path: Path, yml_file: str, body: bytes | None, message: str
+):
+    yml = STATIC_IMAGE_YML.replace("assets/logo.png", yml_file)
+    path = _write_static_source(tmp_path, yml, body if yml_file == "assets/logo.png" else None)
+    if yml_file == "../logo.png":
+        (tmp_path.parent / "logo.png").write_bytes(PNG_MAGIC)
+    with pytest.raises(ValueError, match=message):
+        load_quelle_file(path)
+
+
+def test_static_image_rejects_a_directory(tmp_path: Path):
+    path = tmp_path / "places.yml"
+    path.write_text(STATIC_IMAGE_YML, encoding="utf-8")
+    (tmp_path / "assets" / "logo.png").mkdir(parents=True)
+    with pytest.raises(ValueError, match="not found or not a PNG"):
+        load_quelle_file(path)

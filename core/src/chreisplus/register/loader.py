@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml
 
@@ -15,6 +15,7 @@ from chreisplus.register.models import (
     MediaConfig,
     MediaLimits,
     Source,
+    StaticImageMediaConfig,
 )
 from chreisplus.transform.validate import validate_quelle
 
@@ -46,10 +47,34 @@ def _load_follow(raw: dict) -> CrawlFollow | None:
     )
 
 
-def _load_media(raw: dict) -> MediaConfig | HttpImagesMediaConfig | None:
+def _static_image_file(quelle_path: Path, raw_file: object) -> Path:
+    if not isinstance(raw_file, str) or raw_file == "" or raw_file.startswith(("/", "\\")):
+        raise ValueError("static_image file must be a relative path")
+    relative = PurePosixPath(raw_file)
+    if relative.is_absolute() or ".." in relative.parts or "\\" in raw_file:
+        raise ValueError("static_image file must not contain '..'")
+    root = quelle_path.parent.resolve()
+    resolved = (quelle_path.parent / Path(raw_file)).resolve()
+    if resolved != root and root not in resolved.parents:
+        raise ValueError("static_image file must not contain '..'")
+    if not resolved.is_file() or resolved.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"static_image file not found or not a PNG: {raw_file}")
+    return resolved
+
+
+def _load_media(
+    raw: dict, quelle_path: Path
+) -> MediaConfig | HttpImagesMediaConfig | StaticImageMediaConfig | None:
     value = raw.get("media")
     if value is None:
         return None
+    if value["type"] == "static_image":
+        resolved = _static_image_file(quelle_path, value["file"])
+        return StaticImageMediaConfig(
+            type=value["type"],
+            file=str(resolved),
+            bild_herkunft=value["bild_herkunft"],
+        )
     if value["type"] == "http_images":
         limits_raw = value["limits"]
         for field in ("max_file_bytes", "max_entries", "max_total_bytes"):
@@ -163,7 +188,7 @@ def load_quelle_file(path: Path) -> Source:
         follow=_load_follow(raw),
         geo=_load_geo(raw),
         public_url=raw.get("public_url"),
-        media=_load_media(raw),
+        media=_load_media(raw, path),
         query=raw.get("query"),
         records_path=raw.get("records_path"),
         adapter_timeout_s=raw.get("adapter_timeout_s"),
