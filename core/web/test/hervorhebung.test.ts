@@ -1903,7 +1903,9 @@ describe("highlight carousel css", () => {
   it("fades the visible neighbour peek toward the track edge", () => {
     const css = sheet();
     expect(css).toContain("container-type: inline-size");
-    expect(css).toContain("opacity: 0.45");
+    expect(css).not.toMatch(
+      /\.highlight-item:not\(\[data-highlight-centered\]\)[\s\S]*?\{[^}]*opacity\s*:/,
+    );
     expect(css).toContain("flex: 0 0 86%");
     expect(css).toContain("flex-basis: 68%");
     expect(css).toContain("-webkit-mask-image:");

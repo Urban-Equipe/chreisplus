@@ -123,12 +123,6 @@
 }
 
 .highlight[data-highlight-ready]
-  .highlight-item:not([data-highlight-centered])
-  .highlight-content {
-  opacity: 0.45;
-}
-
-.highlight[data-highlight-ready]
   .highlight-item[data-highlight-side="before"]
   .highlight-content {
   mask-image:
