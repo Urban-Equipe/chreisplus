@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from chreisplus.register.loader import load_quelle_file
+from chreisplus.register.models import StaticImageMediaConfig
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 QUARTIERTREFF = INSTANCE / "quellen" / "stadt-zuerich-quartiertreff.yml"
@@ -142,7 +143,20 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert nachbarschaftshilfe.public_url == (
         "https://data.stadt-zuerich.ch/dataset/geo_nachbarschaftshilfe"
     )
-    assert nachbarschaftshilfe.media is None
+    assert isinstance(nachbarschaftshilfe.media, StaticImageMediaConfig)
+    assert nachbarschaftshilfe.media.type == "static_image"
+    assert nachbarschaftshilfe.media.file == str(
+        (NACHBARSCHAFTSHILFE.parent / "assets" / "nachbarschaft-zuerich.png").resolve()
+    )
+    assert nachbarschaftshilfe.media.bild_herkunft == "erlaubnis"
+    assert nachbarschaftshilfe.bildrechte == "urheberrecht-vorbehalten"
+    assert nachbarschaftshilfe.lizenz == "cc0"
+    assert nachbarschaftshilfe.mapping["titel"] == {
+        "replace": "properties.name",
+        "from": "NBH",
+        "to": "Nachbarschaftshilfe",
+    }
+    assert nachbarschaftshilfe.mapping["bilder"] == {"path": "_media.bilder"}
 
 
 @pytest.mark.parametrize(
@@ -165,8 +179,13 @@ def test_address_is_composed_generically_and_stays_a_present_field(path, kategor
 
 
 def test_only_the_playground_titles_are_folded():
-    for path in (QUARTIERTREFF, PARK, JUGENDTREFF, NACHBARSCHAFTSHILFE):
+    for path in (QUARTIERTREFF, PARK, JUGENDTREFF):
         assert load_quelle_file(path).mapping["titel"] == "properties.name"
+    assert load_quelle_file(NACHBARSCHAFTSHILFE).mapping["titel"] == {
+        "replace": "properties.name",
+        "from": "NBH",
+        "to": "Nachbarschaftshilfe",
+    }
     assert load_quelle_file(SPIELPLAETZE).mapping["titel"] == {
         "path": "properties.name",
         "transform": "collapse_doubled_text",

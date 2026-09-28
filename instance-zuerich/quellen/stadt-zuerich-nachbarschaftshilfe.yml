@@ -10,7 +10,12 @@ frequenz: monatlich
 entitaet: treffpunkt
 external_id: properties.poi_id
 mapping:
-  titel: properties.name
+  titel:
+    replace: properties.name
+    from: "NBH"
+    to: "Nachbarschaftshilfe"
+  bilder:
+    path: _media.bilder
   lat: _geojson.lat
   lon: _geojson.lon
   # Strasse als Rückfall, danach PLZ und Ort. Fehlt alles, greift der
@@ -162,6 +167,10 @@ defaults:
   # `adresse` ist Pflichtfeld; ohne jede Adresskomponente bleibt es explizit
   # leer, statt aus dem Dokument zu verschwinden.
   adresse: null
+media:
+  type: static_image
+  file: assets/nachbarschaft-zuerich.png
+  bild_herkunft: erlaubnis
 geo:
   required: true
   bounds:
@@ -170,5 +179,5 @@ geo:
     min_lon: 8.44
     max_lon: 8.63
 lizenz: cc0
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true
