@@ -251,7 +251,7 @@ describe("selectBanner", () => {
     );
   });
 
-  it("draws a remote image and a ressource photo, and shows both", () => {
+  it("draws a ressource photo and skips a third-party URL", () => {
     const imageless = place("ohne-bild");
     delete imageless.bilder;
     const remote = place("fremd");
@@ -268,16 +268,13 @@ describe("selectBanner", () => {
     const entities = [imageless, remote, ressource, script];
     const choices = banner(entities, null);
     expect(choices.map((choice) => String(choice.entity.slug))).toEqual(
-      ranked(["fremd", "raum"], "stadt", now, config7),
+      ranked(["raum"], "stadt", now, config7),
     );
     expect(choices.every((choice) => choice.label === ZUFALLSTREFFER)).toBe(
       true,
     );
     const cards = highlightCards(choices, [], "/");
-    expect(cards.map((card) => card.imageSrc).sort()).toEqual([
-      "/bilder/raum.jpg",
-      "https://cdn.example/a.jpg",
-    ]);
+    expect(cards.map((card) => card.imageSrc)).toEqual(["/bilder/raum.jpg"]);
   });
 
   it("shows every tip and fills the rest at random when fewer tips than free slots", () => {

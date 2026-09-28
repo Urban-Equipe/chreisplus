@@ -351,7 +351,7 @@ describe("highlightCards", () => {
     });
   });
 
-  it("shows the entry's own photo, including a remote URL and a ressource photo", () => {
+  it("shows a local photo, including a ressource photo, and skips a third-party URL", () => {
     const own = place("own");
     own.bilder = [{ bild_url: "/bilder/own.jpg", bild_herkunft: "eigen" }];
     const foreign = place("foreign");
@@ -406,7 +406,7 @@ describe("highlightCards", () => {
     );
     expect(cards.map((card) => card.imageSrc)).toEqual([
       "/bilder/own.jpg",
-      "https://cdn.example/a.jpg",
+      null,
       null,
       "/bilder/ort.jpg",
       "/bilder/kueche.jpg",
@@ -422,7 +422,7 @@ describe("highlightCards", () => {
     );
     expect(rebased.map((card) => card.imageSrc)).toEqual([
       "/app/bilder/own.jpg",
-      "https://cdn.example/a.jpg",
+      null,
     ]);
     expect(cards[4]?.href).toBe("/de/ressource/kueche/");
     expect(cards.map((card) => card.typeKey)).toEqual([
