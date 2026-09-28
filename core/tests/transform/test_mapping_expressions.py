@@ -346,3 +346,73 @@ def test_when_still_accepts_plain_paths():
     }
 
     assert evaluate_expression(RAW, expression) == {"wert": "Turnerstrasse"}
+
+
+# --- replace ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("NBH Kreis 6", "Nachbarschaftshilfe Kreis 6"),
+        ("Förderverein NBH Zürich", "Förderverein Nachbarschaftshilfe Zürich"),
+        ("Verein Nachbarschaftshilfe Kreis 5", "Verein Nachbarschaftshilfe Kreis 5"),
+        ("NBH NBH", "Nachbarschaftshilfe Nachbarschaftshilfe"),
+        ("Platz ohne Kürzel", "Platz ohne Kürzel"),
+        ("nbh Kreis 6", "nbh Kreis 6"),
+        ("NBH2", "NBH2"),
+        ("2NBH", "2NBH"),
+        ("XNBH", "XNBH"),
+        ("NBHä", "NBHä"),
+        ("NBH-Kreis", "Nachbarschaftshilfe-Kreis"),
+    ],
+)
+def test_replace_rewrites_each_bounded_token(value, expected):
+    raw = {"properties": {"name": value}}
+    expression = {
+        "replace": "properties.name",
+        "from": "NBH",
+        "to": "Nachbarschaftshilfe",
+    }
+
+    assert evaluate_expression(raw, expression) == expected
+
+
+def test_replace_passes_null_and_non_strings_through():
+    expression = {
+        "replace": "properties.name",
+        "from": "NBH",
+        "to": "Nachbarschaftshilfe",
+    }
+
+    assert evaluate_expression({"properties": {"name": None}}, expression) is None
+    assert evaluate_expression({"properties": {}}, expression) is None
+    assert evaluate_expression({"properties": {"name": 6}}, expression) == 6
+
+
+def test_replace_rejects_an_empty_needle_before_reading_the_value():
+    with pytest.raises(ValueError, match="replace from must be a non-empty string"):
+        evaluate_expression(
+            {"properties": {}},
+            {"replace": "properties.name", "from": "", "to": "Nachbarschaftshilfe"},
+        )
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        {"replace": "properties.name", "from": "NBH"},
+        {"replace": "properties.name", "to": "Nachbarschaftshilfe"},
+        {"replace": "properties.name", "from": 3, "to": "Nachbarschaftshilfe"},
+        {"replace": "properties.name", "from": "NBH", "to": None},
+        {
+            "replace": "properties.name",
+            "from": "NBH",
+            "to": "Nachbarschaftshilfe",
+            "path": "properties.name",
+        },
+    ],
+)
+def test_replace_rejects_a_broken_expression(expression):
+    with pytest.raises(ValueError, match="replace|invalid mapping expression keys"):
+        evaluate_expression({"properties": {"name": "NBH"}}, expression)

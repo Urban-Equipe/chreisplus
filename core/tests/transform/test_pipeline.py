@@ -697,3 +697,40 @@ def test_occurrences_set_wiederholung(tmp_path: Path):
     assert isinstance(outcome, TransformOutcome)
     assert outcome.document["start"] is None
     assert outcome.document["wiederholung"] == "mittwochs 15:00–16:00 · 2 Termine"
+
+
+def test_missing_name_with_replace_titel_rejects_the_treffpunkt():
+    source = Source(
+        id="stadt-zuerich-nachbarschaftshilfe",
+        name="Nachbarschaftshilfe",
+        organisation={"id": "og_nh", "name": "Stadt Zürich"},
+        adapter="geojson",
+        url="file:fixtures/nachbarschaftshilfe.geojson",
+        frequenz="monatlich",
+        entitaet="treffpunkt",
+        external_id_path="properties.poi_id",
+        mapping={
+            "titel": {
+                "replace": "properties.name",
+                "from": "NBH",
+                "to": "Nachbarschaftshilfe",
+            },
+            "adresse": "properties.adresse",
+            "lat": "_geojson.lat",
+            "lon": "_geojson.lon",
+        },
+        kategorien_mapping=None,
+        defaults={"kategorien": ["meet"], "adresse": None},
+        lizenz="cc0",
+        bildrechte="urheberrecht-vorbehalten",
+        aktiv=True,
+    )
+    raw = {
+        "properties": {"poi_id": "nh-1", "adresse": "Idastrasse 1"},
+        "_geojson": {"lat": 47.38, "lon": 8.54},
+    }
+
+    result = transform_record(raw, source, INSTANCE, now_iso=NOW)
+
+    assert isinstance(result, TransformError)
+    assert any("titel" in field for field in result.fields)

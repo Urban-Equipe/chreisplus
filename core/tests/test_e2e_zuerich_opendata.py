@@ -87,6 +87,10 @@ def build_instance(tmp_path: Path) -> tuple[Path, Path]:
     shutil.copytree(FIXTURES, fixtures)
     for name in FETCH_URL_REPLACEMENTS:
         (instance / "quellen" / name).write_text(offline_quelle(name), encoding="utf-8")
+    shutil.copytree(
+        QUELLEN / "assets",
+        instance / "quellen" / "assets",
+    )
     return instance, fixtures
 
 
@@ -182,7 +186,39 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     assert "media" not in sources["stadt-zuerich-quartiertreff"]
     assert "media" not in sources["stadt-zuerich-park"]
     assert "media" not in sources["stadt-zuerich-jugendtreff"]
-    assert "media" not in sources["stadt-zuerich-nachbarschaftshilfe"]
+    assert sources["stadt-zuerich-nachbarschaftshilfe"]["media"] == {
+        "status": "updated",
+        "matched": len(nachbar_docs),
+        "selected": len(nachbar_docs),
+        "missing": 0,
+        "orphaned": 0,
+        "invalid": 0,
+    }
+    logo = (
+        instance
+        / "data"
+        / "bilder"
+        / "stadt-zuerich-nachbarschaftshilfe"
+        / "nachbarschaft-zuerich.png"
+    )
+    assert logo.is_file()
+    assert logo.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    wiedikon = nachbar_docs["stadt-zuerich-nachbarschaftshilfe:nh-private"]
+    assert wiedikon["titel"] == {"de": "Nachbarschaftshilfe Wiedikon"}
+    idaplatz = nachbar_docs["stadt-zuerich-nachbarschaftshilfe:nh-ohne-adresse"]
+    assert idaplatz["titel"] == {"de": "Nachbarschaftshilfe Idaplatz"}
+    for doc in nachbar_docs.values():
+        assert doc["bilder"] == [
+            {
+                "bild_url": (
+                    "/bilder/stadt-zuerich-nachbarschaftshilfe/"
+                    "nachbarschaft-zuerich.png"
+                ),
+                "bild_herkunft": "erlaubnis",
+            }
+        ]
+        assert doc["lizenz"] == "cc0"
+        assert doc["kategorien"] == ["lernen"]
     assert sources["stadt-zuerich-park"]["geo"]["unresolved"] == 0
     assert sources["stadt-zuerich-jugendtreff"]["geo"]["unresolved"] == 0
     assert sources["stadt-zuerich-nachbarschaftshilfe"]["geo"]["unresolved"] == 0

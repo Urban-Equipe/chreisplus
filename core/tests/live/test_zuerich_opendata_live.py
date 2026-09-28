@@ -94,6 +94,10 @@ def build_instance(tmp_path: Path) -> tuple[Path, Path]:
     )
     for name in QUELLEN:
         shutil.copy2(INSTANCE_ZUERICH / "quellen" / name, instance / "quellen" / name)
+    shutil.copytree(
+        INSTANCE_ZUERICH / "quellen" / "assets",
+        instance / "quellen" / "assets",
+    )
     return instance, fixtures
 
 
@@ -196,7 +200,25 @@ def test_live_zuerich_opendata_sources_import_with_playground_images(tmp_path: P
             assert counts[field] >= floor, (source_id, field, counts)
     assert "media" not in sources[PARK]
     assert "media" not in sources[JUGENDTREFF]
-    assert "media" not in sources[NACHBARSCHAFTSHILFE]
+    nachbar_media = sources[NACHBARSCHAFTSHILFE]["media"]
+    assert nachbar_media["status"] == "updated", report
+    assert nachbar_media["selected"] == len(docs[NACHBARSCHAFTSHILFE]), report
+    assert nachbar_media["missing"] == 0, report
+    logo = (
+        instance / "data" / "bilder" / NACHBARSCHAFTSHILFE / "nachbarschaft-zuerich.png"
+    )
+    assert logo.is_file()
+    for doc in docs[NACHBARSCHAFTSHILFE]:
+        titel = doc["titel"]["de"]
+        assert "NBH" not in titel or "Nachbarschaftshilfe" in titel
+        folded = titel.replace("Nachbarschaftshilfe", "")
+        assert "NBH" not in folded, doc["external_id"]
+        assert doc["bilder"] == [
+            {
+                "bild_url": f"/bilder/{NACHBARSCHAFTSHILFE}/nachbarschaft-zuerich.png",
+                "bild_herkunft": "erlaubnis",
+            }
+        ]
 
     # A merely reachable archive is not enough: only ``updated`` proves the
     # download finished inside the media budget and the plan was published, so

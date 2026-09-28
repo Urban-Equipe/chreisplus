@@ -31,6 +31,7 @@ from chreisplus.health_log import log_source_run
 from chreisplus.hervorhebungen import sync_hervorhebungen
 from chreisplus.issues import RecordIssue
 from chreisplus.media.http_images import prepare_http_images
+from chreisplus.media.static_images import prepare_static_images
 from chreisplus.media.zip_images import (
     PreparedMedia,
     coerce_record_key,
@@ -39,7 +40,12 @@ from chreisplus.media.zip_images import (
 from chreisplus.quellen_aktiv import sync_quellen_aktiv
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
-from chreisplus.register.models import HttpImagesMediaConfig, MediaConfig, Source
+from chreisplus.register.models import (
+    HttpImagesMediaConfig,
+    MediaConfig,
+    Source,
+    StaticImageMediaConfig,
+)
 from chreisplus.report import (
     alert,
     build_report,
@@ -876,7 +882,7 @@ def _start_media(
     skipped_follow: tuple[str, ...] = (),
     followed_ok: dict[str, str] | None = None,
 ) -> tuple[_MediaRun, list[dict]]:
-    """Stage ZIP archive or HTTP images and inject them into the adapter records."""
+    """Stage ZIP, HTTP, or static images and inject them into the adapter records."""
     if source.media is None:
         return _MediaRun(configured=False), []
     followed = followed_ok or {}
@@ -892,6 +898,8 @@ def _start_media(
                 skipped_follow=skipped_follow,
                 followed_ok=followed,
             )
+        elif isinstance(source.media, StaticImageMediaConfig):
+            prepared = prepare_static_images(records, source, instance_dir)
         else:
             payload = _fetch_media_with_timeout(source.media, fixtures_dir, http)
             prepared = prepare_zip_images(payload, records, source, instance_dir)
@@ -1004,7 +1012,12 @@ def _protect_retained_images(
     therefore outlive the swap and the bytes they point at have to outlive it
     too. The copy runs last and overwrites, which keeps the retained bytes even
     when the archive still ships the same path with different content.
+
+    A static image is one file owned by the source config and shared by every
+    record. A single retained document must not pin those bytes.
     """
+    if isinstance(source.media, StaticImageMediaConfig):
+        return
     for external_id in sorted(observed):
         path = index.get(external_id)
         if path is None:
