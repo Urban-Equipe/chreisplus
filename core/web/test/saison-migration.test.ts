@@ -97,16 +97,45 @@ describe("saison hooks", () => {
     expect(createHook).not.toContain("original()");
   });
 
-  it("posts the rebuild URL only when saison changes", () => {
-    expect(hook).toContain("onRecordAfterUpdateSuccess");
-    expect(hook).toContain("QUELLEN_REBUILD_URL");
-    expect(hook).toContain("QUELLEN_REBUILD_TOKEN");
-    expect(hook).toContain("$http.send");
-    expect(hook).toContain('reason: "saison"');
-    expect(hook).toContain('getString("saison")');
-    expect(hook).toContain('getString("instance")');
-    expect(hook).toContain("original()");
-    expect(hook).toContain("if (!saisonChanged)");
-    expect(hook).not.toContain("quellen.aktiv");
+  it("does not write rebuild fields while freezing hinweis", () => {
+    const createHook = hook.slice(
+      hook.indexOf("onRecordCreate"),
+      hook.indexOf("onRecordUpdate"),
+    );
+    const updateHook = hook.slice(
+      hook.indexOf("onRecordUpdate"),
+      hook.indexOf("onRecordAfterUpdateSuccess"),
+    );
+    expect(createHook).not.toContain("rebuild_status");
+    expect(createHook).not.toContain("rebuild_hinweis");
+    expect(updateHook).not.toContain("rebuild_status");
+    expect(updateHook).not.toContain("rebuild_hinweis");
+  });
+
+  it("records whether the rebuild POST was accepted", () => {
+    const after = hook.slice(hook.indexOf("onRecordAfterUpdateSuccess"));
+    const guardAt = after.indexOf("if (!saisonChanged)");
+    const sendAt = after.indexOf("$http.send");
+    expect(guardAt).toBeGreaterThan(0);
+    expect(sendAt).toBeGreaterThan(guardAt);
+    expect(after).toContain("original()");
+    expect(after).toContain('getString("saison")');
+    expect(after).toContain('getString("instance")');
+    expect(after).toContain('reason: "saison"');
+    expect(after).toContain("QUELLEN_REBUILD_URL");
+    expect(after).toContain("QUELLEN_REBUILD_TOKEN");
+    expect(after).toContain("statusCode");
+    expect(after).toContain("e.app.save");
+    expect(after).toContain("$app.logger().error");
+    expect(after).toContain(
+      "Neuaufbau wurde angefordert. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.",
+    );
+    expect(after).toContain(
+      "Neuaufbau nicht gestartet: QUELLEN_REBUILD_URL ist nicht gesetzt.",
+    );
+    expect(after).toContain("Neuaufbau nicht gestartet: ");
+    expect(after).toContain('set("rebuild_status"');
+    expect(after).toContain('set("rebuild_hinweis"');
+    expect(after).not.toContain("quellen.aktiv");
   });
 });

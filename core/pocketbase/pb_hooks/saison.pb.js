@@ -26,17 +26,62 @@ onRecordAfterUpdateSuccess((e) => {
   if (!saisonChanged) {
     return;
   }
-  const url = $os.getenv("QUELLEN_REBUILD_URL");
+
+  const started =
+    "Neuaufbau wurde angefordert. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
+  const urlMissing =
+    "Neuaufbau nicht gestartet: QUELLEN_REBUILD_URL ist nicht gesetzt.";
+
+  function clip(detail) {
+    const text = "Neuaufbau nicht gestartet: " + detail;
+    return text.length > 500 ? text.slice(0, 500) : text;
+  }
+
+  function recordOutcome(status, hinweis) {
+    e.record.set("rebuild_status", status);
+    e.record.set("rebuild_hinweis", hinweis);
+    try {
+      e.app.save(e.record);
+    } catch (saveErr) {
+      try {
+        $app.logger().error(
+          "saison rebuild status save failed",
+          "error",
+          String(saveErr),
+        );
+      } catch (logErr) {
+        // Logger must not mask the saved season.
+      }
+    }
+  }
+
+  function recordFailure(detail) {
+    const hinweis =
+      detail === "QUELLEN_REBUILD_URL ist nicht gesetzt."
+        ? urlMissing
+        : clip(detail);
+    try {
+      $app.logger().error("saison rebuild failed", "error", hinweis);
+    } catch (logErr) {
+      // Logger must not mask the saved season.
+    }
+    recordOutcome("fehlgeschlagen", hinweis);
+  }
+
+  const url = ($os.getenv("QUELLEN_REBUILD_URL") || "").trim();
   if (!url) {
+    recordFailure("QUELLEN_REBUILD_URL ist nicht gesetzt.");
     return;
   }
+
   const headers = { "Content-Type": "application/json" };
-  const token = $os.getenv("QUELLEN_REBUILD_TOKEN");
+  const token = ($os.getenv("QUELLEN_REBUILD_TOKEN") || "").trim();
   if (token) {
     headers.Authorization = "Bearer " + token;
   }
+
   try {
-    $http.send({
+    const res = $http.send({
       url: url,
       method: "POST",
       headers: headers,
@@ -47,7 +92,12 @@ onRecordAfterUpdateSuccess((e) => {
       }),
       timeout: 30,
     });
+    if (res.statusCode >= 200 && res.statusCode <= 299) {
+      recordOutcome("gestartet", started);
+      return;
+    }
+    recordFailure("HTTP " + res.statusCode);
   } catch (err) {
-    // Fire-and-forget: the season is already saved.
+    recordFailure(String(err));
   }
 }, "saison");
