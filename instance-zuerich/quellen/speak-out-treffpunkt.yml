@@ -1,0 +1,58 @@
+id: speak-out-treffpunkt
+name: Gassenküche Speak-Out
+organisation:
+  name: Gassenküche Speak-Out
+  website: https://www.speakout-zueri.ch
+  adresse: Häringstrasse 3, 8001 Zürich
+adapter: manuell
+url: https://www.speakout-zueri.ch/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: speak-out
+    titel: Gassenküche Speak-Out
+    adresse: Häringstrasse 3, 8001 Zürich
+    website: https://www.speakout-zueri.ch/
+    email: mail@speakout-zueri.ch
+    beschreibung: Gassenküche im Niederdorf. Kostenlose warme Mahlzeit, Tee und Gesellschaft. Offen für alle.
+mapping:
+  titel: titel
+  adresse: adresse
+  beschreibung: beschreibung
+  weblokalisierung: website
+  slug:
+    const: speak-out
+  kontakt:
+    object:
+      website: website
+      email: email
+  oeffnungszeiten:
+    const:
+      - bezeichnung:
+          de: Oktober bis Mai
+        wochentage:
+          montag: "18:30–21:30"
+          dienstag: "18:30–21:30"
+          mittwoch: "18:30–21:30"
+          donnerstag: "18:30–21:30"
+          freitag: "18:30–21:30"
+      - bezeichnung:
+          de: Juni bis September
+        wochentage:
+          montag: "18:30–21:30"
+          dienstag: "18:30–21:30"
+          donnerstag: "18:30–21:30"
+          freitag: "18:30–21:30"
+defaults:
+  kategorien: [treffen]
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
