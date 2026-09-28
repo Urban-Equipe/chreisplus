@@ -10,9 +10,9 @@ import { occurrences } from "../zeit/occurrences";
 import { openRemainingWindow, type TimeWindow } from "../zeit/windows";
 import type { HervorhebungConfig } from "./config";
 import {
-  hasOwnHighlightImage,
   type HighlightChoice,
   type HighlightLabel,
+  hasOwnHighlightImage,
   TIPP,
   ZUFALLSTREFFER,
 } from "./model";

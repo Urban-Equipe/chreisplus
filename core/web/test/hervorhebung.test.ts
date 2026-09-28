@@ -2001,7 +2001,9 @@ describe("highlight carousel css", () => {
     expect(css).toContain("flex: 0 0 78%");
     expect(css).toContain("flex-basis: 60%");
     expect(css).toContain("flex-basis: 100%");
-    expect(css).toMatch(/\.highlight-item\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*3;/);
+    expect(css).toMatch(
+      /\.highlight-item\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*3;/,
+    );
     expect(css).toContain("-webkit-mask-image:");
     expect(css).toContain("mask-repeat: no-repeat");
     expect(css).toMatch(/mask-size:[^;]*100cqi/);
@@ -2016,7 +2018,9 @@ describe("highlight carousel css", () => {
     const css = sheet();
     expect(css).toMatch(/\.highlight-content\s*\{[^}]*align-items:\s*center;/);
     expect(css).toMatch(/\.highlight-content\s*\{[^}]*text-align:\s*center;/);
-    expect(css).toMatch(/\.highlight-chips\s*\{[^}]*justify-content:\s*center;/);
+    expect(css).toMatch(
+      /\.highlight-chips\s*\{[^}]*justify-content:\s*center;/,
+    );
     expect(css).not.toMatch(/align-items:\s*flex-end/);
     expect(css).not.toMatch(/align-items:\s*flex-start/);
     expect(css).not.toContain("text-align: end");
