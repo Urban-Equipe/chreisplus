@@ -26,7 +26,9 @@ Docker-DNS-`PB_URL` des Node-Containers. Der PocketBase-Prozess benötigt
 Ein Wechsel der Saison in PocketBase (`saison`) startet dasselbe
 [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh). Das Skript
 führt nach `chreisplus quellen-aktiv` auch `chreisplus saison` aus und
-übernimmt die Farben der gewählten Saison aus `theme.yml`.
+übernimmt die Farben der gewählten Saison aus `theme.yml`. Fehlt
+`QUELLEN_REBUILD_URL`, bleibt die Saison gespeichert und `rebuild_status`
+wird `fehlgeschlagen`.
 
 ### Internes Probe-Deployment
 

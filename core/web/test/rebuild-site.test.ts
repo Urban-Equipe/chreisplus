@@ -18,6 +18,10 @@ const pocketbaseReadme = readFileSync(
 );
 const arch = readFileSync(join(repoRoot, "docs/ARCHITEKTUR.md"), "utf8");
 const rootReadme = readFileSync(join(repoRoot, "README.md"), "utf8");
+const pocketbaseCompose = readFileSync(
+  join(repoRoot, "core/pocketbase/docker-compose.yml"),
+  "utf8",
+);
 
 const HINWEIS =
   "Vorsicht: Das Umschalten von «aktiv» startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
@@ -94,5 +98,19 @@ describe("operator docs", () => {
     expect(pocketbaseReadme).toContain("QUELLEN_REBUILD_URL");
     expect(arch).toContain("state/saison.json");
     expect(rootReadme).toContain("chreisplus saison");
+  });
+
+  it("passes the rebuild URL into PocketBase and records a missing URL on the season row", () => {
+    expect(pocketbaseCompose).toContain("QUELLEN_REBUILD_URL: ${QUELLEN_REBUILD_URL:-}");
+    expect(pocketbaseCompose).toContain(
+      "QUELLEN_REBUILD_TOKEN: ${QUELLEN_REBUILD_TOKEN:-}",
+    );
+    expect(pocketbaseReadme).toContain("rebuild_status");
+    expect(pocketbaseReadme).toContain("rebuild_hinweis");
+    expect(pocketbaseReadme).toContain("fehlgeschlagen");
+    expect(pocketbaseReadme).toContain(
+      "Neuaufbau nicht gestartet: QUELLEN_REBUILD_URL ist nicht gesetzt.",
+    );
+    expect(rootReadme).toContain("fehlgeschlagen");
   });
 });

@@ -9,6 +9,9 @@ services:
       - --migrationsDir=/pb_migrations
     ports:
       - "127.0.0.1:8090:8090"
+    environment:
+      QUELLEN_REBUILD_URL: ${QUELLEN_REBUILD_URL:-}
+      QUELLEN_REBUILD_TOKEN: ${QUELLEN_REBUILD_TOKEN:-}
     volumes:
       - ./pb_data:/pb_data
       - ./pb_hooks:/pb_hooks:ro
