@@ -1,16 +1,22 @@
-.start-hero {
-  align-items: flex-start;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-block-end: 1.5rem;
+.start-page .site-header::after {
+  content: none;
 }
 
-.start-hero h1 {
+.start-hero {
+  align-items: center;
+  display: flex;
+  flex-flow: row nowrap;
+  gap: 0.45rem 0.5rem;
+  justify-content: center;
+  margin-block: 1.25rem 1.75rem;
+}
+
+.start-hero h1,
+.start-qmark {
   margin: 0;
   font-size: 1.125rem;
-  line-height: 0.95;
-  text-wrap: balance;
+  font-weight: 900;
+  line-height: 1;
 }
 
 .start-form {
@@ -18,7 +24,7 @@
   display: flex;
   flex-wrap: nowrap;
   gap: 0.5rem;
-  margin-block-start: 0.4rem;
+  margin: 0;
   max-width: 100%;
 }
 
@@ -32,7 +38,7 @@
 
 .start-select-wrap {
   display: inline-flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   position: relative;
 }
@@ -64,7 +70,7 @@
   min-width: 0;
   padding: 0.35rem 0.7rem;
   padding-inline-end: 2.1rem;
-  width: 100%;
+  width: auto;
 }
 
 .start-go {

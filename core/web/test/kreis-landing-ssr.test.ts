@@ -124,6 +124,8 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(response.headers.get("cache-control")).toBe("private, no-store");
       const html = await response.text();
       expect(html).toContain('<h1 id="start-was">Was läuft im</h1>');
+      expect(html).toContain('class="start-qmark"');
+      expect(html).not.toContain("agenda-stand");
       expect(html).toContain("<title>Was läuft im</title>");
       expect(html).toContain("Aktivitäten und Treffpunkte.");
       expect(html).toContain('<link rel="canonical" href="/de/">');
