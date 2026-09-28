@@ -304,6 +304,9 @@ export function mountHighlightScroller(
   };
 
   const settle = () => {
+    if (track.clientWidth <= 0) {
+      return;
+    }
     const visible = visibleItemIndex(track, items);
     if (pendingDom !== null && visible.index !== pendingDom) {
       return;

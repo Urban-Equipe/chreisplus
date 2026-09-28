@@ -780,6 +780,117 @@ describe("highlight scroller", () => {
     expect(timeouts.map((entry) => entry.ms)).toEqual([4000]);
   });
 
+  it("ignores a layout settle while the track has no width", () => {
+    let onLayout: (() => void) | undefined;
+    const view = {
+      setTimeout() {
+        return 1;
+      },
+      clearTimeout() {},
+      addEventListener(type: string, listener: () => void) {
+        if (type === "resize") {
+          onLayout = listener;
+        }
+      },
+      ResizeObserver: class {
+        constructor(callback: () => void) {
+          onLayout = callback;
+        }
+        observe() {}
+      },
+    };
+    const scrolled: Array<{ real: number; clone: boolean }> = [];
+    function makeItem(real: number) {
+      const item = {
+        real,
+        attrs: new Map<string, string>(),
+        link: {
+          href: `/de/x/${real}/`,
+          setAttribute() {},
+          removeAttribute(name: string) {
+            if (name === "href") {
+              this.href = "";
+            }
+          },
+        },
+        setAttribute(name: string, value: string) {
+          this.attrs.set(name, value);
+        },
+        getAttribute(name: string) {
+          return this.attrs.get(name) ?? null;
+        },
+        removeAttribute(name: string) {
+          this.attrs.delete(name);
+        },
+        hasAttribute(name: string) {
+          return this.attrs.has(name);
+        },
+        querySelector(selector: string) {
+          return selector === "a" ? this.link : null;
+        },
+        scrollIntoView() {
+          scrolled.push({
+            real: this.real,
+            clone: this.hasAttribute("data-highlight-clone"),
+          });
+        },
+        cloneNode() {
+          const copy = makeItem(this.real);
+          copy.setAttribute("data-highlight-clone", "");
+          return copy;
+        },
+        getBoundingClientRect() {
+          return { left: 0, width: 0 };
+        },
+      };
+      return item;
+    }
+    const items = [0, 1].map((real) => makeItem(real));
+    const kids = [...items];
+    const track = {
+      clientWidth: 0,
+      scrollWidth: 0,
+      scrollLeft: 0,
+      ownerDocument: { defaultView: view },
+      insertBefore(node: (typeof items)[0], before: (typeof items)[0]) {
+        kids.splice(kids.indexOf(before), 0, node);
+      },
+      append(node: (typeof items)[0]) {
+        kids.push(node);
+      },
+      getBoundingClientRect() {
+        return { left: 0, width: 0 };
+      },
+      addEventListener() {},
+    };
+    const root = {
+      setAttribute() {},
+      querySelector(selector: string) {
+        return selector === ".highlight-track" ? track : null;
+      },
+      querySelectorAll(selector: string) {
+        if (selector === "[data-highlight-item]") {
+          return kids;
+        }
+        return [];
+      },
+      addEventListener() {},
+      contains() {
+        return false;
+      },
+    };
+
+    mountHighlightScroller(root as unknown as ParentNode, false);
+    expect(onLayout).toEqual(expect.any(Function));
+    onLayout?.();
+
+    expect(
+      scrolled.some((entry) => entry.real === 1 && entry.clone === false),
+    ).toBe(false);
+    expect(kids[1]?.hasAttribute("data-highlight-centered")).toBe(true);
+    expect(kids[1]?.hasAttribute("data-highlight-clone")).toBe(false);
+  });
+
   it("does not arm the timer when motion is reduced", () => {
     const timeouts: number[] = [];
     const view = {
