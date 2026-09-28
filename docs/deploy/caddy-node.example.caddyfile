@@ -196,7 +196,10 @@ example.org {
 # === End staged release procedure ===
 #
 # === Daily run order ===
-# 1. Staged release procedure (set -euo pipefail; seed -> rm stale build-meta -> rsync core -> pipeline -> npm ci/build -> validate build-meta -> prune)
+# Harvest and Abo batch share one daily systemd timer or cron.
+# Harvest is `chreisplus run` without --force (due sources only).
+# stage-release.sh --force is the deploy, not this schedule.
+# 1. Staged release procedure (set -euo pipefail; seed -> rm stale build-meta -> rsync core -> harvest without --force -> npm ci/build -> validate build-meta -> prune)
 # 2. node src/scripts/validate-build-meta.mjs on $STAGED/instance/state/build-meta.json before ln -sfn
 # 3. ln -sfn releases/$STAMP /var/www/chreisplus/current; reload Node SSR
 # 4. cd /var/www/chreisplus/current/core/web && npm run abo:batch (activated snapshot)
@@ -237,6 +240,7 @@ example.org {
 #   ExecStart=/usr/bin/node /var/www/chreisplus/current/core/web/dist/server/entry.mjs
 #
 # Daily Abo batch (systemd oneshot or cron — only after current/ points at the new release):
+# Same schedule as the harvest (`chreisplus run` without --force); see Daily run order.
 #   WorkingDirectory=/var/www/chreisplus/current/core/web
 #   Environment=NODE_ENV=production
 #   Environment=CHREISPLUS_INSTANCE=/var/www/chreisplus/current/instance

@@ -193,7 +193,11 @@ runtime must not fall back to wall clock.
 Set every required Abo env var from `readAboEnv` (`PB_API_TOKEN`, all `SMTP_*`,
 all `ABO_*` signing/bounce/rate-limit names, all `IMAP_*`).
 
-Run order: **data build → atomic web build/deploy snapshot → `npm run abo:batch`**.
+Run order: **scheduled harvest (`chreisplus run`, no `--force`) → atomic web build/deploy snapshot → `npm run abo:batch`**.
+Harvest and the Abo batch share one daily systemd timer or cron. Without
+`--force`, a run crawls only due sources (`taeglich` after 20 hours,
+`woechentlich` after 6 days, `monatlich` after 25 days; `manuell` never).
+`stage-release.sh` passes `--force` and is the deploy, not this schedule.
 Weekly and monthly subscriptions still execute in this daily pass.
 
 The batch deletes pending rows older than seven days, polls IMAP for final DSNs,

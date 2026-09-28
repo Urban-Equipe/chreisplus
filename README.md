@@ -23,6 +23,11 @@ und `PB_HOST_URL` (Standard `http://127.0.0.1:8090`) zu setzen; nicht die
 Docker-DNS-`PB_URL` des Node-Containers. Der PocketBase-Prozess benötigt
 `QUELLEN_REBUILD_URL`.
 
+Ein Wechsel der Saison in PocketBase (`saison`) startet dasselbe
+[`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh). Das Skript
+führt nach `chreisplus quellen-aktiv` auch `chreisplus saison` aus und
+übernimmt die Farben der gewählten Saison aus `theme.yml`.
+
 ### Internes Probe-Deployment
 
 Ziel dieses ersten Laufs: Adapter gegen die echten Zürich-Quellen sehen, Pipeline- und Seitenzeiten messen, die Site hinter Caddy ausliefern. HTTP Auth kommt später (`basic_auth` in der Caddyfile ist vorbereitet, aber auskommentiert). Mail-Abo, SMTP, IMAP und der tägliche Batch sind für die Probe **nicht** nötig; Node-SSR braucht nur Instanz, Schemas, Site und `HOST`/`PORT`. PocketBase kann später unter `/pb/` dazukommen.
@@ -154,6 +159,10 @@ Der Harvest (`uv run --project core chreisplus run …`) kann Läufe optional in
 PocketBase (`quellen_laeufe`) protokollieren und bei Fehlerübergängen per Mail
 alarmieren — unabhängig vom Node-Relay und vom Abo-Batch.
 
+Harvest und Abo-Batch teilen sich einen Zeitplan (mindestens täglich, ein
+systemd-Timer oder Cron). Der geplante Harvest läuft **ohne** `--force` und
+crawlt nur fällige Quellen; siehe *Täglicher Zeitplan*.
+
 - PocketBase: `PB_API_TOKEN`; optional `PB_URL` (Standard `http://127.0.0.1:8090`).
   Host-Skripte (`stage-release.sh`, `rebuild-site.sh`) setzen `PB_URL` aus
   `PB_HOST_URL` (Standard Loopback) und verlangen den Token.
@@ -255,13 +264,21 @@ SSR nutzt `import.meta.env.BASE_URL`. Der Batch liest dieselbe Basis über
 an (`/de/abo/*` bzw. `/portal/de/abo/*`) — siehe
 [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile).
 
-**Täglicher Ablauf** (wöchentliche/monatliche Abos laufen trotzdem täglich):
+**Täglicher Zeitplan** — Harvest und Abo-Batch, ein systemd-Timer oder Cron,
+mindestens einmal täglich. Wöchentliche und monatliche Quellen bzw. Abos
+werden in diesem Lauf nur bedient, wenn sie fällig sind:
 
 ```text
-Pipeline → gestaged build → Symlink-Aktivierung → npm run abo:batch
+Harvest (chreisplus run, ohne --force) → gestaged build → Symlink-Aktivierung → npm run abo:batch
 ```
 
-1. Staged release procedure: seed instance → rm stale build-meta → rsync `$SOURCE/core/` → pipeline → build → validate build-meta.
+Ohne `--force` crawlt der Harvest nur fällige Quellen: `taeglich` ab 20 Stunden
+seit dem letzten Erfolg, `woechentlich` ab 6 Tagen, `monatlich` ab 25 Tagen;
+`manuell` nie. Eine fehlgeschlagene Quelle bleibt fällig und wird beim nächsten
+Lauf erneut versucht. [`stage-release.sh`](docs/deploy/stage-release.sh) setzt
+`--force` und ist der Deploy, nicht dieser Zeitplan.
+
+1. Staging wie die Release-Prozedur (Seed, veraltete `build-meta` entfernen, `core/` rsyncen), dann `chreisplus run` **ohne** `--force`, danach Build und `validate-build-meta`.
 2. `node src/scripts/validate-build-meta.mjs` auf `releases/$STAMP/instance/state/build-meta.json` vor `ln -sfn`.
 3. `ln -sfn` aktiviert `current/`; Node-SSR reload.
 4. `npm run abo:batch` unter `current/core/web` (siehe Beispiel-Caddyfile).

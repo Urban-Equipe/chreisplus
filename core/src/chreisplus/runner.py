@@ -47,6 +47,7 @@ from chreisplus.report import (
     exit_code,
     source_report,
 )
+from chreisplus.saison import sync_saison
 from chreisplus.store.canonical import (
     delete_missing,
     load_index,
@@ -126,8 +127,8 @@ def load_follow_fingerprints(instance_dir: Path) -> dict[str, dict[str, dict]]:
     return out
 
 
-def _pocketbase_unavailable(
-    instance_dir: Path, started: float, *, dry_run: bool
+def _skip_all_pocketbase_unavailable(
+    instance_dir: Path, started: float, dry_run: bool
 ) -> tuple[int, dict]:
     entries = []
     for path in sorted(instance_dir.glob("quellen/*.yml")):
@@ -166,11 +167,15 @@ def run(
 
     sync = sync_quellen_aktiv(instance_dir, dry_run=dry_run)
     if not sync.ok:
-        return _pocketbase_unavailable(instance_dir, started, dry_run=dry_run)
+        return _skip_all_pocketbase_unavailable(instance_dir, started, dry_run)
 
     highlights = sync_hervorhebungen(instance_dir, dry_run=dry_run, now=now)
     if not highlights.ok:
-        return _pocketbase_unavailable(instance_dir, started, dry_run=dry_run)
+        return _skip_all_pocketbase_unavailable(instance_dir, started, dry_run)
+
+    saison = sync_saison(instance_dir, dry_run=dry_run)
+    if not saison.ok:
+        return _skip_all_pocketbase_unavailable(instance_dir, started, dry_run)
 
     members = load_members(instance_dir)
     cluster_rows = load_cluster_rows(instance_dir)

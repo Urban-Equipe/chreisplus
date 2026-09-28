@@ -8,6 +8,7 @@ import pytest
 
 from chreisplus.cli import main
 from chreisplus.hervorhebungen import SyncResult as HighlightSync
+from chreisplus.saison import SaisonSyncResult
 
 CORE = Path(__file__).resolve().parents[1]
 BEISPIEL = CORE / "beispiel-stadt"
@@ -230,6 +231,33 @@ def test_cli_quellen_aktiv_skips_highlights_when_sources_fail(
 
     assert exc.value.code == 1
     assert called["n"] == 0
+
+
+def test_cli_saison_without_token_exits_0(tmp_path: Path):
+    instance = tmp_path / "inst"
+    instance.mkdir()
+    (instance / "theme.yml").write_text("active_season: herbst\n", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exc:
+        main(["saison", "--instance", str(instance)])
+
+    assert exc.value.code == 0
+    assert not (instance / "state" / "saison.json").exists()
+
+
+def test_cli_saison_failure_writes_error_to_stderr(
+    monkeypatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    monkeypatch.setattr(
+        "chreisplus.cli.sync_saison",
+        lambda _instance: SaisonSyncResult(ok=False, error="saison sync failed"),
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        main(["saison", "--instance", str(tmp_path)])
+
+    assert exc.value.code == 1
+    assert capsys.readouterr().err == "saison sync failed\n"
 
 
 def test_run_enables_live_geocode(monkeypatch, tmp_path: Path):

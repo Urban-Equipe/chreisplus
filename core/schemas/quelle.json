@@ -364,8 +364,17 @@
           "inject": {
             "type": "object",
             "additionalProperties": { "type": "string" }
+          },
+          "drop": {
+            "type": "boolean",
+            "description": "When true, event paths from this variant are removed after merge unless an exempt variant returns the same path. Drop variants do not contribute fields."
+          },
+          "exempt": {
+            "type": "boolean",
+            "description": "When true, event paths from this variant stay imported even if a drop variant also returns them. Exempt variants do not contribute fields and do not add events on their own."
           }
-        }
+        },
+        "not": {"required": ["drop", "exempt"]}
       }
     },
     "merge": {

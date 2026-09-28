@@ -148,6 +148,44 @@ def test_loads_rest_search_fields(tmp_path: Path):
     assert source.merge["occurrences"]["start"] == "eventDateStart"
 
 
+def test_loads_rest_drop_variant(tmp_path: Path):
+    raw = yaml.safe_load(REST_MIN)
+    raw["variants"].append(
+        {
+            "params": {"q_target_groups": "events:audience/fachpersonen"},
+            "drop": True,
+        }
+    )
+    assert validate_quelle(raw) == []
+    path = tmp_path / "search.yml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.variants[-1] == {
+        "params": {"q_target_groups": "events:audience/fachpersonen"},
+        "inject": {},
+        "drop": True,
+    }
+    raw["variants"][-1]["drop"] = "yes"
+    assert validate_quelle(raw)
+    raw = yaml.safe_load(REST_MIN)
+    raw["variants"].append(
+        {
+            "params": {"q_target_groups": "events:audience/erwachsene"},
+            "exempt": True,
+        }
+    )
+    assert validate_quelle(raw) == []
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    source = load_quelle_file(path)
+    assert source.variants[-1] == {
+        "params": {"q_target_groups": "events:audience/erwachsene"},
+        "inject": {},
+        "exempt": True,
+    }
+    raw["variants"][-1]["drop"] = True
+    assert validate_quelle(raw)
+
+
 def test_load_quelle_file(tmp_path: Path):
     p = tmp_path / "gz-test.yml"
     p.write_text(MIN, encoding="utf-8")

@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { parse } from "yaml";
 
 import { buildTypeColors, isHexColor } from "./hex";
+import { loadSaisonSnapshot } from "./saison-snapshot";
 import {
   DEFAULT_LOGO_ACCENT,
   ENTITY_TYPE_KEYS,
@@ -229,14 +230,15 @@ function parseStringRecord(raw: unknown): Record<string, string> | undefined {
 
 function buildSnapshot(instanceDir: string, theme: ThemeFile): ThemeSnapshot {
   const { ink, paper } = theme.neutrals;
-  const activeTypes = theme.seasons[theme.active_season].types;
+  const activeSeason = loadSaisonSnapshot(instanceDir) ?? theme.active_season;
+  const activeTypes = theme.seasons[activeSeason].types;
   const types = {} as ThemeSnapshot["types"];
   for (const typeKey of ENTITY_TYPE_KEYS) {
     types[typeKey] = buildTypeColors(activeTypes[typeKey], ink, paper);
   }
   return {
     source: "instance",
-    activeSeason: theme.active_season,
+    activeSeason,
     brand: {
       logoAccent: theme.brand?.logo_accent ?? DEFAULT_LOGO_ACCENT,
     },
