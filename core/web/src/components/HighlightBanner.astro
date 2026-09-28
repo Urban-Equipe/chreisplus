@@ -1,0 +1,39 @@
+---
+import type { HighlightCard } from "../lib/hervorhebung/model";
+import "../styles/highlight.css";
+
+interface Props {
+  cards: HighlightCard[];
+}
+
+const { cards } = Astro.props;
+---
+
+{cards.length > 0 && (
+  <section class="highlight" aria-label="Hervorhebungen" data-highlight>
+    <ol class="highlight-track" tabindex="0">
+      {cards.map((card) => (
+        <li class="highlight-item" data-highlight-item data-type={card.typeKey}>
+          <a class="highlight-card" href={card.href}>
+            <span class="highlight-content">
+              <span class="highlight-chips">
+                {card.category !== null && (
+                  <span class="highlight-chip">{card.category}</span>
+                )}
+                <span class="highlight-chip">{card.label}</span>
+              </span>
+              {card.imageSrc !== null && (
+                <img class="highlight-image" src={card.imageSrc} alt="" />
+              )}
+              <span class="highlight-title">{card.title}</span>
+              {card.description !== null && (
+                <span class="highlight-text">{card.description}</span>
+              )}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <script src="../scripts/highlight-scroller-client.ts"></script>
+  </section>
+)}

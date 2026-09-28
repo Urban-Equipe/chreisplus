@@ -1,0 +1,189 @@
+.highlight {
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  margin-block-start: 2rem;
+  padding-block-start: 1.5rem;
+}
+
+.highlight ::selection {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+}
+
+.highlight-track {
+  container-type: inline-size;
+  display: flex;
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  overflow-x: auto;
+  padding: 0;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.highlight-track::-webkit-scrollbar {
+  display: none;
+}
+
+.highlight-track:focus-visible,
+.highlight-card:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-ink, #231f20);
+  outline: 3px solid var(--color-paper, #fff);
+  outline-offset: 3px;
+}
+
+.highlight-item {
+  background: var(--highlight-fill, var(--color-ink, #231f20));
+  color: var(--highlight-on-fill, var(--color-paper, #fff));
+  flex: 0 0 86%;
+  scroll-snap-align: center;
+}
+
+.highlight-item[data-type="aktivitaet"] {
+  --highlight-fill: var(--color-type-aktivitaet, #231f20);
+  --highlight-on-fill: var(--color-type-aktivitaet-on-fill, #fff);
+}
+
+.highlight-item[data-type="treffpunkt"] {
+  --highlight-fill: var(--color-type-treffpunkt, #231f20);
+  --highlight-on-fill: var(--color-type-treffpunkt-on-fill, #231f20);
+}
+
+.highlight-item[data-type="ressource"] {
+  --highlight-fill: var(--color-type-ressource, #231f20);
+  --highlight-on-fill: var(--color-type-ressource-on-fill, #fff);
+}
+
+.highlight-item:only-child {
+  flex-basis: 100%;
+}
+
+.highlight-card {
+  color: inherit;
+  display: flex;
+  min-height: 100%;
+  text-decoration: none;
+}
+
+.highlight-content {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem 1rem 2rem;
+  text-align: center;
+  width: 100%;
+}
+
+.highlight-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+}
+
+.highlight-chip {
+  background: var(--color-paper, #fff);
+  color: var(--color-ink, #231f20);
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1.2;
+  padding: 0.15rem 0.4rem;
+}
+
+.highlight-image {
+  display: block;
+  max-height: 16rem;
+  max-width: 18rem;
+  object-fit: cover;
+  width: 70%;
+}
+
+.highlight-title {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.highlight-card:hover .highlight-title,
+.highlight-card:focus-visible .highlight-title {
+  text-decoration: underline;
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.16em;
+}
+
+.highlight-text {
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+  max-width: 36rem;
+}
+
+.highlight[data-highlight-ready]
+  .highlight-item[data-highlight-side="before"]
+  .highlight-content {
+  mask-image:
+    linear-gradient(to right, transparent, #000), linear-gradient(#000, #000);
+  mask-position:
+    right 0 center,
+    left 0 center;
+  mask-repeat: no-repeat;
+  mask-size:
+    calc((100cqi - 100%) / 2) 100%,
+    calc(100% - (100cqi - 100%) / 2) 100%;
+  mask-composite: add;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000), linear-gradient(#000, #000);
+  -webkit-mask-position:
+    right 0 center,
+    left 0 center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size:
+    calc((100cqi - 100%) / 2) 100%,
+    calc(100% - (100cqi - 100%) / 2) 100%;
+  -webkit-mask-composite: add;
+}
+
+.highlight[data-highlight-ready]
+  .highlight-item[data-highlight-side="after"]
+  .highlight-content {
+  mask-image:
+    linear-gradient(to left, transparent, #000), linear-gradient(#000, #000);
+  mask-position:
+    left 0 center,
+    right 0 center;
+  mask-repeat: no-repeat;
+  mask-size:
+    calc((100cqi - 100%) / 2) 100%,
+    calc(100% - (100cqi - 100%) / 2) 100%;
+  mask-composite: add;
+  -webkit-mask-image:
+    linear-gradient(to left, transparent, #000), linear-gradient(#000, #000);
+  -webkit-mask-position:
+    left 0 center,
+    right 0 center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size:
+    calc((100cqi - 100%) / 2) 100%,
+    calc(100% - (100cqi - 100%) / 2) 100%;
+  -webkit-mask-composite: add;
+}
+
+@media (min-width: 64rem) {
+  .highlight-item {
+    flex-basis: 68%;
+  }
+
+  .highlight-item:only-child {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight-track {
+    scroll-behavior: auto;
+  }
+}

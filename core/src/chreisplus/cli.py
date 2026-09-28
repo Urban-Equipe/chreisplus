@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
+from chreisplus.hervorhebungen import sync_hervorhebungen
 from chreisplus.quellen_aktiv import sync_quellen_aktiv
 from chreisplus.runner import run
 from chreisplus.saison import sync_saison
@@ -19,7 +21,7 @@ def main(argv: list[str] | None = None) -> None:
     run_p.add_argument("--force", action="store_true")
     run_p.add_argument("--dry-run", action="store_true")
     aktiv_p = sub.add_parser(
-        "quellen-aktiv", help="Sync source on/off flags and write the snapshot"
+        "quellen-aktiv", help="Sync source flags and the highlight snapshot"
     )
     aktiv_p.add_argument("--instance", type=Path, required=True)
     saison_p = sub.add_parser(
@@ -31,7 +33,12 @@ def main(argv: list[str] | None = None) -> None:
         result = sync_quellen_aktiv(args.instance)
         if not result.ok and result.error is not None:
             print(result.error, file=sys.stderr)
-        raise SystemExit(0 if result.ok else 1)
+        if not result.ok:
+            raise SystemExit(1)
+        highlights = sync_hervorhebungen(args.instance, now=datetime.now(UTC))
+        if not highlights.ok and highlights.error is not None:
+            print(highlights.error, file=sys.stderr)
+        raise SystemExit(0 if highlights.ok else 1)
     if args.command == "saison":
         result = sync_saison(args.instance)
         if not result.ok and result.error is not None:

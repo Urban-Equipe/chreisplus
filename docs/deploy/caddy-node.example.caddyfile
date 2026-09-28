@@ -66,6 +66,17 @@ example.org {
 		}
 	}
 
+	# Highlight tips use the same trusted client-IP boundary. A public tip
+	# does not rebuild the site.
+	@hervorheben_relay path /de/hervorheben/senden /de/hervorheben/senden/
+	handle @hervorheben_relay {
+		reverse_proxy localhost:4321 {
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
+		}
+	}
+
 	# Mail-Abo endpoints always reach the Astro Node relay.
 	# Same trusted client-IP boundary as the Meldungs relay.
 	@abo_routes path /de/abo/*
@@ -116,6 +127,7 @@ example.org {
 
 # Subpath example (CHREISPLUS_BASE=/portal/) — replace relay matchers only:
 #   @meldung_relay path /portal/de/meldung/senden /portal/de/meldung/senden/
+#   @hervorheben_relay path /portal/de/hervorheben/senden /portal/de/hervorheben/senden/
 #   @abo_routes path /portal/de/abo/*
 #   @filter_mounts path /portal/de/liste/* /portal/de/karte/* /portal/de/agenda/* /portal/de/kreis/*
 #   @start_page path /portal/ /portal/de /portal/de/
@@ -214,6 +226,7 @@ example.org {
 #   Environment=SMTP_FROM=noreply@example.org
 #   Environment=MODERATION_EMAIL=moderation@example.org
 #   Environment=MELDUNG_RATE_LIMIT_SALT=replace-with-random-secret
+#   Environment=HERVORHEBUNG_RATE_LIMIT_SALT=replace-with-random-secret
 #   Environment=ABO_HMAC_CURRENT_KID=k2
 #   Environment=ABO_HMAC_CURRENT_SECRET=replace-with-32-byte-secret
 #   Environment=ABO_RATE_LIMIT_SALT=replace-with-random-secret

@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  HERVORHEBEN_BESTAETIGUNG,
+  HERVORHEBEN_FEHLER,
+} from "../src/lib/hervorhebung/copy";
+import {
   BUILD_TEST_TIMEOUT,
   build,
   clientDist,
@@ -36,6 +40,12 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(html).toContain('method="post"');
       expect(html).toContain('action="/de/meldung/senden/"');
+      expect(html).toContain('action="/de/hervorheben/senden/"');
+      expect(html).toContain(`name="entity_id" value="${id}"`);
+      expect(html).toContain(`name="entity_typ" value="${type}"`);
+      expect(html).toContain(">Hervorheben<");
+      expect(html).not.toContain("anzahl_tipps");
+      expect(html).not.toMatch(/altcha/i);
       expect(html).toContain('name="typ" value="korrektur"');
       expect(html).toContain(`name="eintrag_id" value="${id}"`);
       expect(html).toContain(`name="eintrag_titel" value="${title}"`);
@@ -58,6 +68,19 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html",
       );
     }
+
+    const danke = readFileSync(
+      join(clientDist, "de", "hervorheben", "danke", "index.html"),
+      "utf8",
+    );
+    const fehler = readFileSync(
+      join(clientDist, "de", "hervorheben", "fehler", "index.html"),
+      "utf8",
+    );
+    expect(danke).toContain(HERVORHEBEN_BESTAETIGUNG);
+    expect(danke).toContain('name="robots" content="noindex"');
+    expect(fehler).toContain(HERVORHEBEN_FEHLER);
+    expect(fehler).toContain('name="robots" content="noindex"');
 
     const quellePath = join(clientDist, "de", "quelle-melden", "index.html");
     expect(existsSync(quellePath)).toBe(true);

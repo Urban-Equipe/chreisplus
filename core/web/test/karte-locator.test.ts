@@ -22,18 +22,21 @@ const types: Record<
     textOnPaper: "#231F20",
     markerFill: "#AA1100",
     markerText: "#FFFFFF",
+    onFill: "#FFFFFF",
   },
   ressource: {
     fill: "#305C13",
     textOnPaper: "#231F20",
     markerFill: "#1A330A",
     markerText: "#FFFFFF",
+    onFill: "#FFFFFF",
   },
   treffpunkt: {
     fill: "#F9A70D",
     textOnPaper: "#231F20",
     markerFill: "#7A4A00",
     markerText: "#FFFFFF",
+    onFill: "#231F20",
   },
 };
 

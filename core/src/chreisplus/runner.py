@@ -28,6 +28,7 @@ from chreisplus.geo.geocode_cache import build_production_geocoder
 from chreisplus.geo.quartier import assign_quartier
 from chreisplus.health import classify_source_health
 from chreisplus.health_log import log_source_run
+from chreisplus.hervorhebungen import sync_hervorhebungen
 from chreisplus.issues import RecordIssue
 from chreisplus.media.http_images import prepare_http_images
 from chreisplus.media.zip_images import (
@@ -166,6 +167,10 @@ def run(
 
     sync = sync_quellen_aktiv(instance_dir, dry_run=dry_run)
     if not sync.ok:
+        return _skip_all_pocketbase_unavailable(instance_dir, started, dry_run)
+
+    highlights = sync_hervorhebungen(instance_dir, dry_run=dry_run, now=now)
+    if not highlights.ok:
         return _skip_all_pocketbase_unavailable(instance_dir, started, dry_run)
 
     saison = sync_saison(instance_dir, dry_run=dry_run)
