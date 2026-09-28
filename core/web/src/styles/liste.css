@@ -60,10 +60,10 @@ html {
 }
 
 .entry-card__time {
-  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
-  border: 2px solid var(--color-paper, #fff);
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #231f20);
   border-radius: 0;
-  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  color: var(--color-ink, #231f20);
   font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
