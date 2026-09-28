@@ -34,7 +34,7 @@ mapping:
   bilder:
     path: _media.bilder
   beschreibung:
-    path: properties.bemerkung
+    path: properties.besonderes
     transform: [html_text, drop_null_segments]
   kontakt:
     object:
@@ -157,18 +157,6 @@ mapping:
           - path: properties.infrastruk
             transform: [html_text, drop_null_segments]
           - path: properties.infrastruktur
-            transform: [html_text, drop_null_segments]
-      - object:
-          gruppe: {const: hinweis}
-          bezeichnung:
-            object:
-              de: {const: Besonderes}
-          werte:
-            list:
-              - path: properties.besonderes
-                transform: [html_text, drop_null_segments]
-        when:
-          - path: properties.besonderes
             transform: [html_text, drop_null_segments]
       # Die undokumentierten Codes in `hindernisfreiheit` werden verlustfrei
       # übernommen und nicht gedeutet.

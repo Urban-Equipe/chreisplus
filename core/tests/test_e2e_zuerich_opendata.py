@@ -405,6 +405,7 @@ def test_offline_playground_details_are_cleaned_and_merged(tmp_path: Path):
 
     private = docs["stadt-zuerich-spielplaetze:sp-private"]
     assert private["adresse"] == "Erismannstrasse 2-16, 8004"
+    assert private["beschreibung"] == {"de": "Spielanlage im Innenhof"}
     assert private["merkmale"] == [
         {
             "gruppe": "zielgruppe",
@@ -434,11 +435,6 @@ def test_offline_playground_details_are_cleaned_and_merged(tmp_path: Path):
             "werte": ["Parkplatz", "Kiosk\nBancomat"],
         },
         {
-            "gruppe": "hinweis",
-            "bezeichnung": {"de": "Besonderes"},
-            "werte": ["Spielanlage im Innenhof"],
-        },
-        {
             "gruppe": "zugaenglichkeit",
             "bezeichnung": {"de": "Hindernisfreiheit"},
             "werte": ["0__"],
@@ -459,6 +455,7 @@ def test_offline_playground_details_are_cleaned_and_merged(tmp_path: Path):
     # a usable full address.
     ohne_adresse = docs["stadt-zuerich-spielplaetze:sp-ohne-adresse"]
     assert ohne_adresse["adresse"] == "Waldrandweg, 8053 Zürich"
+    assert "beschreibung" not in ohne_adresse
     assert ohne_adresse["lat"] == 47.360010
     assert merkmal(ohne_adresse, "hinweis", "Art der Anlage") == [
         "Spielplatz in Badeanlage"
