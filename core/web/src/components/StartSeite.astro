@@ -24,7 +24,6 @@ import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import { resolveNow } from "../lib/zeit/now";
 import { dayHeadingInstant } from "../lib/zeit/rows";
-import { formatAgendaPageStand } from "../lib/zeit/stand";
 import DetailHead from "./DetailHead.astro";
 import EntryCard from "./EntryCard.astro";
 import Header from "./Header.astro";
@@ -57,7 +56,6 @@ const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const canonical = canonicalUrl(startPath(base), site);
 const jsonLd = cityLandingJsonLd({ landing, base, site });
-const stand = formatAgendaPageStand(buildInstant);
 const kreise = kreisNumbers(quartiere);
 const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   timeZone: "Europe/Zurich",
@@ -88,9 +86,10 @@ void Astro.request.url;
   <body>
     <main class="page-shell page-shell--wide start-page">
       <Header base={base} activeType={null} />
+      <StartHighlight />
       <div class="start-hero">
         <h1 id="start-was">Was läuft im</h1>
-        <p id="start-kreis-hint" class="start-hint">
+        <p id="start-kreis-hint" class="start-hint visually-hidden">
           Die Wahl öffnet den Kreis.
         </p>
         <form class="start-form" method="get">
@@ -130,11 +129,8 @@ void Astro.request.url;
             <NavArrow />
           </button>
         </form>
+        <span class="start-qmark" aria-hidden="true">?</span>
       </div>
-      <p class="agenda-stand">
-        <time datetime={stand.datetime}>{stand.visible}</time>
-      </p>
-      <StartHighlight />
       <section aria-labelledby="stadt-heute">
         <h2 id="stadt-heute">Das läuft heute</h2>
         {landing.activities.today.length > 0 && (
