@@ -454,6 +454,8 @@ describe("highlight scroller", () => {
       },
     };
     const scrolled: number[] = [];
+    let pageScroll = 0;
+    let scrollLeft = 0;
     function makeItem(real: number, href: string) {
       const link = {
         href,
@@ -490,6 +492,7 @@ describe("highlight scroller", () => {
           return selector === "a" ? this.link : null;
         },
         scrollIntoView() {
+          pageScroll += 1;
           scrolled.push(this.real);
         },
         cloneNode() {
@@ -498,7 +501,8 @@ describe("highlight scroller", () => {
           return copy;
         },
         getBoundingClientRect() {
-          return { left: 0, width: 100 };
+          const index = kids.indexOf(this);
+          return { left: index * 200 - scrollLeft, width: 200 };
         },
       };
       return item;
@@ -507,8 +511,16 @@ describe("highlight scroller", () => {
     const kids = [...items];
     const track = {
       clientWidth: 300,
-      scrollWidth: 900,
-      scrollLeft: 0,
+      scrollWidth: 1000,
+      get scrollLeft() {
+        return scrollLeft;
+      },
+      set scrollLeft(value: number) {
+        scrollLeft = value;
+      },
+      scrollTo(options: { left?: number }) {
+        scrollLeft = options.left ?? 0;
+      },
       ownerDocument: { defaultView: view },
       insertBefore(node: (typeof items)[0], before: (typeof items)[0]) {
         kids.splice(kids.indexOf(before), 0, node);
@@ -586,7 +598,9 @@ describe("highlight scroller", () => {
       listener(click);
     }
     expect(prevented).toBe(true);
-    expect(scrolled).toContain(1);
+    expect(pageScroll).toBe(0);
+    expect(scrolled).toEqual([]);
+    expect(scrollLeft).toBe(350);
     const centred = kids.find((item) =>
       item.hasAttribute("data-highlight-centered"),
     );
@@ -622,6 +636,7 @@ describe("highlight scroller", () => {
       },
     };
     let visible = 1;
+    let pageScroll = 0;
     const scrolled: Array<{ real: number; clone: boolean }> = [];
     function makeItem(real: number, href: string) {
       const item = {
@@ -652,10 +667,7 @@ describe("highlight scroller", () => {
           return selector === "a" ? this.link : null;
         },
         scrollIntoView() {
-          scrolled.push({
-            real: this.real,
-            clone: this.hasAttribute("data-highlight-clone"),
-          });
+          pageScroll += 1;
         },
         cloneNode() {
           const copy = makeItem(this.real, this.link.href);
@@ -672,11 +684,28 @@ describe("highlight scroller", () => {
     const items = [0, 1, 2].map((real) => makeItem(real, `/de/x/${real}/`));
     const kids = [...items];
     const scrollListeners: Array<() => void> = [];
+    const record = (left: number) => {
+      const index = Math.round(left / 100);
+      const item = kids[index];
+      if (item === undefined) {
+        return;
+      }
+      scrolled.push({
+        real: item.real,
+        clone: item.hasAttribute("data-highlight-clone"),
+      });
+    };
     const track = {
       clientWidth: 100,
       scrollWidth: 1000,
       get scrollLeft() {
         return visible * 100;
+      },
+      set scrollLeft(value: number) {
+        record(value);
+      },
+      scrollTo(options: { left?: number }) {
+        record(options.left ?? 0);
       },
       ownerDocument: { defaultView: view },
       insertBefore(node: (typeof items)[0], before: (typeof items)[0]) {
@@ -781,6 +810,7 @@ describe("highlight scroller", () => {
     fireScroll();
     expect(centred()).toBe(1);
     expect(timeouts.map((entry) => entry.ms)).toEqual([4000]);
+    expect(pageScroll).toBe(0);
   });
 
   it("ignores a layout settle while the track has no width", () => {
@@ -1246,6 +1276,18 @@ describe("highlight scroller", () => {
     expect(carousel.viewListenerCount("pointercancel")).toBe(0);
   });
 
+  it("advances the track without scrolling the document", () => {
+    const carousel = mountCarousel({ scrollEnd: true });
+    expect(carousel.intoView).toBe(0);
+    expect(carousel.pageScroll).toBe(0);
+    const advance = carousel.timeouts.find((entry) => entry.ms === 4000);
+    expect(advance).toBeDefined();
+    advance?.fn();
+    expect(carousel.intoView).toBe(0);
+    expect(carousel.pageScroll).toBe(0);
+    expect(carousel.scrolled.at(-1)).toEqual({ real: 1, clone: false });
+  });
+
   it("keeps a card press from retargeting the click to the track", () => {
     const carousel = mountReducedCarousel();
     const centredLink = carousel.kids[1]?.link;
@@ -1331,6 +1373,8 @@ function mountCarousel(options: {
   let onLayout: (() => void) | undefined;
   let visible = options.visible ?? 1;
   let width = options.width ?? 100;
+  let intoView = 0;
+  let pageScroll = 0;
   const scrolled: Array<{ real: number; clone: boolean }> = [];
   const scrollListeners: Array<() => void> = [];
   const scrollEndListeners: Array<() => void> = [];
@@ -1368,19 +1412,8 @@ function mountCarousel(options: {
         return selector === "a" ? item.link : null;
       },
       scrollIntoView() {
-        scrolled.push({
-          real: item.real,
-          clone: item.hasAttribute("data-highlight-clone"),
-        });
-        if (options.reenter === true && width > 0) {
-          const index = kids.indexOf(item);
-          if (index >= 0) {
-            visible = index;
-          }
-          for (const listener of scrollListeners) {
-            listener();
-          }
-        }
+        intoView += 1;
+        pageScroll += 1;
       },
       cloneNode() {
         const copy = makeItem(item.real, item.link.href);
@@ -1414,6 +1447,33 @@ function mountCarousel(options: {
       }) => void
     >
   >();
+  let recording = 0;
+  const recordSlide = (left: number) => {
+    if (width <= 0) {
+      return;
+    }
+    const index = Math.round(left / 100);
+    const item = kids[index];
+    if (item === undefined) {
+      return;
+    }
+    scrolled.push({
+      real: item.real,
+      clone: item.hasAttribute("data-highlight-clone"),
+    });
+    if (options.reenter !== true || recording >= 4) {
+      return;
+    }
+    visible = index;
+    recording += 1;
+    try {
+      for (const listener of scrollListeners) {
+        listener();
+      }
+    } finally {
+      recording -= 1;
+    }
+  };
   const track = {
     get clientWidth() {
       return width;
@@ -1423,6 +1483,12 @@ function mountCarousel(options: {
     },
     get scrollLeft() {
       return width <= 0 ? 0 : visible * 100;
+    },
+    set scrollLeft(value: number) {
+      recordSlide(value);
+    },
+    scrollTo(options: { left?: number }) {
+      recordSlide(options.left ?? 0);
     },
     ownerDocument: { defaultView: view },
     insertBefore(node: CarouselItem, before: CarouselItem) {
@@ -1481,6 +1547,12 @@ function mountCarousel(options: {
     track,
     scrolled,
     timeouts,
+    get intoView() {
+      return intoView;
+    },
+    get pageScroll() {
+      return pageScroll;
+    },
     get visible() {
       return visible;
     },
@@ -1536,6 +1608,7 @@ function mountCarousel(options: {
 function mountReducedCarousel(options?: { width?: number }) {
   let width = options?.width ?? 100;
   let scrollLeft = width <= 0 ? 0 : 100;
+  let scrollDepth = 0;
   let onLayout: (() => void) | undefined;
   const captured: number[] = [];
   const viewListeners = new Map<string, Set<() => void>>();
@@ -1566,7 +1639,21 @@ function mountReducedCarousel(options?: { width?: number }) {
       return scrollLeft;
     },
     set scrollLeft(value: number) {
+      if (value === scrollLeft) {
+        return;
+      }
       scrollLeft = value;
+      if (width <= 0 || scrollDepth > 4) {
+        return;
+      }
+      scrollDepth += 1;
+      try {
+        for (const listener of listeners.get("scroll") ?? []) {
+          listener();
+        }
+      } finally {
+        scrollDepth -= 1;
+      }
     },
     ownerDocument: {
       defaultView: {
@@ -1646,16 +1733,7 @@ function mountReducedCarousel(options?: { width?: number }) {
       querySelector(selector: string) {
         return selector === "a" ? item.link : null;
       },
-      scrollIntoView() {
-        const index = kids.indexOf(item);
-        if (index < 0 || width <= 0) {
-          return;
-        }
-        scrollLeft = index * 100;
-        for (const listener of listeners.get("scroll") ?? []) {
-          listener();
-        }
-      },
+      scrollIntoView() {},
       cloneNode() {
         const copy = makeItem(item.real);
         copy.setAttribute("data-highlight-clone", "");
@@ -1916,5 +1994,24 @@ describe("highlight carousel css", () => {
     expect(css).toContain("-webkit-mask-composite: add");
     expect(css).toContain("linear-gradient(#000, #000)");
     expect(css).toContain("calc(100% - (100cqi - 100%) / 2)");
+  });
+
+  it("places neighbour content in the peek and keeps text at full on-fill colour", () => {
+    const css = sheet();
+    expect(css).toMatch(
+      /\.highlight-item\[data-highlight-side="before"\][\s\S]*?align-items:\s*flex-end/,
+    );
+    expect(css).toMatch(
+      /\.highlight-item\[data-highlight-side="after"\][\s\S]*?align-items:\s*flex-start/,
+    );
+    expect(css).toContain("text-align: end");
+    expect(css).toContain("text-align: start");
+    expect(css).toMatch(/\.highlight-image\s*\{[^}]*opacity:\s*0\.55/);
+    const sideText = css.match(
+      /\.highlight-item\[data-highlight-side\]\s+\.highlight-title,[\s\S]*?\}/,
+    )?.[0];
+    expect(sideText).toBeDefined();
+    expect(sideText).not.toContain("opacity");
+    expect(sideText).toContain("var(--highlight-on-fill");
   });
 });

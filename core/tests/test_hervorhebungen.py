@@ -450,6 +450,31 @@ def test_empty_list_accepts_pocketbase_zero_page_count(tmp_path: Path):
     assert snapshot_of(instance)["eintraege"] == []
 
 
+def test_non_integer_page_count_is_rejected(tmp_path: Path):
+    instance = tmp_path / "inst"
+    write_config(instance)
+
+    def urlopen(req: Request, timeout=None):
+        return FakeResponse(
+            {
+                "items": [],
+                "page": 1,
+                "perPage": 200,
+                "totalItems": 0,
+                "totalPages": "0",
+            }
+        )
+
+    result = sync_hervorhebungen(
+        instance,
+        now=NOW,
+        environ={"PB_API_TOKEN": "tok"},
+        urlopen=urlopen,
+    )
+    assert result.ok is False
+    assert result.error == "hervorhebungen list has no page count"
+
+
 def test_empty_collection_writes_an_empty_snapshot(tmp_path: Path):
     instance = tmp_path / "inst"
     write_config(instance)

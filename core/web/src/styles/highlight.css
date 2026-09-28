@@ -125,8 +125,11 @@
 .highlight[data-highlight-ready]
   .highlight-item[data-highlight-side="before"]
   .highlight-content {
+  align-items: flex-end;
+  text-align: end;
   mask-image:
-    linear-gradient(to right, transparent, #000), linear-gradient(#000, #000);
+    linear-gradient(to right, transparent, #000 38%),
+    linear-gradient(#000, #000);
   mask-position:
     right 0 center,
     left 0 center;
@@ -136,7 +139,8 @@
     calc(100% - (100cqi - 100%) / 2) 100%;
   mask-composite: add;
   -webkit-mask-image:
-    linear-gradient(to right, transparent, #000), linear-gradient(#000, #000);
+    linear-gradient(to right, transparent, #000 38%),
+    linear-gradient(#000, #000);
   -webkit-mask-position:
     right 0 center,
     left 0 center;
@@ -150,8 +154,10 @@
 .highlight[data-highlight-ready]
   .highlight-item[data-highlight-side="after"]
   .highlight-content {
+  align-items: flex-start;
+  text-align: start;
   mask-image:
-    linear-gradient(to left, transparent, #000), linear-gradient(#000, #000);
+    linear-gradient(to left, transparent, #000 38%), linear-gradient(#000, #000);
   mask-position:
     left 0 center,
     right 0 center;
@@ -161,7 +167,7 @@
     calc(100% - (100cqi - 100%) / 2) 100%;
   mask-composite: add;
   -webkit-mask-image:
-    linear-gradient(to left, transparent, #000), linear-gradient(#000, #000);
+    linear-gradient(to left, transparent, #000 38%), linear-gradient(#000, #000);
   -webkit-mask-position:
     left 0 center,
     right 0 center;
@@ -170,6 +176,41 @@
     calc((100cqi - 100%) / 2) 100%,
     calc(100% - (100cqi - 100%) / 2) 100%;
   -webkit-mask-composite: add;
+}
+
+.highlight[data-highlight-ready]
+  .highlight-item[data-highlight-side="before"]
+  .highlight-chips {
+  justify-content: flex-end;
+}
+
+.highlight[data-highlight-ready]
+  .highlight-item[data-highlight-side="after"]
+  .highlight-chips {
+  justify-content: flex-start;
+}
+
+.highlight[data-highlight-ready]
+  .highlight-item[data-highlight-side]
+  .highlight-content
+  > * {
+  max-width: calc((100cqi - 100%) / 2);
+}
+
+.highlight[data-highlight-ready]
+  .highlight-item[data-highlight-side]
+  .highlight-image {
+  opacity: 0.55;
+  width: calc((100cqi - 100%) / 2);
+}
+
+.highlight[data-highlight-ready]
+  .highlight-item[data-highlight-side]
+  .highlight-title,
+.highlight[data-highlight-ready]
+  .highlight-item[data-highlight-side]
+  .highlight-text {
+  color: var(--highlight-on-fill, var(--color-paper, #fff));
 }
 
 @media (min-width: 64rem) {

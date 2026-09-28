@@ -292,6 +292,26 @@ export function mountHighlightScroller(
     }, HIGHLIGHT_ADVANCE_MS);
   };
 
+  const scrollTrackTo = (domIndex: number, behavior: ScrollBehavior) => {
+    if (track.clientWidth <= 0) {
+      return;
+    }
+    const left = itemSnaps(track, items)[domIndex];
+    if (left === undefined) {
+      return;
+    }
+    if (behavior === "smooth") {
+      const scroller = track as HTMLElement & {
+        scrollTo?: (options: ScrollToOptions) => void;
+      };
+      if (typeof scroller.scrollTo === "function") {
+        scroller.scrollTo({ left, behavior: "smooth" });
+        return;
+      }
+    }
+    track.scrollLeft = left;
+  };
+
   const scrollTargetDom = (fromReal: number, toReal: number): number => {
     if (count >= 2 && fromReal === count - 1 && toReal === 0) {
       return count + 1;
@@ -321,11 +341,7 @@ export function mountHighlightScroller(
       if (!placing) {
         placing = true;
         snapLock = null;
-        items[target]?.scrollIntoView({
-          behavior: "instant",
-          inline: "center",
-          block: "nearest",
-        });
+        scrollTrackTo(target, "instant");
         placing = false;
       }
       if (visibleItemIndex(track, items).index !== target) {
@@ -363,11 +379,7 @@ export function mountHighlightScroller(
       pendingDom = domIndexForReal(real, count);
       snapLock = null;
       cloneJumpRequested = true;
-      items[pendingDom]?.scrollIntoView({
-        behavior: "instant",
-        inline: "center",
-        block: "nearest",
-      });
+      scrollTrackTo(pendingDom, "instant");
       return;
     }
     real = realIndexFromDom(visible.index, count);
@@ -397,11 +409,7 @@ export function mountHighlightScroller(
     const dom = scrollTargetDom(fromReal, real);
     pendingDom = dom;
     clearTimer();
-    items[dom]?.scrollIntoView({
-      behavior,
-      inline: "center",
-      block: "nearest",
-    });
+    scrollTrackTo(dom, behavior);
     mark();
   };
 
@@ -450,11 +458,7 @@ export function mountHighlightScroller(
       pendingDom = domIndexForReal(real, count);
       snapLock = null;
       cloneJumpRequested = true;
-      items[pendingDom]?.scrollIntoView({
-        behavior: "instant",
-        inline: "center",
-        block: "nearest",
-      });
+      scrollTrackTo(pendingDom, "instant");
       mark();
       return;
     }
@@ -566,11 +570,7 @@ export function mountHighlightScroller(
   });
 
   if (count >= 2) {
-    items[domIndexForReal(0, count)]?.scrollIntoView({
-      behavior: "instant",
-      inline: "center",
-      block: "nearest",
-    });
+    settle();
   }
   mark();
   arm();
