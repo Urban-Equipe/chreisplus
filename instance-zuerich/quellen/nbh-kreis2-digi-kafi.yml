@@ -1,0 +1,190 @@
+id: nbh-kreis2-digi-kafi
+name: Digi-Kafi Nachbarschaftshilfe Kreis 2
+organisation:
+  name: Nachbarschaftshilfe Zürich Kreis 2
+  website: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-2/digi-kafi
+adapter: manuell
+url: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-2/digi-kafi
+public_url: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-2/digi-kafi
+frequenz: monatlich
+entitaet: aktivitaet
+external_id: id
+records:
+  - id: 2026-01-27-st-franziskus
+    titel: Digi-Kafi im Zentrum St. Franziskus
+    start: "2026-01-27T14:00:00+01:00"
+    ende: "2026-01-27T16:00:00+01:00"
+    adresse: Zentrum St. Franziskus Wollishofen, Kilchbergstrasse 1, 8038 Zürich
+  - id: 2026-02-02-tertianum
+    titel: Digi-Kafi im Tertianum Enge
+    start: "2026-02-02T14:00:00+01:00"
+    ende: "2026-02-02T16:00:00+01:00"
+    adresse: Tertianum Residenz Zürich Enge, Brandschenkestrasse 82, 8002 Zürich
+  - id: 2026-02-05-bederstrasse
+    titel: Digi-Kafi im Kirchgemeindehaus Bederstrasse
+    start: "2026-02-05T14:00:00+01:00"
+    ende: "2026-02-05T16:00:00+01:00"
+    adresse: Kirchgemeindehaus Bederstrasse, Bederstrasse 25, 8002 Zürich
+  - id: 2026-02-26-pestalozzi-sihlcity
+    titel: Digi-Kafi in der Pestalozzi-Bibliothek Sihlcity
+    start: "2026-02-26T14:00:00+01:00"
+    ende: "2026-02-26T16:00:00+01:00"
+    adresse: Pestalozzi-Bibliothek Sihlcity, Kalanderplatz 5, 8045 Zürich
+  - id: 2026-03-03-gz-leimbach
+    titel: Digi-Kafi im GZ Leimbach
+    start: "2026-03-03T14:00:00+01:00"
+    ende: "2026-03-03T16:00:00+01:00"
+    adresse: GZ Leimbach Bistro, Leimbachstrasse 200, 8041 Zürich
+    treffpunkt_id: tp_gz-leimbach
+  - id: 2026-03-05-bederstrasse
+    titel: Digi-Kafi im Kirchgemeindehaus Bederstrasse
+    start: "2026-03-05T14:00:00+01:00"
+    ende: "2026-03-05T16:00:00+01:00"
+    adresse: Kirchgemeindehaus Bederstrasse, Bederstrasse 25, 8002 Zürich
+  - id: 2026-03-31-st-franziskus
+    titel: Digi-Kafi im Zentrum St. Franziskus
+    start: "2026-03-31T14:00:00+02:00"
+    ende: "2026-03-31T16:00:00+02:00"
+    adresse: Zentrum St. Franziskus Wollishofen, Kilchbergstrasse 1, 8038 Zürich
+  - id: 2026-05-05-gz-leimbach
+    titel: Digi-Kafi im GZ Leimbach
+    start: "2026-05-05T14:00:00+02:00"
+    ende: "2026-05-05T16:00:00+02:00"
+    adresse: GZ Leimbach Bistro, Leimbachstrasse 200, 8041 Zürich
+    treffpunkt_id: tp_gz-leimbach
+  - id: 2026-05-07-bederstrasse
+    titel: Digi-Kafi im Kirchgemeindehaus Bederstrasse
+    start: "2026-05-07T14:00:00+02:00"
+    ende: "2026-05-07T16:00:00+02:00"
+    adresse: Kirchgemeindehaus Bederstrasse, Bederstrasse 25, 8002 Zürich
+  - id: 2026-05-26-st-franziskus
+    titel: Digi-Kafi im Zentrum St. Franziskus
+    start: "2026-05-26T14:00:00+02:00"
+    ende: "2026-05-26T16:00:00+02:00"
+    adresse: Zentrum St. Franziskus Wollishofen, Kilchbergstrasse 1, 8038 Zürich
+  - id: 2026-05-28-pestalozzi-sihlcity
+    titel: Digi-Kafi in der Pestalozzi-Bibliothek Sihlcity
+    start: "2026-05-28T14:00:00+02:00"
+    ende: "2026-05-28T16:00:00+02:00"
+    adresse: Pestalozzi-Bibliothek Sihlcity, Kalanderplatz 5, 8045 Zürich
+  - id: 2026-06-01-tertianum
+    titel: Digi-Kafi im Tertianum Enge
+    start: "2026-06-01T14:00:00+02:00"
+    ende: "2026-06-01T16:00:00+02:00"
+    adresse: Tertianum Residenz Zürich Enge, Brandschenkestrasse 82, 8002 Zürich
+  - id: 2026-06-02-gz-leimbach
+    titel: Digi-Kafi im GZ Leimbach
+    start: "2026-06-02T14:00:00+02:00"
+    ende: "2026-06-02T16:00:00+02:00"
+    adresse: GZ Leimbach Bistro, Leimbachstrasse 200, 8041 Zürich
+    treffpunkt_id: tp_gz-leimbach
+  - id: 2026-06-04-bederstrasse
+    titel: Digi-Kafi im Kirchgemeindehaus Bederstrasse
+    start: "2026-06-04T14:00:00+02:00"
+    ende: "2026-06-04T16:00:00+02:00"
+    adresse: Kirchgemeindehaus Bederstrasse, Bederstrasse 25, 8002 Zürich
+  - id: 2026-06-30-st-franziskus
+    titel: Digi-Kafi im Zentrum St. Franziskus
+    start: "2026-06-30T14:00:00+02:00"
+    ende: "2026-06-30T16:00:00+02:00"
+    adresse: Zentrum St. Franziskus Wollishofen, Kilchbergstrasse 1, 8038 Zürich
+  - id: 2026-09-01-gz-leimbach
+    titel: Digi-Kafi im GZ Leimbach
+    start: "2026-09-01T14:00:00+02:00"
+    ende: "2026-09-01T16:00:00+02:00"
+    adresse: GZ Leimbach Bistro, Leimbachstrasse 200, 8041 Zürich
+    treffpunkt_id: tp_gz-leimbach
+  - id: 2026-09-03-bederstrasse
+    titel: Digi-Kafi im Kirchgemeindehaus Bederstrasse
+    start: "2026-09-03T14:00:00+02:00"
+    ende: "2026-09-03T16:00:00+02:00"
+    adresse: Kirchgemeindehaus Bederstrasse, Bederstrasse 25, 8002 Zürich
+  - id: 2026-09-24-pestalozzi-sihlcity
+    titel: Digi-Kafi in der Pestalozzi-Bibliothek Sihlcity
+    start: "2026-09-24T14:00:00+02:00"
+    ende: "2026-09-24T16:00:00+02:00"
+    adresse: Pestalozzi-Bibliothek Sihlcity, Kalanderplatz 5, 8045 Zürich
+  - id: 2026-09-29-st-franziskus
+    titel: Digi-Kafi im Zentrum St. Franziskus
+    start: "2026-09-29T14:00:00+02:00"
+    ende: "2026-09-29T16:00:00+02:00"
+    adresse: Zentrum St. Franziskus Wollishofen, Kilchbergstrasse 1, 8038 Zürich
+  - id: 2026-10-05-tertianum
+    titel: Digi-Kafi im Tertianum Enge
+    start: "2026-10-05T14:00:00+02:00"
+    ende: "2026-10-05T16:00:00+02:00"
+    adresse: Tertianum Residenz Zürich Enge, Brandschenkestrasse 82, 8002 Zürich
+  - id: 2026-10-27-st-franziskus
+    titel: Digi-Kafi im Zentrum St. Franziskus
+    start: "2026-10-27T14:00:00+01:00"
+    ende: "2026-10-27T16:00:00+01:00"
+    adresse: Zentrum St. Franziskus Wollishofen, Kilchbergstrasse 1, 8038 Zürich
+  - id: 2026-11-03-gz-leimbach
+    titel: Digi-Kafi im GZ Leimbach
+    start: "2026-11-03T14:00:00+01:00"
+    ende: "2026-11-03T16:00:00+01:00"
+    adresse: GZ Leimbach Bistro, Leimbachstrasse 200, 8041 Zürich
+    treffpunkt_id: tp_gz-leimbach
+  - id: 2026-11-05-bederstrasse
+    titel: Digi-Kafi im Kirchgemeindehaus Bederstrasse
+    start: "2026-11-05T14:00:00+01:00"
+    ende: "2026-11-05T16:00:00+01:00"
+    adresse: Kirchgemeindehaus Bederstrasse, Bederstrasse 25, 8002 Zürich
+  - id: 2026-11-24-st-franziskus
+    titel: Digi-Kafi im Zentrum St. Franziskus
+    start: "2026-11-24T14:00:00+01:00"
+    ende: "2026-11-24T16:00:00+01:00"
+    adresse: Zentrum St. Franziskus Wollishofen, Kilchbergstrasse 1, 8038 Zürich
+  - id: 2026-11-26-pestalozzi-sihlcity
+    titel: Digi-Kafi in der Pestalozzi-Bibliothek Sihlcity
+    start: "2026-11-26T14:00:00+01:00"
+    ende: "2026-11-26T16:00:00+01:00"
+    adresse: Pestalozzi-Bibliothek Sihlcity, Kalanderplatz 5, 8045 Zürich
+  - id: 2026-12-01-gz-leimbach
+    titel: Digi-Kafi im GZ Leimbach
+    start: "2026-12-01T14:00:00+01:00"
+    ende: "2026-12-01T16:00:00+01:00"
+    adresse: GZ Leimbach Bistro, Leimbachstrasse 200, 8041 Zürich
+    treffpunkt_id: tp_gz-leimbach
+  - id: 2026-12-03-bederstrasse
+    titel: Digi-Kafi im Kirchgemeindehaus Bederstrasse
+    start: "2026-12-03T14:00:00+01:00"
+    ende: "2026-12-03T16:00:00+01:00"
+    adresse: Kirchgemeindehaus Bederstrasse, Bederstrasse 25, 8002 Zürich
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  start: start
+  ende: ende
+  adresse: adresse
+  treffpunkt_id: treffpunkt_id
+  weblokalisierung:
+    const: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-2/digi-kafi
+  organisation_id:
+    const: og_nbh-kreis2-digi-kafi
+defaults:
+  kategorien: [lernen, treffen]
+  beschreibung: |-
+    Digi-Kafi – mein Treffpunkt für Fragen zu Handy & Co. Fragen stellen, Antworten bekommen, lernen, miteinander ins Gespräch kommen. Kostenlos und ohne Anmeldung.
+
+    Ist das Internet für Sie ein Buch mit sieben Siegeln? Möchten Sie Ihre Fotos mit dem Handy nicht nur knipsen, sondern auch bearbeiten und verschicken? Einen QR-Code scannen oder per WhatsApp an einem Videogespräch mit Ihrer Familie teilnehmen? Dann geht es Ihnen wie vielen anderen auch. Kommen Sie ins Digi-Kafi!
+
+    Im Digi-Kafi nehmen sich Freiwillige aus der Nachbarschaft kostenlos Ihrer Fragen an und zeigen Ihnen, wie Sie in Zukunft eigenständig digitale Geräte bedienen können. Bei uns gilt: Es gibt keine dummen Fragen! Und auch wenn Sie keine Fragen haben, sind Sie herzlich eingeladen, dabeizusitzen und mitzulernen, denn miteinander und bei einer Tasse Kaffee ist's einfach schöner.
+
+    Das Digi-Kafi gibt es an verschiedenen Wochentagen und an fünf Standorten im Kreis 2. Schauen Sie einfach vorbei, ganz ohne Anmeldung.
+
+    Eine Initiative der Nachbarschaftshilfe Zürich Kreis 2, in Zusammenarbeit mit der katholischen Kirche St. Franziskus Wollishofen, der Reformierten Kirche Zürich, Kirchenkreis 2, dem Gemeinschaftszentrum Leimbach, dem Tertianum Residenz Zürich Enge und der Pestalozzi-Bibliothek Sihlcity.
+
+    Digi-Tandem: Sollten Sie nicht ins Digi-Kafi kommen können, organisieren wir digitale Unterstützung auch bei Ihnen zuhause. Melden Sie sich bei der Nachbarschaftshilfe: Telefon 079 919 60 98 (Montag und Mittwoch, 9 bis 11 Uhr), kreis2@nachbarschaftshilfe.ch.
+
+    Wollen Sie im Digi-Kafi helfen? Suchen Sie eine sinnstiftende, ehrenamtliche Tätigkeit? Teilen Sie gerne Ihr Know-how in Bezug auf Smartphones und Computer mit anderen? Können Sie einfach und verständlich erklären und geduldig auf Probleme eingehen? Dann freuen wir uns auf Ihre Kontaktaufnahme: kreis2@nachbarschaftshilfe.ch.
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
