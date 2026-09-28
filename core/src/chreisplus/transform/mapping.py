@@ -70,6 +70,26 @@ def strip_empty_parens(value: Any) -> str:
     return _EMPTY_PARENS.sub("", str(value)).strip()
 
 
+def _replace_bounded(text: str, needle: str, replacement: str) -> str:
+    parts: list[str] = []
+    index = 0
+    while True:
+        found = text.find(needle, index)
+        if found < 0:
+            parts.append(text[index:])
+            return "".join(parts)
+        end = found + len(needle)
+        before_ok = found == 0 or not text[found - 1].isalnum()
+        after_ok = end == len(text) or not text[end].isalnum()
+        if before_ok and after_ok:
+            parts.append(text[index:found])
+            parts.append(replacement)
+            index = end
+        else:
+            parts.append(text[index : found + 1])
+            index = found + 1
+
+
 TRANSFORMS = {
     "html_text": html_text,
     "collapse_doubled_text": collapse_doubled_text,
@@ -245,6 +265,18 @@ def evaluate_expression(raw: dict, expression: MappingExpression) -> Any:
             if is_usable(value) and not any(value == seen for seen in result):
                 result.append(value)
         return result
+
+    if keys == {"replace", "from", "to"}:
+        needle = expression["from"]
+        replacement = expression["to"]
+        if not isinstance(needle, str) or needle == "":
+            raise ValueError("mapping replace from must be a non-empty string")
+        if not isinstance(replacement, str):
+            raise ValueError("mapping replace to must be a string")
+        value = evaluate_expression(raw, expression["replace"])
+        if not isinstance(value, str):
+            return value
+        return _replace_bounded(value, needle, replacement)
 
     raise _invalid_keys(expression)
 

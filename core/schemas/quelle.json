@@ -108,6 +108,17 @@
             "default": {"$ref": "#/$defs/scalarOrNull"}
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Rewrites each bounded occurrence of `from` inside a string. Null and non-strings pass through. `from` is case-sensitive and must not touch a Unicode letter or digit.",
+          "required": ["replace", "from", "to"],
+          "properties": {
+            "replace": {"$ref": "#/$defs/mappingExpression"},
+            "from": {"type": "string", "minLength": 1},
+            "to": {"type": "string"}
+          },
+          "additionalProperties": false
         }
       ]
     }
