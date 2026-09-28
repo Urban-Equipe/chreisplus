@@ -117,11 +117,22 @@ describe("saison hooks", () => {
     const guardAt = after.indexOf("if (!saisonChanged)");
     const sendAt = after.indexOf("$http.send");
     const reentryAt = after.indexOf("$app.store()");
+    const storeSetAt = after.indexOf("$app.store().set(");
+    const saveAt = after.indexOf("e.app.save");
+    const finallyAt = after.indexOf("finally");
+    const storeRemoveAt = after.indexOf("$app.store().remove(");
     expect(guardAt).toBeGreaterThan(0);
     expect(sendAt).toBeGreaterThan(guardAt);
     expect(after).toContain("$app.store()");
     expect(reentryAt).toBeGreaterThan(0);
     expect(reentryAt).toBeLessThan(sendAt);
+    expect(storeSetAt).toBeGreaterThan(0);
+    expect(storeSetAt).toBeLessThan(saveAt);
+    expect(finallyAt).toBeGreaterThan(saveAt);
+    expect(storeRemoveAt).toBeGreaterThan(finallyAt);
+    expect(after.slice(finallyAt, after.indexOf("}", finallyAt))).toContain(
+      "$app.store().remove(",
+    );
     expect(after).toContain("original()");
     expect(after).toContain('getString("saison")');
     expect(after).toContain('getString("instance")');
