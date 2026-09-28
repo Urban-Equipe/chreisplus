@@ -101,7 +101,9 @@ describe("operator docs", () => {
   });
 
   it("passes the rebuild URL into PocketBase and records a missing URL on the season row", () => {
-    expect(pocketbaseCompose).toContain("QUELLEN_REBUILD_URL: ${QUELLEN_REBUILD_URL:-}");
+    expect(pocketbaseCompose).toContain(
+      "QUELLEN_REBUILD_URL: ${QUELLEN_REBUILD_URL:-}",
+    );
     expect(pocketbaseCompose).toContain(
       "QUELLEN_REBUILD_TOKEN: ${QUELLEN_REBUILD_TOKEN:-}",
     );
@@ -111,6 +113,8 @@ describe("operator docs", () => {
     expect(pocketbaseReadme).toContain(
       "Neuaufbau nicht gestartet: QUELLEN_REBUILD_URL ist nicht gesetzt.",
     );
-    expect(rootReadme).toContain("fehlgeschlagen");
+    expect(rootReadme).toContain(
+      "bleibt die Saison gespeichert und `rebuild_status`\nwird `fehlgeschlagen`.",
+    );
   });
 });

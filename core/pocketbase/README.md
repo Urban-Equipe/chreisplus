@@ -127,9 +127,15 @@ when `QUELLEN_REBUILD_URL` is missing. The season still saves. The build reads
 `state/saison.json`. Without `PB_API_TOKEN`, that file is removed and
 `theme.yml` `active_season` is used.
 
-Operator smoke (not part of `pytest` / `npm test`): set Sommer, wait for the
-rebuild, confirm the public type colors match the Sommer row in `theme.yml`,
-set Herbst, and confirm the colors match Herbst again.
+Operator smoke (not part of `pytest` / `npm test`): restart PocketBase,
+confirm the migration added `rebuild_status` and `rebuild_hinweis`, then
+change the season once with `QUELLEN_REBUILD_URL` unset and once with it set,
+and confirm one status write per change. Set Sommer, wait for the rebuild,
+confirm the public type colors match the Sommer row in `theme.yml`, set
+Herbst, and confirm the colors match Herbst again. For Docker Compose, put
+`QUELLEN_REBUILD_URL` and `QUELLEN_REBUILD_TOKEN` in the shell or
+`core/pocketbase/.env` before `docker compose up -d`, and recreate the
+container after those variables change.
 
 `abos` fields:
 
