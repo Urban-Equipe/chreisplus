@@ -133,6 +133,7 @@ export function buildTypeColors(
   textOnPaper: string;
   markerFill: string;
   markerText: string;
+  onFill: string;
 } {
   const { markerFill, markerText } = ensureMarkerPair(fill, ink, paper);
   return {
@@ -140,5 +141,6 @@ export function buildTypeColors(
     textOnPaper: ensureTextOnPaper(fill, paper, ink),
     markerFill,
     markerText,
+    onFill: pickMarkerText(fill, ink, paper),
   };
 }

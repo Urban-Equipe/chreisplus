@@ -177,6 +177,9 @@ describe("themeToCssVars", () => {
     expect(css).toContain("--color-type-aktivitaet-text:");
     expect(css).toContain("--color-type-aktivitaet-marker:");
     expect(css).toContain("--color-type-aktivitaet-marker-text:");
+    expect(css).toContain("--color-type-aktivitaet-on-fill:");
+    expect(css).toContain("--color-type-ressource-on-fill:");
+    expect(css).toContain("--color-type-treffpunkt-on-fill:");
     expect(css).toContain("--focus-color:");
   });
 });

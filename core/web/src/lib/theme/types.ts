@@ -26,6 +26,7 @@ export type ThemeTypeColors = {
   textOnPaper: string;
   markerFill: string;
   markerText: string;
+  onFill: string;
 };
 
 export type ThemeBrand = {
@@ -96,18 +97,21 @@ export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> =
         textOnPaper: INK,
         markerFill: INK,
         markerText: PAPER,
+        onFill: PAPER,
       },
       ressource: {
         fill: INK,
         textOnPaper: INK,
         markerFill: INK,
         markerText: PAPER,
+        onFill: PAPER,
       },
       treffpunkt: {
         fill: INK,
         textOnPaper: INK,
         markerFill: INK,
         markerText: PAPER,
+        onFill: PAPER,
       },
     },
     assets: {

@@ -9,6 +9,7 @@ import {
   ensureMarkerPair,
   ensureTextOnPaper,
   FOCUS_MIN_RATIO,
+  pickMarkerText,
 } from "../src/lib/theme/hex";
 import { ENTITY_TYPE_KEYS, SEASON_KEYS } from "../src/lib/theme/types";
 
@@ -89,6 +90,7 @@ describe("assertSeasonPairs", () => {
             textOnPaper: INK,
             markerFill: "#33BBB4",
             markerText: INK,
+            onFill: INK,
           },
           ressource: buildTypeColors("#305C13", INK, PAPER),
           treffpunkt: buildTypeColors("#F9A70D", INK, PAPER),
@@ -127,6 +129,7 @@ describe("assertSeasonPairs", () => {
             textOnPaper: INK,
             markerFill: INK,
             markerText: PAPER,
+            onFill: INK,
           },
         },
       }),
@@ -171,6 +174,18 @@ const CANONICAL_THEME = {
 describe("assertAllSeasonsApca", () => {
   it("passes canonical four-season table from spec", () => {
     assertAllSeasonsApca(CANONICAL_THEME);
+  });
+
+  it("picks on-fill text with pickMarkerText for every season", () => {
+    const { ink, paper } = CANONICAL_THEME.neutrals;
+    for (const season of SEASON_KEYS) {
+      for (const typeKey of ENTITY_TYPE_KEYS) {
+        const fill = CANONICAL_THEME.seasons[season].types[typeKey];
+        expect(buildTypeColors(fill, ink, paper).onFill).toBe(
+          pickMarkerText(fill, ink, paper),
+        );
+      }
+    }
   });
 
   it("derives textOnPaper and marker pairs for every season and type", () => {

@@ -10,11 +10,13 @@ export function themeToCssVars(snapshot: ThemeSnapshot): string {
     `--color-brand-logo:${brand.logoAccent}`,
   ];
   for (const typeKey of ENTITY_TYPE_KEYS) {
-    const { fill, textOnPaper, markerFill, markerText } = types[typeKey];
+    const { fill, textOnPaper, markerFill, markerText, onFill } =
+      types[typeKey];
     parts.push(`--color-type-${typeKey}:${fill}`);
     parts.push(`--color-type-${typeKey}-text:${textOnPaper}`);
     parts.push(`--color-type-${typeKey}-marker:${markerFill}`);
     parts.push(`--color-type-${typeKey}-marker-text:${markerText}`);
+    parts.push(`--color-type-${typeKey}-on-fill:${onFill}`);
   }
   // Single focus-indicator colour for every surface; derived so it clears
   // WCAG 1.4.11 against paper in all four seasons.
