@@ -39,3 +39,46 @@ describe("saison migration", () => {
     expect(source).toContain('name: "updated"');
   });
 });
+
+const SAISON_HINWEIS =
+  "Vorsicht: Das Ändern der Saison startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
+
+describe("saison hooks", () => {
+  const hook = readFileSync(
+    join(pocketbaseRoot, "pb_hooks/saison.pb.js"),
+    "utf8",
+  );
+
+  it("freezes the caution copy on create and update", () => {
+    expect(hook).toContain("onRecordCreate");
+    expect(hook).toContain("onRecordUpdate");
+    expect(hook).toContain(SAISON_HINWEIS);
+    expect(hook).toMatch(/e\.record\.set\(\s*"hinweis"/);
+    expect(Buffer.byteLength(SAISON_HINWEIS, "utf8")).toBeLessThanOrEqual(500);
+  });
+
+  it("does not POST a rebuild when creating a row", () => {
+    const createHook = hook.slice(
+      hook.indexOf("onRecordCreate"),
+      hook.indexOf("onRecordUpdate"),
+    );
+    expect(createHook).toContain("e.record.set(");
+    expect(createHook).toContain(SAISON_HINWEIS);
+    expect(createHook).toContain("e.next()");
+    expect(createHook).not.toContain("$http");
+    expect(createHook).not.toContain("original()");
+  });
+
+  it("posts the rebuild URL only when saison changes", () => {
+    expect(hook).toContain("onRecordAfterUpdateSuccess");
+    expect(hook).toContain("QUELLEN_REBUILD_URL");
+    expect(hook).toContain("QUELLEN_REBUILD_TOKEN");
+    expect(hook).toContain("$http.send");
+    expect(hook).toContain('reason: "saison"');
+    expect(hook).toContain('getString("saison")');
+    expect(hook).toContain('getString("instance")');
+    expect(hook).toContain("original()");
+    expect(hook).toContain("if (!saisonChanged)");
+    expect(hook).not.toContain("quellen.aktiv");
+  });
+});
