@@ -43,6 +43,31 @@ describe("saison migration", () => {
   });
 });
 
+describe("saison rebuild status migration", () => {
+  const source = readFileSync(
+    join(pocketbaseRoot, "pb_migrations/1790668800_saison_rebuild_status.js"),
+    "utf8",
+  );
+
+  it("inserts the status fields before created and removes only those fields", () => {
+    const createdLookup = source.indexOf('.indexOf("created")');
+    const addAt = source.indexOf("addAt(");
+    const statusAt = source.indexOf('name: "rebuild_status"');
+    const hinweisAt = source.indexOf('name: "rebuild_hinweis"');
+    expect(source).toContain('findCollectionByNameOrId("saison")');
+    expect(createdLookup).toBeGreaterThan(0);
+    expect(addAt).toBeGreaterThan(createdLookup);
+    expect(statusAt).toBeGreaterThan(addAt);
+    expect(hinweisAt).toBeGreaterThan(statusAt);
+    expect(source).toContain('values: ["gestartet", "fehlgeschlagen"]');
+    expect(source).toMatch(/name: "rebuild_status"[\s\S]{0,200}maxSelect:\s*1/);
+    expect(source).toMatch(/name: "rebuild_hinweis"[\s\S]{0,80}max:\s*500/);
+    expect(source).toContain('removeByName("rebuild_status")');
+    expect(source).toContain('removeByName("rebuild_hinweis")');
+    expect(source).not.toContain("app.delete(");
+  });
+});
+
 const SAISON_HINWEIS =
   "Vorsicht: Das Ändern der Saison startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
 
