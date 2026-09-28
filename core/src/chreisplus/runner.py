@@ -36,6 +36,7 @@ from chreisplus.media.zip_images import (
     prepare_zip_images,
 )
 from chreisplus.quellen_aktiv import sync_quellen_aktiv
+from chreisplus.saison import sync_saison
 from chreisplus.register.due import is_due
 from chreisplus.register.loader import load_quelle_file
 from chreisplus.register.models import HttpImagesMediaConfig, MediaConfig, Source
@@ -125,6 +126,26 @@ def load_follow_fingerprints(instance_dir: Path) -> dict[str, dict[str, dict]]:
     return out
 
 
+def _skip_all_pocketbase_unavailable(
+    instance_dir: Path, started: float, dry_run: bool
+) -> tuple[int, dict]:
+    entries = []
+    for path in sorted(instance_dir.glob("quellen/*.yml")):
+        entries.append(
+            source_report(
+                id=path.stem,
+                status="skipped",
+                skip_reason="pocketbase unavailable",
+            )
+        )
+    report = build_report(entries, time.perf_counter() - started)
+    if dry_run:
+        sys.stdout.write(dumps_report(report))
+    else:
+        write_json(instance_dir / RUN_REPORT_PATH, report)
+    return 1, report
+
+
 def run(
     instance_dir: Path,
     *,
@@ -145,21 +166,11 @@ def run(
 
     sync = sync_quellen_aktiv(instance_dir, dry_run=dry_run)
     if not sync.ok:
-        entries = []
-        for path in sorted(instance_dir.glob("quellen/*.yml")):
-            entries.append(
-                source_report(
-                    id=path.stem,
-                    status="skipped",
-                    skip_reason="pocketbase unavailable",
-                )
-            )
-        report = build_report(entries, time.perf_counter() - started)
-        if dry_run:
-            sys.stdout.write(dumps_report(report))
-        else:
-            write_json(instance_dir / RUN_REPORT_PATH, report)
-        return 1, report
+        return _skip_all_pocketbase_unavailable(instance_dir, started, dry_run)
+
+    saison = sync_saison(instance_dir, dry_run=dry_run)
+    if not saison.ok:
+        return _skip_all_pocketbase_unavailable(instance_dir, started, dry_run)
 
     members = load_members(instance_dir)
     cluster_rows = load_cluster_rows(instance_dir)
