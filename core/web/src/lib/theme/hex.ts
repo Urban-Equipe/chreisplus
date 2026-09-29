@@ -63,6 +63,11 @@ export function pickMarkerText(
   return absLc(ink, fill) >= absLc(paper, fill) ? ink : paper;
 }
 
+/** Non-text on a type fill: ink when it clears 3:1, otherwise paper. */
+export function uiOnFill(fill: string, ink: string, paper: string): string {
+  return contrastRatio(ink, fill) >= FOCUS_MIN_RATIO ? ink : paper;
+}
+
 function markerFillOk(bg: string, ink: string, paper: string): boolean {
   return markerPairOk(ink, bg) || markerPairOk(paper, bg);
 }

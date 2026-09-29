@@ -1,4 +1,4 @@
-import { uiOnFill } from "../lib/theme/wcag-ratio";
+import { uiOnFill } from "../lib/theme/hex";
 
 export const HIGHLIGHT_ADVANCE_MS = 4000;
 const SCROLL_END_FALLBACK_MS = 100;

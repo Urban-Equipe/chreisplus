@@ -20,8 +20,7 @@ import {
 } from "../src/lib/hervorhebung/select";
 import type { QuellenAktivSnapshot } from "../src/lib/quellen/aktiv";
 import { contrastRatio } from "../src/lib/theme/contrast";
-import { FOCUS_MIN_RATIO } from "../src/lib/theme/hex";
-import { uiOnFill } from "../src/lib/theme/wcag-ratio";
+import { FOCUS_MIN_RATIO, uiOnFill } from "../src/lib/theme/hex";
 import type { JoinedEntity } from "../src/lib/types";
 import {
   domIndexForReal,
