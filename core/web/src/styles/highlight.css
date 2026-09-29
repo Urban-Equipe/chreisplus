@@ -98,8 +98,8 @@
 
 .highlight-image {
   display: block;
-  max-height: 18rem;
-  max-width: 18rem;
+  max-height: 24rem;
+  max-width: 24rem;
   object-fit: cover;
   width: 70%;
 }
