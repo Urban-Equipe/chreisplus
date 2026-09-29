@@ -322,6 +322,19 @@ export function mountKarte(opts: {
     transformStyle: styleWithLocalPmtiles(opts.styleUrl),
   });
   map.addControl(new maplibregl.NavigationControl(), "top-right");
+  const controlLabels: Record<string, string> = {
+    "maplibregl-ctrl-zoom-in": "Hineinzoomen",
+    "maplibregl-ctrl-zoom-out": "Herauszoomen",
+    "maplibregl-ctrl-compass": "Norden",
+  };
+  for (const [className, label] of Object.entries(controlLabels)) {
+    const button = map.getContainer().querySelector(`.${className}`);
+    if (!(button instanceof HTMLElement)) {
+      continue;
+    }
+    button.setAttribute("aria-label", label);
+    button.setAttribute("title", label);
+  }
 
   const list = opts.list;
   const emptyNote = opts.emptyNote;

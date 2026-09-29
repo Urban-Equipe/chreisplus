@@ -15,6 +15,7 @@ import {
   cityActivityState,
   cityLanding,
   cityLandingJsonLd,
+  kreisChoiceLabel,
   kreisLandingPath,
   mapAreaState,
   selectMapEntities,
@@ -106,9 +107,6 @@ void Astro.request.url;
       <StartHighlight />
       <div class="start-hero">
         <h1 id="start-was">Was läuft im</h1>
-        <p id="start-kreis-hint" class="start-hint visually-hidden">
-          Die Wahl öffnet den Kreis.
-        </p>
         <form class="start-form" method="get">
           <span class="start-select-wrap">
             <select
@@ -116,12 +114,11 @@ void Astro.request.url;
               class="start-select"
               name="kreis"
               aria-labelledby="start-was"
-              aria-describedby="start-kreis-hint"
             >
               <option value="" selected>Kreis wählen</option>
               {kreise.map((knr) => (
                   <option value={String(knr)} data-href={kreisLandingPath(knr, base)}>
-                    Kreis {knr}
+                    {kreisChoiceLabel(knr, quartiere)}
                   </option>
                 ))}
             </select>
@@ -146,10 +143,9 @@ void Astro.request.url;
             <NavArrow />
           </button>
         </form>
-        <span class="start-qmark" aria-hidden="true">?</span>
       </div>
       <section aria-labelledby="stadt-heute">
-        <h2 id="stadt-heute">Das läuft heute</h2>
+        <h2 id="stadt-heute">Demnächst</h2>
         {landing.activities.today.length > 0 && (
             <ul class="eintrags-liste">
               {landing.activities.today.map((row) => (
@@ -199,6 +195,7 @@ void Astro.request.url;
         </a>
       </section>
       <GebietKarte
+        heading="Treffpunkte in der Stadt"
         headingId="stadt-treffpunkte"
         featuresJson={JSON.stringify(mapFeatures)}
         styleUrl={`${base}karte/basemap-style.json`}

@@ -15,6 +15,7 @@ import {
   cityLanding,
   cityLandingJsonLd,
   kreisActivityState,
+  kreisChoiceLabel,
   kreisHeaderState,
   kreisLanding,
   kreisLandingJsonLd,
@@ -48,6 +49,21 @@ describe("parseKreisKnr", () => {
     expect(parseKreisKnr("4a", allowed)).toBeNull();
     expect(parseKreisKnr("", allowed)).toBeNull();
     expect(parseKreisKnr(undefined, allowed)).toBeNull();
+  });
+});
+
+describe("kreisChoiceLabel", () => {
+  const named: QuartierDef[] = [
+    { name: "Aussersihl", slug: "aussersihl", kreis: 4 },
+    { name: "Hard", slug: "hard", kreis: 4 },
+    { name: "Altstadt", slug: "altstadt", kreis: 1 },
+    { name: "Ohne", slug: "ohne", kreis: null },
+  ];
+
+  it("names the Kreis from its Quartiere", () => {
+    expect(kreisChoiceLabel(4, named)).toBe("Kreis 4 · Aussersihl, Hard");
+    expect(kreisChoiceLabel(1, named)).toBe("Kreis 1 · Altstadt");
+    expect(kreisChoiceLabel(9, named)).toBe("Kreis 9");
   });
 });
 

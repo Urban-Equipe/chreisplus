@@ -1,3 +1,5 @@
+import { uiOnFill } from "../lib/theme/hex";
+
 export const HIGHLIGHT_ADVANCE_MS = 4000;
 const SCROLL_END_FALLBACK_MS = 100;
 
@@ -17,12 +19,14 @@ export function timerRuns(state: {
   pointerInside: boolean;
   focusInside: boolean;
   reducedMotion: boolean;
+  paused?: boolean;
 }): boolean {
   return (
     state.count >= 2 &&
     !state.pointerInside &&
     !state.focusInside &&
-    !state.reducedMotion
+    !state.reducedMotion &&
+    state.paused !== true
   );
 }
 
@@ -181,6 +185,50 @@ function supportsScrollEnd(view: Window): boolean {
   return "onscrollend" in view;
 }
 
+function cssColorToHex(color: string): string | null {
+  const match = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(color);
+  if (match === null) {
+    return /^#[0-9a-f]{6}$/i.test(color) ? color : null;
+  }
+  const hex = [match[1], match[2], match[3]]
+    .map((channel) => Number(channel).toString(16).padStart(2, "0"))
+    .join("");
+  return `#${hex}`;
+}
+
+function paintControlColors(
+  section: Element | null,
+  view: Window | undefined,
+  items: readonly HTMLElement[],
+  centeredDom: number,
+): void {
+  const style = (section as { style?: CSSStyleDeclaration } | null)?.style;
+  const write = style?.setProperty.bind(style);
+  if (
+    section === null ||
+    view === undefined ||
+    write === undefined ||
+    typeof view.getComputedStyle !== "function"
+  ) {
+    return;
+  }
+  const host = view.getComputedStyle(section);
+  const ink = host.getPropertyValue("--color-ink").trim() || "#231F20";
+  const paper = host.getPropertyValue("--color-paper").trim() || "#FFFFFF";
+  const setSide = (name: string, item: HTMLElement | undefined) => {
+    if (item === undefined) {
+      return;
+    }
+    const fill = cssColorToHex(view.getComputedStyle(item).backgroundColor);
+    if (fill === null) {
+      return;
+    }
+    write(name, uiOnFill(fill, ink, paper));
+  };
+  setSide("--highlight-prev-on", items[centeredDom - 1]);
+  setSide("--highlight-next-on", items[centeredDom + 1]);
+}
+
 function realSlides(root: ParentNode): HTMLElement[] {
   const marked = [
     ...root.querySelectorAll<HTMLElement>(
@@ -233,7 +281,11 @@ export function mountHighlightScroller(
   let pendingDom: number | null = null;
   let pointerInside = false;
   let focusInside = false;
+  let paused = false;
   let timer: number | null = null;
+  const pauseButton = section?.querySelector("[data-highlight-pause]");
+  const prevButton = section?.querySelector("[data-highlight-prev]");
+  const nextButton = section?.querySelector("[data-highlight-next]");
   let placed = count < 2;
   let placing = false;
   let scrollEndTimer: number | null = null;
@@ -244,8 +296,20 @@ export function mountHighlightScroller(
   const view = track.ownerDocument?.defaultView ?? undefined;
   const scrollEndSupported = view !== undefined && supportsScrollEnd(view);
 
+  const syncStatus = () => {
+    if (
+      pauseButton !== null &&
+      pauseButton !== undefined &&
+      "setAttribute" in pauseButton
+    ) {
+      pauseButton.setAttribute("aria-pressed", paused ? "true" : "false");
+      pauseButton.setAttribute("aria-label", paused ? "Abspielen" : "Pause");
+    }
+  };
+
   const mark = () => {
     section?.setAttribute("data-highlight-ready", "");
+    syncStatus();
     const centeredDom = domIndexForReal(real, count);
     items.forEach((item, domIndex) => {
       const side = highlightSide(domIndex, centeredDom);
@@ -266,6 +330,7 @@ export function mountHighlightScroller(
       item.setAttribute("aria-hidden", "true");
       link?.setAttribute("tabindex", "-1");
     });
+    paintControlColors(section, view, items, centeredDom);
   };
 
   const clearTimer = () => {
@@ -279,7 +344,13 @@ export function mountHighlightScroller(
     clearTimer();
     if (
       view === undefined ||
-      !timerRuns({ count, pointerInside, focusInside, reducedMotion })
+      !timerRuns({
+        count,
+        pointerInside,
+        focusInside,
+        reducedMotion,
+        paused,
+      })
     ) {
       return;
     }
@@ -567,6 +638,31 @@ export function mountHighlightScroller(
     if (typeof focusTrack.focus === "function") {
       focusTrack.focus({ preventScroll: true });
     }
+  });
+
+  const step = (direction: -1 | 1) => {
+    scrollToReal(
+      stepIndex(real, direction, count),
+      highlightScrollBehavior(reducedMotion),
+    );
+  };
+
+  prevButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    step(-1);
+  });
+  nextButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    step(1);
+  });
+  pauseButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    paused = !paused;
+    syncStatus();
+    arm();
   });
 
   if (count >= 2) {

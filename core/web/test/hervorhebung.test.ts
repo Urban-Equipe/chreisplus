@@ -20,7 +20,7 @@ import {
 } from "../src/lib/hervorhebung/select";
 import type { QuellenAktivSnapshot } from "../src/lib/quellen/aktiv";
 import { contrastRatio } from "../src/lib/theme/contrast";
-import { FOCUS_MIN_RATIO } from "../src/lib/theme/hex";
+import { FOCUS_MIN_RATIO, uiOnFill } from "../src/lib/theme/hex";
 import type { JoinedEntity } from "../src/lib/types";
 import {
   domIndexForReal,
@@ -477,6 +477,7 @@ describe("highlight scroller", () => {
     expect(timerRuns({ ...running, pointerInside: true })).toBe(false);
     expect(timerRuns({ ...running, focusInside: true })).toBe(false);
     expect(timerRuns({ ...running, reducedMotion: true })).toBe(false);
+    expect(timerRuns({ ...running, paused: true })).toBe(false);
   });
 
   it("maps end clones back to the real slides", () => {
@@ -1960,7 +1961,11 @@ describe("HighlightBanner", () => {
     expect(html).not.toContain("Weiter");
     expect(html).not.toContain("highlight-tint");
     expect(html).not.toContain("data-highlight-clone");
-    expect(html).not.toContain("aria-hidden");
+    expect(html).not.toMatch(/<li\b[^>]*\baria-hidden=/);
+    expect(html).toContain('aria-label="Vorherige Hervorhebung"');
+    expect(html).toContain('aria-label="Nächste Hervorhebung"');
+    expect(html).toContain('aria-label="Pause"');
+    expect(html).not.toContain("1 von");
     expect(html).toContain('data-type="treffpunkt"');
     expect(html).toContain('data-type="aktivitaet"');
     expect(html).toContain('class="highlight-chip"');
@@ -2038,6 +2043,43 @@ describe("highlight carousel css", () => {
     }
   });
 
+  it("keeps overlay controls readable on every seasonal type fill", () => {
+    const css = sheet();
+    expect(css).toMatch(
+      /\.highlight-step--prev\s*\{[^}]*color:\s*var\(--highlight-prev-on, var\(--color-ink/,
+    );
+    expect(css).toMatch(
+      /\.highlight-step--next\s*\{[^}]*color:\s*var\(--highlight-next-on, var\(--color-ink/,
+    );
+    expect(css).toMatch(
+      /\.highlight-play\s*\{[^}]*color:\s*var\(--highlight-next-on, var\(--color-ink/,
+    );
+    const focus = css.match(
+      /\.highlight-step:focus-visible,\s*\.highlight-play:focus-visible\s*\{[^}]*\}/,
+    )?.[0];
+    expect(focus).toBeDefined();
+    expect(focus).toContain("box-shadow: 0 0 0 3px var(--color-ink");
+    expect(focus).toContain("outline: 3px solid var(--color-paper");
+
+    const ink = "#231F20";
+    const paper = "#FFFFFF";
+    expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
+    for (const [season, types] of Object.entries(SEASON_FILLS)) {
+      for (const [typeKey, fill] of Object.entries(types)) {
+        const chosen = uiOnFill(fill, ink, paper);
+        expect(
+          contrastRatio(chosen, fill),
+          `${season}/${typeKey}`,
+        ).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
+        if (contrastRatio(ink, fill) >= FOCUS_MIN_RATIO) {
+          expect(chosen, `${season}/${typeKey}`).toBe(ink);
+        } else {
+          expect(chosen, `${season}/${typeKey}`).toBe(paper);
+        }
+      }
+    }
+  });
+
   it("fades the visible neighbour peek toward the track edge", () => {
     const css = sheet();
     expect(css).toContain("container-type: inline-size");
@@ -2081,10 +2123,12 @@ describe("highlight carousel css", () => {
     expect(sideImage).toMatch(/opacity:\s*0\.55/);
     expect(sideImage).not.toMatch(/\bwidth:/);
     const sideText = css.match(
-      /\.highlight-item\[data-highlight-side\]\s+\.highlight-title,[\s\S]*?\}/,
+      /\.highlight-item\[data-highlight-side\]\s+:is\([^)]*\)\s*\{[^}]*\}/,
     )?.[0];
     expect(sideText).toBeDefined();
-    expect(sideText).not.toContain("opacity");
-    expect(sideText).toContain("var(--highlight-on-fill");
+    expect(sideText).toContain(".highlight-title");
+    expect(sideText).toContain(".highlight-text");
+    expect(sideText).toContain("visibility: hidden");
+    expect(sideText).not.toMatch(/\bopacity:/);
   });
 });

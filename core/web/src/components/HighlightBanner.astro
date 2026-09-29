@@ -34,6 +34,67 @@ const { cards } = Astro.props;
         </li>
       ))}
     </ol>
+    {cards.length > 1 && (
+      <div class="highlight-nav">
+        <button
+          type="button"
+          class="highlight-step highlight-step--prev"
+          data-highlight-prev
+          aria-label="Vorherige Hervorhebung"
+        >
+          <svg viewBox="0 0 12 16" aria-hidden="true" focusable="false">
+            <path
+              d="M8.8 1.6 3.2 8l5.6 6.4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"></path>
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="highlight-step highlight-step--next"
+          data-highlight-next
+          aria-label="Nächste Hervorhebung"
+        >
+          <svg viewBox="0 0 12 16" aria-hidden="true" focusable="false">
+            <path
+              d="M3.2 1.6 8.8 8 3.2 14.4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"></path>
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="highlight-play"
+          data-highlight-pause
+          aria-pressed="false"
+          aria-label="Pause"
+        >
+          <svg
+            class="highlight-icon highlight-icon--pause"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor"
+            ></path>
+          </svg>
+          <svg
+            class="highlight-icon highlight-icon--play"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M5 3.2 13 8 5 12.8z" fill="currentColor"></path>
+          </svg>
+        </button>
+      </div>
+    )}
     <script src="../scripts/highlight-scroller-client.ts"></script>
   </section>
 )}

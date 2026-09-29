@@ -129,7 +129,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(response.headers.get("cache-control")).toBe("private, no-store");
       const html = await response.text();
       expect(html).toContain('<h1 id="start-was">Was läuft im</h1>');
-      expect(html).toContain('class="start-qmark"');
+      expect(html).not.toContain("start-qmark");
       expect(html).not.toContain("agenda-stand");
       expect(html).toContain("<title>Was läuft im</title>");
       expect(html).toContain("Aktivitäten und Treffpunkte.");
@@ -137,27 +137,25 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain(">Kreis wählen<");
       expect(html).toContain('value="1"');
       expect(html).toContain('data-href="/de/kreis/1/"');
-      expect(html).toContain(">Kreis 1<");
+      expect(html).toContain(">Kreis 1 · Testquartier<");
       expect(html).toContain('value="2"');
+      expect(html).toContain(">Kreis 2 · Leer<");
       expect(html).toContain('data-href="/de/kreis/2/"');
       expect(html).toContain('aria-label="Weiter"');
       expect(html).toContain('class="site-header__arrow"');
       expect(html).toContain('class="start-select-chevron"');
       expect(html).toContain('<form class="start-form" method="get">');
-      expect(html).toContain("Die Wahl öffnet den Kreis.");
-      expect(html).toContain('id="start-kreis-hint"');
-      expect(html).toContain('aria-describedby="start-kreis-hint"');
+      expect(html).not.toContain("Die Wahl öffnet den Kreis.");
+      expect(html).not.toContain("start-kreis-hint");
+      expect(html).toContain('aria-labelledby="start-was"');
       expect(html).toContain('class="start-select-wrap"');
-      expect(html.indexOf('id="start-kreis-hint"')).toBeLessThan(
-        html.indexOf('id="start-kreis"'),
-      );
       expect(stripUmamiScripts(html)).toMatch(
         /<script\b[^>]*\bsrc="\/[^"]+"[^>]*>\s*<\/script>/,
       );
       const h2 = [...html.matchAll(/<h2\b[^>]*>([^<]*)<\/h2>/g)].map(
         (match) => match[1],
       );
-      expect(h2).toEqual(["Das läuft heute", "Alles in deinem Quartier"]);
+      expect(h2).toEqual(["Demnächst", "Treffpunkte in der Stadt"]);
       expect(html).toContain('aria-label="Hervorhebungen"');
       expect(html).toContain("Zufallstreffer");
       expect(html).toContain("/de/treffpunkt/park/");
