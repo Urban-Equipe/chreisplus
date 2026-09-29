@@ -1,3 +1,5 @@
+import { uiOnFill } from "../lib/theme/wcag-ratio";
+
 export const HIGHLIGHT_ADVANCE_MS = 4000;
 const SCROLL_END_FALLBACK_MS = 100;
 
@@ -183,6 +185,53 @@ function supportsScrollEnd(view: Window): boolean {
   return "onscrollend" in view;
 }
 
+function cssColorToHex(color: string): string | null {
+  const match = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(color);
+  if (match === null) {
+    return /^#[0-9a-f]{6}$/i.test(color) ? color : null;
+  }
+  const hex = [match[1], match[2], match[3]]
+    .map((channel) => Number(channel).toString(16).padStart(2, "0"))
+    .join("");
+  return `#${hex}`;
+}
+
+function paintControlColors(
+  section: Element | null,
+  view: Window | undefined,
+  items: readonly HTMLElement[],
+  centeredDom: number,
+): void {
+  const style = (
+    section as {
+      style?: { setProperty?: (name: string, value: string) => void };
+    } | null
+  )?.style;
+  if (
+    section === null ||
+    view === undefined ||
+    typeof style?.setProperty !== "function" ||
+    typeof view.getComputedStyle !== "function"
+  ) {
+    return;
+  }
+  const host = view.getComputedStyle(section);
+  const ink = host.getPropertyValue("--color-ink").trim() || "#231F20";
+  const paper = host.getPropertyValue("--color-paper").trim() || "#FFFFFF";
+  const setSide = (name: string, item: HTMLElement | undefined) => {
+    if (item === undefined) {
+      return;
+    }
+    const fill = cssColorToHex(view.getComputedStyle(item).backgroundColor);
+    if (fill === null) {
+      return;
+    }
+    style.setProperty(name, uiOnFill(fill, ink, paper));
+  };
+  setSide("--highlight-prev-on", items[centeredDom - 1]);
+  setSide("--highlight-next-on", items[centeredDom + 1]);
+}
+
 function realSlides(root: ParentNode): HTMLElement[] {
   const marked = [
     ...root.querySelectorAll<HTMLElement>(
@@ -284,6 +333,7 @@ export function mountHighlightScroller(
       item.setAttribute("aria-hidden", "true");
       link?.setAttribute("tabindex", "-1");
     });
+    paintControlColors(section, view, items, centeredDom);
   };
 
   const clearTimer = () => {

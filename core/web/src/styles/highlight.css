@@ -231,12 +231,14 @@
 }
 
 .highlight-step--prev {
+  color: var(--highlight-prev-on, var(--color-ink, #231f20));
   left: calc((100% - 78%) / 4);
   top: 50%;
   transform: translate(-50%, -50%);
 }
 
 .highlight-step--next {
+  color: var(--highlight-next-on, var(--color-ink, #231f20));
   right: calc((100% - 78%) / 4);
   top: 50%;
   transform: translate(50%, -50%);
@@ -244,6 +246,7 @@
 
 .highlight-play {
   bottom: 0.35rem;
+  color: var(--highlight-next-on, var(--color-ink, #231f20));
   right: 0.35rem;
 }
 
@@ -254,8 +257,9 @@
 
 .highlight-step:focus-visible,
 .highlight-play:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-ink, #231f20);
   outline: 3px solid var(--color-paper, #fff);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 @media (min-width: 64rem) {

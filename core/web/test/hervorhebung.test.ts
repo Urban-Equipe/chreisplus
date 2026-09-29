@@ -21,6 +21,7 @@ import {
 import type { QuellenAktivSnapshot } from "../src/lib/quellen/aktiv";
 import { contrastRatio } from "../src/lib/theme/contrast";
 import { FOCUS_MIN_RATIO } from "../src/lib/theme/hex";
+import { uiOnFill } from "../src/lib/theme/wcag-ratio";
 import type { JoinedEntity } from "../src/lib/types";
 import {
   domIndexForReal,
@@ -2039,6 +2040,43 @@ describe("highlight carousel css", () => {
         expect(best, `${season}/${typeKey}`).toBeGreaterThanOrEqual(
           FOCUS_MIN_RATIO,
         );
+      }
+    }
+  });
+
+  it("keeps overlay controls readable on every seasonal type fill", () => {
+    const css = sheet();
+    expect(css).toMatch(
+      /\.highlight-step--prev\s*\{[^}]*color:\s*var\(--highlight-prev-on, var\(--color-ink/,
+    );
+    expect(css).toMatch(
+      /\.highlight-step--next\s*\{[^}]*color:\s*var\(--highlight-next-on, var\(--color-ink/,
+    );
+    expect(css).toMatch(
+      /\.highlight-play\s*\{[^}]*color:\s*var\(--highlight-next-on, var\(--color-ink/,
+    );
+    const focus = css.match(
+      /\.highlight-step:focus-visible,\s*\.highlight-play:focus-visible\s*\{[^}]*\}/,
+    )?.[0];
+    expect(focus).toBeDefined();
+    expect(focus).toContain("box-shadow: 0 0 0 3px var(--color-ink");
+    expect(focus).toContain("outline: 3px solid var(--color-paper");
+
+    const ink = "#231F20";
+    const paper = "#FFFFFF";
+    expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
+    for (const [season, types] of Object.entries(SEASON_FILLS)) {
+      for (const [typeKey, fill] of Object.entries(types)) {
+        const chosen = uiOnFill(fill, ink, paper);
+        expect(
+          contrastRatio(chosen, fill),
+          `${season}/${typeKey}`,
+        ).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
+        if (contrastRatio(ink, fill) >= FOCUS_MIN_RATIO) {
+          expect(chosen, `${season}/${typeKey}`).toBe(ink);
+        } else {
+          expect(chosen, `${season}/${typeKey}`).toBe(paper);
+        }
       }
     }
   });
