@@ -145,14 +145,10 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain('class="site-header__arrow"');
       expect(html).toContain('class="start-select-chevron"');
       expect(html).toContain('<form class="start-form" method="get">');
-      expect(html).toContain('<p id="start-kreis-hint" class="start-hint">');
-      expect(html).toContain("Die Wahl öffnet den Kreis.");
-      expect(html).toContain('id="start-kreis-hint"');
-      expect(html).toContain('aria-describedby="start-kreis-hint"');
+      expect(html).not.toContain("Die Wahl öffnet den Kreis.");
+      expect(html).not.toContain("start-kreis-hint");
+      expect(html).toContain('aria-labelledby="start-was"');
       expect(html).toContain('class="start-select-wrap"');
-      expect(html.indexOf('id="start-kreis-hint"')).toBeLessThan(
-        html.indexOf('id="start-kreis"'),
-      );
       expect(stripUmamiScripts(html)).toMatch(
         /<script\b[^>]*\bsrc="\/[^"]+"[^>]*>\s*<\/script>/,
       );

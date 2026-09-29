@@ -19,7 +19,7 @@ OWN-WORLD: Ink on paper, Roboto Black and Regular, square 2.75rem controls, type
 
 STORY: The visitor completes “Was läuft im” by opening a Kreis, or stays for today’s city-wide activities and a publish-stable Treffpunkt sample.
 
-FIRST VIEWPORT: the highlight leads, on purpose. Under it, sentence-case h1 “Was läuft im”, the visible hint “Die Wahl öffnet den Kreis.”, a native select whose options name the Quartiere, and a NavArrow submit button (accessible name Weiter) pointing across, not down. Choosing a Kreis opens that page. Then “Demnächst”, then “Treffpunkte in der Stadt”.
+FIRST VIEWPORT: the highlight leads, on purpose. Under it, sentence-case h1 “Was läuft im”, a native select whose options name the Quartiere, and a NavArrow submit button (accessible name Weiter) pointing across, not down. Choosing a Kreis opens that page. Then “Demnächst”, then “Treffpunkte in der Stadt”.
 
 FORM: Specified composition inherited from the Kreis landing. Concept seed skipped: the brief named the sections and the incumbent world.
 

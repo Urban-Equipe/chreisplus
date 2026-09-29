@@ -107,9 +107,6 @@ void Astro.request.url;
       <StartHighlight />
       <div class="start-hero">
         <h1 id="start-was">Was läuft im</h1>
-        <p id="start-kreis-hint" class="start-hint">
-          Die Wahl öffnet den Kreis.
-        </p>
         <form class="start-form" method="get">
           <span class="start-select-wrap">
             <select
@@ -117,7 +114,6 @@ void Astro.request.url;
               class="start-select"
               name="kreis"
               aria-labelledby="start-was"
-              aria-describedby="start-kreis-hint"
             >
               <option value="" selected>Kreis wählen</option>
               {kreise.map((knr) => (
