@@ -6,7 +6,7 @@ import { layers, namedFlavor } from "@protomaps/basemaps";
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const flavor = {
-  ...namedFlavor("grayscale"),
+  ...namedFlavor("white"),
   regular: "Roboto Regular",
   bold: "Roboto Black",
   italic: "Roboto Regular",
