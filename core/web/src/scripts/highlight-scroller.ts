@@ -202,15 +202,12 @@ function paintControlColors(
   items: readonly HTMLElement[],
   centeredDom: number,
 ): void {
-  const style = (
-    section as {
-      style?: { setProperty?: (name: string, value: string) => void };
-    } | null
-  )?.style;
+  const style = (section as { style?: CSSStyleDeclaration } | null)?.style;
+  const write = style?.setProperty.bind(style);
   if (
     section === null ||
     view === undefined ||
-    typeof style?.setProperty !== "function" ||
+    write === undefined ||
     typeof view.getComputedStyle !== "function"
   ) {
     return;
@@ -226,7 +223,7 @@ function paintControlColors(
     if (fill === null) {
       return;
     }
-    style.setProperty(name, uiOnFill(fill, ink, paper));
+    write(name, uiOnFill(fill, ink, paper));
   };
   setSide("--highlight-prev-on", items[centeredDom - 1]);
   setSide("--highlight-next-on", items[centeredDom + 1]);
