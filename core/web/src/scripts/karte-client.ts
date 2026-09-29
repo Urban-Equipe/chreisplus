@@ -89,7 +89,8 @@ function styleWithLocalPmtiles(styleUrl: string) {
 }
 
 const FIT_BOUNDS = { padding: 48, maxZoom: 15 } as const;
-const DEFAULT_VIEW_ZOOM_PULLBACK = 2;
+/** Browse opens on the fitted pin bounds. A pullback hid places in clusters. */
+const DEFAULT_VIEW_ZOOM_PULLBACK = 0;
 
 export type KarteMode = "browse" | "locator" | "area";
 
@@ -159,6 +160,39 @@ export function pinSourceId(type: EntityTypeKey): string {
 
 export function pinClusterLayerId(type: EntityTypeKey): string {
   return `clusters-${type}`;
+}
+
+export function pinClusterCountLayerId(type: EntityTypeKey): string {
+  return `cluster-count-${type}`;
+}
+
+/** Marker-text on the marker fill. The count is the label; Black matches other labels. */
+export const CLUSTER_COUNT_FONT = "Roboto Black";
+
+export function clusterCountLayer(
+  type: EntityTypeKey,
+  textColor: string,
+  offset: [number, number],
+): maplibregl.SymbolLayerSpecification {
+  return {
+    id: pinClusterCountLayerId(type),
+    type: "symbol",
+    source: pinSourceId(type),
+    filter: ["has", "point_count"],
+    layout: {
+      "text-field": "{point_count}",
+      "text-font": [CLUSTER_COUNT_FONT],
+      "text-size": 14,
+      "text-anchor": "center",
+      "text-allow-overlap": true,
+      "text-ignore-placement": true,
+    },
+    paint: {
+      "text-color": textColor,
+      "text-translate": offset,
+      "text-translate-anchor": "viewport",
+    },
+  };
 }
 
 export function pinPointLayerId(type: EntityTypeKey): string {
@@ -358,6 +392,7 @@ export function mountKarte(opts: {
             "circle-translate-anchor": "viewport",
           },
         });
+        map.addLayer(clusterCountLayer(type, stroke, offset));
       }
       const pointLayer: maplibregl.CircleLayerSpecification = {
         id: pinPointLayerId(type),
@@ -407,9 +442,10 @@ export function mountKarte(opts: {
   });
 
   if (karteAddsClusterUi(mode)) {
-    const clusterLayerIds = PIN_DRAW_ORDER.map((type) =>
+    const clusterLayerIds = PIN_DRAW_ORDER.flatMap((type) => [
       pinClusterLayerId(type),
-    );
+      pinClusterCountLayerId(type),
+    ]);
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
     let openingPopup = false;
 
