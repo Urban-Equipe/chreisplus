@@ -202,7 +202,7 @@
   align-items: center;
   background: transparent;
   border: 0;
-  color: var(--color-paper, #fff);
+  color: var(--color-ink, #231f20);
   cursor: pointer;
   display: inline-flex;
   height: 2.75rem;
@@ -223,18 +223,18 @@
 .highlight-step--prev {
   left: calc((100% - 78%) / 2);
   top: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-100%, -50%);
 }
 
 .highlight-step--next {
   right: calc((100% - 78%) / 2);
   top: 50%;
-  transform: translate(50%, -50%);
+  transform: translate(100%, -50%);
 }
 
 .highlight-play {
-  bottom: 0.75rem;
-  right: calc((100% - 78%) / 2 + 0.75rem);
+  bottom: 0.35rem;
+  right: 0.35rem;
 }
 
 .highlight-play[aria-pressed="true"] .highlight-icon--pause,
@@ -263,10 +263,6 @@
 
   .highlight-step--next {
     right: calc((100% - 60%) / 2);
-  }
-
-  .highlight-play {
-    right: calc((100% - 60%) / 2 + 0.75rem);
   }
 }
 
