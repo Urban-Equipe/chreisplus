@@ -34,7 +34,7 @@ const solo = card === null;
 >
   <h2>{heading}</h2>
   {lines.length > 0 && (
-    <div class="detail-ort__lines">
+    <div class="detail-ort__lines" data-pagefind-body>
       {lines.map((line) => <p>{line}</p>)}
     </div>
   )}

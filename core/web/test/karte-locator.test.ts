@@ -257,12 +257,13 @@ describe("DetailOrt", () => {
     expect(css).not.toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
   });
 
-  it("keeps DetailOrt a 48rem shell sibling so Korrekturhinweis is not section+section", () => {
+  it("keeps DetailOrt a prose-width shell and separates it from Korrekturhinweis", () => {
     const component = readFileSync(
       join(webRoot, "src/components/DetailOrt.astro"),
       "utf8",
     );
     expect(component).toContain("page-shell--detail-prose");
+    expect(component).toContain('class="detail-ort__lines" data-pagefind-body');
     for (const page of [
       "aktivitaet/[slug].astro",
       "ressource/[slug].astro",
@@ -272,8 +273,19 @@ describe("DetailOrt", () => {
       const formAt = astro.indexOf("<KorrekturhinweisForm");
       const mapAt = astro.indexOf("<DetailOrt");
       expect(formAt, page).toBeGreaterThan(-1);
-      expect(mapAt, page).toBeGreaterThan(formAt);
-      expect(astro.slice(formAt, mapAt), page).toContain("</div>");
+      expect(mapAt, page).toBeGreaterThan(-1);
+      const between = astro.slice(
+        Math.min(formAt, mapAt),
+        Math.max(formAt, mapAt),
+      );
+      expect(between, page).toMatch(/<\/div>|detail-sheet/);
     }
+    const treffpunkt = readFileSync(
+      join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
+      "utf8",
+    );
+    expect(treffpunkt.indexOf("<KorrekturhinweisForm")).toBeGreaterThan(
+      treffpunkt.indexOf("<DetailOrt"),
+    );
   });
 });

@@ -26,6 +26,8 @@ const options = [
   { value: "nicht_mehr", label: "Gibt es nicht mehr" },
   ...(zeitLabel === null ? [] : [{ value: "zeit", label: zeitLabel }]),
   { value: "ort", label: "Ort stimmt nicht" },
+  { value: "kategorie", label: "Kategorie stimmt nicht" },
+  { value: "unvollstaendig", label: "Angaben fehlen" },
   { value: "anderes", label: "Etwas anderes" },
 ];
 ---

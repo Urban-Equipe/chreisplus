@@ -654,6 +654,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(parkHtml).toMatch(
         /<input[^>]*type="radio"[^>]*name="kategorie"[^>]*value="zeit"[^>]*>/,
       );
+      expect(parkHtml).toContain("Kategorie stimmt nicht");
+      expect(parkHtml).toContain("Angaben fehlen");
       expect(parkHtml).toMatch(
         /<footer[\s\S]*href="\/de\/quelle-melden\/"[\s\S]*<\/footer>/,
       );
