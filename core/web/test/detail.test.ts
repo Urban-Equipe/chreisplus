@@ -13,8 +13,10 @@ import { beschreibungDe, slugOf, titelDe } from "../src/lib/detail/accessors";
 import { assertUniqueSlugs } from "../src/lib/detail/collisions";
 import {
   BESCHREIBUNG_MAX,
+  beschreibungBlocks,
   capBeschreibung,
   formatStandVisible,
+  formatSwissPlace,
   formatWallClock,
   formatWallDate,
   formatWallTime,
@@ -163,6 +165,47 @@ describe("accessors", () => {
 
   it("returns null beschreibung when missing", () => {
     expect(beschreibungDe(entity())).toBeNull();
+  });
+});
+
+describe("beschreibungBlocks", () => {
+  it("turns hyphen lines into a list and labels bare URLs with the hostname", () => {
+    const blocks = beschreibungBlocks(
+      "In diesem Kurs lernst du\n-deinen Standpunkt verstehen\n-sich angesprochen fühlen\nMehr: https://empathiestadt.ch/event/grundlagenkurs/",
+    );
+    expect(blocks[0]).toEqual({
+      kind: "p",
+      parts: [{ kind: "text", text: "In diesem Kurs lernst du" }],
+    });
+    expect(blocks[1]).toEqual({
+      kind: "ul",
+      items: [
+        [{ kind: "text", text: "deinen Standpunkt verstehen" }],
+        [{ kind: "text", text: "sich angesprochen fühlen" }],
+      ],
+    });
+    expect(blocks[2]).toEqual({
+      kind: "p",
+      parts: [
+        { kind: "text", text: "Mehr: " },
+        {
+          kind: "link",
+          href: "https://empathiestadt.ch/event/grundlagenkurs/",
+          text: "empathiestadt.ch",
+        },
+      ],
+    });
+  });
+});
+
+describe("formatSwissPlace", () => {
+  it("drops the country, a repeated city, and joins the postcode to the town", () => {
+    expect(
+      formatSwissPlace(
+        "Quartierzentrum Schütze, Heinrichstrasse 238, Zürich, Zürich, 8005, Switzerland",
+        "Zürich",
+      ),
+    ).toBe("Quartierzentrum Schütze, Heinrichstrasse 238, 8005 Zürich");
   });
 });
 
@@ -852,7 +895,8 @@ describe("Treffpunkt detail build output", {
         join(clientDist, "de/treffpunkt/cluster/index.html"),
         "utf8",
       );
-      expect(html.match(/Quelle: <a class="marker-link"/g)).toEqual([
+      const hero = html.slice(0, html.indexOf("Stimmt etwas nicht?"));
+      expect(hero.match(/Quelle: <a class="marker-link"/g)).toEqual([
         'Quelle: <a class="marker-link"',
         'Quelle: <a class="marker-link"',
       ]);

@@ -9,9 +9,17 @@ interface Props {
   styleUrl: string;
   pinColor: string;
   pinStrokeColor: string;
+  lines?: string[];
 }
 
-const { card, featuresJson, styleUrl, pinColor, pinStrokeColor } = Astro.props;
+const {
+  card,
+  featuresJson,
+  styleUrl,
+  pinColor,
+  pinStrokeColor,
+  lines = [],
+} = Astro.props;
 const heading = card !== null ? "Treffpunkt" : "Ort";
 const solo = card === null;
 ---
@@ -25,6 +33,11 @@ const solo = card === null;
   ]}
 >
   <h2>{heading}</h2>
+  {lines.length > 0 && (
+    <div class="detail-ort__lines">
+      {lines.map((line) => <p>{line}</p>)}
+    </div>
+  )}
   {card !== null && (
     <ul class="detail-ort__cards">
       <EntryCard model={card} heading="h3" />

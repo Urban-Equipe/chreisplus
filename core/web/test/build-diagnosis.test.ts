@@ -639,7 +639,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         parkHtml.indexOf('<form class="meldung-form"'),
       );
       expect(parkKorrektur).toMatch(
-        /Quelle: <a href="https:\/\/example\.org\/park">src-a<\/a>/,
+        /Quelle: <a class="marker-link" href="https:\/\/example\.org\/park">src-a<\/a>/,
       );
       expect(parkKorrektur).not.toMatch(/Quelle:<a/);
       expect(parkHtml).not.toContain('href="#"');

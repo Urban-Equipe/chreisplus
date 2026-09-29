@@ -8,18 +8,24 @@ interface Props {
   sourceLabel: string;
   sourceUrl: string | null;
   standVisible: string;
+  zeitLabel?: string | null;
 }
 
-const { base, eintragId, titel, sourceLabel, sourceUrl, standVisible } =
-  Astro.props;
+const {
+  base,
+  eintragId,
+  titel,
+  sourceLabel,
+  sourceUrl,
+  standVisible,
+  zeitLabel = "Zeit stimmt nicht",
+} = Astro.props;
 const sourceSnapshot =
   sourceUrl === null ? sourceLabel : `${sourceLabel} ${sourceUrl}`;
 const options = [
   { value: "nicht_mehr", label: "Gibt es nicht mehr" },
-  { value: "zeit", label: "Zeit stimmt nicht" },
+  ...(zeitLabel === null ? [] : [{ value: "zeit", label: zeitLabel }]),
   { value: "ort", label: "Ort stimmt nicht" },
-  { value: "kategorie", label: "Kategorie stimmt nicht" },
-  { value: "unvollstaendig", label: "Angaben fehlen" },
   { value: "anderes", label: "Etwas anderes" },
 ];
 ---
@@ -29,8 +35,11 @@ const options = [
     <summary id={`korrektur-${eintragId}`}>Stimmt etwas nicht?</summary>
     <p>
       Gemeldeter Eintrag: <strong>{titel}</strong>, Quelle:{" "}
-      {sourceUrl === null ? sourceLabel : <a href={sourceUrl}>{sourceLabel}</a>},
-      Stand: {standVisible}.
+      {sourceUrl === null ? (
+        sourceLabel
+      ) : (
+        <a class="marker-link" href={sourceUrl}>{sourceLabel}</a>
+      )}, Stand: {standVisible}.
     </p>
     <p>
       Wir prüfen die Meldung. Wenn du eine E-Mail angibst, können wir bei Bedarf

@@ -102,7 +102,7 @@ html {
   overflow-wrap: anywhere;
 }
 
-.entry-card__body :is(h2, h3) {
+.entry-card__body :is(h2, h3, h4) {
   font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
   font-weight: 900;
   line-height: 0.95;
@@ -110,19 +110,19 @@ html {
   text-transform: uppercase;
 }
 
-.entry-card__body :is(h2, h3) a {
+.entry-card__body :is(h2, h3, h4) a {
   color: inherit;
   text-decoration: none;
 }
 
-.entry-card__body :is(h2, h3) a:hover,
-.entry-card__body :is(h2, h3) a:focus-visible {
+.entry-card__body :is(h2, h3, h4) a:hover,
+.entry-card__body :is(h2, h3, h4) a:focus-visible {
   text-decoration: underline;
   text-decoration-thickness: 0.12em;
   text-underline-offset: 0.16em;
 }
 
-.entry-card__body :is(h2, h3) a::after {
+.entry-card__body :is(h2, h3, h4) a::after {
   content: "";
   inset: 0;
   position: absolute;
@@ -416,7 +416,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   scroll-margin-top: 3rem;
 }
 
-.agenda-day h2 {
+.agenda-day :is(h2, h3) {
   margin-block: 0 0.75rem;
 }
 
