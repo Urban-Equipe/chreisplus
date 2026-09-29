@@ -477,6 +477,7 @@ describe("highlight scroller", () => {
     expect(timerRuns({ ...running, pointerInside: true })).toBe(false);
     expect(timerRuns({ ...running, focusInside: true })).toBe(false);
     expect(timerRuns({ ...running, reducedMotion: true })).toBe(false);
+    expect(timerRuns({ ...running, paused: true })).toBe(false);
   });
 
   it("maps end clones back to the real slides", () => {
@@ -2081,10 +2082,12 @@ describe("highlight carousel css", () => {
     expect(sideImage).toMatch(/opacity:\s*0\.55/);
     expect(sideImage).not.toMatch(/\bwidth:/);
     const sideText = css.match(
-      /\.highlight-item\[data-highlight-side\]\s+\.highlight-title,[\s\S]*?\}/,
+      /\.highlight-item\[data-highlight-side\]\s+:is\([^)]*\)\s*\{[^}]*\}/,
     )?.[0];
     expect(sideText).toBeDefined();
-    expect(sideText).not.toContain("opacity");
-    expect(sideText).toContain("var(--highlight-on-fill");
+    expect(sideText).toContain(".highlight-title");
+    expect(sideText).toContain(".highlight-text");
+    expect(sideText).toContain("visibility: hidden");
+    expect(sideText).not.toMatch(/\bopacity:/);
   });
 });

@@ -17,12 +17,14 @@ export function timerRuns(state: {
   pointerInside: boolean;
   focusInside: boolean;
   reducedMotion: boolean;
+  paused?: boolean;
 }): boolean {
   return (
     state.count >= 2 &&
     !state.pointerInside &&
     !state.focusInside &&
-    !state.reducedMotion
+    !state.reducedMotion &&
+    state.paused !== true
   );
 }
 
@@ -233,7 +235,10 @@ export function mountHighlightScroller(
   let pendingDom: number | null = null;
   let pointerInside = false;
   let focusInside = false;
+  let paused = false;
   let timer: number | null = null;
+  const indexNode = section?.querySelector("[data-highlight-index]");
+  const pauseButton = section?.querySelector("[data-highlight-pause]");
   let placed = count < 2;
   let placing = false;
   let scrollEndTimer: number | null = null;
@@ -244,8 +249,23 @@ export function mountHighlightScroller(
   const view = track.ownerDocument?.defaultView ?? undefined;
   const scrollEndSupported = view !== undefined && supportsScrollEnd(view);
 
+  const syncStatus = () => {
+    if (indexNode !== null && indexNode !== undefined) {
+      indexNode.textContent = `${real + 1} von ${count}`;
+    }
+    if (
+      pauseButton !== null &&
+      pauseButton !== undefined &&
+      "setAttribute" in pauseButton
+    ) {
+      pauseButton.setAttribute("aria-pressed", paused ? "true" : "false");
+      pauseButton.textContent = paused ? "Abspielen" : "Pause";
+    }
+  };
+
   const mark = () => {
     section?.setAttribute("data-highlight-ready", "");
+    syncStatus();
     const centeredDom = domIndexForReal(real, count);
     items.forEach((item, domIndex) => {
       const side = highlightSide(domIndex, centeredDom);
@@ -279,7 +299,13 @@ export function mountHighlightScroller(
     clearTimer();
     if (
       view === undefined ||
-      !timerRuns({ count, pointerInside, focusInside, reducedMotion })
+      !timerRuns({
+        count,
+        pointerInside,
+        focusInside,
+        reducedMotion,
+        paused,
+      })
     ) {
       return;
     }
@@ -567,6 +593,14 @@ export function mountHighlightScroller(
     if (typeof focusTrack.focus === "function") {
       focusTrack.focus({ preventScroll: true });
     }
+  });
+
+  pauseButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    paused = !paused;
+    syncStatus();
+    arm();
   });
 
   if (count >= 2) {

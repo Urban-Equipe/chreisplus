@@ -34,6 +34,21 @@ const { cards } = Astro.props;
         </li>
       ))}
     </ol>
+    {cards.length > 1 && (
+      <div class="highlight-controls">
+        <p class="highlight-index" data-highlight-index aria-live="polite">
+          1 von {cards.length}
+        </p>
+        <button
+          type="button"
+          class="highlight-pause"
+          data-highlight-pause
+          aria-pressed="false"
+        >
+          Pause
+        </button>
+      </div>
+    )}
     <script src="../scripts/highlight-scroller-client.ts"></script>
   </section>
 )}

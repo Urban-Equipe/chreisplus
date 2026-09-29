@@ -77,6 +77,16 @@
   border-radius: 0;
 }
 
+.karte-canvas .maplibregl-ctrl-group > button {
+  height: 2.75rem;
+  width: 2.75rem;
+}
+
+.karte-canvas .maplibregl-ctrl-group > button:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
 .karte-canvas .maplibregl-popup-content a {
   color: var(--color-ink, #231f20);
   font-weight: 900;

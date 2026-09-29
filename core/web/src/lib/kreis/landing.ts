@@ -52,6 +52,20 @@ export function kreisLandingPath(knr: number, base: string): string {
   return `${prefix(base)}de/kreis/${knr}/`;
 }
 
+export function kreisChoiceLabel(
+  knr: number,
+  quartiere: readonly QuartierDef[],
+): string {
+  const names = quartiere
+    .filter((quartier) => quartier.kreis === knr)
+    .map((quartier) => quartier.name)
+    .sort((left, right) => left.localeCompare(right, "de"));
+  if (names.length === 0) {
+    return `Kreis ${knr}`;
+  }
+  return `Kreis ${knr} · ${names.join(", ")}`;
+}
+
 export function kreisQueryTarget(
   value: string | null,
   allowed: ReadonlySet<number>,

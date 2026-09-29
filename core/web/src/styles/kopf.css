@@ -19,6 +19,12 @@
   width: min(100%, 18rem);
 }
 
+.site-header__logo:focus-visible,
+.header-search__toggle:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
 .logo-mark {
   display: block;
   position: relative;
@@ -424,6 +430,10 @@
 }
 
 @media (max-width: 63.999rem) {
+  .site-header__group summary {
+    min-height: 2.75rem;
+  }
+
   .site-header__logo {
     order: 1;
   }
