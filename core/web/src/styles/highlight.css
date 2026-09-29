@@ -213,7 +213,17 @@
   width: 2.75rem;
 }
 
-.highlight-step svg,
+.highlight-step {
+  height: 3.5rem;
+  width: 3.5rem;
+}
+
+.highlight-step svg {
+  display: block;
+  height: 2.5rem;
+  width: 2rem;
+}
+
 .highlight-play svg {
   display: block;
   height: 1.25rem;
