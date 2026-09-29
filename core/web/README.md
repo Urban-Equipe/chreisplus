@@ -262,7 +262,7 @@ The map runtime and basemap are self-hosted. Source assets live in `public/karte
 `public/karte/basemap.fixture.pmtiles` is only a tiny offline CI smoke fixture
 (`Protomaps/basemaps` `test_fixture`). Production uses `public/karte/basemap.pmtiles`
 (a self-hosted Protomaps extract). The checked-in `basemap-style.json` is the
-Protomaps **grayscale** data-viz flavour, with German labels in Roboto Regular
+Protomaps **white** data-viz flavour, with German labels in Roboto Regular
 and Black. Glyph PBFs live under `public/karte/fonts/` and are generated from
 the same instance Roboto `woff2` files as the website (`npm run karte:fonts`).
 Regenerate the style with `npm run karte:style` after changing flavour or language.

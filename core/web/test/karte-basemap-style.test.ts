@@ -20,7 +20,7 @@ function walkStrings(value: unknown, found: string[] = []): string[] {
   return found;
 }
 
-describe("basemap grayscale style", () => {
+describe("basemap white style", () => {
   const style = JSON.parse(readFileSync(stylePath, "utf8")) as {
     glyphs?: string;
     sprite?: string;
@@ -31,17 +31,28 @@ describe("basemap grayscale style", () => {
     layers?: Array<{
       id?: string;
       layout?: { "text-font"?: string[] };
+      paint?: { "background-color"?: string; "fill-color"?: string };
       "source-layer"?: string;
     }>;
   };
 
-  it("is a self-hosted Protomaps grayscale style with Roboto glyphs", () => {
+  it("is a self-hosted Protomaps white style with Roboto glyphs", () => {
     expect(style.sources?.basemap?.type).toBe("vector");
     expect(style.sources?.basemap?.url).toBe(
       "pmtiles://__BASE__/karte/basemap.pmtiles",
     );
     expect(style.sources?.basemap?.attribution).toMatch(/OpenStreetMap/);
     expect(style.glyphs).toBe("fonts/{fontstack}/{range}.pbf");
+    expect(
+      style.layers?.find((layer) => layer.id === "background")?.paint?.[
+        "background-color"
+      ],
+    ).toBe("#ffffff");
+    expect(
+      style.layers?.find((layer) => layer.id === "earth")?.paint?.[
+        "fill-color"
+      ],
+    ).toBe("#ffffff");
 
     const sourceLayers = new Set(
       (style.layers ?? [])
