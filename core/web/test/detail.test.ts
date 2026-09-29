@@ -852,7 +852,8 @@ describe("Treffpunkt detail build output", {
         join(clientDist, "de/treffpunkt/cluster/index.html"),
         "utf8",
       );
-      expect(html.match(/Quelle: <a class="marker-link"/g)).toEqual([
+      const hero = html.slice(0, html.indexOf("Stimmt etwas nicht?"));
+      expect(hero.match(/Quelle: <a class="marker-link"/g)).toEqual([
         'Quelle: <a class="marker-link"',
         'Quelle: <a class="marker-link"',
       ]);

@@ -95,7 +95,7 @@ describe("EintragsKarte theming", () => {
     const cardRule = /\.entry-card\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     const bodyRule = /\.entry-card__body\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     const overlayRule =
-      /\.entry-card__body\s+:is\(h2,\s*h3\)\s+a::after\s*\{([^}]*)\}/.exec(
+      /\.entry-card__body\s+:is\(h2,\s*h3,\s*h4\)\s+a::after\s*\{([^}]*)\}/.exec(
         css,
       )?.[1] ?? "";
     const markerRule =

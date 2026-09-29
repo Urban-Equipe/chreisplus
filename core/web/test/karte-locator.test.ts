@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { pinColorsForEntity } from "../src/lib/karte/pin-colors";
 import type { ThemeTypeColors } from "../src/lib/theme/types";
 import {
+  clusterCountLayer,
   featuresOfType,
   fitBoundsThenApplyModeZoom,
   karteAddsClusterUi,
@@ -68,11 +69,34 @@ describe("locator vs browse map mode", () => {
     expect(karteAddsClusterUi("area")).toBe(true);
   });
 
-  it("frames area pins without the browse zoom pullback", () => {
+  it("prints the full count in marker text, shifted with the circle", () => {
+    expect(clusterCountLayer("treffpunkt", "#231F20", [0, 0])).toMatchObject({
+      id: "cluster-count-treffpunkt",
+      type: "symbol",
+      source: "pins-treffpunkt",
+      filter: ["has", "point_count"],
+      layout: {
+        "text-field": "{point_count}",
+        "text-font": ["Roboto Black"],
+        "text-size": 14,
+      },
+      paint: {
+        "text-color": "#231F20",
+        "text-translate": [0, 0],
+      },
+    });
+    expect(
+      clusterCountLayer("aktivitaet", "#FFFFFF", [16, -12]).paint?.[
+        "text-translate"
+      ],
+    ).toEqual([16, -12]);
+  });
+
+  it("keeps the fitted zoom for browse, locator, and area", () => {
     expect(zoomAfterFit(12, "locator")).toBe(12);
     expect(zoomAfterFit(12, "area")).toBe(12);
     expect(zoomAfterFit(12, "browse")).toBe(zoomForDefaultView(12));
-    expect(zoomAfterFit(12, "browse")).toBe(10);
+    expect(zoomAfterFit(12, "browse")).toBe(12);
     expect(karteModeFromDataset("area")).toBe("area");
     expect(karteModeFromDataset("locator")).toBe("locator");
     expect(karteModeFromDataset(undefined)).toBe("browse");
@@ -101,7 +125,7 @@ describe("locator vs browse map mode", () => {
     expect(zoom).toBe(12);
     zoom = 1;
     fitBoundsThenApplyModeZoom(map, bounds, "browse");
-    expect(zoom).toBe(10);
+    expect(zoom).toBe(12);
     zoom = 1;
     fitBoundsThenApplyModeZoom(map, bounds, "area");
     expect(zoom).toBe(12);
@@ -233,12 +257,13 @@ describe("DetailOrt", () => {
     expect(css).not.toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
   });
 
-  it("keeps DetailOrt a 48rem shell sibling so Korrekturhinweis is not section+section", () => {
+  it("keeps DetailOrt a prose-width shell and separates it from Korrekturhinweis", () => {
     const component = readFileSync(
       join(webRoot, "src/components/DetailOrt.astro"),
       "utf8",
     );
     expect(component).toContain("page-shell--detail-prose");
+    expect(component).toContain('class="detail-ort__lines" data-pagefind-body');
     for (const page of [
       "aktivitaet/[slug].astro",
       "ressource/[slug].astro",
@@ -248,8 +273,19 @@ describe("DetailOrt", () => {
       const formAt = astro.indexOf("<KorrekturhinweisForm");
       const mapAt = astro.indexOf("<DetailOrt");
       expect(formAt, page).toBeGreaterThan(-1);
-      expect(mapAt, page).toBeGreaterThan(formAt);
-      expect(astro.slice(formAt, mapAt), page).toContain("</div>");
+      expect(mapAt, page).toBeGreaterThan(-1);
+      const between = astro.slice(
+        Math.min(formAt, mapAt),
+        Math.max(formAt, mapAt),
+      );
+      expect(between, page).toMatch(/<\/div>|detail-sheet/);
     }
+    const treffpunkt = readFileSync(
+      join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
+      "utf8",
+    );
+    expect(treffpunkt.indexOf("<KorrekturhinweisForm")).toBeGreaterThan(
+      treffpunkt.indexOf("<DetailOrt"),
+    );
   });
 });

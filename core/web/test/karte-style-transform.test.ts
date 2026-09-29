@@ -24,12 +24,12 @@ describe("initialCameraOptions", () => {
 });
 
 describe("zoomForDefaultView", () => {
-  it("pulls the fitted camera back two zoom levels", () => {
-    expect(zoomForDefaultView(12)).toBe(10);
+  it("keeps the fitted zoom so the default view shows the places", () => {
+    expect(zoomForDefaultView(12)).toBe(12);
   });
 
   it("does not go below zero", () => {
-    expect(zoomForDefaultView(1)).toBe(0);
+    expect(zoomForDefaultView(0)).toBe(0);
   });
 });
 

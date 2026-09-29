@@ -84,7 +84,7 @@ describe.skipIf(!beispiel)(
         nullpunktHtml.indexOf('<form class="meldung-form"'),
       );
       expect(nullpunktKorrektur).toMatch(
-        /Quelle: <a href="https:\/\/example\.org">orte<\/a>/,
+        /Quelle: <a class="marker-link" href="https:\/\/example\.org">orte<\/a>/,
       );
       expect(nullpunktKorrektur).not.toMatch(/Quelle:<a/);
 

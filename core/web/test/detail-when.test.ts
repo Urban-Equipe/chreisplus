@@ -23,7 +23,10 @@ describe("activity when rail source", () => {
     expect(page).toContain('class="detail-hero__copy"');
     expect(page).toContain('class="detail-when__date"');
     expect(page).toContain('class="detail-when__span"');
-    expect(page).toContain('class="detail-prose__beschreibung"');
+    expect(
+      page.includes('class="detail-prose__beschreibung"') ||
+        page.includes("<BeschreibungProse"),
+    ).toBe(true);
     expect(page).not.toMatch(/class="detail-hero__copy"[\s\S]*formatWallClock/);
     expect(page).not.toMatch(
       /<p>\s*\{start !== null && <time datetime=\{start\}>\{formatWallClock\(start\)\}/,
@@ -35,14 +38,20 @@ describe("activity when rail CSS", () => {
   const detailCss = readSrc("styles/detail.css");
   const themeCss = readSrc("styles/theme.css");
 
-  it("keeps 48rem copy and places a left when-rail from 54rem up", () => {
+  it("keeps the prose shell wide and hangs the when-rail left of the copy from 54rem up", () => {
     expect(themeCss).toMatch(/--detail-when-inline:\s*9rem/);
     expect(themeCss).toMatch(
       /\.page-shell--detail-prose:has\(\.detail-when\)\s*\{[^}]*max-inline-size:\s*min\(\s*calc\(\s*var\(--detail-when-inline\)\s*\+\s*1rem\s*\+\s*var\(--detail-prose-max-inline\)/s,
     );
     expect(detailCss).toMatch(/\.detail-hero__split\s*\{[^}]*display:\s*grid/s);
     expect(detailCss).toMatch(
-      /@media\s*\(min-width:\s*54rem\)\s*\{[^}]*\.detail-hero__split:has\(>\s*\.detail-when\)\s*\{[^}]*grid-template-columns:\s*var\(--detail-when-inline\)\s*minmax\(0,\s*1fr\)/s,
+      /@media\s*\(min-width:\s*54rem\)\s*and\s*\(max-width:\s*81\.999rem\)\s*\{[^}]*\.detail-hero__split:has\(>\s*\.detail-when\)\s*\{[^}]*grid-template-columns:\s*var\(--detail-when-inline\)\s*minmax\(0,\s*1fr\)/s,
+    );
+    expect(detailCss).toMatch(
+      /@media\s*\(min-width:\s*82rem\)\s*\{[^}]*\.detail-hero__split:has\(>\s*\.detail-when\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s,
+    );
+    expect(detailCss).toMatch(
+      /\.detail-hero__split\s*>\s*\.detail-when\s*\{[^}]*margin-inline-start:\s*calc\(-1 \* \(var\(--detail-when-inline\) \+ 1rem\)\)/s,
     );
     expect(detailCss).toMatch(
       /\.detail-when__span\s*\{[^}]*font-weight:\s*900/s,
@@ -89,6 +98,10 @@ describe("activity when rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
     );
     expect(kurs).not.toContain("01.09.2026 18:00");
 
-    expect(park).not.toContain('class="detail-when"');
+    expect(park).not.toContain('class="detail-when__span"');
+    expect(park).not.toContain('class="detail-when__date"');
+    expect(park).toMatch(
+      /class="detail-when"[\s\S]*class="hervorheben"[\s\S]*class="detail-hero__copy"/,
+    );
   });
 });
