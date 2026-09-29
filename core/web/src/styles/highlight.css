@@ -231,15 +231,15 @@
 }
 
 .highlight-step--prev {
-  left: calc((100% - 78%) / 2);
+  left: calc((100% - 78%) / 4);
   top: 50%;
-  transform: translate(-100%, -50%);
+  transform: translate(-50%, -50%);
 }
 
 .highlight-step--next {
-  right: calc((100% - 78%) / 2);
+  right: calc((100% - 78%) / 4);
   top: 50%;
-  transform: translate(100%, -50%);
+  transform: translate(50%, -50%);
 }
 
 .highlight-play {
@@ -268,11 +268,11 @@
   }
 
   .highlight-step--prev {
-    left: calc((100% - 60%) / 2);
+    left: calc((100% - 60%) / 4);
   }
 
   .highlight-step--next {
-    right: calc((100% - 60%) / 2);
+    right: calc((100% - 60%) / 4);
   }
 }
 
