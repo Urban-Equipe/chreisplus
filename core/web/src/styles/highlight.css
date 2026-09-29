@@ -3,6 +3,7 @@
     color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
   margin-block-start: 2rem;
   padding-block-start: 1.5rem;
+  position: relative;
 }
 
 .highlight ::selection {
@@ -190,33 +191,60 @@
   visibility: hidden;
 }
 
-.highlight-controls {
+.highlight-nav {
+  inset: 1.5rem 0 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.highlight-step,
+.highlight-play {
   align-items: center;
-  display: flex;
-  gap: 0.75rem;
+  background: transparent;
+  border: 0;
+  color: var(--color-paper, #fff);
+  cursor: pointer;
+  display: inline-flex;
+  height: 2.75rem;
   justify-content: center;
-  margin-block-start: 0.75rem;
+  padding: 0;
+  pointer-events: auto;
+  position: absolute;
+  width: 2.75rem;
 }
 
-.highlight-index {
-  font-size: 0.875rem;
-  font-weight: 900;
-  margin: 0;
+.highlight-step svg,
+.highlight-play svg {
+  display: block;
+  height: 1.25rem;
+  width: 1.25rem;
 }
 
-.highlight-pause {
-  background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
-  color: var(--color-ink, #231f20);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 900;
-  min-height: 2.75rem;
-  padding: 0.35rem 0.8rem;
+.highlight-step--prev {
+  left: calc((100% - 78%) / 2);
+  top: 50%;
+  transform: translate(-50%, -50%);
 }
 
-.highlight-pause:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+.highlight-step--next {
+  right: calc((100% - 78%) / 2);
+  top: 50%;
+  transform: translate(50%, -50%);
+}
+
+.highlight-play {
+  bottom: 0.75rem;
+  right: calc((100% - 78%) / 2 + 0.75rem);
+}
+
+.highlight-play[aria-pressed="true"] .highlight-icon--pause,
+.highlight-play[aria-pressed="false"] .highlight-icon--play {
+  display: none;
+}
+
+.highlight-step:focus-visible,
+.highlight-play:focus-visible {
+  outline: 3px solid var(--color-paper, #fff);
   outline-offset: 2px;
 }
 
@@ -227,6 +255,18 @@
 
   .highlight-item:only-child {
     flex-basis: 100%;
+  }
+
+  .highlight-step--prev {
+    left: calc((100% - 60%) / 2);
+  }
+
+  .highlight-step--next {
+    right: calc((100% - 60%) / 2);
+  }
+
+  .highlight-play {
+    right: calc((100% - 60%) / 2 + 0.75rem);
   }
 }
 

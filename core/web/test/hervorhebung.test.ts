@@ -1961,7 +1961,11 @@ describe("HighlightBanner", () => {
     expect(html).not.toContain("Weiter");
     expect(html).not.toContain("highlight-tint");
     expect(html).not.toContain("data-highlight-clone");
-    expect(html).not.toContain("aria-hidden");
+    expect(html).not.toMatch(/<li\b[^>]*\baria-hidden=/);
+    expect(html).toContain('aria-label="Vorherige Hervorhebung"');
+    expect(html).toContain('aria-label="Nächste Hervorhebung"');
+    expect(html).toContain('aria-label="Pause"');
+    expect(html).not.toContain("1 von");
     expect(html).toContain('data-type="treffpunkt"');
     expect(html).toContain('data-type="aktivitaet"');
     expect(html).toContain('class="highlight-chip"');

@@ -237,8 +237,9 @@ export function mountHighlightScroller(
   let focusInside = false;
   let paused = false;
   let timer: number | null = null;
-  const indexNode = section?.querySelector("[data-highlight-index]");
   const pauseButton = section?.querySelector("[data-highlight-pause]");
+  const prevButton = section?.querySelector("[data-highlight-prev]");
+  const nextButton = section?.querySelector("[data-highlight-next]");
   let placed = count < 2;
   let placing = false;
   let scrollEndTimer: number | null = null;
@@ -250,16 +251,13 @@ export function mountHighlightScroller(
   const scrollEndSupported = view !== undefined && supportsScrollEnd(view);
 
   const syncStatus = () => {
-    if (indexNode !== null && indexNode !== undefined) {
-      indexNode.textContent = `${real + 1} von ${count}`;
-    }
     if (
       pauseButton !== null &&
       pauseButton !== undefined &&
       "setAttribute" in pauseButton
     ) {
       pauseButton.setAttribute("aria-pressed", paused ? "true" : "false");
-      pauseButton.textContent = paused ? "Abspielen" : "Pause";
+      pauseButton.setAttribute("aria-label", paused ? "Abspielen" : "Pause");
     }
   };
 
@@ -595,6 +593,23 @@ export function mountHighlightScroller(
     }
   });
 
+  const step = (direction: -1 | 1) => {
+    scrollToReal(
+      stepIndex(real, direction, count),
+      highlightScrollBehavior(reducedMotion),
+    );
+  };
+
+  prevButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    step(-1);
+  });
+  nextButton?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    step(1);
+  });
   pauseButton?.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
