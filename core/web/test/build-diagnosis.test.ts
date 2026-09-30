@@ -57,7 +57,7 @@ function expectSiteKopf(html: string): void {
   expect(portalNav).toContain('href="/de/karte/treffpunkt/"');
   expect(portalNav).toContain('href="/de/agenda/aktivitaet/"');
   expect(portalNav).toContain('href="/de/liste/ressource/"');
-  expect(portalNav).toContain('href="/de/karte/treffpunkt/kategorie/meet/"');
+  expect(portalNav).not.toContain("/de/karte/treffpunkt/kategorie/");
   expect(portalNav).toContain('href="/de/agenda/aktivitaet/kategorie/meet/"');
   expect(portalNav).not.toContain('href="/de/liste/treffpunkt/"');
   expect(portalNav).not.toContain('href="/de/liste/aktivitaet/"');
@@ -196,7 +196,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(existsSync(join(clientDist, "de/liste/index.html"))).toBe(true);
       expect(
         existsSync(join(clientDist, "de/liste/treffpunkt/index.html")),
-      ).toBe(true);
+      ).toBe(false);
       expect(
         existsSync(join(clientDist, "de/liste/aktivitaet/index.html")),
       ).toBe(false);
@@ -210,7 +210,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectSiteKopf(hub);
       expect(hub).toContain("<h1>Liste</h1>");
       expect(hub).toContain('href="/de/karte/"');
-      expect(hub).toContain('href="/de/liste/treffpunkt/"');
+      expect(hub).toContain('href="/de/karte/treffpunkt/"');
+      expect(hub).not.toContain('href="/de/liste/treffpunkt/"');
       expect(hub).toContain('href="/de/liste/aktivitaet/"');
       expect(hub).toContain('href="/de/liste/ressource/"');
       expect(jsonLd(hub)["@type"]).toBe("CollectionPage");
@@ -249,7 +250,12 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expectSiteKopf(treffKarte);
       expectHiddenFilterHeading(treffKarte, "Treffpunkte");
-      expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
+      expect(treffKarte).not.toContain('aria-label="Filter"');
+      expect(treffKarte).not.toContain('aria-label="Ansicht"');
+      expect(treffKarte).not.toContain('href="/de/liste/treffpunkt/"');
+      expect(treffKarte).toMatch(
+        /class="site-header__group site-header__group--treffpunkt site-header__group--current site-header__direct"[^>]*aria-current="true"/,
+      );
       expect(treffKarte).toContain(
         'data-style-url="/karte/basemap-style.json"',
       );
@@ -261,6 +267,17 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps",
       );
       expect(treffKarte).toContain('href="/de/treffpunkt/park/"');
+      expect(treffKarte).toContain("Treffpunkt");
+      expect(treffKarte).toContain("Treffen");
+      expect(treffKarte).not.toContain("Teststrasse 1");
+      expect(treffKarte).toContain(`${"a".repeat(159)}…`);
+      expect(treffKarte).not.toContain("XYZPARK");
+      expect(treffKarte).toContain(">example.org</a>");
+      expect(treffKarte).not.toMatch(
+        /<article class="entry-card"[^>]*>[\s\S]*?Quelle:/,
+      );
+      expect(treffKarte).toContain('action="/de/suche/"');
+      expect(treffKarte).not.toContain("suche-client");
       expect(treffKarte).not.toContain('aria-label="Blättern"');
       expect(treffKarte).not.toContain("https://unpkg.com");
       expect(treffKarte).not.toContain("fonts.googleapis.com");
@@ -283,35 +300,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         (treffKarteLd.mainEntity as { numberOfItems: number }).numberOfItems,
       ).toBe(1);
 
-      const treffListe = readFileSync(
-        join(clientDist, "de/liste/treffpunkt/index.html"),
-        "utf8",
-      );
-      expectSiteKopf(treffListe);
-      expectHiddenFilterHeading(treffListe, "Treffpunkte");
-      const treffPortal = portalNavHtml(treffListe);
-      expect(groupSummary(treffPortal, "treffpunkt")).toContain(
-        'aria-current="true"',
-      );
+      const treffPortal = portalNavHtml(treffKarte);
       expect(groupSummary(treffPortal, "aktivitaet")).not.toContain(
         'aria-current="true"',
       );
       expect(groupSummary(treffPortal, "ressource")).not.toContain(
         'aria-current="true"',
       );
-      expect(treffListe).toContain('href="/de/karte/treffpunkt/"');
-      expect(treffListe).toContain('href="/de/treffpunkt/park/"');
-      expect(treffListe).toContain("Treffpunkt");
-      expect(treffListe).toContain("Treffen");
-      expect(treffListe).not.toContain("Teststrasse 1");
-      expect(treffListe).toContain(`${"a".repeat(159)}…`);
-      expect(treffListe).not.toContain("XYZPARK");
-      expect(treffListe).toContain(">example.org</a>");
-      expect(treffListe).not.toMatch(
-        /<article class="entry-card"[^>]*>[\s\S]*?Quelle:/,
-      );
-      expect(treffListe).not.toContain("fonts.googleapis.com");
-      assertNoClientJs(treffListe);
 
       const akListeResponse = await fetchSsr(
         server.origin,
@@ -382,28 +377,18 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(heuteListe).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
       expect(heuteListe).toContain('href="/de/agenda/aktivitaet/"');
       const heutePortal = portalNavHtml(heuteListe);
-      expect(heutePortal).toContain('href="/de/karte/treffpunkt/zeit/heute/"');
+      expect(heutePortal).toContain('href="/de/karte/treffpunkt/"');
+      expect(heutePortal).not.toContain('href="/de/karte/treffpunkt/zeit/');
       expect(heutePortal).toContain('href="/de/agenda/aktivitaet/"');
       const treffZeitResponse = await fetchSsr(
         server.origin,
         "/de/karte/treffpunkt/zeit/heute/",
+        { redirect: "manual" },
       );
-      expect(treffZeitResponse.status).toBe(200);
-      expect(treffZeitResponse.headers.get("cache-control") ?? "").not.toMatch(
-        /no-store/,
+      expect(treffZeitResponse.status).toBe(301);
+      expect(treffZeitResponse.headers.get("location")).toBe(
+        "/de/karte/treffpunkt/",
       );
-      const treffZeit = await treffZeitResponse.text();
-      expectHiddenFilterHeading(treffZeit, "Treffpunkte");
-      expect(treffZeit).toContain('href="/de/treffpunkt/park/"');
-      const treffZeitFilter = treffZeit.slice(
-        treffZeit.indexOf('aria-label="Filter"'),
-      );
-      expect(treffZeitFilter).not.toContain("Heute");
-      expect(ansichtHtml(treffZeit)).not.toContain("/de/agenda/");
-      expect(ansichtHtml(treffZeit)).toContain("/de/liste/treffpunkt/");
-      const treffZeitPortal = portalNavHtml(treffZeit);
-      expect(treffZeitPortal).toContain('href="/de/agenda/aktivitaet/"');
-      expect(treffZeitPortal).not.toContain("/de/agenda/aktivitaet/zeit/");
 
       const treffAgendaResponse = await fetchSsr(
         server.origin,
@@ -444,52 +429,19 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         existsSync(
           join(clientDist, "de/liste/treffpunkt/kategorie/meet/index.html"),
         ),
-      ).toBe(true);
-      const meetListe = readFileSync(
-        join(clientDist, "de/liste/treffpunkt/kategorie/meet/index.html"),
-        "utf8",
-      );
-      expect(meetListe).toContain('href="/de/treffpunkt/park/"');
-      expect(meetListe).toContain('aria-label="Filter"');
-      expectHiddenFilterHeading(meetListe, "Treffpunkte – Treffen");
-      const meetPortal = portalNavHtml(meetListe);
-      expect(meetPortal).toContain('href="/de/agenda/aktivitaet/"');
-      expect(meetPortal).toContain('href="/de/karte/treffpunkt/"');
-      expect(meetPortal).toContain(
-        'href="/de/agenda/aktivitaet/kategorie/food+meet/"',
-      );
-      expect(meetPortal).toContain('href="/de/liste/ressource/"');
-      expect(meetPortal).toContain(
-        'href="/de/karte/treffpunkt/kategorie/food+meet/"',
-      );
-      const meetFilter = meetListe.slice(
-        meetListe.indexOf('aria-label="Filter"'),
-      );
-      expect(meetFilter).not.toContain(">Treffpunkte<");
-      expect(meetFilter).not.toContain(">Aktivitäten<");
-      expect(meetFilter).not.toContain(">Ressourcen<");
-      expect(meetFilter).not.toContain(">Alle<");
-      expect(meetFilter).toContain("Alle Orte");
-      expect(meetFilter).toContain("Kreis 1");
-      expect(meetFilter).toContain("Testquartier");
-      expect(meetFilter).not.toContain("Heute");
-      expect(meetFilter).not.toContain("Dieses Wochenende");
-      expect(meetFilter).not.toContain("Diese Woche");
-      const meetAnsicht = ansichtHtml(meetListe);
-      expect(meetAnsicht).not.toContain("/de/agenda/");
-      expect(meetAnsicht).toContain("/de/karte/treffpunkt/");
-      expect(meetAnsicht).toContain('title="Liste"');
-      expect(meetListe).toContain('class="filter-bar"');
-      expect(meetPortal).toContain("site-header__group--current");
-      expect(meetFilter).toMatch(
-        /<a(?=[^>]*class="filter-bar__kategorie")(?=[^>]*aria-current="true")(?=[^>]*href="\/de\/liste\/treffpunkt\/")[^>]*>/,
-      );
-      expect(meetFilter).toContain(
-        'href="/de/liste/treffpunkt/kategorie/food+meet/"',
-      );
-      expect(meetFilter).toMatch(
-        /<span class="visually-hidden"[^>]*>\s*Treffen\s*<\/span>/,
-      );
+      ).toBe(false);
+      for (const pathname of [
+        "/de/liste/treffpunkt/",
+        "/de/liste/treffpunkt/kategorie/meet/",
+        "/de/karte/treffpunkt/kategorie/meet/",
+        "/de/karte/treffpunkt/kreis/1/",
+      ]) {
+        const redirect = await fetchSsr(server.origin, pathname, {
+          redirect: "manual",
+        });
+        expect(redirect.status).toBe(301);
+        expect(redirect.headers.get("location")).toBe("/de/karte/treffpunkt/");
+      }
 
       const kreisListe = join(clientDist, "de/liste/kreis/1/index.html");
       const quartierListe = join(
@@ -685,7 +637,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectEntryCardInSection(parkHtml, "Ressourcen", {
         title: "Küche",
         href: "/de/ressource/kueche/",
-        expectChipMask: false,
+        expectChipMask: true,
       });
       expect(parkHtml).not.toContain("detail-hero__bild--tint");
       expect(parkHtml).not.toMatch(/class="detail-hero__bild"/);
@@ -759,7 +711,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
       expect(sitemap).toContain("/de/</loc>");
       expect(sitemap).toContain("/de/liste/</loc>");
-      expect(sitemap).toContain("/de/liste/treffpunkt/</loc>");
+      expect(sitemap).not.toContain("/de/liste/treffpunkt/");
       expect(sitemap).not.toContain("/de/liste/treffpunkt/1/");
       expect(sitemap).toContain("/de/treffpunkt/park/</loc>");
       expect(sitemap).toContain("/de/aktivitaet/kurs/</loc>");
@@ -786,7 +738,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(sitemap).not.toContain("/de/liste/kategorie/food/quartier/");
       expect(sitemap).toContain("/de/karte/</loc>");
       expect(sitemap).toContain("/de/karte/treffpunkt/</loc>");
-      expect(sitemap).toContain("/de/karte/treffpunkt/kategorie/meet/</loc>");
+      expect(sitemap).not.toContain("/de/karte/treffpunkt/kategorie/");
       expect(sitemap).not.toContain("/de/liste/treffpunkt/kategorie/food/");
       expect(sitemap).not.toContain("/de/karte/treffpunkt/kategorie/food/");
       expect(sitemap).not.toContain(
@@ -825,7 +777,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         /weiterhin über <a href="\/de\/liste\/">Liste<\/a>/,
       );
       expect(sucheHint).toMatch(
-        />Liste<\/a>, <a href="\/de\/liste\/treffpunkt\/">Treffpunkte<\/a>/,
+        />Liste<\/a>, <a href="\/de\/karte\/treffpunkt\/">Treffpunkte<\/a>/,
       );
       expect(sucheHint).toMatch(
         />Treffpunkte<\/a>, <a href="\/de\/liste\/aktivitaet\/">Aktivitäten<\/a>/,
@@ -845,14 +797,6 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         /<script\b[^>]*\btype=["']module["'][^>]*>\s*(?:import|const|document)/i,
       );
       assertNoClientJs(sucheHtml);
-
-      const listHtml = readFileSync(
-        join(clientDist, "de/liste/treffpunkt/index.html"),
-        "utf8",
-      );
-      expect(listHtml).toContain('action="/de/suche/"');
-      expect(listHtml).not.toContain("suche-client");
-      assertNoClientJs(listHtml);
 
       const detailCount = countDetailHtml(clientDist);
       expect(detailCount).toBe(6);
