@@ -10,6 +10,9 @@ import type { JoinedEntity } from "../types";
 import { type AgendaRow, agendaRows, partitionAgendaRows } from "../zeit/rows";
 import { remainingWindow, windowFor } from "../zeit/windows";
 
+/** Finished city-wide start line. Kreis choice narrows it; the sentence is already complete. */
+export const CITY_START_NAME = "Was läuft in der Stadt";
+
 const ZURICH_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Zurich",
   year: "numeric",
@@ -428,7 +431,7 @@ export function cityLandingJsonLd(input: {
   site: string | null;
 }): Record<string, unknown> | null {
   return collectionJsonLd({
-    name: "Was läuft im",
+    name: CITY_START_NAME,
     path: startPath(input.base),
     activities: input.landing.activities,
     places: input.landing.places,

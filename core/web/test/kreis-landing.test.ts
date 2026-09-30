@@ -553,7 +553,7 @@ describe("city start", () => {
       "@type": "CollectionPage",
       "@id": "https://example.test/de/",
       url: "https://example.test/de/",
-      name: "Was läuft im",
+      name: "Was läuft in der Stadt",
     });
     expect(
       cityLandingJsonLd({

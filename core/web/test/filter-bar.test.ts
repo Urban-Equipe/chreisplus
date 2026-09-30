@@ -19,10 +19,13 @@ describe("FilterBar", () => {
     expect(src).toContain('aria-label="Filter"');
     expect(src).toContain("<details");
     expect(src).toContain("Alle Orte");
+    expect(src).toContain("Kreis wählen");
     expect(src).not.toContain("Alle Quartiere");
     expect(src).toContain("withKreis");
     expect(src).toContain('aria-label="Kreise"');
     expect(src).toContain('aria-label="Quartiere"');
+    expect(src).toContain("activeKreis === null");
+    expect(src).toContain("quartiereImKreis");
     expect(src).toContain("filter-bar__ort-panel");
     expect(src).not.toContain("Heute");
     expect(src).not.toContain("Dieses Wochenende");
