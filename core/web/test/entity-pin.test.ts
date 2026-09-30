@@ -3,6 +3,7 @@ import {
   cssColorToHex,
   entityPinImageId,
   entityPinSymbolLayer,
+  layerAboveId,
   parseEntityIconUrls,
   recolorEntitySvg,
 } from "../src/lib/karte/entity-pin";
@@ -54,6 +55,22 @@ describe("entity pin icons", () => {
     expect(
       entityPinSymbolLayer("ressource", "pins-ressource", [0, 0], false).filter,
     ).toBeUndefined();
+  });
+
+  it("replaces a circle pin without covering the layers above it", () => {
+    const layers = [
+      "clusters-treffpunkt",
+      "cluster-count-treffpunkt",
+      "unclustered-treffpunkt",
+      "clusters-ressource",
+      "unclustered-ressource",
+      "unclustered-aktivitaet",
+    ];
+    expect(layerAboveId(layers, "unclustered-treffpunkt")).toBe(
+      "clusters-ressource",
+    );
+    expect(layerAboveId(layers, "unclustered-aktivitaet")).toBeUndefined();
+    expect(layerAboveId(layers, "missing")).toBeUndefined();
   });
 
   it("keeps only same-origin entity icon urls", () => {

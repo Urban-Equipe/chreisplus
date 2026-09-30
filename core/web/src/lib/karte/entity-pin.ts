@@ -8,6 +8,16 @@ export function entityPinImageId(type: EntityTypeKey): string {
   return `entity-pin-${type}`;
 }
 
+/** The layer that should stay above this one when it is replaced in place. */
+export function layerAboveId(
+  layerIds: readonly string[],
+  layerId: string,
+): string | undefined {
+  const index = layerIds.indexOf(layerId);
+  if (index < 0 || index === layerIds.length - 1) return undefined;
+  return layerIds[index + 1];
+}
+
 export function cssColorToHex(color: string): string | null {
   const trimmed = color.trim();
   const hex = /^#([0-9a-fA-F]{6})$/.exec(trimmed);

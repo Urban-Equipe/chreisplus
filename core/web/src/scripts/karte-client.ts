@@ -10,6 +10,7 @@ import {
   ENTITY_PIN_PIXEL_RATIO,
   entityPinImageId,
   entityPinSymbolLayer,
+  layerAboveId,
   parseEntityIconUrls,
   recolorEntitySvg,
 } from "../lib/karte/entity-pin";
@@ -502,6 +503,10 @@ export function mountKarte(opts: {
       void addEntityPinImage(map, type, iconUrl, fill, stroke)
         .then((ready) => {
           if (!ready || !map.getLayer(pinPointLayerId(type))) return;
+          const beforeId = layerAboveId(
+            (map.getStyle().layers ?? []).map((layer) => layer.id),
+            pinPointLayerId(type),
+          );
           map.removeLayer(pinPointLayerId(type));
           map.addLayer(
             entityPinSymbolLayer(
@@ -510,6 +515,7 @@ export function mountKarte(opts: {
               offset,
               karteAddsClusterUi(mode),
             ),
+            beforeId,
           );
         })
         .catch(() => {
