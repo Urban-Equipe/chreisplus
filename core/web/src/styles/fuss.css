@@ -53,8 +53,8 @@
   background: var(--color-ink, #231f20);
   border-radius: 0;
   color: var(--color-paper, #fff);
-  font-size: 0.62rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 900;
   gap: 0.3rem;
   letter-spacing: 0.02em;
   padding-inline: 0.4rem;

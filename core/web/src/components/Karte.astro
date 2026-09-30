@@ -1,5 +1,9 @@
 ---
+import { resolveConfiguredIconSrc } from "../lib/liste/card";
 import { LIST_HEADING, type ListType } from "../lib/liste/constants";
+import { resolveInstanceDir } from "../lib/paths";
+import { serializeCssUrl } from "../lib/theme/asset-url";
+import { loadTheme } from "../lib/theme/load-theme";
 import { ENTITY_TYPE_KEYS, type EntityTypeKey } from "../lib/theme/types";
 import "../styles/karte.css";
 
@@ -40,6 +44,15 @@ function legendTypes(json: string): EntityTypeKey[] {
   }
 }
 
+const base = import.meta.env.BASE_URL;
+const theme = loadTheme(
+  resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd()),
+);
+const entityIcons: Partial<Record<EntityTypeKey, string>> = {};
+for (const key of ENTITY_TYPE_KEYS) {
+  const src = resolveConfiguredIconSrc(theme.assets.icons[key], base);
+  if (src !== null) entityIcons[key] = src;
+}
 const legend = mode === "locator" ? [] : legendTypes(featuresJson);
 const showLegend = legend.length > 1;
 const containerId =
@@ -60,8 +73,11 @@ const hinweis =
       {legend.map((type) => (
         <li>
           <span
-            class="karte-legende__punkt"
-            style={`--punkt-farbe: var(--color-type-${type}-marker); --punkt-strich: var(--color-type-${type}-marker-text);`}
+            class:list={[
+              "karte-legende__punkt",
+              entityIcons[type] && "karte-legende__punkt--icon",
+            ]}
+            style={`--punkt-farbe: var(--color-type-${type}-marker); --punkt-strich: var(--color-type-${type}-marker-text);${entityIcons[type] ? ` --legende-icon:url("${serializeCssUrl(entityIcons[type])}");` : ""}`}
           ></span>
           {LIST_HEADING[type as ListType]}
         </li>
@@ -77,6 +93,7 @@ const hinweis =
     data-features={featuresJson}
     data-pin-color={pinColor}
     data-pin-stroke-color={pinStrokeColor}
+    data-entity-icons={JSON.stringify(entityIcons)}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
     aria-label="Interaktive Karte"
   ></section>
@@ -87,7 +104,11 @@ const hinweis =
 
 <script>
 import type { FeatureCollection } from "geojson";
-import { karteModeFromDataset, mountKarte } from "../scripts/karte-client";
+import {
+  karteModeFromDataset,
+  mountKarte,
+  parseEntityIconUrls,
+} from "../scripts/karte-client";
 
 for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
   if (element.dataset.karteMounted === "true") continue;
@@ -117,6 +138,7 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       list,
       emptyNote,
       mode,
+      entityIcons: parseEntityIconUrls(element.dataset.entityIcons),
     });
     element.dataset.karteMounted = "true";
     wrap?.classList.add("karte-ist-aktiv");

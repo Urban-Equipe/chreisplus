@@ -29,8 +29,9 @@ const SEASON_HEX =
 
 function assertCategoryIconSvg(relativePath: string): void {
   const svg = readFileSync(relativePath, "utf8");
-  expect(svg).toContain('viewBox="0 0 24 24"');
-  expect(svg).toContain("currentColor");
+  expect(svg).toContain("<svg");
+  expect(svg).toContain('viewBox="0 0 1200 1200"');
+  expect(svg).toContain("<path");
   expect(svg).not.toMatch(SEASON_HEX);
 }
 
@@ -242,6 +243,47 @@ describe("cardModel categoryIcons", () => {
     ]);
   });
 
+  it("puts the Ressourcenart icon ahead of class icons", () => {
+    const ressourceAssets = {
+      icons: {
+        raeume: "theme/assets/icons/raum_mieten.svg",
+        essen: "theme/assets/icons/essen.svg",
+        machen: "theme/assets/icons/machen.svg",
+        lernen: "theme/assets/icons/lernen.svg",
+      },
+      fallbacks: {},
+    };
+    const kueche = entity({
+      id: "rs_kueche",
+      entitaet: "ressource",
+      ressourcenart: "raeume",
+      kategorien: ["essen", "machen", "lernen"],
+    });
+    const model = cardModel(
+      kueche,
+      [kueche],
+      labels,
+      "/",
+      null,
+      ressourceAssets,
+    );
+
+    expect(model.categoryIcons).toEqual([
+      {
+        key: "raeume",
+        label: "Räume",
+        src: "/theme-assets/icons/raum_mieten.svg",
+      },
+      { key: "essen", label: "Essen", src: "/theme-assets/icons/essen.svg" },
+      { key: "machen", label: "Machen", src: "/theme-assets/icons/machen.svg" },
+    ]);
+    expect(model.categories.map((category) => category.key)).toEqual([
+      "essen",
+      "machen",
+      "lernen",
+    ]);
+  });
+
   it("prefixes themed icon URLs with the site base", () => {
     const one = entity({ id: "ak_one", kategorien: ["essen"] });
     const model = cardModel(one, [one], labels, "/portal/", null, assets);
@@ -379,23 +421,35 @@ describe("category icon assets", () => {
     resetThemeCache();
     const zuerich = loadTheme(resolve(__dirname, "../../../instance-zuerich"));
     expect(Object.keys(zuerich.assets.icons).sort()).toEqual([
+      "aktivitaet",
       "essen",
       "lernen",
       "machen",
+      "raeume",
+      "ressource",
       "spielen",
       "treffen",
+      "treffpunkt",
+      "unterstuetzung",
+      "wissen",
     ]);
 
     resetThemeCache();
     const beispiel = loadTheme(resolve(__dirname, "../../beispiel-stadt"));
     expect(Object.keys(beispiel.assets.icons).sort()).toEqual([
+      "aktivitaet",
       "food",
       "make",
       "meet",
+      "raeume",
+      "ressource",
+      "treffpunkt",
+      "unterstuetzung",
+      "wissen",
     ]);
   });
 
-  it("ships monochrome 24×24 currentColor SVGs without seasonal fills", () => {
+  it("ships filled silhouette SVGs without seasonal fills", () => {
     const zuerichIcons = join(
       resolve(__dirname, "../../../instance-zuerich"),
       "theme/assets/icons",
@@ -406,6 +460,12 @@ describe("category icon assets", () => {
       "lernen.svg",
       "spielen.svg",
       "treffen.svg",
+      "raum_mieten.svg",
+      "freiwillig-engagieren.svg",
+      "unterstuetzen.svg",
+      "aktivitaet.svg",
+      "ressource.svg",
+      "treffpunkt.svg",
     ]) {
       assertCategoryIconSvg(join(zuerichIcons, name));
     }

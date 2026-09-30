@@ -156,14 +156,6 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
           eintragId={entity.id}
           entityTyp="ressource"
         />
-        <KorrekturhinweisForm
-          base={base}
-          eintragId={entity.id}
-          titel={title}
-          sourceLabel={entity.source}
-          sourceUrl={sourceUrl}
-          standVisible={standVisible}
-        />
       </div>
       {showOrt && (
         <DetailOrt
@@ -189,6 +181,16 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
           pinStrokeColor={pins.pinStrokeColor}
         />
       )}
+      <div class="page-shell page-shell--detail-prose detail-sheet">
+        <KorrekturhinweisForm
+          base={base}
+          eintragId={entity.id}
+          titel={title}
+          sourceLabel={entity.source}
+          sourceUrl={sourceUrl}
+          standVisible={standVisible}
+        />
+      </div>
       <SiteFuss base={base} />
     </main>
   </body>

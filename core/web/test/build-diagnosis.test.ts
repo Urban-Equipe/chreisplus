@@ -685,7 +685,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectEntryCardInSection(parkHtml, "Ressourcen", {
         title: "Küche",
         href: "/de/ressource/kueche/",
-        expectChipMask: false,
+        expectChipMask: true,
       });
       expect(parkHtml).not.toContain("detail-hero__bild--tint");
       expect(parkHtml).not.toMatch(/class="detail-hero__bild"/);

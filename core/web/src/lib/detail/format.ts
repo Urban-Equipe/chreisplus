@@ -48,6 +48,125 @@ export function capBeschreibung(text: string): string {
   return `${clusters.slice(0, contentLimit).join("")}${ELLIPSIS}`;
 }
 
+const BULLET_LINE = /^\s*[-•]\s*/;
+const URL_IN_TEXT = /https?:\/\/[^\s<>"']+/g;
+const PLACE_COUNTRY = new Set([
+  "switzerland",
+  "schweiz",
+  "suisse",
+  "svizzera",
+  "ch",
+]);
+
+export type ProsePart =
+  | { kind: "text"; text: string }
+  | { kind: "link"; href: string; text: string };
+
+export type BeschreibungBlock =
+  | { kind: "p"; parts: ProsePart[] }
+  | { kind: "ul"; items: ProsePart[][] };
+
+function proseParts(text: string): ProsePart[] {
+  const parts: ProsePart[] = [];
+  let last = 0;
+  for (const match of text.matchAll(URL_IN_TEXT)) {
+    const raw = match[0];
+    const index = match.index ?? 0;
+    const href = raw.replace(/[),.;:!?]+$/g, "");
+    const trail = raw.slice(href.length);
+    if (index > last) {
+      parts.push({ kind: "text", text: text.slice(last, index) });
+    }
+    if (href.length > 0) {
+      parts.push({ kind: "link", href, text: quelleLinkText(href) });
+    }
+    if (trail.length > 0) {
+      parts.push({ kind: "text", text: trail });
+    }
+    last = index + raw.length;
+  }
+  if (last < text.length) {
+    parts.push({ kind: "text", text: text.slice(last) });
+  }
+  if (parts.length === 0) {
+    parts.push({ kind: "text", text });
+  }
+  return parts;
+}
+
+/** Turn hyphen lines into a list and bare URLs into hostname links. */
+export function beschreibungBlocks(text: string): BeschreibungBlock[] {
+  const blocks: BeschreibungBlock[] = [];
+  let list: ProsePart[][] | null = null;
+  const flushList = () => {
+    if (list !== null && list.length > 0) {
+      blocks.push({ kind: "ul", items: list });
+    }
+    list = null;
+  };
+
+  for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
+    if (line.trim() === "") {
+      flushList();
+      continue;
+    }
+    if (BULLET_LINE.test(line)) {
+      const item = line.replace(BULLET_LINE, "").trim();
+      if (item === "") {
+        continue;
+      }
+      list ??= [];
+      list.push(proseParts(item));
+      continue;
+    }
+    flushList();
+    blocks.push({ kind: "p", parts: proseParts(line.trim()) });
+  }
+  flushList();
+  return blocks;
+}
+
+/** Drop a trailing country and a repeated city, and join a Swiss postcode to its town. */
+export function formatSwissPlace(
+  adresse: string | null,
+  quartier: string | null,
+): string {
+  const raw = [adresse, quartier]
+    .filter((part): part is string => part !== null && part.trim() !== "")
+    .join(", ");
+  const tokens: string[] = [];
+  for (const token of raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part !== "")) {
+    if (PLACE_COUNTRY.has(token.toLowerCase())) {
+      continue;
+    }
+    if (tokens.some((seen) => seen.toLowerCase() === token.toLowerCase())) {
+      continue;
+    }
+    tokens.push(token);
+  }
+
+  const merged: string[] = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index] ?? "";
+    const next = tokens[index + 1];
+    if (/^\d{4}$/.test(token) && next !== undefined && !/^\d{4}$/.test(next)) {
+      merged.push(`${token} ${next}`);
+      index += 1;
+      continue;
+    }
+    if (next !== undefined && /^\d{4}$/.test(next) && !/\d/.test(token)) {
+      merged.push(`${next} ${token}`);
+      index += 1;
+      continue;
+    }
+    merged.push(token);
+  }
+  return merged.join(", ");
+}
+
 export function quelleLinkText(sourceUrl: string): string {
   try {
     const hostname = new URL(sourceUrl).hostname;
