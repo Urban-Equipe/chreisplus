@@ -63,7 +63,7 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     const response = await fetchSsr(origin, "/de/agenda/");
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toContain('<time datetime="2026-09-01T08:30:00.000Z"');
+    expect(html).not.toContain('<time datetime="2026-09-01T08:30:00.000Z"');
     expect(html).toContain('class="entry-card"');
     expect(html).toContain('class="entry-card__time"');
     expect(html).toMatch(
@@ -71,7 +71,7 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     );
     expect(html).toContain('class="eintrags-liste"');
     expect(html).toContain('class="agenda-day"');
-    expect(html).toContain("Stand: 01.09.2026, 10:30");
+    expect(html).not.toContain("agenda-stand");
     expect(html).not.toContain('<time datetime="2026-09-01T13:00:00.000Z"');
     expect(response.headers.get("cache-control")).toMatch(/no-store/);
     expect(html).toContain('id="tag-2026-09-01"');
@@ -81,10 +81,8 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     ).toBeGreaterThanOrEqual(7);
 
     const filter = html.slice(html.indexOf('aria-label="Filter"'));
-    expect(filter).toContain('href="#tag-2026-09-01"');
-    expect(filter).toContain(">Heute<");
-    expect(filter).toContain('href="#tag-2026-09-05"');
-    expect(filter).toContain(">Dieses Wochenende<");
+    expect(filter).not.toContain(">Heute<");
+    expect(filter).not.toContain(">Dieses Wochenende<");
     expect(filter).not.toContain("Diese Woche");
     expect(filter).not.toContain("/zeit/");
 
@@ -99,17 +97,16 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('aria-label="Dienstag"');
     expect(html).toContain(">DI<");
     expect(html).toMatch(
-      /aria-label="Filter"[\s\S]*agenda-stand[\s\S]*data-agenda-rail[\s\S]*id="tag-2026-09-01"/,
+      /aria-label="Filter"[\s\S]*data-agenda-rail[\s\S]*id="tag-2026-09-01"/,
     );
 
     const heute = await fetchSsr(origin, "/de/agenda/zeit/heute/");
     expect(heute.status).toBe(200);
     const heuteHtml = await heute.text();
-    expect(heuteHtml).toContain('<time datetime="2026-09-01T08:30:00.000Z"');
     expect(heuteHtml).toMatch(
       /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
     );
-    expect(heuteHtml).toContain("Stand: 01.09.2026, 10:30");
+    expect(heuteHtml).not.toContain("agenda-stand");
   });
 
   it("redirects zeit facets to the seven-day agenda plus hash", async () => {
@@ -225,7 +222,6 @@ describe("agenda SSR after kurs is past", {
     expect(html).toContain("Vergangene anzeigen (1)");
     expect(html).toContain("Keine Einträge.");
     expect(html).not.toContain('content="noindex"');
-    expect(html).toContain('<time datetime="2026-09-01T08:30:00.000Z"');
     expect(html).toContain('class="entry-card__time"');
     expect(html).toMatch(
       /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,

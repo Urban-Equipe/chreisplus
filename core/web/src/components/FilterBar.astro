@@ -1,6 +1,5 @@
 ---
 import { agendaFilterPath } from "../lib/agenda/paths";
-import { agendaWeekDays, nextSaturdayDayKey } from "../lib/agenda/week";
 import {
   kreisNumbers,
   loadKategorien,
@@ -18,7 +17,6 @@ import { karteFilterPath } from "../lib/karte/paths";
 import { resolveConfiguredIconSrc } from "../lib/liste/card";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
-import { resolveNow } from "../lib/zeit/now";
 import type { ZeitFacette } from "../lib/zeit/windows";
 import AnsichtNav from "./AnsichtNav.astro";
 import CategoryIconChip from "./CategoryIconChip.astro";
@@ -31,18 +29,6 @@ interface Props {
 }
 
 const { state, base, current } = Astro.props;
-const now = resolveNow();
-const week = agendaWeekDays(now);
-const agendaZeitLinks =
-  current === "agenda"
-    ? [
-        { href: week[0].href, label: "Heute" },
-        {
-          href: `#tag-${nextSaturdayDayKey(now)}`,
-          label: "Dieses Wochenende",
-        },
-      ]
-    : null;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
@@ -65,8 +51,6 @@ const knrs = kreisNumbers(quartiere);
 const summaryLabel =
   state.kreis !== null ? `Kreis ${state.kreis}` : (quartierName ?? "Quartier");
 const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
-  { value: "heute", label: "Heute" },
-  { value: "wochenende", label: "Dieses Wochenende" },
   { value: "woche", label: "Diese Woche" },
 ];
 const typeVars =
@@ -100,20 +84,16 @@ const typeVars =
         );
       })}
     </ul>
-    {(agendaZeitLinks !== null || state.typ !== "treffpunkt") && (
+    {current !== "agenda" && state.typ !== "treffpunkt" && (
       <p class="filter-bar__zeit">
-        {agendaZeitLinks
-          ? agendaZeitLinks.map(({ href, label }) => (
-              <a href={href}>{label}</a>
-            ))
-          : ZEIT_LABELS.map(({ value, label }) => (
-              <a
-                href={hrefFor(withZeit(state, state.zeit === value ? null : value))}
-                aria-current={state.zeit === value ? "true" : undefined}
-              >
-                {label}
-              </a>
-            ))}
+        {ZEIT_LABELS.map(({ value, label }) => (
+          <a
+            href={hrefFor(withZeit(state, state.zeit === value ? null : value))}
+            aria-current={state.zeit === value ? "true" : undefined}
+          >
+            {label}
+          </a>
+        ))}
       </p>
     )}
     <details class="filter-bar__quartier">

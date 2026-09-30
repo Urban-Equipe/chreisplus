@@ -16,19 +16,19 @@ interface Props {
 const { current, state, base } = Astro.props;
 
 const views: { id: Props["current"]; label: string; href: string }[] = [];
+if (state.typ !== "treffpunkt" && state.typ !== "aktivitaet") {
+  views.push({
+    id: "liste" as const,
+    label: "Liste",
+    href: toggleListeHref(state, base),
+  });
+}
 if (state.typ !== "treffpunkt") {
-  views.push(
-    {
-      id: "liste" as const,
-      label: "Liste",
-      href: toggleListeHref(state, base),
-    },
-    {
-      id: "karte" as const,
-      label: "Karte",
-      href: toggleKarteHref(state, base),
-    },
-  );
+  views.push({
+    id: "karte" as const,
+    label: "Karte",
+    href: toggleKarteHref(state, base),
+  });
 }
 if (state.typ !== "treffpunkt" || current === "agenda") {
   views.push({

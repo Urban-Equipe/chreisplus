@@ -12,14 +12,12 @@ import { buildListJsonLd } from "../lib/liste/jsonld";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
-import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import { resolveNow } from "../lib/zeit/now";
 import {
   agendaDayGroups,
   agendaRows,
   partitionAgendaRows,
 } from "../lib/zeit/rows";
-import { formatAgendaPageStand } from "../lib/zeit/stand";
 import { remainingWindow, windowFor } from "../lib/zeit/windows";
 import AboPanel from "./AboPanel.astro";
 import AgendaDayGroups from "./AgendaDayGroups.astro";
@@ -48,7 +46,6 @@ const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
-const buildInstant = resolveBuildInstant();
 const now = resolveNow();
 const filtered = applyFilter(entities, state, byId, {
   mount: "agenda",
@@ -90,7 +87,6 @@ const title =
     ? "Agenda"
     : agendaPageTitle(state, labelByKey, quartierNameBySlug);
 const description = `${heading.length === 0 ? "Agenda" : heading}: Aktivitäten und Termine im gewählten Zeitraum.`;
-const stand = formatAgendaPageStand(buildInstant);
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const canonical = canonicalUrl(agendaFilterPath(state, base), site);
@@ -135,9 +131,6 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
         <h1 class="visually-hidden">{heading}</h1>
       )}
       <FilterBar state={state} base={base} current="agenda" />
-      <p class="agenda-stand">
-        <time datetime={stand.datetime}>{stand.visible}</time>
-      </p>
       {pastRows.length > 0 && (
         <details class="agenda-past">
           <summary>Vergangene anzeigen ({pastRows.length})</summary>

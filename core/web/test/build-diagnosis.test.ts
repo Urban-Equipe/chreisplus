@@ -343,8 +343,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(agenda).not.toMatch(
         /<h1 class="visually-hidden">\s*Agenda\s*<\/h1>/,
       );
-      expect(agenda).toContain("Stand: 01.09.2026, 10:30");
-      expect(agenda).toMatch(/<time datetime="2026-09-01T08:30:00\.000Z"/);
+      expect(agenda).not.toContain("Stand: 01.09.2026, 10:30");
+      expect(agenda).not.toContain('datetime="2026-09-01T08:30:00.000Z"');
       expect(agenda).toMatch(
         /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
       );
@@ -370,7 +370,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectHiddenFilterHeading(heuteAgenda, "Aktivitäten");
       expect(heuteAgenda).toContain(">Kurs</a>");
       expect(heuteAgenda).not.toContain("Deutsche Reihe ohne Start");
-      expect(heuteAgenda).toContain('href="/de/liste/aktivitaet/"');
+      expect(ansichtHtml(heuteAgenda)).not.toContain("Liste");
+      expect(ansichtHtml(heuteAgenda)).toContain("Karte");
       expect(heuteAgenda).toContain('href="/de/karte/aktivitaet/"');
 
       const heuteListeResponse = await fetchSsr(
@@ -412,12 +413,16 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(treffAgendaResponse.status).toBe(200);
       const treffAgenda = await treffAgendaResponse.text();
       expect(ansichtHtml(treffAgenda)).toContain("Agenda");
-      expect(heuteListe).toContain('href="/de/liste/aktivitaet/"');
+      expect(ansichtHtml(heuteListe)).not.toContain("Liste");
       const heuteAgendaFilter = heuteAgenda.slice(
         heuteAgenda.indexOf('aria-label="Filter"'),
       );
-      expect(heuteAgendaFilter).toContain('href="#tag-2026-09-01"');
-      expect(heuteAgendaFilter).not.toContain("/zeit/");
+      const heuteAgendaBar = heuteAgenda.slice(
+        heuteAgenda.indexOf('class="filter-bar"'),
+        heuteAgenda.indexOf("data-agenda-rail"),
+      );
+      expect(heuteAgendaBar).not.toContain(">Heute<");
+      expect(heuteAgendaBar).not.toContain(">Dieses Wochenende<");
       expect(heuteAgendaFilter).not.toContain('<span aria-current="page">');
 
       const heuteKarteResponse = await fetchSsr(
@@ -426,7 +431,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(heuteKarteResponse.status).toBe(200);
       const heuteKarte = await heuteKarteResponse.text();
-      expect(heuteKarte).toContain('href="/de/liste/aktivitaet/zeit/heute/"');
+      expect(ansichtHtml(heuteKarte)).not.toContain("Liste");
+      expect(ansichtHtml(heuteKarte)).toContain("Karte");
       expect(heuteKarte).toContain('href="/de/agenda/aktivitaet/"');
 
       for (const rel of [
