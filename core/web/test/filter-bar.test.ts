@@ -142,7 +142,7 @@ describe("FilterBar", () => {
       "utf8",
     );
     expect(ansicht).toContain(
-      'const views: { id: Props["current"]; label: string; href: string }[] = [',
+      'const views: { id: Props["current"]; label: string; href: string }[] = [];',
     );
   });
 });

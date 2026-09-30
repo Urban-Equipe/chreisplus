@@ -249,7 +249,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expectSiteKopf(treffKarte);
       expectHiddenFilterHeading(treffKarte, "Treffpunkte");
-      expect(treffKarte).toContain('href="/de/liste/treffpunkt/"');
+      expect(treffKarte).not.toContain('aria-label="Ansicht"');
+      expect(treffKarte).not.toContain('href="/de/liste/treffpunkt/"');
       expect(treffKarte).toContain(
         'data-style-url="/karte/basemap-style.json"',
       );
@@ -399,8 +400,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         treffZeit.indexOf('aria-label="Filter"'),
       );
       expect(treffZeitFilter).not.toContain("Heute");
-      expect(ansichtHtml(treffZeit)).not.toContain("/de/agenda/");
-      expect(ansichtHtml(treffZeit)).toContain("/de/liste/treffpunkt/");
+      expect(treffZeit).not.toContain('aria-label="Ansicht"');
       const treffZeitPortal = portalNavHtml(treffZeit);
       expect(treffZeitPortal).toContain('href="/de/agenda/aktivitaet/"');
       expect(treffZeitPortal).not.toContain("/de/agenda/aktivitaet/zeit/");
@@ -475,10 +475,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(meetFilter).not.toContain("Heute");
       expect(meetFilter).not.toContain("Dieses Wochenende");
       expect(meetFilter).not.toContain("Diese Woche");
-      const meetAnsicht = ansichtHtml(meetListe);
-      expect(meetAnsicht).not.toContain("/de/agenda/");
-      expect(meetAnsicht).toContain("/de/karte/treffpunkt/");
-      expect(meetAnsicht).toContain('title="Liste"');
+      expect(meetListe).not.toContain('aria-label="Ansicht"');
       expect(meetListe).toContain('class="filter-bar"');
       expect(meetPortal).toContain("site-header__group--current");
       expect(meetFilter).toMatch(
