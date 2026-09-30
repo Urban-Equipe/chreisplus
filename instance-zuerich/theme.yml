@@ -49,3 +49,11 @@ assets:
     aktivitaet: theme/assets/icons/aktivitaet.svg
     ressource: theme/assets/icons/ressource.svg
     treffpunkt: theme/assets/icons/treffpunkt.svg
+  illustrations:
+    essen: theme/assets/illustrations/essen.svg
+    lernen: theme/assets/illustrations/lernen.svg
+    machen: theme/assets/illustrations/machen.svg
+    spielen:
+      - theme/assets/illustrations/spielen-1.svg
+      - theme/assets/illustrations/spielen-2.svg
+    treffen: theme/assets/illustrations/treffen-1.svg

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { cardModel } from "../src/lib/liste/card";
+import { cardModel, pickIllustrationPath } from "../src/lib/liste/card";
 import { serializeCssUrl } from "../src/lib/theme/asset-url";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
 import { isLocalImageSrc } from "../src/lib/theme/resolve-image";
@@ -59,6 +59,8 @@ describe("EintragsKarte theming", () => {
     expect(component).toContain("model.quelleText");
     expect(component).toContain("timeOverlay");
     expect(component).toContain('class="entry-card__time"');
+    expect(component).toContain('class="entry-card__illustration"');
+    expect(component).toContain("model.illustrationSrc");
     expect(component).toContain("timeOverlay.startIso");
     expect(component).toContain("timeOverlay.endeIso");
   });
@@ -348,6 +350,113 @@ describe("cardModel categoryIcons", () => {
   });
 });
 
+describe("cardModel category illustrations", () => {
+  const labels = new Map([
+    ["essen", "Essen"],
+    ["spielen", "Spielen"],
+  ]);
+  const drawings = {
+    icons: {},
+    fallbacks: {},
+    illustrations: {
+      essen: ["theme/assets/illustrations/essen.svg"],
+      spielen: [
+        "theme/assets/illustrations/spielen-1.svg",
+        "theme/assets/illustrations/spielen-2.svg",
+      ],
+    },
+  };
+
+  it("covers an imageless card with the primary category drawing", () => {
+    const meal = entity({ id: "ak_meal", kategorien: ["essen", "spielen"] });
+    const model = cardModel(meal, [meal], labels, "/", null, drawings);
+
+    expect(model.image).toEqual({ kind: "tint" });
+    expect(model.illustrationSrc).toBe("/theme-assets/illustrations/essen.svg");
+  });
+
+  it("keeps a photo in front of the category drawing", () => {
+    const meal = entity({
+      id: "ak_photo",
+      kategorien: ["essen"],
+      bilder: [{ bild_url: "/activity.webp" }],
+    });
+    const model = cardModel(meal, [meal], labels, "/", null, drawings);
+
+    expect(model.image).toEqual({
+      kind: "url",
+      src: "/activity.webp",
+      alt: "T",
+    });
+    expect(model.illustrationSrc).toBeNull();
+  });
+
+  it("leaves detail heroes on the plain tint", () => {
+    const meal = entity({ id: "ak_detail", kategorien: ["essen"] });
+    const model = cardModel(
+      meal,
+      [meal],
+      labels,
+      "/",
+      null,
+      drawings,
+      "detail",
+    );
+
+    expect(model.image).toEqual({ kind: "tint" });
+    expect(model.illustrationSrc).toBeNull();
+  });
+
+  it("picks one Spielen drawing stably from the entity id", () => {
+    const first = entity({ id: "ak_play_a", kategorien: ["spielen"] });
+    const again = entity({ id: "ak_play_a", kategorien: ["spielen"] });
+    const other = entity({ id: "ak_play_b", kategorien: ["spielen"] });
+
+    const firstSrc = cardModel(
+      first,
+      [first],
+      labels,
+      "/",
+      null,
+      drawings,
+    ).illustrationSrc;
+    const againSrc = cardModel(
+      again,
+      [again],
+      labels,
+      "/",
+      null,
+      drawings,
+    ).illustrationSrc;
+    const otherSrc = cardModel(
+      other,
+      [other],
+      labels,
+      "/",
+      null,
+      drawings,
+    ).illustrationSrc;
+
+    expect(firstSrc).toBe(againSrc);
+    expect(firstSrc).toMatch(/spielen-[12]\.svg$/);
+    expect(otherSrc).toMatch(/spielen-[12]\.svg$/);
+    expect(
+      pickIllustrationPath(drawings.illustrations.spielen, "ak_play_a"),
+    ).toBe(firstSrc?.replace("/theme-assets/", "theme/assets/"));
+  });
+
+  it("rejects a foreign illustration URL", () => {
+    const meal = entity({ id: "ak_foreign", kategorien: ["essen"] });
+    const model = cardModel(meal, [meal], labels, "/", null, {
+      icons: {},
+      fallbacks: {},
+      illustrations: { essen: ["https://evil.example/essen.svg"] },
+    });
+
+    expect(model.illustrationSrc).toBeNull();
+  });
+});
+
 describe("CategoryIconChip", () => {
   it("renders accessible non-interactive chips with a neutral fallback mark", () => {
     const chip = readFileSync(
@@ -420,6 +529,16 @@ describe("category icon assets", () => {
   it("maps every instance category key explicitly in theme.yml", () => {
     resetThemeCache();
     const zuerich = loadTheme(resolve(__dirname, "../../../instance-zuerich"));
+    expect(zuerich.assets.illustrations).toEqual({
+      essen: ["theme/assets/illustrations/essen.svg"],
+      lernen: ["theme/assets/illustrations/lernen.svg"],
+      machen: ["theme/assets/illustrations/machen.svg"],
+      spielen: [
+        "theme/assets/illustrations/spielen-1.svg",
+        "theme/assets/illustrations/spielen-2.svg",
+      ],
+      treffen: ["theme/assets/illustrations/treffen-1.svg"],
+    });
     expect(Object.keys(zuerich.assets.icons).sort()).toEqual([
       "aktivitaet",
       "essen",
