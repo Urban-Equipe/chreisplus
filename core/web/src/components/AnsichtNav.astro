@@ -15,18 +15,21 @@ interface Props {
 
 const { current, state, base } = Astro.props;
 
-const views: { id: Props["current"]; label: string; href: string }[] = [
-  {
+const views: { id: Props["current"]; label: string; href: string }[] = [];
+if (state.typ !== "treffpunkt" && state.typ !== "aktivitaet") {
+  views.push({
     id: "liste" as const,
     label: "Liste",
     href: toggleListeHref(state, base),
-  },
-  {
+  });
+}
+if (state.typ !== "treffpunkt") {
+  views.push({
     id: "karte" as const,
     label: "Karte",
     href: toggleKarteHref(state, base),
-  },
-];
+  });
+}
 if (state.typ !== "treffpunkt" || current === "agenda") {
   views.push({
     id: "agenda" as const,
@@ -36,6 +39,7 @@ if (state.typ !== "treffpunkt" || current === "agenda") {
 }
 ---
 
+{views.length > 0 && (
 <nav aria-label="Ansicht" class="ansicht-toggle">
   {views.map((view) =>
       view.id === current ? (
@@ -51,3 +55,4 @@ if (state.typ !== "treffpunkt" || current === "agenda") {
       ),
     )}
 </nav>
+  )}

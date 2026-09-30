@@ -24,8 +24,8 @@ describe("FilterBar", () => {
     expect(src).toContain('aria-label="Kreise"');
     expect(src).toContain('aria-label="Quartiere"');
     expect(src).toContain("filter-bar__ort-panel");
-    expect(src).toContain("Heute");
-    expect(src).toContain("Dieses Wochenende");
+    expect(src).not.toContain("Heute");
+    expect(src).not.toContain("Dieses Wochenende");
     expect(src).toContain("Diese Woche");
     expect(src).not.toContain("LIST_HEADING");
     expect(src).not.toContain("withTyp");
@@ -142,7 +142,7 @@ describe("FilterBar", () => {
       "utf8",
     );
     expect(ansicht).toContain(
-      'const views: { id: Props["current"]; label: string; href: string }[] = [',
+      'const views: { id: Props["current"]; label: string; href: string }[] = [];',
     );
   });
 });
