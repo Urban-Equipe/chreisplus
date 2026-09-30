@@ -19,6 +19,7 @@ describe("FilterBar", () => {
     expect(src).toContain('aria-label="Filter"');
     expect(src).toContain("<details");
     expect(src).toContain("Alle Orte");
+    expect(src).toContain("Kreis wählen");
     expect(src).not.toContain("Alle Quartiere");
     expect(src).toContain("withKreis");
     expect(src).toContain('aria-label="Kreise"');

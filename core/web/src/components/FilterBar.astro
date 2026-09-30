@@ -54,7 +54,9 @@ const quartiereImKreis =
     : quartiere.filter((q) => q.kreis === activeKreis);
 const knrs = kreisNumbers(quartiere);
 const summaryLabel =
-  state.kreis !== null ? `Kreis ${state.kreis}` : (quartierName ?? "Quartier");
+  state.kreis !== null
+    ? `Kreis ${state.kreis}`
+    : (quartierName ?? "Kreis wählen");
 const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
   { value: "woche", label: "Diese Woche" },
 ];
