@@ -41,6 +41,12 @@ assets:
     food: theme/assets/icons/food.svg
     make: theme/assets/icons/make.svg
     meet: theme/assets/icons/meet.svg
+    raeume: theme/assets/icons/raum_mieten.svg
+    wissen: theme/assets/icons/freiwillig-engagieren.svg
+    unterstuetzung: theme/assets/icons/unterstuetzen.svg
+    aktivitaet: theme/assets/icons/aktivitaet.svg
+    ressource: theme/assets/icons/ressource.svg
+    treffpunkt: theme/assets/icons/treffpunkt.svg
   fallbacks:
     food: theme/assets/fallbacks/food.svg
     make: theme/assets/fallbacks/make.svg

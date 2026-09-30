@@ -70,6 +70,12 @@ const EMPTY_THEME_ASSETS: CardThemeAssets = {
   fallbacks: {},
 };
 
+const RESSOURCENART_LABEL: Readonly<Record<string, string>> = {
+  raeume: "Räume",
+  wissen: "Wissen",
+  unterstuetzung: "Unterstützung",
+};
+
 function cardImageSrc(src: string, base: string): string | null {
   if (src.startsWith(ENTITY_MEDIA_PREFIX)) {
     return entityMediaUrl(src, base);
@@ -245,14 +251,26 @@ export function cardModel(
       ),
     };
   });
-  const categoryIcons: CardCategoryIcon[] = keys.slice(0, 3).map((key) => {
-    const label = labelByKey.get(key) ?? key;
-    return {
-      key,
-      label,
-      src: resolveConfiguredIconSrc(themeAssets.icons[key], base),
-    };
-  });
+  const iconKeys: { key: string; label: string }[] = [];
+  if (type === "ressource") {
+    const art = stringField(entity, "ressourcenart");
+    if (art !== null) {
+      iconKeys.push({
+        key: art,
+        label: RESSOURCENART_LABEL[art] ?? art,
+      });
+    }
+  }
+  for (const key of keys) {
+    iconKeys.push({ key, label: labelByKey.get(key) ?? key });
+  }
+  const categoryIcons: CardCategoryIcon[] = iconKeys
+    .slice(0, 3)
+    .map((icon) => ({
+      key: icon.key,
+      label: icon.label,
+      src: resolveConfiguredIconSrc(themeAssets.icons[icon.key], base),
+    }));
 
   return {
     id: entity.id,

@@ -48,6 +48,23 @@
   background: var(--punkt-farbe, var(--color-ink, #231f20));
 }
 
+.karte-legende__punkt--icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  background: var(--punkt-farbe, var(--color-ink, #231f20));
+  mask-image: var(--legende-icon);
+  mask-mode: alpha;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-image: var(--legende-icon);
+  -webkit-mask-mode: alpha;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+}
+
 .karte-attribution {
   margin-block: 0.4rem 0;
   color: color-mix(

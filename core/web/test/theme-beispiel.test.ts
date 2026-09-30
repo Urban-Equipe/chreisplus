@@ -35,9 +35,15 @@ describe("beispiel-stadt theme", () => {
     expect(snap.assets.fonts.regular).toContain("roboto-regular.woff2");
     expect(snap.assets.fonts.black).toContain("roboto-black.woff2");
     expect(Object.keys(snap.assets.icons).sort()).toEqual([
+      "aktivitaet",
       "food",
       "make",
       "meet",
+      "raeume",
+      "ressource",
+      "treffpunkt",
+      "unterstuetzung",
+      "wissen",
     ]);
     expect(Object.keys(snap.assets.fallbacks).sort()).toEqual([
       "food",

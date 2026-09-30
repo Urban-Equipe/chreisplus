@@ -5,6 +5,14 @@ import * as maplibregl from "maplibre-gl";
 // bundler can discover, so point it at a worker Vite actually emits.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
+import {
+  ENTITY_PIN_CSS_PX,
+  ENTITY_PIN_PIXEL_RATIO,
+  entityPinImageId,
+  entityPinSymbolLayer,
+  parseEntityIconUrls,
+  recolorEntitySvg,
+} from "../lib/karte/entity-pin";
 import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
@@ -137,8 +145,8 @@ export function pinScreenOffset(
   mode: KarteMode,
 ): [number, number] {
   if (mode === "locator") return [0, 0];
-  if (type === "aktivitaet") return [16, -12];
-  if (type === "ressource") return [-16, 12];
+  if (type === "aktivitaet") return [30, -22];
+  if (type === "ressource") return [-30, 22];
   return [0, 0];
 }
 
@@ -197,6 +205,70 @@ export function clusterCountLayer(
 
 export function pinPointLayerId(type: EntityTypeKey): string {
   return `unclustered-${type}`;
+}
+
+export { parseEntityIconUrls };
+
+function loadSvgImage(svg: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    const image = new Image();
+    const timer = window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+      reject(new Error("svg timeout"));
+    }, 2000);
+    image.onload = () => {
+      window.clearTimeout(timer);
+      URL.revokeObjectURL(url);
+      resolve(image);
+    };
+    image.onerror = () => {
+      window.clearTimeout(timer);
+      URL.revokeObjectURL(url);
+      reject(new Error("svg"));
+    };
+    image.src = url;
+  });
+}
+
+/** Marker fill with a marker-text halo so the silhouette stays readable on the basemap. */
+export async function rasterEntityPin(
+  svg: string,
+  fill: string,
+  halo: string,
+): Promise<ImageData> {
+  const fillImage = await loadSvgImage(recolorEntitySvg(svg, fill));
+  const haloImage = await loadSvgImage(recolorEntitySvg(svg, halo));
+  const px = ENTITY_PIN_CSS_PX * ENTITY_PIN_PIXEL_RATIO;
+  const canvas = document.createElement("canvas");
+  canvas.width = px;
+  canvas.height = px;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (ctx === null) throw new Error("canvas");
+  const inset = ENTITY_PIN_PIXEL_RATIO;
+  const size = px - inset * 2;
+  ctx.drawImage(haloImage, 0, 0, px, px);
+  ctx.drawImage(fillImage, inset, inset, size, size);
+  return ctx.getImageData(0, 0, px, px);
+}
+
+async function addEntityPinImage(
+  map: maplibregl.Map,
+  type: EntityTypeKey,
+  url: string | undefined,
+  fill: string,
+  halo: string,
+): Promise<boolean> {
+  if (url === undefined) return false;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`icon ${response.status}`);
+  const svg = await response.text();
+  if (!svg.includes("<svg")) throw new Error("icon not svg");
+  const image = await rasterEntityPin(svg, fill, halo);
+  const id = entityPinImageId(type);
+  if (map.hasImage(id)) map.removeImage(id);
+  map.addImage(id, image, { pixelRatio: ENTITY_PIN_PIXEL_RATIO });
+  return true;
 }
 
 export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
@@ -288,6 +360,7 @@ export function mountKarte(opts: {
   list?: HTMLElement | null;
   emptyNote?: HTMLElement | null;
   mode?: KarteMode;
+  entityIcons?: Partial<Record<EntityTypeKey, string>>;
 }): maplibregl.Map {
   const mode: KarteMode = opts.mode ?? "browse";
   maplibregl.setWorkerUrl(workerUrl);
@@ -424,6 +497,24 @@ export function mountKarte(opts: {
         pointLayer.filter = ["!", ["has", "point_count"]];
       }
       map.addLayer(pointLayer);
+      const iconUrl = opts.entityIcons?.[type];
+      if (iconUrl === undefined) continue;
+      void addEntityPinImage(map, type, iconUrl, fill, stroke)
+        .then((ready) => {
+          if (!ready || !map.getLayer(pinPointLayerId(type))) return;
+          map.removeLayer(pinPointLayerId(type));
+          map.addLayer(
+            entityPinSymbolLayer(
+              type,
+              sourceId,
+              offset,
+              karteAddsClusterUi(mode),
+            ),
+          );
+        })
+        .catch(() => {
+          /* keep the circle pin */
+        });
     }
 
     const bounds = new maplibregl.LngLatBounds();
