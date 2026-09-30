@@ -5,7 +5,7 @@
 .start-hero {
   align-items: center;
   display: flex;
-  flex-flow: row nowrap;
+  flex-flow: row wrap;
   gap: 0.45rem 0.5rem;
   justify-content: center;
   margin-block: 1.25rem 1.75rem;

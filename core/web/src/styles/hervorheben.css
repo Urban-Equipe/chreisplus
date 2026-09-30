@@ -8,24 +8,30 @@
 }
 
 .hervorheben button {
-  background: transparent;
+  background: var(--color-ink, #231f20);
   border: 0;
   border-radius: 0;
-  color: var(--color-ink, #231f20);
+  box-sizing: border-box;
+  color: var(--color-paper, #fff);
   cursor: pointer;
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 400;
+  font-weight: 900;
+  line-height: 1.2;
   min-height: 2.75rem;
-  padding: 0.35rem 0;
-  text-align: start;
-  text-decoration: underline;
-  text-decoration-thickness: 0.12em;
-  text-underline-offset: 0.16em;
+  padding: 0.55rem 0.75rem;
+  text-align: center;
+  text-decoration: none;
+  width: fit-content;
 }
 
-.hervorheben button:hover {
-  background: color-mix(in srgb, var(--color-ink, #231f20) 8%, transparent);
+.detail-when .hervorheben button {
+  width: 100%;
+}
+
+.hervorheben button:hover:not(:disabled) {
+  outline: 2px solid var(--color-ink, #231f20);
+  outline-offset: 3px;
 }
 
 .hervorheben button:focus-visible {
@@ -34,8 +40,8 @@
 }
 
 .hervorheben button:disabled {
-  background: transparent;
-  color: var(--color-ink, #231f20);
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
   cursor: default;
   opacity: 1;
 }

@@ -12,6 +12,7 @@ import {
 import { buildMapFeatures } from "../lib/karte/features";
 import { karteFilterPath } from "../lib/karte/paths";
 import {
+  CITY_START_NAME,
   cityActivityState,
   cityLanding,
   cityLandingJsonLd,
@@ -94,7 +95,7 @@ void Astro.request.url;
 <html lang="de">
   <head>
     <DetailHead
-      title="Was läuft im"
+      title={CITY_START_NAME}
       description="Aktivitäten und Treffpunkte."
       canonical={canonical}
       jsonLd={jsonLd === null ? undefined : jsonLd}
@@ -106,7 +107,7 @@ void Astro.request.url;
       <Header base={base} activeType={null} />
       <StartHighlight />
       <div class="start-hero">
-        <h1 id="start-was">Was läuft im</h1>
+        <h1 id="start-was">{CITY_START_NAME}</h1>
         <form class="start-form" method="get">
           <span class="start-select-wrap">
             <select
