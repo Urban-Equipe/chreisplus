@@ -50,6 +50,7 @@ export type CardModel = {
   title: string;
   href: string;
   image: CardImage;
+  illustrationSrc: string | null;
   beschreibung: string | null;
   categories: CardCategory[];
   categoryIcons: CardCategoryIcon[];
@@ -63,11 +64,13 @@ export type CardModel = {
 export type CardThemeAssets = {
   icons: Readonly<Record<string, string>>;
   fallbacks: Readonly<Record<string, string>>;
+  illustrations?: Readonly<Record<string, readonly string[]>>;
 };
 
 const EMPTY_THEME_ASSETS: CardThemeAssets = {
   icons: {},
   fallbacks: {},
+  illustrations: {},
 };
 
 const RESSOURCENART_LABEL: Readonly<Record<string, string>> = {
@@ -92,6 +95,24 @@ export function resolveConfiguredIconSrc(
   }
   const url = themeAssetUrl(configuredPath, base);
   return isLocalImageSrc(url) ? url : null;
+}
+
+/** Stable pick when a category ships more than one line drawing. */
+export function pickIllustrationPath(
+  paths: readonly string[] | undefined,
+  entityId: string,
+): string | undefined {
+  if (paths === undefined || paths.length === 0) {
+    return undefined;
+  }
+  if (paths.length === 1) {
+    return paths[0];
+  }
+  let hash = 0;
+  for (let index = 0; index < entityId.length; index++) {
+    hash = (Math.imul(hash, 31) + entityId.charCodeAt(index)) >>> 0;
+  }
+  return paths[hash % paths.length];
 }
 
 function bilderOf(entity: JoinedEntity | null): readonly Bild[] | null {
@@ -271,6 +292,22 @@ export function cardModel(
       label: icon.label,
       src: resolveConfiguredIconSrc(themeAssets.icons[icon.key], base),
     }));
+  const illustrationKey =
+    image.kind === "tint" && imageContext === "card"
+      ? keys.find(
+          (key) => (themeAssets.illustrations?.[key]?.length ?? 0) > 0,
+        )
+      : undefined;
+  const illustrationSrc =
+    illustrationKey === undefined
+      ? null
+      : resolveConfiguredIconSrc(
+          pickIllustrationPath(
+            themeAssets.illustrations?.[illustrationKey],
+            entity.id,
+          ),
+          base,
+        );
 
   return {
     id: entity.id,
@@ -279,6 +316,7 @@ export function cardModel(
     title: titelDe(entity),
     href: entityPath(type, slugOf(entity), base),
     image,
+    illustrationSrc,
     beschreibung:
       rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
     categories,

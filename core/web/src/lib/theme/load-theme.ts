@@ -76,6 +76,7 @@ function fallbackSnapshot(instanceDir: string): ThemeSnapshot {
       fonts: { ...assets.fonts },
       icons: { ...assets.icons },
       fallbacks: { ...assets.fallbacks },
+      illustrations: copyIllustrations(assets.illustrations),
     },
     instanceDir,
   };
@@ -212,7 +213,43 @@ function parseAssets(raw: unknown): ThemeFile["assets"] {
     fonts,
     icons: parseStringRecord(doc.icons),
     fallbacks: parseStringRecord(doc.fallbacks),
+    illustrations: parseIllustrationRecord(doc.illustrations),
   };
+}
+
+function copyIllustrations(
+  illustrations: Readonly<Record<string, readonly string[]>>,
+): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [key, paths] of Object.entries(illustrations)) {
+    out[key] = [...paths];
+  }
+  return out;
+}
+
+function parseIllustrationRecord(
+  raw: unknown,
+): Record<string, readonly string[]> | undefined {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return undefined;
+  }
+  const out: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === "string" && value.length > 0) {
+      out[key] = [value];
+      continue;
+    }
+    if (!Array.isArray(value)) {
+      continue;
+    }
+    const paths = value.filter(
+      (item): item is string => typeof item === "string" && item.length > 0,
+    );
+    if (paths.length > 0) {
+      out[key] = paths;
+    }
+  }
+  return out;
 }
 
 function parseStringRecord(raw: unknown): Record<string, string> | undefined {
@@ -260,5 +297,6 @@ function normalizeAssets(raw: ThemeFile["assets"]): ThemeAssets {
     },
     icons: raw?.icons ?? {},
     fallbacks: raw?.fallbacks ?? {},
+    illustrations: copyIllustrations(raw?.illustrations ?? {}),
   };
 }

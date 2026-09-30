@@ -40,6 +40,7 @@ export type ThemeAssets = {
   fonts: { regular: string | null; black: string | null };
   icons: Readonly<Record<string, string>>;
   fallbacks: Readonly<Record<string, string>>;
+  illustrations: Readonly<Record<string, readonly string[]>>;
 };
 
 export type ThemeSnapshot = {
@@ -64,6 +65,7 @@ export type ThemeFile = {
     fonts?: { regular?: string; black?: string };
     icons?: Record<string, string>;
     fallbacks?: Record<string, string>;
+    illustrations?: Record<string, readonly string[]>;
   };
 };
 
@@ -121,5 +123,6 @@ export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> =
       fonts: { regular: null, black: null },
       icons: {},
       fallbacks: {},
+      illustrations: {},
     },
   });

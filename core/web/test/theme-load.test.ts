@@ -144,6 +144,7 @@ assets:
 
     expect(second.assets.icons).toEqual({});
     expect(second.assets.fallbacks).toEqual({});
+    expect(second.assets.illustrations).toEqual({});
     expect(second.assets.fonts.regular).toBeNull();
     expect(second.neutrals.muted).toBe("#A7A5A6");
     expect(MONOCHROME_FALLBACK.assets.icons).toEqual({});
@@ -154,7 +155,38 @@ assets:
     expect(Object.isFrozen(MONOCHROME_FALLBACK)).toBe(true);
     expect(Object.isFrozen(MONOCHROME_FALLBACK.assets)).toBe(true);
     expect(Object.isFrozen(MONOCHROME_FALLBACK.assets.icons)).toBe(true);
+    expect(Object.isFrozen(MONOCHROME_FALLBACK.assets.illustrations)).toBe(true);
     expect(Object.isFrozen(MONOCHROME_FALLBACK.types.aktivitaet)).toBe(true);
+  });
+
+  it("accepts a category drawing as a path or a list of paths", () => {
+    const yml = `
+active_season: herbst
+neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
+seasons:
+  fruehling:
+    types: { aktivitaet: "#FBC707", ressource: "#33BBB4", treffpunkt: "#F89A83" }
+  sommer:
+    types: { aktivitaet: "#F799D1", ressource: "#6A7D98", treffpunkt: "#A884C1" }
+  herbst:
+    types: { aktivitaet: "#F1471D", ressource: "#305C13", treffpunkt: "#F9A70D" }
+  winter:
+    types: { aktivitaet: "#EC008C", ressource: "#2E3192", treffpunkt: "#771014" }
+assets:
+  illustrations:
+    essen: theme/assets/illustrations/essen.svg
+    spielen:
+      - theme/assets/illustrations/spielen-1.svg
+      - theme/assets/illustrations/spielen-2.svg
+`;
+    const snap = loadTheme(tmpInstance(yml));
+    expect(snap.assets.illustrations).toEqual({
+      essen: ["theme/assets/illustrations/essen.svg"],
+      spielen: [
+        "theme/assets/illustrations/spielen-1.svg",
+        "theme/assets/illustrations/spielen-2.svg",
+      ],
+    });
   });
 
   it("falls back on invalid active_season", () => {
