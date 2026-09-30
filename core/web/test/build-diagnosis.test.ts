@@ -476,8 +476,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(meetFilter).not.toContain(">Ressourcen<");
       expect(meetFilter).not.toContain(">Alle<");
       expect(meetFilter).toContain("Alle Orte");
+      expect(meetFilter).toContain("Kreis wählen");
       expect(meetFilter).toContain("Kreis 1");
-      expect(meetFilter).toContain("Testquartier");
+      expect(meetFilter).not.toContain("Testquartier");
       expect(meetFilter).not.toContain("Heute");
       expect(meetFilter).not.toContain("Dieses Wochenende");
       expect(meetFilter).not.toContain("Diese Woche");
@@ -509,8 +510,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       if (existsSync(kreisListe) && existsSync(quartierListe)) {
         const kreisHtml = readFileSync(kreisListe, "utf8");
         const quartierHtml = readFileSync(quartierListe, "utf8");
-        expect(kreisHtml).toContain('aria-current="true"');
         expect(kreisHtml).toContain("Kreis 1");
+        expect(kreisHtml).toContain("Testquartier");
         expect(kreisHtml).not.toMatch(/<a[^>]*>\s*Kreis 1\s*<\/a>/);
         expect(hrefs(kreisHtml)).toEqual(hrefs(quartierHtml));
       } else {
@@ -526,8 +527,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         expect(quartierResponse.status).toBe(200);
         const kreisHtml = await kreisResponse.text();
         const quartierHtml = await quartierResponse.text();
-        expect(kreisHtml).toContain('aria-current="true"');
         expect(kreisHtml).toContain("Kreis 1");
+        expect(kreisHtml).toContain("Testquartier");
         expect(kreisHtml).not.toMatch(/<a[^>]*>\s*Kreis 1\s*<\/a>/);
         expect(hrefs(kreisHtml)).toEqual(hrefs(quartierHtml));
         expect(kreisHtml.includes("Keine Einträge.")).toBe(
