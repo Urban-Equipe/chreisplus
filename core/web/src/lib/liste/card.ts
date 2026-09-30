@@ -294,9 +294,7 @@ export function cardModel(
     }));
   const illustrationKey =
     image.kind === "tint" && imageContext === "card"
-      ? keys.find(
-          (key) => (themeAssets.illustrations?.[key]?.length ?? 0) > 0,
-        )
+      ? keys.find((key) => (themeAssets.illustrations?.[key]?.length ?? 0) > 0)
       : undefined;
   const illustrationSrc =
     illustrationKey === undefined

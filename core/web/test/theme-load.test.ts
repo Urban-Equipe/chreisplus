@@ -155,7 +155,9 @@ assets:
     expect(Object.isFrozen(MONOCHROME_FALLBACK)).toBe(true);
     expect(Object.isFrozen(MONOCHROME_FALLBACK.assets)).toBe(true);
     expect(Object.isFrozen(MONOCHROME_FALLBACK.assets.icons)).toBe(true);
-    expect(Object.isFrozen(MONOCHROME_FALLBACK.assets.illustrations)).toBe(true);
+    expect(Object.isFrozen(MONOCHROME_FALLBACK.assets.illustrations)).toBe(
+      true,
+    );
     expect(Object.isFrozen(MONOCHROME_FALLBACK.types.aktivitaet)).toBe(true);
   });
 

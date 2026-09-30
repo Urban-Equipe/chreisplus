@@ -351,7 +351,10 @@ describe("cardModel categoryIcons", () => {
 });
 
 describe("cardModel category illustrations", () => {
-  const labels = new Map([["essen", "Essen"], ["spielen", "Spielen"]]);
+  const labels = new Map([
+    ["essen", "Essen"],
+    ["spielen", "Spielen"],
+  ]);
   const drawings = {
     icons: {},
     fallbacks: {},
@@ -390,7 +393,15 @@ describe("cardModel category illustrations", () => {
 
   it("leaves detail heroes on the plain tint", () => {
     const meal = entity({ id: "ak_detail", kategorien: ["essen"] });
-    const model = cardModel(meal, [meal], labels, "/", null, drawings, "detail");
+    const model = cardModel(
+      meal,
+      [meal],
+      labels,
+      "/",
+      null,
+      drawings,
+      "detail",
+    );
 
     expect(model.image).toEqual({ kind: "tint" });
     expect(model.illustrationSrc).toBeNull();
@@ -401,19 +412,37 @@ describe("cardModel category illustrations", () => {
     const again = entity({ id: "ak_play_a", kategorien: ["spielen"] });
     const other = entity({ id: "ak_play_b", kategorien: ["spielen"] });
 
-    const firstSrc = cardModel(first, [first], labels, "/", null, drawings)
-      .illustrationSrc;
-    const againSrc = cardModel(again, [again], labels, "/", null, drawings)
-      .illustrationSrc;
-    const otherSrc = cardModel(other, [other], labels, "/", null, drawings)
-      .illustrationSrc;
+    const firstSrc = cardModel(
+      first,
+      [first],
+      labels,
+      "/",
+      null,
+      drawings,
+    ).illustrationSrc;
+    const againSrc = cardModel(
+      again,
+      [again],
+      labels,
+      "/",
+      null,
+      drawings,
+    ).illustrationSrc;
+    const otherSrc = cardModel(
+      other,
+      [other],
+      labels,
+      "/",
+      null,
+      drawings,
+    ).illustrationSrc;
 
     expect(firstSrc).toBe(againSrc);
     expect(firstSrc).toMatch(/spielen-[12]\.svg$/);
     expect(otherSrc).toMatch(/spielen-[12]\.svg$/);
-    expect(pickIllustrationPath(drawings.illustrations.spielen, "ak_play_a")).toBe(
-      firstSrc?.replace("/theme-assets/", "theme/assets/"),
-    );
+    expect(
+      pickIllustrationPath(drawings.illustrations.spielen, "ak_play_a"),
+    ).toBe(firstSrc?.replace("/theme-assets/", "theme/assets/"));
   });
 
   it("rejects a foreign illustration URL", () => {
