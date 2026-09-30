@@ -49,9 +49,7 @@ const quartierDef =
 const quartierName = quartierDef?.name ?? state.quartier;
 const activeKreis = state.kreis ?? quartierDef?.kreis ?? null;
 const quartiereImKreis =
-  activeKreis === null
-    ? []
-    : quartiere.filter((q) => q.kreis === activeKreis);
+  activeKreis === null ? [] : quartiere.filter((q) => q.kreis === activeKreis);
 const knrs = kreisNumbers(quartiere);
 const summaryLabel =
   state.kreis !== null
