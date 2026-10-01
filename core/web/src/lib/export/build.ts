@@ -1,3 +1,4 @@
+import { basePrefix } from "../base-prefix";
 import { indexById } from "../detail/related";
 import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
@@ -38,8 +39,7 @@ export function exportManifest(
 }
 
 export function exportHref(base: string, relPath: string): string {
-  const prefix = base.endsWith("/") ? base : `${base}/`;
-  return `${prefix}${relPath}`;
+  return `${basePrefix(base)}${relPath}`;
 }
 
 export function buildExports(input: {

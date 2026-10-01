@@ -1,8 +1,5 @@
+import { basePrefix } from "../base-prefix";
 import { canonicalUrl } from "../detail/paths";
-
-function basePrefix(base: string): string {
-  return base.endsWith("/") ? base : `${base}/`;
-}
 
 export function fussLocs(base: string, site: string | null): string[] {
   const prefix = basePrefix(base);

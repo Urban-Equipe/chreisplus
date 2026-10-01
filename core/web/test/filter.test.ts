@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { staticAgendaFilterPaths } from "../src/lib/agenda/enumerate";
 import { indexById } from "../src/lib/detail/related";
 import { applyFilter, entityQuartier } from "../src/lib/filter/apply";
 import {
@@ -1251,18 +1250,6 @@ describe("staticFilterPathsWithHits", () => {
         process.env.CHREISPLUS_NOW = previousNow;
       }
     }
-  });
-});
-
-describe("staticAgendaFilterPaths", () => {
-  it("emits no agenda snapshot paths", () => {
-    const activity = entity({
-      id: "ak_agenda",
-      entitaet: "aktivitaet",
-      start: "2026-09-01T18:00:00+02:00",
-      kategorien: ["meet"],
-    });
-    expect(staticAgendaFilterPaths([activity], ["meet"], [])).toEqual([]);
   });
 });
 

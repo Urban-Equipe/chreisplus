@@ -7,11 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request
 from urllib.request import urlopen as stdlib_urlopen
 
 import yaml
 
+from chreisplus.quellen_aktiv import escape_filter_value, pb_json
 from chreisplus.store.serialize import write_json
 
 UrlOpen = Callable[..., object]
@@ -49,10 +49,6 @@ def read_saison_env(environ: Mapping[str, str]) -> SaisonEnv | None:
     )
 
 
-def escape_filter_value(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"')
-
-
 def snapshot_path(instance_dir: Path) -> Path:
     return instance_dir / "state" / "saison.json"
 
@@ -71,28 +67,6 @@ def read_theme_active_season(instance_dir: Path) -> str | None:
     if season not in SEASON_KEYS:
         return None
     return str(season)
-
-
-def _pb_json(
-    url: str,
-    *,
-    token: str,
-    method: str = "GET",
-    payload: dict | None = None,
-    urlopen: UrlOpen,
-) -> dict:
-    data = None if payload is None else json.dumps(payload).encode()
-    headers = {"Authorization": token, "Accept": "application/json"}
-    if payload is not None:
-        headers["Content-Type"] = "application/json"
-    req = Request(url, data=data, method=method, headers=headers)
-    try:
-        with urlopen(req, timeout=30) as resp:
-            raw = resp.read()
-    except HTTPError as exc:
-        detail = exc.read().decode(errors="replace")
-        raise ValueError(f"HTTP {exc.code}: {detail}") from exc
-    return json.loads(raw.decode()) if raw else {}
 
 
 def sync_saison(
@@ -119,7 +93,7 @@ def sync_saison(
         list_url = f"{base}/api/collections/{col}/records?" + urlencode(
             {"page": 1, "perPage": 2, "filter": filt}
         )
-        listed = _pb_json(list_url, token=pb.pb_token, urlopen=opener)
+        listed = pb_json(list_url, token=pb.pb_token, urlopen=opener)
         items = listed.get("items") or []
         if len(items) > 1:
             return SaisonSyncResult(ok=False, error="duplicate saison row")
@@ -129,7 +103,7 @@ def sync_saison(
                 return SaisonSyncResult(
                     ok=False, error="theme.yml active_season missing"
                 )
-            created = _pb_json(
+            created = pb_json(
                 f"{base}/api/collections/{col}/records",
                 token=pb.pb_token,
                 method="POST",

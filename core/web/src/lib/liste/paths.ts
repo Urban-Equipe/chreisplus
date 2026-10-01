@@ -1,11 +1,8 @@
+import { basePrefix } from "../base-prefix";
 import type { ListType } from "./constants";
 
-function prefix(base: string): string {
-  return base.endsWith("/") ? base : `${base}/`;
-}
-
 export function listHubPath(base: string): string {
-  return `${prefix(base)}de/liste/`;
+  return `${basePrefix(base)}de/liste/`;
 }
 
 export function listPagePath(

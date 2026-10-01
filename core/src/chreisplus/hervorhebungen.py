@@ -8,12 +8,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request
 from urllib.request import urlopen as stdlib_urlopen
 
 import yaml
 
-from chreisplus.quellen_aktiv import escape_filter_value
+from chreisplus.quellen_aktiv import escape_filter_value, pb_json
 from chreisplus.store.serialize import write_json
 
 UrlOpen = Callable[..., object]
@@ -69,28 +68,6 @@ def read_tipp_laufzeit_tage(instance_dir: Path) -> int:
     return value
 
 
-def _pb_json(
-    url: str,
-    *,
-    token: str,
-    method: str = "GET",
-    payload: dict | None = None,
-    urlopen: UrlOpen,
-) -> dict:
-    data = None if payload is None else json.dumps(payload).encode()
-    headers = {"Authorization": token, "Accept": "application/json"}
-    if payload is not None:
-        headers["Content-Type"] = "application/json"
-    req = Request(url, data=data, method=method, headers=headers)
-    try:
-        with urlopen(req, timeout=30) as resp:
-            raw = resp.read()
-    except HTTPError as exc:
-        detail = exc.read().decode(errors="replace")
-        raise ValueError(f"HTTP {exc.code}: {detail}") from exc
-    return json.loads(raw.decode()) if raw else {}
-
-
 def _list_rows(
     *,
     base: str,
@@ -108,7 +85,7 @@ def _list_rows(
                 "filter": f'instance = "{escape_filter_value(instance_name)}"',
             }
         )
-        listed = _pb_json(list_url, token=token, urlopen=urlopen)
+        listed = pb_json(list_url, token=token, urlopen=urlopen)
         items = listed.get("items")
         if not isinstance(items, list):
             raise TypeError("hervorhebungen list has no items")
@@ -198,7 +175,7 @@ def sync_hervorhebungen(
                 sichtbar = now.astimezone(UTC)
                 gueltig = sichtbar + timedelta(days=laufzeit)
                 if not dry_run:
-                    _pb_json(
+                    pb_json(
                         f"{base}/api/collections/{COLLECTION}/records/{row['id']}",
                         token=token,
                         method="PATCH",

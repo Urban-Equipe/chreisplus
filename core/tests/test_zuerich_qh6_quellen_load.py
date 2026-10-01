@@ -1,7 +1,7 @@
 from dataclasses import replace
 from pathlib import Path
 
-from chreisplus.adapters.crawl import fetch
+from chreisplus.adapters.registry import fetch
 from chreisplus.register.loader import load_quelle_file
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"

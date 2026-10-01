@@ -89,17 +89,6 @@ function buildManageUrl(deps: ManageDeps, token: string): string {
   );
 }
 
-function buildUnsubscribeUrl(
-  deps: Pick<ManageDeps, "publicOrigin" | "base">,
-  token: string,
-): string {
-  return aboAbsoluteUrl(
-    deps.publicOrigin,
-    deps.base,
-    `/de/abo/beenden/?token=${encodeURIComponent(token)}`,
-  );
-}
-
 function confirmationMessageId(aboId: string): string {
   return `<abo-confirm-${aboId}@chreisplus.local>`;
 }
@@ -446,15 +435,4 @@ export async function deleteAbo(
   }
 
   return { kind: "deleted" };
-}
-
-export function buildSignedUnsubscribeUrl(
-  deps: Pick<ManageDeps, "keys" | "now" | "publicOrigin" | "base">,
-  aboId: string,
-): string {
-  const token = signAboToken(
-    { aboId, purpose: "unsubscribe", issuedAt: deps.now() },
-    deps.keys,
-  );
-  return buildUnsubscribeUrl(deps, token);
 }

@@ -23,12 +23,6 @@ const KEY_RE = /^[a-z0-9_-]+$/;
 const kategorienCache = new Map<string, KategorieDef[]>();
 const quartiereCache = new Map<string, QuartierDef[]>();
 
-/** Clears module-level config caches (tests only). */
-export function resetInstanceConfigCache(): void {
-  kategorienCache.clear();
-  quartiereCache.clear();
-}
-
 export function loadKategorien(instanceDir: string): KategorieDef[] {
   const key = resolve(instanceDir);
   const cached = kategorienCache.get(key);

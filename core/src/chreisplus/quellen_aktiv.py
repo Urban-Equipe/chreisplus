@@ -84,7 +84,7 @@ def _load_sources(instance_dir: Path) -> list:
     return sources
 
 
-def _pb_json(
+def pb_json(
     url: str,
     *,
     token: str,
@@ -137,12 +137,12 @@ def sync_quellen_aktiv(
             list_url = f"{base}/api/collections/{col}/records?" + urlencode(
                 {"page": 1, "perPage": 2, "filter": filt}
             )
-            listed = _pb_json(list_url, token=pb.pb_token, urlopen=opener)
+            listed = pb_json(list_url, token=pb.pb_token, urlopen=opener)
             items = listed.get("items") or []
             if len(items) > 1:
                 return SyncResult(ok=False, aktiv={}, error="duplicate quellen row")
             if len(items) == 0:
-                created = _pb_json(
+                created = pb_json(
                     f"{base}/api/collections/{col}/records",
                     token=pb.pb_token,
                     method="POST",
@@ -164,7 +164,7 @@ def sync_quellen_aktiv(
             if row.get("organisation") != org_name:
                 patch["organisation"] = org_name
             if patch:
-                _pb_json(
+                pb_json(
                     f"{base}/api/collections/{col}/records/{row['id']}",
                     token=pb.pb_token,
                     method="PATCH",

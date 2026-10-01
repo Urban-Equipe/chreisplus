@@ -1,8 +1,5 @@
+import { basePrefix } from "../base-prefix";
 import { canonicalUrl } from "../detail/paths";
-
-function basePrefix(base: string): string {
-  return base.endsWith("/") ? base : `${base}/`;
-}
 
 // The danke/fehler pages are noindex confirmation targets and stay out of the
 // sitemap; only the entry point of the form is listed.

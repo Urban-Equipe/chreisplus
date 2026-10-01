@@ -1,12 +1,9 @@
+import { basePrefix } from "./base-prefix";
 import { hasUnsafeAsciiWhitespaceOrControl } from "./theme/resolve-image";
 
 export const ENTITY_MEDIA_PREFIX = "/bilder/" as const;
 const CANONICAL_PREFIX = ENTITY_MEDIA_PREFIX;
 const URI_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
-
-function prefix(base: string): string {
-  return base.endsWith("/") ? base : `${base}/`;
-}
 
 function splitMediaRef(src: string): {
   path: string;
@@ -96,6 +93,6 @@ export function entityMediaUrl(src: unknown, base: string): string | null {
     return null;
   }
 
-  const rebased = `${prefix(base)}${path.slice(1)}${suffix}`;
+  const rebased = `${basePrefix(base)}${path.slice(1)}${suffix}`;
   return rebased.startsWith("//") ? null : rebased;
 }

@@ -1,3 +1,4 @@
+import { basePrefix } from "../lib/base-prefix";
 import { entitaetLabel } from "../lib/suche/labels";
 import { normalizeQuery } from "../lib/suche/query";
 
@@ -23,7 +24,7 @@ type LoadedHit = {
 let pagefindPromise: Promise<PagefindModule> | null = null;
 
 function pagefindScriptUrl(base: string): string {
-  const root = base.endsWith("/") ? base : `${base}/`;
+  const root = basePrefix(base);
   return new URL("pagefind/pagefind.js", `${window.location.origin}${root}`)
     .href;
 }

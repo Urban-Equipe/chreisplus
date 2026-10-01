@@ -1,12 +1,9 @@
+import { basePrefix } from "../base-prefix";
 import { serializeFilterPath } from "../filter/parse";
 import type { FilterState } from "../filter/state";
 
-function prefix(base: string): string {
-  return base.endsWith("/") ? base : `${base}/`;
-}
-
 export function agendaHubPath(base: string): string {
-  return `${prefix(base)}de/agenda/`;
+  return `${basePrefix(base)}de/agenda/`;
 }
 
 export function agendaFilterPath(state: FilterState, base: string): string {

@@ -20,14 +20,6 @@ _GEOJSON_GEOMETRY_ISSUE = RecordIssue(
 )
 
 
-def fetch(
-    source: Source,
-    fixtures_dir: Path,
-    http: HttpConfig | None = None,
-) -> list[dict[str, Any]]:
-    return fetch_batch(source, fixtures_dir, http).records
-
-
 def fetch_batch(
     source: Source,
     fixtures_dir: Path,

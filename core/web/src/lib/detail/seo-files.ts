@@ -1,4 +1,5 @@
 import { agendaLocs } from "../agenda/sitemap";
+import { basePrefix } from "../base-prefix";
 import { exportHref } from "../export/build";
 import type { KategorieDef, QuartierDef } from "../export/load-config";
 import { fussLocs } from "../fuss/sitemap";
@@ -24,10 +25,6 @@ function escapeXml(value: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function basePrefix(base: string): string {
-  return base.endsWith("/") ? base : `${base}/`;
 }
 
 function entityLocs(
