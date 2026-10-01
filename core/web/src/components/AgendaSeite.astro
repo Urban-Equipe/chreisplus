@@ -67,11 +67,9 @@ const split = partitionAgendaRows(
 Astro.response.headers.set("Cache-Control", "private, no-store");
 void Astro.request.url;
 const rows = split.remaining;
-const pastRows = split.past;
 const dayGroups = agendaDayGroups(rows);
 const week = agendaWeekDays(now);
 const remainingGroups = fillWeekGroups(week, dayGroups);
-const pastDayGroups = agendaDayGroups(pastRows);
 const seenEntities = new Set<(typeof entities)[number]>();
 const uniqueEntities = rows.flatMap((row) => {
   if (seenEntities.has(row.entity)) {
@@ -99,7 +97,7 @@ const listJsonLd = buildListJsonLd({
   site,
 });
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
-const noindex = rows.length === 0 && pastRows.length === 0;
+const noindex = rows.length === 0;
 
 const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   timeZone: "Europe/Zurich",
@@ -131,20 +129,6 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
         <h1 class="visually-hidden">{heading}</h1>
       )}
       <FilterBar state={state} base={base} current="agenda" />
-      {pastRows.length > 0 && (
-        <details class="agenda-past">
-          <summary>Vergangene anzeigen ({pastRows.length})</summary>
-          <AgendaDayGroups
-            groups={pastDayGroups}
-            entities={entities}
-            labelByKey={labelByKey}
-            base={base}
-            themeAssets={themeAssets}
-            filter={state}
-            dayFormatter={dayFormatter}
-          />
-        </details>
-      )}
       <AgendaDayRail days={week} />
       <AgendaDayGroups
         groups={remainingGroups}

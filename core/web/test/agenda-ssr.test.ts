@@ -180,7 +180,8 @@ describe("agenda SSR before the first event", {
       const response = await fetchSsr(origin, pathname);
       expect(response.status).toBe(200);
       const html = await response.text();
-      expect(html).not.toContain('<details class="agenda-past"');
+      expect(html).not.toContain("agenda-past");
+      expect(html).not.toContain("Vergangene anzeigen");
     }
   });
 });
@@ -205,27 +206,25 @@ describe("agenda SSR after kurs is past", {
     await close?.();
   });
 
-  it("places the day rail after past details on /de/agenda/", async () => {
+  it("keeps the day rail and omits finished events on /de/agenda/", async () => {
     const response = await fetchSsr(origin, "/de/agenda/");
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toMatch(
-      /agenda-past[\s\S]*data-agenda-rail[\s\S]*id="tag-2026-09-01"/,
-    );
+    expect(html).not.toContain("agenda-past");
+    expect(html).not.toContain("Vergangene anzeigen");
+    expect(html).not.toContain('datetime="2026-09-01T16:00:00.000Z"');
+    expect(html).toMatch(/data-agenda-rail[\s\S]*id="tag-2026-09-01"/);
   });
 
-  it("shows past details and empty remaining on heute", async () => {
+  it("omits a finished event and keeps later ones on heute", async () => {
     const response = await fetchSsr(origin, "/de/agenda/zeit/heute/");
     expect(response.status).toBe(200);
     const html = await response.text();
-    expect(html).toContain('<details class="agenda-past"');
-    expect(html).toContain("Vergangene anzeigen (1)");
+    expect(html).not.toContain("agenda-past");
+    expect(html).not.toContain("Vergangene anzeigen");
     expect(html).toContain("Keine Einträge.");
-    expect(html).not.toContain('content="noindex"');
-    expect(html).toContain('class="entry-card__time"');
-    expect(html).toMatch(
-      /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
-    );
+    expect(html).not.toContain('datetime="2026-09-01T16:00:00.000Z"');
+    expect(html).toContain("Wöchentlich");
     expect(response.headers.get("cache-control")).toMatch(/no-store/);
   });
 });
@@ -250,16 +249,19 @@ describe("agenda SSR clock on later requests", {
     await close?.();
   });
 
-  it("moves a finished kurs into past when CHREISPLUS_NOW advances", async () => {
+  it("drops a finished kurs when CHREISPLUS_NOW advances", async () => {
     const first = await fetchSsr(origin, "/de/agenda/zeit/heute/");
     expect(first.status).toBe(200);
-    expect(await first.text()).not.toContain('<details class="agenda-past"');
+    const firstHtml = await first.text();
+    expect(firstHtml).not.toContain("agenda-past");
+    expect(firstHtml).toContain('datetime="2026-09-01T16:00:00.000Z"');
 
     process.env.CHREISPLUS_NOW = "2026-09-01T19:00:00+02:00";
     const second = await fetchSsr(origin, "/de/agenda/zeit/heute/");
     expect(second.status).toBe(200);
     const html = await second.text();
-    expect(html).toContain('<details class="agenda-past"');
+    expect(html).not.toContain("agenda-past");
+    expect(html).not.toContain('datetime="2026-09-01T16:00:00.000Z"');
     expect(html).toContain("Keine Einträge.");
   });
 });
