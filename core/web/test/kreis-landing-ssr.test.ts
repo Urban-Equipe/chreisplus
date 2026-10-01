@@ -128,10 +128,10 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(response.status, pathname).toBe(200);
       expect(response.headers.get("cache-control")).toBe("private, no-store");
       const html = await response.text();
-      expect(html).toContain('<h1 id="start-was">Was läuft in der Stadt</h1>');
+      expect(html).toContain('<h1 id="start-was">Was läuft im</h1>');
       expect(html).not.toContain("start-qmark");
       expect(html).not.toContain("agenda-stand");
-      expect(html).toContain("<title>Was läuft in der Stadt</title>");
+      expect(html).toContain("<title>Was läuft im</title>");
       expect(html).toContain("Aktivitäten und Treffpunkte.");
       expect(html).toContain('<link rel="canonical" href="/de/">');
       expect(html).toContain(">Kreis wählen<");
@@ -195,7 +195,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
 
     const bad = await fetchSsr(origin, "/?kreis=04", { redirect: "manual" });
     expect(bad.status).toBe(200);
-    expect(await bad.text()).toContain("Was läuft in der Stadt");
+    expect(await bad.text()).toContain("Was läuft im");
     const unknown = await fetchSsr(origin, "/?kreis=99", {
       redirect: "manual",
     });

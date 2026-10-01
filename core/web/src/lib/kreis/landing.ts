@@ -10,8 +10,8 @@ import type { JoinedEntity } from "../types";
 import { type AgendaRow, agendaRows, partitionAgendaRows } from "../zeit/rows";
 import { remainingWindow, windowFor } from "../zeit/windows";
 
-/** Finished city-wide start line. Kreis choice narrows it; the sentence is already complete. */
-export const CITY_START_NAME = "Was läuft in der Stadt";
+/** Unfinished start line. The visitor completes it by choosing a Kreis. */
+export const CITY_START_NAME = "Was läuft im";
 
 const ZURICH_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Zurich",
