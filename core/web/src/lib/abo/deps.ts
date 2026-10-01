@@ -21,9 +21,11 @@ const rateLimit = createMemoryRateLimit({
   windowMs: 600_000,
 });
 
-let cachedSubscribeDeps: SubscribeDeps | null = null;
-let cachedConfirmDeps: ConfirmDeps | null = null;
-let cachedManageDeps: ManageDeps | null = null;
+let cached: {
+  subscribe: SubscribeDeps;
+  confirm: ConfirmDeps;
+  manage: ManageDeps;
+} | null = null;
 
 function instanceDir(): string {
   return resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd());
@@ -62,80 +64,66 @@ function readEnv() {
   return readAboEnv(process.env, { isProd: import.meta.env.PROD });
 }
 
-export function subscribeDeps(): SubscribeDeps {
-  if (cachedSubscribeDeps === null) {
+function allDeps() {
+  if (cached === null) {
     const env = readEnv();
     const scope = scopeResolver();
-    cachedSubscribeDeps = {
-      pb: createAboClient({
-        baseUrl: env.pb.baseUrl,
-        collection: "abos",
-        apiToken: env.pb.createToken,
-      }),
-      mail: createAboMailSender(env.smtp),
-      keys: env.keys,
-      rateLimit,
-      rateLimitSalt: env.rateLimitSalt,
-      now: () => new Date(),
-      publicOrigin: env.publicOrigin,
-      base: env.base,
-      smtpFrom: env.smtp.from,
-      validationConfig: {
-        allowedKeys: scope.allowedKeys,
-        quartierSlugs: scope.quartierSlugs,
-        allowedKreis: scope.allowedKreis,
+    const pb = createAboClient({
+      baseUrl: env.pb.baseUrl,
+      collection: "abos",
+      apiToken: env.pb.createToken,
+    });
+    const mail = createAboMailSender(env.smtp);
+    const now = () => new Date();
+    const resolveScope = scope.resolveScope;
+    cached = {
+      subscribe: {
+        pb,
+        mail,
+        keys: env.keys,
+        rateLimit,
+        rateLimitSalt: env.rateLimitSalt,
+        now,
+        publicOrigin: env.publicOrigin,
+        base: env.base,
+        smtpFrom: env.smtp.from,
+        validationConfig: {
+          allowedKeys: scope.allowedKeys,
+          quartierSlugs: scope.quartierSlugs,
+          allowedKreis: scope.allowedKreis,
+        },
+        resolveScope,
       },
-      resolveScope: scope.resolveScope,
+      confirm: { pb, keys: env.keys, now, resolveScope, cadenceLabel },
+      manage: {
+        pb,
+        mail,
+        keys: env.keys,
+        now,
+        publicOrigin: env.publicOrigin,
+        base: env.base,
+        smtpFrom: env.smtp.from,
+        resolveScope,
+        cadenceLabel,
+      },
     };
   }
-  return cachedSubscribeDeps;
+  return cached;
+}
+
+export function subscribeDeps(): SubscribeDeps {
+  return allDeps().subscribe;
 }
 
 export function confirmDeps(): ConfirmDeps {
-  if (cachedConfirmDeps === null) {
-    const env = readEnv();
-    const scope = scopeResolver();
-    cachedConfirmDeps = {
-      pb: createAboClient({
-        baseUrl: env.pb.baseUrl,
-        collection: "abos",
-        apiToken: env.pb.createToken,
-      }),
-      keys: env.keys,
-      now: () => new Date(),
-      resolveScope: scope.resolveScope,
-      cadenceLabel,
-    };
-  }
-  return cachedConfirmDeps;
+  return allDeps().confirm;
 }
 
 export function manageDeps(): ManageDeps {
-  if (cachedManageDeps === null) {
-    const env = readEnv();
-    const scope = scopeResolver();
-    cachedManageDeps = {
-      pb: createAboClient({
-        baseUrl: env.pb.baseUrl,
-        collection: "abos",
-        apiToken: env.pb.createToken,
-      }),
-      mail: createAboMailSender(env.smtp),
-      keys: env.keys,
-      now: () => new Date(),
-      publicOrigin: env.publicOrigin,
-      base: env.base,
-      smtpFrom: env.smtp.from,
-      resolveScope: scope.resolveScope,
-      cadenceLabel,
-    };
-  }
-  return cachedManageDeps;
+  return allDeps().manage;
 }
 
 /** Resets cached route dependencies (tests only). */
 export function resetAboRouteDepsForTests(): void {
-  cachedSubscribeDeps = null;
-  cachedConfirmDeps = null;
-  cachedManageDeps = null;
+  cached = null;
 }

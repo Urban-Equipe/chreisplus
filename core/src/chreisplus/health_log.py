@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from email.message import EmailMessage
 from typing import Protocol
 
+from chreisplus.quellen_aktiv import escape_filter_value
 from chreisplus.report import alert
 
 DEFAULT_ALERT_EMAIL = "info@chreisplus.ch"
@@ -182,10 +183,6 @@ def _optional_env(environ: Mapping[str, str], key: str) -> str | None:
     return value or None
 
 
-def _escape_filter_value(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"')
-
-
 class QuellenLaeufeClient:
     def __init__(self, env: HealthLogEnv, transport: HttpTransport) -> None:
         self._env = env
@@ -198,8 +195,8 @@ class QuellenLaeufeClient:
         query = urllib.parse.urlencode(
             {
                 "filter": (
-                    f'instance = "{_escape_filter_value(instance)}" && '
-                    f'source_id = "{_escape_filter_value(source_id)}" && '
+                    f'instance = "{escape_filter_value(instance)}" && '
+                    f'source_id = "{escape_filter_value(source_id)}" && '
                     'status != "skipped"'
                 ),
                 "sort": "-gelaufen_am",

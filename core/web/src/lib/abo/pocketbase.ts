@@ -1,3 +1,4 @@
+import { escapePbFilter, pbRecords } from "../pb";
 import { formatPbDateTime } from "./pb-datetime";
 import type {
   AboBounceApplyResult,
@@ -39,10 +40,6 @@ type WireAboRecord = {
 };
 
 const LIST_PAGE_SIZE = 500;
-
-function escapeFilterValue(value: string): string {
-  return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
-}
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -149,22 +146,8 @@ export function createAboClient(
   config: AboPbConfig,
   fetchImpl: typeof fetch = fetch,
 ) {
-  const baseUrl = config.baseUrl.replace(/\/+$/, "");
-  const recordsUrl = `${baseUrl}/api/collections/${encodeURIComponent(config.collection)}/records`;
-  const authorizationHeaders = { Authorization: config.apiToken };
-  const jsonHeaders = {
-    ...authorizationHeaders,
-    "Content-Type": "application/json",
-  };
-
-  async function expectOk(response: Response): Promise<Response> {
-    if (!response.ok) {
-      throw new Error(
-        `PocketBase request failed with status ${response.status}`,
-      );
-    }
-    return response;
-  }
+  const { baseUrl, recordsUrl, authorizationHeaders, jsonHeaders, expectOk } =
+    pbRecords({ ...config, token: config.apiToken }, fetchImpl);
 
   async function listWithFilter(
     filter: string,
@@ -217,22 +200,22 @@ export function createAboClient(
     async findExact(key: AboExactKey): Promise<AboRecord | null> {
       const normalizedEmail = normalizeEmail(key.email);
       const filter = [
-        `email = "${escapeFilterValue(normalizedEmail)}"`,
+        `email = "${escapePbFilter(normalizedEmail)}"`,
         "filter_version = 1",
-        `filter_pfad = "${escapeFilterValue(key.filterPath)}"`,
-        `frequenz = "${escapeFilterValue(key.frequenz)}"`,
+        `filter_pfad = "${escapePbFilter(key.filterPath)}"`,
+        `frequenz = "${escapePbFilter(key.frequenz)}"`,
       ].join(" && ");
       const items = await listWithFilter(filter, "email");
       return items[0] ?? null;
     },
 
     async listPendingBefore(before: Date): Promise<AboRecord[]> {
-      const filter = `bestaetigt_am = null && created < "${escapeFilterValue(formatPbDateTime(before))}"`;
+      const filter = `bestaetigt_am = null && created < "${escapePbFilter(formatPbDateTime(before))}"`;
       return listWithFilter(filter, "created,id");
     },
 
     async listDue(now: Date): Promise<AboRecord[]> {
-      const filter = `bestaetigt_am != null && naechster_lauf_am <= "${escapeFilterValue(formatPbDateTime(now))}"`;
+      const filter = `bestaetigt_am != null && naechster_lauf_am <= "${escapePbFilter(formatPbDateTime(now))}"`;
       return listWithFilter(filter, "naechster_lauf_am,id");
     },
 

@@ -1,3 +1,4 @@
+import { basePrefix } from "../base-prefix";
 import { slugOf } from "../detail/accessors";
 import { canonicalUrl, entityPath, type RoutedType } from "../detail/paths";
 import { indexById } from "../detail/related";
@@ -30,10 +31,6 @@ export type KreisActivityGroups = {
   laterDays: { dayKey: string; rows: AgendaRow[] }[];
 };
 
-function prefix(base: string): string {
-  return base.endsWith("/") ? base : `${base}/`;
-}
-
 export function parseKreisKnr(
   segment: string | undefined,
   allowed: ReadonlySet<number>,
@@ -52,7 +49,7 @@ export function parseKreisKnr(
 }
 
 export function kreisLandingPath(knr: number, base: string): string {
-  return `${prefix(base)}de/kreis/${knr}/`;
+  return `${basePrefix(base)}de/kreis/${knr}/`;
 }
 
 export function kreisChoiceLabel(
@@ -118,14 +115,6 @@ export function kreisActivityState(knr: number): FilterState {
 
 export function cityActivityState(): FilterState {
   return typedState("aktivitaet", null);
-}
-
-export function kreisPlaceState(knr: number): FilterState {
-  return typedState("treffpunkt", knr);
-}
-
-export function cityPlaceState(): FilterState {
-  return typedState("treffpunkt", null);
 }
 
 export function kreisHeaderState(knr: number): FilterState {
@@ -347,7 +336,7 @@ export type CityLanding = {
 };
 
 export function startPath(base: string): string {
-  return `${prefix(base)}de/`;
+  return `${basePrefix(base)}de/`;
 }
 
 export function cityLanding(input: {

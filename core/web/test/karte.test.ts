@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { staticMapFilterPaths } from "../src/lib/karte/enumerate";
+import { staticFilterPathsWithHits } from "../src/lib/filter/enumerate";
 import { buildMapFeatures } from "../src/lib/karte/features";
 import { kartePageTitle } from "../src/lib/karte/heading";
 import {
@@ -349,10 +349,11 @@ describe("staticMapFilterPaths", () => {
       lon: 8.54,
       kategorien: ["meet"],
     });
-    const paths = staticMapFilterPaths(
+    const paths = staticFilterPathsWithHits(
       [park],
       ["meet"],
       [{ name: "Testquartier", slug: "testquartier", kreis: 1 }],
+      "karte",
     );
     expect(paths.some((p) => /(^|\/)\d+$/.test(p.params.pfad))).toBe(false);
     expect(paths.some((p) => p.params.pfad === "treffpunkt")).toBe(true);

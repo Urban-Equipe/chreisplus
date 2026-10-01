@@ -5,8 +5,10 @@ import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
-import { staticFilterPaths } from "../lib/filter/enumerate";
-import { staticMapFilterPaths } from "../lib/karte/enumerate";
+import {
+  staticFilterPaths,
+  staticFilterPathsWithHits,
+} from "../lib/filter/enumerate";
 import { loadEntities } from "../lib/load-entities";
 import { requireSourceSchemasDir, resolveInstanceDir } from "../lib/paths";
 
@@ -25,7 +27,7 @@ function enumerateHitPaths(
         pfad,
       }),
     ),
-    ...staticMapFilterPaths(entities, keys, quartiere).map(
+    ...staticFilterPathsWithHits(entities, keys, quartiere, "karte").map(
       ({ params: { pfad } }) => ({
         mount: "karte",
         pfad,

@@ -53,14 +53,6 @@ def follow_selectors_hash(follow: CrawlFollow) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
-def fetch(
-    source: Source,
-    fixtures_dir: Path,
-    http: HttpConfig | None = None,
-) -> list[dict[str, Any]]:
-    return fetch_batch(source, fixtures_dir, http).records
-
-
 def fetch_batch(
     source: Source,
     fixtures_dir: Path,

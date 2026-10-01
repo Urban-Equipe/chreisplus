@@ -1,3 +1,4 @@
+import { basePrefix } from "../base-prefix";
 import type { JoinedEntity } from "../types";
 import { slugOf } from "./accessors";
 
@@ -8,8 +9,7 @@ export function entityPath(
   slug: string,
   base: string,
 ): string {
-  const prefix = base.endsWith("/") ? base : `${base}/`;
-  return `${prefix}de/${type}/${slug}/`;
+  return `${basePrefix(base)}de/${type}/${slug}/`;
 }
 
 export function canonicalUrl(path: string, site: string | null): string {

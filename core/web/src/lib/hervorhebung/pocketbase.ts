@@ -1,3 +1,4 @@
+import { escapePbFilter, pbRecords } from "../pb";
 import type { EntityTyp } from "./validate";
 
 export type PbConfig = {
@@ -34,10 +35,6 @@ type ListedRecord = {
   anzahl_tipps?: unknown;
 };
 
-function escapeFilterValue(value: string): string {
-  return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
-}
-
 function isStatus(value: unknown): value is HervorhebungStatus {
   return value === "tipp" || value === "fixiert" || value === "gesperrt";
 }
@@ -60,21 +57,10 @@ export function createHervorhebungClient(
   config: PbConfig,
   fetchImpl: typeof fetch = fetch,
 ) {
-  const recordsUrl = `${config.baseUrl.replace(/\/+$/, "")}/api/collections/${encodeURIComponent(config.collection)}/records`;
-  const authorizationHeaders = { Authorization: config.createToken };
-  const jsonHeaders = {
-    ...authorizationHeaders,
-    "Content-Type": "application/json",
-  };
-
-  async function expectOk(response: Response): Promise<Response> {
-    if (!response.ok) {
-      throw new Error(
-        `PocketBase request failed with status ${response.status}`,
-      );
-    }
-    return response;
-  }
+  const { recordsUrl, authorizationHeaders, jsonHeaders, expectOk } = pbRecords(
+    { ...config, token: config.createToken },
+    fetchImpl,
+  );
 
   return {
     async findByEntity(
@@ -82,7 +68,7 @@ export function createHervorhebungClient(
       entityTyp: EntityTyp,
       entityId: string,
     ): Promise<HervorhebungRecord | null> {
-      const filter = `instance = "${escapeFilterValue(instance)}" && entity_typ = "${escapeFilterValue(entityTyp)}" && entity_id = "${escapeFilterValue(entityId)}"`;
+      const filter = `instance = "${escapePbFilter(instance)}" && entity_typ = "${escapePbFilter(entityTyp)}" && entity_id = "${escapePbFilter(entityId)}"`;
       const url = new URL(recordsUrl);
       url.searchParams.set("filter", filter);
       url.searchParams.set("perPage", "2");

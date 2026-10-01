@@ -1,14 +1,11 @@
 import { agendaFilterPath } from "../agenda/paths";
+import { basePrefix } from "../base-prefix";
 import { serializeFilterPath } from "../filter/parse";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
 
-function prefix(base: string): string {
-  return base.endsWith("/") ? base : `${base}/`;
-}
-
 export function karteHubPath(base: string): string {
-  return `${prefix(base)}de/karte/`;
+  return `${basePrefix(base)}de/karte/`;
 }
 
 export function karteFilterPath(state: FilterState, base: string): string {
