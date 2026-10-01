@@ -870,4 +870,46 @@ describe("partitionAgendaRows", () => {
       /19\. August 2026/,
     );
   });
+
+  it("sorts a day by Zurich start clock after clipping spans and series", () => {
+    const late = new Date("2026-10-01T08:35:00+02:00");
+    const day = windowFor({ zeit: null, mount: "agenda", now: late })!;
+    const rest = remainingWindow(day, late)!;
+    const span = ak({
+      id: "ak_span",
+      slug: "span",
+      start: "2026-08-19T18:15:00+02:00",
+      ende: "2026-10-07T21:15:00+02:00",
+    });
+    const series = ak({
+      id: "ak_series",
+      slug: "series",
+      start: "2026-09-03T11:00:00+02:00",
+      ende: "2026-10-08T12:00:00+02:00",
+      wiederholung: "FREQ=WEEKLY;BYDAY=TH",
+    });
+    const morning = ak({
+      id: "ak_morning",
+      slug: "morning",
+      start: "2026-10-01T09:00:00+02:00",
+      ende: "2026-10-01T11:30:00+02:00",
+    });
+    const split = partitionAgendaRows(
+      agendaRows([span, series, morning], day),
+      rest,
+      late,
+      day,
+    );
+    const today = split.remaining.filter((row) => row.dayKey === "2026-10-01");
+
+    expect(today.map((row) => row.entity.slug)).toEqual([
+      "morning",
+      "series",
+      "series",
+      "series",
+      "series",
+      "series",
+      "span",
+    ]);
+  });
 });

@@ -3,7 +3,7 @@ import type { JoinedEntity } from "../types";
 import { type Occurrence, occurrences } from "./occurrences";
 import { intervalsOverlap, isPastOccurrence } from "./overlap";
 import type { TimeWindow } from "./windows";
-import { zurichMidnight } from "./zurich";
+import { getZurichParts, zurichMidnight } from "./zurich";
 
 const ZURICH_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Zurich",
@@ -92,6 +92,33 @@ function clipDay(row: AgendaRow, floor: Date): AgendaRow {
   return { ...row, dayKey: key };
 }
 
+/** Seconds since Zurich midnight. Day grouping already fixes the date, so a span or series
+ * that started on an earlier day sorts by this clock, not by the original instant. */
+function zurichStartSeconds(instant: Date): number {
+  const parts = getZurichParts(instant);
+  return parts.hour * 3600 + parts.minute * 60 + parts.second;
+}
+
+function compareAgendaRows(a: AgendaRow, b: AgendaRow): number {
+  if (a.dayKey !== b.dayKey) {
+    return a.dayKey < b.dayKey ? -1 : 1;
+  }
+
+  const clock =
+    zurichStartSeconds(a.occurrence.start) -
+    zurichStartSeconds(b.occurrence.start);
+  if (clock !== 0) {
+    return clock;
+  }
+
+  const absolute = a.occurrence.start.getTime() - b.occurrence.start.getTime();
+  if (absolute !== 0) {
+    return absolute;
+  }
+
+  return slugOf(a.entity).localeCompare(slugOf(b.entity));
+}
+
 export function partitionAgendaRows(
   rows: AgendaRow[],
   remaining: TimeWindow | null,
@@ -110,5 +137,7 @@ export function partitionAgendaRows(
       pastRows.push(clipDay(row, cal.start));
     }
   }
+  remainingRows.sort(compareAgendaRows);
+  pastRows.sort(compareAgendaRows);
   return { remaining: remainingRows, past: pastRows };
 }
