@@ -285,23 +285,16 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     window.addEventListener("touchend", onTouchEnd);
   };
 
-  const past = document.querySelector(".agenda-past");
   const layoutRoot = nav.parentElement;
   const resizeObserver =
     typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onLayout);
-  if (resizeObserver !== null) {
-    if (layoutRoot !== null) {
-      resizeObserver.observe(layoutRoot);
-    }
-    if (past instanceof HTMLElement) {
-      resizeObserver.observe(past);
-    }
+  if (resizeObserver !== null && layoutRoot !== null) {
+    resizeObserver.observe(layoutRoot);
   }
 
   window.addEventListener("scroll", syncFromScroll, { passive: true });
   window.addEventListener("resize", onLayout);
   window.addEventListener("load", onLayout);
-  past?.addEventListener("toggle", onLayout);
   dial?.addEventListener("pointerdown", onPointerDown);
   applyFromScroll();
 
@@ -311,7 +304,6 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     window.removeEventListener("scroll", syncFromScroll);
     window.removeEventListener("resize", onLayout);
     window.removeEventListener("load", onLayout);
-    past?.removeEventListener("toggle", onLayout);
     dial?.removeEventListener("pointerdown", onPointerDown);
     setDragging(false);
     if (raf !== 0) {

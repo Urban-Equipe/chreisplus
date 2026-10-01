@@ -1376,9 +1376,7 @@ describe("zero-hit noindex", () => {
       join(webRoot, "src/components/AgendaSeite.astro"),
       "utf8",
     );
-    expect(agenda).toContain(
-      "const noindex = rows.length === 0 && pastRows.length === 0",
-    );
+    expect(agenda).toContain("const noindex = rows.length === 0");
     expect(agenda).toContain("noindex={noindex}");
   });
 

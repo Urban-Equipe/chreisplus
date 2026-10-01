@@ -67,10 +67,9 @@ describe("mountAgendaDayRail layout cache", () => {
     "utf8",
   );
 
-  it("invalidates cached section tops when past or images shift layout", () => {
+  it("invalidates cached section tops when images shift layout", () => {
     expect(src).toContain("new ResizeObserver");
-    expect(src).toContain('querySelector(".agenda-past")');
-    expect(src).toContain('addEventListener("toggle"');
+    expect(src).not.toContain('querySelector(".agenda-past")');
     expect(src).toContain('addEventListener("load"');
   });
 

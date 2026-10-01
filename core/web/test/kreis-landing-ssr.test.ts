@@ -155,7 +155,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       const h2 = [...html.matchAll(/<h2\b[^>]*>([^<]*)<\/h2>/g)].map(
         (match) => match[1],
       );
-      expect(h2).toEqual(["Demnächst", "Treffpunkte in der Stadt"]);
+      expect(h2).toEqual(["Demnächst", "Was läuft wo?"]);
       expect(html).toContain('aria-label="Hervorhebungen"');
       expect(html).toContain("Zufallstreffer");
       expect(html).toContain("/de/treffpunkt/park/");

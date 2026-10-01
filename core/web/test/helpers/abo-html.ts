@@ -157,14 +157,14 @@ export function expectNoCalendarLink(html: string): void {
   const panel = html.match(/<section class="abo-panel"[\s\S]*?<\/section>/);
   const scope = panel?.[0] ?? html;
   expect(scope).not.toContain('href="/export/');
-  expect(scope).not.toContain("In den Kalender");
+  expect(scope).not.toContain("Zu meinem Kalender hinzufügen");
 }
 
 export function expectCalendarLink(html: string, href: string): void {
   const panel = html.match(/<section class="abo-panel"[\s\S]*?<\/section>/);
   const scope = panel?.[0] ?? html;
   expect(scope).toContain(`href="${href}"`);
-  expect(scope).toContain("In den Kalender");
+  expect(scope).toContain("Zu meinem Kalender hinzufügen");
 }
 
 export function expectAboBrowseSemantics(html: string): void {
