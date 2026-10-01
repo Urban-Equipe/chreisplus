@@ -35,9 +35,9 @@ const { icon } = Astro.props;
 <style>
 .category-icon-chip__glyph {
   background-color: currentColor;
-  block-size: 32px;
+  block-size: var(--category-icon-glyph, 32px);
   display: block;
-  inline-size: 32px;
+  inline-size: var(--category-icon-glyph, 32px);
   mask-image: var(--category-icon-mask);
   mask-mode: alpha;
   mask-repeat: no-repeat;

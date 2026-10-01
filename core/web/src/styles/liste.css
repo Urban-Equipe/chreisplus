@@ -96,6 +96,7 @@ html {
 }
 
 .entry-card__chips .category-icon-chip {
+  --category-icon-glyph: 36px;
   align-items: center;
   background: var(--marker-bg, var(--color-type-aktivitaet-marker));
   border: 2px solid var(--marker-text, var(--color-type-aktivitaet-marker-text));
