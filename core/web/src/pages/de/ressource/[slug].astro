@@ -14,6 +14,7 @@ import {
   quelleLinkText,
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
+import { entityMetaDescription } from "../../../lib/detail/meta";
 import {
   canonicalUrl,
   entityPath,
@@ -75,7 +76,6 @@ const detailStyles = [
 const rawBeschreibung = beschreibungDe(entity);
 const capped =
   rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
-const description = capped ?? title;
 const canonical = canonicalUrl(
   entityPath("ressource", slugOf(entity), base),
   site,
@@ -98,6 +98,12 @@ const treffpunktOk =
     : null;
 const pin = resolveMapPin(entity, byId, base);
 const showOrt = treffpunktOk !== null || pin !== null;
+const description = entityMetaDescription({
+  type: "ressource",
+  title,
+  beschreibung: capped,
+  place: treffpunktOk === null ? null : titelDe(treffpunktOk),
+});
 const pins = pinColorsForEntity(entity.entitaet, theme.types);
 ---
 
