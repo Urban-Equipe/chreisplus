@@ -1,5 +1,6 @@
 ---
 import { formatStandVisible } from "../lib/detail/format";
+import { quelleDomId } from "../lib/quellen/anchor";
 import {
   formatErfassteEntitaeten,
   type QuelleOrgCardModel,
@@ -37,7 +38,7 @@ const countsLine = formatErfassteEntitaeten(model.counts);
     )}
     <ul class="quelle-org-card__sources">
       {model.sources.map((source) => (
-        <li class="quelle-org-card__source">
+        <li class="quelle-org-card__source" id={quelleDomId(source.id) ?? undefined}>
           {source.href !== null ? (
             <a class="quelle-org-card__source-name" href={source.href}>
               {source.name}

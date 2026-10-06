@@ -264,11 +264,7 @@ describe("DetailOrt", () => {
     );
     expect(component).toContain("page-shell--detail-prose");
     expect(component).toContain('class="detail-ort__lines" data-pagefind-body');
-    for (const page of [
-      "aktivitaet/[slug].astro",
-      "ressource/[slug].astro",
-      "treffpunkt/[slug].astro",
-    ]) {
+    for (const page of ["ressource/[slug].astro", "treffpunkt/[slug].astro"]) {
       const astro = readFileSync(join(webRoot, "src/pages/de", page), "utf8");
       const formAt = astro.indexOf("<KorrekturhinweisForm");
       const mapAt = astro.indexOf("<DetailOrt");
@@ -280,6 +276,14 @@ describe("DetailOrt", () => {
       );
       expect(between, page).toMatch(/<\/div>|detail-sheet/);
     }
+    const aktivitaet = readFileSync(
+      join(webRoot, "src/pages/de/aktivitaet/[slug].astro"),
+      "utf8",
+    );
+    expect(aktivitaet).not.toContain("<DetailOrt");
+    expect(aktivitaet.indexOf("<KorrekturhinweisForm")).toBeGreaterThan(
+      aktivitaet.indexOf("<Karte"),
+    );
     const treffpunkt = readFileSync(
       join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
       "utf8",
