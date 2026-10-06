@@ -73,7 +73,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     const html = await response.text();
     expect(html).toContain("<h1>Kreis 1</h1>");
-    expect(html).toContain("<title>Kreis 1</title>");
+    expect(html).toContain("<title>Kreis 1 – Chreis+</title>");
     expect(html).toContain("Aktivitäten und Treffpunkte im Kreis 1.");
     expect(html).toContain("Das läuft heute im Kreis 1");
     expect(html).toContain("Alles in deinem Quartier");
@@ -135,7 +135,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain('<h1 id="start-was">Was läuft im</h1>');
       expect(html).not.toContain("start-qmark");
       expect(html).not.toContain("agenda-stand");
-      expect(html).toContain("<title>Was läuft im</title>");
+      expect(html).toContain("<title>Was läuft im – Chreis+</title>");
       expect(html).toContain("Aktivitäten und Treffpunkte.");
       expect(html).toContain('<link rel="canonical" href="/de/">');
       expect(html).toContain(">Kreis wählen<");

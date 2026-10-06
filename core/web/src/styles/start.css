@@ -43,9 +43,14 @@
 
 .start-hero__kreise {
   height: 22rem;
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
   position: relative;
+}
+
+.start-hero__feld {
+  inset: 1.75rem;
+  position: absolute;
 }
 
 .start-kreis {
@@ -175,9 +180,15 @@
   .start-hero__kreise {
     height: auto;
     inset-block: 0;
-    inset-inline-end: 0;
+    inset-inline: auto 0;
+    overflow: visible;
     position: absolute;
-    width: min(38%, 9rem);
+    width: min(46%, 12rem);
+  }
+
+  .start-hero__feld {
+    inset: 1.75rem 0.5rem;
+    width: auto;
   }
 
   .start-kreis--a {

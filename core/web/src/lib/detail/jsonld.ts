@@ -91,6 +91,7 @@ export function buildJsonLd(input: {
   entities: JoinedEntity[];
   base: string;
   site: string | null;
+  image?: string | null;
 }): Record<string, unknown> {
   const { entity, entities, base, site } = input;
   const byId = indexById(entities);
@@ -103,6 +104,9 @@ export function buildJsonLd(input: {
     url: id,
     name: titelDe(entity),
   };
+  if (input.image != null && input.image !== "") {
+    ld.image = input.image;
+  }
 
   if (entity.entitaet === "treffpunkt") {
     ld["@type"] = "Place";

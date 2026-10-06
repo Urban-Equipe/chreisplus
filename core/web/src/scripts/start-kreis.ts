@@ -106,7 +106,7 @@ if (typeof document !== "undefined") {
           event.clientX,
           event.clientY,
           reach,
-          36,
+          96,
         );
         state.tx = push.x;
         state.ty = push.y;

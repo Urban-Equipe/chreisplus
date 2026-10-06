@@ -22,6 +22,7 @@ import {
   formatWallTime,
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
+import { entityMetaDescription } from "../../../lib/detail/meta";
 import { mapsRouteHref } from "../../../lib/detail/maps-route";
 import {
   activityCalendarPath,
@@ -29,6 +30,7 @@ import {
   entityPath,
   staticPathsFor,
 } from "../../../lib/detail/paths";
+import { sharePreviewImage } from "../../../lib/detail/share-image";
 import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import { indexById, resolveRef } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
@@ -86,12 +88,23 @@ const detailStyles = [
 const rawBeschreibung = beschreibungDe(entity);
 const capped =
   rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
-const description = capped ?? title;
 const canonical = canonicalUrl(
   entityPath("aktivitaet", slugOf(entity), base),
   site,
 );
-const jsonLd = buildJsonLd({ entity, entities, base, site });
+const previewImage = sharePreviewImage({
+  image: detailModel.image,
+  logo: themeAssets.logo,
+  base,
+  site,
+});
+const jsonLd = buildJsonLd({
+  entity,
+  entities,
+  base,
+  site,
+  image: detailModel.image.kind === "url" ? previewImage : null,
+});
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const byId = indexById(entities);
 const sourceUrl = publicQuelleHref(entity, byId);
@@ -205,6 +218,12 @@ const routeHref =
       });
 const featuresJson =
   pin === null ? null : JSON.stringify(buildMapFeatures([entity], byId, base));
+const description = entityMetaDescription({
+  type: "aktivitaet",
+  title,
+  beschreibung: capped,
+  place: routeAddress === "" ? null : routeAddress,
+});
 ---
 
 <!doctype html>
@@ -214,6 +233,7 @@ const featuresJson =
       title={title}
       description={description}
       canonical={canonical}
+      image={previewImage}
       jsonLd={jsonLd}
     />
     <ThemeStyles />
