@@ -1,5 +1,5 @@
 import { optionalThemeAssetUrl } from "../theme/asset-url";
-import { isLocalImageSrc, type CardImage } from "../theme/resolve-image";
+import { type CardImage, isLocalImageSrc } from "../theme/resolve-image";
 import { canonicalUrl } from "./paths";
 
 /** Absolute preview image for a shared Aktivität or Treffpunkt. */
