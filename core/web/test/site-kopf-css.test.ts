@@ -24,7 +24,7 @@ describe("SiteKopf and card-list markup", () => {
     const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
 
     expect(css).toContain("--group-color: var(--color-type-aktivitaet)");
-    expect(css).toContain(".site-header::after");
+    expect(css).toContain(".site-header__rule");
     expect(css).toMatch(
       /\.site-header__group summary::before\s*\{[^}]*height:\s*4px/s,
     );
