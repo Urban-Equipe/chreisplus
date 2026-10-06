@@ -14,6 +14,7 @@ import {
   titelDe,
 } from "../../../lib/detail/accessors";
 import {
+  activityAddressHeading,
   capBeschreibung,
   formatStandVisible,
   formatSwissPlace,
@@ -168,12 +169,18 @@ const ownPin =
   Number.isFinite(entity.lat) &&
   typeof entity.lon === "number" &&
   Number.isFinite(entity.lon);
+const addressHeading =
+  place?.kind === "address"
+    ? activityAddressHeading(place.adresse, place.quartier)
+    : null;
 const locationTitle =
   place?.kind === "treffpunkt"
     ? place.label
-    : place?.kind === "address" || ownPin
-      ? "Ort"
-      : null;
+    : addressHeading !== null
+      ? addressHeading.title
+      : ownPin
+        ? "Ort"
+        : null;
 const locationHref = place?.kind === "treffpunkt" ? place.href : null;
 const locationAddress =
   place?.kind === "treffpunkt"
@@ -181,16 +188,20 @@ const locationAddress =
         stringField(treffpunktOk ?? entity, "adresse") ?? adresse,
         stringField(treffpunktOk ?? entity, "quartier") ?? quartier,
       )
-    : place?.kind === "address"
-      ? formatSwissPlace(place.adresse, place.quartier)
-      : "";
+    : (addressHeading?.line ?? "");
+const routeAddress = [
+  locationTitle !== null && locationTitle !== "Ort" ? locationTitle : null,
+  locationAddress !== "" ? locationAddress : null,
+]
+  .filter((part): part is string => part !== null)
+  .join(", ");
 const routeHref =
   locationTitle === null
     ? null
     : mapsRouteHref({
         lat: pin?.lat,
         lon: pin?.lon,
-        address: locationAddress,
+        address: routeAddress,
       });
 const featuresJson =
   pin === null ? null : JSON.stringify(buildMapFeatures([entity], byId, base));
