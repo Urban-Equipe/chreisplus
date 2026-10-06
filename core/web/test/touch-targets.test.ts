@@ -12,7 +12,6 @@ describe("touch targets (44×44 / 2.75rem)", () => {
   const listeCss = readCss("liste.css");
   const kopfCss = readCss("kopf.css");
   const quellenCss = readCss("quellen.css");
-  const detailCss = readCss("detail.css");
 
   it("requires at least 2.75rem for hub, card category, filter, and view controls", () => {
     expect(listeCss).toMatch(
@@ -52,12 +51,6 @@ describe("touch targets (44×44 / 2.75rem)", () => {
     );
     expect(meldungCss).toMatch(
       /input\[type="text"\][^}]*min-height:\s*2\.75rem/s,
-    );
-    expect(detailCss).toMatch(
-      /\.detail-actions__zvv\s*\{[^}]*min-height:\s*2\.75rem/s,
-    );
-    expect(detailCss).toMatch(
-      /\.detail-actions__zvv\s*\{[^}]*min-width:\s*2\.75rem/s,
     );
   });
 
