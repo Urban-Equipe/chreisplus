@@ -9,7 +9,7 @@ related_targets: ["route:/diagnostics"]
 
 Mode: Operate. Audience: residents and visitors opening a city instance. Job: choose a Kreis, or scan what is on in the whole city right now. Action: open a Kreis landing, an activity, a Treffpunkt, or the full Agenda and Karte.
 
-Content, in order: hero, highlight, Demnächst, map. The hero holds the instance title and subtitle when `start.yml` supplies them, then “Was läuft im” and the Kreis select. Circles in the season’s three type colours sit beside that stack (cropped behind it on a narrow screen). Activities and Treffpunkte use the Kreis-landing rules across every Quartier. No filter bar, Ansicht switch, week rail, or Abo panel. Usable without JavaScript. `core/` stays city-agnostic; a city name in the title lives in the instance.
+Content, in order: hero, highlight, Demnächst, map. The hero holds the instance title and subtitle when `start.yml` supplies them, then “Was läuft im” and the Kreis select. Circles in the season’s three type colours sit beside that stack and stay whole while they drift. Activities and Treffpunkte use the Kreis-landing rules across every Quartier. No filter bar, Ansicht switch, week rail, or Abo panel. Usable without JavaScript. `core/` stays city-agnostic; a city name in the title lives in the instance.
 
 ## Direction contract
 
