@@ -181,7 +181,7 @@ describe("EintragsKarte theming", () => {
   });
 
   it("gives every detail type a themed hero and marker link", () => {
-    for (const typeKey of ["aktivitaet", "ressource", "treffpunkt"]) {
+    for (const typeKey of ["ressource", "treffpunkt"]) {
       const page = readFileSync(
         join(webRoot, `src/pages/de/${typeKey}/[slug].astro`),
         "utf8",
@@ -191,6 +191,13 @@ describe("EintragsKarte theming", () => {
       expect(page).toContain('class="marker-link"');
       expect(page).toContain("<ThemeStyles />");
     }
+
+    const aktivitaet = readFileSync(
+      join(webRoot, "src/pages/de/aktivitaet/[slug].astro"),
+      "utf8",
+    );
+    expect(aktivitaet).toContain('class="detail-hero__bild');
+    expect(aktivitaet).toContain("<ThemeStyles />");
   });
 });
 

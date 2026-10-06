@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { quelleDomId } from "../src/lib/quellen/anchor";
 import {
   assertNoClientJs,
   assertNoClientJsExceptLocatorKarte,
@@ -735,7 +736,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(wocheHtml).toContain(">Park</a>");
       expect(wocheHtml).not.toContain("<h2>Treffpunkt</h2>");
       expect(wocheHtml).toContain(">Weitere Infos<");
-      expect(wocheHtml).toContain('href="/de/quellen/#quelle-src-a"');
+      expect(wocheHtml).toContain(
+        `href="/de/quellen/#${quelleDomId("src-a")}"`,
+      );
       expect(wocheHtml).toContain('href="/de/kalender/aktivitaet/woche/"');
       expect(wocheHtml).not.toContain('class="entry-card__time"');
 

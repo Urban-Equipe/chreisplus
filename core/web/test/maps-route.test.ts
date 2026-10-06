@@ -27,10 +27,10 @@ describe("mapsRouteHref", () => {
 
 describe("quelleVerzeichnisHref", () => {
   it("jumps to the source row", () => {
-    expect(quelleDomId("src-a")).toBe("quelle-src-a");
-    expect(quelleVerzeichnisHref("/", "src-a")).toBe(
-      "/de/quellen/#quelle-src-a",
-    );
+    const srcA = quelleDomId("src-a");
+    expect(srcA).toMatch(/^quelle-[a-z0-9]+$/);
+    expect(quelleVerzeichnisHref("/", "src-a")).toBe(`/de/quellen/#${srcA}`);
+    expect(quelleDomId("jsonld")).not.toMatch(/\bjsonld\b/);
     expect(quelleDomId("///")).toBeNull();
     expect(quelleVerzeichnisHref("/", "///")).toBe("/de/quellen/");
   });
