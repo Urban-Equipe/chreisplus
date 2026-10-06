@@ -330,7 +330,8 @@
 .aktivitaet__frame .detail-when.aktivitaet__when .detail-when__date,
 .aktivitaet__frame .detail-when.aktivitaet__when .detail-when__wiederholung {
   color: inherit;
-  font-size: 1rem;
+  font-size: 1.2rem;
+  font-weight: 900;
 }
 
 .aktivitaet__copy {
@@ -460,6 +461,7 @@
 
 .aktivitaet-ort .maplibregl-ctrl-attrib.maplibregl-compact-show {
   background: transparent;
+  border-radius: 0;
   padding: 0;
 }
 
@@ -470,9 +472,20 @@
 }
 
 .aktivitaet-ort
+  .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  background-color: var(--color-paper, #fff);
+  border-radius: 0;
+  color: var(--color-ink, #231f20);
+  max-inline-size: min(18rem, 80%);
+  padding: 0.35rem 1.75rem 0.35rem 0.5rem;
+}
+
+.aktivitaet-ort
   .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show)
   .maplibregl-ctrl-attrib-inner {
   display: block;
+  font-size: 0.75rem;
+  line-height: 1.3;
 }
 
 .aktivitaet-ort__text {
@@ -634,8 +647,15 @@
 
   .aktivitaet__meta,
   .aktivitaet-ort,
-  .aktivitaet__after,
+  .aktivitaet__after {
+    margin-block-start: 2.5rem;
+  }
+
   .aktivitaet__end {
+    margin-block-start: 0;
+  }
+
+  .aktivitaet__after:has(.aktivitaet__more) .aktivitaet__end {
     margin-block-start: 2.5rem;
   }
 }
