@@ -99,3 +99,18 @@ const { base } = Astro.props;
     </div>
   </div>
 </footer>
+<script>
+import { applyExternalTargets } from "../lib/external-link";
+
+applyExternalTargets(document);
+document.addEventListener(
+  "click",
+  (event) => {
+    const node = event.target;
+    if (!(node instanceof Element)) return;
+    const anchor = node.closest("a[href]");
+    if (anchor !== null) applyExternalTargets(anchor);
+  },
+  true,
+);
+</script>
