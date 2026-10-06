@@ -24,10 +24,8 @@ import {
 import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
 function portalNavHtml(html: string): string {
-  return html.slice(
-    html.indexOf('aria-label="Portalnavigation"'),
-    html.indexOf("header-search"),
-  );
+  const start = html.indexOf('aria-label="Portalnavigation"');
+  return html.slice(start, html.indexOf("</nav>", start));
 }
 
 function ansichtHtml(html: string): string {
