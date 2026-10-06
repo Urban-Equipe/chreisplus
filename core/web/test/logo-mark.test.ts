@@ -22,10 +22,10 @@ describe("LogoMark and reference header", () => {
     expect(header).not.toContain('name="site-kopf-nav"');
     const positions = [
       header.indexOf("<LogoMark"),
+      header.indexOf('class="header-search"'),
       header.indexOf("Aktivitäten"),
       header.indexOf("Ressourcen"),
       header.indexOf("Treffpunkte"),
-      header.indexOf('class="header-search"'),
     ];
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));

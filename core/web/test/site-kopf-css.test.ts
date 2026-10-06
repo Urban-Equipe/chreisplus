@@ -24,7 +24,7 @@ describe("SiteKopf and card-list markup", () => {
     const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
 
     expect(css).toContain("--group-color: var(--color-type-aktivitaet)");
-    expect(css).toContain(".site-header::after");
+    expect(css).toContain(".site-header__rule");
     expect(css).toMatch(
       /\.site-header__group summary::before\s*\{[^}]*height:\s*4px/s,
     );
@@ -76,6 +76,10 @@ describe("SiteKopf and card-list markup", () => {
   });
 
   it("covers review hardening for focus, motion, stagger, and breakpoint", () => {
+    const component = readFileSync(
+      join(webRoot, "src/components/Header.astro"),
+      "utf8",
+    );
     const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
 
     expect(css).toContain(".site-header__group summary:focus-visible");
@@ -86,12 +90,21 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toContain("content-visibility: hidden");
     expect(css).toContain("allow-discrete");
     expect(css).toContain(".site-header__group:not([open])");
-    expect(css).toMatch(/@media \(max-width: 63\.999rem\)/);
+    expect(css).toMatch(
+      /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header__rule\s*\{[^}]*display:\s*none/,
+    );
     const reducedMotionBlock = css.slice(
       css.indexOf("@media (prefers-reduced-motion: reduce)"),
     );
     expect(reducedMotionBlock).toContain(".site-header__links li");
     expect(reducedMotionBlock).toContain("transition: none");
+    expect(css).toMatch(
+      /\.site-menu__bars span\s*\{[^}]*background:\s*var\(--color-ink/,
+    );
+    expect(css).not.toMatch(/\.site-menu__bars span\s*\{[^}]*--color-type-/);
+    expect(css).toContain(".site-menu__state:checked ~ .site-menu__panel");
+    expect(css).toContain("width: 8.5rem");
+    expect(component).toContain('class="site-menu__tools"');
     expect(css).toContain(".header-search__page-link");
     expect(css).toMatch(/\.header-search__page-link[\s\S]*inline-flex/);
   });
