@@ -33,5 +33,4 @@ describe("LogoMark and reference header", () => {
     expect(header).toContain("href={`${base}de/suche/`}");
     expect(header).toContain("open={searchFormId !== undefined}");
   });
-
 });
