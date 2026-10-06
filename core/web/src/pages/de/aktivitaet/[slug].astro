@@ -103,7 +103,6 @@ const pin = resolveMapPin(entity, byId, base);
 const pins = pinColorsForEntity(entity.entitaet, theme.types);
 const org = resolveRef(entity.organisation_id, byId);
 const orgName = org !== null ? stringField(org, "name") : null;
-const orgWebsite = org !== null ? stringField(org, "website") : null;
 const adresse = stringField(entity, "adresse");
 const quartier = stringField(entity, "quartier");
 const weblokalisierung = stringField(entity, "weblokalisierung");
@@ -163,10 +162,15 @@ if (treffpunktOk !== null) {
   }
 }
 
+const ownPin =
+  typeof entity.lat === "number" &&
+  Number.isFinite(entity.lat) &&
+  typeof entity.lon === "number" &&
+  Number.isFinite(entity.lon);
 const locationTitle =
   place?.kind === "treffpunkt"
     ? place.label
-    : place?.kind === "address" || pin !== null
+    : place?.kind === "address" || ownPin
       ? "Ort"
       : null;
 const locationHref = place?.kind === "treffpunkt" ? place.href : null;
@@ -265,23 +269,9 @@ const featuresJson =
             <aside class="aktivitaet__meta" aria-label="Angaben">
               <div class="aktivitaet__meta-body">
                 {orgName !== null && <p class="aktivitaet__org">{orgName}</p>}
-                {orgWebsite !== null && (
-                  <p class="aktivitaet__org-link">
-                    <a href={orgWebsite}>{orgWebsite}</a>
-                  </p>
-                )}
                 {categoryLine !== "" && (
                   <p class="aktivitaet__categories">{categoryLine}</p>
                 )}
-                <p class="aktivitaet__stand">
-                  {entity.last_seen ? (
-                    <>
-                      Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
-                    </>
-                  ) : (
-                    "Stand unbekannt"
-                  )}
-                </p>
               </div>
               <div class="aktivitaet__meta-actions">
                 <ul class="aktivitaet__tools">
@@ -338,7 +328,6 @@ const featuresJson =
                     />
                   </li>
                 </ul>
-                <p class="aktivitaet__url" data-share-url>{canonical}</p>
                 <p
                   class="visually-hidden"
                   data-share-status
@@ -415,24 +404,13 @@ const featuresJson =
         const status = button
           .closest(".aktivitaet__meta-actions")
           ?.querySelector("[data-share-status]");
-        const field = button
-          .closest(".aktivitaet__meta-actions")
-          ?.querySelector("[data-share-url]");
         try {
           await navigator.clipboard.writeText(url);
           if (status instanceof HTMLElement)
             status.textContent = "Link kopiert.";
         } catch {
-          if (field instanceof HTMLElement) {
-            const range = document.createRange();
-            range.selectNodeContents(field);
-            const selection = window.getSelection();
-            selection?.removeAllRanges();
-            selection?.addRange(range);
-          }
-          if (status instanceof HTMLElement) {
-            status.textContent = "Link markiert. Bitte kopieren.";
-          }
+          if (status instanceof HTMLElement)
+            status.textContent = "Kopieren fehlgeschlagen.";
         }
       });
     }

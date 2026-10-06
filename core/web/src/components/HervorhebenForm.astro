@@ -64,7 +64,11 @@ const firmaId = `hervorheben-firma-${eintragId}`;
         >{HERVORHEBEN_BUTTON}</span
       >
     </button>
-    <p class="hervorheben-status" data-hervorheben-live aria-live="polite"></p>
+    <p
+      class:list={["hervorheben-status", compact && "visually-hidden"]}
+      data-hervorheben-live
+      aria-live="polite"
+    ></p>
   </form>
 </section>
 
@@ -103,7 +107,14 @@ for (const form of document.querySelectorAll("form[data-hervorheben]")) {
         throw new Error("tipp failed");
       }
       button.dataset.state = "vorgemerkt";
-      button.textContent = HERVORHEBEN_VORGEMERKT;
+      if (button.closest(".hervorheben--compact") instanceof HTMLElement) {
+        const label = button.querySelector("span");
+        if (label instanceof HTMLElement) {
+          label.textContent = HERVORHEBEN_VORGEMERKT;
+        }
+      } else {
+        button.textContent = HERVORHEBEN_VORGEMERKT;
+      }
       if (live instanceof HTMLElement) {
         live.textContent = HERVORHEBEN_BESTAETIGUNG;
       }
