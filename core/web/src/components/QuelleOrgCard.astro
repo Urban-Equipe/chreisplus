@@ -1,5 +1,6 @@
 ---
 import { formatStandVisible } from "../lib/detail/format";
+import { externalLinkAttrs } from "../lib/external-link";
 import { quelleDomId } from "../lib/quellen/anchor";
 import {
   formatErfassteEntitaeten,
@@ -20,7 +21,7 @@ const countsLine = formatErfassteEntitaeten(model.counts);
   <article class="quelle-org-card">
     <h2>
       {model.website !== null ? (
-        <a href={model.website}>{model.name}</a>
+        <a href={model.website} {...externalLinkAttrs(model.website, Astro.url.href)}>{model.name}</a>
       ) : (
         model.name
       )}
@@ -40,7 +41,7 @@ const countsLine = formatErfassteEntitaeten(model.counts);
       {model.sources.map((source) => (
         <li class="quelle-org-card__source" id={quelleDomId(source.id) ?? undefined}>
           {source.href !== null ? (
-            <a class="quelle-org-card__source-name" href={source.href}>
+            <a class="quelle-org-card__source-name" href={source.href} {...externalLinkAttrs(source.href, Astro.url.href)}>
               {source.name}
             </a>
           ) : (

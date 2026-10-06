@@ -23,6 +23,7 @@ import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import { indexById, resolveRef } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
+import { externalLinkAttrs } from "../../../lib/external-link";
 import { buildMapFeatures } from "../../../lib/karte/features";
 import { pinColorsForEntity } from "../../../lib/karte/pin-colors";
 import { resolveMapPin } from "../../../lib/karte/resolve-pin";
@@ -134,7 +135,7 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
           )}
           {quelleLinks.map((link) => (
             <p>
-              Quelle: <a class="marker-link" href={link.href}>{link.text}</a>
+              Quelle: <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>
             </p>
           ))}
           <p>

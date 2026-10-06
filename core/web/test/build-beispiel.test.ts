@@ -76,7 +76,7 @@ describe.skipIf(!beispiel)(
       );
       expect(nullpunktHtml).toMatch(/<p>Quelle: <a class="marker-link"/);
       expect(nullpunktHtml).toMatch(
-        /Quelle: <a class="marker-link" href="https:\/\/example\.org">example\.org<\/a>/,
+        /Quelle: <a class="marker-link" href="https:\/\/example\.org" target="_blank" rel="noopener noreferrer">example\.org<\/a>/,
       );
       expect(nullpunktHtml).not.toContain("file:treffpunkte.json");
       const nullpunktKorrektur = nullpunktHtml.slice(
@@ -84,7 +84,7 @@ describe.skipIf(!beispiel)(
         nullpunktHtml.indexOf('<form class="meldung-form"'),
       );
       expect(nullpunktKorrektur).toMatch(
-        /Quelle: <a class="marker-link" href="https:\/\/example\.org">orte<\/a>/,
+        /Quelle: <a class="marker-link" href="https:\/\/example\.org" target="_blank" rel="noopener noreferrer">orte<\/a>/,
       );
       expect(nullpunktKorrektur).not.toMatch(/Quelle:<a/);
 
