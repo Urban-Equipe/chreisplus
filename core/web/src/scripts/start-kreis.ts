@@ -99,6 +99,9 @@ if (typeof document !== "undefined") {
           ty: 0,
         };
         const rect = circle.getBoundingClientRect();
+        if (rect.width === 0) {
+          continue;
+        }
         const reach = Math.max(rect.width, rect.height) + 96;
         const push = circlePush(
           rect.left + rect.width / 2 - state.x,
