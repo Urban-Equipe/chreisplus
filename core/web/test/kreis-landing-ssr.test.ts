@@ -128,6 +128,10 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(response.status, pathname).toBe(200);
       expect(response.headers.get("cache-control")).toBe("private, no-store");
       const html = await response.text();
+      expect(html.indexOf('class="start-hero"')).toBeLessThan(
+        html.indexOf('aria-label="Hervorhebungen"'),
+      );
+      expect(html).toContain('class="start-hero__kreise"');
       expect(html).toContain('<h1 id="start-was">Was läuft im</h1>');
       expect(html).not.toContain("start-qmark");
       expect(html).not.toContain("agenda-stand");

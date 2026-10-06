@@ -418,9 +418,10 @@ export function cityLandingJsonLd(input: {
   landing: CityLanding;
   base: string;
   site: string | null;
+  name?: string;
 }): Record<string, unknown> | null {
   return collectionJsonLd({
-    name: CITY_START_NAME,
+    name: input.name ?? CITY_START_NAME,
     path: startPath(input.base),
     activities: input.landing.activities,
     places: input.landing.places,
