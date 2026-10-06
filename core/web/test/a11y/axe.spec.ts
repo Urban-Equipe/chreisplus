@@ -115,6 +115,7 @@ test("Ressourcen submenu exposes one link and orientation labels", async ({
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(new URL("/de/liste/", baseUrl).toString());
+  await page.getByRole("checkbox", { name: "Menü" }).check();
   const group = page.locator(".site-header__group--ressource");
   await group.locator("summary").click();
   await expect(group.locator(".site-header__links a")).toHaveCount(1);
