@@ -10,7 +10,6 @@ import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
 import { karteFilterPath } from "../lib/karte/paths";
 import { resolveInstanceDir } from "../lib/paths";
-import { loadTheme } from "../lib/theme/load-theme";
 import type { EntityTypeKey } from "../lib/theme/types";
 import LogoMark from "./LogoMark.astro";
 import NavArrow from "./NavArrow.astro";
@@ -36,7 +35,6 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const kategorien = loadKategorien(instanceDir);
-const theme = loadTheme(instanceDir);
 type PortalType = "treffpunkt" | "aktivitaet" | "ressource";
 
 function typeState(typ: PortalType): FilterState {
@@ -93,7 +91,7 @@ const ressourcenHref = typeHref("ressource");
     href={`${base}de/`}
     aria-label="Chreisplus Startseite"
   >
-    <LogoMark base={base} activeType={activeType} assets={theme.assets} />
+    <LogoMark activeType={activeType} />
   </a>
 
   <nav class="site-header__nav" aria-label="Portalnavigation">

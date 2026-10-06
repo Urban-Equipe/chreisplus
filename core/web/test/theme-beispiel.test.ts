@@ -81,9 +81,9 @@ describe("beispiel-stadt theme", () => {
       expect(html).toContain("--color-type-aktivitaet-marker-text:");
       expect(html).toContain("theme-assets/fonts/roboto-regular.woff2");
       expect(html).toContain("theme-assets/fonts/roboto-black.woff2");
-      expect(html).toContain('src="/theme-assets/logo-wordmark.png"');
-      expect(html).toContain('class="logo-mark__accent"');
-      expect(html).toContain("/theme-assets/logo-accent-mask.png");
+      expect(html).toContain('viewBox="0 0 861.19 472.12"');
+      expect(html).toContain('class="logo-mark__face"');
+      expect(html).not.toContain("/theme-assets/logo-wordmark.png");
       expect(html).not.toContain("fonts.googleapis");
       expect(stripUmamiScripts(html)).not.toMatch(/src="https:\/\//);
       expect(html).not.toMatch(
