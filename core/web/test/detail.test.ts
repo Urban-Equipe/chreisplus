@@ -12,7 +12,9 @@ import { describe, expect, it } from "vitest";
 import { beschreibungDe, slugOf, titelDe } from "../src/lib/detail/accessors";
 import { assertUniqueSlugs } from "../src/lib/detail/collisions";
 import {
+  activityAddressHeading,
   BESCHREIBUNG_MAX,
+  beschreibungBlocks,
   capBeschreibung,
   formatStandVisible,
   formatWallClock,
@@ -246,6 +248,36 @@ describe("capBeschreibung", () => {
     expect(graphemeCount(capped)).toBeLessThanOrEqual(160);
     expect(capped).toContain("😀");
     expect(capped).not.toContain("danach");
+  });
+});
+
+describe("beschreibungBlocks", () => {
+  it("drops a leading blockquote marker", () => {
+    expect(
+      beschreibungBlocks("Geteilt:\n\n> WhatsApp-Gruppe Spielabende"),
+    ).toEqual([
+      { kind: "p", parts: [{ kind: "text", text: "Geteilt:" }] },
+      {
+        kind: "p",
+        parts: [{ kind: "text", text: "WhatsApp-Gruppe Spielabende" }],
+      },
+    ]);
+  });
+});
+
+describe("activityAddressHeading", () => {
+  it("uses a digit-free adresse as the heading", () => {
+    expect(activityAddressHeading("Quartiertreff Hirslanden", null)).toEqual({
+      title: "Quartiertreff Hirslanden",
+      line: "",
+    });
+  });
+
+  it("keeps a house number under Ort", () => {
+    expect(activityAddressHeading("Teststrasse 1", "Testquartier")).toEqual({
+      title: "Ort",
+      line: "Teststrasse 1, Testquartier",
+    });
   });
 });
 

@@ -106,12 +106,13 @@ export function beschreibungBlocks(text: string): BeschreibungBlock[] {
   };
 
   for (const line of text.replace(/\r\n/g, "\n").split("\n")) {
-    if (line.trim() === "") {
+    const plain = line.trim().replace(/^>\s?/, "");
+    if (plain === "") {
       flushList();
       continue;
     }
-    if (BULLET_LINE.test(line)) {
-      const item = line.replace(BULLET_LINE, "").trim();
+    if (BULLET_LINE.test(plain)) {
+      const item = plain.replace(BULLET_LINE, "").trim();
       if (item === "") {
         continue;
       }
@@ -120,10 +121,22 @@ export function beschreibungBlocks(text: string): BeschreibungBlock[] {
       continue;
     }
     flushList();
-    blocks.push({ kind: "p", parts: proseParts(line.trim()) });
+    blocks.push({ kind: "p", parts: proseParts(plain) });
   }
   flushList();
   return blocks;
+}
+
+/** A digit-free adresse is a place name. A house number stays under the Ort heading. */
+export function activityAddressHeading(
+  adresse: string | null,
+  quartier: string | null,
+): { title: string; line: string } {
+  const name = adresse?.trim() ?? "";
+  if (name !== "" && !/\d/.test(name)) {
+    return { title: name, line: formatSwissPlace(null, quartier) };
+  }
+  return { title: "Ort", line: formatSwissPlace(adresse, quartier) };
 }
 
 /** Drop a trailing country and a repeated city, and join a Swiss postcode to its town. */
