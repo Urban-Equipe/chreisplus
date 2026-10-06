@@ -12,10 +12,14 @@ import {
 import { entityPath } from "../detail/paths";
 import { publicQuelleHref } from "../detail/quelle-href";
 import { indexById, resolveRef } from "../detail/related";
+import type { QuartierDef } from "../export/load-config";
+import { slugifyQuartier } from "../export/slug";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
+import { effectiveQuartier } from "../geo/effective";
 import { organisationPlace } from "../geo/organisation";
+import { kreisLandingPath } from "../kreis/landing";
 import { ENTITY_MEDIA_PREFIX, entityMediaUrl } from "../media-url";
 import { themeAssetUrl } from "../theme/asset-url";
 import {
@@ -56,6 +60,8 @@ export type CardModel = {
   categoryIcons: CardCategoryIcon[];
   quelleHref: string | null;
   quelleText: string | null;
+  quartier: string | null;
+  quartierHref: string | null;
   place: PlaceView | null;
   times: { iso: string; visible: string }[];
   wiederholung: string | null;
@@ -207,6 +213,20 @@ function timesFor(entity: JoinedEntity): { iso: string; visible: string }[] {
   return times;
 }
 
+function quartierKreisHref(
+  name: string | null,
+  quartiere: readonly QuartierDef[],
+  base: string,
+): string | null {
+  if (name === null) {
+    return null;
+  }
+  const kreis = quartiere.find(
+    (quartier) => quartier.slug === slugifyQuartier(name),
+  )?.kreis;
+  return kreis == null ? null : kreisLandingPath(kreis, base);
+}
+
 export function cardModel(
   entity: JoinedEntity,
   entities: JoinedEntity[],
@@ -215,9 +235,11 @@ export function cardModel(
   filter: FilterState | null = null,
   themeAssets: CardThemeAssets = EMPTY_THEME_ASSETS,
   imageContext: ImageResolutionContext = "card",
+  quartiere: readonly QuartierDef[] = [],
 ): CardModel {
   const type = entity.entitaet as ListType;
   const byId = indexById(entities);
+  const quartier = effectiveQuartier(entity, byId);
   const rawBeschreibung = beschreibungDe(entity);
   const quelleHref = publicQuelleHref(entity, byId);
   const raw = entity.kategorien;
@@ -321,6 +343,8 @@ export function cardModel(
     categoryIcons,
     quelleHref,
     quelleText: quelleHref === null ? null : quelleLinkText(quelleHref),
+    quartier,
+    quartierHref: quartierKreisHref(quartier, quartiere, base),
     place: placeFor(entity, byId, base),
     times: timesFor(entity),
     wiederholung: stringField(entity, "wiederholung"),

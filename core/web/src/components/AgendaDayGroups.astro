@@ -1,4 +1,5 @@
 ---
+import type { QuartierDef } from "../lib/export/load-config";
 import type { FilterState } from "../lib/filter/state";
 import { type CardThemeAssets, cardModel } from "../lib/liste/card";
 import { timeOverlayForOccurrence } from "../lib/liste/time-overlay";
@@ -12,6 +13,7 @@ interface Props {
   labelByKey: Map<string, string>;
   base: string;
   themeAssets: CardThemeAssets;
+  quartiere: readonly QuartierDef[];
   filter: FilterState | null;
   dayFormatter: Intl.DateTimeFormat;
   dayHeading?: "h2" | "h3";
@@ -24,6 +26,7 @@ const {
   labelByKey,
   base,
   themeAssets,
+  quartiere,
   filter,
   dayFormatter,
   dayHeading = "h2",
@@ -51,6 +54,8 @@ const cardHeading = dayHeading === "h2" ? "h3" : "h4";
               base,
               filter,
               themeAssets,
+              "card",
+              quartiere,
             )}
             heading={cardHeading}
             timeOverlay={timeOverlayForOccurrence(occurrence)}
