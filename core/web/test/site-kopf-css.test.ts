@@ -66,7 +66,7 @@ describe("SiteKopf and card-list markup", () => {
     expect(component).toContain('aria-label="Portalnavigation"');
     expect(css).not.toMatch(/\.site-header__nav[\s\S]*display:\s*contents/);
     expect(css).toContain("padding-block-end: 0");
-    expect(css).toContain("margin-block-end: -0.4rem");
+    expect(css).toContain("margin-block-end: 1px");
     expect(css).toContain("overflow-clip-margin: 1px");
     expect(css).toContain("grid-column: 2 / span 3");
     expect(css).toContain("grid-column: 5");
@@ -90,7 +90,9 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toContain("content-visibility: hidden");
     expect(css).toContain("allow-discrete");
     expect(css).toContain(".site-header__group:not([open])");
-    expect(css).toMatch(/@media \(max-width: 63\.999rem\)/);
+    expect(css).toMatch(
+      /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header__rule\s*\{[^}]*display:\s*none/,
+    );
     const reducedMotionBlock = css.slice(
       css.indexOf("@media (prefers-reduced-motion: reduce)"),
     );
