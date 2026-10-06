@@ -1,5 +1,5 @@
 ---
-import ExternalLink from "./ExternalLink.astro";
+import { externalLinkAttrs } from "../lib/external-link";
 import "../styles/meldung.css";
 
 interface Props {
@@ -41,7 +41,7 @@ const options = [
       {sourceUrl === null ? (
         sourceLabel
       ) : (
-        <ExternalLink class="marker-link" href={sourceUrl}>{sourceLabel}</ExternalLink>
+        <a class="marker-link" href={sourceUrl} {...externalLinkAttrs(sourceUrl, Astro.url.href)}>{sourceLabel}</a>
       )}, Stand: {standVisible}.
     </p>
     <p>

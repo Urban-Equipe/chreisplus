@@ -1,12 +1,12 @@
 ---
 import { formatStandVisible } from "../lib/detail/format";
+import { externalLinkAttrs } from "../lib/external-link";
 import { quelleDomId } from "../lib/quellen/anchor";
 import {
   formatErfassteEntitaeten,
   type QuelleOrgCardModel,
   sourceTypeLabel,
 } from "../lib/quellen/register";
-import ExternalLink from "./ExternalLink.astro";
 import "../styles/quellen.css";
 
 interface Props {
@@ -21,7 +21,7 @@ const countsLine = formatErfassteEntitaeten(model.counts);
   <article class="quelle-org-card">
     <h2>
       {model.website !== null ? (
-        <ExternalLink href={model.website}>{model.name}</ExternalLink>
+        <a href={model.website} {...externalLinkAttrs(model.website, Astro.url.href)}>{model.name}</a>
       ) : (
         model.name
       )}
@@ -41,9 +41,9 @@ const countsLine = formatErfassteEntitaeten(model.counts);
       {model.sources.map((source) => (
         <li class="quelle-org-card__source" id={quelleDomId(source.id) ?? undefined}>
           {source.href !== null ? (
-            <ExternalLink class="quelle-org-card__source-name" href={source.href}>
+            <a class="quelle-org-card__source-name" href={source.href} {...externalLinkAttrs(source.href, Astro.url.href)}>
               {source.name}
-            </ExternalLink>
+            </a>
           ) : (
             <span class="quelle-org-card__source-name">{source.name}</span>
           )}

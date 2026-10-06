@@ -1,6 +1,5 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
-import ExternalLink from "../../../components/ExternalLink.astro";
 import Header from "../../../components/Header.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
@@ -9,6 +8,7 @@ import { parseSiteOrigin } from "../../../lib/detail/site";
 import { exportHref, exportManifest } from "../../../lib/export/build";
 import { LICENSE_SCOPE } from "../../../lib/export/constants";
 import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
+import { externalLinkAttrs } from "../../../lib/external-link";
 import { resolveInstanceDir } from "../../../lib/paths";
 import "../../../styles/theme.css";
 
@@ -62,9 +62,15 @@ function fileLabel(relPath: string): string {
         <p>Namensnennung: Chreis+.</p>
         <p>{LICENSE_SCOPE}</p>
         <p>
-          <ExternalLink href="https://creativecommons.org/licenses/by-sa/4.0/">
+          <a
+            href="https://creativecommons.org/licenses/by-sa/4.0/"
+            {...externalLinkAttrs(
+              "https://creativecommons.org/licenses/by-sa/4.0/",
+              Astro.url.href,
+            )}
+          >
             CC BY-SA 4.0
-          </ExternalLink>
+          </a>
         </p>
         <h2>Dateien</h2>
         <p>GeoJSON</p>

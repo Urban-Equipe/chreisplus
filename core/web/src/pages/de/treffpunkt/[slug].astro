@@ -4,7 +4,6 @@ import DetailActions from "../../../components/DetailActions.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import DetailOrt from "../../../components/DetailOrt.astro";
 import EntryCard from "../../../components/EntryCard.astro";
-import ExternalLink from "../../../components/ExternalLink.astro";
 import Header from "../../../components/Header.astro";
 import HervorhebenForm from "../../../components/HervorhebenForm.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
@@ -43,6 +42,7 @@ import { parseSiteOrigin } from "../../../lib/detail/site";
 import { treffpunktDetails } from "../../../lib/detail/treffpunkt-model";
 import { zvvFahrplanHref } from "../../../lib/detail/zvv";
 import { loadKategorien } from "../../../lib/export/load-config";
+import { externalLinkAttrs } from "../../../lib/external-link";
 import { buildMapFeatures } from "../../../lib/karte/features";
 import { pinColorsForEntity } from "../../../lib/karte/pin-colors";
 import { resolveMapPin } from "../../../lib/karte/resolve-pin";
@@ -183,7 +183,7 @@ const zeitLabel =
               {pin === null && quartier !== null && <p>{quartier}</p>}
               {quelleLinks.map((link) => (
                 <p>
-                  Quelle: <ExternalLink class="marker-link" href={link.href}>{link.text}</ExternalLink>
+                  Quelle: <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>
                 </p>
               ))}
               <p>

@@ -6,7 +6,7 @@ import {
   type TelefonEntry,
   type TreffpunktDetailModel,
 } from "../lib/detail/treffpunkt-model";
-import ExternalLink from "./ExternalLink.astro";
+import { externalLinkAttrs } from "../lib/external-link";
 
 interface Props {
   model: TreffpunktDetailModel;
@@ -25,12 +25,13 @@ const ausstattung = merkmaleForSection(model, "ausstattung-und-angebote");
         <div class="detail-zusatz__row">
           <dt>Website</dt>
           <dd>
-            <ExternalLink
+            <a
               class="marker-link detail-zusatz__link"
               href={model.kontakt.website.href}
+              {...externalLinkAttrs(model.kontakt.website.href, Astro.url.href)}
             >
               {model.kontakt.website.label}
-            </ExternalLink>
+            </a>
           </dd>
         </div>
       )}
@@ -125,12 +126,13 @@ const ausstattung = merkmaleForSection(model, "ausstattung-und-angebote");
                     part.kind === "text" ? (
                       part.text
                     ) : (
-                      <ExternalLink
+                      <a
                         class="marker-link detail-zusatz__link"
                         href={part.href}
+                        {...externalLinkAttrs(part.href, Astro.url.href)}
                       >
                         {part.label}
-                      </ExternalLink>
+                      </a>
                     ),
                 )}
               </span>
@@ -143,12 +145,13 @@ const ausstattung = merkmaleForSection(model, "ausstattung-und-angebote");
                         part.kind === "text" ? (
                           part.text
                         ) : (
-                          <ExternalLink
+                          <a
                             class="marker-link detail-zusatz__link"
                             href={part.href}
+                        {...externalLinkAttrs(part.href, Astro.url.href)}
                           >
                             {part.label}
-                          </ExternalLink>
+                          </a>
                         ),
                     )}
                   </li>
@@ -177,12 +180,13 @@ const ausstattung = merkmaleForSection(model, "ausstattung-und-angebote");
                     part.kind === "text" ? (
                       part.text
                     ) : (
-                      <ExternalLink
+                      <a
                         class="marker-link detail-zusatz__link"
                         href={part.href}
+                        {...externalLinkAttrs(part.href, Astro.url.href)}
                       >
                         {part.label}
-                      </ExternalLink>
+                      </a>
                     ),
                 )}
               </span>
@@ -195,12 +199,13 @@ const ausstattung = merkmaleForSection(model, "ausstattung-und-angebote");
                         part.kind === "text" ? (
                           part.text
                         ) : (
-                          <ExternalLink
+                          <a
                             class="marker-link detail-zusatz__link"
                             href={part.href}
+                        {...externalLinkAttrs(part.href, Astro.url.href)}
                           >
                             {part.label}
-                          </ExternalLink>
+                          </a>
                         ),
                     )}
                   </li>

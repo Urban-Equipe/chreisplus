@@ -1,7 +1,6 @@
 ---
 import BeschreibungProse from "../../../components/BeschreibungProse.astro";
 import DetailHead from "../../../components/DetailHead.astro";
-import ExternalLink from "../../../components/ExternalLink.astro";
 import Header from "../../../components/Header.astro";
 import HervorhebenForm from "../../../components/HervorhebenForm.astro";
 import Karte from "../../../components/Karte.astro";
@@ -33,6 +32,7 @@ import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import { indexById, resolveRef } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { loadKategorien } from "../../../lib/export/load-config";
+import { externalLinkAttrs } from "../../../lib/external-link";
 import { organisationPlace } from "../../../lib/geo/organisation";
 import { buildMapFeatures } from "../../../lib/karte/features";
 import { pinColorsForEntity } from "../../../lib/karte/pin-colors";
@@ -359,24 +359,24 @@ const featuresJson =
                   </h2>
                   {locationAddress !== "" && <p>{locationAddress}</p>}
                   {routeHref !== null && (
-                    <ExternalLink class="aktivitaet-ort__route" href={routeHref}>
+                    <a class="aktivitaet-ort__route" href={routeHref} {...externalLinkAttrs(routeHref, Astro.url.href)}>
                       Route
                       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
                       </svg>
-                    </ExternalLink>
+                    </a>
                   )}
                 </div>
               </section>
             )}
             <div class="aktivitaet__after">
               {sourceUrl !== null && (
-                <ExternalLink class="aktivitaet__more" href={sourceUrl}>
+                <a class="aktivitaet__more" href={sourceUrl} {...externalLinkAttrs(sourceUrl, Astro.url.href)}>
                   Weitere Infos
                   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
                   </svg>
-                </ExternalLink>
+                </a>
               )}
               <div class="aktivitaet__end">
                 <KorrekturhinweisForm

@@ -37,7 +37,7 @@ describe("SiteFuss", () => {
     expect(fuss).toContain('alt="Stadt Zürich Sozialdepartement"');
     expect(fuss).toContain('aria-label="CC BY-SA 4.0"');
     expect(fuss).toContain('aria-label="GitHub"');
-    expect(fuss).toContain("ExternalLink");
+    expect(fuss).toContain("externalLinkAttrs");
     expect(fuss).not.toContain("<script>");
     expect(fuss).toContain('import "../styles/fuss.css"');
     expect(fuss).not.toContain("meldung.css");

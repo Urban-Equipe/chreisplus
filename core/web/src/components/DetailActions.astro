@@ -1,5 +1,5 @@
 ---
-import ExternalLink from "./ExternalLink.astro";
+import { externalLinkAttrs } from "../lib/external-link";
 
 interface Props {
   zvvHref: string | null;
@@ -10,11 +10,12 @@ const { zvvHref } = Astro.props;
 
 {zvvHref !== null && (
   <aside class="detail-actions">
-    <ExternalLink
+    <a
       class="detail-actions__zvv"
       href={zvvHref}
       aria-label="Fahrplan (ZVV)"
       title="Fahrplan (ZVV)"
+      {...externalLinkAttrs(zvvHref, Astro.url.href)}
     >
       <svg
         width="24"
@@ -43,6 +44,6 @@ const { zvvHref } = Astro.props;
         <circle cx="8" cy="11" r="1" fill="currentColor"></circle>
         <circle cx="16" cy="11" r="1" fill="currentColor"></circle>
       </svg>
-    </ExternalLink>
+    </a>
   </aside>
 )}

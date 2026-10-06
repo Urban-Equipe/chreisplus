@@ -12,9 +12,9 @@ export function isExternalPage(href: string, pageUrl: string): boolean {
 }
 
 export function externalLinkAttrs(
-  href: string,
+  href: string | null,
   pageUrl: string,
 ): { target: "_blank"; rel: string } | undefined {
-  if (!isExternalPage(href, pageUrl)) return undefined;
+  if (href === null || !isExternalPage(href, pageUrl)) return undefined;
   return { target: "_blank", rel: "noopener noreferrer" };
 }

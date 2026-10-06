@@ -82,7 +82,7 @@ describe("DetailActions source", () => {
     expect(src).toContain('viewBox="0 0 24 24"');
     expect(src).toContain("currentColor");
     expect(src).not.toContain("marker-link");
-    expect(src).toContain("ExternalLink");
+    expect(src).toContain("externalLinkAttrs");
     expect(src).not.toContain("<button");
   });
 });
