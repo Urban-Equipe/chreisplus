@@ -26,6 +26,7 @@ import { cardModel } from "../lib/liste/card";
 import { timeOverlayForOccurrence } from "../lib/liste/time-overlay";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
+import { loadStartCopy } from "../lib/start/copy";
 import { loadTheme } from "../lib/theme/load-theme";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import { resolveNow } from "../lib/zeit/now";
@@ -74,7 +75,14 @@ const mapFeatures = buildMapFeatures(
 const mapBounds = loadQuartierBounds(instanceDir);
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const canonical = canonicalUrl(startPath(base), site);
-const jsonLd = cityLandingJsonLd({ landing, base, site });
+const startCopy = loadStartCopy(instanceDir);
+const pageName = startCopy?.titel ?? CITY_START_NAME;
+const jsonLd = cityLandingJsonLd({
+  landing,
+  base,
+  site,
+  name: pageName,
+});
 const kreise = kreisNumbers(quartiere);
 const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   timeZone: "Europe/Zurich",
@@ -95,8 +103,8 @@ void Astro.request.url;
 <html lang="de">
   <head>
     <DetailHead
-      title={CITY_START_NAME}
-      description="Aktivitäten und Treffpunkte."
+      title={pageName}
+      description={startCopy?.untertitel ?? "Aktivitäten und Treffpunkte."}
       canonical={canonical}
       jsonLd={jsonLd === null ? undefined : jsonLd}
     />
@@ -105,46 +113,69 @@ void Astro.request.url;
   <body>
     <main class="page-shell page-shell--wide start-page">
       <Header base={base} activeType={null} />
-      <StartHighlight />
       <div class="start-hero">
-        <h1 id="start-was">{CITY_START_NAME}</h1>
-        <form class="start-form" method="get">
-          <span class="start-select-wrap">
-            <select
-              id="start-kreis"
-              class="start-select"
-              name="kreis"
-              aria-labelledby="start-was"
-            >
-              <option value="" selected>Kreis wählen</option>
-              {kreise.map((knr) => (
+        <div class="start-hero__copy">
+          {startCopy !== null && (
+            <>
+              <h1 id="start-titel">{startCopy.titel}</h1>
+              <p class="start-hero__lead">{startCopy.untertitel}</p>
+            </>
+          )}
+          <form class="start-form" method="get">
+            {startCopy === null ? (
+              <h1 id="start-was">{CITY_START_NAME}</h1>
+            ) : (
+              <span class="start-was" id="start-was">{CITY_START_NAME}</span>
+            )}
+            <span class="start-select-wrap">
+              <select
+                id="start-kreis"
+                class="start-select"
+                name="kreis"
+                aria-labelledby="start-was"
+              >
+                <option value="" selected>Kreis wählen</option>
+                {kreise.map((knr) => (
                   <option value={String(knr)} data-href={kreisLandingPath(knr, base)}>
                     {kreisChoiceLabel(knr, quartiere)}
                   </option>
                 ))}
-            </select>
-            <svg
-              class="start-select-chevron"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 12 8"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M1.8 1.6 6 6.4 10.2 1.6"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              ></path>
-            </svg>
-          </span>
-          <button class="start-go" type="submit" aria-label="Weiter">
-            <NavArrow />
-          </button>
-        </form>
+              </select>
+              <svg
+                class="start-select-chevron"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 12 8"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M1.8 1.6 6 6.4 10.2 1.6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></path>
+              </svg>
+            </span>
+            <button class="start-go" type="submit" aria-label="Weiter">
+              <NavArrow />
+            </button>
+          </form>
+        </div>
+        <div class="start-hero__kreise" aria-hidden="true">
+          <span class="start-kreis start-kreis--a"></span>
+          <span class="start-kreis start-kreis--b"></span>
+          <span class="start-kreis start-kreis--c"></span>
+          <span class="start-kreis start-kreis--d"></span>
+          <span class="start-kreis start-kreis--e"></span>
+          <span class="start-kreis start-kreis--f"></span>
+          <span class="start-kreis start-kreis--g"></span>
+          <span class="start-kreis start-kreis--h"></span>
+          <span class="start-kreis start-kreis--i"></span>
+        </div>
       </div>
+      <StartHighlight />
       <section aria-labelledby="stadt-heute">
         <h2 id="stadt-heute">Demnächst</h2>
         {landing.activities.today.length > 0 && (

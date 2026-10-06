@@ -9,17 +9,17 @@ related_targets: ["route:/diagnostics"]
 
 Mode: Operate. Audience: residents and visitors opening a city instance. Job: choose a Kreis, or scan what is on in the whole city right now. Action: open a Kreis landing, an activity, a Treffpunkt, or the full Agenda and Karte.
 
-Content, in order: highlight, hero, Demnächst, Treffpunkte in der Stadt. Activities and Treffpunkte use the Kreis-landing rules across every Quartier. No filter bar, Ansicht switch, week rail, or Abo panel. Usable without JavaScript. `core/` stays city-agnostic.
+Content, in order: hero, highlight, Demnächst, map. The hero holds the instance title and subtitle when `start.yml` supplies them, then “Was läuft im” and the Kreis select. Circles in the season’s three type colours sit beside that stack (cropped behind it on a narrow screen). Activities and Treffpunkte use the Kreis-landing rules across every Quartier. No filter bar, Ansicht switch, week rail, or Abo panel. Usable without JavaScript. `core/` stays city-agnostic; a city name in the title lives in the instance.
 
 ## Direction contract
 
-THESIS: The highlight leads. Under it, the unfinished sentence “Was läuft im” and a choice of every Kreis. It refuses a filter dashboard.
+THESIS: The hero leads. Title, subtitle, then “Was läuft im” and a choice of every Kreis. The highlight follows. It refuses a filter dashboard.
 
 OWN-WORLD: Ink on paper, Roboto Black and Regular, square 2.75rem controls, type colour only on listing cards. Kreis choice is a native select with a bare ink chevron and a NavArrow submit button (accessible name Weiter).
 
 STORY: The visitor completes “Was läuft im” by opening a Kreis, or stays for today’s city-wide activities and a publish-stable Treffpunkt sample.
 
-FIRST VIEWPORT: the highlight leads, on purpose. Under it, sentence-case h1 “Was läuft im”, a native select whose options name the Kreise, and a NavArrow submit button (accessible name Weiter) pointing across, not down. Choosing a Kreis opens that page. Then “Demnächst”, then “Treffpunkte in der Stadt”.
+FIRST VIEWPORT: the hero. When the instance has `start.yml`, that title is the h1 and “Was läuft im” names the select. Otherwise the sentence stays the h1. Native select, NavArrow submit (accessible name Weiter) pointing across. Choosing a Kreis opens that page. Then the highlight, “Demnächst”, then the map.
 
 FORM: Specified composition inherited from the Kreis landing. Concept seed skipped: the brief named the sections and the incumbent world.
 
