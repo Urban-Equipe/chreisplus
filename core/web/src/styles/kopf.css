@@ -77,23 +77,36 @@
 
 .logo-mark {
   display: block;
-  height: auto;
+  position: relative;
   width: 100%;
 }
 
-.logo-mark__ink {
-  fill: #1d1d1b;
+.logo-mark__wordmark,
+.logo-mark > img {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  width: 100%;
 }
 
-.logo-mark__face {
-  fill: var(--logo-accent);
+.logo-mark__accent {
+  background-color: var(--logo-accent);
+  inset: 0;
+  mask-image: var(--logo-mask);
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  pointer-events: none;
+  position: absolute;
+  -webkit-mask-image: var(--logo-mask);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
 }
 
-.logo-mark__smile {
-  fill: none;
-  stroke: #1d1d1b;
-  stroke-linecap: round;
-  stroke-width: 16;
+.logo-mark__text {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 900;
+  text-transform: lowercase;
 }
 
 @media (min-width: 64rem) {
@@ -315,7 +328,7 @@
     align-self: end;
     grid-column: 1;
     grid-row: 1;
-    margin-block-end: 1px;
+    margin-block-end: -0.4rem;
     padding-block-end: 0;
     width: 8rem;
   }

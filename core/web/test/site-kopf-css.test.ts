@@ -66,7 +66,7 @@ describe("SiteKopf and card-list markup", () => {
     expect(component).toContain('aria-label="Portalnavigation"');
     expect(css).not.toMatch(/\.site-header__nav[\s\S]*display:\s*contents/);
     expect(css).toContain("padding-block-end: 0");
-    expect(css).toContain("margin-block-end: 1px");
+    expect(css).toContain("margin-block-end: -0.4rem");
     expect(css).toContain("overflow-clip-margin: 1px");
     expect(css).toContain("grid-column: 2 / span 3");
     expect(css).toContain("grid-column: 5");
