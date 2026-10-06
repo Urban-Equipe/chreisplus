@@ -314,7 +314,7 @@
       {
         "name": "detail-rail",
         "value": "54rem",
-        "purpose": "Breakpoint where the Aktivität when-rail and the ZVV action rail sit beside hero copy instead of stacking."
+        "purpose": "Breakpoint where the Aktivität when-rail sits beside hero copy instead of stacking."
       },
       {
         "name": "map-canvas",
@@ -466,7 +466,7 @@
       },
       {
         "name": "The Shared Chrome Column Rule",
-        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell only for the Aktivität when-rail and the ZVV action rail, never by shrinking the 48rem copy.",
+        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell only for the Aktivität when-rail, never by shrinking the 48rem copy.",
         "section": "layout"
       },
       {
