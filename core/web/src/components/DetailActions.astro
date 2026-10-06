@@ -1,4 +1,6 @@
 ---
+import { externalLinkAttrs } from "../lib/external-link";
+
 interface Props {
   zvvHref: string | null;
 }
@@ -8,12 +10,12 @@ const { zvvHref } = Astro.props;
 
 {zvvHref !== null && (
   <aside class="detail-actions">
-    <!-- biome-ignore lint/a11y/useAnchorContent: the icon-only link has an accessible aria-label -->
     <a
       class="detail-actions__zvv"
       href={zvvHref}
       aria-label="Fahrplan (ZVV)"
       title="Fahrplan (ZVV)"
+      {...externalLinkAttrs(zvvHref, Astro.url.href)}
     >
       <svg
         width="24"

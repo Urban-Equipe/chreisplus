@@ -1,5 +1,6 @@
 ---
 import { beschreibungBlocks, type ProsePart } from "../lib/detail/format";
+import { externalLinkAttrs } from "../lib/external-link";
 
 interface Props {
   text: string;
@@ -16,7 +17,7 @@ const blocks = beschreibungBlocks(Astro.props.text);
             <li>
               {item.map((part: ProsePart) =>
                 part.kind === "link" ? (
-                  <a href={part.href}>{part.text}</a>
+                  <a href={part.href} {...externalLinkAttrs(part.href, Astro.url.href)}>{part.text}</a>
                 ) : (
                   part.text
                 ),
@@ -28,7 +29,7 @@ const blocks = beschreibungBlocks(Astro.props.text);
         <p>
           {block.parts.map((part: ProsePart) =>
             part.kind === "link" ? (
-              <a href={part.href}>{part.text}</a>
+              <a href={part.href} {...externalLinkAttrs(part.href, Astro.url.href)}>{part.text}</a>
             ) : (
               part.text
             ),

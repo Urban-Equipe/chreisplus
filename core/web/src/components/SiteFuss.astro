@@ -1,6 +1,7 @@
 ---
 import stadtZuerichLogo from "../assets/fuss/stadt-zuerich-sozialdepartement.png";
 import urbanEquipeLogo from "../assets/fuss/urban-equipe.png";
+import { externalLinkAttrs } from "../lib/external-link";
 import "../styles/fuss.css";
 
 interface Props {
@@ -24,6 +25,10 @@ const { base } = Astro.props;
           class="site-fuss__cc"
           href="https://creativecommons.org/licenses/by-sa/4.0/"
           aria-label="CC BY-SA 4.0"
+          {...externalLinkAttrs(
+            "https://creativecommons.org/licenses/by-sa/4.0/",
+            Astro.url.href,
+          )}
         >
           <svg
             width="18"
@@ -57,6 +62,10 @@ const { base } = Astro.props;
           class="site-fuss__github"
           href="https://github.com/Urban-Equipe/chreisplus"
           aria-label="GitHub"
+          {...externalLinkAttrs(
+            "https://github.com/Urban-Equipe/chreisplus",
+            Astro.url.href,
+          )}
         >
           <svg
             viewBox="0 0 16 16"
@@ -74,7 +83,10 @@ const { base } = Astro.props;
       </div>
       <span class="site-fuss__sep" aria-hidden="true">·</span>
       <div class="site-fuss__orgs">
-        <a href="https://urban-equipe.ch">
+        <a
+          href="https://urban-equipe.ch"
+          {...externalLinkAttrs("https://urban-equipe.ch", Astro.url.href)}
+        >
           <img
             class="site-fuss__logo site-fuss__logo--ue"
             src={urbanEquipeLogo.src}
@@ -86,6 +98,10 @@ const { base } = Astro.props;
         <span class="site-fuss__koop">in Kooperation mit</span>
         <a
           href="https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html"
+          {...externalLinkAttrs(
+            "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html",
+            Astro.url.href,
+          )}
         >
           <img
             class="site-fuss__logo site-fuss__logo--stzh"
