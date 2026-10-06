@@ -6,6 +6,7 @@ import {
   type QuelleOrgCardModel,
   sourceTypeLabel,
 } from "../lib/quellen/register";
+import ExternalLink from "./ExternalLink.astro";
 import "../styles/quellen.css";
 
 interface Props {
@@ -20,7 +21,7 @@ const countsLine = formatErfassteEntitaeten(model.counts);
   <article class="quelle-org-card">
     <h2>
       {model.website !== null ? (
-        <a href={model.website}>{model.name}</a>
+        <ExternalLink href={model.website}>{model.name}</ExternalLink>
       ) : (
         model.name
       )}
@@ -40,9 +41,9 @@ const countsLine = formatErfassteEntitaeten(model.counts);
       {model.sources.map((source) => (
         <li class="quelle-org-card__source" id={quelleDomId(source.id) ?? undefined}>
           {source.href !== null ? (
-            <a class="quelle-org-card__source-name" href={source.href}>
+            <ExternalLink class="quelle-org-card__source-name" href={source.href}>
               {source.name}
-            </a>
+            </ExternalLink>
           ) : (
             <span class="quelle-org-card__source-name">{source.name}</span>
           )}

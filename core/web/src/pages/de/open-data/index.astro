@@ -1,5 +1,6 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
+import ExternalLink from "../../../components/ExternalLink.astro";
 import Header from "../../../components/Header.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
@@ -61,9 +62,9 @@ function fileLabel(relPath: string): string {
         <p>Namensnennung: Chreis+.</p>
         <p>{LICENSE_SCOPE}</p>
         <p>
-          <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+          <ExternalLink href="https://creativecommons.org/licenses/by-sa/4.0/">
             CC BY-SA 4.0
-          </a>
+          </ExternalLink>
         </p>
         <h2>Dateien</h2>
         <p>GeoJSON</p>

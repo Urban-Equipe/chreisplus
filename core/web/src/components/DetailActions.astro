@@ -1,4 +1,6 @@
 ---
+import ExternalLink from "./ExternalLink.astro";
+
 interface Props {
   zvvHref: string | null;
 }
@@ -8,8 +10,7 @@ const { zvvHref } = Astro.props;
 
 {zvvHref !== null && (
   <aside class="detail-actions">
-    <!-- biome-ignore lint/a11y/useAnchorContent: the icon-only link has an accessible aria-label -->
-    <a
+    <ExternalLink
       class="detail-actions__zvv"
       href={zvvHref}
       aria-label="Fahrplan (ZVV)"
@@ -42,6 +43,6 @@ const { zvvHref } = Astro.props;
         <circle cx="8" cy="11" r="1" fill="currentColor"></circle>
         <circle cx="16" cy="11" r="1" fill="currentColor"></circle>
       </svg>
-    </a>
+    </ExternalLink>
   </aside>
 )}

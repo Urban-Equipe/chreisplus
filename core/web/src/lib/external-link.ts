@@ -11,19 +11,10 @@ export function isExternalPage(href: string, pageUrl: string): boolean {
   }
 }
 
-export function applyExternalTargets(root: ParentNode): void {
-  const pageUrl = globalThis.location?.href;
-  if (pageUrl === undefined) return;
-  const anchors =
-    root instanceof Element && root.matches("a[href]")
-      ? [root]
-      : [...root.querySelectorAll("a[href]")];
-  for (const node of anchors) {
-    if (!(node instanceof HTMLAnchorElement)) continue;
-    const href = node.getAttribute("href");
-    if (href === null || !isExternalPage(href, pageUrl)) continue;
-    node.target = "_blank";
-    node.relList.add("noopener");
-    node.relList.add("noreferrer");
-  }
+export function externalLinkAttrs(
+  href: string,
+  pageUrl: string,
+): { target: "_blank"; rel: string } | undefined {
+  if (!isExternalPage(href, pageUrl)) return undefined;
+  return { target: "_blank", rel: "noopener noreferrer" };
 }

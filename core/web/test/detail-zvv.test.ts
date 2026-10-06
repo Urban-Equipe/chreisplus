@@ -74,7 +74,7 @@ describe("zvvFahrplanHref", () => {
 describe("DetailActions source", () => {
   const src = readSrc("components/DetailActions.astro");
 
-  it("is an aside of icon-only Fahrplan links without a new tab", () => {
+  it("is an aside of icon-only Fahrplan links", () => {
     expect(src).toContain('class="detail-actions"');
     expect(src).toContain('class="detail-actions__zvv"');
     expect(src).toContain('aria-label="Fahrplan (ZVV)"');
@@ -82,7 +82,7 @@ describe("DetailActions source", () => {
     expect(src).toContain('viewBox="0 0 24 24"');
     expect(src).toContain("currentColor");
     expect(src).not.toContain("marker-link");
-    expect(src).not.toContain('target="_blank"');
+    expect(src).toContain("ExternalLink");
     expect(src).not.toContain("<button");
   });
 });
@@ -179,7 +179,9 @@ describe("detail ZVV rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(html).toContain('class="detail-actions"');
       expect(html).toContain(`href="${href?.replaceAll("&", "&amp;")}"`);
       expect(html).toContain('aria-label="Fahrplan (ZVV)"');
-      expect(html).not.toContain('target="_blank"');
+      expect(html).toMatch(
+        /class="detail-actions__zvv"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
+      );
     }
 
     expect(wocheHref).not.toBeNull();

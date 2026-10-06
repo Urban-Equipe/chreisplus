@@ -1,6 +1,7 @@
 ---
 import BeschreibungProse from "../../../components/BeschreibungProse.astro";
 import DetailHead from "../../../components/DetailHead.astro";
+import ExternalLink from "../../../components/ExternalLink.astro";
 import Header from "../../../components/Header.astro";
 import HervorhebenForm from "../../../components/HervorhebenForm.astro";
 import Karte from "../../../components/Karte.astro";
@@ -358,24 +359,24 @@ const featuresJson =
                   </h2>
                   {locationAddress !== "" && <p>{locationAddress}</p>}
                   {routeHref !== null && (
-                    <a class="aktivitaet-ort__route" href={routeHref}>
+                    <ExternalLink class="aktivitaet-ort__route" href={routeHref}>
                       Route
                       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
                       </svg>
-                    </a>
+                    </ExternalLink>
                   )}
                 </div>
               </section>
             )}
             <div class="aktivitaet__after">
               {sourceUrl !== null && (
-                <a class="aktivitaet__more" href={sourceUrl}>
+                <ExternalLink class="aktivitaet__more" href={sourceUrl}>
                   Weitere Infos
                   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
                   </svg>
-                </a>
+                </ExternalLink>
               )}
               <div class="aktivitaet__end">
                 <KorrekturhinweisForm

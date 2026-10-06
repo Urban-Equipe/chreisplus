@@ -1,5 +1,6 @@
 ---
 import DetailHead from "../../../components/DetailHead.astro";
+import ExternalLink from "../../../components/ExternalLink.astro";
 import Header from "../../../components/Header.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
@@ -37,24 +38,26 @@ const jsonLd = {
         <h1>Rechtliches</h1>
         <p>
           Chreisplus wird betrieben von
-          <a href="https://urban-equipe.ch">Urban Equipe</a>.
+          <ExternalLink href="https://urban-equipe.ch"
+            >Urban Equipe</ExternalLink
+          >.
         </p>
         <p>
           Das Angebot entsteht in Kooperation mit dem
-          <a
+          <ExternalLink
             href="https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html"
           >
             Stadt Zürich Sozialdepartement
-          </a
+          </ExternalLink
           >.
         </p>
         <p>
           Die Software steht unter der
-          <a
+          <ExternalLink
             href="https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE"
           >
             Apache License 2.0
-          </a
+          </ExternalLink
           >.
         </p>
         <p>

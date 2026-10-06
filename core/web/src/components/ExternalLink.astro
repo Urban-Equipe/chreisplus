@@ -1,0 +1,17 @@
+---
+import { externalLinkAttrs } from "../lib/external-link";
+
+interface Props {
+  href: string;
+  class?: string;
+  "aria-label"?: string;
+  title?: string;
+}
+
+const { href, ...rest } = Astro.props;
+---
+
+<!-- biome-ignore lint/a11y/useAnchorContent: callers supply the link text or an aria-label -->
+<a href={href} {...rest} {...externalLinkAttrs(href, Astro.url.href)}>
+  <slot />
+</a>

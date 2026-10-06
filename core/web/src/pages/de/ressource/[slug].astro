@@ -2,6 +2,7 @@
 import DetailActions from "../../../components/DetailActions.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import DetailOrt from "../../../components/DetailOrt.astro";
+import ExternalLink from "../../../components/ExternalLink.astro";
 import Header from "../../../components/Header.astro";
 import HervorhebenForm from "../../../components/HervorhebenForm.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
@@ -138,7 +139,7 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
           )}
           {quelleLinks.map((link) => (
             <p>
-              Quelle: <a class="marker-link" href={link.href}>{link.text}</a>
+              Quelle: <ExternalLink class="marker-link" href={link.href}>{link.text}</ExternalLink>
             </p>
           ))}
           <p>
