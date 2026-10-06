@@ -173,7 +173,6 @@ describe("detail ZVV rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
 
     for (const [html, href] of [
       [park, parkHref],
-      [woche, wocheHref],
       [kueche, kuecheHref],
     ] as const) {
       expect(href).not.toBeNull();
@@ -182,6 +181,12 @@ describe("detail ZVV rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(html).toContain('aria-label="Fahrplan (ZVV)"');
       expect(html).not.toContain('target="_blank"');
     }
+
+    expect(wocheHref).not.toBeNull();
+    expect(woche).not.toContain("Fahrplan (ZVV)");
+    expect(woche).not.toContain('class="detail-actions"');
+    expect(woche).toContain("https://www.google.com/maps/dir/?");
+    expect(woche).toContain(">Route<");
 
     const parkH1 = park.indexOf("<h1>Park</h1>");
     const parkActions = park.indexOf('class="detail-actions"');

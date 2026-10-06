@@ -12,6 +12,10 @@ export function entityPath(
   return `${basePrefix(base)}de/${type}/${slug}/`;
 }
 
+export function activityCalendarPath(slug: string, base: string): string {
+  return `${basePrefix(base)}de/kalender/aktivitaet/${slug}/`;
+}
+
 export function canonicalUrl(path: string, site: string | null): string {
   if (site === null) {
     return path;

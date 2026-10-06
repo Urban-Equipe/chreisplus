@@ -10,20 +10,26 @@ interface Props {
   base: string;
   eintragId: string;
   entityTyp: EntityTyp;
+  compact?: boolean;
 }
 
-const { base, eintragId, entityTyp } = Astro.props;
+const { base, eintragId, entityTyp, compact = false } = Astro.props;
 const firmaId = `hervorheben-firma-${eintragId}`;
 ---
 
-<section class="hervorheben" aria-label="Hervorheben">
+<section
+  class:list={["hervorheben", compact && "hervorheben--compact"]}
+  aria-label="Hervorheben"
+>
   <form
     class="hervorheben-form"
     method="post"
     action={`${base}de/hervorheben/senden/`}
     data-hervorheben
   >
-    <p>{HERVORHEBEN_EINLEITUNG}</p>
+    <p class={compact ? "visually-hidden" : undefined}>
+      {HERVORHEBEN_EINLEITUNG}
+    </p>
     <input type="hidden" name="entity_id" value={eintragId}>
     <input type="hidden" name="entity_typ" value={entityTyp}>
     <div class="hervorheben-hp" aria-hidden="true">
@@ -36,8 +42,33 @@ const firmaId = `hervorheben-firma-${eintragId}`;
         autocomplete="off"
       >
     </div>
-    <button type="submit">{HERVORHEBEN_BUTTON}</button>
-    <p class="hervorheben-status" data-hervorheben-live aria-live="polite"></p>
+    <button type="submit">
+      {compact && (
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M5 4v16M5 4h11l-2.5 3.5L16 11H5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"></path>
+          </svg>
+        )}
+      <span class={compact ? "visually-hidden" : undefined}
+        >{HERVORHEBEN_BUTTON}</span
+      >
+    </button>
+    <p
+      class:list={["hervorheben-status", compact && "visually-hidden"]}
+      data-hervorheben-live
+      aria-live="polite"
+    ></p>
   </form>
 </section>
 
@@ -76,7 +107,14 @@ for (const form of document.querySelectorAll("form[data-hervorheben]")) {
         throw new Error("tipp failed");
       }
       button.dataset.state = "vorgemerkt";
-      button.textContent = HERVORHEBEN_VORGEMERKT;
+      if (button.closest(".hervorheben--compact") instanceof HTMLElement) {
+        const label = button.querySelector("span");
+        if (label instanceof HTMLElement) {
+          label.textContent = HERVORHEBEN_VORGEMERKT;
+        }
+      } else {
+        button.textContent = HERVORHEBEN_VORGEMERKT;
+      }
       if (live instanceof HTMLElement) {
         live.textContent = HERVORHEBEN_BESTAETIGUNG;
       }

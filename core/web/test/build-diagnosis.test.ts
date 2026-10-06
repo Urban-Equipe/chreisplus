@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { quelleDomId } from "../src/lib/quellen/anchor";
 import {
   assertNoClientJs,
   assertNoClientJsExceptLocatorKarte,
@@ -726,13 +727,19 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "utf8",
       );
       expectSiteKopf(wocheHtml);
-      expect(wocheHtml).toContain('class="detail-when"');
+      expect(wocheHtml).toContain('class="detail-when aktivitaet__when"');
       expect(wocheHtml).toContain("02.09.2026");
       expect(wocheHtml).toContain("18:00");
       expect(wocheHtml).not.toContain("02.09.2026 18:00");
       expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");
       expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
-      expect(wocheHtml).toContain("<h2>Treffpunkt</h2>");
+      expect(wocheHtml).toContain(">Park</a>");
+      expect(wocheHtml).not.toContain("<h2>Treffpunkt</h2>");
+      expect(wocheHtml).toContain(">Weitere Infos<");
+      expect(wocheHtml).toContain(
+        `href="/de/quellen/#${quelleDomId("src-a")}"`,
+      );
+      expect(wocheHtml).toContain('href="/de/kalender/aktivitaet/woche/"');
       expect(wocheHtml).not.toContain('class="entry-card__time"');
 
       const kursHtml = readFileSync(

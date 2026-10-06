@@ -18,9 +18,9 @@ describe("activity when rail source", () => {
   const page = readSrc("pages/de/aktivitaet/[slug].astro");
 
   it("puts date and time in a left sidebar, not in the copy shell", () => {
-    expect(page).toContain('class="detail-hero__split"');
-    expect(page).toContain('class="detail-when"');
-    expect(page).toContain('class="detail-hero__copy"');
+    expect(page).toContain('class="aktivitaet__frame"');
+    expect(page).toContain('class="detail-when aktivitaet__when"');
+    expect(page).toContain('class="detail-hero__copy aktivitaet__copy"');
     expect(page).toContain('class="detail-when__date"');
     expect(page).toContain('class="detail-when__span"');
     expect(
@@ -82,8 +82,8 @@ describe("activity when rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
 
-    expect(woche).toContain('class="detail-when"');
-    expect(woche).toContain('class="detail-hero__copy"');
+    expect(woche).toContain('class="detail-when aktivitaet__when"');
+    expect(woche).toContain('class="detail-hero__copy aktivitaet__copy"');
     expect(woche).toMatch(
       /<p class="detail-when__date">\s*<time datetime="2026-09-02T18:00:00\+02:00">02\.09\.2026<\/time>/,
     );

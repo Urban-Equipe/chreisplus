@@ -40,8 +40,11 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/aktivitaet/woche/index.html"),
       "utf8",
     );
-    const treffSection = sectionAfter(woche, "Treffpunkt");
-    expect(treffSection).toContain('class="entry-card"');
+    const treffAt = woche.indexOf('class="aktivitaet-ort"');
+    expect(treffAt).toBeGreaterThan(-1);
+    const treffSection = woche.slice(treffAt);
+    expect(treffSection).toContain('href="/de/treffpunkt/park/">Park</a>');
+    expect(treffSection).not.toContain('class="entry-card"');
     expect(treffSection).toContain('data-karte-mode="locator"');
     expect(treffSection).toContain("Die Karte benötigt JavaScript.");
     expect(treffSection).not.toContain("Liste darunter");
@@ -121,7 +124,8 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(html).toContain("<h2>Ort</h2>");
       expect(html).not.toContain("<h2>Treffpunkt</h2>");
-      expect(html).toContain("detail-ort--solo");
+      expect(html).toContain('class="aktivitaet-ort"');
+      expect(html).not.toContain("detail-ort--solo");
       expect(mapFeatures(html)[0]?.properties.href).toBe(
         "/de/aktivitaet/eigen/",
       );
@@ -148,9 +152,11 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
         join(clientDist, "de/aktivitaet/woche/index.html"),
         "utf8",
       );
-      expect(woche).toContain("<h2>Treffpunkt</h2>");
-      expect(woche).toContain('class="entry-card"');
+      expect(woche).toContain('href="/de/treffpunkt/park/">Park</a>');
+      expect(woche).toContain("Teststrasse 1");
+      expect(woche).not.toContain('class="entry-card"');
       expect(woche).not.toContain("data-karte");
+      expect(woche).not.toContain("<h2>Treffpunkt</h2>");
 
       const parkHtml = readFileSync(
         join(clientDist, "de/treffpunkt/park/index.html"),
