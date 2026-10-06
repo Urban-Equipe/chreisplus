@@ -64,13 +64,9 @@ const typeStyles = [
         <a href={model.href}>{model.title}</a>
       </Heading>
       {model.beschreibung !== null && <p>{model.beschreibung}</p>}
-      {model.quartier !== null && (
+      {model.quartier !== null && model.quartierHref !== null && (
         <p>
-          {model.quartierHref !== null ? (
-            <a class="marker-link" href={model.quartierHref}>{model.quartier}</a>
-          ) : (
-            <span class="marker-link">{model.quartier}</span>
-          )}
+          <a class="marker-link" href={model.quartierHref}>{model.quartier}</a>
         </p>
       )}
     </div>
