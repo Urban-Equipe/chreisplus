@@ -1043,6 +1043,24 @@ describe("buildJsonLd", () => {
     expect(ld["@type"]).toBe("Place");
   });
 
+  it("adds image only when a photo URL is passed", () => {
+    const ld = buildJsonLd({
+      entity: park,
+      entities: allEntities,
+      base,
+      site: "https://chreisplus.test",
+      image: "https://chreisplus.test/bilder/park.jpg",
+    });
+    expect(ld.image).toBe("https://chreisplus.test/bilder/park.jpg");
+    const without = buildJsonLd({
+      entity: park,
+      entities: allEntities,
+      base,
+      site,
+    });
+    expect("image" in without).toBe(false);
+  });
+
   it("escapes < in serializeJsonLd so </script> cannot break out", () => {
     const ld = buildJsonLd({
       entity: entity({ titel: { de: "Park</script><p>x" } }),

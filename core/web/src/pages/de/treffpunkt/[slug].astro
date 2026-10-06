@@ -22,11 +22,13 @@ import {
   quelleLinkText,
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
+import { entityMetaDescription } from "../../../lib/detail/meta";
 import {
   canonicalUrl,
   entityPath,
   staticPathsFor,
 } from "../../../lib/detail/paths";
+import { sharePreviewImage } from "../../../lib/detail/share-image";
 import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import {
   indexById,
@@ -95,15 +97,32 @@ const detailStyles = [
 const rawBeschreibung = beschreibungDe(entity);
 const capped =
   rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
-const description = capped ?? title;
 const canonical = canonicalUrl(
   entityPath("treffpunkt", slugOf(entity), base),
   site,
 );
-const jsonLd = buildJsonLd({ entity, entities, base, site });
+const previewImage = sharePreviewImage({
+  image: detailModel.image,
+  logo: themeAssets.logo,
+  base,
+  site,
+});
+const jsonLd = buildJsonLd({
+  entity,
+  entities,
+  base,
+  site,
+  image: detailModel.image.kind === "url" ? previewImage : null,
+});
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const adresse = stringField(entity, "adresse");
 const quartier = stringField(entity, "quartier");
+const description = entityMetaDescription({
+  type: "treffpunkt",
+  title,
+  beschreibung: capped,
+  place: [adresse, quartier].filter((line) => line !== null).join(", "),
+});
 const byId = indexById(entities);
 const sourceUrl = publicQuelleHref(entity, byId);
 const provenanceLinks = provenanceQuelleLinks(entity);
@@ -148,6 +167,7 @@ const zeitLabel =
       title={title}
       description={description}
       canonical={canonical}
+      image={previewImage}
       jsonLd={jsonLd}
     />
     <ThemeStyles />
