@@ -30,10 +30,13 @@ describe("sharp geometry", () => {
         }
         if (value === "50%") {
           const context = css.slice(Math.max(0, index - 240), index);
+          const allowed =
+            context.includes("category-icon-chip") ||
+            context.includes("start-kreis");
           expect(
-            context,
-            `${file}: circle radius without category chip`,
-          ).toContain("category-icon-chip");
+            allowed,
+            `${file}: circle radius without category chip or start hero`,
+          ).toBe(true);
           continue;
         }
         expect.fail(`${file}: disallowed border-radius ${value}`);
