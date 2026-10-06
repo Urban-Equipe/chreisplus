@@ -41,7 +41,7 @@ import {
 import { parseSiteOrigin } from "../../../lib/detail/site";
 import { treffpunktDetails } from "../../../lib/detail/treffpunkt-model";
 import { zvvFahrplanHref } from "../../../lib/detail/zvv";
-import { loadKategorien } from "../../../lib/export/load-config";
+import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
 import { buildMapFeatures } from "../../../lib/karte/features";
 import { pinColorsForEntity } from "../../../lib/karte/pin-colors";
 import { resolveMapPin } from "../../../lib/karte/resolve-pin";
@@ -77,6 +77,7 @@ const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = titelDe(entity);
 const theme = loadTheme(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
 const themeAssets = theme.assets;
 const detailModel = cardModel(
   entity,
@@ -222,6 +223,7 @@ const zeitLabel =
                 labelByKey={labelByKey}
                 base={base}
                 themeAssets={themeAssets}
+                quartiere={quartiere}
                 filter={null}
                 dayFormatter={dayFormatter}
                 dayHeading="h3"
@@ -237,6 +239,7 @@ const zeitLabel =
                     labelByKey={labelByKey}
                     base={base}
                     themeAssets={themeAssets}
+                    quartiere={quartiere}
                     filter={null}
                     dayFormatter={dayFormatter}
                     dayHeading="h3"
@@ -253,7 +256,7 @@ const zeitLabel =
             <ul class="eintrags-liste">
               {ressourcen.map((item) => (
                 <EntryCard
-                  model={cardModel(item, entities, labelByKey, base, null, themeAssets)}
+                  model={cardModel(item, entities, labelByKey, base, null, themeAssets, "card", quartiere)}
                   heading="h3"
                 />
               ))}

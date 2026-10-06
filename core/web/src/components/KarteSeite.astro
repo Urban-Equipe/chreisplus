@@ -123,7 +123,7 @@ const clusterPins =
             <ul class="eintrags-liste" data-karte-liste>
               {filtered.map((entity) => (
                 <EntryCard
-                  model={cardModel(entity, entities, labelByKey, base, state, themeAssets)}
+                  model={cardModel(entity, entities, labelByKey, base, state, themeAssets, "card", quartiere)}
                   heading="h2"
                 />
               ))}

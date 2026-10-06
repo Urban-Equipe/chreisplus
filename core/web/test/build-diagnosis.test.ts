@@ -308,7 +308,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(treffListe).not.toContain("Teststrasse 1");
       expect(treffListe).toContain(`${"a".repeat(159)}…`);
       expect(treffListe).not.toContain("XYZPARK");
-      expect(treffListe).toContain(">example.org</a>");
+      expect(treffListe).not.toContain(">example.org</a>");
       expect(treffListe).not.toMatch(
         /<article class="entry-card"[^>]*>[\s\S]*?Quelle:/,
       );
@@ -327,6 +327,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(akListe).toContain('href="/de/aktivitaet/woche/"');
       expect(akListe).toContain(">Vereinsanlass</a>");
       expect(akListe).not.toContain("Quelle A");
+      expect(akListe).toContain(
+        'class="marker-link" href="/de/kreis/1/">Testquartier</a>',
+      );
       expect(akListe).toContain('href="/de/aktivitaet/verein/"');
       assertNoClientJs(akListe);
 

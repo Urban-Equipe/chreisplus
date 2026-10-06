@@ -188,6 +188,7 @@ describe("cardModel", () => {
       quartier: null,
     });
     expect(parkCard.quelleText).toBe("example.org");
+    expect(parkCard.quartier).toBeNull();
     expect(JSON.stringify(parkCard)).not.toContain("47.38");
     expect(parkCard.times).toEqual([]);
 
@@ -233,6 +234,13 @@ describe("cardModel", () => {
       adresse: "Langmauerstrasse 7, 8006 Zürich",
       quartier: "Hottingen",
     });
+    expect(card.quartier).toBe("Hottingen");
+    expect(card.quartierHref).toBeNull();
+    expect(
+      cardModel(kurs, [kurs, haus], new Map(), "/", null, undefined, "card", [
+        { name: "Hottingen", slug: "hottingen", kreis: 7 },
+      ]).quartierHref,
+    ).toBe("/de/kreis/7/");
   });
 
   it("adds themed type, image, and icon fields", () => {
