@@ -3,6 +3,12 @@ import { describe, expect, it } from "vitest";
 import { assertNoClientJs } from "./helpers/build-harness";
 
 describe("assertNoClientJs CSP-compatible modules", () => {
+  it("allows a hashed site-header client src", () => {
+    assertNoClientJs(
+      `<script type="module" src="/_astro/Header.astro_astro_type_script_index_0_lang.BatuXECK.js"></script>`,
+    );
+  });
+
   it("allows a hashed agenda-day-rail-client src", () => {
     assertNoClientJs(
       `<script type="module" src="/_astro/agenda-day-rail-client.abc123.js"></script>`,

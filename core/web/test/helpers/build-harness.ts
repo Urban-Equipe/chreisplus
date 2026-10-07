@@ -254,6 +254,13 @@ export function stripSuchePageModuleScripts(html: string): string {
   return html.replace(SUCHE_PAGE_MODULE_SCRIPT, "");
 }
 
+const SITE_HEADER_MODULE_SCRIPT =
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*(?:Header\.astro_astro_type_script|site-header-client)[^"]*"[^>]*>\s*<\/script>/gi;
+
+export function stripSiteHeaderModuleScripts(html: string): string {
+  return html.replace(SITE_HEADER_MODULE_SCRIPT, "");
+}
+
 const HERVORHEBEN_FORM_MODULE_SCRIPT =
   /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*HervorhebenForm[^"]*"[^>]*>\s*<\/script>/gi;
 
@@ -262,10 +269,12 @@ export function stripHervorhebenFormModuleScripts(html: string): string {
 }
 
 export function assertNoClientJs(html: string) {
-  const withoutAllowed = stripHervorhebenFormModuleScripts(
-    stripHighlightModuleScripts(
-      stripSuchePageModuleScripts(
-        stripAgendaRailModuleScripts(stripUmamiScripts(html)),
+  const withoutAllowed = stripSiteHeaderModuleScripts(
+    stripHervorhebenFormModuleScripts(
+      stripHighlightModuleScripts(
+        stripSuchePageModuleScripts(
+          stripAgendaRailModuleScripts(stripUmamiScripts(html)),
+        ),
       ),
     ),
   );

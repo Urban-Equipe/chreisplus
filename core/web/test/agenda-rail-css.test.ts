@@ -7,12 +7,14 @@ describe("agenda rail CSS", () => {
   const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
   it("sticks the rail and shortens labels below desktop", () => {
     expect(css).toMatch(/\.agenda-rail\s*\{[^}]*position:\s*sticky/s);
-    expect(css).toMatch(/\.agenda-rail\s*\{[^}]*top:\s*0/s);
+    expect(css).toMatch(
+      /\.agenda-rail\s*\{[^}]*top:\s*var\(--site-header-offset, 0px\)/s,
+    );
     expect(css).toMatch(
       /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*position:\s*sticky/s,
     );
     expect(css).toMatch(
-      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*top:\s*calc\(2\.75rem \+ 1px\)/s,
+      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*top:\s*calc\(2\.75rem \+ 1px \+ var\(--site-header-offset, 0px\)\)/s,
     );
     expect(css).toMatch(
       /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*z-index:\s*3/s,
