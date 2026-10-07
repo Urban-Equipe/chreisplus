@@ -26,6 +26,8 @@ def test_ics_parses_uid_and_summary():
     rows = fetch(src, FIXTURES)
     assert rows[0]["uid"] == "ping-pong-1"
     assert rows[0]["summary"] == "Offenes Ping-Pong"
+    assert rows[0]["attach"] == "https://example.org/ping.jpg"
+    assert "attach" not in rows[1]
 
 
 def _ics_source(url: str) -> Source:

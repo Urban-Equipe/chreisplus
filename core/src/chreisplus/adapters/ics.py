@@ -39,6 +39,22 @@ def _to_str(value: Any) -> str | None:
     return str(value)
 
 
+def _attach_image(component: Any) -> str | None:
+    raw = component.get("ATTACH")
+    props = raw if isinstance(raw, list) else [raw]
+    for prop in props:
+        if prop is None:
+            continue
+        params = getattr(prop, "params", None)
+        fmt = str(params.get("FMTTYPE", "")).lower() if params is not None else ""
+        if fmt and not fmt.startswith("image/"):
+            continue
+        text = str(prop).strip()
+        if text.lower().startswith(("http://", "https://")):
+            return text
+    return None
+
+
 def fetch(
     source: Source,
     fixtures_dir: Path,
@@ -56,5 +72,8 @@ def fetch(
             if prop is None:
                 continue
             row[key] = _to_str(prop.dt if hasattr(prop, "dt") else prop)
+        image = _attach_image(component)
+        if image:
+            row["attach"] = image
         rows.append(row)
     return rows
