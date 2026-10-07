@@ -166,6 +166,22 @@ example.org {
 # 
 # rm -f "$STAGED/instance/state/build-meta.json"
 # 
+# # Overlay source YAML from the checkout so new copy and adapters go live
+# # without wiping instance data/ or first_seen. No --delete: keep extra live files.
+# rsync -a "$SOURCE/instance-zuerich/quellen/" "$STAGED/instance/quellen/"
+# if [ -f "$SOURCE/instance-zuerich/hervorhebung.yml" ]; then
+#   rsync -a "$SOURCE/instance-zuerich/hervorhebung.yml" "$STAGED/instance/hervorhebung.yml"
+# fi
+# if [ -f "$SOURCE/instance-zuerich/start.yml" ]; then
+#   rsync -a "$SOURCE/instance-zuerich/start.yml" "$STAGED/instance/start.yml"
+# fi
+# if [ -f "$SOURCE/instance-zuerich/theme.yml" ]; then
+#   rsync -a "$SOURCE/instance-zuerich/theme.yml" "$STAGED/instance/theme.yml"
+# fi
+# if [ -d "$SOURCE/instance-zuerich/theme/" ]; then
+#   rsync -a "$SOURCE/instance-zuerich/theme/" "$STAGED/instance/theme/"
+# fi
+# 
 # rsync -a "$SOURCE/core/" "$STAGED/core/"   # includes core/web/src/scripts/validate-build-meta.mjs
 # 
 # # Host harvest talks to PocketBase on loopback. Node-in-Compose may use a
