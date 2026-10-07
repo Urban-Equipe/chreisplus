@@ -280,4 +280,4 @@ Follow-ups outside Block 2.6 are client-side filter updates without navigation, 
 
 ## Deployment
 
-Die Seite wird auf dem **eigenen Server (Infomaniak Public Cloud, Caddy als Reverse Proxy)** ausgeliefert — nicht auf GitHub Pages. `base` ist `/` (kein Projektpräfix), `site` kommt aus `CHREISPLUS_SITE`, `trailingSlash` ist `always`. Sicherheits-Header (CSP u. a.) setzt Caddy, nicht das HTML. Internes Probe-Deployment, Adapter-Lauf und Zeitmessung: README des Repositoriums → *Internes Probe-Deployment*.
+Die Seite wird auf dem **eigenen Server (Infomaniak Public Cloud, Caddy als Reverse Proxy)** ausgeliefert — nicht auf GitHub Pages. `base` ist `/` (kein Projektpräfix), `site` kommt aus `CHREISPLUS_SITE`, `trailingSlash` ist `always`. Sicherheits-Header (CSP u. a.) setzt Caddy, nicht das HTML. Internes Probe-Deployment, Adapter-Lauf und Zeitmessung: README des Repositoriums → *Internal probe*.

@@ -54,15 +54,15 @@ Web build, preview, and the accessibility inventory: [`core/web/README.md`](core
 
 ## Production
 
-The site is served from your own server with Caddy in front of static files and a Node process. CI testet nur und legt kein Artefakt ab. There is no hosted-pages pipeline in this repo.
+The site is served from your own server with Caddy in front of static files and a Node process. CI only runs tests and does not publish an artifact. There is no hosted-pages pipeline in this repo.
 
 Publish with [`docs/deploy/stage-release.sh`](docs/deploy/stage-release.sh). It stages `releases/<stamp>/` from a complete prior instance snapshot (first deploy can seed `instance-zuerich`), runs the harvest and `npm run build` there, then switches the `current` symlink. Do not build through `current/`.
 
 Server prerequisites beyond the local ones: Caddy, `rsync`, systemd. DNS must point at the host so Caddy can obtain a certificate for the hostname in the Caddyfile. Copy [`docs/deploy/caddy-node.example.caddyfile`](docs/deploy/caddy-node.example.caddyfile), replace `example.org`, and keep security headers in that file. Set `CHREISPLUS_SITE` in the script to the same HTTPS origin. `PB_API_TOKEN` is required; the script refuses to run without it. Host scripts use `PB_HOST_URL` (default `http://127.0.0.1:8090`), not a Docker DNS name.
 
-### Internes Probe-Deployment
+### Internal probe
 
-After a harvest, `{instance}/state/run-report.json` has one entry per source (`status`, `new`, `changed`, `removed`, `errors`). `"duration"` in that file is the pipeline time in seconds. The same stand is on `/diagnostics/`. HTTP Auth is later: uncomment `basic_auth` in the Caddyfile after `caddy hash-password`.
+After a harvest, `{instance}/state/run-report.json` has one entry per source (`status`, `new`, `changed`, `removed`, `errors`). `"duration"` in that file is the pipeline time in seconds. The diagnostics page shows the same report. HTTP Auth comes later: uncomment `basic_auth` in the Caddyfile after `caddy hash-password`.
 
 When `PB_API_TOKEN` is set, harvest runs are written to `quellen_laeufe`. Failures can mail `PIPELINE_ALERT_EMAIL` (default `info@chreisplus.ch`). `CHREISPLUS_SITE` is the public origin used in those links.
 
@@ -70,10 +70,10 @@ Caddy sends `X-Forwarded-Proto` and `X-Forwarded-Host` to Node. Astro checks for
 
 `CHREISPLUS_BASE` is fixed at build time. The Node process reads `import.meta.env.BASE_URL`. Set the same value (`/` or `/portal/`) in the Node and batch units, and match the Caddy path matchers.
 
-Turning a source `aktiv` off or on runs [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh), which calls `chreisplus quellen-aktiv` and rebuilds. Changing the season in PocketBase runs `chreisplus saison` in that same script and applies colours from `theme.yml`. Fehlt `QUELLEN_REBUILD_URL`, bleibt die Saison gespeichert und `rebuild_status`
-wird `fehlgeschlagen`.
+Turning a source `aktiv` off or on runs [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh), which calls `chreisplus quellen-aktiv` and rebuilds. Changing the season in PocketBase runs `chreisplus saison` in that same script and applies colours from `theme.yml`. If `QUELLEN_REBUILD_URL` is missing, the season stays saved and `rebuild_status`
+is `fehlgeschlagen`.
 
-`POST /de/hervorheben/senden/` nimmt einen Tipp auf eine Detailseite an und schreibt eine Zeile in `hervorhebungen`. Ein öffentlicher Tipp löst keinen Neuaufbau aus. Eine Statusänderung auf `fixiert` oder `gesperrt`, oder zurück, startet den Neuaufbau mit [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh). Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar. `chreisplus quellen-aktiv` schreibt dabei auch `state/hervorhebungen.json`. Ohne `QUELLEN_REBUILD_URL` bleibt der Status gespeichert, und es startet kein Neuaufbau.
+`POST /de/hervorheben/senden/` accepts a tip on a detail page and writes a row in `hervorhebungen`. A public tip does not start a rebuild. A status change to `fixiert` or `gesperrt`, or back, starts the rebuild with [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh). That can take several minutes. Until the new release is live, the previous version stays visible. `chreisplus quellen-aktiv` also writes `state/hervorhebungen.json`. Without `QUELLEN_REBUILD_URL` the status stays saved, and no rebuild starts.
 
 The daily mail batch is `npm run abo:batch` from the activated `current/core/web`, after the symlink switch. There is no exactly-once delivery. An SMTP failure leaves the comparison boundaries unchanged, so the next run retries. `atLeastOnceRisk` counts SMTP success followed by `PersistenceError` in the same batch run. Exit `0` is success; exit `1` is a bad configuration or a failed batch. Details: [`core/web/README.md`](core/web/README.md).
 

@@ -114,7 +114,7 @@ describe("operator docs", () => {
       "Neuaufbau nicht gestartet: QUELLEN_REBUILD_URL ist nicht gesetzt.",
     );
     expect(rootReadme).toContain(
-      "bleibt die Saison gespeichert und `rebuild_status`\nwird `fehlgeschlagen`.",
+      "the season stays saved and `rebuild_status`\nis `fehlgeschlagen`.",
     );
   });
 });

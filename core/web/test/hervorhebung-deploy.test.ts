@@ -48,20 +48,18 @@ describe("highlight tip deploy", () => {
   it("documents that a public tip does not rebuild the site", () => {
     const readme = readRepo("README.md");
     expect(readme).toContain("POST /de/hervorheben/senden/");
+    expect(readme).toContain("A public tip does not start a rebuild.");
     expect(readme).toContain(
-      "Ein öffentlicher Tipp löst keinen Neuaufbau aus.",
+      "A status change to `fixiert` or `gesperrt`, or back, starts the rebuild with [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh).",
     );
     expect(readme).toContain(
-      "Eine Statusänderung auf `fixiert` oder `gesperrt`, oder zurück, startet den Neuaufbau mit [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh).",
+      "That can take several minutes. Until the new release is live, the previous version stays visible.",
     );
     expect(readme).toContain(
-      "Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.",
+      "Without `QUELLEN_REBUILD_URL` the status stays saved, and no rebuild starts.",
     );
     expect(readme).toContain(
-      "Ohne `QUELLEN_REBUILD_URL` bleibt der Status gespeichert, und es startet kein Neuaufbau.",
-    );
-    expect(readme).toContain(
-      "`chreisplus quellen-aktiv` schreibt dabei auch `state/hervorhebungen.json`.",
+      "`chreisplus quellen-aktiv` also writes `state/hervorhebungen.json`.",
     );
     const pocketbase = readRepo("core/pocketbase/README.md");
     expect(pocketbase).toContain("## Highlights (`hervorhebungen`)");

@@ -458,8 +458,8 @@ describe("Abo deployment policy", () => {
 
   it("does not claim CI publishes the site", () => {
     expect(rootReadme).not.toMatch(/CI legt das Build-Artefakt/);
-    expect(rootReadme).toMatch(/CI testet nur/);
-    expect(rootReadme).toMatch(/kein Artefakt/i);
+    expect(rootReadme).toMatch(/CI only runs tests/);
+    expect(rootReadme).toMatch(/does not publish an artifact/i);
   });
 
   it("does not claim HSTS is automatic and puts the header in Caddy", () => {
@@ -493,7 +493,7 @@ describe("Abo deployment policy", () => {
 
   it("documents an internal probe: adapters, timing, HTTP auth later", () => {
     expect(rootReadme).toMatch(
-      /internes Probe-Deployment|Internes Probe-Deployment/,
+      /Internal probe/,
     );
     expect(rootReadme).toMatch(/instance-zuerich/);
     expect(rootReadme).toMatch(/run-report\.json/);
