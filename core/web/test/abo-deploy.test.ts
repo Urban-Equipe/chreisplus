@@ -492,9 +492,7 @@ describe("Abo deployment policy", () => {
   });
 
   it("documents an internal probe: adapters, timing, HTTP auth later", () => {
-    expect(rootReadme).toMatch(
-      /Internal probe/,
-    );
+    expect(rootReadme).toMatch(/Internal probe/);
     expect(rootReadme).toMatch(/instance-zuerich/);
     expect(rootReadme).toMatch(/run-report\.json/);
     expect(rootReadme).toMatch(/"duration"/);
