@@ -67,6 +67,10 @@ HIT = GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address", label="A")
             "An der Langstrasse 3, 8001 Zürich",
         ),
         (
+            "GZ Wipkingen Hönggerstrasse 88, 8037 Zürich",
+            "Hönggerstrasse 88, 8037 Zürich",
+        ),
+        (
             "Saal 2, Gemeinschaftszentrum Wipkingen, 8001 Zürich",
             "Saal 2, Gemeinschaftszentrum Wipkingen, 8001 Zürich",
         ),
