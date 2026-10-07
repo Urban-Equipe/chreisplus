@@ -322,25 +322,6 @@
   .start-was {
     font-size: 1.5rem;
   }
-
-  .start-select {
-    font-size: 1.125rem;
-    max-width: 18rem;
-    min-height: 3.5rem;
-    padding: 0.45rem 0.9rem;
-    padding-inline-end: 2.4rem;
-  }
-
-  .start-select-chevron {
-    height: 0.65rem;
-    inset-inline-end: 0.85rem;
-    width: 0.9rem;
-  }
-
-  .start-go {
-    min-height: 3.5rem;
-    min-width: 3.5rem;
-  }
 }
 
 @media (min-width: 72rem) {
@@ -424,11 +405,6 @@
 
 .start-go {
   align-items: center;
-  background: var(--color-ink, #231f20);
-  border: 0;
-  border-radius: 0;
-  box-sizing: border-box;
-  color: var(--color-paper, #fff);
   display: inline-flex;
   flex-shrink: 0;
   justify-content: center;
@@ -465,4 +441,25 @@
 .start-page ::selection {
   background: var(--color-ink, #231f20);
   color: var(--color-paper, #fff);
+}
+
+@media (min-width: 64rem) {
+  .start-select {
+    font-size: 1.125rem;
+    max-width: 18rem;
+    min-height: 3.5rem;
+    padding: 0.45rem 0.9rem;
+    padding-inline-end: 2.4rem;
+  }
+
+  .start-select-chevron {
+    height: 0.65rem;
+    inset-inline-end: 0.85rem;
+    width: 0.9rem;
+  }
+
+  .start-go {
+    min-height: 3.5rem;
+    min-width: 3.5rem;
+  }
 }

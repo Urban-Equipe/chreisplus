@@ -100,3 +100,64 @@ a {
   text-decoration-thickness: 0.12em;
   text-underline-offset: 0.16em;
 }
+
+/* Primary action. Hover inverts to the secondary face. */
+:is(
+  .start-go,
+  .site-suche button,
+  .meldung-form button,
+  .abo-form button,
+  .hervorheben button,
+  .kreis-more,
+  .aktivitaet__more
+) {
+  background: var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0;
+  box-sizing: border-box;
+  color: var(--color-paper, #fff);
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+:is(
+  .start-go,
+  .site-suche button,
+  .meldung-form button,
+  .abo-form button,
+  .hervorheben button,
+  .kreis-more,
+  .aktivitaet__more
+):hover:not(:disabled) {
+  background: var(--color-paper, #fff);
+  color: var(--color-ink, #231f20);
+}
+
+:is(
+  .start-go,
+  .site-suche button,
+  .meldung-form button,
+  .abo-form button,
+  .hervorheben button,
+  .kreis-more,
+  .aktivitaet__more
+):disabled {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .start-go,
+    .site-suche button,
+    .meldung-form button,
+    .abo-form button,
+    .hervorheben button,
+    .kreis-more,
+    .aktivitaet__more
+  ) {
+    transition: none;
+  }
+}

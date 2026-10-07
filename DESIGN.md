@@ -65,6 +65,15 @@ components:
   button-primary:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
+    borderColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: "0.55rem 1rem"
+    height: "{spacing.touch}"
+  button-secondary:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.ink}"
     typography: "{typography.label}"
     rounded: "{rounded.none}"
     padding: "0.55rem 1rem"
@@ -130,7 +139,7 @@ Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, F
 - Neutrals (`ink`, paper, muted) never change with the season
 - Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase
 - Marker-link on every card and detail; hover/focus always has a non-colour cue
-- Rectangular controls and 2.75rem touch targets; category chips are the only circles
+- Rectangular controls and 2.75rem touch targets; circles are category chips, the highlight step/play controls, and the highlight position bubbles
 - WCAG 2.2 AA + APCA gated per season
 
 ## Colors
@@ -226,11 +235,11 @@ Flat paper. No `box-shadow`. Depth is a 1px hairline mixed from ink (about 18–
 
 ## Shapes
 
-Cards and media are square-cornered. Controls, inputs, buttons, overlays, map chrome, and option chips are rectangles (`border-radius: 0`). Category identity chips are the only circles (44×44). Do not mix cut-corners, stadium pills, split-radius search, or a global 8px Material radius onto cards.
+Cards and media are square-cornered. Controls, inputs, buttons, overlays, map chrome, and option chips are rectangles (`border-radius: 0`). Circles are category identity chips (44×44), the highlight step/play controls (2.75rem, 2px ink border), and the highlight position bubbles. The current bubble widens and stays fully rounded. Do not mix cut-corners, split-radius search, or a global 8px Material radius onto cards.
 
 ### Named Rules
 
-**The Sharp Geometry Rule.** Every chrome element is a rectangle or a full circle. Circles are for category icon chips only. No hybrid forms (cut-corner, pill, or mixed radii).
+**The Sharp Geometry Rule.** Every chrome element is a rectangle or a full circle. Circles are category icon chips, the highlight step/play controls, and the highlight position bubbles (the current bubble widens). No hybrid forms (cut-corner or mixed radii).
 
 ## Components
 
@@ -238,10 +247,15 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 
 ### Buttons
 
-- **Shape:** square (`border-radius: 0`), 2px ink border, min-height 2.75rem, padding about 0.55rem 1rem, Black 900.
-- **Primary:** ink fill, paper text (Suchen, Bestätigungslink senden, Meldung submit).
-- **Hover / Focus:** hover mixes ink about 84% toward paper (search submit) or equivalent darkening; `:focus-visible` is a 3px `--focus-color` outline, offset 2px. Always a non-colour cue.
-- **Secondary / Ghost:** not a second filled style. Text links inherit ink and use underline thickness 0.12em / offset 0.16em.
+Action controls use one ink/paper pair. “Black” is `{colors.ink}`, never `#000000`. Both faces keep a 2px ink border so the swap does not move the box. Fill and content cross-fade together: `background-color`, `color`, and `border-color`, 180ms `ease` — the same timing as the highlight carousel controls. `prefers-reduced-motion: reduce` sets `transition: none`. Disabled stays on the rest face (`opacity: 1`, no hover invert).
+
+- **Shape:** square (`border-radius: 0`), min-height 2.75rem, padding about 0.55rem 1rem, Black 900. Highlight step and play are 2.75rem circles with the same 2px ink border.
+- **Primary (rest):** ink fill, paper content. Weiter, Suchen, Aktivitäten anzeigen, Treffpunkte anzeigen, Weitere Infos, Meldung submit, Mail-Abo submit, Hervorheben submit.
+- **Primary (hover):** paper fill, ink content, ink border.
+- **Secondary (rest):** paper fill, ink content, ink border. Mehr anzeigen, carousel step and play, the mobile menu control, Route, and the activity icon tools (calendar, copy link, compact Hervorheben).
+- **Secondary (hover):** ink fill, paper content. The open menu control keeps that filled face.
+- **Focus:** `:focus-visible` is a 3px `--focus-color` outline, offset 2px. On the highlight slide, step, play, and Mehr anzeigen use the ink/paper double ring so the ring stays visible on type colour.
+- **Not this pair:** text links (ink, underline 0.12em / offset 0.16em), including Quellenverzeichnis, category chips, Ansicht segments, filter chips, and agenda dots.
 
 ### Chips
 
@@ -301,6 +315,7 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Do** label Ressourcen in the header as `räume · wissen · unterstützung`.
 - **Do** follow the Image Cascade Rule; Ressource stays tint + icon in this system.
 - **Do** put Aktivität start/end/recurrence in the left when-rail (clock Black, date Regular), not in the description paragraph.
+- **Do** invert action buttons between the primary face (ink fill, paper content) and the secondary face (paper fill, ink content, ink border) in 180ms.
 
 ### Don't:
 
@@ -313,3 +328,4 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Don't** invent testimonials, partner logos, usage numbers, or extra public locales.
 - **Don't** add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.
 - **Don't** format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.
+- **Don't** wash an action button toward gray on hover. The hover is the other face of the pair.

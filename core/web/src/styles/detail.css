@@ -345,12 +345,13 @@
   padding: 0;
 }
 
-.aktivitaet__tool {
+.aktivitaet__meta .aktivitaet__tool {
   align-items: center;
-  background: transparent;
-  border: 2px solid currentColor;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0;
   box-sizing: border-box;
-  color: inherit;
+  color: var(--color-ink, #231f20);
   cursor: pointer;
   display: inline-flex;
   font: inherit;
@@ -359,10 +360,16 @@
   min-width: 2.75rem;
   padding: 0;
   text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
 }
 
-.aktivitaet__tool:hover {
-  background: color-mix(in srgb, var(--color-paper, #fff) 12%, transparent);
+.aktivitaet__meta .aktivitaet__tool:hover {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+  text-decoration: none;
 }
 
 .aktivitaet-ort {
@@ -462,6 +469,7 @@
   align-items: center;
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0;
   box-sizing: border-box;
   color: var(--color-ink, #231f20);
   display: inline-flex;
@@ -473,14 +481,15 @@
   min-height: 2.75rem;
   padding: 0.55rem 1rem;
   text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
 }
 
 .aktivitaet-ort__route:hover {
-  background: color-mix(
-    in srgb,
-    var(--color-ink, #231f20) 10%,
-    var(--color-paper, #fff)
-  );
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
 }
 
 .aktivitaet-ort__route:focus-visible,
@@ -496,8 +505,6 @@
 
 .aktivitaet__more {
   align-items: center;
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
   display: inline-flex;
   font-size: 0.875rem;
   font-weight: 900;
@@ -506,14 +513,6 @@
   min-height: 2.75rem;
   padding: 0.55rem 1rem;
   text-decoration: none;
-}
-
-.aktivitaet__more:hover {
-  background: color-mix(
-    in srgb,
-    var(--color-ink, #231f20) 86%,
-    var(--color-paper, #fff)
-  );
 }
 
 .aktivitaet__end {
@@ -663,5 +662,12 @@
   .aktivitaet-ort,
   .aktivitaet__after {
     grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aktivitaet__meta .aktivitaet__tool,
+  .aktivitaet-ort__route {
+    transition: none;
   }
 }

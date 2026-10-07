@@ -101,10 +101,6 @@
 }
 
 .abo-form button {
-  background: var(--color-ink, #231f20);
-  border: 2px solid var(--color-ink, #231f20);
-  border-radius: 0;
-  color: var(--color-paper, #fff);
   cursor: pointer;
   font: inherit;
   font-weight: 900;
