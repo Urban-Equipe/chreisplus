@@ -120,6 +120,8 @@
 .highlight-more {
   align-items: center;
   background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #231f20);
+  box-sizing: border-box;
   color: var(--color-ink, #231f20);
   display: inline-flex;
   font-size: 0.875rem;
@@ -129,15 +131,16 @@
   margin-block-start: 0.25rem;
   padding: 0 1rem;
   text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
   white-space: nowrap;
 }
 
 .highlight-more:hover {
-  background: color-mix(
-    in srgb,
-    var(--color-paper, #fff) 86%,
-    var(--color-ink, #231f20)
-  );
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
 }
 
 @media (max-width: 39.999rem) {
@@ -213,8 +216,9 @@
 .highlight-play {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 0;
-  border-radius: 0;
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 50%;
+  box-sizing: border-box;
   color: var(--color-ink, #231f20);
   cursor: pointer;
   display: inline-flex;
@@ -224,7 +228,8 @@
   pointer-events: auto;
   transition:
     background-color 180ms ease,
-    color 180ms ease;
+    color 180ms ease,
+    border-color 180ms ease;
   width: 2.75rem;
 }
 
@@ -270,7 +275,7 @@
 .highlight-dot::before {
   background: var(--color-paper, #fff);
   border: 1px solid var(--color-ink, #231f20);
-  border-radius: 0;
+  border-radius: 50%;
   content: "";
   height: 0.45rem;
   width: 0.45rem;
@@ -320,7 +325,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .highlight-step,
-  .highlight-play {
+  .highlight-play,
+  .highlight-more {
     transition: none;
   }
 

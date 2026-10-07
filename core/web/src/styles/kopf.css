@@ -38,11 +38,22 @@
   align-items: center;
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #231f20);
+  color: var(--color-ink, #231f20);
   cursor: pointer;
   display: inline-flex;
   justify-content: center;
   min-block-size: 2.75rem;
   min-inline-size: 2.75rem;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+.site-menu__state:hover + .site-menu__toggle,
+.site-menu__state:checked + .site-menu__toggle {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
 }
 
 .site-menu__state:focus-visible + .site-menu__toggle {
@@ -70,7 +81,7 @@
 }
 
 .site-menu__bars span {
-  background: var(--color-ink, #231f20);
+  background: currentColor;
   display: block;
   height: 3px;
 }
@@ -561,7 +572,8 @@
     transition: none;
   }
 
-  .site-header__group::details-content {
+  .site-header__group::details-content,
+  .site-menu__toggle {
     transition: none;
   }
 }

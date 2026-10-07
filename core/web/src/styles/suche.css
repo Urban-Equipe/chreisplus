@@ -29,10 +29,6 @@
 }
 
 .site-suche button {
-  background: var(--color-ink, #231f20);
-  border: 2px solid var(--color-ink, #231f20);
-  border-radius: 0;
-  color: var(--color-paper, #fff);
   cursor: pointer;
   font: inherit;
   font-weight: 900;
@@ -46,14 +42,6 @@
   outline-offset: 2px;
   position: relative;
   z-index: 1;
-}
-
-.site-suche button:hover {
-  background: color-mix(
-    in srgb,
-    var(--color-ink, #231f20) 84%,
-    var(--color-paper, #fff)
-  );
 }
 
 .suche-js-hinweis:not(.suche-ist-aktiv) {

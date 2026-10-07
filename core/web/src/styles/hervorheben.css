@@ -8,11 +8,6 @@
 }
 
 .hervorheben button {
-  background: var(--color-ink, #231f20);
-  border: 0;
-  border-radius: 0;
-  box-sizing: border-box;
-  color: var(--color-paper, #fff);
   cursor: pointer;
   font: inherit;
   font-size: 0.875rem;
@@ -27,11 +22,6 @@
 
 .detail-when .hervorheben button {
   width: 100%;
-}
-
-.hervorheben button:hover:not(:disabled) {
-  outline: 2px solid var(--color-ink, #231f20);
-  outline-offset: 3px;
 }
 
 .hervorheben button:focus-visible {
@@ -79,19 +69,30 @@
 
 .aktivitaet__meta .hervorheben--compact button {
   align-items: center;
-  background: transparent;
-  border: 2px solid currentColor;
-  color: inherit;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0;
+  color: var(--color-ink, #231f20);
   display: inline-flex;
   justify-content: center;
   min-width: 2.75rem;
   padding: 0;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
   width: 2.75rem;
 }
 
 .aktivitaet__meta .hervorheben--compact button:hover:not(:disabled) {
-  background: color-mix(in srgb, currentColor 12%, transparent);
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
   outline: none;
+}
+
+.aktivitaet__meta .hervorheben--compact button:disabled {
+  background: var(--color-paper, #fff);
+  color: var(--color-ink, #231f20);
 }
 
 .hervorheben-hp {
@@ -102,4 +103,10 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aktivitaet__meta .hervorheben--compact button {
+    transition: none;
+  }
 }
