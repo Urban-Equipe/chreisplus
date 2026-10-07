@@ -38,7 +38,7 @@ const cardHeading = dayHeading === "h2" ? "h3" : "h4";
 
 {groups.map(([dayKey, dayRows]) => (
   <section class="agenda-day" id={sectionIdForDay?.(dayKey)}>
-    <DayHeading>
+    <DayHeading class="agenda-day__date">
       <time datetime={dayKey}>{dayFormatter.format(dayHeadingInstant(dayKey))}</time>
     </DayHeading>
     {dayRows.length === 0 ? (

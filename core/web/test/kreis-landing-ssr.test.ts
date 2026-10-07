@@ -17,8 +17,18 @@ import {
   clientDist,
   mini,
   stripUmamiScripts,
+  webRoot,
 } from "./helpers/build-harness";
 import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
+
+function headingText(html: string): string[] {
+  return [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((match) =>
+    (match[1] ?? "")
+      .replace(/<[^>]+>/g, "")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+}
 
 let instanceDir = "";
 
@@ -75,7 +85,15 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain("<h1>Kreis 1</h1>");
     expect(html).toContain("<title>Kreis 1 – Chreis+</title>");
     expect(html).toContain("Aktivitäten und Treffpunkte im Kreis 1.");
-    expect(html).toContain("Das läuft heute im Kreis 1");
+    expect(html).not.toContain("Das läuft heute");
+    expect(html).toContain("Mittwoch, 02. September 2026");
+    expect(html).toContain('class="activity-day__date"');
+    const dayCss = readFileSync(
+      join(webRoot, "src/styles/kreis-landing.css"),
+      "utf8",
+    );
+    expect(dayCss).toMatch(/\.activity-day__date\s*\{[^}]*position:\s*sticky;/);
+    expect(dayCss).toMatch(/\.activity-day__date\s*\{[^}]*top:\s*0;/);
     expect(html).toContain("Alles in deinem Quartier");
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/1/"');
     expect(html).toContain('href="/de/karte/kreis/1/"');
@@ -89,11 +107,8 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('type="application/ld+json"');
     expect(html).not.toContain('class="filter-bar"');
     expect(html).not.toContain("abo-panel");
-    const h2 = [...html.matchAll(/<h2\b[^>]*>([^<]*)<\/h2>/g)].map(
-      (match) => match[1],
-    );
-    expect(h2).toEqual([
-      "Das läuft heute im Kreis 1",
+    expect(headingText(html)).toEqual([
+      "Mittwoch, 02. September 2026",
       "Alles in deinem Quartier",
     ]);
     expect(html).toContain('aria-label="Hervorhebungen"');
@@ -156,10 +171,15 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(stripUmamiScripts(html)).toMatch(
         /<script\b[^>]*\bsrc="\/[^"]+"[^>]*>\s*<\/script>/,
       );
-      const h2 = [...html.matchAll(/<h2\b[^>]*>([^<]*)<\/h2>/g)].map(
-        (match) => match[1],
-      );
-      expect(h2).toEqual(["Demnächst", "Was läuft wo?"]);
+      expect(html).not.toContain("Demnächst");
+      expect(html).toContain('id="stadt-heute"');
+      expect(html).toContain('class="activity-day__date"');
+      expect(headingText(html)).toEqual([
+        "Dienstag, 01. September 2026",
+        "Mittwoch, 02. September 2026",
+        "Donnerstag, 03. September 2026",
+        "Was läuft wo?",
+      ]);
       expect(html).toContain('aria-label="Hervorhebungen"');
       expect(html).toContain("Zufallstreffer");
       expect(html).toContain("/de/treffpunkt/park/");

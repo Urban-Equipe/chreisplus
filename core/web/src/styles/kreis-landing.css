@@ -1,3 +1,18 @@
+.activity-day__date {
+  background: var(--color-paper, #fff);
+  border-block-end: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  margin-block: 0;
+  padding-block: 0.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.activity-day + .activity-day {
+  margin-block-start: 1.5rem;
+}
+
 .kreis-more {
   display: inline-flex;
   align-items: center;

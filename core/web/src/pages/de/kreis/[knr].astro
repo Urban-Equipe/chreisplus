@@ -95,9 +95,18 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   month: "long",
   year: "numeric",
 });
-const activityEmpty =
-  landing.activities.today.length === 0 &&
-  landing.activities.laterDays.length === 0;
+const activityDays = [
+  ...(landing.activities.today.length > 0
+    ? [
+        {
+          dayKey: landing.activities.todayKey,
+          rows: landing.activities.today,
+        },
+      ]
+    : []),
+  ...landing.activities.laterDays,
+];
+const activityEmpty = activityDays.length === 0;
 
 Astro.response.headers.set("Cache-Control", "private, no-store");
 void Astro.request.url;
@@ -123,11 +132,19 @@ void Astro.request.url;
         <time datetime={stand.datetime}>{stand.visible}</time>
       </p>
       <KreisHighlight kreis={knr} />
-      <section aria-labelledby="kreis-heute">
-        <h2 id="kreis-heute">Das läuft heute im Kreis {knr}</h2>
-        {landing.activities.today.length > 0 && (
+      <section aria-labelledby={activityEmpty ? undefined : "kreis-heute"}>
+        {activityDays.map((day, index) => (
+          <div class="activity-day">
+            <h2
+              class="activity-day__date"
+              id={index === 0 ? "kreis-heute" : undefined}
+            >
+              <time datetime={day.dayKey}>
+                {dayFormatter.format(dayHeadingInstant(day.dayKey))}
+              </time>
+            </h2>
             <ul class="eintrags-liste">
-              {landing.activities.today.map((row) => (
+              {day.rows.map((row) => (
                 <EntryCard
                   model={cardModel(
                     row.entity,
@@ -144,34 +161,8 @@ void Astro.request.url;
                 />
               ))}
             </ul>
-          )}
-        {landing.activities.laterDays.map((day) => (
-            <>
-              <h3>
-                <time datetime={day.dayKey}>
-                  {dayFormatter.format(dayHeadingInstant(day.dayKey))}
-                </time>
-              </h3>
-              <ul class="eintrags-liste">
-                {day.rows.map((row) => (
-                  <EntryCard
-                    model={cardModel(
-                      row.entity,
-                      entities,
-                      labelByKey,
-                      base,
-                      activityState,
-                      themeAssets,
-                      "card",
-                      quartiere,
-                    )}
-                    heading="h3"
-                    timeOverlay={timeOverlayForOccurrence(row.occurrence)}
-                  />
-                ))}
-              </ul>
-            </>
-          ))}
+          </div>
+        ))}
         {activityEmpty && <p>Keine Einträge.</p>}
         <a class="kreis-more" href={agendaFilterPath(activityState, base)}>
           Aktivitäten anzeigen
