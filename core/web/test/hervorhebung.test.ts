@@ -1956,7 +1956,12 @@ describe("HighlightBanner", () => {
     expect(html).toContain("Treffen");
     expect(html).toContain("Alpha");
     expect(html).toContain("Kurz");
+    expect(html).toContain("Mehr anzeigen");
     expect(html).toContain('src="/bilder/a.jpg"');
+    expect(html).toContain('width="300"');
+    expect(html).toContain('height="200"');
+    expect(html).toContain('loading="eager"');
+    expect(html).not.toContain('loading="lazy"');
     expect(html).not.toContain("Zurück");
     expect(html).not.toContain("Weiter");
     expect(html).not.toContain("highlight-tint");
@@ -1965,6 +1970,9 @@ describe("HighlightBanner", () => {
     expect(html).toContain('aria-label="Vorherige Hervorhebung"');
     expect(html).toContain('aria-label="Nächste Hervorhebung"');
     expect(html).toContain('aria-label="Pause"');
+    expect(html).toContain("highlight-dot");
+    expect(html).toContain('data-highlight-index="0"');
+    expect(html).toContain('aria-current="true"');
     expect(html).not.toContain("1 von");
     expect(html).toContain('data-type="treffpunkt"');
     expect(html).toContain('data-type="aktivitaet"');
@@ -1977,6 +1985,21 @@ describe("HighlightBanner", () => {
       /<script\b[^>]*\btype="module"[^>]*\bsrc="[^"]*HighlightBanner\.astro[^"]*"/,
     );
     expect(html.match(/data-highlight-item/g)).toHaveLength(2);
+  });
+
+  it("lazy-loads images after the first slide", async () => {
+    const html = await renderBanner([
+      bannerCards[0],
+      {
+        ...bannerCards[0],
+        id: "tp_c",
+        href: "/de/treffpunkt/c/",
+        title: "Gamma",
+        imageSrc: "/bilder/c.jpg",
+      },
+    ]);
+    expect(html).toMatch(/src="\/bilder\/a\.jpg"[^>]*loading="eager"/);
+    expect(html).toMatch(/src="\/bilder\/c\.jpg"[^>]*loading="lazy"/);
   });
 
   it("prints Tipp on a tipped card and not the draw label", async () => {
@@ -2021,7 +2044,7 @@ describe("highlight carousel css", () => {
 
   it("keeps the focus indicator at 3:1 on every seasonal type fill", () => {
     const focus = sheet().match(
-      /\.highlight-track:focus-visible,\s*\.highlight-card:focus-visible\s*\{[^}]*\}/,
+      /\.highlight-track:focus-visible,\s*\.highlight-more:focus-visible\s*\{[^}]*\}/,
     )?.[0];
     expect(focus).toBeDefined();
     expect(focus).toContain("var(--color-ink");
@@ -2043,17 +2066,16 @@ describe("highlight carousel css", () => {
     }
   });
 
-  it("keeps overlay controls readable on every seasonal type fill", () => {
+  it("keeps overlay controls readable on paper and type text readable on every seasonal fill", () => {
     const css = sheet();
     expect(css).toMatch(
-      /\.highlight-step--prev\s*\{[^}]*color:\s*var\(--highlight-prev-on, var\(--color-ink/,
+      /\.highlight-step,\s*\.highlight-play\s*\{[^}]*color:\s*var\(--color-ink/,
     );
     expect(css).toMatch(
-      /\.highlight-step--next\s*\{[^}]*color:\s*var\(--highlight-next-on, var\(--color-ink/,
+      /\.highlight-step:hover,\s*\.highlight-play:hover\s*\{[^}]*background:\s*var\(--color-ink[^}]*color:\s*var\(--color-paper/,
     );
-    expect(css).toMatch(
-      /\.highlight-play\s*\{[^}]*color:\s*var\(--highlight-next-on, var\(--color-ink/,
-    );
+    expect(css).not.toContain("--highlight-prev-on");
+    expect(css).not.toContain("--highlight-next-on");
     const focus = css.match(
       /\.highlight-step:focus-visible,\s*\.highlight-play:focus-visible\s*\{[^}]*\}/,
     )?.[0];
@@ -2080,55 +2102,28 @@ describe("highlight carousel css", () => {
     }
   });
 
-  it("fades the visible neighbour peek toward the track edge", () => {
+  it("gives the current slide the full width at half of 16:9", () => {
     const css = sheet();
-    expect(css).toContain("container-type: inline-size");
-    expect(css).not.toMatch(
-      /\.highlight-item:not\(\[data-highlight-centered\]\)[\s\S]*?\{[^}]*opacity\s*:/,
-    );
-    expect(css).toContain("flex: 0 0 78%");
-    expect(css).toContain("flex-basis: 60%");
-    expect(css).toContain("flex-basis: 100%");
-    expect(css).toMatch(
-      /\.highlight-item\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*3;/,
-    );
-    expect(css).toContain("-webkit-mask-image:");
-    expect(css).toContain("mask-repeat: no-repeat");
-    expect(css).toMatch(/mask-size:[^;]*100cqi/);
-    expect(css).toMatch(/-webkit-mask-size:[^;]*100cqi/);
-    expect(css).toContain("mask-composite: add");
-    expect(css).toContain("-webkit-mask-composite: add");
-    expect(css).toContain("linear-gradient(#000, #000)");
-    expect(css).toContain("calc(100% - (100cqi - 100%) / 2)");
+    const item = css.match(/\.highlight-item\s*\{[^}]*\}/)?.[0];
+    expect(item).toBeDefined();
+    expect(item).toContain("flex: 0 0 100%");
+    expect(item).toContain("aspect-ratio: 32 / 9");
+    expect(item).toContain("min-height: 11rem");
+    expect(css).not.toContain("data-highlight-side");
+    expect(css.match(/^\.highlight\s*\{[^}]*\}/)?.[0]).not.toContain("border");
+    expect(css).toContain("grid-template-columns: 1fr 1fr");
+    expect(css).toContain("padding-inline-start: 2.5rem");
+    expect(css).toMatch(/max-width:\s*39\.999rem[\s\S]*width:\s*100vw/);
+    expect(css).not.toContain("25cqi");
+    expect(css).toMatch(/max-width:\s*39\.999rem[\s\S]*position:\s*absolute/);
+    expect(css).toMatch(/min-width:\s*40rem[\s\S]*font-size:\s*2rem/);
   });
 
-  it("keeps neighbour content centred and text at full on-fill colour", () => {
+  it("keeps the centre copy in a text column", () => {
     const css = sheet();
-    expect(css).toMatch(/\.highlight-content\s*\{[^}]*align-items:\s*center;/);
-    expect(css).toMatch(/\.highlight-content\s*\{[^}]*text-align:\s*center;/);
     expect(css).toMatch(
-      /\.highlight-chips\s*\{[^}]*justify-content:\s*center;/,
+      /\.highlight-content\s*\{[^}]*align-items:\s*flex-start;/,
     );
-    expect(css).not.toMatch(/align-items:\s*flex-end/);
-    expect(css).not.toMatch(/align-items:\s*flex-start/);
-    expect(css).not.toContain("text-align: end");
-    expect(css).not.toContain("text-align: start");
-    expect(css).not.toMatch(/justify-content:\s*flex-end/);
-    expect(css).not.toMatch(/justify-content:\s*flex-start/);
-    expect(css).not.toContain("max-width: calc((100cqi - 100%) / 2)");
-    const sideImage = css.match(
-      /\.highlight-item\[data-highlight-side\]\s+\.highlight-image\s*\{[^}]*\}/,
-    )?.[0];
-    expect(sideImage).toBeDefined();
-    expect(sideImage).toMatch(/opacity:\s*0\.55/);
-    expect(sideImage).not.toMatch(/\bwidth:/);
-    const sideText = css.match(
-      /\.highlight-item\[data-highlight-side\]\s+:is\([^)]*\)\s*\{[^}]*\}/,
-    )?.[0];
-    expect(sideText).toBeDefined();
-    expect(sideText).toContain(".highlight-title");
-    expect(sideText).toContain(".highlight-text");
-    expect(sideText).toContain("visibility: hidden");
-    expect(sideText).not.toMatch(/\bopacity:/);
+    expect(css).toMatch(/\.highlight-content\s*\{[^}]*text-align:\s*start;/);
   });
 });
