@@ -86,14 +86,15 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/treffpunkt/park/index.html"),
       "utf8",
     );
-    const ort = sectionAfter(park, "Ort");
-    expect(ort).toContain("detail-ort--solo");
-    expect(ort).toContain('data-karte-mode="locator"');
-    expect(ort).not.toContain('class="entry-card"');
+    const ortAt = park.indexOf('class="aktivitaet-ort"');
     const aktivitaetenAt = park.indexOf("<h2>Aktivitäten</h2>");
-    const ortAt = park.indexOf("<h2>Ort</h2>");
     expect(ortAt).toBeGreaterThan(-1);
     expect(aktivitaetenAt).toBeGreaterThan(ortAt);
+    const ort = park.slice(ortAt, aktivitaetenAt);
+    expect(ort).not.toContain("detail-ort--solo");
+    expect(ort).toContain('data-karte-mode="locator"');
+    expect(ort).not.toContain('class="entry-card"');
+    expect(ort).toContain("<h2>Ort</h2>");
     expect(mapFeatures(ort)[0]?.properties.href).toBe("/de/treffpunkt/park/");
     expect(park).toContain("aaaaaaaa");
 
@@ -162,7 +163,8 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
         join(clientDist, "de/treffpunkt/park/index.html"),
         "utf8",
       );
-      expect(parkHtml).not.toContain("<h2>Ort</h2>");
+      expect(parkHtml).toContain("<h2>Ort</h2>");
+      expect(parkHtml).toContain("Teststrasse 1");
       expect(parkHtml).not.toContain("data-karte");
       expect(parkHtml).toContain("<h2>Aktivitäten</h2>");
     } finally {

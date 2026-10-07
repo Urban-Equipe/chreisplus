@@ -665,6 +665,39 @@
   }
 }
 
+.treffpunkt__frame {
+  align-items: start;
+  display: grid;
+}
+
+.treffpunkt__frame .aktivitaet__meta,
+.treffpunkt__frame .aktivitaet-ort {
+  margin-block-start: 1.5rem;
+}
+
+@media (min-width: 64rem) {
+  .treffpunkt__frame {
+    column-gap: 1rem;
+    grid-template-columns: minmax(0, 1fr) var(--detail-meta-inline);
+  }
+
+  .treffpunkt__bild,
+  .treffpunkt__copy {
+    grid-column: 1;
+  }
+
+  .treffpunkt__frame .aktivitaet-ort {
+    grid-column: 1 / -1;
+  }
+
+  .treffpunkt__frame .aktivitaet__meta {
+    align-self: start;
+    grid-column: 2;
+    grid-row: 1;
+    margin-block-start: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aktivitaet__meta .aktivitaet__tool,
   .aktivitaet-ort__route {

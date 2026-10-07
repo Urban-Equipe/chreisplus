@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-06T13:05:14.000Z",
+  "generatedAt": "2026-10-07T09:30:00.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -278,6 +278,11 @@
         "name": "nav-chevron",
         "value": "180ms ease-out",
         "purpose": "Desktop summary chevron rotate from 45deg to 225deg."
+      },
+      {
+        "name": "button-invert",
+        "value": "180ms ease",
+        "purpose": "Action buttons cross-fade fill, content, and border between the ink and paper faces. None when prefers-reduced-motion."
       }
     ],
     "breakpoints": [
@@ -312,6 +317,11 @@
         "purpose": "Aktivität detail left rail for clock/date/recurrence (--detail-when-inline). From 54rem it sits beside 48rem copy; below 54rem it stacks above copy."
       },
       {
+        "name": "detail-meta",
+        "value": "14rem",
+        "purpose": "Share column on Aktivität and Treffpunkt detail (--detail-meta-inline): calendar, copy link, compact Hervorheben. From 64rem it sits beside the title; below that it stacks. Treffpunkt widens the nested prose shell by this column plus 1rem; the locator map spans that frame."
+      },
+      {
         "name": "detail-rail",
         "value": "54rem",
         "purpose": "Breakpoint where the Aktivität when-rail sits beside hero copy instead of stacking."
@@ -330,7 +340,15 @@
       "refersTo": "button-primary",
       "description": "Ink square submit used on search, Abo, and Meldung.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">Suchen</button>",
-      "css": ".ds-btn-primary { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-paper); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; } .ds-btn-primary:hover { background: color-mix(in srgb, var(--color-ink) 84%, var(--color-paper)); } .ds-btn-primary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-btn-primary:active { background: var(--color-ink); }"
+      "css": ".ds-btn-primary { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-paper); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-primary:hover { background: var(--color-paper); color: var(--color-ink); } .ds-btn-primary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 1; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paper face of the same ink/paper pair: Route, Mehr anzeigen, the mobile menu, and the detail icon tools.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Route</button>",
+      "css": ".ds-btn-secondary { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-secondary:hover { background: var(--color-ink); color: var(--color-paper); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Search Field",
@@ -338,7 +356,7 @@
       "refersTo": "input-search",
       "description": "Square search pair: paper field, ink submit, 2.75rem hits.",
       "html": "<form class=\"ds-search\" role=\"search\"><label class=\"ds-search__label\" for=\"ds-q\">Suche</label><div class=\"ds-search__row\"><input id=\"ds-q\" class=\"ds-search__input\" type=\"search\" name=\"q\" /><button class=\"ds-search__btn\" type=\"submit\">Suchen</button></div></form>",
-      "css": ".ds-search { display: grid; gap: 0.25rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); color: var(--color-ink); } .ds-search__label { font-size: 0.875rem; font-weight: 900; } .ds-search__row { display: flex; min-width: 0; } .ds-search__input { appearance: none; background: var(--color-paper); border: 2px solid var(--color-ink); border-inline-end: 0; border-radius: 0; color: var(--color-ink); flex: 1 1 auto; font: inherit; min-height: 2.75rem; min-width: 0; padding: 0.55rem 0.75rem; } .ds-search__btn { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-paper); cursor: pointer; font: inherit; font-weight: 900; min-height: 2.75rem; padding-inline: 0.9rem; } .ds-search__input:focus-visible, .ds-search__btn:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-search__btn:hover { background: color-mix(in srgb, var(--color-ink) 84%, var(--color-paper)); }"
+      "css": ".ds-search { display: grid; gap: 0.25rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); color: var(--color-ink); } .ds-search__label { font-size: 0.875rem; font-weight: 900; } .ds-search__row { display: flex; min-width: 0; } .ds-search__input { appearance: none; background: var(--color-paper); border: 2px solid var(--color-ink); border-inline-end: 0; border-radius: 0; color: var(--color-ink); flex: 1 1 auto; font: inherit; min-height: 2.75rem; min-width: 0; padding: 0.55rem 0.75rem; } .ds-search__btn { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-paper); cursor: pointer; font: inherit; font-weight: 900; min-height: 2.75rem; padding-inline: 0.9rem; } .ds-search__input:focus-visible, .ds-search__btn:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-search__btn { transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-search__btn:hover { background: var(--color-paper); color: var(--color-ink); }"
     },
     {
       "name": "Text Field",
@@ -400,7 +418,7 @@
       "name": "Map Canvas",
       "kind": "custom",
       "refersTo": "karte-canvas",
-      "description": "Browse and detail locator frame: muted wash, mixed-ink hairline, square corners, border-box. Canvas min-height 28rem (22rem below 40rem). On detail pages it sits in the 48rem nested prose column (`inline-size: 100%`). Not a floating card; no drop shadow.",
+      "description": "Browse and detail locator frame: muted wash, mixed-ink hairline, square corners, border-box. Canvas min-height 28rem (22rem below 40rem). On Aktivität detail it fills the 48rem prose column. On Treffpunkt detail it spans the widened frame under the title. Not a floating card; no drop shadow.",
       "html": "<div class=\"ds-karte\"><div class=\"ds-karte__canvas\" aria-label=\"Interaktive Karte\"></div><p class=\"ds-karte__attr\">Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps</p></div>",
       "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0; box-sizing: border-box; min-height: 28rem; overflow: hidden; width: 100%; } @media (max-width: 40rem) { .ds-karte__canvas { min-height: 22rem; } } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
@@ -430,7 +448,7 @@
       "Neutrals (ink, paper, muted) never change with the season",
       "Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase",
       "Marker-link on every card and detail; hover/focus always has a non-colour cue",
-      "Rectangular controls and 2.75rem touch targets; category chips are the only circles",
+      "Rectangular controls and 2.75rem touch targets; circles are category chips, the highlight step/play controls, and the highlight position bubbles",
       "WCAG 2.2 AA + APCA gated per season"
     ],
     "rules": [
@@ -466,7 +484,7 @@
       },
       {
         "name": "The Shared Chrome Column Rule",
-        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell only for the Aktivität when-rail, never by shrinking the 48rem copy.",
+        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell for the Aktivität when-rail and the Treffpunkt share column, never by shrinking the 48rem copy.",
         "section": "layout"
       },
       {
@@ -486,7 +504,7 @@
       },
       {
         "name": "The Sharp Geometry Rule",
-        "body": "Every chrome element is a rectangle or a full circle. Circles are for category icon chips only. No hybrid forms (cut-corner, pill, or mixed radii).",
+        "body": "Every chrome element is a rectangle or a full circle. Circles are category icon chips, the highlight step/play controls, and the highlight position bubbles (the current bubble widens). No hybrid forms (cut-corner or mixed radii).",
         "section": "shapes"
       },
       {
@@ -500,11 +518,12 @@
       "Do map colour only to Aktivität / Ressource / Treffpunkt using the season × type table in Colors, then pair it with a stable category icon.",
       "Do put a marker-link on every card and detail, with a brush-shaped fill and a focus outline (never an underline), and keep APCA/WCAG pairs green for every season.",
       "Do self-host Roboto Regular + Black (woff2, font-display: swap) and every other asset (scripts, tiles, icons) on our hosts.",
-      "Do design mobile first: accordion type nav, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
+      "Do design mobile first: menu control on the logo row below `64rem`, accordion type nav from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
       "Do use ink {colors.ink} (not #000000), paper white, and muted {colors.muted} as season-stable neutrals.",
       "Do label Ressourcen in the header as räume · wissen · unterstützung.",
       "Do follow the Image Cascade Rule; Ressource stays tint + icon in this system.",
-      "Do put Aktivität start/end/recurrence in the left when-rail (clock Black, date Regular), not in the description paragraph."
+      "Do put Aktivität start/end/recurrence in the left when-rail (clock Black, date Regular), not in the description paragraph.",
+      "Do invert action buttons between the primary face (ink fill, paper content) and the secondary face (paper fill, ink content, ink border) in 180ms."
     ],
     "donts": [
       "Don't underline marker-links; the brush fill is the highlight. Focus uses outline.",
@@ -515,7 +534,8 @@
       "Don't revive two-letter oversized graphics or Ressource photos.",
       "Don't invent testimonials, partner logos, usage numbers, or extra public locales.",
       "Don't add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.",
-      "Don't format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph."
+      "Don't format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.",
+      "Don't wash an action button toward gray on hover. The hover is the other face of the pair."
     ]
   }
 }

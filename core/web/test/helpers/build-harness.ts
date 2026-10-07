@@ -282,9 +282,14 @@ export function stripLocatorKarteModuleScripts(html: string): string {
   return html.replace(LOCATOR_KARTE_MODULE_SCRIPT, "");
 }
 
-/** Treffpunkt detail pages mount the locator Karte module script. */
+const DETAIL_PAGE_SCRIPT =
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*_slug_\.astro_astro_type_script[^"]*"[^>]*>\s*<\/script>/gi;
+
+/** Treffpunkt detail pages mount the locator Karte plus the copy-link page script. */
 export function assertNoClientJsExceptLocatorKarte(html: string) {
-  assertNoClientJs(stripLocatorKarteModuleScripts(html));
+  assertNoClientJs(
+    stripLocatorKarteModuleScripts(html).replace(DETAIL_PAGE_SCRIPT, ""),
+  );
 }
 
 export type MapFeature = {

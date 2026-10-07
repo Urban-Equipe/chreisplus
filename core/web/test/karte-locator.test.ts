@@ -264,18 +264,15 @@ describe("DetailOrt", () => {
     );
     expect(component).toContain("page-shell--detail-prose");
     expect(component).toContain('class="detail-ort__lines" data-pagefind-body');
-    for (const page of ["ressource/[slug].astro", "treffpunkt/[slug].astro"]) {
-      const astro = readFileSync(join(webRoot, "src/pages/de", page), "utf8");
-      const formAt = astro.indexOf("<KorrekturhinweisForm");
-      const mapAt = astro.indexOf("<DetailOrt");
-      expect(formAt, page).toBeGreaterThan(-1);
-      expect(mapAt, page).toBeGreaterThan(-1);
-      const between = astro.slice(
-        Math.min(formAt, mapAt),
-        Math.max(formAt, mapAt),
-      );
-      expect(between, page).toMatch(/<\/div>|detail-sheet/);
-    }
+    const ressource = readFileSync(
+      join(webRoot, "src/pages/de/ressource/[slug].astro"),
+      "utf8",
+    );
+    const formAt = ressource.indexOf("<KorrekturhinweisForm");
+    const mapAt = ressource.indexOf("<DetailOrt");
+    expect(formAt).toBeGreaterThan(-1);
+    expect(mapAt).toBeGreaterThan(-1);
+    expect(ressource.slice(mapAt, formAt)).toMatch(/<\/div>|detail-sheet/);
     const aktivitaet = readFileSync(
       join(webRoot, "src/pages/de/aktivitaet/[slug].astro"),
       "utf8",
@@ -288,8 +285,9 @@ describe("DetailOrt", () => {
       join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
       "utf8",
     );
+    expect(treffpunkt).not.toContain("<DetailOrt");
     expect(treffpunkt.indexOf("<KorrekturhinweisForm")).toBeGreaterThan(
-      treffpunkt.indexOf("<DetailOrt"),
+      treffpunkt.indexOf('class="aktivitaet-ort"'),
     );
   });
 });

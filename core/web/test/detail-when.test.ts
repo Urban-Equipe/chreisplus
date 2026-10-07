@@ -100,8 +100,8 @@ describe("activity when rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
 
     expect(park).not.toContain('class="detail-when__span"');
     expect(park).not.toContain('class="detail-when__date"');
-    expect(park).toMatch(
-      /class="detail-when"[\s\S]*class="hervorheben"[\s\S]*class="detail-hero__copy"/,
-    );
+    expect(park).not.toContain('class="detail-when"');
+    expect(park).toContain('class="aktivitaet__meta"');
+    expect(park).toContain("hervorheben--compact");
   });
 });

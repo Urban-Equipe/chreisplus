@@ -16,6 +16,10 @@ export function activityCalendarPath(slug: string, base: string): string {
   return `${basePrefix(base)}de/kalender/aktivitaet/${slug}/`;
 }
 
+export function treffpunktCalendarPath(slug: string, base: string): string {
+  return `${basePrefix(base)}de/kalender/treffpunkt/${slug}/`;
+}
+
 export function canonicalUrl(path: string, site: string | null): string {
   if (site === null) {
     return path;

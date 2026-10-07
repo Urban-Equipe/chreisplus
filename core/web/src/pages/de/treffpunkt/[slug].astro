@@ -1,10 +1,10 @@
 ---
 import AgendaDayGroups from "../../../components/AgendaDayGroups.astro";
 import DetailHead from "../../../components/DetailHead.astro";
-import DetailOrt from "../../../components/DetailOrt.astro";
 import EntryCard from "../../../components/EntryCard.astro";
 import Header from "../../../components/Header.astro";
 import HervorhebenForm from "../../../components/HervorhebenForm.astro";
+import Karte from "../../../components/Karte.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
@@ -16,17 +16,20 @@ import {
   titelDe,
 } from "../../../lib/detail/accessors";
 import {
+  activityAddressHeading,
   capBeschreibung,
   formatStandVisible,
   provenanceQuelleLinks,
   quelleLinkText,
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
+import { mapsRouteHref } from "../../../lib/detail/maps-route";
 import { entityMetaDescription } from "../../../lib/detail/meta";
 import {
   canonicalUrl,
   entityPath,
   staticPathsFor,
+  treffpunktCalendarPath,
 } from "../../../lib/detail/paths";
 import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import {
@@ -50,6 +53,7 @@ import { cardModel } from "../../../lib/liste/card";
 import { sortByTitelDe } from "../../../lib/liste/sort";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
+import { quelleVerzeichnisHref } from "../../../lib/quellen/anchor";
 import { loadTheme } from "../../../lib/theme/load-theme";
 import { resolveBuildInstant } from "../../../lib/zeit/build-instant";
 import { agendaDayGroups } from "../../../lib/zeit/rows";
@@ -151,9 +155,24 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
 });
 const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
 const zusatzangaben = treffpunktDetails(entity);
-const placeLines = [adresse, quartier].filter(
-  (line): line is string => line !== null,
-);
+const placeHeading = activityAddressHeading(adresse, quartier);
+const showPlace = pin !== null || placeHeading.line !== "";
+const routeAddress = [title, placeHeading.line]
+  .filter((part) => part !== "")
+  .join(", ");
+const routeHref = showPlace
+  ? mapsRouteHref({
+      lat: pin?.lat,
+      lon: pin?.lon,
+      address: routeAddress,
+    })
+  : null;
+const featuresJson =
+  pin === null ? null : JSON.stringify(buildMapFeatures([entity], byId, base));
+const calendarHref = relatedAk.some((item) => typeof item.start === "string")
+  ? treffpunktCalendarPath(slugOf(entity), base)
+  : null;
+const quellenHref = quelleVerzeichnisHref(base, entity.source);
 const zeitLabel =
   zusatzangaben !== null && zusatzangaben.oeffnungszeiten.length > 0
     ? "Öffnungszeiten stimmen nicht"
@@ -177,55 +196,128 @@ const zeitLabel =
     <main class="page-shell page-shell--wide">
       <Header base={base} activeType="treffpunkt" />
       <div class="page-shell page-shell--detail-prose">
-        <div class="detail-hero" style={detailStyles} data-pagefind-body>
+        <div
+          class="detail-hero treffpunkt__frame"
+          style={detailStyles}
+          data-pagefind-body
+        >
           {detailModel.image.kind === "url" && (
-            <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
+            <img class="detail-hero__bild treffpunkt__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
           )}
           {detailModel.image.kind === "tint" && (
-            <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
+            <div class="detail-hero__bild detail-hero__bild--tint treffpunkt__bild" aria-hidden="true"></div>
           )}
-          <h1>{title}</h1>
-          <div class="detail-hero__split">
-            <div class="detail-when">
-              <HervorhebenForm
-                base={base}
-                eintragId={entity.id}
-                entityTyp="treffpunkt"
-              />
-            </div>
-            <div class="detail-hero__copy">
-              {capped !== null && <p class="detail-prose__beschreibung">{capped}</p>}
-              {pin === null && adresse !== null && <p>{adresse}</p>}
-              {pin === null && quartier !== null && <p>{quartier}</p>}
-              {quelleLinks.map((link) => (
-                <p>
-                  Quelle: <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>
-                </p>
-              ))}
+          <div class="detail-hero__copy treffpunkt__copy">
+            <h1>{title}</h1>
+            {capped !== null && <p class="detail-prose__beschreibung">{capped}</p>}
+            {quelleLinks.map((link) => (
               <p>
-                {entity.last_seen ? (
-                  <>
-                    Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
-                  </>
-                ) : (
-                  "Stand unbekannt"
-                )}
+                Quelle: <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>
               </p>
-              {zusatzangaben !== null && <TreffpunktZusatzangaben model={zusatzangaben} />}
-            </div>
+            ))}
+            <p>
+              {entity.last_seen ? (
+                <>
+                  Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
+                </>
+              ) : (
+                "Stand unbekannt"
+              )}
+            </p>
+            {zusatzangaben !== null && <TreffpunktZusatzangaben model={zusatzangaben} />}
           </div>
+          <aside class="aktivitaet__meta" aria-label="Teilen">
+            <div class="aktivitaet__meta-actions">
+              <ul class="aktivitaet__tools">
+                {calendarHref !== null && (
+                  <li>
+                    <a class="aktivitaet__tool" href={calendarHref} download={`${slugOf(entity)}.ics`}>
+                      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <rect x="4" y="5" width="16" height="15" fill="none" stroke="currentColor" stroke-width="2"></rect>
+                        <path d="M8 3v4M16 3v4M4 10h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                      </svg>
+                      <span class="visually-hidden">Zum Kalender hinzufügen</span>
+                    </a>
+                  </li>
+                )}
+                <li>
+                  <button
+                    type="button"
+                    class="aktivitaet__tool"
+                    data-copy-url={canonical}
+                  >
+                    <svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d="M12 16V6M8 9l4-4 4 4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      ></path>
+                      <path
+                        d="M6 12v6h12v-6"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      ></path>
+                    </svg>
+                    <span class="visually-hidden">Link kopieren</span>
+                  </button>
+                </li>
+                <li>
+                  <HervorhebenForm
+                    base={base}
+                    eintragId={entity.id}
+                    entityTyp="treffpunkt"
+                    compact
+                  />
+                </li>
+              </ul>
+              <p
+                class="visually-hidden"
+                data-share-status
+                aria-live="polite"
+              ></p>
+            </div>
+          </aside>
+          {showPlace && (
+            <section class="aktivitaet-ort">
+              {featuresJson !== null && (
+                <div class="aktivitaet-ort__karte">
+                  <Karte
+                    mode="locator"
+                    featuresJson={featuresJson}
+                    styleUrl={`${base}karte/basemap-style.json`}
+                    pinColor={pins.pinColor}
+                    pinStrokeColor={pins.pinStrokeColor}
+                  />
+                </div>
+              )}
+              <div class="aktivitaet-ort__text">
+                <h2>{placeHeading.title}</h2>
+                {placeHeading.line !== "" && <p>{placeHeading.line}</p>}
+                {routeHref !== null && (
+                  <a class="aktivitaet-ort__route" href={routeHref} {...externalLinkAttrs(routeHref, Astro.url.href)}>
+                    Route
+                    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                  </a>
+                )}
+              </div>
+            </section>
+          )}
         </div>
       </div>
-      {pin !== null && (
-        <DetailOrt
-          card={null}
-          lines={placeLines}
-          featuresJson={JSON.stringify(buildMapFeatures([entity], byId, base))}
-          styleUrl={`${base}karte/basemap-style.json`}
-          pinColor={pins.pinColor}
-          pinStrokeColor={pins.pinStrokeColor}
-        />
-      )}
       {relatedAk.length > 0 && (
         <section class="detail-related">
           <h2>Aktivitäten</h2>
@@ -279,7 +371,7 @@ const zeitLabel =
             </ul>
           </section>
         )}
-      <div class="page-shell page-shell--detail-prose detail-sheet">
+      <div class="aktivitaet__end">
         <KorrekturhinweisForm
           base={base}
           eintragId={entity.id}
@@ -289,8 +381,28 @@ const zeitLabel =
           standVisible={standVisible}
           zeitLabel={zeitLabel}
         />
+        <a class="aktivitaet__quellen" href={quellenHref}>Quellenverzeichnis</a>
       </div>
       <SiteFuss base={base} />
     </main>
+    <script>
+    for (const button of document.querySelectorAll("[data-copy-url]")) {
+      if (!(button instanceof HTMLButtonElement)) continue;
+      button.addEventListener("click", async () => {
+        const url = button.dataset.copyUrl ?? "";
+        const status = button
+          .closest(".aktivitaet__meta-actions")
+          ?.querySelector("[data-share-status]");
+        try {
+          await navigator.clipboard.writeText(url);
+          if (status instanceof HTMLElement)
+            status.textContent = "Link kopiert.";
+        } catch {
+          if (status instanceof HTMLElement)
+            status.textContent = "Kopieren fehlgeschlagen.";
+        }
+      });
+    }
+    </script>
   </body>
 </html>
