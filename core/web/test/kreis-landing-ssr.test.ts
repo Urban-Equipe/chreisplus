@@ -94,6 +94,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     );
     expect(dayCss).toMatch(/\.activity-day__date\s*\{[^}]*position:\s*sticky;/);
     expect(dayCss).toMatch(/\.activity-day__date\s*\{[^}]*top:\s*0;/);
+    expect(dayCss).not.toMatch(/\.activity-day\s*\+\s*\.activity-day/);
     expect(html).toContain("Alles in deinem Quartier");
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/1/"');
     expect(html).toContain('href="/de/karte/kreis/1/"');

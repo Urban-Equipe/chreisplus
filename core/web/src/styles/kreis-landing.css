@@ -9,10 +9,6 @@
   z-index: 3;
 }
 
-.activity-day + .activity-day {
-  margin-block-start: 1.5rem;
-}
-
 .kreis-more {
   display: inline-flex;
   align-items: center;
