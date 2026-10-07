@@ -83,6 +83,17 @@ function sectionTops(nav: HTMLElement): number[] {
   });
 }
 
+function railCover(nav: HTMLElement): number {
+  const rect = nav.getBoundingClientRect();
+  const offset =
+    Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue(
+        "--site-header-offset",
+      ),
+    ) || 0;
+  return rect.top <= offset + 1 ? rect.bottom : rect.height;
+}
+
 function applyDial(nav: HTMLElement, dialT: number): void {
   const dial = nav.querySelector<HTMLElement>("[data-agenda-rail-dial]");
   const labels = nav.querySelector<HTMLElement>(".agenda-rail__dial-labels");
@@ -117,7 +128,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     if (dragging) {
       return;
     }
-    const anchorY = window.scrollY + nav.getBoundingClientRect().height;
+    const anchorY = window.scrollY + railCover(nav);
     applyDial(nav, dialTFromAnchor(anchorY, tops));
   };
 
@@ -161,7 +172,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     );
     applyDial(nav, dialT);
     const anchorY = anchorYFromDialT(dialT, tops);
-    window.scrollTo({ top: anchorY - rect.height, behavior: "instant" });
+    window.scrollTo({ top: anchorY - railCover(nav), behavior: "instant" });
   };
 
   const onSelectStart = (event: Event) => {
@@ -270,7 +281,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     tops = sectionTops(nav);
     const rect = nav.getBoundingClientRect();
     const slot = rect.width / 7;
-    const current = dialTFromAnchor(window.scrollY + rect.height, tops);
+    const current = dialTFromAnchor(window.scrollY + railCover(nav), tops);
     grabOffset = grabOffsetFromClientX(event.clientX, rect.left, slot, current);
     try {
       dial.setPointerCapture(event.pointerId);
