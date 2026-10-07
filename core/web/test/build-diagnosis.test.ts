@@ -640,6 +640,18 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(parkHtml).not.toContain(">https://example.org/park</a>");
       expect(parkHtml).toContain("28.08.2026");
       expect(parkHtml).toContain("Stimmt etwas nicht?");
+      expect(parkHtml.indexOf("<h2>Aktivitäten</h2>")).toBeLessThan(
+        parkHtml.indexOf("Stimmt etwas nicht?"),
+      );
+      expect(parkHtml).toContain("aktivitaet__end");
+      expect(parkHtml).toContain('href="/de/kalender/treffpunkt/park/"');
+      const parkIcs = readFileSync(
+        join(clientDist, "de/kalender/treffpunkt/park"),
+        "utf8",
+      );
+      expect(parkIcs).toContain("SUMMARY:Wöchentlich");
+      expect(parkIcs).not.toContain("SUMMARY:Kurs");
+      expect(parkHtml).toContain(`href="/de/quellen/#${quelleDomId("src-a")}"`);
       const parkKorrektur = parkHtml.slice(
         parkHtml.indexOf("Stimmt etwas nicht?"),
         parkHtml.indexOf('<form class="meldung-form"'),

@@ -86,14 +86,15 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/treffpunkt/park/index.html"),
       "utf8",
     );
-    const ort = sectionAfter(park, "Ort");
-    expect(ort).toContain("detail-ort--solo");
-    expect(ort).toContain('data-karte-mode="locator"');
-    expect(ort).not.toContain('class="entry-card"');
+    const ortAt = park.indexOf('class="aktivitaet-ort"');
     const aktivitaetenAt = park.indexOf("<h2>Aktivitäten</h2>");
-    const ortAt = park.indexOf("<h2>Ort</h2>");
     expect(ortAt).toBeGreaterThan(-1);
     expect(aktivitaetenAt).toBeGreaterThan(ortAt);
+    const ort = park.slice(ortAt, aktivitaetenAt);
+    expect(ort).not.toContain("detail-ort--solo");
+    expect(ort).toContain('data-karte-mode="locator"');
+    expect(ort).not.toContain('class="entry-card"');
+    expect(ort).toContain("<h2>Ort</h2>");
     expect(mapFeatures(ort)[0]?.properties.href).toBe("/de/treffpunkt/park/");
     expect(park).toContain("aaaaaaaa");
 
@@ -146,6 +147,21 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       park.lat = null;
       park.lon = null;
       writeFileSync(parkPath, `${JSON.stringify(park, null, 2)}\n`);
+      writeFileSync(
+        join(dir, "data/treffpunkte/src-a/tp_name.json"),
+        `${JSON.stringify(
+          {
+            ...park,
+            id: "tp_name",
+            slug: "nameplatz",
+            external_id: "src-a:name-1",
+            adresse: "Lindenhof",
+            titel: { de: "Nameplatz" },
+          },
+          null,
+          2,
+        )}\n`,
+      );
       buildWithSanitizedEnv(dir);
 
       const woche = readFileSync(
@@ -162,9 +178,19 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
         join(clientDist, "de/treffpunkt/park/index.html"),
         "utf8",
       );
-      expect(parkHtml).not.toContain("<h2>Ort</h2>");
+      expect(parkHtml).toContain("<h2>Ort</h2>");
+      expect(parkHtml).toContain("Teststrasse 1");
       expect(parkHtml).not.toContain("data-karte");
       expect(parkHtml).toContain("<h2>Aktivitäten</h2>");
+
+      const named = readFileSync(
+        join(clientDist, "de/treffpunkt/nameplatz/index.html"),
+        "utf8",
+      );
+      expect(named).toContain("<h2>Lindenhof</h2>");
+      expect(named).toContain("aktivitaet-ort__route");
+      expect(named).toContain("destination=Lindenhof");
+      expect(named).not.toContain("data-karte");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

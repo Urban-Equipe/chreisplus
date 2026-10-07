@@ -28,6 +28,7 @@ import {
   canonicalUrl,
   entityPath,
   staticPathsFor,
+  treffpunktCalendarPath,
 } from "../src/lib/detail/paths";
 import {
   relatedAktivitaeten,
@@ -407,6 +408,9 @@ describe("allowedDomainsFromSite", () => {
 describe("entityPath and canonicalUrl", () => {
   it("namespaces by type and keeps a trailing slash", () => {
     expect(entityPath("treffpunkt", "park", "/")).toBe("/de/treffpunkt/park/");
+    expect(treffpunktCalendarPath("park", "/")).toBe(
+      "/de/kalender/treffpunkt/park/",
+    );
     expect(entityPath("aktivitaet", "kurs", "/chreisplus/")).toBe(
       "/chreisplus/de/aktivitaet/kurs/",
     );

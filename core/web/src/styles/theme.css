@@ -51,6 +51,13 @@ body {
   max-inline-size: min(var(--detail-prose-max-inline), 100%);
 }
 
+.page-shell--detail-prose:has(.treffpunkt__frame) {
+  max-inline-size: min(
+    calc(var(--detail-prose-max-inline) + 1rem + var(--detail-meta-inline)),
+    100%
+  );
+}
+
 .page-shell--aktivitaet {
   inline-size: 100%;
   max-inline-size: min(

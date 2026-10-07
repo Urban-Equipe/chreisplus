@@ -189,7 +189,7 @@ describe("EintragsKarte theming", () => {
         "utf8",
       );
 
-      expect(page).toContain('class="detail-hero"');
+      expect(page).toContain('class="detail-hero');
       expect(page).toContain('class="marker-link"');
       expect(page).toContain("<ThemeStyles />");
     }
