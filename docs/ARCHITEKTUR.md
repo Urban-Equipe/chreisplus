@@ -63,7 +63,7 @@ Agenda- und `zeit/`-URLs brauchen den Node-Prozess; ohne Node liefert Caddy 503.
 
 Caddy: statische Datei zuerst; für die betroffenen Prefixe bei Fehltreffer
 `reverse_proxy` zum Node-Prozess. Details und Beispiel-Caddyfile:
-[`README.md`](../README.md) → *Deployment* und
+[`README.md`](../README.md) → *Production* und
 [`docs/deploy/caddy-node.example.caddyfile`](deploy/caddy-node.example.caddyfile).
 
 PocketBase (`/pb/`) ist der beschreibbare Admin-/API-Pfad für Meldungen, Abos,
