@@ -1,3 +1,5 @@
+import { revealHeaderBeforeJump, SITE_HEADER_REVEAL } from "./site-header";
+
 export const AGENDA_RAIL_DRAGGING_CLASS = "agenda-rail--dragging";
 
 export function jumpScrollBehavior(reducedMotion: boolean): ScrollBehavior {
@@ -217,6 +219,14 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
         const id = href.replace(/^#/, "");
         const section = document.getElementById(id);
         if (section !== null) {
+          if (
+            revealHeaderBeforeJump(
+              section.getBoundingClientRect().top,
+              railCover(nav),
+            )
+          ) {
+            document.dispatchEvent(new Event(SITE_HEADER_REVEAL));
+          }
           const reduced = window.matchMedia(
             "(prefers-reduced-motion: reduce)",
           ).matches;

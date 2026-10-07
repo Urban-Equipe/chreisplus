@@ -1,4 +1,6 @@
-import { nextHeaderConcealed } from "./site-header";
+import { nextHeaderConcealed, SITE_HEADER_REVEAL } from "./site-header";
+
+const RAIL_DRAGGING = "agenda-rail--dragging";
 
 function stickLine(el: HTMLElement): number {
   const top = el.getBoundingClientRect().top;
@@ -30,6 +32,7 @@ function mount(header: HTMLElement): void {
       anchor,
       y >= line,
       header.contains(document.activeElement),
+      document.documentElement.classList.contains(RAIL_DRAGGING),
     );
     concealed = next.concealed;
     anchor = next.anchor;
@@ -37,6 +40,12 @@ function mount(header: HTMLElement): void {
   };
 
   header.addEventListener("focusin", () => {
+    concealed = false;
+    anchor = window.scrollY;
+    apply();
+  });
+
+  document.addEventListener(SITE_HEADER_REVEAL, () => {
     concealed = false;
     anchor = window.scrollY;
     apply();
