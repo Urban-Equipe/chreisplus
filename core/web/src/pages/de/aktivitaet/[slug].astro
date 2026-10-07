@@ -191,9 +191,11 @@ const locationTitle =
     ? place.label
     : addressHeading !== null
       ? addressHeading.title
-      : ownPin
-        ? "Ort"
-        : null;
+      : place?.kind === "org" && pin !== null
+        ? place.name
+        : ownPin || (pin !== null && place?.kind !== "web")
+          ? "Ort"
+          : null;
 const locationHref = place?.kind === "treffpunkt" ? place.href : null;
 const locationAddress =
   place?.kind === "treffpunkt"

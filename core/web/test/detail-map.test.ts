@@ -195,6 +195,60 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("shows an organisation pin on Aktivität the same way as on Treffpunkt", () => {
+    const dir = mkdtempSync(join(tmpdir(), "chreisplus-detail-orgpin-"));
+    try {
+      cpSync(mini, dir, { recursive: true });
+      const orgPath = join(dir, "data/organisationen/src-a.json");
+      const org = JSON.parse(readFileSync(orgPath, "utf8")) as Record<
+        string,
+        unknown
+      >;
+      org.lat = 47.41;
+      org.lon = 8.57;
+      writeFileSync(orgPath, `${JSON.stringify(org, null, 2)}\n`);
+      const parkPath = join(dir, "data/treffpunkte/src-a/tp_park.json");
+      const park = JSON.parse(readFileSync(parkPath, "utf8")) as Record<
+        string,
+        unknown
+      >;
+      park.lat = null;
+      park.lon = null;
+      park.adresse = null;
+      writeFileSync(parkPath, `${JSON.stringify(park, null, 2)}\n`);
+      buildWithSanitizedEnv(dir);
+
+      const verein = readFileSync(
+        join(clientDist, "de/aktivitaet/verein/index.html"),
+        "utf8",
+      );
+      expect(verein).toContain("<h2>Quelle A</h2>");
+      expect(verein).toContain("data-karte");
+
+      const kurs = readFileSync(
+        join(clientDist, "de/aktivitaet/kurs/index.html"),
+        "utf8",
+      );
+      expect(kurs).not.toContain("data-karte");
+
+      const parkHtml = readFileSync(
+        join(clientDist, "de/treffpunkt/park/index.html"),
+        "utf8",
+      );
+      expect(parkHtml).toContain("data-karte");
+      expect(parkHtml).toContain('class="aktivitaet-ort"');
+
+      const kueche = readFileSync(
+        join(clientDist, "de/ressource/kueche/index.html"),
+        "utf8",
+      );
+      expect(kueche).not.toContain("data-karte");
+      expect(kueche).toContain('href="/de/treffpunkt/park/"');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("detail mini-map CSS file", () => {
