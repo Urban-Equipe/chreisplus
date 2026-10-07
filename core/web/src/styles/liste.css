@@ -435,6 +435,30 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   margin-block: 0 0.75rem;
 }
 
+.page-shell:has(.agenda-rail) .agenda-day {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+.page-shell:has(.agenda-rail) .agenda-day + .agenda-day {
+  margin-top: 0;
+}
+
+.page-shell:has(.agenda-rail) .agenda-day > :is(.eintrags-liste, p) {
+  border-block-start: 2px solid var(--color-type-aktivitaet, #ffd84d);
+}
+
+.page-shell:has(.agenda-rail) .agenda-day__date {
+  background: var(--color-paper, #fff);
+  border-block-end: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  margin-block: 0;
+  padding-block: 0.75rem;
+  position: sticky;
+  top: calc(2.75rem + 1px);
+  z-index: 3;
+}
+
 @media (max-width: 63.999rem) {
   .eintrags-liste {
     grid-template-columns: repeat(2, minmax(0, 1fr));

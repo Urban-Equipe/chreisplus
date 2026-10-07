@@ -434,10 +434,6 @@
   margin-block: 0 0.75rem;
 }
 
-.start-page > section > h3 {
-  margin-block: 1.5rem 0.5rem;
-}
-
 .start-page ::selection {
   background: var(--color-ink, #231f20);
   color: var(--color-paper, #fff);

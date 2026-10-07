@@ -8,6 +8,24 @@ describe("agenda rail CSS", () => {
   it("sticks the rail and shortens labels below desktop", () => {
     expect(css).toMatch(/\.agenda-rail\s*\{[^}]*position:\s*sticky/s);
     expect(css).toMatch(/\.agenda-rail\s*\{[^}]*top:\s*0/s);
+    expect(css).toMatch(
+      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*position:\s*sticky/s,
+    );
+    expect(css).toMatch(
+      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*top:\s*calc\(2\.75rem \+ 1px\)/s,
+    );
+    expect(css).toMatch(
+      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*z-index:\s*3/s,
+    );
+    expect(css).toMatch(
+      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day\s*\{[^}]*border-block-start:\s*0/s,
+    );
+    expect(css).toMatch(
+      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day\s*\+\s*\.agenda-day\s*\{[^}]*margin-top:\s*0/s,
+    );
+    expect(css).toMatch(
+      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day\s*>\s*:is\(\.eintrags-liste,\s*p\)\s*\{[^}]*border-block-start:\s*2px/s,
+    );
     expect(css).toMatch(/\.agenda-day\s*\{[^}]*scroll-margin-top:/s);
     expect(css).toContain(".agenda-rail__short");
     expect(css).toContain(".agenda-rail__long");
