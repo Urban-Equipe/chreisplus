@@ -16,7 +16,9 @@ function mount(header: HTMLElement): void {
     header.classList.toggle("site-header--overlay", stuck && !concealed);
     document.documentElement.style.setProperty(
       "--site-header-offset",
-      stuck && !concealed ? `${header.getBoundingClientRect().height}px` : "0px",
+      stuck && !concealed
+        ? `${header.getBoundingClientRect().height}px`
+        : "0px",
     );
   };
 
