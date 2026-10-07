@@ -10,7 +10,7 @@ from chreisplus.issues import RecordIssue
 GEOCODE_ENTITY_TYPES = frozenset({"treffpunkt", "aktivitaet", "organisation"})
 ALLOWED_ORIGINS = frozenset({"address", "gazetteer", "swissnames"})
 GEOCODER_ID = "geoadmin-searchserver"
-GEOCODER_VERSION = 2
+GEOCODER_VERSION = 3
 SEARCH_WORD_LIMIT = 10
 _TRAILING_COUNTRY = re.compile(
     r"(?:,\s*)?(?:switzerland|schweiz|suisse|svizzera)\s*$",
@@ -209,8 +209,16 @@ def _extract_street_postal(parts: list[str]) -> str | None:
     street = None
     for part in parts:
         match = _STREET_ONLY.match(part)
-        if match and _looks_like_street(match.group("head")):
-            street = f"{match.group('head')} {match.group('num')}"
+        if not match:
+            continue
+        head = match.group("head")
+        words = head.split(" ")
+        # Place prefix ("GZ Wipkingen Hönggerstrasse") still names a street.
+        if not words or _token(words[-1]) in _NOT_STREET_NOUNS:
+            continue
+        if _designator_index(words) is None and not _looks_like_street(head):
+            continue
+        street = f"{_street_name(head)} {match.group('num')}"
     if street is None:
         return None
     postal = _postal_locality(parts)
