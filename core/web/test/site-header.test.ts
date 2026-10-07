@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { nextHeaderConcealed } from "../src/scripts/site-header";
+import {
+  nextHeaderConcealed,
+  revealHeaderBeforeJump,
+} from "../src/scripts/site-header";
 
 describe("nextHeaderConcealed", () => {
   it("stays visible until the bar has reached the top", () => {
@@ -31,5 +34,20 @@ describe("nextHeaderConcealed", () => {
       concealed: false,
       anchor: 80,
     });
+  });
+
+  it("holds concealment while the day rail is dragging", () => {
+    expect(nextHeaderConcealed(true, 10, 80, true, false, true)).toEqual({
+      concealed: true,
+      anchor: 10,
+    });
+  });
+});
+
+describe("revealHeaderBeforeJump", () => {
+  it("reveals only when the target sits above the rail cover", () => {
+    expect(revealHeaderBeforeJump(40, 120)).toBe(true);
+    expect(revealHeaderBeforeJump(120, 120)).toBe(false);
+    expect(revealHeaderBeforeJump(400, 120)).toBe(false);
   });
 });
