@@ -147,6 +147,21 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       park.lat = null;
       park.lon = null;
       writeFileSync(parkPath, `${JSON.stringify(park, null, 2)}\n`);
+      writeFileSync(
+        join(dir, "data/treffpunkte/src-a/tp_name.json"),
+        `${JSON.stringify(
+          {
+            ...park,
+            id: "tp_name",
+            slug: "nameplatz",
+            external_id: "src-a:name-1",
+            adresse: "Lindenhof",
+            titel: { de: "Nameplatz" },
+          },
+          null,
+          2,
+        )}\n`,
+      );
       buildWithSanitizedEnv(dir);
 
       const woche = readFileSync(
@@ -167,6 +182,15 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(parkHtml).toContain("Teststrasse 1");
       expect(parkHtml).not.toContain("data-karte");
       expect(parkHtml).toContain("<h2>Aktivitäten</h2>");
+
+      const named = readFileSync(
+        join(clientDist, "de/treffpunkt/nameplatz/index.html"),
+        "utf8",
+      );
+      expect(named).toContain("<h2>Lindenhof</h2>");
+      expect(named).toContain("aktivitaet-ort__route");
+      expect(named).toContain("destination=Lindenhof");
+      expect(named).not.toContain("data-karte");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

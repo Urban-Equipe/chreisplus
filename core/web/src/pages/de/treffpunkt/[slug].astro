@@ -156,8 +156,12 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
 const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
 const zusatzangaben = treffpunktDetails(entity);
 const placeHeading = activityAddressHeading(adresse, quartier);
-const showPlace = pin !== null || placeHeading.line !== "";
-const routeAddress = [title, placeHeading.line]
+const showPlace =
+  pin !== null || placeHeading.line !== "" || placeHeading.title !== "Ort";
+const routeAddress = [
+  placeHeading.title !== "Ort" ? placeHeading.title : title,
+  placeHeading.line,
+]
   .filter((part) => part !== "")
   .join(", ");
 const routeHref = showPlace
