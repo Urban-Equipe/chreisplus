@@ -99,7 +99,7 @@ describe("SiteKopf and card-list markup", () => {
     expect(reducedMotionBlock).toContain(".site-header__links li");
     expect(reducedMotionBlock).toContain("transition: none");
     expect(css).toMatch(
-      /\.site-menu__bars span\s*\{[^}]*background:\s*var\(--color-ink/,
+      /\.site-menu__bars span\s*\{[^}]*background:\s*currentColor/,
     );
     expect(css).not.toMatch(/\.site-menu__bars span\s*\{[^}]*--color-type-/);
     expect(css).toContain(".site-menu__state:checked ~ .site-menu__panel");
