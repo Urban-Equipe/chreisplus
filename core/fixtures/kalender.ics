@@ -7,6 +7,7 @@ DTSTART:20260812T160000Z
 DTEND:20260812T180000Z
 URL:https://example.org/ping
 LOCATION:Gemeinschaftszentrum
+ATTACH;FMTTYPE=image/jpeg:https://example.org/ping.jpg
 END:VEVENT
 BEGIN:VEVENT
 UID:workshop-1
@@ -15,5 +16,6 @@ DTSTART:20260813T140000Z
 DTEND:20260813T160000Z
 URL:https://example.org/workshop
 LOCATION:Werkstatt
+ATTACH;FMTTYPE=application/pdf:https://example.org/notes.pdf
 END:VEVENT
 END:VCALENDAR
