@@ -4,6 +4,7 @@ import {
   assignHeroIcons,
   bubbleSpawns,
   categoryIconSrcs,
+  spawnsSkippingHidden,
 } from "../src/lib/start/hero-icons";
 
 describe("categoryIconSrcs", () => {
@@ -65,5 +66,23 @@ describe("bubbleSpawns", () => {
       expect(spawn.x).toBeLessThanOrEqual(limit);
       expect(spawn.y).toBeLessThanOrEqual(limit);
     }
+  });
+});
+
+describe("spawnsSkippingHidden", () => {
+  function sequence(seed: number): () => number {
+    let n = seed;
+    return () => {
+      n += 1;
+      return ((n * 17) % 100) / 100;
+    };
+  }
+
+  it("places visible bubbles as if the hidden ones were absent", () => {
+    const visible = bubbleSpawns([40, 20], sequence(1));
+    const withHidden = spawnsSkippingHidden([40, null, 20], sequence(1));
+    expect(withHidden[0]).toEqual(visible[0]);
+    expect(withHidden[1]).toEqual({ x: 0, y: 0 });
+    expect(withHidden[2]).toEqual(visible[1]);
   });
 });

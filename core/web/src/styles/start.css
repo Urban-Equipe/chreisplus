@@ -239,10 +239,17 @@
   }
 }
 
+@media (max-width: 71.99rem) {
+  .start-kreis {
+    inset-block-start: var(--spawn-y-mid, var(--spawn-y, 0%));
+    inset-inline-start: var(--spawn-x-mid, var(--spawn-x, 0%));
+  }
+}
+
 @media (max-width: 52rem) {
   .start-kreis {
-    inset-block-start: var(--spawn-y-narrow, var(--spawn-y, 0%));
-    inset-inline-start: var(--spawn-x-narrow, var(--spawn-x, 0%));
+    inset-block-start: var(--spawn-y-narrow, var(--spawn-y-mid, 0%));
+    inset-inline-start: var(--spawn-x-narrow, var(--spawn-x-mid, 0%));
   }
 
   .start-hero {

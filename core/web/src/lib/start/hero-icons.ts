@@ -83,3 +83,23 @@ export function bubbleSpawns(
   }
   return out;
 }
+
+/** `null` diameters are hidden at this breakpoint and do not take a slot. */
+export function spawnsSkippingHidden(
+  diameters: readonly (number | null)[],
+  random: () => number,
+): BubbleSpawn[] {
+  const visible = diameters.flatMap((diameter) =>
+    diameter === null ? [] : [diameter],
+  );
+  const packed = bubbleSpawns(visible, random);
+  let cursor = 0;
+  return diameters.map((diameter) => {
+    if (diameter === null) {
+      return { x: 0, y: 0 };
+    }
+    const spawn = packed[cursor];
+    cursor += 1;
+    return spawn ?? { x: 0, y: 0 };
+  });
+}

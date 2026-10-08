@@ -2,8 +2,8 @@
 import { resolveInstanceDir } from "../lib/paths";
 import {
   assignHeroIcons,
-  bubbleSpawns,
   categoryIconSrcs,
+  spawnsSkippingHidden,
 } from "../lib/start/hero-icons";
 import { serializeCssUrl } from "../lib/theme/asset-url";
 import { loadTheme } from "../lib/theme/load-theme";
@@ -15,17 +15,17 @@ const bubbles = [
   { id: "d", type: "ressource", wide: false, d: 10, dn: 13 },
   { id: "e", type: "aktivitaet", wide: false, d: 32, dn: 38 },
   { id: "f", type: "treffpunkt", wide: false, d: 18, dn: 18 },
-  { id: "g", type: "aktivitaet", wide: false, d: 16, dn: 16 },
-  { id: "h", type: "ressource", wide: false, d: 11, dn: 11 },
-  { id: "i", type: "treffpunkt", wide: false, d: 8, dn: 8 },
-  { id: "j", type: "treffpunkt", wide: true, d: 22, dn: 22 },
-  { id: "k", type: "aktivitaet", wide: true, d: 9, dn: 9 },
-  { id: "l", type: "ressource", wide: true, d: 28, dn: 28 },
-  { id: "m", type: "aktivitaet", wide: true, d: 6, dn: 6 },
-  { id: "n", type: "treffpunkt", wide: true, d: 15, dn: 15 },
-  { id: "o", type: "ressource", wide: true, d: 23, dn: 23 },
-  { id: "p", type: "aktivitaet", wide: true, d: 12, dn: 12 },
-  { id: "q", type: "treffpunkt", wide: true, d: 9, dn: 9 },
+  { id: "g", type: "aktivitaet", wide: false, d: 16, dn: null },
+  { id: "h", type: "ressource", wide: false, d: 11, dn: null },
+  { id: "i", type: "treffpunkt", wide: false, d: 8, dn: null },
+  { id: "j", type: "treffpunkt", wide: true, d: 22, dn: null },
+  { id: "k", type: "aktivitaet", wide: true, d: 9, dn: null },
+  { id: "l", type: "ressource", wide: true, d: 28, dn: null },
+  { id: "m", type: "aktivitaet", wide: true, d: 6, dn: null },
+  { id: "n", type: "treffpunkt", wide: true, d: 15, dn: null },
+  { id: "o", type: "ressource", wide: true, d: 23, dn: null },
+  { id: "p", type: "aktivitaet", wide: true, d: 12, dn: null },
+  { id: "q", type: "treffpunkt", wide: true, d: 9, dn: null },
 ] as const;
 
 const instanceDir = resolveInstanceDir(
@@ -39,11 +39,15 @@ const glyphs = assignHeroIcons(
   ),
   bubbles.length,
 );
-const wideSpawns = bubbleSpawns(
+const wideSpawns = spawnsSkippingHidden(
   bubbles.map((bubble) => bubble.d),
   Math.random,
 );
-const narrowSpawns = bubbleSpawns(
+const midSpawns = spawnsSkippingHidden(
+  bubbles.map((bubble) => (bubble.wide ? null : bubble.d)),
+  Math.random,
+);
+const narrowSpawns = spawnsSkippingHidden(
   bubbles.map((bubble) => bubble.dn),
   Math.random,
 );
@@ -54,6 +58,7 @@ const narrowSpawns = bubbleSpawns(
     {bubbles.map((bubble, index) => {
         const src = glyphs[index];
         const wide = wideSpawns[index];
+        const mid = midSpawns[index];
         const narrow = narrowSpawns[index];
         return (
           <span
@@ -63,7 +68,7 @@ const narrowSpawns = bubbleSpawns(
               bubble.wide && "start-kreis--wide",
             ]}
             data-type={bubble.type}
-            style={`--spawn-x:${wide?.x ?? 0}%;--spawn-y:${wide?.y ?? 0}%;--spawn-x-narrow:${narrow?.x ?? 0}%;--spawn-y-narrow:${narrow?.y ?? 0}%`}
+            style={`--spawn-x:${wide?.x ?? 0}%;--spawn-y:${wide?.y ?? 0}%;--spawn-x-mid:${mid?.x ?? 0}%;--spawn-y-mid:${mid?.y ?? 0}%;--spawn-x-narrow:${narrow?.x ?? 0}%;--spawn-y-narrow:${narrow?.y ?? 0}%`}
           >
             {src !== null && src !== undefined ? (
               <span
