@@ -118,23 +118,29 @@ describe("EintragsKarte theming", () => {
     expect(chipsRule).toContain("pointer-events: none;");
   });
 
-  it("renders the gated marker pair: --marker-bg behind --marker-text", () => {
+  it("renders the marker brush behind ink text at 40% fill", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
-    const rule = /^\.marker-link\s*\{([^}]*)\}/m.exec(css)?.[1] ?? "";
+    const rule =
+      /^\.marker-link,\s*\.start-titel__mark\s*\{([^}]*)\}/m.exec(css)?.[1] ??
+      "";
+    const brush =
+      /^\.marker-link::before,\s*\.start-titel__mark::before\s*\{([^}]*)\}/m.exec(
+        css,
+      )?.[1] ?? "";
 
-    expect(rule).toContain(
-      "background-color: var(--marker-bg, var(--color-type-aktivitaet-marker));",
+    expect(rule).toContain("color: var(--color-ink, #231f20);");
+    expect(rule).not.toContain("mask-image");
+    expect(brush).toContain(
+      "var(--marker-bg, var(--color-type-aktivitaet-marker)) 40%",
     );
-    expect(rule).toContain(
-      "color: var(--marker-text, var(--color-type-aktivitaet-marker-text));",
+    expect(brush).toContain('url("./marker-brush.svg")');
+    expect(brush).toContain("z-index: -1;");
+    expect(css).toMatch(
+      /\.start-titel__mark\s*\{[^}]*--marker-bg:\s*var\(--color-type-treffpunkt-marker\)/s,
     );
-    expect(rule).toContain('url("./marker-brush.svg")');
-    expect(rule).toContain("font-weight: 400");
-    expect(rule).toContain("mask-size: 128% 100%");
-    expect(rule).toContain("box-decoration-break: clone");
+    expect(css).toMatch(/^\.marker-link\s*\{[^}]*font-weight:\s*400/m);
+    expect(brush).toContain("mask-size: 128% 100%");
     expect(rule).not.toContain("border: 1px solid");
-    // No tint layer: the APCA/WCAG gate validates markerText on markerFill.
-    expect(rule).not.toContain("color-mix");
   });
 
   it("uses the fibrous even-odd brush mask, not a smooth blob", () => {
