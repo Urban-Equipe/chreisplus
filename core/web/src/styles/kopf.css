@@ -590,8 +590,12 @@
     inset: 0;
     overflow: auto;
     padding-block: calc(
-        env(safe-area-inset-top, 0px) + 1.5rem + 0.75rem + 8.5rem * 472.12 /
-          861.19 + 1rem
+        env(safe-area-inset-top, 0px) +
+        1.5rem +
+        0.75rem +
+        8.5rem *
+        472.12 / 861.19 +
+        1rem
       )
       max(1.5rem, env(safe-area-inset-bottom, 0px));
     padding-inline: calc(

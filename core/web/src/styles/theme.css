@@ -36,7 +36,9 @@ body {
   display: flex;
   flex-direction: column;
   min-height: calc(
-    100dvh - 1.5rem - max(1.5rem, env(safe-area-inset-bottom, 0px))
+    100dvh -
+    1.5rem -
+    max(1.5rem, env(safe-area-inset-bottom, 0px))
   );
 }
 
