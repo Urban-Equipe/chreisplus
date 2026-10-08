@@ -10,7 +10,7 @@ editorial churn does not trip them while a collapsed dataset or a broken
 mapping still does. Observed record counts on 15 September 2026:
 Quartiertreff 29, Spielplätze 188, Spielplätze mit Bild 128; Park 126
 records (kontakt 97, merkmale 126, adresse 126); Jugendtreff 15;
-Nachbarschaftshilfe 16 (kontakt 15). Overlapping POIs across Park,
+Nachbarschaftshilfe 16, imported as Ressourcen. Overlapping POIs across Park,
 Jugendtreff, Spielplätze, and other layers are expected; overlapping POIs
 may be merged by the pipeline when they match the dedup rules; this live
 test does not assert merge counts.
@@ -71,12 +71,6 @@ FLOORS = {
     SPIELPLAETZE: {"records": 120, "kontakt": 120, "merkmale": 120, "adresse": 120},
     PARK: {"records": 84, "kontakt": 64, "merkmale": 84, "adresse": 84},
     JUGENDTREFF: {"records": 10, "kontakt": 10, "merkmale": 10, "adresse": 10},
-    NACHBARSCHAFTSHILFE: {
-        "records": 10,
-        "kontakt": 10,
-        "merkmale": 10,
-        "adresse": 10,
-    },
 }
 IMAGE_FLOOR = 100
 
@@ -101,8 +95,10 @@ def build_instance(tmp_path: Path) -> tuple[Path, Path]:
     return instance, fixtures
 
 
-def load_docs(instance: Path, source_id: str) -> list[dict]:
-    folder = instance / "data" / "treffpunkte" / source_id
+def load_docs(
+    instance: Path, source_id: str, folder: str = "treffpunkte"
+) -> list[dict]:
+    folder = instance / "data" / folder / source_id
     return [
         json.loads(path.read_text(encoding="utf-8")) for path in folder.glob("*.json")
     ]
@@ -175,14 +171,18 @@ def test_live_zuerich_opendata_sources_import_with_playground_images(tmp_path: P
     assert all(source["status"] == "ok" for source in sources.values()), report
     assert report["errors"] == [], report
 
-    docs = {source_id: load_docs(instance, source_id) for source_id in sources}
+    docs = {
+        source_id: load_docs(instance, source_id)
+        for source_id in sources
+        if source_id != NACHBARSCHAFTSHILFE
+    }
+    docs[NACHBARSCHAFTSHILFE] = load_docs(instance, NACHBARSCHAFTSHILFE, "ressourcen")
     observed: dict[str, dict[str, int]] = {}
     for source_id, kategorie in (
         (QUARTIERTREFF, "treffen"),
         (SPIELPLAETZE, "spielen"),
         (PARK, "spielen"),
         (JUGENDTREFF, "treffen"),
-        (NACHBARSCHAFTSHILFE, "lernen"),
     ):
         entries = docs[source_id]
         assert_identity_is_sound(entries, kategorie)
@@ -200,25 +200,20 @@ def test_live_zuerich_opendata_sources_import_with_playground_images(tmp_path: P
             assert counts[field] >= floor, (source_id, field, counts)
     assert "media" not in sources[PARK]
     assert "media" not in sources[JUGENDTREFF]
-    nachbar_media = sources[NACHBARSCHAFTSHILFE]["media"]
-    assert nachbar_media["status"] == "updated", report
-    assert nachbar_media["selected"] == len(docs[NACHBARSCHAFTSHILFE]), report
-    assert nachbar_media["missing"] == 0, report
-    logo = (
-        instance / "data" / "bilder" / NACHBARSCHAFTSHILFE / "nachbarschaft-zuerich.png"
-    )
-    assert logo.is_file()
-    for doc in docs[NACHBARSCHAFTSHILFE]:
+    assert "media" not in sources[NACHBARSCHAFTSHILFE]
+    nachbar = docs[NACHBARSCHAFTSHILFE]
+    assert len(nachbar) >= 10
+    observed[NACHBARSCHAFTSHILFE] = {"records": len(nachbar)}
+    for doc in nachbar:
         titel = doc["titel"]["de"]
         assert "NBH" not in titel or "Nachbarschaftshilfe" in titel
         folded = titel.replace("Nachbarschaftshilfe", "")
         assert "NBH" not in folded, doc["external_id"]
-        assert doc["bilder"] == [
-            {
-                "bild_url": f"/bilder/{NACHBARSCHAFTSHILFE}/nachbarschaft-zuerich.png",
-                "bild_herkunft": "erlaubnis",
-            }
-        ]
+        assert doc["ressourcenart"] == "unterstuetzung"
+        assert doc["zugang"] == "auf_anfrage"
+        lat, lon = doc["lat"], doc["lon"]
+        assert isinstance(lat, float) and BOUNDS["min_lat"] <= lat <= BOUNDS["max_lat"]
+        assert isinstance(lon, float) and BOUNDS["min_lon"] <= lon <= BOUNDS["max_lon"]
 
     # A merely reachable archive is not enough: only ``updated`` proves the
     # download finished inside the media budget and the plan was published, so

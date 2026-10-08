@@ -57,6 +57,7 @@ FETCH_URL_REPLACEMENTS = {
 FOLDER_TO_ENTITAET = {
     "aktivitaeten": "aktivitaet",
     "organisationen": "organisation",
+    "ressourcen": "ressource",
     "treffpunkte": "treffpunkt",
 }
 
@@ -106,8 +107,10 @@ def load_features(name: str) -> list[dict]:
     return json.loads((OPENDATA / name).read_text(encoding="utf-8"))["features"]
 
 
-def load_docs(instance: Path, source_id: str) -> dict[str, dict]:
-    folder = instance / "data" / "treffpunkte" / source_id
+def load_docs(
+    instance: Path, source_id: str, folder: str = "treffpunkte"
+) -> dict[str, dict]:
+    folder = instance / "data" / folder / source_id
     docs = [
         json.loads(path.read_text(encoding="utf-8")) for path in folder.glob("*.json")
     ]
@@ -159,7 +162,9 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     spielplatz_docs = load_docs(instance, "stadt-zuerich-spielplaetze")
     park_docs = load_docs(instance, "stadt-zuerich-park")
     jugend_docs = load_docs(instance, "stadt-zuerich-jugendtreff")
-    nachbar_docs = load_docs(instance, "stadt-zuerich-nachbarschaftshilfe")
+    nachbar_docs = load_docs(
+        instance, "stadt-zuerich-nachbarschaftshilfe", "ressourcen"
+    )
     assert len(quartiertreff_docs) == len(quartiertreff_features)
     assert len(spielplatz_docs) == len(spielplatz_features)
     assert len(park_docs) == len(load_features("park.geojson"))
@@ -176,7 +181,8 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     assert {doc["kategorien"][0] for doc in spielplatz_docs.values()} == {"spielen"}
     assert {doc["kategorien"][0] for doc in park_docs.values()} == {"spielen"}
     assert {doc["kategorien"][0] for doc in jugend_docs.values()} == {"treffen"}
-    assert {doc["kategorien"][0] for doc in nachbar_docs.values()} == {"lernen"}
+    assert {doc["ressourcenart"] for doc in nachbar_docs.values()} == {"unterstuetzung"}
+    assert {doc["zugang"] for doc in nachbar_docs.values()} == {"auf_anfrage"}
 
     sources = {source["id"]: source for source in report["sources"]}
     assert sources["stadt-zuerich-quartiertreff"]["geo"] == {
@@ -186,39 +192,16 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     assert "media" not in sources["stadt-zuerich-quartiertreff"]
     assert "media" not in sources["stadt-zuerich-park"]
     assert "media" not in sources["stadt-zuerich-jugendtreff"]
-    assert sources["stadt-zuerich-nachbarschaftshilfe"]["media"] == {
-        "status": "updated",
-        "matched": len(nachbar_docs),
-        "selected": len(nachbar_docs),
-        "missing": 0,
-        "orphaned": 0,
-        "invalid": 0,
-    }
-    logo = (
-        instance
-        / "data"
-        / "bilder"
-        / "stadt-zuerich-nachbarschaftshilfe"
-        / "nachbarschaft-zuerich.png"
-    )
-    assert logo.is_file()
-    assert logo.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert "media" not in sources["stadt-zuerich-nachbarschaftshilfe"]
     wiedikon = nachbar_docs["stadt-zuerich-nachbarschaftshilfe:nh-private"]
     assert wiedikon["titel"] == {"de": "Nachbarschaftshilfe Wiedikon"}
+    assert wiedikon["beschreibung"] == {"de": "Nachbarschaftshilfe im Quartier."}
     idaplatz = nachbar_docs["stadt-zuerich-nachbarschaftshilfe:nh-ohne-adresse"]
     assert idaplatz["titel"] == {"de": "Nachbarschaftshilfe Idaplatz"}
+    assert "beschreibung" not in idaplatz
     for doc in nachbar_docs.values():
-        assert doc["bilder"] == [
-            {
-                "bild_url": (
-                    "/bilder/stadt-zuerich-nachbarschaftshilfe/"
-                    "nachbarschaft-zuerich.png"
-                ),
-                "bild_herkunft": "erlaubnis",
-            }
-        ]
         assert doc["lizenz"] == "cc0"
-        assert doc["kategorien"] == ["lernen"]
+        assert doc["kategorien"] == []
     assert sources["stadt-zuerich-park"]["geo"]["unresolved"] == 0
     assert sources["stadt-zuerich-jugendtreff"]["geo"]["unresolved"] == 0
     assert sources["stadt-zuerich-nachbarschaftshilfe"]["geo"]["unresolved"] == 0

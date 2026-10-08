@@ -3,7 +3,6 @@ from pathlib import Path
 import pytest
 
 from chreisplus.register.loader import load_quelle_file
-from chreisplus.register.models import StaticImageMediaConfig
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 QUARTIERTREFF = INSTANCE / "quellen" / "stadt-zuerich-quartiertreff.yml"
@@ -13,7 +12,7 @@ JUGENDTREFF = INSTANCE / "quellen" / "stadt-zuerich-jugendtreff.yml"
 NACHBARSCHAFTSHILFE = INSTANCE / "quellen" / "stadt-zuerich-nachbarschaftshilfe.yml"
 
 OPENDATA_QUELLEN = (QUARTIERTREFF, SPIELPLAETZE, PARK, JUGENDTREFF, NACHBARSCHAFTSHILFE)
-QUARTIERTREFF_FAMILY = (QUARTIERTREFF, PARK, JUGENDTREFF, NACHBARSCHAFTSHILFE)
+QUARTIERTREFF_FAMILY = (QUARTIERTREFF, PARK, JUGENDTREFF)
 
 QUARTIERTREFF_URL = (
     "https://www.ogd.stadt-zuerich.ch/wfs/geoportal/Quartiertreff"
@@ -90,6 +89,9 @@ def test_all_zuerich_opendata_sources_load_without_network():
     jugendtreff = load_quelle_file(JUGENDTREFF)
     nachbarschaftshilfe = load_quelle_file(NACHBARSCHAFTSHILFE)
 
+    for source in (quartiertreff, spielplaetze, park, jugendtreff):
+        assert source.entitaet == "treffpunkt"
+    assert nachbarschaftshilfe.entitaet == "ressource"
     for source in (
         quartiertreff,
         spielplaetze,
@@ -98,7 +100,6 @@ def test_all_zuerich_opendata_sources_load_without_network():
         nachbarschaftshilfe,
     ):
         assert source.adapter == "geojson"
-        assert source.entitaet == "treffpunkt"
         assert source.aktiv is True
         assert source.frequenz == "monatlich"
         assert source.lizenz == "cc0"
@@ -143,20 +144,22 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert nachbarschaftshilfe.public_url == (
         "https://data.stadt-zuerich.ch/dataset/geo_nachbarschaftshilfe"
     )
-    assert isinstance(nachbarschaftshilfe.media, StaticImageMediaConfig)
-    assert nachbarschaftshilfe.media.type == "static_image"
-    assert nachbarschaftshilfe.media.file == str(
-        (NACHBARSCHAFTSHILFE.parent / "assets" / "nachbarschaft-zuerich.png").resolve()
-    )
-    assert nachbarschaftshilfe.media.bild_herkunft == "erlaubnis"
-    assert nachbarschaftshilfe.bildrechte == "urheberrecht-vorbehalten"
-    assert nachbarschaftshilfe.lizenz == "cc0"
+    assert nachbarschaftshilfe.media is None
+    assert nachbarschaftshilfe.bildrechte == "keine"
+    assert nachbarschaftshilfe.defaults == {
+        "ressourcenart": "unterstuetzung",
+        "zugang": "auf_anfrage",
+        "kategorien": [],
+    }
     assert nachbarschaftshilfe.mapping["titel"] == {
         "replace": "properties.name",
         "from": "NBH",
         "to": "Nachbarschaftshilfe",
     }
-    assert nachbarschaftshilfe.mapping["bilder"] == {"path": "_media.bilder"}
+    assert nachbarschaftshilfe.mapping["beschreibung"] == {
+        "path": "properties.bemerkung",
+        "transform": TEXT_CLEANUP,
+    }
 
 
 @pytest.mark.parametrize(
@@ -166,7 +169,6 @@ def test_all_zuerich_opendata_sources_load_without_network():
         (SPIELPLAETZE, "spielen"),
         (PARK, "spielen"),
         (JUGENDTREFF, "treffen"),
-        (NACHBARSCHAFTSHILFE, "lernen"),
     ],
 )
 def test_address_is_composed_generically_and_stays_a_present_field(path, kategorie):
@@ -256,7 +258,7 @@ def test_zuerich_catalogue_values_map_onto_generic_merkmale_groups():
         ],
     }
 
-    for path in (PARK, JUGENDTREFF, NACHBARSCHAFTSHILFE):
+    for path in (PARK, JUGENDTREFF):
         assert merkmale(load_quelle_file(path)) == quartiertreff
 
     assert spielplaetze == {
@@ -291,7 +293,7 @@ def test_playgrounds_drop_the_disabled_parking_field_that_carries_no_value():
 
 
 def test_every_merkmal_guard_repeats_its_own_value_expression():
-    for path in OPENDATA_QUELLEN:
+    for path in (*QUARTIERTREFF_FAMILY, SPIELPLAETZE):
         source = load_quelle_file(path)
         for entry in source.mapping["merkmale"]["list"]:
             assert entry["when"] == entry["object"]["werte"]["list"]
