@@ -173,6 +173,20 @@
     inset-inline-start: 0.75rem;
     position: absolute;
   }
+
+  .highlight-frame:has(.highlight-nav)
+    .highlight-card:has(.highlight-image)
+    .highlight-chips {
+    inset-inline-start: 4rem;
+  }
+
+  .highlight:has(.highlight-nav) .highlight-pager {
+    box-sizing: border-box;
+    justify-content: flex-start;
+    margin-inline: calc(50% - 50vw);
+    padding-inline-start: 4rem;
+    width: 100vw;
+  }
 }
 
 @media (min-width: 40rem) {

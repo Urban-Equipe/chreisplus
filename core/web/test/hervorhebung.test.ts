@@ -2116,6 +2116,15 @@ describe("highlight carousel css", () => {
     expect(css).toMatch(/max-width:\s*39\.999rem[\s\S]*width:\s*100vw/);
     expect(css).not.toContain("25cqi");
     expect(css).toMatch(/max-width:\s*39\.999rem[\s\S]*position:\s*absolute/);
+    expect(css).toMatch(
+      /max-width:\s*39\.999rem[\s\S]*\.highlight-frame:has\(\.highlight-nav\)\s+\.highlight-card:has\(\.highlight-image\)\s+\.highlight-chips\s*\{[^}]*inset-inline-start:\s*4rem;/,
+    );
+    expect(css).toMatch(
+      /max-width:\s*39\.999rem[\s\S]*\.highlight:has\(\.highlight-nav\) \.highlight-pager\s*\{[^}]*padding-inline-start:\s*4rem;/,
+    );
+    expect(css).toMatch(
+      /max-width:\s*39\.999rem[\s\S]*\.highlight:has\(\.highlight-nav\) \.highlight-pager\s*\{[^}]*justify-content:\s*flex-start;/,
+    );
     expect(css).toMatch(/min-width:\s*40rem[\s\S]*font-size:\s*2rem/);
   });
 
