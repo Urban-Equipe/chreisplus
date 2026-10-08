@@ -6,7 +6,9 @@ import EntryCard from "../../../components/EntryCard.astro";
 import GebietKarte from "../../../components/GebietKarte.astro";
 import Header from "../../../components/Header.astro";
 import KreisHighlight from "../../../components/KreisHighlight.astro";
+import NavArrow from "../../../components/NavArrow.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
+import StartHeroKreise from "../../../components/StartHeroKreise.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { agendaFilterPath } from "../../../lib/agenda/paths";
 import { canonicalUrl } from "../../../lib/detail/paths";
@@ -22,10 +24,13 @@ import { buildMapFeatures } from "../../../lib/karte/features";
 import { karteFilterPath } from "../../../lib/karte/paths";
 import {
   kreisActivityState,
+  kreisChoiceLabel,
   kreisHeaderState,
   kreisLanding,
   kreisLandingJsonLd,
   kreisLandingPath,
+  kreisQuartierNames,
+  kreisQueryTarget,
   mapAreaState,
   parseKreisKnr,
   selectMapEntities,
@@ -38,9 +43,9 @@ import { loadTheme } from "../../../lib/theme/load-theme";
 import { resolveBuildInstant } from "../../../lib/zeit/build-instant";
 import { resolveNow } from "../../../lib/zeit/now";
 import { dayHeadingInstant } from "../../../lib/zeit/rows";
-import { formatAgendaPageStand } from "../../../lib/zeit/stand";
-import "../../../styles/kreis-landing.css";
 import "../../../styles/liste.css";
+import "../../../styles/start.css";
+import "../../../styles/kreis-landing.css";
 import "../../../styles/theme.css";
 
 const instanceDir = resolveInstanceDir(
@@ -86,8 +91,19 @@ const labelByKey = new Map(
 const themeAssets = loadTheme(instanceDir).assets;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const canonical = canonicalUrl(kreisLandingPath(knr, base), site);
+const switchTarget = kreisQueryTarget(
+  Astro.url.searchParams.get("kreis"),
+  allowed,
+  base,
+);
+if (switchTarget !== null && switchTarget !== kreisLandingPath(knr, base)) {
+  const redirected = Astro.redirect(switchTarget, 302);
+  redirected.headers.set("Cache-Control", "private, no-store");
+  return redirected;
+}
+const quartierNames = kreisQuartierNames(knr, quartiere);
+const kreise = kreisNumbers(quartiere);
 const jsonLd = kreisLandingJsonLd({ knr, landing, base, site });
-const stand = formatAgendaPageStand(buildInstant);
 const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   timeZone: "Europe/Zurich",
   weekday: "long",
@@ -127,10 +143,57 @@ void Astro.request.url;
   <body>
     <main class="page-shell page-shell--wide">
       <Header base={base} filterState={kreisHeaderState(knr)} />
-      <h1>Kreis {knr}</h1>
-      <p class="agenda-stand">
-        <time datetime={stand.datetime}>{stand.visible}</time>
-      </p>
+      <div class="start-hero">
+        <div class="start-hero__copy">
+          <h1>Kreis {knr}</h1>
+          {quartierNames.length > 0 && (
+            <p class="start-hero__lead">{quartierNames.join(", ")}</p>
+          )}
+          <details class="kreis-switch">
+            <summary class="kreis-switch__toggle">Kreis wechseln</summary>
+            <form class="start-form" method="get">
+              <span class="start-select-wrap">
+                <select
+                  id="start-kreis"
+                  class="start-select"
+                  name="kreis"
+                  aria-label="Kreis"
+                >
+                  {kreise.map((choice) => (
+                    <option
+                      value={String(choice)}
+                      selected={choice === knr}
+                      data-href={kreisLandingPath(choice, base)}
+                    >
+                      {kreisChoiceLabel(choice, quartiere)}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  class="start-select-chevron"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 12 8"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M1.8 1.6 6 6.4 10.2 1.6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  ></path>
+                </svg>
+              </span>
+              <button class="start-go" type="submit" aria-label="Weiter">
+                <NavArrow />
+              </button>
+            </form>
+          </details>
+        </div>
+        <StartHeroKreise />
+      </div>
       <KreisHighlight kreis={knr} />
       <section aria-labelledby={activityEmpty ? undefined : "kreis-heute"}>
         {activityDays.map((day, index) => (
@@ -178,5 +241,6 @@ void Astro.request.url;
       />
       <SiteFuss base={base} />
     </main>
+    <script src="../../../scripts/start-kreis.ts"></script>
   </body>
 </html>

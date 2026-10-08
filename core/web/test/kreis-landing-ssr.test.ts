@@ -83,6 +83,13 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     const html = await response.text();
     expect(html).toContain("<h1>Kreis 1</h1>");
+    expect(html).toContain('class="start-hero"');
+    expect(html).toContain('class="start-hero__lead">Testquartier</p>');
+    expect(html).toContain("Kreis wechseln");
+    expect(html).toContain('<details class="kreis-switch">');
+    expect(html).not.toMatch(/<details class="kreis-switch"[^>]*\bopen\b/);
+    expect(html).not.toContain("agenda-stand");
+    expect(html).not.toContain("Stand:");
     expect(html).toContain("<title>Kreis 1 – Chreis+</title>");
     expect(html).toContain("Aktivitäten und Treffpunkte im Kreis 1.");
     expect(html).not.toContain("Das läuft heute");
@@ -97,6 +104,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       /\.activity-day__date\s*\{[^}]*top:\s*var\(--site-header-offset, 0px\);/,
     );
     expect(dayCss).not.toMatch(/\.activity-day\s*\+\s*\.activity-day/);
+    expect(dayCss).toMatch(
+      /\.kreis-switch:not\(\[open\]\)\s*>\s*\.start-form\s*\{[^}]*display:\s*none;/,
+    );
     expect(html).toContain("Alles in deinem Quartier");
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/1/"');
     expect(html).toContain('href="/de/karte/kreis/1/"');
@@ -105,7 +115,6 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain("Aktivitäten anzeigen");
     expect(html).toContain("Treffpunkte anzeigen");
     expect(html).not.toContain("Alle anzeigen");
-    expect(html).toContain("Stand: 01.09.2026, 10:30");
     expect(html).not.toContain('content="noindex"');
     expect(html).toContain('type="application/ld+json"');
     expect(html).not.toContain('class="filter-bar"');
@@ -118,7 +127,12 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain("Zufallstreffer");
     expect(html).toContain('href="/de/aktivitaet/woche/"');
     expect(html).not.toContain('href="/de/treffpunkt/park/"');
-    assertNoClientJsExceptLocatorKarte(html);
+    assertNoClientJsExceptLocatorKarte(
+      html.replace(
+        /<script\b[^>]*\bsrc="[^"]*(?:start-kreis|_knr_\.astro_astro_type_script)[^"]*"[^>]*>\s*<\/script>/gi,
+        "",
+      ),
+    );
     expect(existsSync(join(clientDist, "de/kreis/1/index.html"))).toBe(false);
   });
 
@@ -126,6 +140,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     const response = await fetchSsr(origin, "/de/kreis/2/");
     expect(response.status).toBe(200);
     const html = await response.text();
+    expect(html).toContain('class="start-hero__lead">Leer</p>');
+    expect(html).toContain("Kreis wechseln");
+    expect(html).not.toContain("agenda-stand");
     expect(html).toContain('content="noindex"');
     expect(html).toContain("Keine Einträge.");
     expect(html).not.toContain("Zufallstreffer");

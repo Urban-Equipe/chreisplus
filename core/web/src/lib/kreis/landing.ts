@@ -52,14 +52,21 @@ export function kreisLandingPath(knr: number, base: string): string {
   return `${basePrefix(base)}de/kreis/${knr}/`;
 }
 
+export function kreisQuartierNames(
+  knr: number,
+  quartiere: readonly QuartierDef[],
+): string[] {
+  return quartiere
+    .filter((quartier) => quartier.kreis === knr)
+    .map((quartier) => quartier.name)
+    .sort((left, right) => left.localeCompare(right, "de"));
+}
+
 export function kreisChoiceLabel(
   knr: number,
   quartiere: readonly QuartierDef[],
 ): string {
-  const names = quartiere
-    .filter((quartier) => quartier.kreis === knr)
-    .map((quartier) => quartier.name)
-    .sort((left, right) => left.localeCompare(right, "de"));
+  const names = kreisQuartierNames(knr, quartiere);
   if (names.length === 0) {
     return `Kreis ${knr}`;
   }
