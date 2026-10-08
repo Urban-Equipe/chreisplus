@@ -264,6 +264,37 @@ describe("beschreibungBlocks", () => {
       },
     ]);
   });
+
+  it("turns hyphen lines into one list", () => {
+    expect(beschreibungBlocks("- Handy\n- Fotos")).toEqual([
+      {
+        kind: "ul",
+        items: [
+          [{ kind: "text", text: "Handy" }],
+          [{ kind: "text", text: "Fotos" }],
+        ],
+      },
+    ]);
+  });
+
+  it("turns a bare URL into a hostname link and keeps the trailing period", () => {
+    expect(
+      beschreibungBlocks("Infos: https://www.nachbarschaftshilfe.ch/kreis."),
+    ).toEqual([
+      {
+        kind: "p",
+        parts: [
+          { kind: "text", text: "Infos: " },
+          {
+            kind: "link",
+            href: "https://www.nachbarschaftshilfe.ch/kreis",
+            text: "www.nachbarschaftshilfe.ch",
+          },
+          { kind: "text", text: "." },
+        ],
+      },
+    ]);
+  });
 });
 
 describe("activityAddressHeading", () => {
