@@ -14,6 +14,18 @@ export function categoryIconSrcs(
   return [...new Set(srcs)];
 }
 
+/** Card fallback drawings, one URL per file the theme ships. */
+export function illustrationSrcs(
+  illustrations: Readonly<Record<string, readonly string[]>>,
+  base: string,
+): string[] {
+  const srcs = Object.values(illustrations)
+    .flat()
+    .map((path) => resolveConfiguredIconSrc(path, base))
+    .filter((src): src is string => src !== null);
+  return [...new Set(srcs)];
+}
+
 /** Stable shuffle, then repeat. Same inputs always paint the same bubbles. */
 export function assignHeroIcons(
   srcs: readonly string[],

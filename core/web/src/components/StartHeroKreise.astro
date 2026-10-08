@@ -2,7 +2,7 @@
 import { resolveInstanceDir } from "../lib/paths";
 import {
   assignHeroIcons,
-  categoryIconSrcs,
+  illustrationSrcs,
   spawnsSkippingHidden,
 } from "../lib/start/hero-icons";
 import { serializeCssUrl } from "../lib/theme/asset-url";
@@ -28,13 +28,18 @@ const bubbles = [
   { id: "q", type: "treffpunkt", wide: true, d: 9, dn: null },
 ] as const;
 
+interface Props {
+  mapSrc: string | null;
+}
+
+const { mapSrc } = Astro.props;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
 );
 const glyphs = assignHeroIcons(
-  categoryIconSrcs(
-    loadTheme(instanceDir).assets.icons,
+  illustrationSrcs(
+    loadTheme(instanceDir).assets.illustrations,
     import.meta.env.BASE_URL,
   ),
   bubbles.length,
@@ -54,6 +59,19 @@ const narrowSpawns = spawnsSkippingHidden(
 ---
 
 <div class="start-hero__kreise" aria-hidden="true">
+  {mapSrc !== null && (
+      <div class="start-hero__map">
+        <img
+          src={mapSrc}
+          alt=""
+          width="1680"
+          height="945"
+          draggable="false"
+          decoding="async"
+          fetchpriority="low"
+        />
+      </div>
+    )}
   <div class="start-hero__feld">
     {bubbles.map((bubble, index) => {
         const src = glyphs[index];

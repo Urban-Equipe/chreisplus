@@ -4,6 +4,7 @@ import {
   assignHeroIcons,
   bubbleSpawns,
   categoryIconSrcs,
+  illustrationSrcs,
   spawnsSkippingHidden,
 } from "../src/lib/start/hero-icons";
 
@@ -22,6 +23,27 @@ describe("categoryIconSrcs", () => {
     ).toEqual([
       "/theme-assets/icons/essen.svg",
       "/theme-assets/icons/treffen.svg",
+    ]);
+  });
+});
+
+describe("illustrationSrcs", () => {
+  it("flattens every card fallback drawing", () => {
+    expect(
+      illustrationSrcs(
+        {
+          essen: ["theme/assets/illustrations/essen.svg"],
+          spielen: [
+            "theme/assets/illustrations/spielen-1.svg",
+            "theme/assets/illustrations/spielen-2.svg",
+          ],
+        },
+        "/",
+      ),
+    ).toEqual([
+      "/theme-assets/illustrations/essen.svg",
+      "/theme-assets/illustrations/spielen-1.svg",
+      "/theme-assets/illustrations/spielen-2.svg",
     ]);
   });
 });

@@ -114,7 +114,7 @@ describe("SiteKopf and card-list markup", () => {
       /\.site-menu__panel \.site-header__nav\s*\{[^}]*margin-block-start:\s*auto/,
     );
     expect(css).toMatch(
-      /@media \(min-width: 64rem\)[\s\S]*\.site-header__kreis\s*\{[^}]*display:\s*none/,
+      /\.site-menu__panel \.kreis-switch__toggle\s*\{[^}]*display:\s*none/,
     );
   });
 

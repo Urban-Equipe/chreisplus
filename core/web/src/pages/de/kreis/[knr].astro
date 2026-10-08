@@ -38,13 +38,14 @@ import { cardModel } from "../../../lib/liste/card";
 import { timeOverlayForOccurrence } from "../../../lib/liste/time-overlay";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
+import { heroMapSrc } from "../../../lib/start/hero-map";
 import { loadTheme } from "../../../lib/theme/load-theme";
 import { resolveBuildInstant } from "../../../lib/zeit/build-instant";
 import { resolveNow } from "../../../lib/zeit/now";
 import { dayHeadingInstant } from "../../../lib/zeit/rows";
+import "../../../styles/kreis-landing.css";
 import "../../../styles/liste.css";
 import "../../../styles/start.css";
-import "../../../styles/kreis-landing.css";
 import "../../../styles/theme.css";
 
 const instanceDir = resolveInstanceDir(
@@ -142,13 +143,16 @@ void Astro.request.url;
   <body>
     <main class="page-shell page-shell--wide">
       <Header base={base} filterState={kreisHeaderState(knr)}>
-        <KreisWahlForm
-          slot="kreis"
-          base={base}
-          knr={knr}
-          kreise={kreise}
-          quartiere={quartiere}
-        />
+        <details slot="kreis" class="kreis-switch">
+          <summary class="kreis-switch__toggle">Kreis wechseln</summary>
+          <KreisWahlForm
+            base={base}
+            knr={knr}
+            kreise={kreise}
+            quartiere={quartiere}
+            selectId="start-kreis"
+          />
+        </details>
       </Header>
       <div class="start-hero">
         <div class="start-hero__copy">
@@ -156,18 +160,8 @@ void Astro.request.url;
           {quartierNames.length > 0 && (
             <p class="start-hero__lead">{quartierNames.join(", ")}</p>
           )}
-          <details class="kreis-switch">
-            <summary class="kreis-switch__toggle">Kreis wechseln</summary>
-            <KreisWahlForm
-              base={base}
-              knr={knr}
-              kreise={kreise}
-              quartiere={quartiere}
-              selectId="start-kreis"
-            />
-          </details>
         </div>
-        <StartHeroKreise />
+        <StartHeroKreise mapSrc={heroMapSrc(instanceDir, base, knr)} />
       </div>
       <KreisHighlight kreis={knr} />
       <section aria-labelledby={activityEmpty ? undefined : "kreis-heute"}>
