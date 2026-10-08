@@ -54,25 +54,50 @@
     start-kreis-drift 11s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate,
     start-kreis-scale 7s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
   border-radius: 50%;
-  display: block;
+  display: grid;
+  inset-block-start: var(--spawn-y, 0%);
+  inset-inline-start: var(--spawn-x, 0%);
+  place-items: center;
   position: absolute;
   translate: var(--push-x, 0px) var(--push-y, 0px);
 }
 
+.start-kreis[data-type="aktivitaet"] {
+  color: var(--color-type-aktivitaet-marker-text);
+}
+
+.start-kreis[data-type="ressource"] {
+  color: var(--color-type-ressource-marker-text);
+}
+
+.start-kreis[data-type="treffpunkt"] {
+  color: var(--color-type-treffpunkt-marker-text);
+}
+
+.start-kreis__glyph {
+  background-color: currentColor;
+  block-size: 58%;
+  inline-size: 58%;
+  mask-image: var(--category-icon-mask);
+  mask-mode: alpha;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-image: var(--category-icon-mask);
+  -webkit-mask-mode: alpha;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+}
+
 .start-kreis--a {
   background: var(--color-type-aktivitaet, #231f20);
-  height: 9rem;
-  inset-block-start: 8%;
-  inset-inline-end: 6%;
-  width: 9rem;
+  height: 8rem;
+  width: 8rem;
 }
 
 .start-kreis--b {
   animation-delay: -4s;
   background: var(--color-type-treffpunkt, #231f20);
   height: 5.5rem;
-  inset-block-end: 8%;
-  inset-inline-start: 10%;
   width: 5.5rem;
 }
 
@@ -80,8 +105,6 @@
   animation-delay: -7s;
   background: var(--color-type-ressource, #231f20);
   height: 3.25rem;
-  inset-block-start: 46%;
-  inset-inline-end: 34%;
   width: 3.25rem;
 }
 
@@ -90,8 +113,6 @@
   animation-duration: 13s;
   background: var(--color-type-ressource, #231f20);
   height: 2.25rem;
-  inset-block-start: 6%;
-  inset-inline-start: 18%;
   width: 2.25rem;
 }
 
@@ -100,8 +121,6 @@
   animation-duration: 15s;
   background: var(--color-type-aktivitaet, #231f20);
   height: 7rem;
-  inset-block-end: 4%;
-  inset-inline-end: 18%;
   width: 7rem;
 }
 
@@ -110,8 +129,6 @@
   animation-duration: 9s;
   background: var(--color-type-treffpunkt, #231f20);
   height: 4rem;
-  inset-block-start: 18%;
-  inset-inline-start: 42%;
   width: 4rem;
 }
 
@@ -120,8 +137,6 @@
   animation-duration: 12s;
   background: var(--color-type-aktivitaet, #231f20);
   height: 3.5rem;
-  inset-block-start: 36%;
-  inset-inline-start: 34%;
   width: 3.5rem;
 }
 
@@ -130,8 +145,6 @@
   animation-duration: 10s;
   background: var(--color-type-ressource, #231f20);
   height: 2.4rem;
-  inset-block-start: 52%;
-  inset-inline-start: 52%;
   width: 2.4rem;
 }
 
@@ -140,8 +153,6 @@
   animation-duration: 14s;
   background: var(--color-type-treffpunkt, #231f20);
   height: 1.75rem;
-  inset-block-start: 30%;
-  inset-inline-start: 58%;
   width: 1.75rem;
 }
 
@@ -154,8 +165,6 @@
   animation-duration: 12s;
   background: var(--color-type-treffpunkt, #231f20);
   height: 4.75rem;
-  inset-block-start: 68%;
-  inset-inline-end: 42%;
   width: 4.75rem;
 }
 
@@ -163,8 +172,6 @@
   animation-delay: -11s;
   background: var(--color-type-aktivitaet, #231f20);
   height: 2rem;
-  inset-block-start: 22%;
-  inset-inline-end: 24%;
   width: 2rem;
 }
 
@@ -173,8 +180,6 @@
   animation-duration: 13s;
   background: var(--color-type-ressource, #231f20);
   height: 6.25rem;
-  inset-block-end: 30%;
-  inset-inline-start: 0;
   width: 6.25rem;
 }
 
@@ -182,8 +187,6 @@
   animation-delay: -8s;
   background: var(--color-type-aktivitaet, #231f20);
   height: 1.4rem;
-  inset-block-start: 58%;
-  inset-inline-end: 8%;
   width: 1.4rem;
 }
 
@@ -192,8 +195,6 @@
   animation-duration: 15s;
   background: var(--color-type-treffpunkt, #231f20);
   height: 3.25rem;
-  inset-block-start: 4%;
-  inset-inline-start: 64%;
   width: 3.25rem;
 }
 
@@ -202,8 +203,6 @@
   animation-duration: 10s;
   background: var(--color-type-ressource, #231f20);
   height: 5rem;
-  inset-block-start: 38%;
-  inset-inline-end: 0;
   width: 5rem;
 }
 
@@ -211,8 +210,6 @@
   animation-delay: -10s;
   background: var(--color-type-aktivitaet, #231f20);
   height: 2.6rem;
-  inset-block-end: 4%;
-  inset-inline-start: 40%;
   width: 2.6rem;
 }
 
@@ -221,8 +218,6 @@
   animation-duration: 14s;
   background: var(--color-type-treffpunkt, #231f20);
   height: 1.9rem;
-  inset-block-start: 62%;
-  inset-inline-start: 64%;
   width: 1.9rem;
 }
 
@@ -245,6 +240,11 @@
 }
 
 @media (max-width: 52rem) {
+  .start-kreis {
+    inset-block-start: var(--spawn-y-narrow, var(--spawn-y, 0%));
+    inset-inline-start: var(--spawn-x-narrow, var(--spawn-x, 0%));
+  }
+
   .start-hero {
     grid-template-columns: minmax(0, 1fr);
     min-height: 20rem;
@@ -269,8 +269,8 @@
   }
 
   .start-kreis--a {
-    height: 6.5rem;
-    width: 6.5rem;
+    height: 5.75rem;
+    width: 5.75rem;
   }
 
   .start-kreis--b {
@@ -285,8 +285,6 @@
 
   .start-kreis--d {
     height: 1.6rem;
-    inset-inline-start: auto;
-    inset-inline-end: 8%;
     width: 1.6rem;
   }
 
@@ -297,8 +295,6 @@
 
   .start-kreis--f {
     height: 2.2rem;
-    inset-inline-start: auto;
-    inset-inline-end: 42%;
     width: 2.2rem;
   }
 
@@ -330,7 +326,7 @@
   }
 
   .start-kreis--wide {
-    display: block;
+    display: grid;
   }
 }
 
