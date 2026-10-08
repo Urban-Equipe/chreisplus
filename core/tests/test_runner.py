@@ -360,6 +360,42 @@ def test_empty_payload_after_prior_data_zero_records_alert_no_delete(tmp_path: P
     assert after == before
 
 
+def test_entity_type_change_drops_the_previous_folder(tmp_path: Path):
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", ORTE_YML)
+    run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+    assert list((instance / "data" / "treffpunkte" / "orte").glob("*.json"))
+
+    ressource_yml = (
+        ORTE_YML.replace("entitaet: treffpunkt", "entitaet: ressource")
+        .replace("  adresse: address\n", "")
+        .replace(
+            "defaults:\n  kategorien:\n    - meet\n",
+            "defaults:\n"
+            "  ressourcenart: unterstuetzung\n"
+            "  zugang: auf_anfrage\n"
+            "  kategorien: []\n",
+        )
+    )
+    write_quelle(instance, "orte.yml", ressource_yml)
+    code, report = run(
+        instance,
+        fixtures_dir=FIXTURES,
+        force=True,
+        now=NOW + timedelta(days=1),
+    )
+
+    assert code == 0, report
+    assert source_by_id(report, "orte")["removed"] >= 1
+    assert not (instance / "data" / "treffpunkte" / "orte").exists()
+    docs = list((instance / "data" / "ressourcen" / "orte").glob("*.json"))
+    assert docs
+    for path in docs:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        assert doc["id"].startswith("rs_")
+        assert doc["ressourcenart"] == "unterstuetzung"
+
+
 def test_all_blank_ids_after_prior_data_does_not_delete(tmp_path: Path):
     fixtures = tmp_path / "fixtures"
     fixtures.mkdir()
