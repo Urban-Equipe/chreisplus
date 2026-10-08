@@ -70,7 +70,7 @@ from chreisplus.store.dedup import (
     write_members,
 )
 from chreisplus.store.identity import upsert_key
-from chreisplus.store.paths import source_dir
+from chreisplus.store.paths import FOLDER, source_dir
 from chreisplus.store.serialize import dumps, write_json
 from chreisplus.transform.kategorien import load_kategorien
 from chreisplus.transform.mapping import get_by_dotted_path
@@ -722,6 +722,7 @@ def _import_batch(
             dry_run=dry_run,
             index=entity_index,
         )
+        removed += _delete_retired_entities(instance_dir, source, dry_run=dry_run)
 
     if not dry_run:
         last_seen = load_last_seen(instance_dir)
@@ -1405,6 +1406,28 @@ def _simulate_upsert(
     if dumps(to_write) == existing_path.read_text(encoding="utf-8"):
         return "unchanged"
     return "changed"
+
+
+def _delete_retired_entities(
+    instance_dir: Path, source: Source, *, dry_run: bool
+) -> int:
+    """Drop files left in another entity folder after this source changes type."""
+    removed = 0
+    for entitaet in FOLDER:
+        if entitaet in {source.entitaet, "organisation"}:
+            continue
+        directory = source_dir(instance_dir, entitaet, source.id)
+        if not directory.is_dir():
+            continue
+        files = [path for path in directory.glob("*.json") if path.is_file()]
+        removed += len(files)
+        if dry_run:
+            continue
+        for path in files:
+            path.unlink()
+        with suppress(OSError):
+            directory.rmdir()
+    return removed
 
 
 def _delete_missing(

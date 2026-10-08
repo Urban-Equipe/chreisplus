@@ -37,6 +37,16 @@ def write_members(instance_dir: Path, data: dict[str, dict]) -> None:
     write_json(instance_dir / MEMBERS_PATH, dict(sorted(data.items())))
 
 
+def _id_prefix(doc: dict) -> str | None:
+    entity_id = doc.get("id")
+    if not isinstance(entity_id, str):
+        return None
+    prefix, sep, rest = entity_id.partition("_")
+    if not sep or not prefix or not rest:
+        return None
+    return prefix
+
+
 def put_member(
     members: dict[str, dict],
     doc: dict,
@@ -47,7 +57,9 @@ def put_member(
     if freeze_from is None and isinstance(existing, dict):
         freeze_from = existing
     to_store = dict(doc)
-    if freeze_from is not None:
+    # A source that changes entity type gets a new id. Freezing the old one
+    # would republish the new body under the previous folder.
+    if freeze_from is not None and _id_prefix(freeze_from) == _id_prefix(doc):
         to_store["id"] = freeze_from["id"]
         to_store["slug"] = freeze_from["slug"]
         to_store["first_seen"] = freeze_from["first_seen"]
