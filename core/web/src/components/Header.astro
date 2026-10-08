@@ -143,12 +143,14 @@ const ressourcenHref = typeHref("ressource");
         </summary>
         <div class="header-search__panel">
           <SiteSuche base={base} formId={searchFormId} />
-          <a class="header-search__page-link" href={`${base}de/suche/`}>
-            Zur Suchseite
-          </a>
         </div>
       </details>
     </div>
+    {Astro.slots.has("kreis") && (
+        <div class="site-header__kreis">
+          <slot name="kreis" />
+        </div>
+      )}
 
     <nav class="site-header__nav" aria-label="Portalnavigation">
       <details class={groupClass("aktivitaet")}>

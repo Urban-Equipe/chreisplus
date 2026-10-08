@@ -6,7 +6,7 @@ import EntryCard from "../../../components/EntryCard.astro";
 import GebietKarte from "../../../components/GebietKarte.astro";
 import Header from "../../../components/Header.astro";
 import KreisHighlight from "../../../components/KreisHighlight.astro";
-import NavArrow from "../../../components/NavArrow.astro";
+import KreisWahlForm from "../../../components/KreisWahlForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import StartHeroKreise from "../../../components/StartHeroKreise.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
@@ -24,7 +24,6 @@ import { buildMapFeatures } from "../../../lib/karte/features";
 import { karteFilterPath } from "../../../lib/karte/paths";
 import {
   kreisActivityState,
-  kreisChoiceLabel,
   kreisHeaderState,
   kreisLanding,
   kreisLandingJsonLd,
@@ -142,7 +141,15 @@ void Astro.request.url;
   </head>
   <body>
     <main class="page-shell page-shell--wide">
-      <Header base={base} filterState={kreisHeaderState(knr)} />
+      <Header base={base} filterState={kreisHeaderState(knr)}>
+        <KreisWahlForm
+          slot="kreis"
+          base={base}
+          knr={knr}
+          kreise={kreise}
+          quartiere={quartiere}
+        />
+      </Header>
       <div class="start-hero">
         <div class="start-hero__copy">
           <h1>Kreis {knr}</h1>
@@ -151,45 +158,13 @@ void Astro.request.url;
           )}
           <details class="kreis-switch">
             <summary class="kreis-switch__toggle">Kreis wechseln</summary>
-            <form class="start-form" method="get">
-              <span class="start-select-wrap">
-                <select
-                  id="start-kreis"
-                  class="start-select"
-                  name="kreis"
-                  aria-label="Kreis"
-                >
-                  {kreise.map((choice) => (
-                    <option
-                      value={String(choice)}
-                      selected={choice === knr}
-                      data-href={kreisLandingPath(choice, base)}
-                    >
-                      {kreisChoiceLabel(choice, quartiere)}
-                    </option>
-                  ))}
-                </select>
-                <svg
-                  class="start-select-chevron"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 12 8"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path
-                    d="M1.8 1.6 6 6.4 10.2 1.6"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  ></path>
-                </svg>
-              </span>
-              <button class="start-go" type="submit" aria-label="Weiter">
-                <NavArrow />
-              </button>
-            </form>
+            <KreisWahlForm
+              base={base}
+              knr={knr}
+              kreise={kreise}
+              quartiere={quartiere}
+              selectId="start-kreis"
+            />
           </details>
         </div>
         <StartHeroKreise />
