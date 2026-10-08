@@ -59,8 +59,7 @@ const narrowSpawns = spawnsSkippingHidden(
 ---
 
 <div class="start-hero__kreise" aria-hidden="true">
-  {
-    mapSrc !== null && (
+  {mapSrc !== null && (
       <div class="start-hero__map">
         <img
           src={mapSrc}
@@ -72,8 +71,7 @@ const narrowSpawns = spawnsSkippingHidden(
           fetchpriority="low"
         />
       </div>
-    )
-  }
+    )}
   <div class="start-hero__feld">
     {bubbles.map((bubble, index) => {
         const src = glyphs[index];
