@@ -41,6 +41,27 @@ if (typeof document !== "undefined") {
     });
   }
 
+  const kreisSwitch = document.querySelector(".kreis-switch");
+  const kreisToggle = kreisSwitch?.querySelector(".kreis-switch__toggle");
+  if (
+    kreisSwitch instanceof HTMLDetailsElement &&
+    kreisToggle instanceof HTMLElement &&
+    select instanceof HTMLSelectElement
+  ) {
+    kreisToggle.addEventListener("click", (event) => {
+      if (kreisSwitch.open) {
+        return;
+      }
+      event.preventDefault();
+      kreisSwitch.open = true;
+      try {
+        select.showPicker();
+      } catch {
+        select.focus();
+      }
+    });
+  }
+
   const hero = document.querySelector(".start-hero");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   if (hero instanceof HTMLElement) {
