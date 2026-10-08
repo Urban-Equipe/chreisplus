@@ -93,8 +93,8 @@ components:
     padding: "0.65rem 0.75rem"
     height: "{spacing.touch}"
   marker-link:
-    backgroundColor: "var(--color-type-aktivitaet-marker)"
-    textColor: "var(--color-type-aktivitaet-marker-text)"
+    backgroundColor: "color-mix(in srgb, var(--color-type-aktivitaet-marker) 40%, transparent)"
+    textColor: "{colors.ink}"
     typography: "{typography.body}"
     padding: "0.05em 0.22em 0.08em"
   category-chip:
@@ -300,7 +300,7 @@ Aktivität and Treffpunkt detail share the same secondary icon tools: calendar, 
 
 ### Marker-link (signature)
 
-Text-marker swipe on **every** Eintrags-Karte and detail Quelle (and matching detail outbound links). Fill `--marker-bg`, text `--marker-text`, Regular 400 (not Black). The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges, `box-decoration-break: clone` across wrapped lines. No underline at rest or hover. Hover: slight brightness lift. Focus: 2px `--focus-color` outline (WCAG 1.4.1 — colour is not the only cue). Contrast/APCA is checked for all four seasons. Do not load brush artwork from a foreign host.
+Text-marker swipe on **every** Eintrags-Karte, detail Quelle (and matching detail outbound links), and the start title. The brush is a layer behind the letters (`::before`, `z-index: -1`); the glyphs stay solid ink and are not masked. Fill is `--marker-bg` at 40% opacity (the start title uses the Treffpunkt marker), card links Regular 400 (the start title stays Black). The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges. No underline at rest or hover. Hover: slight brightness lift. Focus: 2px `--focus-color` outline (WCAG 1.4.1 — colour is not the only cue). Do not load brush artwork from a foreign host.
 
 ### Logo
 

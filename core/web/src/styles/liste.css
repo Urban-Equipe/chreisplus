@@ -154,15 +154,26 @@ html {
   background: var(--card-type);
 }
 
-.marker-link {
-  background-color: var(--marker-bg, var(--color-type-aktivitaet-marker));
-  background-image: none;
+.marker-link,
+.start-titel__mark {
   border: 0;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
-  font-weight: 400;
+  color: var(--color-ink, #231f20);
+  isolation: isolate;
   margin: -0.06em -0.18em;
+  padding: 0.05em 0.22em 0.08em;
+  position: relative;
+  text-decoration: none;
+}
+
+.marker-link::before,
+.start-titel__mark::before {
+  background-color: color-mix(
+    in srgb,
+    var(--marker-bg, var(--color-type-aktivitaet-marker)) 40%,
+    transparent
+  );
+  content: "";
+  inset: 0;
   mask-image: url("./marker-brush.svg");
   mask-mode: alpha;
   mask-position: center;
@@ -172,8 +183,17 @@ html {
   -webkit-mask-position: center;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size: 128% 100%;
-  padding: 0.05em 0.22em 0.08em;
-  text-decoration: none;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+.start-titel__mark {
+  --marker-bg: var(--color-type-treffpunkt-marker);
+}
+
+.marker-link {
+  font-weight: 400;
 }
 
 .marker-link:hover,
