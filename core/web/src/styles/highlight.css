@@ -278,6 +278,9 @@
   border-radius: 50%;
   content: "";
   height: 0.45rem;
+  transition:
+    width 250ms ease,
+    background-color 250ms ease;
   width: 0.45rem;
 }
 
@@ -326,7 +329,8 @@
 @media (prefers-reduced-motion: reduce) {
   .highlight-step,
   .highlight-play,
-  .highlight-more {
+  .highlight-more,
+  .highlight-dot::before {
     transition: none;
   }
 
