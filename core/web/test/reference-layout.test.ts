@@ -271,7 +271,9 @@ describe("reference layout", () => {
     const themeCss = read("styles/theme.css");
 
     expect(themeCss).toContain("--content-max-inline: 90rem");
-    expect(themeCss).toMatch(/body\s*\{[^}]*margin-block:\s*1\.5rem;/s);
+    expect(themeCss).toMatch(
+      /body\s*\{[^}]*margin-block:\s*1\.5rem max\(1\.5rem, env\(safe-area-inset-bottom, 0px\)\);/s,
+    );
     expect(listeCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
     expect(diagnoseCss).not.toMatch(/body\s*\{[^}]*max-(inline-size|width)/s);
     expect(themeCss).toMatch(

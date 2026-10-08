@@ -16,19 +16,30 @@ body {
   color: var(--color-ink);
   background: var(--color-paper);
   box-sizing: border-box;
-  margin-block: 1.5rem;
+  margin-block: 1.5rem max(1.5rem, env(safe-area-inset-bottom, 0px));
 }
 
 .page-shell {
   box-sizing: border-box;
   margin-inline: auto;
-  padding-inline: clamp(1rem, 3vw, 1.5rem);
+  padding-inline-start: max(
+    clamp(1rem, 3vw, 1.5rem),
+    env(safe-area-inset-left, 0px)
+  );
+  padding-inline-end: max(
+    clamp(1rem, 3vw, 1.5rem),
+    env(safe-area-inset-right, 0px)
+  );
 }
 
 .page-shell:has(> .site-fuss) {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 3rem);
+  min-height: calc(
+    100dvh -
+    1.5rem -
+    max(1.5rem, env(safe-area-inset-bottom, 0px))
+  );
 }
 
 .page-shell:has(> .site-fuss)::after {

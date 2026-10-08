@@ -90,7 +90,7 @@ describe("SiteFuss", () => {
       /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)\s*\{[^}]*flex-direction:\s*column/s,
     );
     expect(theme).toMatch(
-      /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)\s*\{[^}]*min-height:\s*calc\(100dvh\s*-\s*3rem\)/s,
+      /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)\s*\{[^}]*min-height:\s*calc\(\s*100dvh\s*-\s*1\.5rem\s*-\s*max\(1\.5rem,\s*env\(safe-area-inset-bottom,\s*0px\)\)\s*\)/s,
     );
     expect(theme).toMatch(
       /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)::after\s*\{[^}]*flex:\s*1 1 auto/s,
