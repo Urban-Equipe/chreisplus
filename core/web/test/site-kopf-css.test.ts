@@ -125,6 +125,22 @@ describe("SiteKopf and card-list markup", () => {
     );
   });
 
+  it("paints the sticky header through the notch safe area", () => {
+    const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
+    const head = readFileSync(
+      join(webRoot, "src/components/DetailHead.astro"),
+      "utf8",
+    );
+
+    expect(head).toContain("viewport-fit=cover");
+    expect(css).toMatch(
+      /\.site-header\s*\{[^}]*padding-block:\s*calc\(0\.75rem \+ env\(safe-area-inset-top, 0px\)\) 0/s,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header::before\s*\{[^}]*inset-block:\s*calc\(-1 \* env\(safe-area-inset-top, 0px\)\) 0/s,
+    );
+  });
+
   it("scopes the mobile single-column layout to the entry card list", () => {
     const component = readFileSync(
       join(webRoot, "src/components/ListeSeite.astro"),
