@@ -139,6 +139,9 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toMatch(
       /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header::before\s*\{[^}]*inset-block:\s*calc\(-1 \* env\(safe-area-inset-top, 0px\)\) 0/s,
     );
+    expect(css).toMatch(
+      /\.site-menu__state:checked ~ \.site-menu__panel\s*\{[^}]*padding-inline-start:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-left, 0px\)\s*\);[^}]*padding-inline-end:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-right, 0px\)\s*\)/s,
+    );
   });
 
   it("scopes the mobile single-column layout to the entry card list", () => {

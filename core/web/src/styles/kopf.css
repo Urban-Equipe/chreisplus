@@ -598,11 +598,19 @@
         1rem
       )
       max(1.5rem, env(safe-area-inset-bottom, 0px));
-    padding-inline: calc(
+    --menu-inline: calc(
       8px +
       (100vw - 16px - min(90rem, 100vw - 16px - 2rem)) /
       2 +
       clamp(1rem, 3vw, 1.5rem)
+    );
+    padding-inline-start: max(
+      var(--menu-inline),
+      env(safe-area-inset-left, 0px)
+    );
+    padding-inline-end: max(
+      var(--menu-inline),
+      env(safe-area-inset-right, 0px)
     );
     position: fixed;
     z-index: 5;
