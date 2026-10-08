@@ -116,6 +116,13 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toMatch(
       /\.site-menu__panel \.kreis-switch__toggle\s*\{[^}]*display:\s*none/,
     );
+    expect(css).toMatch(
+      /\.site-menu__panel \.kreis-switch::details-content\s*\{[^}]*content-visibility:\s*visible/,
+    );
+    expect(component).not.toContain("checked={searchFormId");
+    expect(css).toContain(
+      ".site-header--suche .site-menu__state:not(:checked) ~ .site-menu__panel",
+    );
   });
 
   it("scopes the mobile single-column layout to the entry card list", () => {

@@ -618,6 +618,11 @@
     width: 100%;
   }
 
+  .site-menu__panel .kreis-switch::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+
   .site-menu__panel .site-header__kreis .start-form {
     flex-wrap: nowrap;
     inset: auto;
@@ -655,6 +660,23 @@
   .header-search[open] > .header-search__panel {
     display: grid;
     margin-block-start: 0;
+  }
+
+  .site-header--suche .site-menu__state:not(:checked) ~ .site-menu__panel {
+    background: transparent;
+    display: block;
+    grid-column: 1 / -1;
+    inset: auto;
+    overflow: visible;
+    padding: 0;
+    position: static;
+  }
+
+  .site-header--suche
+    .site-menu__state:not(:checked)
+    ~ .site-menu__panel
+    :is(.site-header__nav, .site-header__kreis) {
+    display: none;
   }
 }
 
