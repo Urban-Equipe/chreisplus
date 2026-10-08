@@ -46,7 +46,7 @@ function groupSummary(
 }
 
 function expectSiteKopf(html: string): void {
-  expect(html).toContain('class="site-header"');
+  expect(html).toMatch(/class="site-header(?:\s[^"]*)?"/);
   expect(html).toMatch(
     /<a[^>]*class="site-header__logo"[^>]*>[\s\S]*?chreisplus[\s\S]*?<\/a>/,
   );

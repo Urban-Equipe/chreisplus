@@ -1,0 +1,50 @@
+---
+import type { QuartierDef } from "../lib/export/load-config";
+import { kreisChoiceLabel, kreisLandingPath } from "../lib/kreis/landing";
+import NavArrow from "./NavArrow.astro";
+
+interface Props {
+  base: string;
+  knr: number;
+  kreise: readonly number[];
+  quartiere: readonly QuartierDef[];
+  selectId?: string;
+}
+
+const { base, knr, kreise, quartiere, selectId } = Astro.props;
+---
+
+<form class="start-form" method="get">
+  <span class="start-select-wrap">
+    <select id={selectId} class="start-select" name="kreis" aria-label="Kreis">
+      {kreise.map((choice) => (
+          <option
+            value={String(choice)}
+            selected={choice === knr}
+            data-href={kreisLandingPath(choice, base)}
+          >
+            {kreisChoiceLabel(choice, quartiere)}
+          </option>
+        ))}
+    </select>
+    <svg
+      class="start-select-chevron"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 12 8"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M1.8 1.6 6 6.4 10.2 1.6"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      ></path>
+    </svg>
+  </span>
+  <button class="start-go" type="submit" aria-label="Weiter">
+    <NavArrow />
+  </button>
+</form>

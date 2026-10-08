@@ -30,7 +30,8 @@ describe("LogoMark and reference header", () => {
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(header).toContain('<details class="header-search"');
-    expect(header).toContain("href={`${base}de/suche/`}");
+    expect(header).toContain("<SiteSuche");
+    expect(header).not.toContain("Zur Suchseite");
     expect(header).toContain("open={searchFormId !== undefined}");
   });
 });

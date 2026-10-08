@@ -105,8 +105,24 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toContain(".site-menu__state:checked ~ .site-menu__panel");
     expect(css).toContain("width: 8.5rem");
     expect(component).toContain('class="site-menu__tools"');
-    expect(css).toContain(".header-search__page-link");
-    expect(css).toMatch(/\.header-search__page-link[\s\S]*inline-flex/);
+    expect(component).not.toContain("Zur Suchseite");
+    expect(css).not.toContain(".header-search__page-link");
+    expect(css).toMatch(
+      /@media \(max-width: 63\.999rem\)[\s\S]*position:\s*fixed/,
+    );
+    expect(css).toMatch(
+      /\.site-menu__panel \.site-header__nav\s*\{[^}]*margin-block-start:\s*auto/,
+    );
+    expect(css).toMatch(
+      /\.site-menu__panel \.kreis-switch__toggle\s*\{[^}]*display:\s*none/,
+    );
+    expect(css).toMatch(
+      /\.site-menu__panel \.kreis-switch::details-content\s*\{[^}]*content-visibility:\s*visible/,
+    );
+    expect(component).not.toContain("checked={searchFormId");
+    expect(css).toContain(
+      ".site-header--suche .site-menu__state:not(:checked) ~ .site-menu__panel",
+    );
   });
 
   it("scopes the mobile single-column layout to the entry card list", () => {

@@ -31,8 +31,10 @@ export function dragStep(
 }
 
 if (typeof document !== "undefined") {
-  const select = document.querySelector("#start-kreis");
-  if (select instanceof HTMLSelectElement) {
+  for (const select of document.querySelectorAll("select.start-select")) {
+    if (!(select instanceof HTMLSelectElement)) {
+      continue;
+    }
     select.addEventListener("change", () => {
       const href = select.selectedOptions[0]?.dataset.href;
       if (href) {
@@ -43,10 +45,11 @@ if (typeof document !== "undefined") {
 
   const kreisSwitch = document.querySelector(".kreis-switch");
   const kreisToggle = kreisSwitch?.querySelector(".kreis-switch__toggle");
+  const heroSelect = kreisSwitch?.querySelector("select.start-select");
   if (
     kreisSwitch instanceof HTMLDetailsElement &&
     kreisToggle instanceof HTMLElement &&
-    select instanceof HTMLSelectElement
+    heroSelect instanceof HTMLSelectElement
   ) {
     kreisToggle.addEventListener("click", (event) => {
       if (kreisSwitch.open) {
@@ -55,9 +58,9 @@ if (typeof document !== "undefined") {
       event.preventDefault();
       kreisSwitch.open = true;
       try {
-        select.showPicker();
+        heroSelect.showPicker();
       } catch {
-        select.focus();
+        heroSelect.focus();
       }
     });
   }
