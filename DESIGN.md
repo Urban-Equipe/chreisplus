@@ -49,6 +49,12 @@ typography:
     fontWeight: 900
     lineHeight: 1.2
     letterSpacing: "normal"
+  tertiary:
+    fontFamily: "Roboto, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.2
+    letterSpacing: "normal"
 rounded:
   none: "0"
   circle: "50%"
@@ -77,6 +83,12 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.none}"
     padding: "0.55rem 1rem"
+    height: "{spacing.touch}"
+  button-tertiary:
+    backgroundColor: transparent
+    textColor: "{colors.ink}"
+    typography: "{typography.tertiary}"
+    padding: "0.2rem 0"
     height: "{spacing.touch}"
   input-search:
     backgroundColor: "{colors.paper}"
@@ -215,6 +227,8 @@ Rhythm is a 0.25rem-based stack: 0.25 / 0.35 / 0.5 / 0.75 / 1 / 1.5 / 2rem, with
 
 Public UI language is German (`de`). Do not add locales in chrome.
 
+Below 52rem, the Kreis landing stylesheet sets the highlight carousel’s block-start margin to 0.75rem and its block-start padding to 0 so the carousel sits closer to the hero. Do not promote that tightening into start-page spacing.
+
 ### Named Rules
 
 **The Mobile-First Rule.** Design the narrow viewport first. Do not treat desktop mockup mega-menu, three-column-only tiles, or FILTER dropdowns as the system.
@@ -254,6 +268,7 @@ Action controls use one ink/paper pair. “Black” is `{colors.ink}`, never `#0
 - **Primary (hover):** paper fill, ink content, ink border.
 - **Secondary (rest):** paper fill, ink content, ink border. Mehr anzeigen, carousel step and play, the mobile menu control, Route, and the activity icon tools (calendar, copy link, compact Hervorheben).
 - **Secondary (hover):** ink fill, paper content. The open menu control keeps that filled face.
+- **Tertiary (Kreis landing only):** “Kreis wechseln”, the `<details class="kreis-switch">` summary. No border, transparent background, ink text `{colors.ink}`, Roboto Regular 400 at 0.875rem (`{typography.tertiary}`) with `font-style: italic`. Not Black 900, and not an italic font file. No underline at rest. Hover underlines only (`text-underline-offset: 0.18em`) and does not invert to an ink fill. Focus stays the 3px `--focus-color` outline, offset 2px. Min block size 2.75rem keeps the touch target; there is no visible box. The start-page chooser stays primary: “Was läuft im”, the native select, and the NavArrow submit (accessible name Weiter) remain the ink/paper pair. Do not restyle that control as tertiary. Open, the same select and Weiter sit on the paper panel under the label.
 - **Focus:** `:focus-visible` is a 3px `--focus-color` outline, offset 2px. On the highlight slide, step, play, and Mehr anzeigen use the ink/paper double ring so the ring stays visible on type colour.
 - **Not this pair:** text links (ink, underline 0.12em / offset 0.16em), including Quellenverzeichnis, category chips, Ansicht segments, filter chips, and agenda dots.
 
@@ -283,7 +298,7 @@ Action controls use one ink/paper pair. “Black” is `{colors.ink}`, never `#0
 
 ### Navigation
 
-- **Portal header:** three `<details>` groups — Aktivitäten, Ressourcen, Treffpunkte. Summaries are HL1 (Black, CSS uppercase), ink, with a type-colour down-arrow. The current type group’s summary (`site-header__group--current`) keeps paper behind it: label and arrow use the APCA type-on-paper token (`--color-type-*-text` / `--group-text`). A 1px ink-mix hairline runs the content width at the logo/title baseline; the 4px type-colour rule hangs from that hairline (top edge flush with it) on every group, current included; drawers hang from the rail. Category rows are compact, Black 900, vertically centered, with a type-colour rule above the first item and below each row. Type colour is the title rule, the arrow, the item rules, and the current group’s label — inactive labels stay ink. Desktop open/close uses a staggered folded-leaf motion (reverse on close). One group may be open. Below `64rem` the groups collapse into a menu on the logo row: a 2.75rem ink-framed control with three ink bars. The wordmark shrinks to `8.5rem` so the control shares that row. Search sits at the top of the open menu; a language switcher, when one exists, is the next child of `.site-menu__tools`. Desktop stays the three-column accordion. Drawer destinations: Aktivitäten (Alle + categories) open Agenda; Treffpunkte (Alle + categories) open Karte; Alle Ressourcen opens Liste.
+- **Portal header:** three `<details>` groups — Aktivitäten, Ressourcen, Treffpunkte. Summaries are HL1 (Black, CSS uppercase), ink, with a type-colour down-arrow. The current type group’s summary (`site-header__group--current`) keeps paper behind it: label and arrow use the APCA type-on-paper token (`--color-type-*-text` / `--group-text`). A 1px ink-mix hairline runs the content width at the logo/title baseline; the 4px type-colour rule hangs from that hairline (top edge flush with it) on every group, current included; drawers hang from the rail. Category rows are compact, Black 900, vertically centered, with a type-colour rule above the first item and below each row. Type colour is the title rule, the arrow, the item rules, and the current group’s label — inactive labels stay ink. Desktop open/close uses a staggered folded-leaf motion (reverse on close). One group may be open. Below `64rem` the groups collapse into a menu on the logo row: a 2.75rem ink-framed control with three ink bars. The wordmark shrinks to `8.5rem` so the control shares that row. Search sits at the top of the open menu; a language switcher, when one exists, is the next child of `.site-menu__tools`. Desktop stays the three-column accordion. Drawer destinations: Aktivitäten (Alle + categories) open Agenda; Treffpunkte (Alle + categories) open Karte; Alle Ressourcen opens Liste. On Kreis landing pages only, “Kreis wechseln” is slotted into the header as `slot="kreis"` inside `.site-header__kreis`. It is not on the start page. From 64rem it sits under the logo (grid column 1, row 2). Below 64rem it sits under the hamburger (grid column 2, row 2, end-aligned). Opening it shows the existing Kreis select and Weiter, absolutely positioned under the label on a paper background. Closed, the select is hidden.
 - **Category links:** HL2 lowercase from instance `kategorien.yml` (essen, machen, lernen, spielen, treffen when present). Hover/focus: muted wash + focus outline. Desktop open state uses a staggered “folded leaf” unfold (`rotateX`, 280ms, 35ms stagger); `prefers-reduced-motion: reduce` shows items immediately. Same mounts as the parent drawer (Agenda for Aktivitäten, Karte for Treffpunkte).
 - **Ressourcen labels:** `räume · wissen · unterstützung` as orientation text (not links). Only “Alle Ressourcen” goes to the Ressource list until a Ressourcenart filter exists. Mockup labels “räume mieten” / “freiwillig engagieren” are obsolete.
 - **AnsichtNav:** icon segmented control (Liste, Karte, Agenda) with a 2px ink frame, square outer corners, 2.75rem segments. Current page is ink fill / paper icon; others are paper with a 10% ink hover wash. Visible names are visually hidden; `title` + accessible name remain. This is the shipped view switch.

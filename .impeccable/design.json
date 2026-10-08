@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-07T09:30:00.000Z",
+  "generatedAt": "2026-10-08T11:39:00.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -265,6 +265,10 @@
       "label": {
         "displayName": "Label",
         "purpose": "Compact Black labels (search, meta, buttons)."
+      },
+      "tertiary": {
+        "displayName": "Tertiary label",
+        "purpose": "Kreis wechseln summary: Roboto Regular 400 at 0.875rem. Italic is font-style on that cut, not a font file and not a frontmatter prop."
       }
     },
     "shadows": [],
@@ -349,6 +353,14 @@
       "description": "Paper face of the same ink/paper pair: Route, Mehr anzeigen, the mobile menu, and the detail icon tools.",
       "html": "<button class=\"ds-btn-secondary\" type=\"button\">Route</button>",
       "css": ".ds-btn-secondary { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-secondary:hover { background: var(--color-ink); color: var(--color-paper); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tertiary Button",
+      "kind": "button",
+      "refersTo": "button-tertiary",
+      "description": "Kreis landing only. “Kreis wechseln” summary: transparent, no border, ink, Roboto Regular 400 italic. Underline on hover; no ink-fill invert. The start-page “Was läuft im” select and Weiter stay the primary ink/paper pair.",
+      "html": "<details class=\"ds-kreis-switch\"><summary class=\"ds-btn-tertiary\">Kreis wechseln</summary></details>",
+      "css": ".ds-btn-tertiary { align-items: center; background: transparent; border: 0; color: var(--color-ink); cursor: pointer; display: inline-flex; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-size: 0.875rem; font-style: italic; font-weight: 400; line-height: 1.2; list-style: none; min-block-size: 2.75rem; padding: 0.2rem 0; text-decoration: none; text-underline-offset: 0.18em; } .ds-btn-tertiary::-webkit-details-marker { display: none; } .ds-btn-tertiary::marker { content: \"\"; } .ds-btn-tertiary:hover { background: transparent; color: var(--color-ink); text-decoration: underline; } .ds-btn-tertiary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Search Field",

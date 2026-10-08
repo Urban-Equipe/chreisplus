@@ -31,6 +31,10 @@
   width: min(100%, 18rem);
 }
 
+.site-header__kreis {
+  position: relative;
+}
+
 .site-header__logo:focus-visible,
 .header-search__toggle:focus-visible {
   outline: 3px solid var(--focus-color, #231f20);
@@ -344,6 +348,16 @@
     width: 8rem;
   }
 
+  .site-header__kreis {
+    align-self: start;
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .site-header__kreis .start-form {
+    inset-inline-start: 0;
+  }
+
   .site-header__nav {
     column-gap: clamp(1rem, 2.5vw, 3rem);
     display: grid;
@@ -532,6 +546,16 @@
 
   .site-menu__state {
     z-index: 1;
+  }
+
+  .site-header__kreis {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .site-header__kreis .start-form {
+    inset-inline-end: 0;
   }
 
   .site-header::before {
