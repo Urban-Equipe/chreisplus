@@ -18,6 +18,7 @@
     "preview": "astro preview",
     "preview:node": "node ./dist/server/entry.mjs",
     "abo:batch": "tsx src/scripts/abo-batch.ts",
+    "karte:hero": "tsx scripts/render-hero-maps.ts",
     "karte:style": "tsx scripts/generate-basemap-style.ts",
     "karte:fonts": "tsx scripts/generate-basemap-fonts.ts"
   },

@@ -45,8 +45,46 @@
 }
 
 .start-hero__feld {
-  inset: 1.75rem;
+  inset-block: 1.75rem;
+  inset-inline-start: -1.25rem;
   position: absolute;
+  width: min(30rem, calc(100% + 1.25rem));
+  z-index: 1;
+}
+
+.start-hero__map {
+  inset: -10% -4% -6% -55%;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  user-select: none;
+  z-index: 0;
+  -webkit-mask-image: radial-gradient(
+    ellipse 53% 52% at 50% 48%,
+    #000 22%,
+    rgb(0 0 0 / 0.78) 48%,
+    rgb(0 0 0 / 0.32) 68%,
+    transparent 86%
+  );
+  mask-image: radial-gradient(
+    ellipse 53% 52% at 50% 48%,
+    #000 22%,
+    rgb(0 0 0 / 0.78) 48%,
+    rgb(0 0 0 / 0.32) 68%,
+    transparent 86%
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.start-hero__map img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.7);
+  transform-origin: 50% 48%;
+  width: 100%;
 }
 
 .start-kreis {
@@ -54,6 +92,8 @@
     start-kreis-drift 11s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate,
     start-kreis-scale 7s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
   border-radius: 50%;
+  box-shadow: 0 0.22rem 0.3rem
+    color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
   display: grid;
   inset-block-start: var(--spawn-y, 0%);
   inset-inline-start: var(--spawn-x, 0%);
@@ -63,27 +103,29 @@
 }
 
 .start-kreis[data-type="aktivitaet"] {
-  color: var(--color-type-aktivitaet-marker-text);
+  color: var(--color-type-aktivitaet-on-fill);
 }
 
 .start-kreis[data-type="ressource"] {
-  color: var(--color-type-ressource-marker-text);
+  color: var(--color-type-ressource-on-fill);
 }
 
 .start-kreis[data-type="treffpunkt"] {
-  color: var(--color-type-treffpunkt-marker-text);
+  color: var(--color-type-treffpunkt-on-fill);
 }
 
 .start-kreis__glyph {
   background-color: currentColor;
-  block-size: 58%;
-  inline-size: 58%;
+  block-size: 74%;
+  inline-size: 74%;
   mask-image: var(--category-icon-mask);
   mask-mode: alpha;
+  mask-position: center;
   mask-repeat: no-repeat;
   mask-size: contain;
   -webkit-mask-image: var(--category-icon-mask);
   -webkit-mask-mode: alpha;
+  -webkit-mask-position: center;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size: contain;
 }
@@ -254,25 +296,43 @@
 
   .start-hero {
     grid-template-columns: minmax(0, 1fr);
-    min-height: 20rem;
   }
 
   .start-hero__copy {
-    padding-inline-end: min(36%, 8rem);
+    padding-inline-end: 0;
   }
 
   .start-hero__kreise {
-    height: auto;
-    inset-block: 0;
-    inset-inline: auto 0;
-    overflow: visible;
-    position: absolute;
-    width: min(46%, 12rem);
+    height: 16rem;
+    inset: auto;
+    order: -1;
+    position: relative;
+    width: 100%;
   }
 
   .start-hero__feld {
-    inset: 1.75rem 0.5rem;
-    width: auto;
+    inset: 0.5rem auto;
+    width: min(100%, 20rem);
+  }
+
+  .start-hero__map {
+    inset: 0 -8% -6% -8%;
+    -webkit-mask-image: radial-gradient(
+      ellipse 58% 62% at 50% 48%,
+      #000 16%,
+      rgb(0 0 0 / 0.72) 46%,
+      transparent 76%
+    );
+    mask-image: radial-gradient(
+      ellipse 58% 62% at 50% 48%,
+      #000 16%,
+      rgb(0 0 0 / 0.72) 46%,
+      transparent 76%
+    );
+  }
+
+  .start-hero__map img {
+    transform-origin: 50% 48%;
   }
 
   .start-kreis--a {
