@@ -76,6 +76,7 @@ from chreisplus.transform.kategorien import load_kategorien
 from chreisplus.transform.mapping import get_by_dotted_path
 from chreisplus.transform.pipeline import TransformError, transform_record
 from chreisplus.transform.validate import validate_entity
+from chreisplus.transform.veranstalter import VeranstalterResolver
 
 ADAPTER_TIMEOUT_S = 30
 # A media archive is a bulk download, not a record batch: the Zurich playground
@@ -497,6 +498,17 @@ def _import_batch(
     seen_outcomes = {"new", "changed", "skipped_manual", "unchanged"}
     documents: list[dict] = []
     geocode_counts: dict[str, int] | None = None
+    veranstalter = (
+        VeranstalterResolver.load(source, instance_dir, now_iso)
+        if source.entitaet == "aktivitaet"
+        else None
+    )
+    conducting_org_index = (
+        load_index(instance_dir, "organisation", source.id)
+        if veranstalter is not None
+        else None
+    )
+    pending_conducting_orgs: dict[str, dict] = {}
 
     _hold_zero_selection_media(
         media, entity_index, alerts, has_records=bool(batch.records), source=source
@@ -554,6 +566,24 @@ def _import_batch(
             )
         )
         document = result.document
+        if veranstalter is not None:
+            document, org_docs = veranstalter.apply_to_document(rec, document)
+            for org_doc in org_docs:
+                org_errors = validate_entity(
+                    org_doc, "organisation", load_kategorien(instance_dir)
+                )
+                if org_errors:
+                    errors.append(
+                        {
+                            "external_id": org_doc.get("external_id"),
+                            "fields": org_errors,
+                            "message": "; ".join(org_errors),
+                        }
+                    )
+                else:
+                    key = org_doc.get("external_id")
+                    if isinstance(key, str):
+                        pending_conducting_orgs[key] = org_doc
         _keep_stored_geo(document, existing, result.geocode)
         if external_id in batch.skipped_follow and existing is not None:
             _carry_follow_fields(document, existing, source)
@@ -657,6 +687,19 @@ def _import_batch(
             new += 1
         elif outcome == "changed":
             changed += 1
+
+    if conducting_org_index is not None and pending_conducting_orgs:
+        for org_doc in pending_conducting_orgs.values():
+            org_outcome = _upsert(
+                instance_dir,
+                org_doc,
+                "organisation",
+                source.id,
+                dry_run=dry_run,
+                index=conducting_org_index,
+            )
+            if org_outcome in seen_outcomes:
+                last_seen_keys.append(org_doc["external_id"])
 
     if source.entitaet != "organisation":
         org_index = load_index(instance_dir, "organisation", source.id)

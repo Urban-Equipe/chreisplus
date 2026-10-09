@@ -118,6 +118,42 @@ def test_delete_missing(tmp_path: Path, sample_doc: dict):
     assert not entity_path(tmp_path, "treffpunkt", "s", "tp_other").is_file()
 
 
+def test_organisation_index_includes_conducting_orgs(tmp_path: Path):
+    register = {
+        "id": "og_src",
+        "external_id": "src:src",
+        "slug": "src",
+        "source": "src",
+        "source_url": "https://example.org",
+        "first_seen": "2026-01-01T00:00:00+01:00",
+        "manuell_bearbeitet": False,
+        "lizenz": "cc0",
+        "name": "Quelle Org",
+    }
+    conducting = {
+        **register,
+        "id": "og_verein-abc12345",
+        "external_id": "src:veranstalter:verein",
+        "slug": "verein-abc12345",
+        "name": "Verein",
+    }
+    base = tmp_path / "data" / "organisationen"
+    base.mkdir(parents=True)
+    (base / "src.json").write_text(
+        json.dumps(register, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    extra = base / "src"
+    extra.mkdir()
+    (extra / "og_verein-abc12345.json").write_text(
+        json.dumps(conducting, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    from chreisplus.store.canonical import load_index
+
+    index = load_index(tmp_path, "organisation", "src")
+    assert index["src:src"].name == "src.json"
+    assert index["src:veranstalter:verein"].parent.name == "src"
+
+
 def test_load_entities_joins_last_seen(tmp_path: Path, sample_doc: dict):
     upsert(tmp_path, sample_doc, "treffpunkt", "s")
     write_last_seen(tmp_path, {sample_doc["external_id"]: "2026-08-28T12:00:00+02:00"})
