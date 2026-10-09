@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from icalendar import Calendar
+from icalendar.error import BrokenCalendarProperty
 
 from chreisplus.adapters.files import read_payload
 from chreisplus.adapters.http import HttpConfig
@@ -55,7 +56,7 @@ def _geo_coords(component: Any) -> tuple[float, float] | None:
     try:
         lat_attr = getattr(prop, "latitude", None)
         lon_attr = getattr(prop, "longitude", None)
-    except Exception:
+    except BrokenCalendarProperty:
         return None
     if lat_attr is not None and lon_attr is not None:
         try:
