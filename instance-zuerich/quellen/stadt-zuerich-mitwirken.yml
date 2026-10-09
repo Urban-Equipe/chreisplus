@@ -3,46 +3,21 @@ name: Mitwirken an Zürichs Zukunft
 organisation:
   name: Stadt Zürich
   website: https://mitwirken.stadt-zuerich.ch
-adapter: graphql
-url: https://mitwirken.stadt-zuerich.ch/api
+adapter: ics
+url: https://mitwirken.stadt-zuerich.ch/meetings/calendar.ics?filter[with_any_date]=all
 public_url: https://mitwirken.stadt-zuerich.ch/meetings
 frequenz: taeglich
 entitaet: aktivitaet
 external_id: id
-query: |
-  {
-    participatoryProcesses {
-      components {
-        ... on Meetings {
-          meetings(first: 100) {
-            pageInfo { hasNextPage }
-            nodes {
-              id
-              title { translation(locale: "de") }
-              description { translation(locale: "de") }
-              startTime
-              endTime
-              address
-              coordinates { latitude longitude }
-              url
-            }
-          }
-        }
-      }
-    }
-  }
-records_path: participatoryProcesses.components.meetings.nodes
 mapping:
-  titel: title.translation
-  beschreibung:
-    path: description.translation
-    transform: html_text
-  start: startTime
-  ende: endTime
+  titel: summary
+  beschreibung: description
+  start: dtstart
+  ende: dtend
   weblokalisierung: url
-  adresse: address
-  lat: coordinates.latitude
-  lon: coordinates.longitude
+  adresse: location
+  lat: lat
+  lon: lon
 defaults:
   kategorien:
     - machen

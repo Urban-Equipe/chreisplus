@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -16,6 +17,7 @@ _HOUR24 = re.compile(
     rb"^((?:DTSTART|DTEND)[^:\r\n]*:)(\d{8})T24(\d{2})(\d{2})",
     re.MULTILINE,
 )
+_MEETING_ID = re.compile(r"/meetings/(\d+)")
 
 
 def _normalize_hour_24(raw: bytes) -> bytes:
@@ -37,6 +39,44 @@ def _to_str(value: Any) -> str | None:
     if isinstance(value, date):
         return value.isoformat()
     return str(value)
+
+
+def _decidim_meeting_id(url: str | None) -> str | None:
+    if not url:
+        return None
+    match = _MEETING_ID.search(re.sub(r"\s+", "", url))
+    return match.group(1) if match else None
+
+
+def _geo_coords(component: Any) -> tuple[float, float] | None:
+    prop = component.get("GEO")
+    if prop is None:
+        return None
+    try:
+        lat_attr = getattr(prop, "latitude", None)
+        lon_attr = getattr(prop, "longitude", None)
+    except Exception:
+        return None
+    if lat_attr is not None and lon_attr is not None:
+        try:
+            lat = float(lat_attr)
+            lon = float(lon_attr)
+        except (TypeError, ValueError):
+            return None
+    else:
+        coords = getattr(prop, "decoded", None)
+        if coords is None:
+            coords = str(prop.to_ical() if hasattr(prop, "to_ical") else prop).split(";")
+        if not isinstance(coords, (list, tuple)) or len(coords) < 2:
+            return None
+        try:
+            lat = float(coords[0])
+            lon = float(coords[1])
+        except (TypeError, ValueError):
+            return None
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        return None
+    return lat, lon
 
 
 def _attach_image(component: Any) -> str | None:
@@ -75,5 +115,11 @@ def fetch(
         image = _attach_image(component)
         if image:
             row["attach"] = image
+        meeting_id = _decidim_meeting_id(row.get("url"))
+        if meeting_id is not None:
+            row["id"] = meeting_id
+        geo = _geo_coords(component)
+        if geo is not None:
+            row["lat"], row["lon"] = geo
         rows.append(row)
     return rows

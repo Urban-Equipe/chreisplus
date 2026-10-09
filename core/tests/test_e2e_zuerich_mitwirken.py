@@ -21,8 +21,11 @@ FOLDER_TO_ENTITAET = {
     "organisationen": "organisation",
 }
 
-LIVE_URL = "url: https://mitwirken.stadt-zuerich.ch/api"
-FILE_URL = "url: file:mitwirken-api.json"
+LIVE_URL = (
+    "url: https://mitwirken.stadt-zuerich.ch/meetings/calendar.ics"
+    "?filter[with_any_date]=all"
+)
+FILE_URL = "url: file:mitwirken-calendar.ics"
 
 
 def offline_quelle() -> str:
