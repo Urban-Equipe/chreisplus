@@ -198,10 +198,7 @@ describe("Abo management pages (rendered)", { timeout: 120_000 }, () => {
   });
 
   it("spaces adjacent Mail-Abo page action links", () => {
-    const css = readFileSync(
-      join(webRoot, "src", "styles", "abo.css"),
-      "utf8",
-    );
+    const css = readFileSync(join(webRoot, "src", "styles", "abo.css"), "utf8");
     expect(css).toMatch(
       /\.abo-page__actions\s*\{[^}]*display:\s*flex[^}]*gap:/,
     );
