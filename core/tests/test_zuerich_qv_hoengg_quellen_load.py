@@ -29,7 +29,7 @@ def test_qv_hoengg_crawl_fetches_listing_fixture():
     assert "beschreibung" not in (source.selectors or {})
     assert "EventDescription" not in " ".join((source.selectors or {}).values())
     assert source.selectors is not None
-    assert source.selectors["karte_datum"] == ".EventDateContainer"
+    assert source.selectors["karte_datum"] == ".eventItemDate"
     assert "date" not in source.selectors
 
     rows = fetch(replace(source, url="file:qv-hoengg-anlaesse.html"), FIXTURES)
@@ -39,7 +39,7 @@ def test_qv_hoengg_crawl_fetches_listing_fixture():
         assert row["title"]
         assert row["karte_datum"]
         assert row["url"]
-        assert "alle_anlaesse?ID=" in row["url"]
+        assert "/veranstaltungen/detail/" in row["url"]
 
 
 def test_qv_hoengg_fixture_rows_get_start(tmp_path):
@@ -62,7 +62,3 @@ def test_qv_hoengg_fixture_rows_get_start(tmp_path):
     assert len(ok) == len(rows)
     for result in ok:
         assert result.document["start"]
-
-    first = ok[0].document
-    assert first["organisation_id"] is not None
-    assert first["organisation_id"] != "og_qv-hoengg"

@@ -3,6 +3,7 @@ import {
   type SmtpConnectionConfig,
   type SmtpTransport,
 } from "../mail/smtp";
+import { bareEmailAddress } from "./batch-smtp";
 
 export type RenderedMail = { subject: string; text: string; html: string };
 
@@ -254,9 +255,10 @@ export function createAboMailSender(
 
   return {
     async send(message) {
+      const to = bareEmailAddress(message.to);
       await transport.sendMail({
-        from: message.from,
-        to: message.to,
+        from: message.from.trim(),
+        to,
         subject: message.subject,
         text: message.text,
         html: message.html,
@@ -265,7 +267,7 @@ export function createAboMailSender(
           ? {
               envelope: {
                 from: message.envelopeFrom,
-                to: Array.isArray(message.to) ? message.to : [message.to],
+                to: [to],
               },
             }
           : {}),

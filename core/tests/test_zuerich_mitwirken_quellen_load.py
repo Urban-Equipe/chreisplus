@@ -4,13 +4,17 @@ from chreisplus.register.loader import load_quelle_file
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 
+LIVE_ICS_URL = (
+    "https://mitwirken.stadt-zuerich.ch/meetings/calendar.ics?filter[with_any_date]=all"
+)
+
 
 def test_mitwirken_quelle_load():
     source = load_quelle_file(INSTANCE / "quellen" / "stadt-zuerich-mitwirken.yml")
     assert source.id == "stadt-zuerich-mitwirken"
-    assert source.adapter == "graphql"
+    assert source.adapter == "ics"
     assert source.entitaet == "aktivitaet"
-    assert source.url == "https://mitwirken.stadt-zuerich.ch/api"
+    assert source.url == LIVE_ICS_URL
     assert source.public_url == "https://mitwirken.stadt-zuerich.ch/meetings"
     assert source.frequenz == "taeglich"
     assert source.external_id_path == "id"
@@ -19,23 +23,16 @@ def test_mitwirken_quelle_load():
     assert source.aktiv is True
     assert source.organisation["name"] == "Stadt Zürich"
     assert source.organisation["website"] == "https://mitwirken.stadt-zuerich.ch"
-    assert source.records_path == ("participatoryProcesses.components.meetings.nodes")
-    assert source.query is not None
-    assert 'translation(locale: "de")' in source.query
-    assert "pageInfo" in source.query
-    assert "hasNextPage" in source.query
-    assert "meetings(first: 100)" in source.query
-    assert source.mapping["titel"] == "title.translation"
-    assert source.mapping["start"] == "startTime"
-    assert source.mapping["ende"] == "endTime"
+    assert source.query is None
+    assert source.records_path is None
+    assert source.mapping["titel"] == "summary"
+    assert source.mapping["start"] == "dtstart"
+    assert source.mapping["ende"] == "dtend"
     assert source.mapping["weblokalisierung"] == "url"
-    assert source.mapping["adresse"] == "address"
-    assert source.mapping["lat"] == "coordinates.latitude"
-    assert source.mapping["lon"] == "coordinates.longitude"
-    assert source.mapping["beschreibung"] == {
-        "path": "description.translation",
-        "transform": "html_text",
-    }
+    assert source.mapping["adresse"] == "location"
+    assert source.mapping["lat"] == "lat"
+    assert source.mapping["lon"] == "lon"
+    assert source.mapping["beschreibung"] == "description"
     assert source.defaults == {"kategorien": ["machen"]}
     assert source.kategorien_mapping is None
     assert source.geo is not None

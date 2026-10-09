@@ -1,0 +1,35 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//chreisplus//mitwirken-fixture//EN
+BEGIN:VEVENT
+UID:fixture-mitwirken-1169
+DTSTAMP:20260915T100000Z
+DTSTART;TZID=Europe/Zurich:20260915T120000
+DTEND;TZID=Europe/Zurich:20260916T190000
+DESCRIPTION:Rethinking the Zurich-West open space concept!\nKommt vorbei.
+GEO:47.3885442;8.5196883
+LOCATION:Schiffbauplatz\, Zürich\, Zürich\, Schweiz
+SUMMARY:Mitwirkungsstand
+URL:https://mitwirken.stadt-zuerich.ch/processes/frk-zhwest/f/382/meetings/1169
+END:VEVENT
+BEGIN:VEVENT
+UID:fixture-mitwirken-1143
+DTSTAMP:20260915T100000Z
+DTSTART;TZID=Europe/Zurich:20251106T000000
+DTEND;TZID=Europe/Zurich:20251122T230000
+DESCRIPTION:Online abstimmen.
+SUMMARY:Projekt-Voting
+URL:https://mitwirken.stadt-zuerich.ch/processes/pilotquartier/f/666/meetings/1143
+END:VEVENT
+BEGIN:VEVENT
+UID:fixture-mitwirken-999
+DTSTAMP:20260915T100000Z
+DTSTART;TZID=Europe/Zurich:20261001T100000
+DTEND;TZID=Europe/Zurich:20261001T120000
+DESCRIPTION:
+GEO:0.0;0.0
+LOCATION:Nirgendwo
+SUMMARY:Nullinsel
+URL:https://mitwirken.stadt-zuerich.ch/processes/x/f/1/meetings/999
+END:VEVENT
+END:VCALENDAR

@@ -8,13 +8,11 @@ url: https://www.zuerich-hoengg.ch/de/veranstaltungen/alle_anlaesse
 frequenz: taeglich
 entitaet: aktivitaet
 external_id: url
-item_selector: div.EventListEntry
+item_selector: div.eventItem
 selectors:
-  title: .EventTitle a.EventTitleLink
-  url: a.EventTitleLink::attr(href)
-  karte_datum: .EventDateContainer
-  veranstalter: .EventHost a.EventHostTitleLink
-  veranstalter_url: a.EventHostTitleLink::attr(href)
+  title: .eventItemTitle
+  url: a.eventItemLink::attr(href)
+  karte_datum: .eventItemDate
 mapping:
   titel: title
   weblokalisierung: url

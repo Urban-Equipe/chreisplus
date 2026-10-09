@@ -1,4 +1,4 @@
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -195,6 +195,13 @@ describe("Abo management pages (rendered)", { timeout: 120_000 }, () => {
     expectAboDeleteForm(html, unsubscribeToken);
     expect(html).toContain("Scope:");
     expect(html).toContain("Intervall:");
+  });
+
+  it("spaces adjacent Mail-Abo page action links", () => {
+    const css = readFileSync(join(webRoot, "src", "styles", "abo.css"), "utf8");
+    expect(css).toMatch(
+      /\.abo-page__actions\s*\{[^}]*display:\s*flex[^}]*gap:/,
+    );
   });
 
   it("management pages ship abo.css primitives in rendered markup", async () => {

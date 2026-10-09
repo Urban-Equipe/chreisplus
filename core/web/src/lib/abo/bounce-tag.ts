@@ -279,30 +279,50 @@ export function verifyBounceTag(
   }
 }
 
+export function describeBounceEnvelopeRejection(
+  local: string,
+  domain: string,
+  tag: string,
+): string | null {
+  if (local === "") {
+    return "empty bounce local part";
+  }
+  if (domain === "") {
+    return "empty bounce domain";
+  }
+  if (tag === "") {
+    return "empty bounce tag";
+  }
+  if (/[\r\n\s@]/.test(local)) {
+    return "bounce local part contains whitespace or at-sign";
+  }
+  if (/[\r\n\s@]/.test(domain)) {
+    return "bounce domain contains whitespace or at-sign";
+  }
+  if (/[\r\n\s@+]/.test(tag)) {
+    return "bounce tag contains whitespace, at-sign, or plus";
+  }
+  const localPart = `${local}+${tag}`;
+  if (Buffer.byteLength(localPart, "utf8") > BOUNCE_TAG_MAX_LOCAL_OCTETS) {
+    return "bounce envelope local part exceeds 64 octets";
+  }
+  const address = `${localPart}@${domain}`;
+  if (Buffer.byteLength(address, "utf8") > BOUNCE_TAG_MAX_ADDRESS_OCTETS) {
+    return "bounce envelope address exceeds 254 octets";
+  }
+  return null;
+}
+
 export function composeBounceEnvelopeAddress(
   local: string,
   domain: string,
   tag: string,
 ): string | null {
-  if (
-    local === "" ||
-    domain === "" ||
-    tag === "" ||
-    /[\r\n\s@]/.test(local) ||
-    /[\r\n\s@]/.test(domain) ||
-    /[\r\n\s@+]/.test(tag)
-  ) {
+  if (describeBounceEnvelopeRejection(local, domain, tag) !== null) {
     return null;
   }
   const localPart = `${local}+${tag}`;
-  if (Buffer.byteLength(localPart, "utf8") > BOUNCE_TAG_MAX_LOCAL_OCTETS) {
-    return null;
-  }
-  const address = `${localPart}@${domain}`;
-  if (Buffer.byteLength(address, "utf8") > BOUNCE_TAG_MAX_ADDRESS_OCTETS) {
-    return null;
-  }
-  return address;
+  return `${localPart}@${domain}`;
 }
 
 export function assertBounceEnvelopeCapacity(

@@ -133,6 +133,7 @@ function buildBatchDeps(
     workerToken: deps.workerToken,
     bounce: env.bounce,
     smtpFrom: env.smtp.from,
+    smtpRedactSecrets: [env.smtp.pass, env.smtp.user],
     isProd,
   };
 }
