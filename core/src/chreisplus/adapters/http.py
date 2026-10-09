@@ -64,13 +64,23 @@ def post(url: str, data: dict[str, str], http: HttpConfig | None = None) -> byte
     return _http_post(url, data, cfg)
 
 
-def post_json(url: str, payload: dict, http: HttpConfig | None = None) -> bytes:
+def post_json(
+    url: str,
+    payload: dict,
+    http: HttpConfig | None = None,
+    *,
+    robots_url: str | None = None,
+) -> bytes:
     cfg = http if http is not None else HttpConfig()
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ValueError(f"unsupported url scheme: {url!r}")
-    if not _robots_allowed(cfg, parsed.scheme, parsed.netloc, url):
-        raise PermissionError(f"robots.txt disallows {url}")
+    policy_url = robots_url or url
+    policy = urlparse(policy_url)
+    if policy.scheme not in ("http", "https") or not policy.hostname:
+        raise ValueError(f"unsupported robots url scheme: {policy_url!r}")
+    if not _robots_allowed(cfg, policy.scheme, policy.netloc, policy_url):
+        raise PermissionError(f"robots.txt disallows {policy_url}")
     body = json.dumps(payload).encode("utf-8")
     return _http_post_bytes(url, body, "application/json", cfg)
 

@@ -177,6 +177,7 @@ class Source:
     media: MediaConfig | HttpImagesMediaConfig | StaticImageMediaConfig | None = None
     query: str | None = None
     records_path: str | None = None
+    graphql_url: str | None = None
     adapter_timeout_s: float | None = None
     records: tuple[dict[str, Any], ...] = ()
     exclude: tuple[str, ...] = ()
