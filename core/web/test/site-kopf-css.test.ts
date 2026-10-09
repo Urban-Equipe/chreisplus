@@ -137,7 +137,7 @@ describe("SiteKopf and card-list markup", () => {
       /\.site-header\s*\{[^}]*padding-block:\s*calc\(0\.75rem \+ env\(safe-area-inset-top, 0px\)\) 0/s,
     );
     expect(css).toMatch(
-      /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header::before\s*\{[^}]*inset-block:\s*calc\(-1 \* env\(safe-area-inset-top, 0px\)\) 0/s,
+      /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header::before\s*\{[^}]*box-shadow:\s*0 -6rem 0 0 var\(--color-paper, #fff\)/s,
     );
     expect(css).toMatch(
       /\.site-menu__state:checked ~ \.site-menu__panel\s*\{[^}]*padding-inline-start:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-left, 0px\)\s*\);[^}]*padding-inline-end:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-right, 0px\)\s*\)/s,
