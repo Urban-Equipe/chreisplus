@@ -67,7 +67,9 @@ def _geo_coords(component: Any) -> tuple[float, float] | None:
     else:
         coords = getattr(prop, "decoded", None)
         if coords is None:
-            coords = str(prop.to_ical() if hasattr(prop, "to_ical") else prop).split(";")
+            coords = str(prop.to_ical() if hasattr(prop, "to_ical") else prop).split(
+                ";"
+            )
         if not isinstance(coords, (list, tuple)) or len(coords) < 2:
             return None
         try:

@@ -5,8 +5,7 @@ from chreisplus.register.loader import load_quelle_file
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 
 LIVE_ICS_URL = (
-    "https://mitwirken.stadt-zuerich.ch/meetings/calendar.ics"
-    "?filter[with_any_date]=all"
+    "https://mitwirken.stadt-zuerich.ch/meetings/calendar.ics?filter[with_any_date]=all"
 )
 
 
