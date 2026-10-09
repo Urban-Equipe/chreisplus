@@ -508,6 +508,7 @@ def _import_batch(
         if veranstalter is not None
         else None
     )
+    pending_conducting_orgs: dict[str, dict] = {}
 
     _hold_zero_selection_media(
         media, entity_index, alerts, has_records=bool(batch.records), source=source
@@ -579,15 +580,10 @@ def _import_batch(
                             "message": "; ".join(org_errors),
                         }
                     )
-                elif conducting_org_index is not None:
-                    _upsert(
-                        instance_dir,
-                        org_doc,
-                        "organisation",
-                        source.id,
-                        dry_run=dry_run,
-                        index=conducting_org_index,
-                    )
+                else:
+                    key = org_doc.get("external_id")
+                    if isinstance(key, str):
+                        pending_conducting_orgs[key] = org_doc
         _keep_stored_geo(document, existing, result.geocode)
         if external_id in batch.skipped_follow and existing is not None:
             _carry_follow_fields(document, existing, source)
@@ -691,6 +687,19 @@ def _import_batch(
             new += 1
         elif outcome == "changed":
             changed += 1
+
+    if conducting_org_index is not None and pending_conducting_orgs:
+        for org_doc in pending_conducting_orgs.values():
+            org_outcome = _upsert(
+                instance_dir,
+                org_doc,
+                "organisation",
+                source.id,
+                dry_run=dry_run,
+                index=conducting_org_index,
+            )
+            if org_outcome in seen_outcomes:
+                last_seen_keys.append(org_doc["external_id"])
 
     if source.entitaet != "organisation":
         org_index = load_index(instance_dir, "organisation", source.id)
