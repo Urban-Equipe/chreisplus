@@ -21,16 +21,14 @@ FOLDER_TO_ENTITAET = {
     "organisationen": "organisation",
 }
 
-LIVE_URL = "url: https://mitwirken.stadt-zuerich.ch/meetings"
-LIVE_GRAPHQL_URL = "graphql_url: https://mitwirken.stadt-zuerich.ch/api"
+LIVE_URL = "url: https://mitwirken.stadt-zuerich.ch/api"
 FILE_URL = "url: file:mitwirken-api.json"
 
 
 def offline_quelle() -> str:
     text = QUELLE.read_text(encoding="utf-8")
     assert LIVE_URL in text
-    text = text.replace(LIVE_URL, FILE_URL, 1)
-    return text.replace(LIVE_GRAPHQL_URL + "\n", "")
+    return text.replace(LIVE_URL, FILE_URL, 1)
 
 
 def build_instance(tmp_path: Path) -> tuple[Path, Path]:

@@ -68,12 +68,6 @@ def test_non_graphql_forbids_query_and_records_path():
     assert validate_quelle(raw)
 
 
-def test_non_graphql_forbids_graphql_url():
-    raw = yaml.safe_load(MIN)
-    raw["graphql_url"] = "https://example.org/api"
-    assert validate_quelle(raw)
-
-
 REST_MIN = """
 id: search
 name: Search

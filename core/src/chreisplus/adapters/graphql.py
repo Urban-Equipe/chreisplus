@@ -33,13 +33,7 @@ def _load(source: Source, fixtures_dir: Path, http: HttpConfig | None) -> bytes:
         return get_payload(source.url, fixtures_dir, http)
     if source.query is None:
         raise ValueError("graphql source requires query")
-    endpoint = source.graphql_url or source.url
-    return post_json(
-        endpoint,
-        {"query": source.query},
-        http,
-        robots_url=source.url,
-    )
+    return post_json(source.url, {"query": source.query}, http)
 
 
 def _has_next_page(node: Any) -> bool:

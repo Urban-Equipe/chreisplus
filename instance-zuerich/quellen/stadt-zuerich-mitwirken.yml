@@ -4,8 +4,7 @@ organisation:
   name: Stadt Zürich
   website: https://mitwirken.stadt-zuerich.ch
 adapter: graphql
-url: https://mitwirken.stadt-zuerich.ch/meetings
-graphql_url: https://mitwirken.stadt-zuerich.ch/api
+url: https://mitwirken.stadt-zuerich.ch/api
 public_url: https://mitwirken.stadt-zuerich.ch/meetings
 frequenz: taeglich
 entitaet: aktivitaet
