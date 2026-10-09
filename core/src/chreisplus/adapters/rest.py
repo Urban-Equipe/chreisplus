@@ -174,6 +174,41 @@ def _merge_rows(
     return merged
 
 
+def _fetch_records_payload(
+    source: Source,
+    query: dict[str, str],
+    fixtures_dir: Path,
+    http: HttpConfig | None,
+) -> list[dict[str, Any]]:
+    records_path = source.records_path
+    if not records_path:
+        raise ValueError("REST paging requires records_path")
+    if source.url.startswith("file:"):
+        payload = json.loads(_load_url(source, query, fixtures_dir, http))
+        return _records_from_object(payload, records_path)
+    rows: list[dict[str, Any]] = []
+    offset = 0
+    total: int | None = None
+    limit = int(query.get("limit", "1000"))
+    while True:
+        page_query = dict(query)
+        if offset:
+            page_query["offset"] = str(offset)
+        payload = json.loads(_load_url(source, page_query, fixtures_dir, http))
+        chunk, page_total = _records_page(payload, records_path)
+        if total is None and page_total is not None:
+            total = page_total
+        rows.extend(chunk)
+        if total is not None and len(rows) >= total:
+            break
+        if not chunk or len(chunk) < limit:
+            break
+        offset = len(rows)
+    if total is not None and total > len(rows):
+        raise ValueError("REST payload is truncated (meta.total)")
+    return rows
+
+
 def fetch(
     source: Source,
     fixtures_dir: Path,
@@ -188,10 +223,10 @@ def fetch(
     for variant in variants:
         query = dict(shared)
         query.update(variant.get("params") or {})
-        payload = json.loads(_load_url(source, query, fixtures_dir, http))
         if source.records_path:
-            chunk = _records_from_object(payload, source.records_path)
+            chunk = _fetch_records_payload(source, query, fixtures_dir, http)
         else:
+            payload = json.loads(_load_url(source, query, fixtures_dir, http))
             if not isinstance(payload, list):
                 raise TypeError("REST payload must be a JSON array")
             chunk = [item for item in payload if isinstance(item, dict)]
@@ -215,7 +250,9 @@ def fetch(
     return [row for row in merged if row.get("path") not in dropped]
 
 
-def _records_from_object(payload: Any, records_path: str) -> list[dict[str, Any]]:
+def _records_page(
+    payload: Any, records_path: str
+) -> tuple[list[dict[str, Any]], int | None]:
     if not isinstance(payload, dict):
         raise TypeError("REST payload must be a JSON object")
     if payload.get("error") is True:
@@ -224,10 +261,14 @@ def _records_from_object(payload: Any, records_path: str) -> list[dict[str, Any]
     if isinstance(meta, dict) and meta.get("error") is True:
         raise ValueError("REST payload error")
     rows = flatten_records(payload, records_path)
-    if (
-        isinstance(meta, dict)
-        and isinstance(meta.get("total"), int)
-        and meta["total"] > len(rows)
-    ):
+    total: int | None = None
+    if isinstance(meta, dict) and isinstance(meta.get("total"), int):
+        total = meta["total"]
+    return rows, total
+
+
+def _records_from_object(payload: Any, records_path: str) -> list[dict[str, Any]]:
+    rows, total = _records_page(payload, records_path)
+    if total is not None and total > len(rows):
         raise ValueError("REST payload is truncated (meta.total)")
     return rows

@@ -85,6 +85,65 @@ def test_rest_truncation_raises(tmp_path: Path):
         rest_fetch(src, tmp_path)
 
 
+def test_rest_pages_until_meta_total(monkeypatch):
+    pages = {
+        0: {
+            "results": [{"heading": "A"}, {"heading": "B"}],
+            "meta": {"total": 3},
+            "error": False,
+        },
+        2: {
+            "results": [{"heading": "C"}],
+            "meta": {"total": 3},
+            "error": False,
+        },
+    }
+    captured: list[str] = []
+
+    def fake_get(url, fixtures_dir, http=None):
+        captured.append(url)
+        query = parse_qs(urlparse(url).query, keep_blank_values=True)
+        offset = int(query.get("offset", ["0"])[0])
+        return json.dumps(pages[offset]).encode()
+
+    monkeypatch.setattr("chreisplus.adapters.rest.get_payload", fake_get)
+    src = _source(
+        url="https://example.org/search",
+        records_path="results",
+        params={"limit": "2"},
+    )
+    rows = rest_fetch(src, FIXTURES)
+    assert [row["heading"] for row in rows] == ["A", "B", "C"]
+    assert len(captured) == 2
+    assert "offset=2" in captured[1]
+
+
+def test_rest_still_raises_when_paging_cannot_cover_total(monkeypatch):
+    def fake_get(url, fixtures_dir, http=None):
+        query = parse_qs(urlparse(url).query, keep_blank_values=True)
+        offset = int(query.get("offset", ["0"])[0])
+        if offset:
+            return json.dumps(
+                {"results": [], "meta": {"total": 3}, "error": False}
+            ).encode()
+        return json.dumps(
+            {
+                "results": [{"heading": "A"}],
+                "meta": {"total": 3},
+                "error": False,
+            }
+        ).encode()
+
+    monkeypatch.setattr("chreisplus.adapters.rest.get_payload", fake_get)
+    src = _source(
+        url="https://example.org/search",
+        records_path="results",
+        params={"limit": "2"},
+    )
+    with pytest.raises(ValueError, match="truncated"):
+        rest_fetch(src, FIXTURES)
+
+
 def test_rest_error_flag_raises(tmp_path: Path):
     (tmp_path / "err.json").write_text(
         json.dumps({"results": [], "error": True}), encoding="utf-8"
