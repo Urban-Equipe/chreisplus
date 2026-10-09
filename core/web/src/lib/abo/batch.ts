@@ -6,11 +6,8 @@ import {
   type DigestSelection,
   selectAdditions,
 } from "./additions";
+import { domainFromEmailAddress, formatSmtpTransportError } from "./batch-smtp";
 import { resetBounceStreakIfGraceElapsed } from "./bounce";
-import {
-  domainFromEmailAddress,
-  formatSmtpTransportError,
-} from "./batch-smtp";
 import {
   compactDeliveryKey,
   composeBounceEnvelopeAddress,

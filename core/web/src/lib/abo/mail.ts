@@ -1,9 +1,9 @@
-import { bareEmailAddress } from "./batch-smtp";
 import {
   createSmtpTransport,
   type SmtpConnectionConfig,
   type SmtpTransport,
 } from "../mail/smtp";
+import { bareEmailAddress } from "./batch-smtp";
 
 export type RenderedMail = { subject: string; text: string; html: string };
 
