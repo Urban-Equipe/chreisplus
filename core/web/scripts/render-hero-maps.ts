@@ -249,7 +249,7 @@ async function toWebp(pngPath: string, webpPath: string): Promise<void> {
       "-c:v",
       "libwebp",
       "-quality",
-      "68",
+      "82",
       webpPath,
     ]);
     let stderr = "";
@@ -299,7 +299,8 @@ async function main(): Promise<void> {
   try {
     const context = await browser.newContext({
       viewport: { width: WIDTH, height: HEIGHT },
-      deviceScaleFactor: 1,
+      // ponytail: 2× bitmap. CSS still scales 1.7, so a wide retina screen can still soften it — raise this if it does.
+      deviceScaleFactor: 2,
     });
     const page = await context.newPage();
     page.on("console", (msg) => {
