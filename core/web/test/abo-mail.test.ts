@@ -365,4 +365,40 @@ describe("createAboMailSender", () => {
     expect(lastInfo?.envelope?.from).toBe("bounce+b1.tag@bounce.example.org");
     expect(lastInfo?.envelope?.to).toEqual(["person@example.org"]);
   });
+
+  it("normalizes formatted recipient addresses before SMTP envelope delivery", async () => {
+    const sendMail = vi.fn().mockResolvedValue(undefined);
+    const sender = createAboMailSender(
+      {
+        host: "mail.infomaniak.com",
+        port: 587,
+        user: "smtp-user",
+        pass: "smtp-pass",
+        from: "noreply@example.org",
+      },
+      {
+        transportFactory: () => ({ sendMail }),
+      },
+    );
+
+    await sender.send({
+      from: "noreply@example.org",
+      to: "Person <person@example.org>",
+      subject: "Neu in: Aktivitäten",
+      text: "Plain text body",
+      html: "<p>HTML body</p>",
+      messageId: "<abo-digest-abc123@example.org>",
+      envelopeFrom: "bounce+token@bounce.example.org",
+    });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "person@example.org",
+        envelope: {
+          from: "bounce+token@bounce.example.org",
+          to: ["person@example.org"],
+        },
+      }),
+    );
+  });
 });

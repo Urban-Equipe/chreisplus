@@ -6,6 +6,7 @@ import {
   BOUNCE_TAG_MAX_LOCAL_OCTETS,
   compactDeliveryKey,
   composeBounceEnvelopeAddress,
+  describeBounceEnvelopeRejection,
   maxBounceLocalOctets,
   signBounceTag,
   verifyBounceTag,
@@ -200,6 +201,25 @@ describe("bounce envelope capacity", () => {
     ).toBeNull();
     const longDomain = `${"a".repeat(BOUNCE_TAG_MAX_ADDRESS_OCTETS)}.org`;
     expect(composeBounceEnvelopeAddress("b", longDomain, tag)).toBeNull();
+  });
+
+  it("describes why a bounce envelope address was rejected", () => {
+    const deliveryKey = compactDeliveryKey(ABO_ID, AFTER, BUILD);
+    const tag = signBounceTag(
+      {
+        aboId: ABO_ID,
+        issuedAt: NOW,
+        expiresAt: expiry(NOW),
+        deliveryKey,
+      },
+      KEYS,
+    );
+    expect(describeBounceEnvelopeRejection("bounce", "example.org", tag)).toBe(
+      null,
+    );
+    expect(describeBounceEnvelopeRejection("", "example.org", tag)).toBe(
+      "empty bounce local part",
+    );
   });
 
   it("requires exact 14-day expiry when signing bounce tags", () => {

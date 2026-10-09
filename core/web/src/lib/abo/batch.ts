@@ -8,8 +8,13 @@ import {
 } from "./additions";
 import { resetBounceStreakIfGraceElapsed } from "./bounce";
 import {
+  domainFromEmailAddress,
+  formatSmtpTransportError,
+} from "./batch-smtp";
+import {
   compactDeliveryKey,
   composeBounceEnvelopeAddress,
+  describeBounceEnvelopeRejection,
   signBounceTag,
 } from "./bounce-tag";
 import { aboScopeHeading, parseAboFilter } from "./canonical-filter";
@@ -57,6 +62,7 @@ export type BatchAboError = {
   aboId: string;
   class: BatchAboErrorClass;
   entityId?: string;
+  detail?: string;
 };
 
 export type BatchSummaryError =
@@ -111,6 +117,7 @@ export type BatchDeps = {
   workerToken: () => string;
   bounce: AboBounceConfig;
   smtpFrom: string;
+  smtpRedactSecrets?: string[];
   isProd?: boolean;
 };
 
@@ -363,7 +370,16 @@ async function processDueAbo(
       bounceTag,
     );
     if (envelopeFrom === null) {
-      pushAboError(summary, { aboId: leased.id, class: "SmtpError" });
+      const rejection = describeBounceEnvelopeRejection(
+        deps.bounce.local,
+        deps.bounce.domain,
+        bounceTag,
+      );
+      pushAboError(summary, {
+        aboId: leased.id,
+        class: "SmtpError",
+        detail: rejection ?? "bounce envelope address rejected",
+      });
       return;
     }
     const rendered = renderDigestMail({
@@ -403,11 +419,19 @@ async function processDueAbo(
         subject: rendered.subject,
         text: rendered.text,
         html: rendered.html,
-        messageId: digestMessageId(leased.id, after, deps.bounce.domain),
+        messageId: digestMessageId(
+          leased.id,
+          after,
+          domainFromEmailAddress(deps.smtpFrom) ?? deps.bounce.domain,
+        ),
         envelopeFrom,
       });
-    } catch {
-      primaryError = { aboId: leased.id, class: "SmtpError" };
+    } catch (error) {
+      primaryError = {
+        aboId: leased.id,
+        class: "SmtpError",
+        detail: formatSmtpTransportError(error, deps.smtpRedactSecrets ?? []),
+      };
       pushAboError(summary, primaryError);
       return;
     }
