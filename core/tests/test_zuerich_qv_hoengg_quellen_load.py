@@ -3,7 +3,12 @@ from pathlib import Path
 
 from chreisplus.adapters.registry import fetch
 from chreisplus.register.loader import load_quelle_file
-from chreisplus.transform.pipeline import TransformError, transform_record
+from chreisplus.transform.pipeline import (
+    TransformError,
+    TransformOutcome,
+    transform_record,
+)
+from chreisplus.transform.veranstalter import VeranstalterResolver
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -37,11 +42,19 @@ def test_qv_hoengg_crawl_fetches_listing_fixture():
         assert "alle_anlaesse?ID=" in row["url"]
 
 
-def test_qv_hoengg_fixture_rows_get_start():
+def test_qv_hoengg_fixture_rows_get_start(tmp_path):
     source = load_quelle_file(INSTANCE / "quellen" / "qv-hoengg.yml")
     rows = fetch(replace(source, url="file:qv-hoengg-anlaesse.html"), FIXTURES)
+    resolver = VeranstalterResolver.load(source, tmp_path, NOW)
 
-    outcomes = [transform_record(row, source, INSTANCE, now_iso=NOW) for row in rows]
+    outcomes: list[TransformOutcome | TransformError] = []
+    for row in rows:
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        if isinstance(result, TransformOutcome):
+            doc, _ = resolver.apply_to_document(row, result.document)
+            outcomes.append(TransformOutcome(document=doc, issues=result.issues))
+        else:
+            outcomes.append(result)
     errors = [r for r in outcomes if isinstance(r, TransformError)]
     ok = [r for r in outcomes if not isinstance(r, TransformError)]
 
@@ -49,3 +62,7 @@ def test_qv_hoengg_fixture_rows_get_start():
     assert len(ok) == len(rows)
     for result in ok:
         assert result.document["start"]
+
+    first = ok[0].document
+    assert first["organisation_id"] is not None
+    assert first["organisation_id"] != "og_qv-hoengg"

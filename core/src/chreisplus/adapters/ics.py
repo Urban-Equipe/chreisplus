@@ -12,6 +12,29 @@ from chreisplus.adapters.http import HttpConfig
 from chreisplus.register.models import Source
 
 _KEYS = ("uid", "summary", "description", "dtstart", "dtend", "url", "location")
+
+
+def _organizer(component: Any) -> dict[str, str] | None:
+    prop = component.get("ORGANIZER")
+    if prop is None:
+        return None
+    params = getattr(prop, "params", None)
+    cn = params.get("CN") if params is not None else None
+    name = str(cn).strip() if cn is not None else ""
+    if not name:
+        raw = str(prop).strip()
+        if raw.lower().startswith("mailto:"):
+            mailbox = raw[7:].split("?", 1)[0]
+            name = mailbox.split("@", 1)[0].replace(".", " ").strip()
+        elif raw:
+            name = raw
+    if not name:
+        return None
+    out: dict[str, str] = {"name": name}
+    raw = str(prop).strip()
+    if raw.lower().startswith("mailto:"):
+        out["email"] = raw[7:].split("?", 1)[0]
+    return out
 _HOUR24 = re.compile(
     rb"^((?:DTSTART|DTEND)[^:\r\n]*:)(\d{8})T24(\d{2})(\d{2})",
     re.MULTILINE,
@@ -75,5 +98,8 @@ def fetch(
         image = _attach_image(component)
         if image:
             row["attach"] = image
+        organizer = _organizer(component)
+        if organizer is not None:
+            row["organizer"] = organizer
         rows.append(row)
     return rows

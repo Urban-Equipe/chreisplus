@@ -17,12 +17,19 @@ def load_index(instance_dir: Path, entitaet: str, source_id: str) -> dict[str, P
         return index
 
     if entitaet == "organisation":
-        path = base / f"{source_id}.json"
-        if path.is_file():
-            data = json.loads(path.read_text(encoding="utf-8"))
+        register_path = base / f"{source_id}.json"
+        if register_path.is_file():
+            data = json.loads(register_path.read_text(encoding="utf-8"))
             key = data.get("external_id")
             if isinstance(key, str):
-                index[key] = path
+                index[key] = register_path
+        extra_dir = base / source_id
+        if extra_dir.is_dir():
+            for path in sorted(extra_dir.glob("*.json")):
+                data = json.loads(path.read_text(encoding="utf-8"))
+                key = data.get("external_id")
+                if isinstance(key, str):
+                    index[key] = path
         return index
 
     for path in sorted(base.glob("*.json")):
@@ -48,7 +55,13 @@ def upsert(
     to_write = {k: v for k, v in doc.items() if k != "last_seen"}
 
     if existing_path is None:
-        path = entity_path(instance_dir, entitaet, source_id, to_write["id"])
+        path = entity_path(
+            instance_dir,
+            entitaet,
+            source_id,
+            to_write["id"],
+            external_id=external_id,
+        )
         write_json(path, to_write)
         index[external_id] = path
         return "new"

@@ -13,6 +13,8 @@ selectors:
   title: .EventTitle a.EventTitleLink
   url: a.EventTitleLink::attr(href)
   karte_datum: .EventDateContainer
+  veranstalter: .EventHost a.EventHostTitleLink
+  veranstalter_url: a.EventHostTitleLink::attr(href)
 mapping:
   titel: title
   weblokalisierung: url

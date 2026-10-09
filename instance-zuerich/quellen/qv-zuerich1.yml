@@ -13,6 +13,7 @@ selectors:
   title: .list-item-main h3.h2
   karte_datum: .list-item-main .list-item-date
   url: a.list-ical::attr(href)
+  veranstalter: .list-item-info .small
 mapping:
   titel: title
 defaults:
