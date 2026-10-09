@@ -250,7 +250,9 @@ def fetch(
     return [row for row in merged if row.get("path") not in dropped]
 
 
-def _records_page(payload: Any, records_path: str) -> tuple[list[dict[str, Any]], int | None]:
+def _records_page(
+    payload: Any, records_path: str
+) -> tuple[list[dict[str, Any]], int | None]:
     if not isinstance(payload, dict):
         raise TypeError("REST payload must be a JSON object")
     if payload.get("error") is True:
