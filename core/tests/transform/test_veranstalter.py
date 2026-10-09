@@ -45,7 +45,10 @@ def test_ics_adapter_reads_organizer_cn():
         aktiv=True,
     )
     rows = fetch(src, FIXTURES)
-    assert rows[0]["organizer"] == {"name": "KulturBox Höngg", "email": "info@kulturbox.example"}
+    assert rows[0]["organizer"] == {
+        "name": "KulturBox Höngg",
+        "email": "info@kulturbox.example",
+    }
 
 
 def test_resolver_maps_named_veranstalter_not_quelle(tmp_path: Path):

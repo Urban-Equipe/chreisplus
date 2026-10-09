@@ -35,6 +35,8 @@ def _organizer(component: Any) -> dict[str, str] | None:
     if raw.lower().startswith("mailto:"):
         out["email"] = raw[7:].split("?", 1)[0]
     return out
+
+
 _HOUR24 = re.compile(
     rb"^((?:DTSTART|DTEND)[^:\r\n]*:)(\d{8})T24(\d{2})(\d{2})",
     re.MULTILINE,
