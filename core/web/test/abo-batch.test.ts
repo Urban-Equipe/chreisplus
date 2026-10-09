@@ -384,6 +384,12 @@ describe("runAboBatch", () => {
         (error) => "aboId" in error && error.aboId === ABO_FAIL,
       ),
     ).toBe(true);
+    expect(summary.errors).toContainEqual({
+      aboId: ABO_FAIL,
+      class: "SmtpError",
+      detail: "smtp down",
+    });
+    assertSummarySafe(summary);
     expect(summary.ok).toBe(false);
   });
 
@@ -453,7 +459,7 @@ describe("runAboBatch", () => {
     const expectedMessageId = digestMessageId(
       PRIMARY_ABO_ID,
       after,
-      BOUNCE.domain,
+      "chreisplus.test",
     );
     expect(sent).toHaveLength(1);
     expect(sent[0]?.messageId).toBe(expectedMessageId);
@@ -517,7 +523,7 @@ describe("runAboBatch", () => {
       digestMessageId(
         PRIMARY_ABO_ID,
         new Date("2026-09-01T10:00:00.000Z"),
-        BOUNCE.domain,
+        "chreisplus.test",
       ),
     );
   });
@@ -848,10 +854,13 @@ describe("runAboBatch", () => {
 
     const summary = await runAboBatch(deps);
 
-    expect(summary.errors).toContainEqual({
-      aboId: ABO_RELEASE_FAIL,
-      class: "SmtpError",
-    });
+    expect(summary.errors).toContainEqual(
+      expect.objectContaining({
+        aboId: ABO_RELEASE_FAIL,
+        class: "SmtpError",
+        detail: "smtp down",
+      }),
+    );
     expect(summary.errors).toContainEqual({
       aboId: ABO_RELEASE_FAIL,
       class: "ReleaseError",
