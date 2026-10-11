@@ -560,8 +560,10 @@
 
   .site-header::before {
     background: var(--color-paper, #fff);
+    /* ponytail: fixed 6rem cover. Safari reports safe-area-inset-top as 0 while the status bar stays transparent, so env() never reaches this strip. Raise the offset if a taller bar still shows content. */
+    box-shadow: 0 -6rem 0 0 var(--color-paper, #fff);
     content: "";
-    inset-block: calc(-1 * env(safe-area-inset-top, 0px)) 0;
+    inset-block: 0;
     inset-inline: calc(50% - 50vw);
     position: absolute;
     z-index: -1;
