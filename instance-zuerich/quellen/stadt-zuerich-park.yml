@@ -25,6 +25,8 @@ mapping:
           - properties.ort
         separator: " "
     separator: ", "
+  bilder:
+    path: _media.bilder
   beschreibung:
     path: properties.bemerkung
     transform: [html_text, drop_null_segments]
@@ -169,6 +171,22 @@ geo:
     max_lat: 47.45
     min_lon: 8.44
     max_lon: 8.63
+fotos:
+  herkunft: erlaubnis
+  dateien:
+    pa002: assets/lettenareal.jpeg
+    pa046: assets/mfo_park.jpeg
+    pa047: assets/gustav_ammann_park.jpeg
+    pa065: assets/wipkingerpark.jpeg
+    pa088: assets/amKatzenbach.jpeg
+    pa089: assets/hürstwaldwiese.jpeg
+    pa100: assets/qp_rosengarten.jpeg
+    pa102: assets/maxBillPlatz.jpeg
+    pa105: assets/werdinsel.jpeg
+    pa110: assets/rechberg.jpeg
+    pa116: assets/jonas_furrer_park.jpeg
+    pa117: assets/parkamWasser.jpeg
+    pa122: assets/holderbachwiese.jpeg
 lizenz: cc0
 bildrechte: keine
 aktiv: true

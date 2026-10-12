@@ -75,6 +75,22 @@ def offline_quelle(name: str) -> str:
         used.add(prefix)
         lines.append(replacements[prefix])
     assert used == set(replacements), f"{name}: fetch URLs not found"
+    return _drop_fotos_block("\n".join(lines) + "\n")
+
+
+def _drop_fotos_block(text: str) -> str:
+    lines = []
+    skipping = False
+    for line in text.splitlines():
+        if skipping:
+            if line and not line[0].isspace():
+                skipping = False
+            else:
+                continue
+        if line.startswith("fotos:"):
+            skipping = True
+            continue
+        lines.append(line)
     return "\n".join(lines) + "\n"
 
 
@@ -88,10 +104,9 @@ def build_instance(tmp_path: Path) -> tuple[Path, Path]:
     shutil.copytree(FIXTURES, fixtures)
     for name in FETCH_URL_REPLACEMENTS:
         (instance / "quellen" / name).write_text(offline_quelle(name), encoding="utf-8")
-    shutil.copytree(
-        QUELLEN / "assets",
-        instance / "quellen" / "assets",
-    )
+    assets = instance / "quellen" / "assets"
+    assets.mkdir()
+    shutil.copy2(QUELLEN / "assets" / "nachbarschaft-zuerich.png", assets)
     return instance, fixtures
 
 

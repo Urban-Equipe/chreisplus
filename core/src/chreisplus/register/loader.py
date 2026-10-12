@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path, PurePosixPath
 
 import yaml
@@ -12,6 +13,7 @@ from chreisplus.register.models import (
     GeoConfig,
     HttpImagesLimits,
     HttpImagesMediaConfig,
+    LocalFotos,
     MediaConfig,
     MediaLimits,
     Source,
@@ -47,20 +49,57 @@ def _load_follow(raw: dict) -> CrawlFollow | None:
     )
 
 
-def _static_image_file(quelle_path: Path, raw_file: object) -> Path:
+_FOTO_MAGIC = (
+    (b"\xff\xd8\xff", ".jpg"),
+    (b"\x89PNG\r\n\x1a\n", ".png"),
+)
+
+
+def _foto_extension(body: bytes) -> str | None:
+    for magic, extension in _FOTO_MAGIC:
+        if body.startswith(magic):
+            return extension
+    if len(body) >= 12 and body.startswith(b"RIFF") and body[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
+def _resolve_source_file(quelle_path: Path, raw_file: object, *, kind: str) -> Path:
     if (
         not isinstance(raw_file, str)
         or raw_file == ""
         or raw_file.startswith(("/", "\\"))
     ):
-        raise ValueError("static_image file must be a relative path")
+        raise ValueError(f"{kind} file must be a relative path")
+    raw_file = unicodedata.normalize("NFC", raw_file)
     relative = PurePosixPath(raw_file)
     if relative.is_absolute() or ".." in relative.parts or "\\" in raw_file:
-        raise ValueError("static_image file must not contain '..'")
+        raise ValueError(f"{kind} file must not contain '..'")
     root = quelle_path.parent.resolve()
     resolved = (quelle_path.parent / Path(raw_file)).resolve()
     if resolved != root and root not in resolved.parents:
-        raise ValueError("static_image file must stay inside the source directory")
+        raise ValueError(f"{kind} file must stay inside the source directory")
+    return resolved
+
+
+def _load_fotos(raw: dict, quelle_path: Path) -> LocalFotos | None:
+    item = raw.get("fotos")
+    if item is None:
+        return None
+    dateien: dict[str, str] = {}
+    for key, rel in item["dateien"].items():
+        resolved = _resolve_source_file(quelle_path, rel, kind="fotos")
+        if not resolved.is_file():
+            raise ValueError(f"fotos file not found: {rel}")
+        body = resolved.read_bytes()
+        if _foto_extension(body) is None:
+            raise ValueError(f"fotos file is not a JPEG, PNG or WebP: {rel}")
+        dateien[str(key)] = str(resolved)
+    return LocalFotos(herkunft=item["herkunft"], dateien=dateien)
+
+
+def _static_image_file(quelle_path: Path, raw_file: object) -> Path:
+    resolved = _resolve_source_file(quelle_path, raw_file, kind="static_image")
     if not resolved.name.endswith(".png"):
         raise ValueError(f"static_image file must be a .png: {raw_file}")
     if not resolved.is_file() or resolved.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
@@ -195,6 +234,7 @@ def load_quelle_file(path: Path) -> Source:
         geo=_load_geo(raw),
         public_url=raw.get("public_url"),
         media=_load_media(raw, path),
+        fotos=_load_fotos(raw, path),
         query=raw.get("query"),
         records_path=raw.get("records_path"),
         adapter_timeout_s=raw.get("adapter_timeout_s"),

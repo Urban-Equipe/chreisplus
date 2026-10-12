@@ -25,6 +25,8 @@ mapping:
           - properties.ort
         separator: " "
     separator: ", "
+  bilder:
+    path: _media.bilder
   beschreibung:
     path: properties.bemerkung
     transform: [html_text, drop_null_segments]
@@ -169,6 +171,10 @@ geo:
     max_lat: 47.45
     min_lon: 8.44
     max_lon: 8.63
+fotos:
+  herkunft: erlaubnis
+  dateien:
+    qt018: assets/kulturbahnhof_affoltern_kubaa.jpeg
 lizenz: cc0
 bildrechte: keine
 aktiv: true
