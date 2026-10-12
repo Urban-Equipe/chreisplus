@@ -83,3 +83,11 @@ def test_gz_quellen_load():
     assert aktivitaet.media.limits.max_entries == 4000
     assert aktivitaet.media.limits.max_total_bytes == 209715200
     assert treffpunkt.follow is None
+    assert treffpunkt.selectors["image"] == "img.lozad::attr(data-src)"
+    assert treffpunkt.mapping["bilder"] == {"path": "_media.bilder"}
+    assert treffpunkt.bildrechte == "urheberrecht-vorbehalten"
+    assert isinstance(treffpunkt.media, HttpImagesMediaConfig)
+    assert treffpunkt.media.type == "http_images"
+    assert treffpunkt.media.url_path == "image"
+    assert treffpunkt.media.limit == 1
+    assert treffpunkt.media.bild_herkunft == "quelle"

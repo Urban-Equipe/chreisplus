@@ -99,6 +99,7 @@ selectors:
   url: a::attr(href)
   gz_slug: ::attr(data-slug)
   address: .address
+  image: img.lozad::attr(data-src)
 mapping:
   titel: name
   weblokalisierung: url
@@ -106,6 +107,8 @@ mapping:
   adresse: address
   lat: lat
   lon: lon
+  bilder:
+    path: _media.bilder
 defaults:
   kategorien: [meet]
 enrichments:
@@ -127,8 +130,17 @@ geo:
     max_lat: 47.45
     min_lon: 8.44
     max_lon: 8.63
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 50
+    max_total_bytes: 20971520
 lizenz: cc0
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true
 """
 
@@ -189,6 +201,8 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
     src = next(item for item in report["sources"] if item["id"] == "gz-zh-standorte")
     assert src["geo"] == {"resolved": 17, "unresolved": 0}
     assert src["alerts"] == []
+    assert src["media"]["status"] == "updated"
+    assert src["media"]["selected"] == 2
     assert len(treffpunkte) == 17
     assert all(
         treffpunkt["weblokalisierung"].startswith("https://example.org/gz-")
@@ -230,6 +244,15 @@ def test_offline_gz_sources_write_linked_valid_entities_idempotently(tmp_path: P
         assert {
             field: treffpunkte_by_id[treffpunkt_id][field] for field in expected
         } == expected
+    affoltern = treffpunkte_by_id["tp_gz-affoltern"]
+    bachwiesen = next(t for t in treffpunkte if t["id"] == "tp_gz-bachwiesen")
+    assert affoltern["bilder"][0]["bild_herkunft"] == "quelle"
+    assert affoltern["bilder"][0]["bild_url"].startswith("/bilder/gz-zh-standorte/")
+    assert bachwiesen["bilder"][0]["bild_url"].startswith("/bilder/gz-zh-standorte/")
+    for treffpunkt in (affoltern, bachwiesen):
+        filename = treffpunkt["bilder"][0]["bild_url"].rsplit("/", 1)[1]
+        assert (data / "bilder" / "gz-zh-standorte" / filename).is_file()
+    assert "bilder" not in treffpunkte_by_id["tp_gz-oerlikon"]
 
     aktivitaeten_by_title = {
         aktivitaet["titel"]["de"]: aktivitaet for aktivitaet in aktivitaeten
