@@ -119,18 +119,32 @@ def test_all_zuerich_opendata_sources_load_without_network():
         "https://data.stadt-zuerich.ch/dataset/geo_quartiertreff"
     )
     assert quartiertreff.media is None
+    assert quartiertreff.mapping["bilder"] == {"path": "_media.bilder"}
+    assert quartiertreff.fotos is not None
+    assert quartiertreff.fotos.herkunft == "erlaubnis"
+    assert quartiertreff.fotos.dateien["qt018"].endswith(
+        "kulturbahnhof_affoltern_kubaa.jpeg"
+    )
 
     assert spielplaetze.id == "stadt-zuerich-spielplaetze"
     assert spielplaetze.url == SPIELPLAETZE_URL
     assert spielplaetze.public_url == (
         "https://data.stadt-zuerich.ch/dataset/geo_poi_oeffentliche_spielplaetze"
     )
+    assert spielplaetze.fotos is not None
+    assert len(spielplaetze.fotos.dateien) == 14
+    assert "sp192" in spielplaetze.fotos.dateien
 
     assert park.id == "stadt-zuerich-park"
     assert park.url == PARK_URL
     assert park.public_url == "https://data.stadt-zuerich.ch/dataset/geo_park"
     assert park.media is None
     assert park.bildrechte == "keine"
+    assert park.mapping["bilder"] == {"path": "_media.bilder"}
+    assert park.fotos is not None
+    assert park.fotos.herkunft == "erlaubnis"
+    assert len(park.fotos.dateien) == 13
+    assert "pa046" in park.fotos.dateien
 
     assert jugendtreff.id == "stadt-zuerich-jugendtreff"
     assert jugendtreff.url == JUGENDTREFF_URL
@@ -138,6 +152,9 @@ def test_all_zuerich_opendata_sources_load_without_network():
         "https://data.stadt-zuerich.ch/dataset/geo_jugendtreff"
     )
     assert jugendtreff.media is None
+    assert jugendtreff.mapping["bilder"] == {"path": "_media.bilder"}
+    assert jugendtreff.fotos is not None
+    assert jugendtreff.fotos.dateien["jt012"].endswith("OJA_affoltern.jpeg")
 
     assert nachbarschaftshilfe.id == "stadt-zuerich-nachbarschaftshilfe"
     assert nachbarschaftshilfe.url == NACHBARSCHAFTSHILFE_URL

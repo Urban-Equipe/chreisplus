@@ -209,6 +209,23 @@ geo:
     max_lat: 47.45
     min_lon: 8.44
     max_lon: 8.63
+fotos:
+  herkunft: erlaubnis
+  dateien:
+    sp004: assets/schärenmooswiese.jpeg
+    sp119: assets/au_höngg.jpeg
+    sp121: assets/katzensee_seebad.jpeg
+    sp122: assets/im_einfang.jpeg
+    sp181: assets/seebach_freibad.jpeg
+    sp183: assets/zwischenDenHölzern.jpeg
+    sp189: assets/pfingstweidPark.jpeg
+    sp190: assets/bauspielplatz_rütihütten.jpeg
+    sp191: assets/abenteuerspielpltz_buntspecht.jpeg
+    sp192: assets/bauspielplatz_affoltern.jpeg
+    sp198: assets/überdeckung_katzensee.jpeg
+    sp322: assets/glaubten_müsel_nord.jpeg
+    sp323: assets/glaubten_müsel_süd.jpeg
+    sp374: assets/grünwald.jpeg
 lizenz: cc0
 bildrechte: cc0
 aktiv: true

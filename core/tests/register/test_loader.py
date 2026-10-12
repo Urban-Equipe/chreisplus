@@ -934,3 +934,54 @@ def test_static_image_rejects_a_directory(tmp_path: Path):
     (tmp_path / "assets" / "logo.png").mkdir(parents=True)
     with pytest.raises(ValueError, match="not found or not a PNG"):
         load_quelle_file(path)
+
+
+FOTOS_YML = """\
+id: places
+name: Places
+organisation:
+  name: City
+adapter: geojson
+url: file:places.geojson
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: properties.poi_id
+mapping:
+  titel: properties.name
+fotos:
+  herkunft: erlaubnis
+  dateien:
+    pa046: assets/park.jpeg
+lizenz: cc0
+bildrechte: keine
+aktiv: true
+"""
+
+JPEG_MAGIC = b"\xff\xd8\xff\xe0jpeg"
+
+
+def test_loads_fotos_next_to_the_source(tmp_path: Path):
+    from chreisplus.register.models import LocalFotos
+
+    path = tmp_path / "places.yml"
+    path.write_text(FOTOS_YML, encoding="utf-8")
+    (tmp_path / "assets").mkdir()
+    jpeg = tmp_path / "assets" / "park.jpeg"
+    jpeg.write_bytes(JPEG_MAGIC)
+
+    source = load_quelle_file(path)
+
+    assert isinstance(source.fotos, LocalFotos)
+    assert source.fotos.herkunft == "erlaubnis"
+    assert source.fotos.dateien == {"pa046": str(jpeg.resolve())}
+
+
+def test_fotos_rejects_a_missing_or_non_image_file(tmp_path: Path):
+    path = tmp_path / "places.yml"
+    path.write_text(FOTOS_YML, encoding="utf-8")
+    (tmp_path / "assets").mkdir()
+    with pytest.raises(ValueError, match="not found"):
+        load_quelle_file(path)
+    (tmp_path / "assets" / "park.jpeg").write_bytes(b"not-an-image")
+    with pytest.raises(ValueError, match="JPEG, PNG or WebP"):
+        load_quelle_file(path)

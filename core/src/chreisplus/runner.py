@@ -31,6 +31,7 @@ from chreisplus.health_log import log_source_run
 from chreisplus.hervorhebungen import sync_hervorhebungen
 from chreisplus.issues import RecordIssue
 from chreisplus.media.http_images import prepare_http_images
+from chreisplus.media.local_fotos import overlay_local_fotos
 from chreisplus.media.static_images import prepare_static_images
 from chreisplus.media.zip_images import (
     PreparedMedia,
@@ -447,6 +448,14 @@ def _run_source(
         skipped_follow=batch.skipped_follow,
         followed_ok=batch.followed_ok,
     )
+    if media.status != MEDIA_PRESERVED:
+        overlaid = overlay_local_fotos(
+            batch.records, source, instance_dir, media.prepared
+        )
+        if overlaid is not None:
+            media.prepared = overlaid
+            media.configured = True
+            media.status = MEDIA_UPDATED
     try:
         return _import_batch(
             instance_dir,

@@ -136,6 +136,12 @@ class StaticImageMediaConfig:
 
 
 @dataclass(frozen=True)
+class LocalFotos:
+    herkunft: str
+    dateien: dict[str, str]
+
+
+@dataclass(frozen=True)
 class GeoConfig:
     """Source coordinate policy.
 
@@ -184,3 +190,4 @@ class Source:
     zeitraum: dict | None = None
     variants: tuple[dict, ...] = ()
     merge: dict | None = None
+    fotos: LocalFotos | None = None

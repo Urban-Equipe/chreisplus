@@ -255,6 +255,22 @@
     "lizenz": {"type": "string"},
     "bildrechte": {"type": "string"},
     "aktiv": {"type": "boolean"},
+    "fotos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["herkunft", "dateien"],
+      "properties": {
+        "herkunft": {
+          "type": "string",
+          "enum": ["eigen", "open_data", "erlaubnis", "quelle", "fallback"]
+        },
+        "dateien": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {"type": "string", "minLength": 1}
+        }
+      }
+    },
     "item_selector": {"type": "string", "minLength": 1},
     "selectors": {
       "type": "object",
