@@ -976,6 +976,24 @@ def test_loads_fotos_next_to_the_source(tmp_path: Path):
     assert source.fotos.dateien == {"pa046": str(jpeg.resolve())}
 
 
+def test_fotos_nfd_path_finds_nfc_file(tmp_path: Path):
+    import unicodedata
+
+    nfc = unicodedata.normalize("NFC", "park_höngg.jpeg")
+    nfd = unicodedata.normalize("NFD", "park_höngg.jpeg")
+    path = tmp_path / "places.yml"
+    path.write_text(
+        FOTOS_YML.replace("assets/park.jpeg", f"assets/{nfd}"), encoding="utf-8"
+    )
+    (tmp_path / "assets").mkdir()
+    jpeg = tmp_path / "assets" / nfc
+    jpeg.write_bytes(JPEG_MAGIC)
+
+    source = load_quelle_file(path)
+
+    assert Path(source.fotos.dateien["pa046"]).read_bytes() == JPEG_MAGIC
+
+
 def test_fotos_rejects_a_missing_or_non_image_file(tmp_path: Path):
     path = tmp_path / "places.yml"
     path.write_text(FOTOS_YML, encoding="utf-8")

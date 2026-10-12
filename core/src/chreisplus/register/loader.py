@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path, PurePosixPath
 
 import yaml
@@ -70,6 +71,7 @@ def _resolve_source_file(quelle_path: Path, raw_file: object, *, kind: str) -> P
         or raw_file.startswith(("/", "\\"))
     ):
         raise ValueError(f"{kind} file must be a relative path")
+    raw_file = unicodedata.normalize("NFC", raw_file)
     relative = PurePosixPath(raw_file)
     if relative.is_absolute() or ".." in relative.parts or "\\" in raw_file:
         raise ValueError(f"{kind} file must not contain '..'")
