@@ -130,6 +130,61 @@ describe("resolveCardImage", () => {
     ).toBeNull();
   });
 
+  it("is non-null exactly when the hero is an entity photo, not fallback art", () => {
+    const cases = [
+      {
+        typeKey: "treffpunkt" as const,
+        bilder: [{ bild_url: "/place.webp" }],
+        primaryKategorie: "meet",
+        fallbacks,
+        alt: "Park",
+        src: "/place.webp",
+      },
+      {
+        typeKey: "aktivitaet" as const,
+        bilder: [{ bild_url: "/activity.webp" }],
+        treffpunktBilder: [{ bild_url: "/place.webp" }],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Kochen",
+        src: "/activity.webp",
+      },
+      {
+        typeKey: "aktivitaet" as const,
+        treffpunktBilder: [{ bild_url: "/place.webp" }],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Kochen",
+        src: "/place.webp",
+      },
+      {
+        typeKey: "aktivitaet" as const,
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Kochen",
+        src: null,
+      },
+      {
+        typeKey: "ressource" as const,
+        bilder: [{ bild_url: "/resource.webp" }],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Raum",
+        src: null,
+      },
+    ];
+    for (const { src, ...args } of cases) {
+      const image = resolveCardImage(args);
+      const bild = attributingBild(args);
+      if (src === null) {
+        expect(bild).toBeNull();
+      } else {
+        expect(image).toEqual({ kind: "url", src, alt: args.alt });
+        expect(bild?.bild_url).toBe(src);
+      }
+    }
+  });
+
   it("skips a foreign Aktivität image and continues the cascade", () => {
     expect(
       resolveCardImage({

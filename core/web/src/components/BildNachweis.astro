@@ -8,39 +8,42 @@ interface Props {
 }
 
 const { nachweis, pageUrl } = Astro.props;
-if (nachweis === null) return;
 const quelleAttrs =
-  nachweis.quelleHref === null
+  nachweis?.quelleHref == null
     ? undefined
     : externalLinkAttrs(nachweis.quelleHref, pageUrl);
 const lizenzAttrs =
-  nachweis.lizenzHref === null
+  nachweis?.lizenzHref == null
     ? undefined
     : externalLinkAttrs(nachweis.lizenzHref, pageUrl);
 ---
 
-<details class="bild-nachweis">
-  <summary aria-label="Bildnachweis"><span aria-hidden="true">i</span></summary>
-  <div class="bild-nachweis__panel">
-    {nachweis.quelleText !== null && (
-      <p>
-        Quelle:{" "}
-        {nachweis.quelleHref !== null ? (
-          <a href={nachweis.quelleHref} {...quelleAttrs}>{nachweis.quelleText}</a>
-        ) : (
-          nachweis.quelleText
+{
+  nachweis !== null && (
+    <details class="bild-nachweis">
+      <summary aria-label="Bildnachweis"><span aria-hidden="true">i</span></summary>
+      <div class="bild-nachweis__panel">
+        {nachweis.quelleText !== null && (
+          <p>
+            Quelle:{" "}
+            {nachweis.quelleHref !== null ? (
+              <a href={nachweis.quelleHref} {...quelleAttrs}>{nachweis.quelleText}</a>
+            ) : (
+              nachweis.quelleText
+            )}
+          </p>
         )}
-      </p>
-    )}
-    {nachweis.lizenzLabel !== null && (
-      <p>
-        Lizenz:{" "}
-        {nachweis.lizenzHref !== null ? (
-          <a href={nachweis.lizenzHref} {...lizenzAttrs}>{nachweis.lizenzLabel}</a>
-        ) : (
-          nachweis.lizenzLabel
+        {nachweis.lizenzLabel !== null && (
+          <p>
+            Lizenz:{" "}
+            {nachweis.lizenzHref !== null ? (
+              <a href={nachweis.lizenzHref} {...lizenzAttrs}>{nachweis.lizenzLabel}</a>
+            ) : (
+              nachweis.lizenzLabel
+            )}
+          </p>
         )}
-      </p>
-    )}
-  </div>
-</details>
+      </div>
+    </details>
+  )
+}
