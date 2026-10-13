@@ -73,6 +73,102 @@ function lastFullLine(text: HTMLElement, cap: number): number {
   return Math.ceil(last - top);
 }
 
+function clearClipConcealment(text: HTMLElement): void {
+  for (const node of text.querySelectorAll("[data-clip-inert]")) {
+    if (node instanceof HTMLElement) {
+      node.inert = false;
+      node.removeAttribute("data-clip-inert");
+    }
+  }
+  for (const span of text.querySelectorAll(".detail-prose__rest")) {
+    const parent = span.parentNode;
+    if (parent === null) {
+      continue;
+    }
+    while (span.firstChild) {
+      parent.insertBefore(span.firstChild, span);
+    }
+    span.remove();
+    if (parent instanceof HTMLElement) {
+      parent.normalize();
+    }
+  }
+}
+
+function firstHiddenOffset(node: Text, clipBottom: number): number | null {
+  const range = document.createRange();
+  let seenVisible = false;
+  for (let index = 0; index < node.data.length; index++) {
+    range.setStart(node, index);
+    range.setEnd(node, index + 1);
+    const rect = range.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      continue;
+    }
+    const hidden =
+      rect.top >= clipBottom - 0.5 || rect.bottom > clipBottom + 0.5;
+    if (!hidden) {
+      seenVisible = true;
+      continue;
+    }
+    return seenVisible ? index : 0;
+  }
+  return null;
+}
+
+function concealTail(node: Text, offset: number): void {
+  const hidden = offset === 0 ? node : node.splitText(offset);
+  if (hidden.data.length === 0 || hidden.parentNode === null) {
+    return;
+  }
+  const span = document.createElement("span");
+  span.className = "detail-prose__rest";
+  span.inert = true;
+  hidden.before(span);
+  span.append(hidden);
+}
+
+function concealPastClip(text: HTMLElement): void {
+  const clipBottom = text.getBoundingClientRect().bottom;
+  for (const node of text.querySelectorAll("*")) {
+    if (!(node instanceof HTMLElement)) {
+      continue;
+    }
+    if (node.closest("[data-clip-inert]")) {
+      continue;
+    }
+    const rect = node.getBoundingClientRect();
+    if (rect.top < clipBottom - 0.5) {
+      continue;
+    }
+    node.inert = true;
+    node.setAttribute("data-clip-inert", "");
+  }
+  const texts: Text[] = [];
+  const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  let current = walker.nextNode();
+  while (current) {
+    if (current instanceof Text) {
+      texts.push(current);
+    }
+    current = walker.nextNode();
+  }
+  for (let index = texts.length - 1; index >= 0; index--) {
+    const node = texts[index];
+    if (!node) {
+      continue;
+    }
+    if (node.parentElement?.closest("[data-clip-inert], .detail-prose__rest")) {
+      continue;
+    }
+    const offset = firstHiddenOffset(node, clipBottom);
+    if (offset === null) {
+      continue;
+    }
+    concealTail(node, offset);
+  }
+}
+
 function applyBeschreibungClamp(root: HTMLElement): void {
   const text = root.querySelector(".detail-prose__beschreibung");
   const button = root.querySelector(".detail-prose__toggle");
@@ -82,6 +178,7 @@ function applyBeschreibungClamp(root: HTMLElement): void {
   ) {
     return;
   }
+  clearClipConcealment(text);
   const open = root.classList.contains("is-open");
   text.style.maxHeight = "";
   if (open) {
@@ -100,6 +197,7 @@ function applyBeschreibungClamp(root: HTMLElement): void {
   if (snapped > 0 && snapped < cap) {
     text.style.maxHeight = `${snapped}px`;
   }
+  concealPastClip(text);
   button.hidden = false;
   button.setAttribute("aria-expanded", "false");
 }

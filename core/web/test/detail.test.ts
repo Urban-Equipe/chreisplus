@@ -740,6 +740,9 @@ describe("detail.css grid contract", () => {
     expect(prose).toContain('aria-expanded="false"');
     expect(prose).toContain("Weiterlesen");
     expect(prose).toContain("Weniger anzeigen");
+    expect(prose).toContain("node.inert = true");
+    expect(prose).toContain("detail-prose__rest");
+    expect(prose).toContain("clearClipConcealment");
     expect(css).toContain("--beschreibung-cap: 18.5rem");
     expect(css).toContain("--beschreibung-cap: 21.5rem");
   });
