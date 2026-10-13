@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { beschreibungDe, slugOf, titelDe } from "../src/lib/detail/accessors";
+import { bildNachweis } from "../src/lib/detail/bild-nachweis";
 import { assertUniqueSlugs } from "../src/lib/detail/collisions";
 import {
   activityAddressHeading,
@@ -1153,7 +1154,7 @@ describe("mini-instance Treffpunkt fixture", () => {
       "Schalter",
     ]);
     expect(details?.merkmale.zielgruppe[0]?.label).toBe("Altersgruppe");
-    const image = cardModel(
+    const model = cardModel(
       loaded,
       allEntities,
       new Map(),
@@ -1161,15 +1162,36 @@ describe("mini-instance Treffpunkt fixture", () => {
       null,
       undefined,
       "detail",
-    ).image;
-    expect(image).toEqual({
+    );
+    expect(model.image).toEqual({
       kind: "url",
       src: "/bilder/src-a/park.jpg",
       alt: "Park",
     });
+    expect(model.imageNachweis).toBeNull();
     expect(entityMediaUrl("/bilder/src-a/park.jpg", "/")).toBe(
       "/bilder/src-a/park.jpg",
     );
+  });
+
+  it("sets imageNachweis from the hero photo's urheber and CC-BY-SA licence", () => {
+    const photo = {
+      bild_url: "/bilder/src-a/park.jpg",
+      bild_urheber: "Urban Equipe, 2026",
+      bild_quelle_url: "https://urban-equipe.ch",
+      bild_lizenz: "cc-by-sa-4.0" as const,
+    };
+    const loaded = entity({ bilder: [photo] });
+    const model = cardModel(
+      loaded,
+      allEntities,
+      new Map(),
+      "/",
+      null,
+      undefined,
+      "detail",
+    );
+    expect(model.imageNachweis).toEqual(bildNachweis(photo));
   });
 });
 
@@ -1177,43 +1199,57 @@ describe("detail hero image context", () => {
   const labels = new Map<string, string>();
 
   it("leaves Ressource and image-less Treffpunkt detail heroes absent", () => {
-    expect(
-      cardModel(kueche, allEntities, labels, "/", null, undefined, "detail")
-        .image,
-    ).toEqual({ kind: "none" });
+    const ressource = cardModel(
+      kueche,
+      allEntities,
+      labels,
+      "/",
+      null,
+      undefined,
+      "detail",
+    );
+    expect(ressource.image).toEqual({ kind: "none" });
+    expect(ressource.imageNachweis).toBeNull();
 
     const imagelessPark = entity({ bilder: undefined });
-    expect(
-      cardModel(
-        imagelessPark,
-        allEntities,
-        labels,
-        "/",
-        null,
-        undefined,
-        "detail",
-      ).image,
-    ).toEqual({ kind: "none" });
+    const imageless = cardModel(
+      imagelessPark,
+      allEntities,
+      labels,
+      "/",
+      null,
+      undefined,
+      "detail",
+    );
+    expect(imageless.image).toEqual({ kind: "none" });
+    expect(imageless.imageNachweis).toBeNull();
   });
 
   it("still tints card surfaces for the same entities", () => {
-    expect(
-      cardModel(kueche, allEntities, labels, "/", null, undefined, "card")
-        .image,
-    ).toEqual({ kind: "tint" });
+    const ressource = cardModel(
+      kueche,
+      allEntities,
+      labels,
+      "/",
+      null,
+      undefined,
+      "card",
+    );
+    expect(ressource.image).toEqual({ kind: "tint" });
+    expect(ressource.imageNachweis).toBeNull();
 
     const imagelessPark = entity({ bilder: undefined });
-    expect(
-      cardModel(
-        imagelessPark,
-        allEntities,
-        labels,
-        "/",
-        null,
-        undefined,
-        "card",
-      ).image,
-    ).toEqual({ kind: "tint" });
+    const imageless = cardModel(
+      imagelessPark,
+      allEntities,
+      labels,
+      "/",
+      null,
+      undefined,
+      "card",
+    );
+    expect(imageless.image).toEqual({ kind: "tint" });
+    expect(imageless.imageNachweis).toBeNull();
   });
 });
 

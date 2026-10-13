@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { cardModel } from "../src/lib/liste/card";
 import {
+  attributingBild,
   isLocalImageSrc,
   resolveCardImage,
 } from "../src/lib/theme/resolve-image";
@@ -98,6 +99,35 @@ describe("resolveCardImage", () => {
       src: "theme/assets/fallbacks/food.webp",
       alt: "",
     });
+  });
+
+  it("attributes the Treffpunkt photo when an Aktivität has none of its own", () => {
+    const place = {
+      bild_url: "/place.webp",
+      bild_urheber: "Urban Equipe, 2026",
+      bild_lizenz: "cc-by-sa-4.0" as const,
+      bild_quelle_url: "https://urban-equipe.ch",
+    };
+    expect(
+      attributingBild({
+        typeKey: "aktivitaet",
+        treffpunktBilder: [place],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Gemeinsam kochen",
+      }),
+    ).toEqual(place);
+  });
+
+  it("does not attribute category fallback artwork", () => {
+    expect(
+      attributingBild({
+        typeKey: "aktivitaet",
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Kochen",
+      }),
+    ).toBeNull();
   });
 
   it("skips a foreign Aktivität image and continues the cascade", () => {
