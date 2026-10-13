@@ -206,6 +206,21 @@ describe("EintragsKarte theming", () => {
     );
     expect(aktivitaet).toContain('class="detail-hero__bild');
     expect(aktivitaet).toContain("<ThemeStyles />");
+
+    for (const typeKey of ["ressource", "treffpunkt", "aktivitaet"]) {
+      const page = readFileSync(
+        join(webRoot, `src/pages/de/${typeKey}/[slug].astro`),
+        "utf8",
+      );
+      expect(page).toContain("detail-hero__media");
+      expect(page).toContain("BildNachweis");
+    }
+  });
+
+  it("pins the Bildnachweis control on the detail hero photo", () => {
+    const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
+    expect(css).toMatch(/\.detail-hero__media\s*\{[^}]*position:\s*relative/s);
+    expect(css).toMatch(/\.bild-nachweis\s*\{[^}]*position:\s*absolute/s);
   });
 });
 

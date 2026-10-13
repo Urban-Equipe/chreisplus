@@ -122,6 +122,9 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert quartiertreff.mapping["bilder"] == {"path": "_media.bilder"}
     assert quartiertreff.fotos is not None
     assert quartiertreff.fotos.herkunft == "erlaubnis"
+    assert quartiertreff.fotos.lizenz == "cc-by-sa-4.0"
+    assert quartiertreff.fotos.urheber == "Urban Equipe, 2026"
+    assert quartiertreff.fotos.quelle_url == "https://urban-equipe.ch"
     assert quartiertreff.fotos.dateien["qt018"].endswith(
         "kulturbahnhof_affoltern_kubaa.jpeg"
     )
@@ -132,6 +135,9 @@ def test_all_zuerich_opendata_sources_load_without_network():
         "https://data.stadt-zuerich.ch/dataset/geo_poi_oeffentliche_spielplaetze"
     )
     assert spielplaetze.fotos is not None
+    assert spielplaetze.fotos.lizenz == "cc-by-sa-4.0"
+    assert spielplaetze.fotos.urheber == "Urban Equipe, 2026"
+    assert spielplaetze.fotos.quelle_url == "https://urban-equipe.ch"
     assert len(spielplaetze.fotos.dateien) == 14
     assert "sp192" in spielplaetze.fotos.dateien
 
@@ -143,6 +149,9 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert park.mapping["bilder"] == {"path": "_media.bilder"}
     assert park.fotos is not None
     assert park.fotos.herkunft == "erlaubnis"
+    assert park.fotos.lizenz == "cc-by-sa-4.0"
+    assert park.fotos.urheber == "Urban Equipe, 2026"
+    assert park.fotos.quelle_url == "https://urban-equipe.ch"
     assert len(park.fotos.dateien) == 13
     assert "pa046" in park.fotos.dateien
 
@@ -154,6 +163,9 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert jugendtreff.media is None
     assert jugendtreff.mapping["bilder"] == {"path": "_media.bilder"}
     assert jugendtreff.fotos is not None
+    assert jugendtreff.fotos.lizenz == "cc-by-sa-4.0"
+    assert jugendtreff.fotos.urheber == "Urban Equipe, 2026"
+    assert jugendtreff.fotos.quelle_url == "https://urban-equipe.ch"
     assert jugendtreff.fotos.dateien["jt012"].endswith("OJA_affoltern.jpeg")
 
     assert nachbarschaftshilfe.id == "stadt-zuerich-nachbarschaftshilfe"

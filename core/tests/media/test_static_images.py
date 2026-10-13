@@ -52,7 +52,8 @@ def test_prepare_static_image_copies_one_file_onto_every_record(tmp_path: Path):
         "bild_url": "/bilder/places/logo.png",
         "bild_quelle_url": None,
         "bild_herkunft": "erlaubnis",
-        "bild_urheber": None,
+        "bild_urheber": "City",
+        "bild_lizenz": "urheberrecht-vorbehalten",
     }
     assert records[0]["_media"]["bilder"] == [item]
     assert records[1]["_media"]["bilder"] == [item]

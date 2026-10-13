@@ -71,9 +71,15 @@ def test_prepare_http_images_downloads_once_and_injects(tmp_path: Path, monkeypa
     )
     digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
     assert calls == [url]
-    assert records[0]["_media"]["bilder"][0]["bild_herkunft"] == "quelle"
-    assert records[0]["_media"]["bilder"][0]["bild_quelle_url"] == url
-    assert records[0]["_media"]["bilder"][0]["bild_url"] == f"/bilder/prog/{digest}.jpg"
+    assert records[0]["_media"]["bilder"] == [
+        {
+            "bild_url": f"/bilder/prog/{digest}.jpg",
+            "bild_quelle_url": url,
+            "bild_herkunft": "quelle",
+            "bild_urheber": "Org",
+            "bild_lizenz": "urheberrecht-vorbehalten",
+        }
+    ]
     assert (prepared.staging_dir / f"{digest}.jpg").read_bytes() == JPEG
     prepared.cleanup()
 

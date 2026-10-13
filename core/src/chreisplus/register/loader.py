@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from pathlib import Path, PurePosixPath
+from urllib.parse import urlparse
 
 import yaml
 
@@ -82,10 +83,23 @@ def _resolve_source_file(quelle_path: Path, raw_file: object, *, kind: str) -> P
     return resolved
 
 
+_FOTO_LIZENZ = frozenset({"cc0", "cc-by-sa-4.0", "urheberrecht-vorbehalten"})
+
+
 def _load_fotos(raw: dict, quelle_path: Path) -> LocalFotos | None:
     item = raw.get("fotos")
     if item is None:
         return None
+    lizenz = item["lizenz"]
+    if lizenz not in _FOTO_LIZENZ:
+        raise ValueError(f"fotos lizenz is not supported: {lizenz}")
+    urheber = item["urheber"]
+    if not isinstance(urheber, str) or urheber.strip() == "":
+        raise ValueError("fotos urheber must be a non-empty string")
+    quelle_url = item["quelle_url"]
+    parsed = urlparse(quelle_url)
+    if parsed.scheme not in ("http", "https") or parsed.netloc == "":
+        raise ValueError(f"fotos quelle_url must be an http(s) URL: {quelle_url}")
     dateien: dict[str, str] = {}
     for key, rel in item["dateien"].items():
         resolved = _resolve_source_file(quelle_path, rel, kind="fotos")
@@ -95,7 +109,13 @@ def _load_fotos(raw: dict, quelle_path: Path) -> LocalFotos | None:
         if _foto_extension(body) is None:
             raise ValueError(f"fotos file is not a JPEG, PNG or WebP: {rel}")
         dateien[str(key)] = str(resolved)
-    return LocalFotos(herkunft=item["herkunft"], dateien=dateien)
+    return LocalFotos(
+        herkunft=item["herkunft"],
+        lizenz=lizenz,
+        urheber=urheber,
+        quelle_url=quelle_url,
+        dateien=dateien,
+    )
 
 
 def _static_image_file(quelle_path: Path, raw_file: object) -> Path:

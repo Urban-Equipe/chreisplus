@@ -4,6 +4,7 @@ import {
   stringField,
   titelDe,
 } from "../detail/accessors";
+import { type BildNachweis, bildNachweis } from "../detail/bild-nachweis";
 import {
   capBeschreibung,
   formatWallClock,
@@ -23,6 +24,7 @@ import { kreisLandingPath } from "../kreis/landing";
 import { ENTITY_MEDIA_PREFIX, entityMediaUrl } from "../media-url";
 import { themeAssetUrl } from "../theme/asset-url";
 import {
+  attributingBild,
   type Bild,
   type CardImage,
   type ImageResolutionContext,
@@ -54,6 +56,7 @@ export type CardModel = {
   title: string;
   href: string;
   image: CardImage;
+  imageNachweis: BildNachweis | null;
   illustrationSrc: string | null;
   beschreibung: string | null;
   categories: CardCategory[];
@@ -328,6 +331,20 @@ export function cardModel(
           ),
           base,
         );
+  const imageNachweis =
+    imageContext === "detail" && image.kind === "url"
+      ? bildNachweis(
+          attributingBild({
+            typeKey: type,
+            bilder: bilderOf(entity),
+            treffpunktBilder: bilderOf(treffpunktEntity),
+            primaryKategorie,
+            fallbacks: themeAssets.fallbacks,
+            alt: titelDe(entity),
+            context: imageContext,
+          }),
+        )
+      : null;
 
   return {
     id: entity.id,
@@ -336,6 +353,7 @@ export function cardModel(
     title: titelDe(entity),
     href: entityPath(type, slugOf(entity), base),
     image,
+    imageNachweis,
     illustrationSrc,
     beschreibung:
       rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),

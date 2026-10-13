@@ -413,6 +413,8 @@ def test_offline_playground_media_lands_next_to_the_matching_records(tmp_path: P
             "bild_url": f"/bilder/stadt-zuerich-spielplaetze/{expected_name}",
             "bild_quelle_url": ARCHIVE_URL,
             "bild_herkunft": "open_data",
+            "bild_urheber": "Stadt Zürich",
+            "bild_lizenz": "cc0",
         }
     ]
 

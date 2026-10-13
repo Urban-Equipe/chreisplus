@@ -11,6 +11,7 @@ from io import BytesIO
 from pathlib import Path, PurePosixPath
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, LargeZipFile, ZipFile, ZipInfo
 
+from chreisplus.media.rights import image_rights
 from chreisplus.register.models import MediaConfig, Source
 from chreisplus.transform.mapping import get_by_dotted_path
 
@@ -305,7 +306,7 @@ def prepare_zip_images(
                         "bild_url": f"/bilder/{source.id}/{filename}",
                         "bild_quelle_url": media.source_url,
                         "bild_herkunft": media.bild_herkunft,
-                        "bild_urheber": None,
+                        **image_rights(source),
                     }
                 )
     except Exception:

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig
+from chreisplus.media.rights import image_rights
 from chreisplus.media.zip_images import MediaStats, PreparedMedia, _remove_tree
 from chreisplus.register.models import HttpImagesMediaConfig, Source
 from chreisplus.store.identity import upsert_key
@@ -77,7 +78,7 @@ def _bilder_item(source: Source, filename: str, quelle_url: str) -> dict[str, ob
         "bild_url": f"/bilder/{source.id}/{filename}",
         "bild_quelle_url": quelle_url,
         "bild_herkunft": media.bild_herkunft,
-        "bild_urheber": None,
+        **image_rights(source),
     }
 
 

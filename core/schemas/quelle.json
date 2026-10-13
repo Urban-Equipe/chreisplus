@@ -258,11 +258,21 @@
     "fotos": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["herkunft", "dateien"],
+      "required": ["herkunft", "lizenz", "urheber", "quelle_url", "dateien"],
       "properties": {
         "herkunft": {
           "type": "string",
           "enum": ["eigen", "open_data", "erlaubnis", "quelle", "fallback"]
+        },
+        "lizenz": {
+          "type": "string",
+          "enum": ["cc0", "cc-by-sa-4.0", "urheberrecht-vorbehalten"]
+        },
+        "urheber": {"type": "string", "minLength": 1},
+        "quelle_url": {
+          "type": "string",
+          "pattern": "^https?://.+",
+          "minLength": 8
         },
         "dateien": {
           "type": "object",

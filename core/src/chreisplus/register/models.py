@@ -138,6 +138,9 @@ class StaticImageMediaConfig:
 @dataclass(frozen=True)
 class LocalFotos:
     herkunft: str
+    lizenz: str
+    urheber: str
+    quelle_url: str
     dateien: dict[str, str]
 
 
