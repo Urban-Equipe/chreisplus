@@ -134,6 +134,7 @@ def test_treffpunkt_and_aktivitaet_accept_optional_bilder():
         "bild_quelle_url": None,
         "bild_herkunft": "erlaubnis",
         "bild_urheber": "Ada Beispiel",
+        "bild_lizenz": "cc-by-sa-4.0",
     }
     for entity_type, doc in (("treffpunkt", _base_tp()), ("aktivitaet", _base_ak())):
         doc["bilder"] = [bild]
@@ -149,6 +150,12 @@ def test_bilder_reject_invalid_herkunft():
 def test_bilder_reject_unknown_fields():
     for entity_type, doc in (("treffpunkt", _base_tp()), ("aktivitaet", _base_ak())):
         doc["bilder"] = [{"bild_herkunft": "erlaubnis", "unexpected": True}]
+        assert validate_entity(doc, entity_type, ALLOWED)
+
+
+def test_bilder_reject_unknown_lizenz():
+    for entity_type, doc in (("treffpunkt", _base_tp()), ("aktivitaet", _base_ak())):
+        doc["bilder"] = [{"bild_herkunft": "erlaubnis", "bild_lizenz": "cc-by"}]
         assert validate_entity(doc, entity_type, ALLOWED)
 
 

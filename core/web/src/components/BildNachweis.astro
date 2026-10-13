@@ -1,0 +1,47 @@
+---
+import type { BildNachweis } from "../lib/detail/bild-nachweis";
+import { externalLinkAttrs } from "../lib/external-link";
+
+interface Props {
+  nachweis: BildNachweis | null;
+  pageUrl: string;
+}
+
+const { nachweis, pageUrl } = Astro.props;
+const quelleAttrs =
+  nachweis?.quelleHref == null
+    ? undefined
+    : externalLinkAttrs(nachweis.quelleHref, pageUrl);
+const lizenzAttrs =
+  nachweis?.lizenzHref == null
+    ? undefined
+    : externalLinkAttrs(nachweis.lizenzHref, pageUrl);
+---
+
+{nachweis !== null && (
+    <details class="bild-nachweis">
+      <summary aria-label="Bildnachweis"><span aria-hidden="true">i</span></summary>
+      <div class="bild-nachweis__panel">
+        {nachweis.quelleText !== null && (
+          <p>
+            Quelle:{" "}
+            {nachweis.quelleHref !== null ? (
+              <a href={nachweis.quelleHref} {...quelleAttrs}>{nachweis.quelleText}</a>
+            ) : (
+              nachweis.quelleText
+            )}
+          </p>
+        )}
+        {nachweis.lizenzLabel !== null && (
+          <p>
+            Lizenz:{" "}
+            {nachweis.lizenzHref !== null ? (
+              <a href={nachweis.lizenzHref} {...lizenzAttrs}>{nachweis.lizenzLabel}</a>
+            ) : (
+              nachweis.lizenzLabel
+            )}
+          </p>
+        )}
+      </div>
+    </details>
+  )}

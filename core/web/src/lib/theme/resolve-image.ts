@@ -2,6 +2,9 @@ import type { EntityTypeKey } from "./types";
 
 export type Bild = {
   bild_url?: string | null;
+  bild_quelle_url?: string | null;
+  bild_urheber?: string | null;
+  bild_lizenz?: "cc0" | "cc-by-sa-4.0" | "urheberrecht-vorbehalten" | null;
 };
 
 export type CardImage =
@@ -91,6 +94,32 @@ export function isLocalImageSrc(src: unknown): src is string {
     isValidLocalSuffix(query) &&
     isValidLocalSuffix(fragment)
   );
+}
+
+export function attributingBild({
+  typeKey,
+  bilder,
+  treffpunktBilder,
+}: ResolveCardImageArgs): Bild | null {
+  if (typeKey === "ressource") {
+    return null;
+  }
+
+  const own = bilder?.[0];
+  if (own != null && isLocalImageSrc(own.bild_url)) {
+    return own;
+  }
+
+  if (typeKey === "treffpunkt") {
+    return null;
+  }
+
+  const place = treffpunktBilder?.[0];
+  if (place != null && isLocalImageSrc(place.bild_url)) {
+    return place;
+  }
+
+  return null;
 }
 
 export function resolveCardImage({

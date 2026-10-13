@@ -1,6 +1,7 @@
 ---
 import AgendaDayGroups from "../../../components/AgendaDayGroups.astro";
 import BeschreibungProse from "../../../components/BeschreibungProse.astro";
+import BildNachweis from "../../../components/BildNachweis.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import EntryCard from "../../../components/EntryCard.astro";
 import Header from "../../../components/Header.astro";
@@ -207,7 +208,10 @@ const zeitLabel =
           data-pagefind-body
         >
           {detailModel.image.kind === "url" && (
-            <img class="detail-hero__bild treffpunkt__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
+            <div class="detail-hero__media treffpunkt__bild">
+              <img class="detail-hero__bild treffpunkt__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
+              <BildNachweis nachweis={detailModel.imageNachweis} pageUrl={Astro.url.href} />
+            </div>
           )}
           {detailModel.image.kind === "tint" && (
             <div class="detail-hero__bild detail-hero__bild--tint treffpunkt__bild" aria-hidden="true"></div>

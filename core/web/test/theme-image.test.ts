@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { cardModel } from "../src/lib/liste/card";
 import {
+  attributingBild,
   isLocalImageSrc,
   resolveCardImage,
 } from "../src/lib/theme/resolve-image";
@@ -98,6 +99,90 @@ describe("resolveCardImage", () => {
       src: "theme/assets/fallbacks/food.webp",
       alt: "",
     });
+  });
+
+  it("attributes the Treffpunkt photo when an Aktivität has none of its own", () => {
+    const place = {
+      bild_url: "/place.webp",
+      bild_urheber: "Urban Equipe, 2026",
+      bild_lizenz: "cc-by-sa-4.0" as const,
+      bild_quelle_url: "https://urban-equipe.ch",
+    };
+    expect(
+      attributingBild({
+        typeKey: "aktivitaet",
+        treffpunktBilder: [place],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Gemeinsam kochen",
+      }),
+    ).toEqual(place);
+  });
+
+  it("does not attribute category fallback artwork", () => {
+    expect(
+      attributingBild({
+        typeKey: "aktivitaet",
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Kochen",
+      }),
+    ).toBeNull();
+  });
+
+  it("is non-null exactly when the hero is an entity photo, not fallback art", () => {
+    const cases = [
+      {
+        typeKey: "treffpunkt" as const,
+        bilder: [{ bild_url: "/place.webp" }],
+        primaryKategorie: "meet",
+        fallbacks,
+        alt: "Park",
+        src: "/place.webp",
+      },
+      {
+        typeKey: "aktivitaet" as const,
+        bilder: [{ bild_url: "/activity.webp" }],
+        treffpunktBilder: [{ bild_url: "/place.webp" }],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Kochen",
+        src: "/activity.webp",
+      },
+      {
+        typeKey: "aktivitaet" as const,
+        treffpunktBilder: [{ bild_url: "/place.webp" }],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Kochen",
+        src: "/place.webp",
+      },
+      {
+        typeKey: "aktivitaet" as const,
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Kochen",
+        src: null,
+      },
+      {
+        typeKey: "ressource" as const,
+        bilder: [{ bild_url: "/resource.webp" }],
+        primaryKategorie: "food",
+        fallbacks,
+        alt: "Raum",
+        src: null,
+      },
+    ];
+    for (const { src, ...args } of cases) {
+      const image = resolveCardImage(args);
+      const bild = attributingBild(args);
+      if (src === null) {
+        expect(bild).toBeNull();
+      } else {
+        expect(image).toEqual({ kind: "url", src, alt: args.alt });
+        expect(bild?.bild_url).toBe(src);
+      }
+    }
   });
 
   it("skips a foreign Aktivität image and continues the cascade", () => {
