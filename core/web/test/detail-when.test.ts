@@ -66,6 +66,9 @@ describe("activity when rail CSS", () => {
 
   it("sizes the activity when-box for a long German date", () => {
     expect(detailCss).toMatch(
+      /\.aktivitaet__when\s*\{[^}]*background:\s*var\(--marker-bg/s,
+    );
+    expect(detailCss).toMatch(
       /\.aktivitaet__when\s*\{[^}]*inline-size:\s*min\(15rem,\s*85%\)/s,
     );
     expect(detailCss).toMatch(

@@ -311,10 +311,10 @@
 }
 
 .aktivitaet__when {
-  background: var(--color-type-aktivitaet);
+  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
   border: 2px solid var(--color-ink, #231f20);
   box-sizing: border-box;
-  color: var(--color-type-aktivitaet-on-fill);
+  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
   inline-size: min(15rem, 85%);
   justify-self: start;
   padding: 0.75rem 0.85rem;
