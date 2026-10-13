@@ -727,11 +727,11 @@
     grid-column: 1;
     grid-row: 2;
     inline-size: auto;
-    margin-inline-end: calc(var(--detail-when-inline) - 15rem);
   }
 
   .aktivitaet__frame:has(.aktivitaet__bild) .aktivitaet__when {
     margin-block-start: 0;
+    margin-inline-end: calc(var(--detail-when-inline) - 15rem);
     transform: translateY(-100%);
   }
 

@@ -76,6 +76,19 @@ describe("activity when rail CSS", () => {
     );
   });
 
+  it("hangs the 15rem stamp over the hero only when a photo is present", () => {
+    expect(detailCss).toMatch(
+      /\.aktivitaet__frame:has\(\.aktivitaet__bild\) \.aktivitaet__when \{[^}]*margin-inline-end:\s*calc\(var\(--detail-when-inline\) - 15rem\)/s,
+    );
+    const whenRule = detailCss.match(
+      /@media \(min-width: 64rem\) \{[\s\S]*?\n  \.aktivitaet__when \{[^}]+\}/,
+    )?.[0];
+    expect(whenRule).toBeDefined();
+    expect(whenRule).not.toMatch(
+      /\n  \.aktivitaet__when \{[^}]*margin-inline-end/s,
+    );
+  });
+
   it("puts the when-box full-width below the image below 64rem", () => {
     const mobile = detailCss.slice(
       detailCss.indexOf("@media (max-width: 63.999rem)"),
