@@ -311,11 +311,11 @@
 }
 
 .aktivitaet__when {
-  background: var(--color-type-aktivitaet);
+  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
   border: 2px solid var(--color-ink, #231f20);
   box-sizing: border-box;
-  color: var(--color-type-aktivitaet-on-fill);
-  inline-size: min(9rem, 70%);
+  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  inline-size: min(15rem, 85%);
   justify-self: start;
   padding: 0.75rem 0.85rem;
   position: relative;
@@ -343,6 +343,11 @@
   color: inherit;
   font-size: 1.2rem;
   font-weight: 900;
+}
+
+.aktivitaet__frame .detail-when.aktivitaet__when .detail-when__date {
+  font-size: 1rem;
+  text-wrap: balance;
 }
 
 .aktivitaet__copy {
@@ -661,20 +666,26 @@
 }
 
 @media (max-width: 63.999rem) {
-  .aktivitaet__frame:has(.aktivitaet__bild) .aktivitaet__bild,
-  .aktivitaet__frame:has(.aktivitaet__bild) .aktivitaet__when {
-    grid-column: 1;
-    grid-row: 1;
+  .aktivitaet__when {
+    inline-size: 100%;
+    padding: 0.5rem 0.75rem;
   }
 
-  .aktivitaet__frame:has(.aktivitaet__bild) .aktivitaet__when {
-    align-self: end;
-    margin-block-end: 0.75rem;
-    margin-block-start: 0;
+  .aktivitaet__frame .detail-when.aktivitaet__when .detail-when__span {
+    font-size: 1.125rem;
+  }
+
+  .aktivitaet__frame .detail-when.aktivitaet__when .detail-when__date,
+  .aktivitaet__frame .detail-when.aktivitaet__when .detail-when__wiederholung {
+    font-size: 0.875rem;
   }
 
   .aktivitaet__copy {
     padding-block-start: 2.5rem;
+  }
+
+  .aktivitaet__frame:has(.aktivitaet__when) .aktivitaet__copy {
+    padding-block-start: 1.5rem;
   }
 
   .aktivitaet__meta,
@@ -716,11 +727,11 @@
     grid-column: 1;
     grid-row: 2;
     inline-size: auto;
-    margin-inline-end: -1.5rem;
   }
 
   .aktivitaet__frame:has(.aktivitaet__bild) .aktivitaet__when {
     margin-block-start: 0;
+    margin-inline-end: calc(var(--detail-when-inline) - 15rem);
     transform: translateY(-100%);
   }
 

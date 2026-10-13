@@ -745,7 +745,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expectSiteKopf(wocheHtml);
       expect(wocheHtml).toContain('class="detail-when aktivitaet__when"');
-      expect(wocheHtml).toContain("02.09.2026");
+      expect(wocheHtml).toContain("Mittwoch, 2. September 2026");
       expect(wocheHtml).toContain("18:00");
       expect(wocheHtml).not.toContain("02.09.2026 18:00");
       expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");

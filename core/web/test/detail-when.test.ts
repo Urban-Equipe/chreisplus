@@ -63,6 +63,42 @@ describe("activity when rail CSS", () => {
       /\.detail-hero__copy\s*>\s*:first-child\s*\{[^}]*margin-block-start:\s*0/s,
     );
   });
+
+  it("sizes the activity when-box for a long German date", () => {
+    expect(detailCss).toMatch(
+      /\.aktivitaet__when\s*\{[^}]*background:\s*var\(--marker-bg/s,
+    );
+    expect(detailCss).toMatch(
+      /\.aktivitaet__when\s*\{[^}]*inline-size:\s*min\(15rem,\s*85%\)/s,
+    );
+    expect(detailCss).toMatch(
+      /\.aktivitaet__frame \.detail-when\.aktivitaet__when \.detail-when__date\s*\{[^}]*font-size:\s*1rem/s,
+    );
+  });
+
+  it("hangs the 15rem stamp over the hero only when a photo is present", () => {
+    expect(detailCss).toMatch(
+      /\.aktivitaet__frame:has\(\.aktivitaet__bild\) \.aktivitaet__when \{[^}]*margin-inline-end:\s*calc\(var\(--detail-when-inline\) - 15rem\)/s,
+    );
+    const whenRule = detailCss.match(
+      /@media \(min-width: 64rem\) \{[\s\S]*?\n  \.aktivitaet__when \{[^}]+\}/,
+    )?.[0];
+    expect(whenRule).toBeDefined();
+    expect(whenRule).not.toMatch(
+      /\n  \.aktivitaet__when \{[^}]*margin-inline-end/s,
+    );
+  });
+
+  it("puts the when-box full-width below the image below 64rem", () => {
+    const mobile = detailCss.slice(
+      detailCss.indexOf("@media (max-width: 63.999rem)"),
+      detailCss.indexOf("@media (max-width: 53.999rem)"),
+    );
+    expect(mobile).toContain("inline-size: 100%");
+    expect(mobile).toContain("font-size: 1.125rem");
+    expect(mobile).toContain("font-size: 0.875rem");
+    expect(mobile).not.toContain("grid-row: 1");
+  });
 });
 
 describe("activity when rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
@@ -85,10 +121,13 @@ describe("activity when rail HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(woche).toContain('class="detail-when aktivitaet__when"');
     expect(woche).toContain('class="detail-hero__copy aktivitaet__copy"');
     expect(woche).toMatch(
-      /<p class="detail-when__date">\s*<time datetime="2026-09-02T18:00:00\+02:00">02\.09\.2026<\/time>/,
+      /<p class="detail-when__date">\s*<time datetime="2026-09-02T18:00:00\+02:00">Mittwoch, 2\. September 2026<\/time>/,
     );
     expect(woche).toMatch(
       /<p class="detail-when__span">\s*<time datetime="2026-09-02T18:00:00\+02:00">18:00<\/time>/,
+    );
+    expect(woche.indexOf("detail-when__date")).toBeLessThan(
+      woche.indexOf("detail-when__span"),
     );
     expect(woche).toContain("FREQ=WEEKLY;BYDAY=WE");
     expect(woche).not.toContain("02.09.2026 18:00");

@@ -19,7 +19,7 @@ import {
   capBeschreibung,
   formatStandVisible,
   formatSwissPlace,
-  formatWallDate,
+  formatWallDateLong,
   formatWallTime,
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
@@ -126,8 +126,8 @@ const start = stringField(entity, "start");
 const ende = stringField(entity, "ende");
 const wiederholung = stringField(entity, "wiederholung");
 const showTime = start !== null || ende !== null || wiederholung !== null;
-const startDate = start === null ? "" : formatWallDate(start);
-const endeDate = ende === null ? "" : formatWallDate(ende);
+const startDate = start === null ? "" : formatWallDateLong(start);
+const endeDate = ende === null ? "" : formatWallDateLong(ende);
 const startClock = start === null ? "" : formatWallTime(start);
 const endeClock = ende === null ? "" : formatWallTime(ende);
 const whenDateIso = start ?? ende;
@@ -268,6 +268,17 @@ const description = entityMetaDescription({
             {showTime && (
               <div class="detail-when aktivitaet__when">
                 <aside aria-label="Datum und Zeit">
+                  {whenDateIso !== null && whenDateVisible !== "" && (
+                    <p class="detail-when__date">
+                      <time datetime={whenDateIso}>{whenDateVisible}</time>
+                      {showEndeDate && ende !== null && (
+                        <>
+                          {" – "}
+                          <time datetime={ende}>{endeDate}</time>
+                        </>
+                      )}
+                    </p>
+                  )}
                   {showClock && (
                     <p class="detail-when__span">
                       {startClock !== "" && start !== null && (
@@ -277,17 +288,6 @@ const description = entityMetaDescription({
                         <>
                           {startClock !== "" ? " – " : ""}
                           <time datetime={ende}>{endeClock}</time>
-                        </>
-                      )}
-                    </p>
-                  )}
-                  {whenDateIso !== null && whenDateVisible !== "" && (
-                    <p class="detail-when__date">
-                      <time datetime={whenDateIso}>{whenDateVisible}</time>
-                      {showEndeDate && ende !== null && (
-                        <>
-                          {" – "}
-                          <time datetime={ende}>{endeDate}</time>
                         </>
                       )}
                     </p>

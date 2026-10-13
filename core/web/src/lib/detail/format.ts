@@ -286,6 +286,31 @@ export function formatWallDate(iso: string): string {
   return `${parts.day}.${parts.month}.${parts.year}`;
 }
 
+const wallDateLongFmt = new Intl.DateTimeFormat("de-CH", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export function formatWallDateLong(iso: string): string {
+  const parts = parseLocalComponents(iso);
+  if (!parts) {
+    return "";
+  }
+  return wallDateLongFmt.format(
+    new Date(
+      Date.UTC(
+        Number(parts.year),
+        Number(parts.month) - 1,
+        Number(parts.day),
+        12,
+      ),
+    ),
+  );
+}
+
 export function formatWallTime(iso: string): string {
   const parts = parseLocalComponents(iso);
   if (!parts || parts.hour === undefined || parts.minute === undefined) {
