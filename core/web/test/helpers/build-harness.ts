@@ -294,10 +294,15 @@ export function stripLocatorKarteModuleScripts(html: string): string {
 const DETAIL_PAGE_SCRIPT =
   /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*_slug_\.astro_astro_type_script[^"]*"[^>]*>\s*<\/script>/gi;
 
+const BESCHREIBUNG_PROSE_SCRIPT =
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*BeschreibungProse[^"]*"[^>]*>\s*<\/script>/gi;
+
 /** Treffpunkt detail pages mount the locator Karte plus the copy-link page script. */
 export function assertNoClientJsExceptLocatorKarte(html: string) {
   assertNoClientJs(
-    stripLocatorKarteModuleScripts(html).replace(DETAIL_PAGE_SCRIPT, ""),
+    stripLocatorKarteModuleScripts(html)
+      .replace(DETAIL_PAGE_SCRIPT, "")
+      .replace(BESCHREIBUNG_PROSE_SCRIPT, ""),
   );
 }
 

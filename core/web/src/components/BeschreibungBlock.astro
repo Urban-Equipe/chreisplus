@@ -1,0 +1,40 @@
+---
+import type { BeschreibungBlock, ProsePart } from "../lib/detail/format";
+import { externalLinkAttrs } from "../lib/external-link";
+
+interface Props {
+  block: BeschreibungBlock;
+}
+
+const { block } = Astro.props;
+---
+
+{block.kind === "ul" ? (
+    <ul class="detail-prose__liste">
+      {block.items.map((item) => (
+        <li>
+          {item.map((part: ProsePart) =>
+            part.kind === "link" ? (
+              <a href={part.href} {...externalLinkAttrs(part.href, Astro.url.href)}>
+                {part.text}
+              </a>
+            ) : (
+              part.text
+            ),
+          )}
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>
+      {block.parts.map((part: ProsePart) =>
+        part.kind === "link" ? (
+          <a href={part.href} {...externalLinkAttrs(part.href, Astro.url.href)}>
+            {part.text}
+          </a>
+        ) : (
+          part.text
+        ),
+      )}
+    </p>
+  )}

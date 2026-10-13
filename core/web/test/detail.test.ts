@@ -732,7 +732,20 @@ describe("detail.css grid contract", () => {
       join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
       "utf8",
     );
-    expect(page).toContain('class="detail-prose__beschreibung"');
+    const prose = readFileSync(
+      join(webRoot, "src/components/BeschreibungProse.astro"),
+      "utf8",
+    );
+    expect(page).toContain("<BeschreibungProse");
+    expect(prose).toContain('class="detail-prose__beschreibung"');
+    expect(prose).toContain('aria-expanded="false"');
+    expect(prose).toContain("Weiterlesen");
+    expect(prose).toContain("Weniger anzeigen");
+    expect(prose).toContain("node.inert = true");
+    expect(prose).toContain("detail-prose__rest");
+    expect(prose).toContain("clearClipConcealment");
+    expect(css).toContain("--beschreibung-cap: 18.5rem");
+    expect(css).toContain("--beschreibung-cap: 21.5rem");
   });
 });
 
