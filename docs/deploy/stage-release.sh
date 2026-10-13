@@ -47,6 +47,14 @@ rsync -a "$SOURCE/core/" "$STAGED/core/"   # includes core/web/src/scripts/valid
 : "${PB_API_TOKEN:?stage-release.sh requires PB_API_TOKEN; refusing to fail-open on YAML aktiv}"
 export PB_API_TOKEN
 export PB_URL="${PB_HOST_URL:-http://127.0.0.1:8090}"
+# Health-fail mail reads SMTP_* and CHREISPLUS_SITE from this process.
+# Export them here (or in the timer); do not source Node's env file.
+: "${SMTP_HOST:?stage-release.sh requires SMTP_HOST for harvest alerts}"
+: "${SMTP_PORT:?stage-release.sh requires SMTP_PORT for harvest alerts}"
+: "${SMTP_USER:?stage-release.sh requires SMTP_USER for harvest alerts}"
+: "${SMTP_PASS:?stage-release.sh requires SMTP_PASS for harvest alerts}"
+: "${SMTP_FROM:?stage-release.sh requires SMTP_FROM for harvest alerts}"
+export CHREISPLUS_SITE="${CHREISPLUS_SITE:-https://example.org}"
 
 uv run --project "$STAGED/core" chreisplus run --instance "$STAGED/instance" --force
 
@@ -56,7 +64,7 @@ BUILD_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
 CHREISPLUS_INSTANCE="$STAGED/instance" \
 CHREISPLUS_SCHEMAS="$STAGED/core/web/dist/schemas" \
 CHREISPLUS_BASE=/ \
-CHREISPLUS_SITE=https://example.org \
+CHREISPLUS_SITE="$CHREISPLUS_SITE" \
   npm run build
 BUILD_META_PATH="$STAGED/instance/state/build-meta.json"
 BUILD_STARTED_AT="$BUILD_STARTED_AT" BUILD_META_PATH="$BUILD_META_PATH" \

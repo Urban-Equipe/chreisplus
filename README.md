@@ -64,7 +64,7 @@ Server prerequisites beyond the local ones: Caddy, `rsync`, systemd. DNS must po
 
 After a harvest, `{instance}/state/run-report.json` has one entry per source (`status`, `new`, `changed`, `removed`, `errors`). `"duration"` in that file is the pipeline time in seconds. The diagnostics page shows the same report. HTTP Auth comes later: uncomment `basic_auth` in the Caddyfile after `caddy hash-password`.
 
-When `PB_API_TOKEN` is set, harvest runs are written to `quellen_laeufe`. Failures can mail `PIPELINE_ALERT_EMAIL` (default `info@chreisplus.ch`). `CHREISPLUS_SITE` is the public origin used in those links.
+When `PB_API_TOKEN` is set, harvest runs are written to `quellen_laeufe`. Failures mail `PIPELINE_ALERT_EMAIL` (default `info@chreisplus.ch`) when the harvest process has the same `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` as Node. `CHREISPLUS_SITE` must be set on that process too (public links). Do not source Node's env file into the host harvest: it may set a Docker DNS `PB_URL`.
 
 Caddy sends `X-Forwarded-Proto` and `X-Forwarded-Host` to Node. Astro checks form `Origin` against `security.allowedDomains`, filled from `CHREISPLUS_SITE`. Caddy also overwrites `X-Forwarded-For` with `{remote_host}` on form routes so clients cannot spoof the rate-limit address.
 
