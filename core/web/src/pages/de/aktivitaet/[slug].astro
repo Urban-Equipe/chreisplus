@@ -1,5 +1,6 @@
 ---
 import BeschreibungProse from "../../../components/BeschreibungProse.astro";
+import BildNachweis from "../../../components/BildNachweis.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import Header from "../../../components/Header.astro";
 import HervorhebenForm from "../../../components/HervorhebenForm.astro";
@@ -248,11 +249,14 @@ const description = entityMetaDescription({
         <article class="aktivitaet" style={detailStyles} data-pagefind-body>
           <div class="aktivitaet__frame">
             {detailModel.image.kind === "url" && (
-              <img
-                class="detail-hero__bild aktivitaet__bild"
-                src={detailModel.image.src}
-                alt={detailModel.image.alt}
-              />
+              <div class="detail-hero__media aktivitaet__bild">
+                <img
+                  class="detail-hero__bild aktivitaet__bild"
+                  src={detailModel.image.src}
+                  alt={detailModel.image.alt}
+                />
+                <BildNachweis nachweis={detailModel.imageNachweis} pageUrl={Astro.url.href} />
+              </div>
             )}
             {detailModel.image.kind === "tint" && (
               <div

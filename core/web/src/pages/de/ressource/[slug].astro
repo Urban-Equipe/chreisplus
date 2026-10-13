@@ -1,4 +1,5 @@
 ---
+import BildNachweis from "../../../components/BildNachweis.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import DetailOrt from "../../../components/DetailOrt.astro";
 import Header from "../../../components/Header.astro";
@@ -125,7 +126,10 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
       <div class="page-shell page-shell--detail-prose">
         <div class="detail-hero" style={detailStyles} data-pagefind-body>
           {detailModel.image.kind === "url" && (
-            <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
+            <div class="detail-hero__media">
+              <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
+              <BildNachweis nachweis={detailModel.imageNachweis} pageUrl={Astro.url.href} />
+            </div>
           )}
           {detailModel.image.kind === "tint" && (
             <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
