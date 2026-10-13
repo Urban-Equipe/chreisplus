@@ -18,8 +18,7 @@ const lizenzAttrs =
     : externalLinkAttrs(nachweis.lizenzHref, pageUrl);
 ---
 
-{
-  nachweis !== null && (
+{nachweis !== null && (
     <details class="bild-nachweis">
       <summary aria-label="Bildnachweis"><span aria-hidden="true">i</span></summary>
       <div class="bild-nachweis__panel">
@@ -45,5 +44,4 @@ const lizenzAttrs =
         )}
       </div>
     </details>
-  )
-}
+  )}
