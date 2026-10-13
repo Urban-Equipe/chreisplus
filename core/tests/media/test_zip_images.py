@@ -145,7 +145,8 @@ def test_zuerich_layout_uses_dotted_record_key_and_natural_order(tmp_path: Path)
                 "bild_url": expected_url("sp001", archive_path, ".jpg"),
                 "bild_quelle_url": "https://data.example.org/images.zip",
                 "bild_herkunft": "open_data",
-                "bild_urheber": None,
+                "bild_urheber": "City",
+                "bild_lizenz": "cc0",
             }
         ],
         "sp002": [],

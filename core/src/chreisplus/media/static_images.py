@@ -3,6 +3,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+from chreisplus.media.rights import image_rights
 from chreisplus.media.zip_images import MediaStats, PreparedMedia, _remove_tree
 from chreisplus.register.models import Source, StaticImageMediaConfig
 
@@ -39,7 +40,7 @@ def prepare_static_images(
             "bild_url": f"/bilder/{source.id}/{filename}",
             "bild_quelle_url": None,
             "bild_herkunft": media.bild_herkunft,
-            "bild_urheber": None,
+            **image_rights(source),
         }
         for record in records:
             record["_media"] = {"bilder": [dict(item)]}

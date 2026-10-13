@@ -2229,6 +2229,8 @@ def test_static_image_is_published_once_for_every_record(tmp_path: Path):
             {
                 "bild_url": "/bilder/places/logo.png",
                 "bild_herkunft": "erlaubnis",
+                "bild_urheber": "City",
+                "bild_lizenz": "urheberrecht-vorbehalten",
             }
         ]
     before = tree_bytes(instance / "data")
