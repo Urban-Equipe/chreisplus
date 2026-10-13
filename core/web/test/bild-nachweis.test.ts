@@ -83,6 +83,14 @@ describe("bildNachweis", () => {
     expect(bildNachweis({})).toBeNull();
     expect(bildNachweis(null)).toBeNull();
   });
+
+  it("returns null when only a quelle URL exists", () => {
+    expect(
+      bildNachweis({
+        bild_quelle_url: "https://data.stadt-zuerich.ch/images.zip",
+      }),
+    ).toBeNull();
+  });
 });
 
 describe("BildNachweis.astro", () => {

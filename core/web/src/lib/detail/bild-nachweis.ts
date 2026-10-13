@@ -44,7 +44,7 @@ export function bildNachweis(
     bild.bild_lizenz === "urheberrecht-vorbehalten"
       ? LIZENZ[bild.bild_lizenz]
       : null;
-  if (quelleText === null && quelleHref === null && lizenz === null) {
+  if (quelleText === null && lizenz === null) {
     return null;
   }
   return {
