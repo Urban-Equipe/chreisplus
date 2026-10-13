@@ -80,9 +80,10 @@ def overlay_local_fotos(
                 "bilder": [
                     {
                         "bild_url": f"/bilder/{source.id}/{filename}",
-                        "bild_quelle_url": None,
+                        "bild_quelle_url": fotos.quelle_url,
                         "bild_herkunft": fotos.herkunft,
-                        "bild_urheber": None,
+                        "bild_urheber": fotos.urheber,
+                        "bild_lizenz": fotos.lizenz,
                     }
                 ]
             }

@@ -54,9 +54,10 @@ def test_overlay_attaches_matching_file_and_skips_the_rest(tmp_path: Path):
     assert records[0]["_media"]["bilder"] == [
         {
             "bild_url": f"/bilder/places/{filename}",
-            "bild_quelle_url": None,
+            "bild_quelle_url": "https://urban-equipe.ch",
             "bild_herkunft": "erlaubnis",
-            "bild_urheber": None,
+            "bild_urheber": "Urban Equipe, 2026",
+            "bild_lizenz": "cc-by-sa-4.0",
         }
     ]
     assert "_media" not in records[1]
