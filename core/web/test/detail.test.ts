@@ -20,6 +20,7 @@ import {
   formatStandVisible,
   formatWallClock,
   formatWallDate,
+  formatWallDateLong,
   formatWallTime,
   provenanceQuelleLinks,
   quelleLinkText,
@@ -392,6 +393,18 @@ describe("formatWallDate", () => {
 
   it("returns empty string when the string does not parse", () => {
     expect(formatWallDate("not-a-date")).toBe("");
+  });
+});
+
+describe("formatWallDateLong", () => {
+  it("returns weekday, day, month name, and year from the wall date", () => {
+    expect(formatWallDateLong("2026-12-02T16:00:00+01:00")).toBe(
+      "Mittwoch, 2. Dezember 2026",
+    );
+  });
+
+  it("returns empty string when the string does not parse", () => {
+    expect(formatWallDateLong("not-a-date")).toBe("");
   });
 });
 
