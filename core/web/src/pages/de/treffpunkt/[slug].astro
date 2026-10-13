@@ -1,5 +1,6 @@
 ---
 import AgendaDayGroups from "../../../components/AgendaDayGroups.astro";
+import BeschreibungProse from "../../../components/BeschreibungProse.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import EntryCard from "../../../components/EntryCard.astro";
 import Header from "../../../components/Header.astro";
@@ -213,7 +214,9 @@ const zeitLabel =
           )}
           <div class="detail-hero__copy treffpunkt__copy">
             <h1>{title}</h1>
-            {capped !== null && <p class="detail-prose__beschreibung">{capped}</p>}
+            {rawBeschreibung !== null && (
+              <BeschreibungProse text={rawBeschreibung} />
+            )}
             {quelleLinks.map((link) => (
               <p>
                 Quelle: <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>

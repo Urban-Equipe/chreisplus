@@ -1,6 +1,6 @@
 ---
-import { beschreibungBlocks, type ProsePart } from "../lib/detail/format";
-import { externalLinkAttrs } from "../lib/external-link";
+import { beschreibungBlocks } from "../lib/detail/format";
+import BeschreibungBlock from "./BeschreibungBlock.astro";
 
 interface Props {
   text: string;
@@ -9,32 +9,127 @@ interface Props {
 const blocks = beschreibungBlocks(Astro.props.text);
 ---
 
-<div class="detail-prose__beschreibung">
-  {blocks.map((block) =>
-      block.kind === "ul" ? (
-        <ul class="detail-prose__liste">
-          {block.items.map((item) => (
-            <li>
-              {item.map((part: ProsePart) =>
-                part.kind === "link" ? (
-                  <a href={part.href} {...externalLinkAttrs(part.href, Astro.url.href)}>{part.text}</a>
-                ) : (
-                  part.text
-                ),
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>
-          {block.parts.map((part: ProsePart) =>
-            part.kind === "link" ? (
-              <a href={part.href} {...externalLinkAttrs(part.href, Astro.url.href)}>{part.text}</a>
-            ) : (
-              part.text
-            ),
-          )}
-        </p>
-      ),
-    )}
+<div class="detail-prose">
+  <div class="detail-prose__beschreibung" id="beschreibung-text">
+    {blocks.map((block) => <BeschreibungBlock block={block} />)}
+  </div>
+  <button
+    type="button"
+    class="detail-prose__toggle"
+    hidden
+    aria-expanded="false"
+    aria-controls="beschreibung-text"
+  >
+    <span class="detail-prose__label-mehr">Weiterlesen</span>
+    <span class="detail-prose__label-weniger">Weniger anzeigen</span>
+    <svg
+      class="detail-prose__arrow"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M12 5v14M6 13l6 6 6-6"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      ></path>
+    </svg>
+  </button>
 </div>
+<noscript>
+  <style>
+  .detail-prose__beschreibung {
+    max-height: none;
+    overflow: visible;
+  }
+  </style>
+</noscript>
+
+<script>
+function lastFullLine(text: HTMLElement, cap: number): number {
+  const top = text.getBoundingClientRect().top;
+  const limit = top + cap;
+  let last = top;
+  const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    const value = node.textContent ?? "";
+    if (value.trim() !== "") {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        if (rect.height > 0 && rect.bottom <= limit + 0.5) {
+          last = Math.max(last, rect.bottom);
+        }
+      }
+    }
+    node = walker.nextNode();
+  }
+  return Math.ceil(last - top);
+}
+
+function applyBeschreibungClamp(root: HTMLElement): void {
+  const text = root.querySelector(".detail-prose__beschreibung");
+  const button = root.querySelector(".detail-prose__toggle");
+  if (
+    !(text instanceof HTMLElement) ||
+    !(button instanceof HTMLButtonElement)
+  ) {
+    return;
+  }
+  const open = root.classList.contains("is-open");
+  text.style.maxHeight = "";
+  if (open) {
+    button.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    return;
+  }
+  const cap = text.clientHeight;
+  const overflows = text.scrollHeight > cap + 1;
+  if (!overflows) {
+    button.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    return;
+  }
+  const snapped = lastFullLine(text, cap);
+  if (snapped > 0 && snapped < cap) {
+    text.style.maxHeight = `${snapped}px`;
+  }
+  button.hidden = false;
+  button.setAttribute("aria-expanded", "false");
+}
+
+function bindBeschreibung(root: HTMLElement): void {
+  const button = root.querySelector(".detail-prose__toggle");
+  if (
+    !(button instanceof HTMLButtonElement) ||
+    button.dataset.bound === "true"
+  ) {
+    return;
+  }
+  button.dataset.bound = "true";
+  button.addEventListener("click", () => {
+    root.classList.toggle("is-open");
+    applyBeschreibungClamp(root);
+  });
+  applyBeschreibungClamp(root);
+}
+
+function bindAllBeschreibung(): void {
+  for (const node of document.querySelectorAll(".detail-prose")) {
+    if (node instanceof HTMLElement) {
+      bindBeschreibung(node);
+      applyBeschreibungClamp(node);
+    }
+  }
+}
+
+bindAllBeschreibung();
+document.fonts?.ready.then(bindAllBeschreibung);
+window.addEventListener("resize", bindAllBeschreibung);
+</script>

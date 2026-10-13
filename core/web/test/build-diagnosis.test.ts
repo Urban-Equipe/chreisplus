@@ -679,7 +679,11 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect((parkHtml.match(/<form/g) ?? []).length).toBeGreaterThanOrEqual(2);
       expect(parkHtml).toContain(`${"a".repeat(159)}…`);
-      expect(parkHtml).not.toContain("XYZPARK");
+      const parkHead = parkHtml.slice(0, parkHtml.indexOf("<body"));
+      expect(parkHead).not.toContain("XYZPARK");
+      const parkBody = parkHtml.slice(parkHtml.indexOf("<body"));
+      expect(parkBody).toContain(`${"a".repeat(160)}XYZPARK`);
+      expect(parkBody).toContain('class="detail-prose__toggle" hidden');
       expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
       expect(parkHtml).toContain('href="/de/ressource/kueche/"');
       expectEntryCardInSection(parkHtml, "Aktivitäten", {

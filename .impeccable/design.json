@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-08T17:00:00.000Z",
+  "generatedAt": "2026-10-13T07:05:00.000Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -534,10 +534,10 @@
       "Do keep the surface quiet and let listing content (photos, titles, marker-links) supply energy.",
       "Do map colour only to Aktivität / Ressource / Treffpunkt using the season × type table in Colors, then pair it with a stable category icon.",
       "Do put a marker-link on every card and detail, with a brush-shaped fill and a focus outline (never an underline), and keep APCA/WCAG pairs green for every season.",
-      "Do self-host Roboto Regular + Black (woff2, font-display: swap) and every other asset (scripts, tiles, icons) on our hosts.",
+      "Do self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons) on our hosts.",
       "Do design mobile first: menu control on the logo row below `64rem`, accordion type nav from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
-      "Do use ink {colors.ink} (not #000000), paper white, and muted {colors.muted} as season-stable neutrals.",
-      "Do label Ressourcen in the header as räume · wissen · unterstützung.",
+      "Do use ink `{colors.ink}` (not `#000000`), paper white, and muted `{colors.muted}` as season-stable neutrals.",
+      "Do label Ressourcen in the header as `räume · wissen · unterstützung`.",
       "Do follow the Image Cascade Rule; Ressource stays tint + icon in this system.",
       "Do put Aktivität start/end/recurrence in the left when-rail (clock Black, date Regular), not in the description paragraph.",
       "Do invert action buttons between the primary face (ink fill, paper content) and the secondary face (paper fill, ink content, ink border) in 180ms."
@@ -545,9 +545,9 @@
     "donts": [
       "Don't underline marker-links; the brush fill is the highlight. Focus uses outline.",
       "Don't load Google Fonts, serif faces, or any font/script/tile/cookie from a foreign host.",
-      "Don't use pure black #000000 for ink or wordmark.",
+      "Don't use pure black `#000000` for ink or wordmark.",
       "Don't treat the desktop mockup mega-menu (three always-open columns) as the mobile or default system.",
-      "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native <details> overlay in FilterBar.",
+      "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native `<details>` overlay in FilterBar.",
       "Don't revive two-letter oversized graphics or Ressource photos.",
       "Don't invent testimonials, partner logos, usage numbers, or extra public locales.",
       "Don't add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.",

@@ -1,4 +1,5 @@
 ---
+import BeschreibungProse from "../../../components/BeschreibungProse.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import DetailOrt from "../../../components/DetailOrt.astro";
 import Header from "../../../components/Header.astro";
@@ -131,7 +132,9 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
             <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
           )}
           <h1>{title}</h1>
-          {capped !== null && <p>{capped}</p>}
+          {rawBeschreibung !== null && (
+            <BeschreibungProse text={rawBeschreibung} />
+          )}
           {treffpunktOk !== null && (
             <p>
               <a href={entityPath("treffpunkt", slugOf(treffpunktOk), base)}>
