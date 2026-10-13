@@ -173,6 +173,9 @@ geo:
     max_lon: 8.63
 fotos:
   herkunft: erlaubnis
+  lizenz: cc-by-sa-4.0
+  urheber: "Urban Equipe, 2026"
+  quelle_url: https://urban-equipe.ch
   dateien:
     pa002: assets/lettenareal.jpeg
     pa046: assets/mfo_park.jpeg

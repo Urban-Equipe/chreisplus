@@ -24,7 +24,13 @@ def _source(dateien: dict[str, str]) -> Source:
         lizenz="cc0",
         bildrechte="keine",
         aktiv=True,
-        fotos=LocalFotos(herkunft="erlaubnis", dateien=dateien),
+        fotos=LocalFotos(
+            herkunft="erlaubnis",
+            lizenz="cc-by-sa-4.0",
+            urheber="Urban Equipe, 2026",
+            quelle_url="https://urban-equipe.ch",
+            dateien=dateien,
+        ),
     )
 
 

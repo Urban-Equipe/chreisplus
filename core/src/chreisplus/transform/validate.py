@@ -51,6 +51,13 @@ def validate_entity(
     return errors
 
 
+def _schema_error(error: jsonschema.ValidationError) -> str:
+    path = ".".join(str(part) for part in error.absolute_path)
+    if not path:
+        return error.message
+    return f"{path}: {error.message}"
+
+
 def validate_quelle(doc: dict[str, Any]) -> list[str]:
     validator = jsonschema.Draft202012Validator(_load_schema("quelle.json"))
-    return [e.message for e in validator.iter_errors(doc)]
+    return [_schema_error(e) for e in validator.iter_errors(doc)]

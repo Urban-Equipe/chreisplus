@@ -950,6 +950,9 @@ mapping:
   titel: properties.name
 fotos:
   herkunft: erlaubnis
+  lizenz: cc-by-sa-4.0
+  urheber: "Urban Equipe, 2026"
+  quelle_url: https://urban-equipe.ch
   dateien:
     pa046: assets/park.jpeg
 lizenz: cc0
@@ -973,7 +976,23 @@ def test_loads_fotos_next_to_the_source(tmp_path: Path):
 
     assert isinstance(source.fotos, LocalFotos)
     assert source.fotos.herkunft == "erlaubnis"
+    assert source.fotos.lizenz == "cc-by-sa-4.0"
+    assert source.fotos.urheber == "Urban Equipe, 2026"
+    assert source.fotos.quelle_url == "https://urban-equipe.ch"
     assert source.fotos.dateien == {"pa046": str(jpeg.resolve())}
+
+
+def test_fotos_rejects_missing_or_non_http_quelle_url(tmp_path: Path):
+    path = tmp_path / "places.yml"
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "park.jpeg").write_bytes(JPEG_MAGIC)
+    broken = FOTOS_YML.replace(
+        "quelle_url: https://urban-equipe.ch",
+        "quelle_url: /not-a-url",
+    )
+    path.write_text(broken, encoding="utf-8")
+    with pytest.raises(ValueError, match="quelle_url"):
+        load_quelle_file(path)
 
 
 def test_fotos_nfd_path_finds_nfc_file(tmp_path: Path):

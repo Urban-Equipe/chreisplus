@@ -85,7 +85,11 @@
             "type": "string",
             "enum": ["eigen", "open_data", "erlaubnis", "quelle", "fallback"]
           },
-          "bild_urheber": {"type": ["string", "null"]}
+          "bild_urheber": {"type": ["string", "null"]},
+          "bild_lizenz": {
+            "type": ["string", "null"],
+            "enum": ["cc0", "cc-by-sa-4.0", "urheberrecht-vorbehalten", null]
+          }
         }
       }
     },
