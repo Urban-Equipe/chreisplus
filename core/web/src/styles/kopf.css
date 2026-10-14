@@ -209,14 +209,16 @@
   }
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .site-header__group:hover .site-header__arrow-nudge {
     animation: site-header-arrow-bounce 1s ease;
   }
 }
 
-.site-header__group:focus-visible .site-header__arrow-nudge {
-  animation: site-header-arrow-bounce 1s ease;
+@media (prefers-reduced-motion: no-preference) {
+  .site-header__group:focus-visible .site-header__arrow-nudge {
+    animation: site-header-arrow-bounce 1s ease;
+  }
 }
 
 .site-header__group--current {
@@ -556,9 +558,5 @@
   .site-header,
   .site-menu__toggle {
     transition: none;
-  }
-
-  .site-header__arrow-nudge {
-    animation: none;
   }
 }

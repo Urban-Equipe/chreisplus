@@ -84,8 +84,11 @@ describe("SiteKopf and card-list markup", () => {
     );
     expect(reducedMotionBlock).not.toContain(".site-header__links li");
     expect(reducedMotionBlock).toContain("transition: none");
-    expect(reducedMotionBlock).toContain(".site-header__arrow-nudge");
+    expect(reducedMotionBlock).not.toContain("site-header-arrow-bounce");
     expect(css).toContain("@keyframes site-header-arrow-bounce");
+    expect(css).toContain(
+      "(hover: hover) and (prefers-reduced-motion: no-preference)",
+    );
     expect(css).toContain(
       ".site-header__group:hover .site-header__arrow-nudge",
     );
