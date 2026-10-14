@@ -3,30 +3,100 @@ import type { AgendaWeekDay } from "../lib/agenda/week";
 
 interface Props {
   days: AgendaWeekDay[];
+  prevHref: string | null;
+  nextHref: string;
 }
 
-const { days } = Astro.props;
+const { days, prevHref, nextHref } = Astro.props;
 ---
 
-<nav class="agenda-rail" data-agenda-rail aria-label="Tage">
-  <div class="agenda-rail__track">
-    {days.map((day) => ( // biome-ignore lint/a11y/useAnchorContent: Accessible name is aria-label; visible spans stay aria-hidden so only one name is announced.
-      <a class="agenda-rail__day" href={day.href} aria-label={day.labelLong}>
-        <span class="agenda-rail__long" aria-hidden="true">{day.labelLong}</span>
-        <span class="agenda-rail__short" aria-hidden="true">{day.labelShort}</span>
-      </a>
-    ))}
-  </div>
-  <div class="agenda-rail__dial" data-agenda-rail-dial aria-hidden="true">
-    <div class="agenda-rail__dial-labels">
-      {days.map((day) => (
-        <span class="agenda-rail__day">
-          <span class="agenda-rail__long">{day.labelLong}</span>
-          <span class="agenda-rail__short">{day.labelShort}</span>
-        </span>
+<nav class="agenda-rail" id="woche" data-agenda-rail aria-label="Tage">
+  {prevHref === null ? (
+    <span class="agenda-rail__step" aria-disabled="true">
+      <span class="visually-hidden">Vorherige Woche</span>
+      <svg
+        class="agenda-rail__chevron"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 12 16"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M8.2 2.4 3.2 8l5 5.6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+    </span>
+  ) : (
+    <a class="agenda-rail__step" href={prevHref}>
+      <span class="visually-hidden">Vorherige Woche</span>
+      <svg
+        class="agenda-rail__chevron"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 12 16"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M8.2 2.4 3.2 8l5 5.6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+    </a>
+  )}
+  <div class="agenda-rail__days">
+    <div class="agenda-rail__track">
+      {days.map((day) => ( // biome-ignore lint/a11y/useAnchorContent: Accessible name is aria-label; visible spans stay aria-hidden so only one name is announced.
+        <a class="agenda-rail__day" href={day.href} aria-label={day.labelLong}>
+          <span class="agenda-rail__weekday" aria-hidden="true">
+            <span class="agenda-rail__long">{day.labelWeekday}</span>
+            <span class="agenda-rail__short">{day.labelShort}</span>
+          </span>
+          <span class="agenda-rail__date" aria-hidden="true">{day.labelDate}</span>
+        </a>
       ))}
     </div>
+    <div class="agenda-rail__dial" data-agenda-rail-dial aria-hidden="true">
+      <div class="agenda-rail__dial-labels">
+        {days.map((day) => (
+          <span class="agenda-rail__day">
+            <span class="agenda-rail__weekday">
+              <span class="agenda-rail__long">{day.labelWeekday}</span>
+              <span class="agenda-rail__short">{day.labelShort}</span>
+            </span>
+            <span class="agenda-rail__date">{day.labelDate}</span>
+          </span>
+        ))}
+      </div>
+    </div>
   </div>
+  <a class="agenda-rail__step" href={nextHref}>
+    <span class="visually-hidden">Nächste Woche</span>
+    <svg
+      class="agenda-rail__chevron"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 12 16"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M3.8 2.4 8.8 8l-5 5.6"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      ></path>
+    </svg>
+  </a>
 </nav>
 
 <script src="../scripts/agenda-day-rail-client.ts"></script>

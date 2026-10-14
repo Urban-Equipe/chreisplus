@@ -1,9 +1,44 @@
 import { revealHeaderBeforeJump, SITE_HEADER_REVEAL } from "./site-header";
 
 export const AGENDA_RAIL_DRAGGING_CLASS = "agenda-rail--dragging";
+export const AGENDA_WOCHE_SCROLL_KEY = "agenda-woche-scroll";
+export const AGENDA_WOCHE_INSTANT_CLASS = "agenda-woche-instant";
+export const AGENDA_WOCHE_JUMP_CLASS = "agenda-woche-jump";
 
 export function jumpScrollBehavior(reducedMotion: boolean): ScrollBehavior {
   return reducedMotion ? "instant" : "smooth";
+}
+
+export function weekChangeScrollKind(scrollY: number): "smooth" | "instant" {
+  return scrollY >= 8 ? "instant" : "smooth";
+}
+
+export function applyWocheScroll(): void {
+  if (window.location.hash !== "#woche") {
+    return;
+  }
+  let kind: string | null = "smooth";
+  try {
+    kind = sessionStorage.getItem(AGENDA_WOCHE_SCROLL_KEY);
+    sessionStorage.removeItem(AGENDA_WOCHE_SCROLL_KEY);
+  } catch {
+    kind = "smooth";
+  }
+  const instant =
+    kind === "instant" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.add(AGENDA_WOCHE_JUMP_CLASS);
+  if (instant) {
+    document.documentElement.classList.add(AGENDA_WOCHE_INSTANT_CLASS);
+  }
+  const header = document.querySelector(".site-header");
+  if (header instanceof HTMLElement) {
+    header.classList.add("site-header--concealed");
+  }
+  document.getElementById("woche")?.scrollIntoView({
+    block: "start",
+    behavior: instant ? "instant" : "smooth",
+  });
 }
 
 export function dialTFromAnchor(anchorY: number, tops: number[]): number {
@@ -85,6 +120,10 @@ function sectionTops(nav: HTMLElement): number[] {
   });
 }
 
+function daysBox(nav: HTMLElement): HTMLElement {
+  return nav.querySelector<HTMLElement>(".agenda-rail__days") ?? nav;
+}
+
 function railCover(nav: HTMLElement): number {
   const rect = nav.getBoundingClientRect();
   const offset =
@@ -102,7 +141,7 @@ function applyDial(nav: HTMLElement, dialT: number): void {
   if (dial === null || labels === null) {
     return;
   }
-  const slot = nav.clientWidth / 7;
+  const slot = daysBox(nav).clientWidth / 7;
   const x = dialT * slot;
   dial.style.transform = `translateX(${x}px)`;
   labels.style.transform = `translateX(${-x}px)`;
@@ -163,7 +202,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     if (Math.abs(clientX - startX) > 4) {
       moved = true;
     }
-    const rect = nav.getBoundingClientRect();
+    const rect = daysBox(nav).getBoundingClientRect();
     const slot = rect.width / 7;
     const dialT = dialTFromClientX(
       clientX,
@@ -209,7 +248,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     lastAppliedX = Number.NaN;
     stopWindowDrag();
     if (allowClick && !moved) {
-      const rect = nav.getBoundingClientRect();
+      const rect = daysBox(nav).getBoundingClientRect();
       const index = Math.min(
         lastIndex,
         Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * 7)),
@@ -289,7 +328,7 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     startX = event.clientX;
     lastAppliedX = Number.NaN;
     tops = sectionTops(nav);
-    const rect = nav.getBoundingClientRect();
+    const rect = daysBox(nav).getBoundingClientRect();
     const slot = rect.width / 7;
     const current = dialTFromAnchor(window.scrollY + railCover(nav), tops);
     grabOffset = grabOffsetFromClientX(event.clientX, rect.left, slot, current);
@@ -313,6 +352,34 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
     resizeObserver.observe(layoutRoot);
   }
 
+  const rememberWocheScroll = () => {
+    try {
+      sessionStorage.setItem(
+        AGENDA_WOCHE_SCROLL_KEY,
+        weekChangeScrollKind(window.scrollY),
+      );
+    } catch {
+      // Private mode still gets the CSS default.
+    }
+  };
+
+  const onWocheClick = (event: Event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const link = target.closest("a[href]");
+    if (link instanceof HTMLAnchorElement && link.hash === "#woche") {
+      rememberWocheScroll();
+    }
+  };
+
+  const datumForm = nav
+    .closest(".page-shell")
+    ?.querySelector("form.filter-bar__datum");
+  datumForm?.addEventListener("submit", rememberWocheScroll);
+  document.addEventListener("click", onWocheClick, true);
+
   window.addEventListener("scroll", syncFromScroll, { passive: true });
   window.addEventListener("resize", onLayout);
   window.addEventListener("load", onLayout);
@@ -322,6 +389,8 @@ export function mountAgendaDayRail(nav: HTMLElement): () => void {
   return () => {
     stopWindowDrag();
     resizeObserver?.disconnect();
+    datumForm?.removeEventListener("submit", rememberWocheScroll);
+    document.removeEventListener("click", onWocheClick, true);
     window.removeEventListener("scroll", syncFromScroll);
     window.removeEventListener("resize", onLayout);
     window.removeEventListener("load", onLayout);

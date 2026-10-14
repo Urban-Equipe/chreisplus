@@ -1,5 +1,6 @@
 ---
 import { agendaFilterPath } from "../lib/agenda/paths";
+import { withWocheHash } from "../lib/agenda/week";
 import {
   kreisNumbers,
   loadKategorien,
@@ -18,6 +19,7 @@ import { resolveConfiguredIconSrc } from "../lib/liste/card";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
 import type { ZeitFacette } from "../lib/zeit/windows";
+import AgendaKalender from "./AgendaKalender.astro";
 import AnsichtNav from "./AnsichtNav.astro";
 import CategoryIconChip from "./CategoryIconChip.astro";
 import NavArrow from "./NavArrow.astro";
@@ -26,9 +28,19 @@ interface Props {
   state: FilterState;
   base: string;
   current: "liste" | "karte" | "agenda";
+  agendaVon?: string | null;
+  agendaToday?: string;
+  agendaWeekStart?: string;
 }
 
-const { state, base, current } = Astro.props;
+const {
+  state,
+  base,
+  current,
+  agendaVon = null,
+  agendaToday,
+  agendaWeekStart,
+} = Astro.props;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
@@ -40,7 +52,7 @@ const hrefFor =
   current === "karte"
     ? (next: FilterState) => karteFilterPath(next, base)
     : current === "agenda"
-      ? (next: FilterState) => agendaFilterPath(next, base)
+      ? (next: FilterState) => agendaFilterPath(next, base, agendaVon)
       : (next: FilterState) => filterPagePath(next, base);
 const quartierDef =
   state.quartier === null
@@ -89,6 +101,33 @@ const typeVars =
         );
       })}
     </ul>
+    {current === "agenda" && agendaToday !== undefined && agendaWeekStart !== undefined && (
+      <form
+        class="filter-bar__datum"
+        method="get"
+        action={withWocheHash(agendaFilterPath(state, base))}
+      >
+        <label>
+          <span class="visually-hidden">Datum</span>
+          <input
+            type="date"
+            name="von"
+            min={agendaToday}
+            value={agendaWeekStart}
+            required
+          />
+        </label>
+        <button type="submit" aria-label="Anzeigen">
+          <NavArrow />
+        </button>
+        <AgendaKalender
+          state={state}
+          base={base}
+          today={agendaToday}
+          selected={agendaWeekStart}
+        />
+      </form>
+    )}
     {current !== "agenda" && state.typ !== "treffpunkt" && (
       <p class="filter-bar__zeit">
         {ZEIT_LABELS.map(({ value, label }) => (

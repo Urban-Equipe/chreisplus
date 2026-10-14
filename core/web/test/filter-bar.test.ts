@@ -30,6 +30,12 @@ describe("FilterBar", () => {
     expect(src).not.toContain("Heute");
     expect(src).not.toContain("Dieses Wochenende");
     expect(src).toContain("Diese Woche");
+    expect(src).toContain('type="date"');
+    expect(src).toContain('name="von"');
+    expect(src).toContain("filter-bar__datum");
+    expect(src).toContain("AgendaKalender");
+    expect(src).toContain('aria-label="Anzeigen"');
+    expect(src).toContain("withWocheHash");
     expect(src).not.toContain("LIST_HEADING");
     expect(src).not.toContain("withTyp");
   });
@@ -137,6 +143,23 @@ describe("FilterBar", () => {
       );
       expect(src).toMatch(/\{\s*\.\.\.state,\s*zeit:\s*null\s*\}/);
     }
+  });
+
+  it("blocks the native date picker once the ink calendar is mounted", () => {
+    const kalender = readFileSync(
+      join(webRoot, "src/scripts/agenda-kalender.ts"),
+      "utf8",
+    );
+    expect(kalender).toContain("input.showPicker = () => {}");
+    expect(kalender).toContain('addEventListener("mousedown"');
+    expect(kalender).toContain('addEventListener("click"');
+    expect(kalender).toContain("capture: true");
+    expect(css).toContain(
+      '.filter-bar__datum--js input[type="date"]::-webkit-calendar-picker-indicator',
+    );
+    expect(css).toMatch(
+      /\.filter-bar__datum--js input\[type="date"\]::-webkit-calendar-picker-indicator\s*\{[^}]*pointer-events:\s*none/s,
+    );
   });
 
   it("types AnsichtNav views so agenda push type-checks", () => {

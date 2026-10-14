@@ -127,7 +127,8 @@ a {
   .abo-form button,
   .hervorheben button,
   .kreis-more,
-  .aktivitaet__more
+  .aktivitaet__more,
+  .filter-bar__datum > button
 ) {
   background: var(--color-ink, #231f20);
   border: 2px solid var(--color-ink, #231f20);
@@ -148,7 +149,8 @@ a {
   .abo-form button,
   .hervorheben button,
   .kreis-more,
-  .aktivitaet__more
+  .aktivitaet__more,
+  .filter-bar__datum > button
 ):hover:not(:disabled) {
   background: var(--color-paper, #fff);
   color: var(--color-ink, #231f20);
@@ -161,7 +163,8 @@ a {
   .abo-form button,
   .hervorheben button,
   .kreis-more,
-  .aktivitaet__more
+  .aktivitaet__more,
+  .filter-bar__datum > button
 ):disabled {
   cursor: default;
 }
@@ -174,7 +177,8 @@ a {
     .abo-form button,
     .hervorheben button,
     .kreis-more,
-    .aktivitaet__more
+    .aktivitaet__more,
+    .filter-bar__datum > button
   ) {
     transition: none;
   }

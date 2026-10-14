@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  headerStartsConcealed,
   nextHeaderConcealed,
   revealHeaderBeforeJump,
 } from "../src/scripts/site-header";
@@ -41,6 +42,14 @@ describe("nextHeaderConcealed", () => {
       concealed: true,
       anchor: 10,
     });
+  });
+});
+
+describe("headerStartsConcealed", () => {
+  it("starts hidden on a week jump so the bar does not animate in", () => {
+    expect(headerStartsConcealed(0, 0, "")).toBe(false);
+    expect(headerStartsConcealed(80, 0, "")).toBe(true);
+    expect(headerStartsConcealed(0, 0, "#woche")).toBe(true);
   });
 });
 

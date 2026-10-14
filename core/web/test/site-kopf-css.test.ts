@@ -133,6 +133,9 @@ describe("SiteKopf and card-list markup", () => {
       /\.site-header\s*\{[^}]*padding-block:\s*calc\(0\.75rem \+ env\(safe-area-inset-top, 0px\)\) 0/s,
     );
     expect(css).toMatch(
+      /html:is\(:has\(#woche:target\), \.agenda-woche-jump\) \.site-header\s*\{[^}]*transition:\s*none/s,
+    );
+    expect(css).toMatch(
       /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header::before\s*\{[^}]*box-shadow:\s*0 -6rem 0 0 var\(--color-paper, #fff\)/s,
     );
     expect(css).toMatch(
