@@ -97,7 +97,7 @@ const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
   </head>
   <body>
     <main class="page-shell page-shell--wide">
-      <Header base={base} filterState={state} />
+      <Header base={base} filterState={state} view="liste" />
       <h1 class="visually-hidden">{heading}</h1>
       <FilterBar state={state} base={base} current="liste" />
       {slice.items.length === 0 ? (
