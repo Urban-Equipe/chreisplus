@@ -16,6 +16,12 @@ describe("FilterBar", () => {
     expect(src).toContain("CategoryIconChip");
     expect(src).toContain("filter-bar__kategorie-name");
     expect(src).toContain('class="hl2 filter-bar__kategorie-name"');
+    expect(css).toMatch(
+      /html:has\(\.filter-bar--kategorien-unten\)\s*\{[^}]*scroll-padding-bottom:\s*var\(--kategorie-leiste\)/s,
+    );
+    expect(css).toMatch(
+      /\.page-shell:has\(\.filter-bar--kategorien-unten\)\s*\{[^}]*padding-block-end:\s*var\(--kategorie-leiste\)/s,
+    );
     expect(src).toContain("toggleKategorie");
     expect(src).toContain("withZeit");
     expect(src).toContain('aria-label="Filter"');
@@ -37,7 +43,6 @@ describe("FilterBar", () => {
     expect(src).toContain("filter-bar__datum");
     expect(src).toContain("AgendaKalender");
     expect(src).toContain('aria-label="Anzeigen"');
-    expect(src).toContain("withWocheHash");
     expect(src).not.toContain("LIST_HEADING");
     expect(src).not.toContain("withTyp");
   });

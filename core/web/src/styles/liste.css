@@ -378,6 +378,19 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 }
 
 @media (max-width: 63.999rem) {
+  html:has(.filter-bar--kategorien-unten) {
+    --kategorie-leiste: calc(
+      0.65rem +
+      2.75rem +
+      0.25rem +
+      1.1rem +
+      0.65rem +
+      0.5rem +
+      env(safe-area-inset-bottom, 0px)
+    );
+    scroll-padding-bottom: var(--kategorie-leiste);
+  }
+
   .filter-bar--kategorien-unten .filter-bar__kategorien {
     background: var(--color-paper, #fff);
     border-block-start: 1px solid
@@ -400,14 +413,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   }
 
   .page-shell:has(.filter-bar--kategorien-unten) {
-    padding-block-end: calc(
-      0.65rem +
-      2.75rem +
-      0.25rem +
-      1.1rem +
-      0.65rem +
-      env(safe-area-inset-bottom, 0px)
-    );
+    padding-block-end: var(--kategorie-leiste);
   }
 
   html:has(.site-menu__state:checked)
@@ -617,10 +623,6 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 html:has(.agenda-rail) {
   --agenda-rail-height: 3.5rem;
   scroll-behavior: smooth;
-}
-
-html.agenda-woche-instant:has(.agenda-rail) {
-  scroll-behavior: auto;
 }
 
 html.agenda-rail--dragging {
