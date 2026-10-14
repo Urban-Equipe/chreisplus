@@ -1,5 +1,4 @@
 import {
-  dropWochePathHash,
   headerStartsConcealed,
   nextHeaderConcealed,
   SITE_HEADER_REVEAL,
@@ -15,11 +14,7 @@ function stickLine(el: HTMLElement): number {
 function mount(header: HTMLElement): void {
   const line = stickLine(header);
   let anchor = window.scrollY;
-  let concealed = headerStartsConcealed(
-    window.scrollY,
-    line,
-    window.location.hash,
-  );
+  let concealed = headerStartsConcealed(window.scrollY, line);
 
   const apply = () => {
     const stuck = window.scrollY >= line;
@@ -33,21 +28,6 @@ function mount(header: HTMLElement): void {
     );
   };
 
-  const dropWocheHash = () => {
-    document.documentElement.classList.remove("agenda-woche-jump");
-    if (!dropWochePathHash(window.location.hash)) {
-      return;
-    }
-    if (document.getElementById("woche") === null) {
-      return;
-    }
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}${window.location.search}`,
-    );
-  };
-
   const onScroll = () => {
     const y = window.scrollY;
     const next = nextHeaderConcealed(
@@ -58,9 +38,6 @@ function mount(header: HTMLElement): void {
       header.contains(document.activeElement),
       document.documentElement.classList.contains(RAIL_DRAGGING),
     );
-    if (concealed && !next.concealed) {
-      dropWocheHash();
-    }
     concealed = next.concealed;
     anchor = next.anchor;
     apply();

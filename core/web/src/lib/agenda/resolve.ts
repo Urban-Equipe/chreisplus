@@ -1,12 +1,7 @@
 import { parseFilterPath } from "../filter/parse";
 import type { FilterState } from "../filter/state";
 import { agendaFilterPath } from "./paths";
-import {
-  agendaZeitLocation,
-  clampAgendaVon,
-  isAgendaYmd,
-  withWocheHash,
-} from "./week";
+import { agendaZeitLocation, clampAgendaVon, isAgendaYmd } from "./week";
 
 export function peelAgendaVon(
   segments: string[],
@@ -60,12 +55,10 @@ export function decideAgendaPage(args: {
     }
     return {
       kind: "redirect",
-      location: withWocheHash(
-        agendaFilterPath(
-          state,
-          args.base,
-          clampAgendaVon(args.searchVon, args.now),
-        ),
+      location: agendaFilterPath(
+        state,
+        args.base,
+        clampAgendaVon(args.searchVon, args.now),
       ),
     };
   }

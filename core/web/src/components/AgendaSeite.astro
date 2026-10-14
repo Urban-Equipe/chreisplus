@@ -7,7 +7,6 @@ import {
   nextAgendaWeekStart,
   previousAgendaWeekStart,
   todayDayKey,
-  withWocheHash,
 } from "../lib/agenda/week";
 import { canonicalUrl } from "../lib/detail/paths";
 import { indexById } from "../lib/detail/related";
@@ -33,6 +32,7 @@ import AgendaDayRail from "./AgendaDayRail.astro";
 import DetailHead from "./DetailHead.astro";
 import FilterBar from "./FilterBar.astro";
 import Header from "./Header.astro";
+import KategorieLeiste from "./KategorieLeiste.astro";
 import SiteFuss from "./SiteFuss.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
@@ -151,14 +151,12 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
         days={week}
         prevHref={prevWeek === null
             ? null
-            : withWocheHash(
-                agendaFilterPath(
-                  state,
-                  base,
-                  prevWeek === todayKey ? null : prevWeek,
-                ),
+            : agendaFilterPath(
+                state,
+                base,
+                prevWeek === todayKey ? null : prevWeek,
               )}
-        nextHref={withWocheHash(agendaFilterPath(state, base, nextWeek))}
+        nextHref={agendaFilterPath(state, base, nextWeek)}
       />
       <AgendaDayGroups
         groups={remainingGroups}
@@ -178,6 +176,12 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
         labelByKey={labelByKey}
         quartierNameBySlug={quartierNameBySlug}
         empty={rows.length === 0}
+      />
+      <KategorieLeiste
+        state={state}
+        base={base}
+        current="agenda"
+        agendaVon={von}
       />
       <SiteFuss base={base} />
     </main>

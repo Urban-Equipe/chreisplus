@@ -165,21 +165,15 @@ function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-export const AGENDA_WOCHE_HASH = "#woche";
-
-export function withWocheHash(href: string): string {
-  return href.includes("#") ? href : `${href}${AGENDA_WOCHE_HASH}`;
-}
-
 export function agendaVonHref(
   path: string,
   todayKey: string,
   dayKey: string,
 ): string {
   if (dayKey <= todayKey) {
-    return withWocheHash(path);
+    return path;
   }
-  return withWocheHash(`${path}von/${dayKey}/`);
+  return `${path}von/${dayKey}/`;
 }
 
 export function agendaKalenderMonth(
