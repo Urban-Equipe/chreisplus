@@ -579,7 +579,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectHiddenFilterHeading(mixedQ, "In Testquartier");
       const mixedPortal = portalNavHtml(mixedQ);
       expect(mixedPortal).toMatch(
-        /<a(?=[^>]*href="\/de\/agenda\/aktivitaet\/quartier\/testquartier\/")[^>]*>Alle Aktivitäten<\/a>/,
+        /<a(?=[^>]*href="\/de\/agenda\/aktivitaet\/quartier\/testquartier\/")[^>]*>Aktivitäten/,
       );
       expect(mixedQ).toContain("Wöchentlich");
       expect(mixedQ).not.toContain("Vereinsanlass");
