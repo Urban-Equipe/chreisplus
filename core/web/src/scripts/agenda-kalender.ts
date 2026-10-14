@@ -75,7 +75,6 @@ export function mountAgendaKalender(root: HTMLElement): () => void {
 
   const open = () => {
     root.hidden = false;
-    input.setAttribute("aria-expanded", "true");
     const current =
       root.querySelector<HTMLElement>("[aria-current='date']") ??
       root.querySelector<HTMLElement>("a.filter-bar__kalender-day");
@@ -84,7 +83,6 @@ export function mountAgendaKalender(root: HTMLElement): () => void {
 
   const close = () => {
     root.hidden = true;
-    input.setAttribute("aria-expanded", "false");
   };
 
   let ignoreOutside = false;
@@ -147,10 +145,7 @@ export function mountAgendaKalender(root: HTMLElement): () => void {
     }
   };
 
-  input.setAttribute("aria-expanded", "false");
-  input.setAttribute("aria-controls", root.id);
-  input.setAttribute("aria-haspopup", "dialog");
-  input.showPicker = () => {};
+  input.showPicker = () => {}
   form?.classList.add("filter-bar__datum--js");
   render();
   const capture = { capture: true } as const;
