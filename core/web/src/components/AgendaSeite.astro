@@ -133,7 +133,7 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   </head>
   <body>
     <main class="page-shell page-shell--wide">
-      <Header base={base} filterState={state} />
+      <Header base={base} filterState={state} view="agenda" />
       {heading.length === 0 ? (
         <h1>Agenda</h1>
       ) : (

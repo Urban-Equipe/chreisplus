@@ -574,6 +574,38 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   display: block;
 }
 
+@media (max-width: 63.999rem) {
+  .filter-bar--ansicht-im-kopf > .ansicht-toggle {
+    display: none;
+  }
+
+  .site-header__ansicht .ansicht-toggle {
+    margin-block: 0;
+    border: 0;
+  }
+
+  .site-header__ansicht nav[aria-label="Ansicht"] a,
+  .site-header__ansicht nav[aria-label="Ansicht"] span[aria-current="page"] {
+    block-size: 2.75rem;
+    border: 2px solid var(--color-ink, #231f20);
+    box-sizing: content-box;
+    inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    padding: 0;
+  }
+
+  .site-header__ansicht nav[aria-label="Ansicht"] a + a,
+  .site-header__ansicht nav[aria-label="Ansicht"] a + span[aria-current="page"],
+  .site-header__ansicht nav[aria-label="Ansicht"] span[aria-current="page"] + a,
+  .site-header__ansicht
+    nav[aria-label="Ansicht"]
+    span[aria-current="page"]
+    + span[aria-current="page"] {
+    margin-inline-start: -2px;
+  }
+}
+
 .visually-hidden {
   block-size: 1px;
   border: 0;
