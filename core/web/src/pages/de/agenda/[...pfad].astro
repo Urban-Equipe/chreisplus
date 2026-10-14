@@ -1,13 +1,12 @@
 ---
 // Hit-path enumeration: filter-prerender integration (getStaticPaths ignored when prerender = false).
 import AgendaSeite from "../../../components/AgendaSeite.astro";
-import { agendaZeitLocation } from "../../../lib/agenda/week";
+import { decideAgendaPage } from "../../../lib/agenda/resolve";
 import {
   kreisNumbers,
   loadKategorien,
   loadQuartiere,
 } from "../../../lib/export/load-config";
-import { parseFilterPath } from "../../../lib/filter/parse";
 import { resolveInstanceDir } from "../../../lib/paths";
 import { resolveNow } from "../../../lib/zeit/now";
 
@@ -17,37 +16,29 @@ const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
 );
-const allowedKeys = new Set(loadKategorien(instanceDir).map((k) => k.key));
 const quartiere = loadQuartiere(instanceDir);
-const quartierSlugs = new Set(quartiere.map((q) => q.slug));
-const allowedKreis = new Set(kreisNumbers(quartiere));
 const raw = Astro.params.pfad;
 const segments = Array.isArray(raw)
   ? raw
   : (raw ?? "").split("/").filter((s) => s.length > 0);
-const state = parseFilterPath(
+const decision = decideAgendaPage({
   segments,
-  allowedKeys,
-  quartierSlugs,
-  allowedKreis,
-);
-if (state === null || state.page !== 1) {
+  searchVon: Astro.url.searchParams.get("von"),
+  allowedKeys: new Set(loadKategorien(instanceDir).map((k) => k.key)),
+  quartierSlugs: new Set(quartiere.map((q) => q.slug)),
+  allowedKreis: new Set(kreisNumbers(quartiere)),
+  now: resolveNow(),
+  base: import.meta.env.BASE_URL,
+});
+if (decision.kind === "not-found") {
   return new Response(null, { status: 404, statusText: "Not Found" });
 }
-if (state.zeit !== null) {
-  const location = agendaZeitLocation(
-    state,
-    resolveNow(),
-    import.meta.env.BASE_URL,
-  );
-  if (location === null) {
-    return new Response(null, { status: 404, statusText: "Not Found" });
-  }
+if (decision.kind === "redirect") {
   return new Response(null, {
     status: 302,
-    headers: { Location: location },
+    headers: { Location: decision.location },
   });
 }
 ---
 
-<AgendaSeite state={state} />
+<AgendaSeite state={decision.state} von={decision.von} />

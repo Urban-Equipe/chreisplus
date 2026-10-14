@@ -94,8 +94,14 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).not.toMatch(
       /<script\b[^>]*\btype=["']module["'][^>]*>\s*(?:import|const|document)/i,
     );
-    expect(html).toContain('aria-label="Dienstag"');
+    expect(html).toContain('aria-label="Dienstag, 1.9."');
     expect(html).toContain(">DI<");
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain('href="/de/agenda/von/2026-09-08/#woche"');
+    expect(html).toContain('id="woche"');
+    expect(html).toContain('type="date"');
+    expect(html).toContain('min="2026-09-01"');
+    expect(html).toContain('value="2026-09-01"');
     expect(html).toMatch(
       /aria-label="Filter"[\s\S]*data-agenda-rail[\s\S]*id="tag-2026-09-01"/,
     );
@@ -107,6 +113,32 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       /<time datetime="2026-09-01T16:00:00\.000Z">18:00<\/time>\s*–\s*<time datetime="2026-09-01T16:45:00\.000Z">18:45<\/time>/,
     );
     expect(heuteHtml).not.toContain("agenda-stand");
+  });
+
+  it("loads a future week from von and refuses a past query", async () => {
+    const next = await fetchSsr(origin, "/de/agenda/von/2026-09-08/");
+    expect(next.status).toBe(200);
+    const html = await next.text();
+    expect(html).toContain('id="tag-2026-09-08"');
+    expect(html).toContain('id="tag-2026-09-14"');
+    expect(html).not.toContain('id="tag-2026-09-01"');
+    expect(html).toContain('href="/de/agenda/#woche"');
+    expect(html).toContain('href="/de/agenda/von/2026-09-15/#woche"');
+    expect(html).not.toContain('aria-disabled="true"');
+
+    const query = await fetchSsr(origin, "/de/agenda/?von=2026-09-08", {
+      redirect: "manual",
+    });
+    expect(query.status).toBe(302);
+    expect(query.headers.get("location")).toMatch(
+      /\/de\/agenda\/von\/2026-09-08\/#woche$/,
+    );
+
+    const past = await fetchSsr(origin, "/de/agenda/von/2026-08-20/", {
+      redirect: "manual",
+    });
+    expect(past.status).toBe(302);
+    expect(past.headers.get("location")).toMatch(/\/de\/agenda\/$/);
   });
 
   it("redirects zeit facets to the seven-day agenda plus hash", async () => {

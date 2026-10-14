@@ -8,13 +8,16 @@ describe("agenda rail CSS", () => {
   it("sticks the rail and shortens labels below desktop", () => {
     expect(css).toMatch(/\.agenda-rail\s*\{[^}]*position:\s*sticky/s);
     expect(css).toMatch(
+      /\.agenda-rail\s*\{[^}]*scroll-margin-top:\s*var\(--site-header-offset/s,
+    );
+    expect(css).toMatch(
       /\.agenda-rail\s*\{[^}]*top:\s*var\(--site-header-offset, 0px\)/s,
     );
     expect(css).toMatch(
       /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*position:\s*sticky/s,
     );
     expect(css).toMatch(
-      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*top:\s*calc\(2\.75rem \+ 1px \+ var\(--site-header-offset, 0px\)\)/s,
+      /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*--agenda-rail-height/s,
     );
     expect(css).toMatch(
       /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day__date\s*\{[^}]*z-index:\s*3/s,
@@ -35,11 +38,25 @@ describe("agenda rail CSS", () => {
     expect(css).toMatch(/\.agenda-rail__dial\s*\{[^}]*touch-action:\s*none/s);
     expect(css).toMatch(/\.agenda-rail\s*\{[^}]*user-select:\s*none/s);
     expect(css).toMatch(/\.agenda-rail__day\s*\{[^}]*white-space:\s*nowrap/s);
+    expect(css).toContain(".agenda-rail__step");
+    expect(css).toContain(".agenda-rail__days");
+    expect(css).toContain(".filter-bar__datum");
+    expect(css).toContain(".filter-bar__kalender");
+    expect(css).toMatch(/\.filter-bar__kalender\s*\{[^}]*border-radius:\s*0/s);
+    expect(css).toMatch(
+      /\.filter-bar__datum input\[type="date"\]\s*\{[^}]*border:\s*2px solid var\(--color-ink/s,
+    );
     expect(css).toMatch(
       /\.agenda-rail__track:focus-within\s*~\s*\.agenda-rail__dial\s*\{[^}]*z-index:\s*0/s,
     );
     expect(css).toMatch(
+      /html:has\(\.agenda-rail\)\s*\{[^}]*--agenda-rail-height:\s*3\.5rem/s,
+    );
+    expect(css).toMatch(
       /html:has\(\.agenda-rail\)\s*\{[^}]*scroll-behavior:\s*smooth/s,
+    );
+    expect(css).toMatch(
+      /html\.agenda-woche-instant:has\(\.agenda-rail\)\s*\{[^}]*scroll-behavior:\s*auto/s,
     );
     expect(css).toMatch(
       /prefers-reduced-motion:\s*reduce[\s\S]*html:has\(\.agenda-rail\)\s*\{[^}]*scroll-behavior:\s*auto/s,

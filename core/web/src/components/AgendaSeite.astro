@@ -1,6 +1,14 @@
 ---
 import { agendaFilterPath } from "../lib/agenda/paths";
-import { agendaWeekDays, fillWeekGroups } from "../lib/agenda/week";
+import {
+  agendaWeekDays,
+  agendaWeekWindow,
+  fillWeekGroups,
+  nextAgendaWeekStart,
+  previousAgendaWeekStart,
+  todayDayKey,
+  withWocheHash,
+} from "../lib/agenda/week";
 import { canonicalUrl } from "../lib/detail/paths";
 import { indexById } from "../lib/detail/related";
 import { parseSiteOrigin } from "../lib/detail/site";
@@ -18,7 +26,7 @@ import {
   agendaRows,
   partitionAgendaRows,
 } from "../lib/zeit/rows";
-import { remainingWindow, windowFor } from "../lib/zeit/windows";
+import { remainingWindow } from "../lib/zeit/windows";
 import AboPanel from "./AboPanel.astro";
 import AgendaDayGroups from "./AgendaDayGroups.astro";
 import AgendaDayRail from "./AgendaDayRail.astro";
@@ -32,9 +40,10 @@ import "../styles/theme.css";
 
 interface Props {
   state: FilterState;
+  von: string | null;
 }
 
-const { state } = Astro.props;
+const { state, von } = Astro.props;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
@@ -47,16 +56,15 @@ const quartiere = loadQuartiere(instanceDir);
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const now = resolveNow();
+const week = agendaWeekDays(now, von);
+const cal = agendaWeekWindow(week[0]?.dayKey ?? todayDayKey(now));
 const filtered = applyFilter(entities, state, byId, {
   mount: "agenda",
   now,
   cutPast: false,
   quartiere,
+  timeWindow: cal,
 });
-const cal = windowFor({ zeit: null, mount: "agenda", now });
-if (cal === null) {
-  throw new Error("Agenda requires a time window");
-}
 const remaining = remainingWindow(cal, now);
 const split = partitionAgendaRows(
   agendaRows(filtered, cal),
@@ -68,8 +76,11 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
 void Astro.request.url;
 const rows = split.remaining;
 const dayGroups = agendaDayGroups(rows);
-const week = agendaWeekDays(now);
 const remainingGroups = fillWeekGroups(week, dayGroups);
+const weekStart = week[0]?.dayKey ?? todayDayKey(now);
+const todayKey = todayDayKey(now);
+const prevWeek = previousAgendaWeekStart(weekStart, now);
+const nextWeek = nextAgendaWeekStart(weekStart);
 const seenEntities = new Set<(typeof entities)[number]>();
 const uniqueEntities = rows.flatMap((row) => {
   if (seenEntities.has(row.entity)) {
@@ -87,7 +98,7 @@ const title =
 const description = `${heading.length === 0 ? "Agenda" : heading}: Aktivitäten und Termine im gewählten Zeitraum.`;
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
-const canonical = canonicalUrl(agendaFilterPath(state, base), site);
+const canonical = canonicalUrl(agendaFilterPath(state, base, von), site);
 const listJsonLd = buildListJsonLd({
   state: { ...state, page: 1 },
   heading: heading.length === 0 ? "Agenda" : heading,
@@ -128,8 +139,27 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
       ) : (
         <h1 class="visually-hidden">{heading}</h1>
       )}
-      <FilterBar state={state} base={base} current="agenda" />
-      <AgendaDayRail days={week} />
+      <FilterBar
+        state={state}
+        base={base}
+        current="agenda"
+        agendaVon={von}
+        agendaToday={todayKey}
+        agendaWeekStart={weekStart}
+      />
+      <AgendaDayRail
+        days={week}
+        prevHref={prevWeek === null
+            ? null
+            : withWocheHash(
+                agendaFilterPath(
+                  state,
+                  base,
+                  prevWeek === todayKey ? null : prevWeek,
+                ),
+              )}
+        nextHref={withWocheHash(agendaFilterPath(state, base, nextWeek))}
+      />
       <AgendaDayGroups
         groups={remainingGroups}
         entities={entities}

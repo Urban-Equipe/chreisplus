@@ -533,7 +533,11 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   margin-block: 0;
   padding-block: 0.75rem;
   position: sticky;
-  top: calc(2.75rem + 1px + var(--site-header-offset, 0px));
+  top: calc(
+    var(--agenda-rail-height, 2.75rem) +
+    1px +
+    var(--site-header-offset, 0px)
+  );
   transition: top 280ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 3;
 }
@@ -551,7 +555,12 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 }
 
 html:has(.agenda-rail) {
+  --agenda-rail-height: 3.5rem;
   scroll-behavior: smooth;
+}
+
+html.agenda-woche-instant:has(.agenda-rail) {
+  scroll-behavior: auto;
 }
 
 html.agenda-rail--dragging {
@@ -576,7 +585,9 @@ html.agenda-rail--dragging {
   border-block-end: 1px solid
     color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
   display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
   position: sticky;
+  scroll-margin-top: var(--site-header-offset, 0px);
   top: var(--site-header-offset, 0px);
   transition: top 280ms cubic-bezier(0.16, 1, 0.3, 1);
   -webkit-user-select: none;
@@ -584,12 +595,49 @@ html.agenda-rail--dragging {
   z-index: 4;
 }
 
+.agenda-rail__days {
+  display: grid;
+  min-inline-size: 0;
+}
+
 .agenda-rail__track,
 .agenda-rail__dial {
   grid-area: 1 / 1;
 }
 
+.agenda-rail__step {
+  align-items: center;
+  color: var(--color-ink, #231f20);
+  display: inline-flex;
+  justify-content: center;
+  min-height: var(--agenda-rail-height);
+  min-width: 2.75rem;
+  text-decoration: none;
+}
+
+.agenda-rail__step[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+a.agenda-rail__step:hover {
+  background: color-mix(in srgb, var(--color-ink, #231f20) 10%, transparent);
+}
+
+a.agenda-rail__step:focus-visible {
+  outline: 3px solid var(--focus-color, var(--color-ink, #231f20));
+  outline-offset: 2px;
+}
+
+.agenda-rail__chevron {
+  display: block;
+  height: 1rem;
+  width: 0.75rem;
+}
+
 .agenda-rail__track {
+  overflow: hidden;
   position: relative;
   z-index: 1;
 }
@@ -604,11 +652,23 @@ html.agenda-rail--dragging {
   align-items: center;
   color: var(--color-ink, #231f20);
   display: inline-flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 900;
+  gap: 0.1rem;
   justify-content: center;
-  min-height: 2.75rem;
+  line-height: 1.1;
+  min-height: var(--agenda-rail-height);
+  min-width: 0;
+  overflow: hidden;
   text-decoration: none;
   white-space: nowrap;
+  width: 100%;
+}
+
+.agenda-rail__date {
+  font-weight: 400;
 }
 
 a.agenda-rail__day:focus-visible {
@@ -642,12 +702,24 @@ a.agenda-rail__day:focus-visible {
 }
 
 @media (max-width: 63.999rem) {
-  .agenda-rail__long {
-    display: none;
+  .agenda-rail {
+    grid-template-columns: 2rem minmax(0, 1fr) 2rem;
   }
 
-  .agenda-rail__short {
-    display: inline;
+  .agenda-rail__step {
+    min-width: 2rem;
+  }
+
+  .agenda-rail__day {
+    font-size: 0.75rem;
+  }
+
+  .agenda-rail__date {
+    font-size: 0.625rem;
+  }
+
+  .agenda-rail__long {
+    display: none;
   }
 }
 
@@ -655,4 +727,140 @@ a.agenda-rail__day:focus-visible {
   .agenda-rail__short {
     display: none;
   }
+}
+
+.filter-bar__datum {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  position: relative;
+}
+
+.filter-bar__datum input[type="date"] {
+  accent-color: var(--color-ink, #231f20);
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0;
+  box-sizing: border-box;
+  color: var(--color-ink, #231f20);
+  font: inherit;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+}
+
+.filter-bar__datum input[type="date"]:focus-visible {
+  outline: 3px solid var(--focus-color, var(--color-ink, #231f20));
+  outline-offset: 2px;
+}
+
+.filter-bar__datum--js input[type="date"]::-webkit-calendar-picker-indicator {
+  pointer-events: none;
+}
+
+.filter-bar__datum > button {
+  align-items: center;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0.55rem 1rem;
+}
+
+.filter-bar__datum > button .site-header__arrow {
+  color: inherit;
+  transform: rotate(-90deg);
+}
+
+.filter-bar__kalender {
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #231f20);
+  border-radius: 0;
+  inset-inline-start: 0;
+  margin-block-start: 0.35rem;
+  min-inline-size: min(20rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  position: absolute;
+  top: 100%;
+  z-index: 5;
+}
+
+.filter-bar__kalender-head {
+  align-items: center;
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  margin-block-end: 0.5rem;
+}
+
+.filter-bar__kalender-head p {
+  font-weight: 900;
+  margin: 0;
+  text-align: center;
+}
+
+.filter-bar__kalender-head button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--color-ink, #231f20);
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+}
+
+.filter-bar__kalender-head button:disabled {
+  cursor: default;
+  opacity: 0.28;
+}
+
+.filter-bar__kalender-head button:focus-visible,
+a.filter-bar__kalender-day:focus-visible {
+  outline: 3px solid var(--focus-color, var(--color-ink, #231f20));
+  outline-offset: 2px;
+}
+
+.filter-bar__kalender-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.filter-bar__kalender-dow {
+  font-size: 0.875rem;
+  font-weight: 900;
+  padding-block-end: 0.35rem;
+  text-align: center;
+}
+
+.filter-bar__kalender-day {
+  align-items: center;
+  box-sizing: border-box;
+  color: var(--color-ink, #231f20);
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 0;
+  padding: 0;
+  text-decoration: none;
+}
+
+a.filter-bar__kalender-day:hover:not(.filter-bar__kalender-day--selected) {
+  background: color-mix(in srgb, var(--color-ink, #231f20) 10%, transparent);
+}
+
+.filter-bar__kalender-day--selected {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+}
+
+.filter-bar__kalender-day--today:not(.filter-bar__kalender-day--selected) {
+  border: 2px solid var(--color-ink, #231f20);
+}
+
+.filter-bar__kalender-day[aria-disabled="true"] {
+  opacity: 0.28;
 }

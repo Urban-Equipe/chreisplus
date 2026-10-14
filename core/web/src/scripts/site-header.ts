@@ -32,3 +32,15 @@ export function revealHeaderBeforeJump(
 ): boolean {
   return targetTop < cover;
 }
+
+export function headerStartsConcealed(
+  scrollY: number,
+  stickLine: number,
+  hash: string,
+): boolean {
+  return scrollY > stickLine || hash === "#woche";
+}
+
+export function dropWochePathHash(hash: string): boolean {
+  return hash === "#woche";
+}

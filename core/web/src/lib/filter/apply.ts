@@ -9,6 +9,7 @@ import {
   type BrowseMount,
   openRemainingWindow,
   remainingWindow,
+  type TimeWindow,
   windowFor,
 } from "../zeit/windows";
 import type { FilterState } from "./state";
@@ -18,6 +19,7 @@ export type ApplyFilterOptions = {
   now: Date;
   cutPast?: boolean;
   quartiere?: QuartierDef[];
+  timeWindow?: TimeWindow;
 };
 
 export const entityQuartier = effectiveQuartier;
@@ -44,19 +46,21 @@ export function applyFilter(
   const skipZeit = state.typ === "treffpunkt" && mount !== "agenda";
   const cal = skipZeit
     ? null
-    : options
-      ? windowFor({
-          zeit: state.zeit,
-          mount: options.mount,
-          now: options.now,
-        })
-      : state.zeit !== null
+    : options?.timeWindow !== undefined
+      ? options.timeWindow
+      : options
         ? windowFor({
             zeit: state.zeit,
-            mount: "liste",
-            now: resolveNow(),
+            mount: options.mount,
+            now: options.now,
           })
-        : null;
+        : state.zeit !== null
+          ? windowFor({
+              zeit: state.zeit,
+              mount: "liste",
+              now: resolveNow(),
+            })
+          : null;
   const clock = options?.now ?? resolveNow();
   const cutPast = options?.cutPast ?? true;
   const window =

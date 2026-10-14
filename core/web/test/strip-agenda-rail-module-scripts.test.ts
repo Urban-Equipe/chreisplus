@@ -13,6 +13,11 @@ describe("stripAgendaRailModuleScripts", () => {
     const chunk = `<script type="module" src="/_astro/agenda-day-rail.xyz.js"></script>`;
     expect(stripAgendaRailModuleScripts(hashed)).toBe("");
     expect(stripAgendaRailModuleScripts(chunk)).toBe("");
+    expect(
+      stripAgendaRailModuleScripts(
+        `<script type="module" src="/_astro/agenda-kalender.xyz.js"></script>`,
+      ),
+    ).toBe("");
   });
 
   it("leaves a preceding unrelated module and an inline rail script untouched", () => {
