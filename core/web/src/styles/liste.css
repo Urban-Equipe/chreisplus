@@ -581,7 +581,6 @@ html.agenda-rail--dragging {
 
 .agenda-rail {
   --agenda-rail-height: 3.5rem;
-  align-items: stretch;
   background: var(--color-paper, #fff);
   border-block-end: 1px solid
     color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
