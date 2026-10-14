@@ -365,6 +365,49 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   color: var(--filter-on);
 }
 
+.filter-bar__kategorie:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
+@media (max-width: 63.999rem) {
+  .filter-bar--kategorien-unten .filter-bar__kategorien {
+    background: var(--color-paper, #fff);
+    border-block-start: 1px solid
+      color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    inset-block-end: 0;
+    inset-inline: 0;
+    justify-content: safe center;
+    margin: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-block: 0.65rem max(0.65rem, env(safe-area-inset-bottom, 0px));
+    padding-inline: max(1rem, env(safe-area-inset-left, 0px))
+      max(1rem, env(safe-area-inset-right, 0px));
+    position: fixed;
+    scrollbar-color: var(--color-ink, #231f20) var(--color-paper, #fff);
+    z-index: 5;
+  }
+
+  .page-shell:has(.filter-bar--kategorien-unten) {
+    padding-block-end: calc(
+      0.65rem +
+      2.75rem +
+      0.65rem +
+      env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  html:has(.site-menu__state:checked)
+    .filter-bar--kategorien-unten
+    .filter-bar__kategorien {
+    visibility: hidden;
+  }
+}
+
 .filter-bar__zeit {
   display: flex;
   flex-wrap: wrap;
