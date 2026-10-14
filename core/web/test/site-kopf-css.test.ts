@@ -16,7 +16,7 @@ describe("SiteKopf and card-list markup", () => {
     expect(component).not.toContain('name="site-kopf-nav"');
     expect(component).toContain("site-header__group");
     expect(css).toContain(".site-header");
-    expect(css).not.toMatch(/\.site-header__group:hover/);
+    expect(css).not.toMatch(/\.site-header__group:hover\s*\{/);
     expect(css).not.toMatch(/\.site-header__group:focus-within/);
   });
 
@@ -25,35 +25,25 @@ describe("SiteKopf and card-list markup", () => {
 
     expect(css).toContain("--group-color: var(--color-type-aktivitaet)");
     expect(css).toContain(".site-header__rule");
+    expect(css).toMatch(/\.site-header__group::before\s*\{[^}]*height:\s*4px/s);
     expect(css).toMatch(
-      /\.site-header__group summary::before\s*\{[^}]*height:\s*4px/s,
+      /\.site-header__group::before\s*\{[^}]*top:\s*calc\(100% - 1px\)/s,
     );
+    expect(css).toMatch(/\.site-header__group\s*\{[^}]*font-size:\s*1\.5rem/s);
     expect(css).toMatch(
-      /\.site-header__group summary::before\s*\{[^}]*top:\s*calc\(100% - 1px\)/s,
-    );
-    expect(css).toMatch(
-      /\.site-header__group summary\s*\{[^}]*font-size:\s*1\.5rem/s,
-    );
-    expect(css).toMatch(
-      /\.site-header__group summary\s*\{[^}]*color:\s*var\(--color-ink/s,
-    );
-    expect(css).toMatch(
-      /\.site-header__links a\s*\{[^}]*color:\s*var\(--color-ink/s,
+      /\.site-header__group\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
     expect(css).toMatch(
       /\.site-header__arrow\s*\{[^}]*color:\s*var\(--group-color/s,
     );
-    expect(css).toMatch(/\.site-header__links a\s*\{[^}]*font-weight:\s*900/s);
     expect(css).toMatch(
-      /\.site-header__links a\s*\{[^}]*box-shadow:\s*inset 0 -1px 0 var\(--group-color\)/s,
-    );
-    expect(css).toMatch(
-      /\.site-header__links li:first-child > \*\s*\{[^}]*inset 0 1px 0 var\(--group-color\)/s,
+      /\.site-header__group \.site-header__arrow\s*\{[^}]*transform:\s*rotate\(-90deg\)/s,
     );
     expect(css).not.toContain("--group-text-color");
     expect(css).not.toMatch(
-      /\.site-header__group summary\s*\{[^}]*color:\s*var\(--group-color\)/s,
+      /\.site-header__group\s*\{[^}]*color:\s*var\(--group-color\)/s,
     );
+    expect(css).not.toContain(".site-header__links");
   });
 
   it("keeps portal navigation as a real desktop grid landmark", () => {
@@ -67,7 +57,7 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).not.toMatch(/\.site-header__nav[\s\S]*display:\s*contents/);
     expect(css).toContain("padding-block-end: 0");
     expect(css).toContain("margin-block-end: 1px");
-    expect(css).toContain("overflow-clip-margin: 1px");
+    expect(css).not.toContain("overflow-clip-margin: 1px");
     expect(css).toContain("grid-column: 2 / span 3");
     expect(css).toContain("grid-column: 5");
     expect(css).toContain("grid-template-columns: subgrid");
@@ -82,22 +72,25 @@ describe("SiteKopf and card-list markup", () => {
     );
     const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
 
-    expect(css).toContain(".site-header__group summary:focus-visible");
-    expect(css).toContain("li:nth-child(6)");
-    expect(css).toContain("transition-delay: 175ms");
-    expect(css).toContain("max-height: 8rem");
+    expect(css).toContain(".site-header__group:focus-visible");
+    expect(css).not.toContain("li:nth-child(6)");
+    expect(css).not.toContain(".site-header__group:not([open])");
     expect(css).toContain("::details-content");
-    expect(css).toContain("content-visibility: hidden");
-    expect(css).toContain("allow-discrete");
-    expect(css).toContain(".site-header__group:not([open])");
     expect(css).toMatch(
       /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header__rule\s*\{[^}]*display:\s*none/,
     );
     const reducedMotionBlock = css.slice(
       css.indexOf("@media (prefers-reduced-motion: reduce)"),
     );
-    expect(reducedMotionBlock).toContain(".site-header__links li");
+    expect(reducedMotionBlock).not.toContain(".site-header__links li");
     expect(reducedMotionBlock).toContain("transition: none");
+    expect(reducedMotionBlock).toContain(".site-header__arrow-nudge");
+    expect(css).toContain("@keyframes site-header-arrow-bounce");
+    expect(css).toContain(
+      ".site-header__group:hover .site-header__arrow-nudge",
+    );
+    expect(css).toContain("translateX(-0.5rem)");
+    expect(css).toContain("translateX(-0.25rem)");
     expect(css).toMatch(
       /\.site-menu__bars span\s*\{[^}]*background:\s*currentColor/,
     );

@@ -54,12 +54,12 @@ describe("touch targets (44×44 / 2.75rem)", () => {
     );
   });
 
-  it("keeps header navigation links compact and vertically centered", () => {
+  it("keeps header type links as full-row 2.75rem targets on small screens", () => {
     expect(kopfCss).toMatch(
-      /\.site-header__links a\s*\{[^}]*min-height:\s*1\.75rem/s,
+      /\.site-header__group\s*\{[^}]*align-items:\s*center/s,
     );
     expect(kopfCss).toMatch(
-      /\.site-header__links a\s*\{[^}]*align-items:\s*center/s,
+      /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header__group\s*\{[^}]*min-height:\s*2\.75rem/s,
     );
   });
 

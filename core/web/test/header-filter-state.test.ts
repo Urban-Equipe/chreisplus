@@ -11,33 +11,31 @@ describe("Header filter state and current type", () => {
   );
   const kopfCss = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
 
-  it("accepts filterState and builds type/category hrefs from it", () => {
+  it("accepts filterState and builds type hrefs from it", () => {
     expect(header).toContain("filterState");
     expect(header).toContain("forPortalType");
-    expect(header).toContain("ensureKategorie");
+    expect(header).not.toContain("ensureKategorie");
     expect(header).toMatch(
       /aria-current=\{activeType === "aktivitaet" \? "true"/,
     );
     expect(header).toContain("site-header__group--current");
   });
 
-  it("colours the current summary with type-on-paper text, without a fill", () => {
+  it("colours the current group with type-on-paper text, without a fill", () => {
     expect(kopfCss).toContain(".site-header__group--current");
     expect(kopfCss).toMatch(
       /\.site-header__group--aktivitaet\s*\{[^}]*--group-text:\s*var\(--color-type-aktivitaet-text\)/s,
     );
     expect(kopfCss).toMatch(
-      /\.site-header__group--current summary\s*\{[^}]*color:\s*var\(--group-text\)/s,
+      /\.site-header__group--current\s*\{[^}]*color:\s*var\(--group-text\)/s,
     );
     expect(kopfCss).not.toMatch(
-      /\.site-header__group--current summary\s*\{[^}]*background:/s,
+      /\.site-header__group--current\s*\{[^}]*background:/s,
     );
     expect(kopfCss).toMatch(
       /\.site-header__group--current \.site-header__arrow\s*\{[^}]*color:\s*var\(--group-text\)/s,
     );
     expect(kopfCss).not.toContain("--group-on-fill");
-    expect(kopfCss).not.toMatch(
-      /\.site-header__group--current summary::before/,
-    );
+    expect(kopfCss).not.toMatch(/\.site-header__group--current::before/);
   });
 });
