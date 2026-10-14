@@ -58,6 +58,9 @@ describe("FilterBar", () => {
     expect(css).toMatch(
       /\.kategorie-leiste \.filter-bar__kategorie-name\s*\{[^}]*color:\s*var\(--color-ink, #231f20\)/s,
     );
+    expect(css).toMatch(
+      /@media \(max-width: 63\.999rem\)\s*\{\s*html:has\(\.site-menu__state:checked\) \.kategorie-leiste\s*\{[^}]*visibility:\s*hidden/s,
+    );
     expect(
       readFileSync(
         join(webRoot, "src/components/KategorieChips.astro"),

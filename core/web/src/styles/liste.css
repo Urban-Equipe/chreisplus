@@ -446,8 +446,10 @@ html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
   order: 3;
 }
 
-html:has(.site-menu__state:checked) .kategorie-leiste {
-  visibility: hidden;
+@media (max-width: 63.999rem) {
+  html:has(.site-menu__state:checked) .kategorie-leiste {
+    visibility: hidden;
+  }
 }
 
 .filter-bar__zeit {
