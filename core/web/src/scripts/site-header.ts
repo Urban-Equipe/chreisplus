@@ -40,3 +40,7 @@ export function headerStartsConcealed(
 ): boolean {
   return scrollY > stickLine || hash === "#woche";
 }
+
+export function dropWochePathHash(hash: string): boolean {
+  return hash === "#woche";
+}

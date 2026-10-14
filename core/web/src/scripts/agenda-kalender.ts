@@ -103,6 +103,9 @@ export function mountAgendaKalender(root: HTMLElement): () => void {
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
+      if (root.hidden) {
+        return;
+      }
       close();
       input.focus();
       return;

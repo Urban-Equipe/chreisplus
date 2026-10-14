@@ -1,4 +1,5 @@
 import {
+  dropWochePathHash,
   headerStartsConcealed,
   nextHeaderConcealed,
   SITE_HEADER_REVEAL,
@@ -33,7 +34,8 @@ function mount(header: HTMLElement): void {
   };
 
   const dropWocheHash = () => {
-    if (window.location.hash !== "#woche") {
+    document.documentElement.classList.remove("agenda-woche-jump");
+    if (!dropWochePathHash(window.location.hash)) {
       return;
     }
     if (document.getElementById("woche") === null) {
@@ -44,7 +46,6 @@ function mount(header: HTMLElement): void {
       "",
       `${window.location.pathname}${window.location.search}`,
     );
-    document.documentElement.classList.remove("agenda-woche-jump");
   };
 
   const onScroll = () => {

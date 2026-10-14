@@ -50,6 +50,9 @@ describe("agenda rail CSS", () => {
       /\.agenda-rail__track:focus-within\s*~\s*\.agenda-rail__dial\s*\{[^}]*z-index:\s*0/s,
     );
     expect(css).toMatch(
+      /html:has\(\.agenda-rail\)\s*\{[^}]*--agenda-rail-height:\s*3\.5rem/s,
+    );
+    expect(css).toMatch(
       /html:has\(\.agenda-rail\)\s*\{[^}]*scroll-behavior:\s*smooth/s,
     );
     expect(css).toMatch(
