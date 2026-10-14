@@ -120,10 +120,10 @@ describe("agendaKalenderMonth", () => {
 describe("agendaVonHref", () => {
   it("omits von for today and keeps it for later days", () => {
     expect(agendaVonHref("/de/agenda/", "2026-09-01", "2026-09-01")).toBe(
-      "/de/agenda/#woche",
+      "/de/agenda/",
     );
     expect(agendaVonHref("/de/agenda/", "2026-09-01", "2026-09-08")).toBe(
-      "/de/agenda/von/2026-09-08/#woche",
+      "/de/agenda/von/2026-09-08/",
     );
   });
 });
@@ -220,7 +220,7 @@ describe("peelAgendaVon / decideAgendaPage", () => {
       }),
     ).toEqual({
       kind: "redirect",
-      location: "/de/agenda/von/2026-09-08/#woche",
+      location: "/de/agenda/von/2026-09-08/",
     });
     expect(
       decideAgendaPage({

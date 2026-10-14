@@ -56,9 +56,6 @@ describe("agenda rail CSS", () => {
       /html:has\(\.agenda-rail\)\s*\{[^}]*scroll-behavior:\s*smooth/s,
     );
     expect(css).toMatch(
-      /html\.agenda-woche-instant:has\(\.agenda-rail\)\s*\{[^}]*scroll-behavior:\s*auto/s,
-    );
-    expect(css).toMatch(
       /prefers-reduced-motion:\s*reduce[\s\S]*html:has\(\.agenda-rail\)\s*\{[^}]*scroll-behavior:\s*auto/s,
     );
     expect(css).toMatch(

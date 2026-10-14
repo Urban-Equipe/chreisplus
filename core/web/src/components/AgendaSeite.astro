@@ -7,7 +7,6 @@ import {
   nextAgendaWeekStart,
   previousAgendaWeekStart,
   todayDayKey,
-  withWocheHash,
 } from "../lib/agenda/week";
 import { canonicalUrl } from "../lib/detail/paths";
 import { indexById } from "../lib/detail/related";
@@ -151,14 +150,12 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
         days={week}
         prevHref={prevWeek === null
             ? null
-            : withWocheHash(
-                agendaFilterPath(
-                  state,
-                  base,
-                  prevWeek === todayKey ? null : prevWeek,
-                ),
+            : agendaFilterPath(
+                state,
+                base,
+                prevWeek === todayKey ? null : prevWeek,
               )}
-        nextHref={withWocheHash(agendaFilterPath(state, base, nextWeek))}
+        nextHref={agendaFilterPath(state, base, nextWeek)}
       />
       <AgendaDayGroups
         groups={remainingGroups}
