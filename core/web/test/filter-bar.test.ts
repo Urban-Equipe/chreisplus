@@ -11,7 +11,8 @@ describe("FilterBar", () => {
   it("exists and composes Ansicht, icon categories, time, and quartier details", () => {
     expect(existsSync(path)).toBe(true);
     const src = readFileSync(path, "utf8");
-    expect(src).toContain('class="filter-bar"');
+    expect(src).toContain('"filter-bar"');
+    expect(src).toContain("filter-bar--ansicht-im-kopf");
     expect(src).toContain("<AnsichtNav");
     expect(src).toContain("KategorieChips");
     expect(src).not.toContain('class="kategorie-leiste"');

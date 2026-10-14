@@ -63,7 +63,13 @@ const typeVars =
 const unten = current === "karte" || current === "agenda";
 ---
 
-<div class="filter-bar" style={typeVars}>
+<div
+  class:list={[
+    "filter-bar",
+    state.typ === "aktivitaet" && "filter-bar--ansicht-im-kopf",
+  ]}
+  style={typeVars}
+>
   <AnsichtNav current={current} state={state} base={base} />
   <nav aria-label="Filter">
     {!unten && (
