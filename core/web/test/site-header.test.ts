@@ -1,13 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  dropWochePathHash,
   headerStartsConcealed,
   nextHeaderConcealed,
   revealHeaderBeforeJump,
 } from "../src/scripts/site-header";
-import { webRoot } from "./helpers/build-harness";
 
 describe("nextHeaderConcealed", () => {
   it("stays visible until the bar has reached the top", () => {
@@ -49,29 +45,9 @@ describe("nextHeaderConcealed", () => {
 });
 
 describe("headerStartsConcealed", () => {
-  it("starts hidden on a week jump so the bar does not animate in", () => {
-    expect(headerStartsConcealed(0, 0, "")).toBe(false);
-    expect(headerStartsConcealed(80, 0, "")).toBe(true);
-    expect(headerStartsConcealed(0, 0, "#woche")).toBe(true);
-  });
-});
-
-describe("dropWochePathHash", () => {
-  it("drops #woche but keeps a day hash after a week jump", () => {
-    expect(dropWochePathHash("#woche")).toBe(true);
-    expect(dropWochePathHash("#2026-10-14")).toBe(false);
-  });
-
-  it("clears the jump class before the hash guard", () => {
-    const src = readFileSync(
-      join(webRoot, "src/scripts/site-header-client.ts"),
-      "utf8",
-    );
-    const drop = src.indexOf("const dropWocheHash");
-    const clear = src.indexOf('classList.remove("agenda-woche-jump")', drop);
-    const guard = src.indexOf("dropWochePathHash(", drop + 1);
-    expect(clear).toBeGreaterThan(drop);
-    expect(guard).toBeGreaterThan(clear);
+  it("starts hidden only when already scrolled past the stick line", () => {
+    expect(headerStartsConcealed(0, 0)).toBe(false);
+    expect(headerStartsConcealed(80, 0)).toBe(true);
   });
 });
 

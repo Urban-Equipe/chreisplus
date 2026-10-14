@@ -1,0 +1,59 @@
+---
+import { agendaFilterPath } from "../lib/agenda/paths";
+import { loadKategorien } from "../lib/export/load-config";
+import { toggleKategorie } from "../lib/filter/hrefs";
+import { filterPagePath } from "../lib/filter/paths";
+import type { FilterState } from "../lib/filter/state";
+import { karteFilterPath } from "../lib/karte/paths";
+import { resolveConfiguredIconSrc } from "../lib/liste/card";
+import { resolveInstanceDir } from "../lib/paths";
+import { loadTheme } from "../lib/theme/load-theme";
+import CategoryIconChip from "./CategoryIconChip.astro";
+
+interface Props {
+  state: FilterState;
+  base: string;
+  current: "liste" | "karte" | "agenda";
+  agendaVon?: string | null;
+}
+
+const { state, base, current, agendaVon = null } = Astro.props;
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const kategorien = loadKategorien(instanceDir);
+const themeAssets = loadTheme(instanceDir).assets;
+const hrefFor =
+  current === "karte"
+    ? (next: FilterState) => karteFilterPath(next, base)
+    : current === "agenda"
+      ? (next: FilterState) => agendaFilterPath(next, base, agendaVon)
+      : (next: FilterState) => filterPagePath(next, base);
+---
+
+<ul class="filter-bar__kategorien">
+  {kategorien.map((kat) => {
+      const selected = state.kategorien.includes(kat.key);
+      return (
+        <li>
+          <a
+            class="filter-bar__kategorie"
+            href={hrefFor(toggleKategorie(state, kat.key))}
+            aria-current={selected ? "true" : undefined}
+          >
+            <CategoryIconChip
+              icon={{
+                key: kat.key,
+                label: kat.labelDe,
+                src: resolveConfiguredIconSrc(themeAssets.icons[kat.key], base),
+              }}
+            />
+            <span class="hl2 filter-bar__kategorie-name" aria-hidden="true">
+              {kat.labelDe}
+            </span>
+          </a>
+        </li>
+      );
+    })}
+</ul>

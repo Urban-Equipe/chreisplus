@@ -8,19 +8,10 @@ import {
   dialTFromClientX,
   grabOffsetFromClientX,
   jumpScrollBehavior,
-  weekChangeScrollKind,
 } from "../src/scripts/agenda-day-rail";
 import { webRoot } from "./helpers/build-harness";
 
 const tops = [100, 500, 900, 1300, 1700, 2100, 2500];
-
-describe("weekChangeScrollKind", () => {
-  it("smooth-scrolls only from the top of the page", () => {
-    expect(weekChangeScrollKind(0)).toBe("smooth");
-    expect(weekChangeScrollKind(8)).toBe("instant");
-    expect(weekChangeScrollKind(240)).toBe("instant");
-  });
-});
 
 describe("dialTFromAnchor", () => {
   it("clamps above the first and past the last section", () => {

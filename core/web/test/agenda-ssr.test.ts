@@ -97,8 +97,7 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('aria-label="Dienstag, 1.9."');
     expect(html).toContain(">DI<");
     expect(html).toContain('aria-disabled="true"');
-    expect(html).toContain('href="/de/agenda/von/2026-09-08/#woche"');
-    expect(html).toContain('id="woche"');
+    expect(html).toContain('href="/de/agenda/von/2026-09-08/"');
     expect(html).toContain('type="date"');
     expect(html).toContain('min="2026-09-01"');
     expect(html).toContain('value="2026-09-01"');
@@ -122,8 +121,8 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('id="tag-2026-09-08"');
     expect(html).toContain('id="tag-2026-09-14"');
     expect(html).not.toContain('id="tag-2026-09-01"');
-    expect(html).toContain('href="/de/agenda/#woche"');
-    expect(html).toContain('href="/de/agenda/von/2026-09-15/#woche"');
+    expect(html).toContain('href="/de/agenda/"');
+    expect(html).toContain('href="/de/agenda/von/2026-09-15/"');
     expect(html).not.toContain('aria-disabled="true"');
 
     const query = await fetchSsr(origin, "/de/agenda/?von=2026-09-08", {
@@ -131,7 +130,7 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     });
     expect(query.status).toBe(302);
     expect(query.headers.get("location")).toMatch(
-      /\/de\/agenda\/von\/2026-09-08\/#woche$/,
+      /\/de\/agenda\/von\/2026-09-08\/$/,
     );
 
     const past = await fetchSsr(origin, "/de/agenda/von/2026-08-20/", {

@@ -10,7 +10,7 @@ interface Props {
 const { days, prevHref, nextHref } = Astro.props;
 ---
 
-<nav class="agenda-rail" id="woche" data-agenda-rail aria-label="Tage">
+<nav class="agenda-rail" data-agenda-rail aria-label="Tage">
   {prevHref === null ? (
     <span class="agenda-rail__step" aria-disabled="true">
       <span class="visually-hidden">Vorherige Woche</span>
