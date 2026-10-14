@@ -145,7 +145,7 @@ export function mountAgendaKalender(root: HTMLElement): () => void {
     }
   };
 
-  input.showPicker = () => {}
+  input.showPicker = () => {};
   form?.classList.add("filter-bar__datum--js");
   render();
   const capture = { capture: true } as const;
