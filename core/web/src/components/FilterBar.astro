@@ -63,11 +63,7 @@ const typeVars =
 const unten = current === "karte" || current === "agenda";
 ---
 
-<div
-  class="filter-bar"
-  class:list={[unten && "filter-bar--kategorien-unten"]}
-  style={typeVars}
->
+<div class="filter-bar" style={typeVars}>
   <AnsichtNav current={current} state={state} base={base} />
   <nav aria-label="Filter">
     {!unten && (
@@ -163,14 +159,3 @@ const unten = current === "karte" || current === "agenda";
     </details>
   </nav>
 </div>
-{unten && (
-    <div class="kategorie-leiste" style={typeVars}>
-      <p class="kategorie-leiste__titel">Was möchtest du tun?</p>
-      <KategorieChips
-        state={state}
-        base={base}
-        current={current}
-        agendaVon={agendaVon}
-      />
-    </div>
-  )}

@@ -32,6 +32,7 @@ import AgendaDayRail from "./AgendaDayRail.astro";
 import DetailHead from "./DetailHead.astro";
 import FilterBar from "./FilterBar.astro";
 import Header from "./Header.astro";
+import KategorieLeiste from "./KategorieLeiste.astro";
 import SiteFuss from "./SiteFuss.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
@@ -175,6 +176,12 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
         labelByKey={labelByKey}
         quartierNameBySlug={quartierNameBySlug}
         empty={rows.length === 0}
+      />
+      <KategorieLeiste
+        state={state}
+        base={base}
+        current="agenda"
+        agendaVon={von}
       />
       <SiteFuss base={base} />
     </main>

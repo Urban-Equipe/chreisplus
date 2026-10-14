@@ -27,6 +27,7 @@ import EntryCard from "./EntryCard.astro";
 import FilterBar from "./FilterBar.astro";
 import Header from "./Header.astro";
 import Karte from "./Karte.astro";
+import KategorieLeiste from "./KategorieLeiste.astro";
 import SiteFuss from "./SiteFuss.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
@@ -138,6 +139,7 @@ const clusterPins =
         quartierNameBySlug={quartierNameBySlug}
         empty={filtered.length === 0}
       />
+      <KategorieLeiste state={state} base={base} current="karte" />
       <SiteFuss base={base} />
     </main>
   </body>

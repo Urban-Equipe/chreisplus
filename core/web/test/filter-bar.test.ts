@@ -14,8 +14,28 @@ describe("FilterBar", () => {
     expect(src).toContain('class="filter-bar"');
     expect(src).toContain("<AnsichtNav");
     expect(src).toContain("KategorieChips");
-    expect(src).toContain("Was möchtest du tun?");
-    expect(src).toContain('class="kategorie-leiste"');
+    expect(src).not.toContain('class="kategorie-leiste"');
+    const leiste = readFileSync(
+      join(webRoot, "src/components/KategorieLeiste.astro"),
+      "utf8",
+    );
+    expect(leiste).toContain("Was möchtest du tun?");
+    expect(leiste).toContain('class="kategorie-leiste"');
+    for (const page of [
+      "src/components/KarteSeite.astro",
+      "src/components/AgendaSeite.astro",
+    ]) {
+      const pageSrc = readFileSync(join(webRoot, page), "utf8");
+      expect(pageSrc.indexOf("<FilterBar")).toBeLessThan(
+        pageSrc.indexOf("<KategorieLeiste"),
+      );
+      expect(pageSrc.indexOf("<KategorieLeiste")).toBeLessThan(
+        pageSrc.indexOf("<SiteFuss"),
+      );
+    }
+    expect(
+      readFileSync(join(webRoot, "src/components/ListeSeite.astro"), "utf8"),
+    ).not.toContain("KategorieLeiste");
     expect(css).toMatch(
       /html:has\(\.kategorie-leiste\)\s*\{[^}]*scroll-padding-bottom:\s*var\(--kategorie-leiste\)/s,
     );
@@ -24,6 +44,8 @@ describe("FilterBar", () => {
     );
     expect(css).toMatch(/\.kategorie-leiste\s*\{[^}]*position:\s*sticky/s);
     expect(css).toMatch(/\.kategorie-leiste\s*\{[^}]*bottom:\s*0/s);
+    expect(css).toMatch(/\.kategorie-leiste\s*\{[^}]*z-index:\s*4/s);
+    expect(css).toMatch(/\.filter-bar__ort-panel\s*\{[^}]*z-index:\s*5/s);
     expect(css).toMatch(
       /\.kategorie-leiste \.filter-bar__kategorie\s*\{[^}]*flex-direction:\s*column/s,
     );
