@@ -14,6 +14,8 @@ describe("FilterBar", () => {
     expect(src).toContain('class="filter-bar"');
     expect(src).toContain("<AnsichtNav");
     expect(src).toContain("CategoryIconChip");
+    expect(src).toContain("filter-bar__kategorie-name");
+    expect(src).toContain('class="hl2 filter-bar__kategorie-name"');
     expect(src).toContain("toggleKategorie");
     expect(src).toContain("withZeit");
     expect(src).toContain('aria-label="Filter"');
