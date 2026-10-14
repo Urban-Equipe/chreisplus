@@ -43,6 +43,7 @@ describe("FilterBar", () => {
     expect(src).toContain("filter-bar__datum");
     expect(src).toContain("AgendaKalender");
     expect(src).toContain('aria-label="Anzeigen"');
+    expect(src).toContain("withWocheHash");
     expect(src).not.toContain("LIST_HEADING");
     expect(src).not.toContain("withTyp");
   });

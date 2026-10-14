@@ -625,6 +625,10 @@ html:has(.agenda-rail) {
   scroll-behavior: smooth;
 }
 
+html.agenda-woche-instant:has(.agenda-rail) {
+  scroll-behavior: auto;
+}
+
 html.agenda-rail--dragging {
   -webkit-user-select: none;
   scroll-behavior: auto;
