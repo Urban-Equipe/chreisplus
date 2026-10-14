@@ -347,6 +347,10 @@
     position: absolute;
   }
 
+  .site-header__ansicht {
+    display: none;
+  }
+
   .site-header__group {
     align-items: center;
     align-self: end;
@@ -392,6 +396,34 @@
   .site-menu__toggle {
     position: relative;
     z-index: 6;
+  }
+
+  .site-header__ansicht {
+    align-self: center;
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    z-index: 6;
+  }
+
+  .site-header:has(.site-menu__state:checked) .site-header__ansicht {
+    visibility: hidden;
+  }
+
+  .site-header:has(.site-header__ansicht) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .site-header:has(.site-header__ansicht) .site-header__logo {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    width: min(8.5rem, 100%);
+  }
+
+  .site-header:has(.site-header__ansicht) .site-menu__state,
+  .site-header:has(.site-header__ansicht) .site-menu__toggle {
+    grid-column: 3;
   }
 
   .site-header:has(.site-menu__state:checked) {

@@ -64,7 +64,13 @@ const typeVars =
     : `--filter-type: var(--color-type-${state.typ}); --filter-on: var(--color-type-${state.typ}-marker-text); --filter-ink: var(--color-type-${state.typ}-text);`;
 ---
 
-<div class="filter-bar" style={typeVars}>
+<div
+  class:list={[
+    "filter-bar",
+    state.typ === "aktivitaet" && "filter-bar--ansicht-im-kopf",
+  ]}
+  style={typeVars}
+>
   <AnsichtNav current={current} state={state} base={base} />
   <nav aria-label="Filter">
     <ul class="filter-bar__kategorien">
