@@ -20,6 +20,9 @@ describe("FilterBar", () => {
       /html:has\(\.filter-bar--kategorien-unten\)\s*\{[^}]*scroll-padding-bottom:\s*var\(--kategorie-leiste\)/s,
     );
     expect(css).toMatch(
+      /html:has\(\.filter-bar--kategorien-unten \.filter-bar__kategorie:focus\)\s*\{[^}]*scroll-padding-bottom:\s*0/s,
+    );
+    expect(css).toMatch(
       /\.page-shell:has\(\.filter-bar--kategorien-unten\)\s*\{[^}]*padding-block-end:\s*var\(--kategorie-leiste\)/s,
     );
     expect(src).toContain("toggleKategorie");

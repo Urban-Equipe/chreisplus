@@ -391,6 +391,10 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
     scroll-padding-bottom: var(--kategorie-leiste);
   }
 
+  html:has(.filter-bar--kategorien-unten .filter-bar__kategorie:focus) {
+    scroll-padding-bottom: 0;
+  }
+
   .filter-bar--kategorien-unten .filter-bar__kategorien {
     background: var(--color-paper, #fff);
     border-block-start: 1px solid
