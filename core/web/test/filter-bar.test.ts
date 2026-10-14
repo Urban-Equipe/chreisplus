@@ -13,19 +13,35 @@ describe("FilterBar", () => {
     const src = readFileSync(path, "utf8");
     expect(src).toContain('class="filter-bar"');
     expect(src).toContain("<AnsichtNav");
-    expect(src).toContain("CategoryIconChip");
-    expect(src).toContain("filter-bar__kategorie-name");
-    expect(src).toContain('class="hl2 filter-bar__kategorie-name"');
+    expect(src).toContain("KategorieChips");
+    expect(src).toContain("Was möchtest du tun?");
+    expect(src).toContain('class="kategorie-leiste"');
     expect(css).toMatch(
-      /html:has\(\.filter-bar--kategorien-unten\)\s*\{[^}]*scroll-padding-bottom:\s*var\(--kategorie-leiste\)/s,
+      /html:has\(\.kategorie-leiste\)\s*\{[^}]*scroll-padding-bottom:\s*var\(--kategorie-leiste\)/s,
     );
     expect(css).toMatch(
-      /html:has\(\.filter-bar--kategorien-unten \.filter-bar__kategorie:focus\)\s*\{[^}]*scroll-padding-bottom:\s*0/s,
+      /html:has\(\.kategorie-leiste \.filter-bar__kategorie:focus\)\s*\{[^}]*scroll-padding-bottom:\s*0/s,
+    );
+    expect(css).toMatch(/\.kategorie-leiste\s*\{[^}]*position:\s*sticky/s);
+    expect(css).toMatch(/\.kategorie-leiste\s*\{[^}]*bottom:\s*0/s);
+    expect(css).toMatch(
+      /\.kategorie-leiste \.filter-bar__kategorie\s*\{[^}]*flex-direction:\s*column/s,
     );
     expect(css).toMatch(
-      /\.page-shell:has\(\.filter-bar--kategorien-unten\)\s*\{[^}]*padding-block-end:\s*var\(--kategorie-leiste\)/s,
+      /\.kategorie-leiste \.filter-bar__kategorie\s*\{[^}]*text-decoration:\s*none/s,
     );
-    expect(src).toContain("toggleKategorie");
+    expect(css).toMatch(
+      /\.kategorie-leiste__titel\s*\{[^}]*color:\s*var\(--color-ink, #231f20\)/s,
+    );
+    expect(css).toMatch(
+      /\.kategorie-leiste \.filter-bar__kategorie-name\s*\{[^}]*color:\s*var\(--color-ink, #231f20\)/s,
+    );
+    expect(
+      readFileSync(
+        join(webRoot, "src/components/KategorieChips.astro"),
+        "utf8",
+      ),
+    ).toContain("toggleKategorie");
     expect(src).toContain("withZeit");
     expect(src).toContain('aria-label="Filter"');
     expect(src).toContain("<details");

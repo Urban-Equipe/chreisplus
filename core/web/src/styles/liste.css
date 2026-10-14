@@ -377,54 +377,77 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   outline-offset: 2px;
 }
 
-@media (max-width: 63.999rem) {
-  html:has(.filter-bar--kategorien-unten) {
-    --kategorie-leiste: calc(
-      0.65rem +
-      2.75rem +
-      0.25rem +
-      1.1rem +
-      0.65rem +
-      0.5rem +
-      env(safe-area-inset-bottom, 0px)
-    );
-    scroll-padding-bottom: var(--kategorie-leiste);
-  }
+html:has(.kategorie-leiste) {
+  --kategorie-leiste: calc(
+    0.65rem +
+    1rem +
+    0.35rem +
+    2.75rem +
+    0.25rem +
+    1.1rem +
+    0.65rem +
+    0.5rem +
+    env(safe-area-inset-bottom, 0px)
+  );
+  scroll-padding-bottom: var(--kategorie-leiste);
+}
 
-  html:has(.filter-bar--kategorien-unten .filter-bar__kategorie:focus) {
-    scroll-padding-bottom: 0;
-  }
+html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
+  scroll-padding-bottom: 0;
+}
 
-  .filter-bar--kategorien-unten .filter-bar__kategorien {
-    background: var(--color-paper, #fff);
-    border-block-start: 1px solid
-      color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 0.5rem;
-    inset-block-end: 0;
-    inset-inline: 0;
-    justify-content: safe center;
-    margin: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    padding-block: 0.65rem max(0.65rem, env(safe-area-inset-bottom, 0px));
-    padding-inline: max(1rem, env(safe-area-inset-left, 0px))
-      max(1rem, env(safe-area-inset-right, 0px));
-    position: fixed;
-    scrollbar-color: var(--color-ink, #231f20) var(--color-paper, #fff);
-    z-index: 5;
-  }
+.kategorie-leiste {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.35rem;
+  order: 2;
+  padding-block: 0.65rem max(0.65rem, env(safe-area-inset-bottom, 0px));
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px))
+    max(1rem, env(safe-area-inset-right, 0px));
+  position: sticky;
+  z-index: 5;
+}
 
-  .page-shell:has(.filter-bar--kategorien-unten) {
-    padding-block-end: var(--kategorie-leiste);
-  }
+.kategorie-leiste__titel {
+  color: var(--color-ink, #231f20);
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1.15;
+  margin: 0;
+}
 
-  html:has(.site-menu__state:checked)
-    .filter-bar--kategorien-unten
-    .filter-bar__kategorien {
-    visibility: hidden;
-  }
+.kategorie-leiste .filter-bar__kategorie {
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-block: 0;
+  text-decoration: none;
+}
+
+.kategorie-leiste .filter-bar__kategorie-name {
+  color: var(--color-ink, #231f20);
+}
+
+.kategorie-leiste .filter-bar__kategorien {
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: var(--color-ink, #231f20) var(--color-paper, #fff);
+}
+
+.page-shell:has(> .site-fuss):has(.kategorie-leiste) > .site-fuss {
+  order: 3;
+}
+
+html:has(.site-menu__state:checked) .kategorie-leiste {
+  visibility: hidden;
 }
 
 .filter-bar__zeit {
