@@ -110,25 +110,14 @@ function hexToRgb(hex: string): string | null {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-test("Ressourcen submenu exposes one link and orientation labels", async ({
-  page,
-}) => {
+test("Ressourcen header group links to the type overview", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(new URL("/de/liste/", baseUrl).toString());
   await page.getByRole("checkbox", { name: "Menü" }).check();
   const group = page.locator(".site-header__group--ressource");
-  await group.locator("summary").click();
-  await expect(group.locator(".site-header__links a")).toHaveCount(1);
-  await expect(group.locator(".site-header__links a").first()).toHaveText(
-    "Alle Ressourcen",
-  );
-  await expect(group.locator(".site-header__label")).toHaveCount(3);
-  await expect(group.getByText("räume", { exact: true })).toHaveAttribute(
-    "class",
-    "site-header__label",
-  );
-  await group.getByText("räume", { exact: true }).focus();
-  await expect(group.getByText("räume", { exact: true })).not.toBeFocused();
+  await expect(group).toHaveAttribute("href", "/de/liste/ressource/");
+  await expect(group).toHaveText(/Ressourcen/);
+  await expect(page.locator(".site-header__links")).toHaveCount(0);
 });
 
 test("mobile touch targets meet 44px for filter, view, and card links", async ({
@@ -192,18 +181,17 @@ for (const [typeKey, markerVar] of [
   });
 }
 
-test("desktop menu disclosures are independent and closed links stay hidden", async ({
+test("desktop portal groups are overview links with no drawers", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(new URL("/de/liste/", baseUrl).toString());
   const groups = page.locator(".site-header__group");
-  await groups.nth(0).locator("summary").click();
-  await groups.nth(1).locator("summary").click();
-  await expect(groups.nth(0)).toHaveAttribute("open", "");
-  await expect(groups.nth(1)).toHaveAttribute("open", "");
-  await groups.nth(2).locator("a").first().focus();
-  await expect(groups.nth(2).locator("a").first()).not.toBeFocused();
+  await expect(groups).toHaveCount(3);
+  await expect(groups.nth(0)).toHaveAttribute("href", "/de/agenda/aktivitaet/");
+  await expect(groups.nth(1)).toHaveAttribute("href", "/de/liste/ressource/");
+  await expect(groups.nth(2)).toHaveAttribute("href", "/de/karte/treffpunkt/");
+  await expect(page.locator(".site-header__links")).toHaveCount(0);
 });
 
 test("portal navigation landmark stays in the accessibility tree", async ({
@@ -225,30 +213,15 @@ test("dedicated search page shows the search field on arrival", async ({
   await expect(page.locator("#site-suche")).toBeVisible();
 });
 
-test("reduced motion keeps nav arrows still without item transitions", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("header type arrows point right", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(new URL("/de/liste/", baseUrl).toString());
-  const group = page.locator(".site-header__group").first();
-  const arrow = group.locator("summary .site-header__arrow");
+  const arrow = page.locator(".site-header__group .site-header__arrow").first();
   await expect(arrow).toBeVisible();
-
-  const closedTransform = await arrow.evaluate(
+  const transform = await arrow.evaluate(
     (element) => getComputedStyle(element).transform,
   );
-  await group.locator("summary").click();
-  const open = await group.evaluate((element) => {
-    const arrowEl = element.querySelector("summary .site-header__arrow");
-    const item = element.querySelector(".site-header__links li");
-    return {
-      arrowTransform: arrowEl ? getComputedStyle(arrowEl).transform : null,
-      itemTransition: item ? getComputedStyle(item).transitionDuration : null,
-    };
-  });
-  expect(open.arrowTransform).toBe(closedTransform);
-  expect(open.itemTransition).toBe("0s");
+  expect(transform).toBe("matrix(0, -1, 1, 0, 0, 0)");
 });
 
 const ABO_PANEL_ROUTE = "/de/liste/aktivitaet/kategorie/food/";

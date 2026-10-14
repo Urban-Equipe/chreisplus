@@ -34,15 +34,15 @@ function ansichtHtml(html: string): string {
   return html.slice(start, filter === -1 ? undefined : filter);
 }
 
-function groupSummary(
+function groupLink(
   portal: string,
   typ: "aktivitaet" | "ressource" | "treffpunkt",
 ): string {
   const marker = `site-header__group--${typ}`;
   const start = portal.indexOf(marker);
-  const summaryStart = portal.indexOf("<summary", start);
-  const summaryEnd = portal.indexOf("</summary>", summaryStart);
-  return portal.slice(summaryStart, summaryEnd + "</summary>".length);
+  const tagStart = portal.lastIndexOf("<a", start);
+  const tagEnd = portal.indexOf("</a>", start);
+  return portal.slice(tagStart, tagEnd + "</a>".length);
 }
 
 function expectSiteKopf(html: string): void {
@@ -56,17 +56,14 @@ function expectSiteKopf(html: string): void {
   expect(portalNav).toContain('href="/de/karte/treffpunkt/"');
   expect(portalNav).toContain('href="/de/agenda/aktivitaet/"');
   expect(portalNav).toContain('href="/de/liste/ressource/"');
-  expect(portalNav).toContain('href="/de/karte/treffpunkt/kategorie/meet/"');
-  expect(portalNav).toContain('href="/de/agenda/aktivitaet/kategorie/meet/"');
+  expect(portalNav).not.toContain("/kategorie/");
   expect(portalNav).not.toContain('href="/de/liste/treffpunkt/"');
   expect(portalNav).not.toContain('href="/de/liste/aktivitaet/"');
   const ressourcenBlock = html.slice(
     html.indexOf("site-header__group--ressource"),
     html.indexOf("site-header__group--treffpunkt"),
   );
-  expect(ressourcenBlock).toMatch(
-    /räume<\/span>[\s\S]*wissen<\/span>[\s\S]*unterstützung[\s\S]*<\/span>/,
-  );
+  expect(ressourcenBlock).not.toMatch(/räume|wissen|unterstützung/);
   expect(
     ressourcenBlock.match(/href="\/de\/liste\/ressource\/"/g)?.length,
   ).toBe(1);
@@ -290,13 +287,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectSiteKopf(treffListe);
       expectHiddenFilterHeading(treffListe, "Treffpunkte");
       const treffPortal = portalNavHtml(treffListe);
-      expect(groupSummary(treffPortal, "treffpunkt")).toContain(
+      expect(groupLink(treffPortal, "treffpunkt")).toContain(
         'aria-current="true"',
       );
-      expect(groupSummary(treffPortal, "aktivitaet")).not.toContain(
+      expect(groupLink(treffPortal, "aktivitaet")).not.toContain(
         'aria-current="true"',
       );
-      expect(groupSummary(treffPortal, "ressource")).not.toContain(
+      expect(groupLink(treffPortal, "ressource")).not.toContain(
         'aria-current="true"',
       );
       expect(treffListe).toContain('href="/de/karte/treffpunkt/"');
@@ -463,13 +460,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       const meetPortal = portalNavHtml(meetListe);
       expect(meetPortal).toContain('href="/de/agenda/aktivitaet/"');
       expect(meetPortal).toContain('href="/de/karte/treffpunkt/"');
-      expect(meetPortal).toContain(
-        'href="/de/agenda/aktivitaet/kategorie/food+meet/"',
-      );
+      expect(meetPortal).not.toContain("/kategorie/");
       expect(meetPortal).toContain('href="/de/liste/ressource/"');
-      expect(meetPortal).toContain(
-        'href="/de/karte/treffpunkt/kategorie/food+meet/"',
-      );
       const meetFilter = meetListe.slice(
         meetListe.indexOf('aria-label="Filter"'),
       );
@@ -587,7 +579,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectHiddenFilterHeading(mixedQ, "In Testquartier");
       const mixedPortal = portalNavHtml(mixedQ);
       expect(mixedPortal).toMatch(
-        /<a(?=[^>]*href="\/de\/agenda\/aktivitaet\/quartier\/testquartier\/")[^>]*>Alle Aktivitäten<\/a>/,
+        /<a(?=[^>]*href="\/de\/agenda\/aktivitaet\/quartier\/testquartier\/")[^>]*>Aktivitäten/,
       );
       expect(mixedQ).toContain("Wöchentlich");
       expect(mixedQ).not.toContain("Vereinsanlass");
