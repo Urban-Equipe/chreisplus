@@ -15,12 +15,6 @@
   transform: translateY(calc(-100% - 4px));
 }
 
-html:is(:has(#woche:target), .agenda-woche-jump) .site-header {
-  pointer-events: none;
-  transform: translateY(calc(-100% - 4px));
-  transition: none;
-}
-
 .site-header__rule {
   border-block-end: 1px solid
     color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);

@@ -346,6 +346,13 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   min-width: 2.75rem;
 }
 
+.filter-bar__kategorie-name {
+  color: var(--filter-ink, var(--color-ink));
+  font-size: 0.875rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
 .filter-bar__kategorie .category-icon-chip {
   align-items: center;
   background: var(--color-paper, #fff);
@@ -363,6 +370,84 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
   background: var(--filter-type);
   border-color: var(--filter-on);
   color: var(--filter-on);
+}
+
+.filter-bar__kategorie:focus-visible {
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+}
+
+html:has(.kategorie-leiste) {
+  --kategorie-leiste: calc(
+    0.65rem +
+    1rem +
+    0.35rem +
+    2.75rem +
+    0.25rem +
+    1.1rem +
+    0.65rem +
+    0.5rem +
+    env(safe-area-inset-bottom, 0px)
+  );
+  scroll-padding-bottom: var(--kategorie-leiste);
+}
+
+html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
+  scroll-padding-bottom: 0;
+}
+
+.kategorie-leiste {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.35rem;
+  order: 2;
+  padding-block: 0.65rem max(0.65rem, env(safe-area-inset-bottom, 0px));
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px))
+    max(1rem, env(safe-area-inset-right, 0px));
+  position: sticky;
+  z-index: 4;
+}
+
+.kategorie-leiste__titel {
+  color: var(--color-ink, #231f20);
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.kategorie-leiste .filter-bar__kategorie {
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-block: 0;
+  text-decoration: none;
+}
+
+.kategorie-leiste .filter-bar__kategorie-name {
+  color: var(--color-ink, #231f20);
+}
+
+.kategorie-leiste .filter-bar__kategorien {
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: var(--color-ink, #231f20) var(--color-paper, #fff);
+}
+
+.page-shell:has(> .site-fuss):has(.kategorie-leiste) > .site-fuss {
+  order: 3;
+}
+
+html:has(.site-menu__state:checked) .kategorie-leiste {
+  visibility: hidden;
 }
 
 .filter-bar__zeit {
@@ -430,6 +515,14 @@ nav[aria-label="Filter"] span[aria-current="page"] {
   align-items: center;
   min-height: 2.75rem;
   padding-block: 0.35rem;
+}
+
+nav[aria-label="Filter"] a.filter-bar__kategorie {
+  flex-direction: column;
+  gap: 0.25rem;
+  justify-content: center;
+  padding-block: 0;
+  text-decoration: none;
 }
 
 .filter-bar__zeit a[aria-current="true"] {
@@ -557,10 +650,6 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 html:has(.agenda-rail) {
   --agenda-rail-height: 3.5rem;
   scroll-behavior: smooth;
-}
-
-html.agenda-woche-instant:has(.agenda-rail) {
-  scroll-behavior: auto;
 }
 
 html.agenda-rail--dragging {

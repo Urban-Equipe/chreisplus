@@ -1,0 +1,27 @@
+---
+import type { FilterState } from "../lib/filter/state";
+import KategorieChips from "./KategorieChips.astro";
+
+interface Props {
+  state: FilterState;
+  base: string;
+  current: "karte" | "agenda";
+  agendaVon?: string | null;
+}
+
+const { state, base, current, agendaVon = null } = Astro.props;
+const typeVars =
+  state.typ === null
+    ? "--filter-type: var(--color-ink); --filter-on: var(--color-paper); --filter-ink: var(--color-ink);"
+    : `--filter-type: var(--color-type-${state.typ}); --filter-on: var(--color-type-${state.typ}-marker-text); --filter-ink: var(--color-type-${state.typ}-text);`;
+---
+
+<div class="kategorie-leiste" style={typeVars}>
+  <p class="kategorie-leiste__titel">Was möchtest du tun?</p>
+  <KategorieChips
+    state={state}
+    base={base}
+    current={current}
+    agendaVon={agendaVon}
+  />
+</div>
