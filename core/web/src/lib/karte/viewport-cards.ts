@@ -50,3 +50,68 @@ export function applyViewportCardFilter(opts: {
   }
   opts.emptyNote.hidden = !items.every((item) => item.hidden);
 }
+
+const PINNED_CARD = "karte-ziel";
+
+export function revealPinnedCard(opts: {
+  list: HTMLElement;
+  id: string;
+  back: HTMLElement;
+}): HTMLElement | null {
+  const item = [
+    ...opts.list.querySelectorAll<HTMLElement>("li[data-entity-id]"),
+  ].find((entry) => entry.getAttribute("data-entity-id") === opts.id);
+  if (!item) return null;
+  for (const current of opts.list.querySelectorAll<HTMLElement>(
+    `.${PINNED_CARD}`,
+  )) {
+    current.classList.remove(PINNED_CARD);
+  }
+  item.hidden = false;
+  item.classList.add(PINNED_CARD);
+  item.inert = false;
+  for (const entry of opts.list.querySelectorAll<HTMLElement>(
+    "li[data-entity-id]",
+  )) {
+    if (entry !== item) entry.inert = true;
+  }
+  opts.back.hidden = false;
+  return item;
+}
+
+export function dismissPinnedCard(list: HTMLElement, back: HTMLElement): void {
+  for (const current of list.querySelectorAll<HTMLElement>(`.${PINNED_CARD}`)) {
+    current.classList.remove(PINNED_CARD);
+  }
+  for (const entry of list.querySelectorAll<HTMLElement>(
+    "li[data-entity-id]",
+  )) {
+    entry.inert = false;
+  }
+  back.hidden = true;
+}
+
+export function dismissPinnedCardIfHidden(
+  list: HTMLElement,
+  back: HTMLElement,
+): void {
+  const pinned = list.querySelector<HTMLElement>(`.${PINNED_CARD}`);
+  if (pinned?.hidden) dismissPinnedCard(list, back);
+}
+
+type PinClickTarget = {
+  closest(
+    selector: string,
+  ): { classList: { contains(name: string): boolean } } | null;
+};
+
+export function clickLeavesPinnedCard(
+  list: { querySelector(selector: string): unknown },
+  target: PinClickTarget | null,
+): boolean {
+  if (list.querySelector(`.${PINNED_CARD}`) === null || target === null) {
+    return false;
+  }
+  const item = target.closest("li");
+  return item === null || !item.classList.contains(PINNED_CARD);
+}
