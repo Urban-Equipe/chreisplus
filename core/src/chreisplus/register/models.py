@@ -158,6 +158,7 @@ class GeoConfig:
 
     required: bool
     bounds: GeoBounds
+    drop_outside: bool = False
 
 
 @dataclass(frozen=True)

@@ -76,6 +76,7 @@ from chreisplus.store.serialize import dumps, write_json
 from chreisplus.transform.kategorien import load_kategorien
 from chreisplus.transform.mapping import get_by_dotted_path
 from chreisplus.transform.pipeline import TransformError, transform_record
+from chreisplus.transform.source_geo import drop_records_outside_bounds
 from chreisplus.transform.validate import validate_entity
 from chreisplus.transform.veranstalter import VeranstalterResolver
 
@@ -438,6 +439,9 @@ def _run_source(
             previous_item_count=previous_count,
         )
 
+    if source.geo is not None and source.geo.drop_outside:
+        batch.records = drop_records_outside_bounds(batch.records, source)
+
     media, media_alerts = _start_media(
         instance_dir,
         source,
@@ -600,6 +604,9 @@ def _import_batch(
             resolved = _finite_geo(document)
             geo["resolved"] += int(resolved)
             geo["unresolved"] += int(not resolved)
+            if source.geo is not None and source.geo.drop_outside and not resolved:
+                observed.discard(external_id)
+                continue
         documents.append(document)
 
     if _geo_required_without_resolution(source, geo):

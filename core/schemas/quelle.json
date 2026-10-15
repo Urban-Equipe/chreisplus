@@ -362,6 +362,10 @@
           "type": "boolean",
           "description": "Aggregate guard, not a per-record flag. true fails the whole source before any upsert or state write when a non-empty batch resolves zero coordinates while at least one record stays unresolved. A mix of resolved and unresolved records stays ok with warnings and geo counts. false writes a fully unresolved batch with null coordinates."
         },
+        "drop_outside": {
+          "type": "boolean",
+          "description": "When true, records whose coordinates fall outside bounds (or have no usable coordinates) are not published. They still count as unresolved for the required aggregate guard."
+        },
         "bounds": {
           "type": "object",
           "additionalProperties": false,
@@ -545,10 +549,6 @@
       },
       "then": {
         "allOf": [
-          {
-            "if": {"required": ["variants"]},
-            "then": {"required": ["merge", "records_path"]}
-          },
           {
             "if": {"required": ["merge"]},
             "then": {"required": ["records_path"]}

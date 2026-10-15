@@ -1,0 +1,80 @@
+[
+  {
+    "@type": "Park",
+    "identifier": "zt-letten",
+    "name": {"de": "Park am Letten"},
+    "description": {"de": "<p>Liegewiese am Fluss.</p>"},
+    "address": {
+      "streetAddress": "Lettenstrasse 10",
+      "postalCode": "8006",
+      "addressLocality": "Zürich",
+      "url": "https://www.zuerich.com/park-am-letten",
+      "telephone": "+41 44 000 00 09",
+      "email": null
+    },
+    "geoCoordinates": {"latitude": 47.3856, "longitude": 8.5341}
+  },
+  {
+    "@type": "Park",
+    "identifier": "zt-letten",
+    "name": {"de": "Park am Letten"},
+    "description": {"de": "duplicate category tag"},
+    "address": {
+      "streetAddress": "Lettenstrasse 10",
+      "postalCode": "8006",
+      "addressLocality": "Zürich",
+      "url": "https://www.zuerich.com/park-am-letten"
+    },
+    "geoCoordinates": {"latitude": 47.3856, "longitude": 8.5341}
+  },
+  {
+    "@type": "PublicSwimmingPool",
+    "identifier": "zt-letten-bad",
+    "name": {"de": "Flussbad Oberer Letten"},
+    "description": {"de": "Flussbad."},
+    "address": {
+      "streetAddress": "Lettenstrasse 11",
+      "postalCode": "8006",
+      "addressLocality": "Zürich",
+      "url": "https://www.stadt-zuerich.ch/flussbad"
+    },
+    "geoCoordinates": {"latitude": 47.3870, "longitude": 8.5350}
+  },
+  {
+    "@type": "CivicStructure",
+    "identifier": "zt-markt",
+    "name": {"de": "Wochenmarkt Bürkliplatz"},
+    "address": {
+      "streetAddress": "Bürkliplatz",
+      "postalCode": "8001",
+      "addressLocality": "Zürich",
+      "url": "https://www.zuerich.com/markt"
+    },
+    "geoCoordinates": {"latitude": 47.3668, "longitude": 8.5412},
+    "image": {"url": "file:opendata/zt-markt.jpg"}
+  },
+  {
+    "@type": "Museum",
+    "identifier": "zt-museum",
+    "name": {"de": "Landesmuseum Zürich"},
+    "description": {"de": "Schweizerisches Nationalmuseum."},
+    "address": {
+      "streetAddress": "Museumstrasse 2",
+      "postalCode": "8001",
+      "addressLocality": "Zürich",
+      "url": "https://www.landesmuseum.ch"
+    },
+    "geoCoordinates": {"latitude": 47.3791, "longitude": 8.5402}
+  },
+  {
+    "@type": "TouristAttraction",
+    "identifier": "zt-jungfrau",
+    "name": {"de": "Jungfraujoch"},
+    "address": {
+      "streetAddress": "",
+      "postalCode": "3801",
+      "addressLocality": "Grindelwald"
+    },
+    "geoCoordinates": {"latitude": 46.5475, "longitude": 7.9803}
+  }
+]

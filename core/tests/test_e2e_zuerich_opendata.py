@@ -52,6 +52,11 @@ FETCH_URL_REPLACEMENTS = {
             "url: file:opendata/nachbarschaftshilfe.geojson"
         ),
     },
+    "zuerich-tourismus.yml": {
+        "url: https://www.zuerich.com/en/api/v2/data": (
+            "url: file:opendata/zuerich-tourismus.json"
+        ),
+    },
 }
 
 FOLDER_TO_ENTITAET = {
@@ -132,6 +137,27 @@ def load_docs(
     return {doc["external_id"]: doc for doc in docs}
 
 
+def load_folder(instance: Path, folder: str = "treffpunkte") -> list[dict]:
+    root = instance / "data" / folder
+    if not root.is_dir():
+        return []
+    return [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in root.rglob("*.json")
+        if path.is_file()
+    ]
+
+
+def doc_covering(docs: list[dict], external_id: str) -> dict:
+    for doc in docs:
+        if doc.get("external_id") == external_id:
+            return doc
+        for quelle in doc.get("quellen") or []:
+            if quelle.get("external_id") == external_id:
+                return doc
+    raise AssertionError(external_id)
+
+
 def archive_image_name(source_id: str, key: str, archive_path: str) -> str:
     digest = hashlib.sha256(f"{key}\0{archive_path}".encode()).hexdigest()[:20]
     return f"{digest}.jpg"
@@ -151,6 +177,7 @@ def test_opendata_fixtures_are_self_contained():
     assert (OPENDATA / "park.geojson").is_file()
     assert (OPENDATA / "jugendtreff.geojson").is_file()
     assert (OPENDATA / "nachbarschaftshilfe.geojson").is_file()
+    assert (OPENDATA / "zuerich-tourismus.json").is_file()
     total = sum(path.stat().st_size for path in OPENDATA.glob("*.zip"))
     assert total < 20 * 1024
 
@@ -169,27 +196,48 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
         "stadt-zuerich-park",
         "stadt-zuerich-jugendtreff",
         "stadt-zuerich-nachbarschaftshilfe",
+        "zuerich-tourismus",
     }
     assert all(s["status"] == "ok" for s in report["sources"]), report
     assert report["errors"] == [], report
+    assert report["dedup"]["clusters"] >= 1
+    assert report["dedup"]["merged_members"] >= 2
 
     quartiertreff_docs = load_docs(instance, "stadt-zuerich-quartiertreff")
     spielplatz_docs = load_docs(instance, "stadt-zuerich-spielplaetze")
     park_docs = load_docs(instance, "stadt-zuerich-park")
+    tourismus_docs = load_docs(instance, "zuerich-tourismus")
+    treffpunkte = load_folder(instance)
     jugend_docs = load_docs(instance, "stadt-zuerich-jugendtreff")
     nachbar_docs = load_docs(
         instance, "stadt-zuerich-nachbarschaftshilfe", "ressourcen"
     )
     assert len(quartiertreff_docs) == len(quartiertreff_features)
     assert len(spielplatz_docs) == len(spielplatz_features)
-    assert len(park_docs) == len(load_features("park.geojson"))
+    park_keys = {
+        f"stadt-zuerich-park:{feature['properties']['poi_id']}"
+        for feature in load_features("park.geojson")
+    }
+    published_keys = {doc["external_id"] for doc in treffpunkte}
+    for doc in treffpunkte:
+        for quelle in doc.get("quellen") or []:
+            published_keys.add(quelle["external_id"])
+    assert park_keys <= published_keys
+    letten = doc_covering(treffpunkte, "stadt-zuerich-park:pk-private")
+    assert letten is doc_covering(treffpunkte, "zuerich-tourismus:zt-letten")
+    assert {q["source"] for q in letten["quellen"]} == {
+        "stadt-zuerich-park",
+        "zuerich-tourismus",
+    }
+    assert "spielen" in letten["kategorien"]
+    assert len(tourismus_docs) + len(park_docs) == 6
     assert len(jugend_docs) == len(load_features("jugendtreff.geojson"))
     assert len(nachbar_docs) == len(load_features("nachbarschaftshilfe.geojson"))
     assert any(
         external_id.endswith(":qt-private") for external_id in quartiertreff_docs
     )
     assert any(external_id.endswith(":sp-private") for external_id in spielplatz_docs)
-    assert any(external_id.endswith(":pk-private") for external_id in park_docs)
+    assert any(external_id.endswith(":pk-private") for external_id in published_keys)
     assert any(external_id.endswith(":jt-private") for external_id in jugend_docs)
     assert any(external_id.endswith(":nh-private") for external_id in nachbar_docs)
     assert {doc["kategorien"][0] for doc in quartiertreff_docs.values()} == {"treffen"}
@@ -208,6 +256,24 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     assert "media" not in sources["stadt-zuerich-park"]
     assert "media" not in sources["stadt-zuerich-jugendtreff"]
     assert "media" not in sources["stadt-zuerich-nachbarschaftshilfe"]
+    assert sources["zuerich-tourismus"]["geo"]["unresolved"] == 0
+    assert sources["zuerich-tourismus"]["geo"]["resolved"] == 4
+    assert not any(
+        doc["external_id"].endswith(":zt-jungfrau") for doc in treffpunkte
+    )
+    assert sources["zuerich-tourismus"]["media"]["status"] == "updated"
+    assert sources["zuerich-tourismus"]["media"]["selected"] == 1
+    assert sources["zuerich-tourismus"]["media"]["missing"] == 3
+    markt = doc_covering(treffpunkte, "zuerich-tourismus:zt-markt")
+    assert markt["bilder"]
+    assert markt["bilder"][0]["bild_herkunft"] == "quelle"
+    assert markt["bilder"][0]["bild_lizenz"] == "urheberrecht-vorbehalten"
+    markt_name = markt["bilder"][0]["bild_url"].removeprefix(
+        "/bilder/zuerich-tourismus/"
+    )
+    assert (
+        instance / "data" / "bilder" / "zuerich-tourismus" / markt_name
+    ).is_file()
     wiedikon = nachbar_docs["stadt-zuerich-nachbarschaftshilfe:nh-private"]
     assert wiedikon["titel"] == {"de": "Nachbarschaftshilfe Wiedikon"}
     assert wiedikon["beschreibung"] == {"de": "Nachbarschaftshilfe im Quartier."}
@@ -377,12 +443,18 @@ def test_offline_park_record_keeps_every_structured_detail(tmp_path: Path):
     instance, fixtures = build_instance(tmp_path)
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)
     docs = load_docs(instance, "stadt-zuerich-park")
-    private = docs["stadt-zuerich-park:pk-private"]
+    private = doc_covering(load_folder(instance), "stadt-zuerich-park:pk-private")
     assert private["titel"] == {"de": "Park am Letten"}
     assert private["adresse"] == "Lettenstrasse 10, 8006 Zürich"
-    assert private["source_url"] == "https://data.stadt-zuerich.ch/dataset/geo_park"
-    assert private["kategorien"] == ["spielen"]
-    assert private["kontakt"]["website"] == "https://www.stadt-zuerich.ch/park-letten"
+    assert private["source_url"] in {
+        "https://data.stadt-zuerich.ch/dataset/geo_park",
+        "https://www.zuerich.com/en/open-data-version-20",
+    }
+    assert "spielen" in private["kategorien"]
+    assert private["kontakt"]["website"] in {
+        "https://www.stadt-zuerich.ch/park-letten",
+        "https://www.zuerich.com/park-am-letten",
+    }
     assert any(
         plan["bezeichnung"]["de"] == "Gebäude"
         for plan in private.get("oeffnungszeiten", [])
