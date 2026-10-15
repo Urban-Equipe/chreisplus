@@ -4,7 +4,9 @@ import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { describe, expect, it } from "vitest";
 import {
   applyViewportCardFilter,
+  dismissPinnedCard,
   idsInBounds,
+  revealPinnedCard,
   type ViewportBounds,
 } from "../src/lib/karte/viewport-cards";
 import { webRoot } from "./helpers/build-harness";
@@ -209,6 +211,93 @@ describe("applyViewportCardFilter", () => {
   });
 });
 
+describe("revealPinnedCard", () => {
+  function pinList(ids: string[]) {
+    const items = ids.map((id) => {
+      const classes = new Set<string>();
+      return {
+        hidden: true,
+        classList: {
+          add(name: string) {
+            classes.add(name);
+          },
+          remove(name: string) {
+            classes.delete(name);
+          },
+          contains(name: string) {
+            return classes.has(name);
+          },
+        },
+        getAttribute(name: string) {
+          return name === "data-entity-id" ? id : null;
+        },
+      };
+    });
+    const list = {
+      querySelectorAll(selector: string) {
+        if (selector === "li[data-entity-id]") return items;
+        if (selector === ".karte-ziel") {
+          return items.filter((item) => item.classList.contains("karte-ziel"));
+        }
+        return [];
+      },
+    };
+    return { list: list as unknown as HTMLElement, items };
+  }
+
+  it("reveals the matching card and the return control", () => {
+    const { list, items } = pinList(["tp_park", "ak_woche"]);
+    const back = { hidden: true };
+    const card = revealPinnedCard({
+      list,
+      id: "ak_woche",
+      back: back as unknown as HTMLElement,
+    });
+    expect(card).toBe(items[1]);
+    expect(items[1]?.hidden).toBe(false);
+    expect(items[1]?.classList.contains("karte-ziel")).toBe(true);
+    expect(back.hidden).toBe(false);
+  });
+
+  it("moves the mark and leaves an unknown id alone", () => {
+    const { list, items } = pinList(["tp_park", "ak_woche"]);
+    const back = { hidden: true };
+    revealPinnedCard({
+      list,
+      id: "tp_park",
+      back: back as unknown as HTMLElement,
+    });
+    revealPinnedCard({
+      list,
+      id: "ak_woche",
+      back: back as unknown as HTMLElement,
+    });
+    expect(items[0]?.classList.contains("karte-ziel")).toBe(false);
+    expect(items[1]?.classList.contains("karte-ziel")).toBe(true);
+    expect(
+      revealPinnedCard({
+        list,
+        id: "missing",
+        back: back as unknown as HTMLElement,
+      }),
+    ).toBeNull();
+    expect(back.hidden).toBe(false);
+  });
+
+  it("dismiss hides the return control and clears the mark", () => {
+    const { list, items } = pinList(["tp_park"]);
+    const back = { hidden: true };
+    revealPinnedCard({
+      list,
+      id: "tp_park",
+      back: back as unknown as HTMLElement,
+    });
+    dismissPinnedCard(list, back as unknown as HTMLElement);
+    expect(items[0]?.classList.contains("karte-ziel")).toBe(false);
+    expect(back.hidden).toBe(true);
+  });
+});
+
 describe("viewport card markup", () => {
   it("puts entity id on the card list item", () => {
     const component = readFileSync(
@@ -223,6 +312,9 @@ describe("viewport card markup", () => {
       join(webRoot, "src/components/KarteSeite.astro"),
       "utf8",
     );
+    expect(page).toContain("data-karte-zurueck");
+    expect(page).toContain("Zurück zur Karte");
+    expect(page).toContain('href="#chreisplus-karte"');
     expect(page).toContain("data-karte-liste");
     expect(page).toContain("data-karte-leerer-ausschnitt");
     expect(page).toContain("Keine Einträge in diesem Kartenausschnitt.");
@@ -258,6 +350,8 @@ describe("viewport card markup", () => {
     );
     expect(client).toContain("idsInBounds");
     expect(client).toContain("applyViewportCardFilter");
+    expect(client).toContain("revealPinnedCard");
+    expect(client).toContain("dismissPinnedCard");
     expect(client).toContain('map.once("idle"');
     expect(client).toContain('map.on("moveend"');
     expect(client).toContain('map.on("resize"');

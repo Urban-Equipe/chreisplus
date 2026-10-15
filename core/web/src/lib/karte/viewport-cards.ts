@@ -50,3 +50,32 @@ export function applyViewportCardFilter(opts: {
   }
   opts.emptyNote.hidden = !items.every((item) => item.hidden);
 }
+
+const PINNED_CARD = "karte-ziel";
+
+export function revealPinnedCard(opts: {
+  list: HTMLElement;
+  id: string;
+  back: HTMLElement;
+}): HTMLElement | null {
+  const item = [
+    ...opts.list.querySelectorAll<HTMLElement>("li[data-entity-id]"),
+  ].find((entry) => entry.getAttribute("data-entity-id") === opts.id);
+  if (!item) return null;
+  for (const current of opts.list.querySelectorAll<HTMLElement>(
+    `.${PINNED_CARD}`,
+  )) {
+    current.classList.remove(PINNED_CARD);
+  }
+  item.hidden = false;
+  item.classList.add(PINNED_CARD);
+  opts.back.hidden = false;
+  return item;
+}
+
+export function dismissPinnedCard(list: HTMLElement, back: HTMLElement): void {
+  for (const current of list.querySelectorAll<HTMLElement>(`.${PINNED_CARD}`)) {
+    current.classList.remove(PINNED_CARD);
+  }
+  back.hidden = true;
+}
