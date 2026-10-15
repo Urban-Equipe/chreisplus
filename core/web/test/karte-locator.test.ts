@@ -13,6 +13,7 @@ import {
   offsetLngLat,
   pinScreenOffset,
   pinSourceOptions,
+  viewPinOffset,
   zoomAfterFit,
   zoomForDefaultView,
 } from "../src/scripts/karte-client";
@@ -159,6 +160,8 @@ describe("typed pin layers", () => {
     expect(pinScreenOffset("treffpunkt", "area")).toEqual([0, 0]);
     expect(pinScreenOffset("aktivitaet", "area")).not.toEqual([0, 0]);
     expect(pinScreenOffset("aktivitaet", "locator")).toEqual([0, 0]);
+    expect(viewPinOffset("aktivitaet", "browse", "aktivitaet")).toEqual([0, 0]);
+    expect(viewPinOffset("aktivitaet", "browse", null)).toEqual([30, -22]);
   });
 
   it("anchors an offset pin at its painted screen position", () => {

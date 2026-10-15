@@ -28,6 +28,15 @@ declare namespace GeoJSON {
 import type { JoinedEntity } from "../types";
 import { resolveMapPin } from "./resolve-pin";
 
+/** First category. One pin can show one icon. */
+export function primaryKategorie(entity: JoinedEntity): string | null {
+  if (!Array.isArray(entity.kategorien)) return null;
+  for (const key of entity.kategorien) {
+    if (typeof key === "string" && key.length > 0) return key;
+  }
+  return null;
+}
+
 function compareEntities(a: JoinedEntity, b: JoinedEntity): number {
   const byEntitaet = String(a.entitaet).localeCompare(String(b.entitaet));
   if (byEntitaet !== 0) {
@@ -50,6 +59,7 @@ export function buildMapFeatures(
     if (pin === null) {
       continue;
     }
+    const kategorie = primaryKategorie(entity);
     features.push({
       type: "Feature",
       geometry: {
@@ -61,6 +71,7 @@ export function buildMapFeatures(
         href: pin.href,
         titel: pin.titel,
         entitaet: pin.entitaet,
+        ...(kategorie === null ? {} : { kategorie }),
       },
     });
   }
