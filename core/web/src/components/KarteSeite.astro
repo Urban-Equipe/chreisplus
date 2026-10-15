@@ -28,7 +28,6 @@ import FilterBar from "./FilterBar.astro";
 import Header from "./Header.astro";
 import Karte from "./Karte.astro";
 import KategorieLeiste from "./KategorieLeiste.astro";
-import NavArrow from "./NavArrow.astro";
 import SiteFuss from "./SiteFuss.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
@@ -122,12 +121,6 @@ const clusterPins =
             <p hidden data-karte-leerer-ausschnitt aria-live="polite">
               Keine Einträge in diesem Kartenausschnitt.
             </p>
-            <div class="karte-zurueck" data-karte-zurueck hidden>
-              <a href="#chreisplus-karte">
-                <NavArrow />
-                Zurück zur Karte
-              </a>
-            </div>
             <ul class="eintrags-liste" data-karte-liste>
               {filtered.map((entity) => (
                 <EntryCard
