@@ -25,6 +25,7 @@ import {
   revealPinnedCard,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
+import { SITE_HEADER_REVEAL } from "./site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 let protocolRegistered = false;
@@ -578,6 +579,7 @@ export function mountKarte(opts: {
       back.querySelector("a")?.addEventListener("click", (event) => {
         event.preventDefault();
         dismissPinnedCard(list, back);
+        document.dispatchEvent(new Event(SITE_HEADER_REVEAL));
         scrollMapTarget(opts.container);
         opts.container.focus({ preventScroll: true });
       });

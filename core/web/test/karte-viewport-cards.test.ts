@@ -416,6 +416,14 @@ describe("viewport card markup", () => {
     expect(client).toContain("applyViewportCardFilter");
     expect(client).toContain("revealPinnedCard");
     expect(client).toContain("dismissPinnedCardIfHidden");
+    const backClick = client.indexOf("dismissPinnedCard(list, back)");
+    const reveal = client.indexOf("SITE_HEADER_REVEAL", backClick);
+    const scrollBack = client.indexOf(
+      "scrollMapTarget(opts.container)",
+      backClick,
+    );
+    expect(reveal).toBeGreaterThan(backClick);
+    expect(reveal).toBeLessThan(scrollBack);
     expect(client).toContain('map.once("idle"');
     expect(client).toContain('map.on("moveend"');
     expect(client).toContain('map.on("resize"');
