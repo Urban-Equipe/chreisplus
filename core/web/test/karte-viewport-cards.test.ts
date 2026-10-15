@@ -4,6 +4,7 @@ import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { describe, expect, it } from "vitest";
 import {
   applyViewportCardFilter,
+  clickLeavesPinnedCard,
   dismissPinnedCard,
   idsInBounds,
   revealPinnedCard,
@@ -215,6 +216,7 @@ describe("revealPinnedCard", () => {
   function pinList(ids: string[]) {
     const items = ids.map((id) => {
       const classes = new Set<string>();
+      const attrs = new Map<string, string>();
       return {
         hidden: true,
         classList: {
@@ -229,7 +231,14 @@ describe("revealPinnedCard", () => {
           },
         },
         getAttribute(name: string) {
-          return name === "data-entity-id" ? id : null;
+          if (name === "data-entity-id") return id;
+          return attrs.get(name) ?? null;
+        },
+        setAttribute(name: string, value: string) {
+          attrs.set(name, value);
+        },
+        removeAttribute(name: string) {
+          attrs.delete(name);
         },
       };
     });
@@ -256,6 +265,8 @@ describe("revealPinnedCard", () => {
     expect(card).toBe(items[1]);
     expect(items[1]?.hidden).toBe(false);
     expect(items[1]?.classList.contains("karte-ziel")).toBe(true);
+    expect(items[1]?.getAttribute("aria-hidden")).toBeNull();
+    expect(items[0]?.getAttribute("aria-hidden")).toBe("true");
     expect(back.hidden).toBe(false);
   });
 
@@ -294,7 +305,25 @@ describe("revealPinnedCard", () => {
     });
     dismissPinnedCard(list, back as unknown as HTMLElement);
     expect(items[0]?.classList.contains("karte-ziel")).toBe(false);
+    expect(items[0]?.getAttribute("aria-hidden")).toBeNull();
     expect(back.hidden).toBe(true);
+  });
+
+  it("leaves when the click is outside the pinned card", () => {
+    const list = {
+      querySelector(selector: string) {
+        return selector === ".karte-ziel" ? {} : null;
+      },
+    };
+    const muted = { closest: () => ({ classList: { contains: () => false } }) };
+    const pinned = { closest: () => ({ classList: { contains: () => true } }) };
+    const gap = { closest: () => null };
+    expect(clickLeavesPinnedCard(list, muted)).toBe(true);
+    expect(clickLeavesPinnedCard(list, gap)).toBe(true);
+    expect(clickLeavesPinnedCard(list, pinned)).toBe(false);
+    expect(clickLeavesPinnedCard({ querySelector: () => null }, muted)).toBe(
+      false,
+    );
   });
 });
 

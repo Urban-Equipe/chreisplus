@@ -69,6 +69,12 @@ export function revealPinnedCard(opts: {
   }
   item.hidden = false;
   item.classList.add(PINNED_CARD);
+  item.removeAttribute("aria-hidden");
+  for (const entry of opts.list.querySelectorAll<HTMLElement>(
+    "li[data-entity-id]",
+  )) {
+    if (entry !== item) entry.setAttribute("aria-hidden", "true");
+  }
   opts.back.hidden = false;
   return item;
 }
@@ -77,5 +83,27 @@ export function dismissPinnedCard(list: HTMLElement, back: HTMLElement): void {
   for (const current of list.querySelectorAll<HTMLElement>(`.${PINNED_CARD}`)) {
     current.classList.remove(PINNED_CARD);
   }
+  for (const entry of list.querySelectorAll<HTMLElement>(
+    "li[data-entity-id]",
+  )) {
+    entry.removeAttribute("aria-hidden");
+  }
   back.hidden = true;
+}
+
+type PinClickTarget = {
+  closest(
+    selector: string,
+  ): { classList: { contains(name: string): boolean } } | null;
+};
+
+export function clickLeavesPinnedCard(
+  list: { querySelector(selector: string): unknown },
+  target: PinClickTarget | null,
+): boolean {
+  if (list.querySelector(`.${PINNED_CARD}`) === null || target === null) {
+    return false;
+  }
+  const item = target.closest("li");
+  return item === null || !item.classList.contains(PINNED_CARD);
 }

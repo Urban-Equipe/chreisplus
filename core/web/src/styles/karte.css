@@ -106,10 +106,25 @@
   outline-offset: 2px;
 }
 
+[data-karte-liste] > li {
+  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-karte-liste]:has(> li.karte-ziel) > li:not(.karte-ziel) {
+  cursor: pointer;
+  opacity: 0.4;
+}
+
 .eintrags-liste > li.karte-ziel {
   outline: 2px solid var(--focus-color, #231f20);
   outline-offset: 0.35rem;
   scroll-margin-top: calc(var(--site-header-offset, 0px) + 4.25rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-karte-liste] > li {
+    transition: none;
+  }
 }
 
 .karte-attribution {

@@ -18,6 +18,7 @@ import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
   applyViewportCardFilter,
+  clickLeavesPinnedCard,
   dismissPinnedCard,
   idsInBounds,
   revealPinnedCard,
@@ -577,6 +578,18 @@ export function mountKarte(opts: {
         dismissPinnedCard(list, back);
         scrollMapTarget(opts.container);
         opts.container.focus({ preventScroll: true });
+      });
+      list.addEventListener("click", (event) => {
+        const target = event.target;
+        const clickTarget =
+          target instanceof Element
+            ? target
+            : target instanceof Node
+              ? target.parentElement
+              : null;
+        if (!clickLeavesPinnedCard(list, clickTarget)) return;
+        event.preventDefault();
+        dismissPinnedCard(list, back);
       });
     }
 
