@@ -49,9 +49,15 @@ const theme = loadTheme(
   resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd()),
 );
 const entityIcons: Partial<Record<EntityTypeKey, string>> = {};
-for (const key of ENTITY_TYPE_KEYS) {
-  const src = resolveConfiguredIconSrc(theme.assets.icons[key], base);
-  if (src !== null) entityIcons[key] = src;
+const categoryIcons: Record<string, string> = {};
+for (const [key, path] of Object.entries(theme.assets.icons)) {
+  const src = resolveConfiguredIconSrc(path, base);
+  if (src === null) continue;
+  if ((ENTITY_TYPE_KEYS as readonly string[]).includes(key)) {
+    entityIcons[key as EntityTypeKey] = src;
+  } else {
+    categoryIcons[key] = src;
+  }
 }
 const legend = mode === "locator" ? [] : legendTypes(featuresJson);
 const showLegend = legend.length > 1;
@@ -94,6 +100,7 @@ const hinweis =
     data-pin-color={pinColor}
     data-pin-stroke-color={pinStrokeColor}
     data-entity-icons={JSON.stringify(entityIcons)}
+    data-category-icons={JSON.stringify(categoryIcons)}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
     aria-label="Interaktive Karte"
     tabindex="-1"
@@ -108,6 +115,7 @@ import type { FeatureCollection } from "geojson";
 import {
   karteModeFromDataset,
   mountKarte,
+  parseCategoryIconUrls,
   parseEntityIconUrls,
 } from "../scripts/karte-client";
 
@@ -142,6 +150,7 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       back,
       mode,
       entityIcons: parseEntityIconUrls(element.dataset.entityIcons),
+      categoryIcons: parseCategoryIconUrls(element.dataset.categoryIcons),
     });
     element.dataset.karteMounted = "true";
     wrap?.classList.add("karte-ist-aktiv");

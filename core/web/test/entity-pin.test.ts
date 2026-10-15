@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  categoryPinImageId,
   cssColorToHex,
   entityPinImageId,
   entityPinSymbolLayer,
   layerAboveId,
+  parseCategoryIconUrls,
   parseEntityIconUrls,
+  pinImageIdFor,
   recolorEntitySvg,
+  soleEntityType,
 } from "../src/lib/karte/entity-pin";
 
 const SILHOUETTE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -88,5 +92,48 @@ describe("entity pin icons", () => {
       treffpunkt: "/theme-assets/icons/treffpunkt.svg",
     });
     expect(parseEntityIconUrls("not-json")).toEqual({});
+  });
+
+  it("uses a category icon on a single-type map and the type mark when the category is missing", () => {
+    expect(
+      soleEntityType([
+        { properties: { entitaet: "treffpunkt" } },
+        { properties: { entitaet: "treffpunkt" } },
+      ]),
+    ).toBe("treffpunkt");
+    expect(
+      soleEntityType([
+        { properties: { entitaet: "treffpunkt" } },
+        { properties: { entitaet: "aktivitaet" } },
+      ]),
+    ).toBeNull();
+    expect(soleEntityType([])).toBeNull();
+    expect(categoryPinImageId("essen")).toBe("category-pin-essen");
+    const loaded = new Set(["essen"]);
+    expect(pinImageIdFor("essen", loaded, "entity-pin-treffpunkt")).toBe(
+      "category-pin-essen",
+    );
+    expect(pinImageIdFor("treffen", loaded, "entity-pin-treffpunkt")).toBe(
+      "entity-pin-treffpunkt",
+    );
+    expect(pinImageIdFor(undefined, loaded, null)).toBeNull();
+  });
+
+  it("keeps category icon urls and drops entity marks and foreign urls", () => {
+    expect(
+      parseCategoryIconUrls(
+        JSON.stringify({
+          essen: "/theme-assets/icons/essen.svg",
+          treffen: "https://evil.example/treffen.svg",
+          treffpunkt: "/theme-assets/icons/treffpunkt.svg",
+          "freiwillig-engagieren": "/theme-assets/icons/freiwillig.svg",
+          "../x": "/theme-assets/icons/x.svg",
+        }),
+      ),
+    ).toEqual({
+      essen: "/theme-assets/icons/essen.svg",
+      "freiwillig-engagieren": "/theme-assets/icons/freiwillig.svg",
+    });
+    expect(parseCategoryIconUrls("{")).toEqual({});
   });
 });

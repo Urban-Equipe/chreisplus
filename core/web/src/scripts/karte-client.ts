@@ -6,13 +6,18 @@ import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import {
+  categoryPinImageId,
+  circlePinImageId,
   ENTITY_PIN_CSS_PX,
   ENTITY_PIN_PIXEL_RATIO,
   entityPinImageId,
   entityPinSymbolLayer,
   layerAboveId,
+  parseCategoryIconUrls,
   parseEntityIconUrls,
+  pinImageIdFor,
   recolorEntitySvg,
+  soleEntityType,
 } from "../lib/karte/entity-pin";
 import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
@@ -156,6 +161,16 @@ export function pinScreenOffset(
   return [0, 0];
 }
 
+/** A single-type map has nothing to step aside for. */
+export function viewPinOffset(
+  type: EntityTypeKey,
+  mode: KarteMode,
+  sole: EntityTypeKey | null,
+): [number, number] {
+  if (sole !== null) return [0, 0];
+  return pinScreenOffset(type, mode);
+}
+
 export function featuresOfType(
   features: FeatureCollection,
   type: EntityTypeKey,
@@ -213,7 +228,7 @@ export function pinPointLayerId(type: EntityTypeKey): string {
   return `unclustered-${type}`;
 }
 
-export { parseEntityIconUrls };
+export { parseCategoryIconUrls, parseEntityIconUrls };
 
 function loadSvgImage(svg: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -256,6 +271,195 @@ export async function rasterEntityPin(
   ctx.drawImage(haloImage, 0, 0, px, px);
   ctx.drawImage(fillImage, inset, inset, size, size);
   return ctx.getImageData(0, 0, px, px);
+}
+
+/** Same 7px circle the vector layer paints, for pins with no icon at all. */
+export function circlePinImage(fill: string, stroke: string): ImageData {
+  const px = ENTITY_PIN_CSS_PX * ENTITY_PIN_PIXEL_RATIO;
+  const canvas = document.createElement("canvas");
+  canvas.width = px;
+  canvas.height = px;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (ctx === null) throw new Error("canvas");
+  const radius = 7 * ENTITY_PIN_PIXEL_RATIO;
+  const line = 2 * ENTITY_PIN_PIXEL_RATIO;
+  ctx.beginPath();
+  ctx.arc(px / 2, px / 2, radius, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = line;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+  return ctx.getImageData(0, 0, px, px);
+}
+
+async function loadRecoloredIcon(
+  map: maplibregl.Map,
+  id: string,
+  url: string,
+  fill: string,
+  stroke: string,
+): Promise<boolean> {
+  const response = await fetch(url);
+  if (!response.ok) return false;
+  const svg = await response.text();
+  if (!svg.includes("<svg")) return false;
+  const image = await rasterEntityPin(svg, fill, stroke);
+  if (map.hasImage(id)) map.removeImage(id);
+  map.addImage(id, image, { pixelRatio: ENTITY_PIN_PIXEL_RATIO });
+  return true;
+}
+
+function installSymbolPin(
+  map: maplibregl.Map,
+  type: EntityTypeKey,
+  sourceId: string,
+  offset: [number, number],
+  clustered: boolean,
+  iconImage: string | ["get", "pin"],
+): void {
+  if (!map.getLayer(pinPointLayerId(type))) return;
+  const beforeId = layerAboveId(
+    (map.getStyle().layers ?? []).map((layer) => layer.id),
+    pinPointLayerId(type),
+  );
+  map.removeLayer(pinPointLayerId(type));
+  map.addLayer(
+    entityPinSymbolLayer(type, sourceId, offset, clustered, iconImage),
+    beforeId,
+  );
+}
+
+async function swapCategoryPins(
+  map: maplibregl.Map,
+  args: {
+    type: EntityTypeKey;
+    sourceId: string;
+    offset: [number, number];
+    fill: string;
+    stroke: string;
+    iconUrl: string | undefined;
+    categoryIcons: Readonly<Record<string, string>>;
+    features: FeatureCollection;
+    clustered: boolean;
+  },
+): Promise<boolean> {
+  const slice = featuresOfType(args.features, args.type);
+  const keys = new Set<string>();
+  for (const feature of slice.features) {
+    const key = feature.properties?.kategorie;
+    if (typeof key === "string" && args.categoryIcons[key] !== undefined) {
+      keys.add(key);
+    }
+  }
+  const loaded = new Set<string>();
+  await Promise.all(
+    [...keys].map(async (key) => {
+      const url = args.categoryIcons[key];
+      if (url === undefined) return;
+      try {
+        const ok = await loadRecoloredIcon(
+          map,
+          categoryPinImageId(key),
+          url,
+          args.fill,
+          args.stroke,
+        );
+        if (ok) loaded.add(key);
+      } catch {
+        /* this category stays on the fallback mark */
+      }
+    }),
+  );
+  if (loaded.size === 0 || !map.getLayer(pinPointLayerId(args.type))) {
+    return false;
+  }
+
+  let fallbackId: string | null = null;
+  if (args.iconUrl !== undefined) {
+    try {
+      const ready = await addEntityPinImage(
+        map,
+        args.type,
+        args.iconUrl,
+        args.fill,
+        args.stroke,
+      );
+      if (ready) fallbackId = entityPinImageId(args.type);
+    } catch {
+      fallbackId = null;
+    }
+  }
+  const uncovered = slice.features.some(
+    (feature) =>
+      pinImageIdFor(feature.properties?.kategorie, loaded, fallbackId) === null,
+  );
+  if (uncovered) {
+    fallbackId = circlePinImageId(args.type);
+    if (map.hasImage(fallbackId)) map.removeImage(fallbackId);
+    map.addImage(fallbackId, circlePinImage(args.fill, args.stroke), {
+      pixelRatio: ENTITY_PIN_PIXEL_RATIO,
+    });
+  }
+
+  const source = map.getSource(args.sourceId) as GeoJSONSource | undefined;
+  if (source === undefined || !map.getLayer(pinPointLayerId(args.type))) {
+    return false;
+  }
+  source.setData({
+    type: "FeatureCollection",
+    features: slice.features.map((feature) => ({
+      ...feature,
+      properties: {
+        ...feature.properties,
+        pin: pinImageIdFor(feature.properties?.kategorie, loaded, fallbackId),
+      },
+    })),
+  });
+  installSymbolPin(map, args.type, args.sourceId, args.offset, args.clustered, [
+    "get",
+    "pin",
+  ]);
+  return true;
+}
+
+async function replacePointLayer(
+  map: maplibregl.Map,
+  args: {
+    type: EntityTypeKey;
+    sourceId: string;
+    offset: [number, number];
+    fill: string;
+    stroke: string;
+    iconUrl: string | undefined;
+    useCategories: boolean;
+    categoryIcons: Readonly<Record<string, string>>;
+    features: FeatureCollection;
+    clustered: boolean;
+  },
+): Promise<void> {
+  try {
+    if (args.useCategories && (await swapCategoryPins(map, args))) return;
+    if (args.iconUrl === undefined) return;
+    const ready = await addEntityPinImage(
+      map,
+      args.type,
+      args.iconUrl,
+      args.fill,
+      args.stroke,
+    );
+    if (!ready) return;
+    installSymbolPin(
+      map,
+      args.type,
+      args.sourceId,
+      args.offset,
+      args.clustered,
+      entityPinImageId(args.type),
+    );
+  } catch {
+    /* keep the circle pin */
+  }
 }
 
 async function addEntityPinImage(
@@ -376,8 +580,11 @@ export function mountKarte(opts: {
   back?: HTMLElement | null;
   mode?: KarteMode;
   entityIcons?: Partial<Record<EntityTypeKey, string>>;
+  categoryIcons?: Readonly<Record<string, string>>;
 }): maplibregl.Map {
   const mode: KarteMode = opts.mode ?? "browse";
+  const sole = soleEntityType(opts.features.features);
+  const categoryIcons = opts.categoryIcons ?? {};
   maplibregl.setWorkerUrl(workerUrl);
   registerPmtilesProtocol();
 
@@ -470,7 +677,7 @@ export function mountKarte(opts: {
         sourceId,
         pinSourceOptions(featuresOfType(opts.features, type), mode),
       );
-      const offset = pinScreenOffset(type, mode);
+      const offset = viewPinOffset(type, mode, sole);
       const { fill, stroke } = markerColors[type];
       if (karteAddsClusterUi(mode)) {
         map.addLayer({
@@ -515,28 +722,20 @@ export function mountKarte(opts: {
       }
       map.addLayer(pointLayer);
       const iconUrl = opts.entityIcons?.[type];
-      if (iconUrl === undefined) continue;
-      void addEntityPinImage(map, type, iconUrl, fill, stroke)
-        .then((ready) => {
-          if (!ready || !map.getLayer(pinPointLayerId(type))) return;
-          const beforeId = layerAboveId(
-            (map.getStyle().layers ?? []).map((layer) => layer.id),
-            pinPointLayerId(type),
-          );
-          map.removeLayer(pinPointLayerId(type));
-          map.addLayer(
-            entityPinSymbolLayer(
-              type,
-              sourceId,
-              offset,
-              karteAddsClusterUi(mode),
-            ),
-            beforeId,
-          );
-        })
-        .catch(() => {
-          /* keep the circle pin */
-        });
+      const useCategories = sole === type;
+      if (!useCategories && iconUrl === undefined) continue;
+      void replacePointLayer(map, {
+        type,
+        sourceId,
+        offset,
+        fill,
+        stroke,
+        iconUrl,
+        useCategories,
+        categoryIcons,
+        features: opts.features,
+        clustered: karteAddsClusterUi(mode),
+      });
     }
 
     const bounds = new maplibregl.LngLatBounds();
@@ -664,7 +863,7 @@ export function mountKarte(opts: {
         const type = typeFromPointLayer(layerId);
         const anchor = offsetLngLat(
           [lon, lat],
-          type === null ? [0, 0] : pinScreenOffset(type, mode),
+          type === null ? [0, 0] : viewPinOffset(type, mode, sole),
           (lngLat) => map.project(lngLat),
           (point) => {
             const lngLat = map.unproject([point.x, point.y]);

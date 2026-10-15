@@ -8,6 +8,53 @@ export function entityPinImageId(type: EntityTypeKey): string {
   return `entity-pin-${type}`;
 }
 
+export function categoryPinImageId(key: string): string {
+  return `category-pin-${key}`;
+}
+
+export function circlePinImageId(type: EntityTypeKey): string {
+  return `circle-pin-${type}`;
+}
+
+const ENTITY_TYPES = ["aktivitaet", "ressource", "treffpunkt"] as const;
+
+/** One type on the map, or null when the view mixes types or has no pins. */
+export function soleEntityType(
+  features: readonly { properties?: { entitaet?: unknown } | null }[],
+): EntityTypeKey | null {
+  let found: EntityTypeKey | null = null;
+  for (const feature of features) {
+    const entitaet = feature.properties?.entitaet;
+    if (
+      entitaet !== "aktivitaet" &&
+      entitaet !== "ressource" &&
+      entitaet !== "treffpunkt"
+    ) {
+      continue;
+    }
+    if (found === null) found = entitaet;
+    else if (found !== entitaet) return null;
+  }
+  return found;
+}
+
+const CATEGORY_KEY = /^[a-z0-9][a-z0-9_-]*$/i;
+
+/**
+ * Category icon for a pin. `loaded` is the set of category keys whose images
+ * were added. Missing category falls back to the type mark or the circle.
+ */
+export function pinImageIdFor(
+  kategorie: unknown,
+  loaded: ReadonlySet<string>,
+  fallbackId: string | null,
+): string | null {
+  if (typeof kategorie === "string" && loaded.has(kategorie)) {
+    return categoryPinImageId(kategorie);
+  }
+  return fallbackId;
+}
+
 /** The layer that should stay above this one when it is replaced in place. */
 export function layerAboveId(
   layerIds: readonly string[],
@@ -49,13 +96,14 @@ export function entityPinSymbolLayer(
   source: string,
   offset: [number, number],
   clustered: boolean,
+  iconImage: string | ["get", "pin"] = entityPinImageId(type),
 ): {
   id: string;
   type: "symbol";
   source: string;
   filter?: ["!", ["has", string]];
   layout: {
-    "icon-image": string;
+    "icon-image": string | ["get", "pin"];
     "icon-size": number;
     "icon-anchor": "center";
     "icon-allow-overlap": true;
@@ -72,7 +120,7 @@ export function entityPinSymbolLayer(
     source,
     ...(clustered ? { filter: ["!", ["has", "point_count"]] as const } : {}),
     layout: {
-      "icon-image": entityPinImageId(type),
+      "icon-image": iconImage,
       "icon-size": 1,
       "icon-anchor": "center",
       "icon-allow-overlap": true,
@@ -84,8 +132,6 @@ export function entityPinSymbolLayer(
     },
   };
 }
-
-const ENTITY_TYPES = ["aktivitaet", "ressource", "treffpunkt"] as const;
 
 export function parseEntityIconUrls(
   raw: string | undefined,
@@ -106,6 +152,29 @@ export function parseEntityIconUrls(
     if (typeof value === "string" && value.startsWith("/")) {
       out[type] = value;
     }
+  }
+  return out;
+}
+
+/** Category marks only. Entity-type silhouettes stay on the mixed map. */
+export function parseCategoryIconUrls(
+  raw: string | undefined,
+): Record<string, string> {
+  if (raw === undefined || raw.trim() === "") return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return {};
+  }
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(parsed)) {
+    if ((ENTITY_TYPES as readonly string[]).includes(key)) continue;
+    if (!CATEGORY_KEY.test(key)) continue;
+    if (typeof value === "string" && value.startsWith("/")) out[key] = value;
   }
   return out;
 }

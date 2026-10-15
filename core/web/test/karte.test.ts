@@ -214,6 +214,7 @@ describe("buildMapFeatures", () => {
       slug: "park",
       lat: 47.38,
       lon: 8.54,
+      kategorien: ["treffen", "essen"],
     });
     const kurs = ent({
       id: "ak_kurs",
@@ -227,6 +228,7 @@ describe("buildMapFeatures", () => {
     expect(fc.features).toHaveLength(1);
     expect(fc.features[0]?.properties?.id).toBe("tp_park");
     expect(fc.features[0]?.properties?.href).toBe("/de/treffpunkt/park/");
+    expect(fc.features[0]?.properties?.kategorie).toBe("treffen");
   });
 });
 
