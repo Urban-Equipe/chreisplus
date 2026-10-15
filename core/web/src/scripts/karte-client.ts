@@ -18,7 +18,10 @@ import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
   applyViewportCardFilter,
+  clickLeavesPinnedCard,
+  dismissPinnedCard,
   idsInBounds,
+  revealPinnedCard,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -322,6 +325,14 @@ export function fitBoundsThenApplyModeZoom(
   map.setZoom(zoomAfterFit(map.getZoom(), mode));
 }
 
+function scrollMapTarget(element: HTMLElement): void {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element.scrollIntoView({
+    block: "start",
+    behavior: reduce ? "auto" : "smooth",
+  });
+}
+
 function jumpToDefaultBounds(
   map: maplibregl.Map,
   bounds: maplibregl.LngLatBoundsLike,
@@ -360,6 +371,7 @@ export function mountKarte(opts: {
   initialBounds?: [[number, number], [number, number]];
   list?: HTMLElement | null;
   emptyNote?: HTMLElement | null;
+  back?: HTMLElement | null;
   mode?: KarteMode;
   entityIcons?: Partial<Record<EntityTypeKey, string>>;
 }): maplibregl.Map {
@@ -412,6 +424,7 @@ export function mountKarte(opts: {
 
   const list = opts.list;
   const emptyNote = opts.emptyNote;
+  const back = opts.back;
   const bindViewportCards =
     list != null && emptyNote != null
       ? () => {
@@ -559,6 +572,27 @@ export function mountKarte(opts: {
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
     let openingPopup = false;
 
+    if (list && back) {
+      back.querySelector("a")?.addEventListener("click", (event) => {
+        event.preventDefault();
+        dismissPinnedCard(list, back);
+        scrollMapTarget(opts.container);
+        opts.container.focus({ preventScroll: true });
+      });
+      list.addEventListener("click", (event) => {
+        const target = event.target;
+        const clickTarget =
+          target instanceof Element
+            ? target
+            : target instanceof Node
+              ? target.parentElement
+              : null;
+        if (!clickLeavesPinnedCard(list, clickTarget)) return;
+        event.preventDefault();
+        dismissPinnedCard(list, back);
+      });
+    }
+
     for (const layerId of clusterLayerIds) {
       map.on("click", layerId, async (event) => {
         const feature = event.features?.find(
@@ -597,22 +631,31 @@ export function mountKarte(opts: {
         const [lon, lat] = clicked.geometry.coordinates;
         if (typeof lon !== "number" || typeof lat !== "number") return;
 
+        const pinId = clicked.properties?.id;
+        if (list && back && typeof pinId === "string") {
+          const card = revealPinnedCard({ list, id: pinId, back });
+          if (!card) return;
+          scrollMapTarget(card);
+          card.querySelector("a")?.focus({ preventScroll: true });
+          return;
+        }
+
         const hits = map.queryRenderedFeatures(event.point, {
           layers: pointLayerIds,
         });
         const entries = popupEntries(hits);
         if (entries.length === 0) return;
         const popup = document.createElement("div");
-        const list = document.createElement("ul");
+        const popupList = document.createElement("ul");
         for (const entry of entries) {
           const item = document.createElement("li");
           const link = document.createElement("a");
           link.href = entry.href;
           link.textContent = entry.titel;
           item.append(link);
-          list.append(item);
+          popupList.append(item);
         }
-        popup.append(list);
+        popup.append(popupList);
 
         const type = typeFromPointLayer(layerId);
         const anchor = offsetLngLat(
