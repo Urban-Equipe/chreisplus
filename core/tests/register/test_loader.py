@@ -118,10 +118,14 @@ def test_rest_allows_records_path_forbids_query():
     assert validate_quelle(raw)
 
 
-def test_rest_variants_require_merge_and_records_path():
+def test_rest_variants_without_merge_are_valid_for_json_arrays():
     raw = yaml.safe_load(REST_MIN)
     del raw["merge"]
-    assert validate_quelle(raw)
+    del raw["records_path"]
+    assert validate_quelle(raw) == []
+
+
+def test_rest_merge_still_requires_records_path():
     raw = yaml.safe_load(REST_MIN)
     del raw["records_path"]
     assert validate_quelle(raw)
@@ -261,6 +265,7 @@ def test_loads_crawl_enrichment_and_geo(tmp_path: Path):
     assert source.enrichments[0].required is True
     assert source.geo is not None
     assert source.geo.bounds.min_lat == 47.30
+    assert source.geo.drop_outside is False
 
 
 def _enriched_crawl_raw() -> dict:

@@ -89,6 +89,19 @@ def _strip_prefix(value: str, prefix: str) -> str | None:
     return text or None
 
 
+def _unique_by_path(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any]]:
+    """Keep the first row per non-empty identity; rows without an id stay."""
+    seen: dict[str, dict[str, Any]] = {}
+    leftover: list[dict[str, Any]] = []
+    for row in rows:
+        raw = get_by_dotted_path(row, path)
+        if raw is None or not str(raw).strip():
+            leftover.append(row)
+            continue
+        seen.setdefault(str(raw).strip(), row)
+    return leftover + list(seen.values())
+
+
 def _group_key(row: dict[str, Any], merge: dict) -> str | None:
     raw_key = get_by_dotted_path(row, merge["key"])
     if raw_key is None or not str(raw_key).strip():
@@ -242,7 +255,7 @@ def fetch(
         inject = variant.get("inject") or {}
         rows.extend(_inject(item, inject) for item in chunk)
     if source.merge is None:
-        return rows
+        return _unique_by_path(rows, source.external_id_path)
     merged = _merge_rows(rows, source.merge, source.public_url)
     dropped = drop_keys - exempt_keys
     if not dropped:

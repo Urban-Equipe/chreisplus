@@ -1599,6 +1599,31 @@ def test_required_geo_partial_resolution_writes_records_and_counts(tmp_path: Pat
     assert read_document(instance, "orte:https://example.org/gz-b/")["lat"] is None
 
 
+def test_drop_outside_bounds_skips_implausible_record(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker() + geo_marker("gz-b", lat="10.00"))
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(
+        instance,
+        "orte.yml",
+        CRAWL_GEO_YML.replace(
+            "geo:\n  required: true",
+            "geo:\n  required: true\n  drop_outside: true",
+        ),
+    )
+
+    code, report = run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["status"] == "ok"
+    assert src["geo"] == {"resolved": 1, "unresolved": 0}
+    assert src["new"] == 1
+    assert read_document(instance, "orte:https://example.org/gz-a/")["lat"] == 47.40
+    with pytest.raises(AssertionError, match="document not found"):
+        document_path(instance, "orte:https://example.org/gz-b/")
+
+
 def test_optional_geo_writes_fully_unresolved_batch(tmp_path: Path):
     fixtures = tmp_path / "fixtures"
     write_geo_pages(

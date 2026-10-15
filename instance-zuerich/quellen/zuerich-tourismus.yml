@@ -1,0 +1,84 @@
+id: zuerich-tourismus
+name: Zürich Tourismus Orte
+organisation:
+  name: Zürich Tourismus
+  website: https://www.zuerich.com
+adapter: rest
+url: https://www.zuerich.com/en/api/v2/data
+public_url: https://www.zuerich.com/en/open-data-version-20
+frequenz: monatlich
+adapter_timeout_s: 600
+entitaet: treffpunkt
+external_id: identifier
+# Parks, swimming, markets, sightseeing, culture. Same POI in several
+# categories collapses on identifier in the REST adapter.
+variants:
+  - params: {id: "160"}
+  - params: {id: "141"}
+  - params: {id: "132"}
+  - params: {id: "72"}
+  - params: {id: "96"}
+mapping:
+  titel: name.de
+  beschreibung:
+    path: description.de
+    transform: [html_text, drop_null_segments]
+  adresse:
+    join:
+      - address.streetAddress
+      - join:
+          - address.postalCode
+          - address.addressLocality
+        separator: " "
+    separator: ", "
+  lat: geoCoordinates.latitude
+  lon: geoCoordinates.longitude
+  weblokalisierung: address.url
+  kategorien: "@type"
+  bilder:
+    path: _media.bilder
+  kontakt:
+    object:
+      website: address.url
+      email: address.email
+      telefonnummern:
+        list:
+          - address.telephone
+kategorien_mapping:
+  Park: [spielen]
+  PublicSwimmingPool: [spielen]
+  SportsActivityLocation: [spielen]
+  DaySpa: [spielen]
+  Museum: [lernen]
+  ArtGallery: [machen]
+  PerformingArtsTheater: [machen]
+  MusicVenue: [machen]
+  Church: [treffen]
+  CivicStructure: [treffen]
+  TouristAttraction: [treffen]
+  LocalBusiness: [treffen]
+  ShoppingCenter: [treffen]
+  Restaurant: [essen]
+defaults:
+  kategorien: [treffen]
+  adresse: null
+geo:
+  required: true
+  drop_outside: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+media:
+  type: http_images
+  url_path: image.url
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 83886080
+lizenz: cc-by-sa
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

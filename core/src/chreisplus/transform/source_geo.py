@@ -3,7 +3,8 @@ from __future__ import annotations
 import math
 
 from chreisplus.issues import RecordIssue
-from chreisplus.register.models import GeoConfig
+from chreisplus.register.models import GeoConfig, Source
+from chreisplus.transform.mapping import evaluate_expression
 
 
 def _clear(doc: dict) -> dict:
@@ -32,6 +33,38 @@ def _coordinate(value: object) -> float | None:
     except (OverflowError, ValueError):
         return None
     return coordinate if math.isfinite(coordinate) else None
+
+
+def known_outside_bounds(raw: dict, source: Source) -> bool:
+    """True when mapped coords are present and sit outside ``geo.bounds``.
+
+    Unknown or unmapped coordinates stay False so geocoding can still run.
+    """
+    geo = source.geo
+    if geo is None or not geo.drop_outside:
+        return False
+    lat_expr = source.mapping.get("lat")
+    lon_expr = source.mapping.get("lon")
+    if lat_expr is None or lon_expr is None:
+        return False
+    try:
+        lat = _coordinate(evaluate_expression(raw, lat_expr))
+        lon = _coordinate(evaluate_expression(raw, lon_expr))
+    except (TypeError, ValueError):
+        return False
+    if lat is None or lon is None:
+        return False
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return False
+    bounds = geo.bounds
+    return not (
+        bounds.min_lat <= lat <= bounds.max_lat
+        and bounds.min_lon <= lon <= bounds.max_lon
+    )
+
+
+def drop_records_outside_bounds(records: list[dict], source: Source) -> list[dict]:
+    return [row for row in records if not known_outside_bounds(row, source)]
 
 
 def prepare_source_geo(

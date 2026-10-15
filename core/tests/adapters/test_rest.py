@@ -73,6 +73,27 @@ def test_rest_array_without_records_path_still_works():
     assert rows[0]["id"] == "park-1"
 
 
+def test_rest_array_variants_keep_first_identifier(tmp_path: Path):
+    payload = [
+        {"identifier": "same", "name": {"de": "First"}},
+        {"identifier": "same", "name": {"de": "Second"}},
+        {"identifier": "other", "name": {"de": "Other"}},
+    ]
+    (tmp_path / "poi.json").write_text(json.dumps(payload), encoding="utf-8")
+    src = _source(
+        url="file:poi.json",
+        external_id_path="identifier",
+        variants=(
+            {"params": {"id": "160"}, "inject": {}},
+            {"params": {"id": "72"}, "inject": {}},
+        ),
+    )
+    rows = rest_fetch(src, tmp_path)
+    by_id = {row["identifier"]: row for row in rows}
+    assert set(by_id) == {"same", "other"}
+    assert by_id["same"]["name"]["de"] == "First"
+
+
 def test_rest_truncation_raises(tmp_path: Path):
     payload = {
         "results": [{"heading": "A"}],

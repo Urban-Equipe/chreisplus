@@ -221,6 +221,7 @@ def _load_geo(raw: dict) -> GeoConfig | None:
     return GeoConfig(
         required=value["required"],
         bounds=GeoBounds(**bounds),
+        drop_outside=bool(value.get("drop_outside", False)),
     )
 
 

@@ -10,8 +10,16 @@ SPIELPLAETZE = INSTANCE / "quellen" / "stadt-zuerich-spielplaetze.yml"
 PARK = INSTANCE / "quellen" / "stadt-zuerich-park.yml"
 JUGENDTREFF = INSTANCE / "quellen" / "stadt-zuerich-jugendtreff.yml"
 NACHBARSCHAFTSHILFE = INSTANCE / "quellen" / "stadt-zuerich-nachbarschaftshilfe.yml"
+TOURISMUS = INSTANCE / "quellen" / "zuerich-tourismus.yml"
 
-OPENDATA_QUELLEN = (QUARTIERTREFF, SPIELPLAETZE, PARK, JUGENDTREFF, NACHBARSCHAFTSHILFE)
+OPENDATA_QUELLEN = (
+    QUARTIERTREFF,
+    SPIELPLAETZE,
+    PARK,
+    JUGENDTREFF,
+    NACHBARSCHAFTSHILFE,
+    TOURISMUS,
+)
 QUARTIERTREFF_FAMILY = (QUARTIERTREFF, PARK, JUGENDTREFF)
 
 QUARTIERTREFF_URL = (
@@ -88,6 +96,7 @@ def test_all_zuerich_opendata_sources_load_without_network():
     park = load_quelle_file(PARK)
     jugendtreff = load_quelle_file(JUGENDTREFF)
     nachbarschaftshilfe = load_quelle_file(NACHBARSCHAFTSHILFE)
+    tourismus = load_quelle_file(TOURISMUS)
 
     for source in (quartiertreff, spielplaetze, park, jugendtreff):
         assert source.entitaet == "treffpunkt"
@@ -189,6 +198,37 @@ def test_all_zuerich_opendata_sources_load_without_network():
         "path": "properties.bemerkung",
         "transform": TEXT_CLEANUP,
     }
+
+    assert tourismus.id == "zuerich-tourismus"
+    assert tourismus.adapter == "rest"
+    assert tourismus.entitaet == "treffpunkt"
+    assert tourismus.aktiv is True
+    assert tourismus.frequenz == "monatlich"
+    assert tourismus.lizenz == "cc-by-sa"
+    assert tourismus.external_id_path == "identifier"
+    assert tourismus.url == "https://www.zuerich.com/en/api/v2/data"
+    assert tourismus.public_url == "https://www.zuerich.com/en/open-data-version-20"
+    assert tourismus.merge is None
+    assert tourismus.records_path is None
+    assert [v["params"]["id"] for v in tourismus.variants] == [
+        "160",
+        "141",
+        "132",
+        "72",
+        "96",
+    ]
+    assert tourismus.mapping["lat"] == "geoCoordinates.latitude"
+    assert tourismus.mapping["lon"] == "geoCoordinates.longitude"
+    assert tourismus.geo is not None
+    assert tourismus.geo.required is True
+    assert tourismus.geo.drop_outside is True
+    assert tourismus.geo.bounds.min_lat == 47.30
+    assert tourismus.defaults == {"kategorien": ["treffen"], "adresse": None}
+    assert tourismus.kategorien_mapping["Park"] == ["spielen"]
+    assert tourismus.media is not None
+    assert tourismus.media.type == "http_images"
+    assert tourismus.media.url_path == "image.url"
+    assert tourismus.mapping["bilder"] == {"path": "_media.bilder"}
 
 
 @pytest.mark.parametrize(
