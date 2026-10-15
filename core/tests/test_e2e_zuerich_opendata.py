@@ -258,9 +258,7 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     assert "media" not in sources["stadt-zuerich-nachbarschaftshilfe"]
     assert sources["zuerich-tourismus"]["geo"]["unresolved"] == 0
     assert sources["zuerich-tourismus"]["geo"]["resolved"] == 4
-    assert not any(
-        doc["external_id"].endswith(":zt-jungfrau") for doc in treffpunkte
-    )
+    assert not any(doc["external_id"].endswith(":zt-jungfrau") for doc in treffpunkte)
     assert sources["zuerich-tourismus"]["media"]["status"] == "updated"
     assert sources["zuerich-tourismus"]["media"]["selected"] == 1
     assert sources["zuerich-tourismus"]["media"]["missing"] == 3
@@ -271,9 +269,7 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     markt_name = markt["bilder"][0]["bild_url"].removeprefix(
         "/bilder/zuerich-tourismus/"
     )
-    assert (
-        instance / "data" / "bilder" / "zuerich-tourismus" / markt_name
-    ).is_file()
+    assert (instance / "data" / "bilder" / "zuerich-tourismus" / markt_name).is_file()
     wiedikon = nachbar_docs["stadt-zuerich-nachbarschaftshilfe:nh-private"]
     assert wiedikon["titel"] == {"de": "Nachbarschaftshilfe Wiedikon"}
     assert wiedikon["beschreibung"] == {"de": "Nachbarschaftshilfe im Quartier."}
