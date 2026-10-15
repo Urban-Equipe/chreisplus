@@ -96,7 +96,6 @@ const hinweis =
     data-entity-icons={JSON.stringify(entityIcons)}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
     aria-label="Interaktive Karte"
-    tabindex="-1"
   ></section>
   <p class="karte-attribution">
     Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps
@@ -129,7 +128,6 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
   const emptyNote = document.querySelector<HTMLElement>(
     "[data-karte-leerer-ausschnitt]",
   );
-  const back = document.querySelector<HTMLElement>("[data-karte-zurueck]");
   const wrap = element.closest("[data-karte-wrap]");
   try {
     mountKarte({
@@ -139,7 +137,6 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       initialBounds,
       list,
       emptyNote,
-      back,
       mode,
       entityIcons: parseEntityIconUrls(element.dataset.entityIcons),
     });
