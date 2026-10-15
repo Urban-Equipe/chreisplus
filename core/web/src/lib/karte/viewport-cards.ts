@@ -69,11 +69,11 @@ export function revealPinnedCard(opts: {
   }
   item.hidden = false;
   item.classList.add(PINNED_CARD);
-  item.removeAttribute("aria-hidden");
+  item.inert = false;
   for (const entry of opts.list.querySelectorAll<HTMLElement>(
     "li[data-entity-id]",
   )) {
-    if (entry !== item) entry.setAttribute("aria-hidden", "true");
+    if (entry !== item) entry.inert = true;
   }
   opts.back.hidden = false;
   return item;
@@ -86,9 +86,17 @@ export function dismissPinnedCard(list: HTMLElement, back: HTMLElement): void {
   for (const entry of list.querySelectorAll<HTMLElement>(
     "li[data-entity-id]",
   )) {
-    entry.removeAttribute("aria-hidden");
+    entry.inert = false;
   }
   back.hidden = true;
+}
+
+export function dismissPinnedCardIfHidden(
+  list: HTMLElement,
+  back: HTMLElement,
+): void {
+  const pinned = list.querySelector<HTMLElement>(`.${PINNED_CARD}`);
+  if (pinned?.hidden) dismissPinnedCard(list, back);
 }
 
 type PinClickTarget = {

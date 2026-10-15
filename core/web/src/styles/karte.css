@@ -110,12 +110,17 @@
   transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-karte-liste]:has(> li.karte-ziel) > li:not(.karte-ziel) {
+[data-karte-liste]:has(> li.karte-ziel) {
   cursor: pointer;
-  opacity: 0.4;
 }
 
-.eintrags-liste > li.karte-ziel {
+[data-karte-liste]:has(> li.karte-ziel) > li:not(.karte-ziel) {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+[data-karte-liste]:has(> li.karte-ziel) > li.karte-ziel {
+  cursor: auto;
   outline: 2px solid var(--focus-color, #231f20);
   outline-offset: 0.35rem;
   scroll-margin-top: calc(var(--site-header-offset, 0px) + 4.25rem);

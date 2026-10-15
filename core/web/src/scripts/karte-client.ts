@@ -20,6 +20,7 @@ import {
   applyViewportCardFilter,
   clickLeavesPinnedCard,
   dismissPinnedCard,
+  dismissPinnedCardIfHidden,
   idsInBounds,
   revealPinnedCard,
 } from "../lib/karte/viewport-cards";
@@ -457,6 +458,7 @@ export function mountKarte(opts: {
             }),
             emptyNote,
           });
+          if (back) dismissPinnedCardIfHidden(list, back);
         }
       : null;
 

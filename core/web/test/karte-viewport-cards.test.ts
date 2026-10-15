@@ -6,6 +6,7 @@ import {
   applyViewportCardFilter,
   clickLeavesPinnedCard,
   dismissPinnedCard,
+  dismissPinnedCardIfHidden,
   idsInBounds,
   revealPinnedCard,
   type ViewportBounds,
@@ -219,6 +220,7 @@ describe("revealPinnedCard", () => {
       const attrs = new Map<string, string>();
       return {
         hidden: true,
+        inert: false,
         classList: {
           add(name: string) {
             classes.add(name);
@@ -265,8 +267,8 @@ describe("revealPinnedCard", () => {
     expect(card).toBe(items[1]);
     expect(items[1]?.hidden).toBe(false);
     expect(items[1]?.classList.contains("karte-ziel")).toBe(true);
-    expect(items[1]?.getAttribute("aria-hidden")).toBeNull();
-    expect(items[0]?.getAttribute("aria-hidden")).toBe("true");
+    expect(items[1]?.inert).toBe(false);
+    expect(items[0]?.inert).toBe(true);
     expect(back.hidden).toBe(false);
   });
 
@@ -305,7 +307,7 @@ describe("revealPinnedCard", () => {
     });
     dismissPinnedCard(list, back as unknown as HTMLElement);
     expect(items[0]?.classList.contains("karte-ziel")).toBe(false);
-    expect(items[0]?.getAttribute("aria-hidden")).toBeNull();
+    expect(items[0]?.inert).toBe(false);
     expect(back.hidden).toBe(true);
   });
 
@@ -324,6 +326,39 @@ describe("revealPinnedCard", () => {
     expect(clickLeavesPinnedCard({ querySelector: () => null }, muted)).toBe(
       false,
     );
+  });
+
+  it("drops the pin when the viewport filter hides that card", () => {
+    const pinned = {
+      hidden: true,
+      inert: true,
+      classList: { remove() {} },
+    };
+    const list = {
+      querySelector(selector: string) {
+        return selector === ".karte-ziel" ? pinned : null;
+      },
+      querySelectorAll(selector: string) {
+        if (selector === ".karte-ziel" || selector === "li[data-entity-id]") {
+          return [pinned];
+        }
+        return [];
+      },
+    };
+    const back = { hidden: false };
+    dismissPinnedCardIfHidden(
+      list as unknown as HTMLElement,
+      back as unknown as HTMLElement,
+    );
+    expect(pinned.inert).toBe(false);
+    expect(back.hidden).toBe(true);
+    back.hidden = false;
+    pinned.hidden = false;
+    dismissPinnedCardIfHidden(
+      list as unknown as HTMLElement,
+      back as unknown as HTMLElement,
+    );
+    expect(back.hidden).toBe(false);
   });
 });
 
@@ -380,7 +415,7 @@ describe("viewport card markup", () => {
     expect(client).toContain("idsInBounds");
     expect(client).toContain("applyViewportCardFilter");
     expect(client).toContain("revealPinnedCard");
-    expect(client).toContain("dismissPinnedCard");
+    expect(client).toContain("dismissPinnedCardIfHidden");
     expect(client).toContain('map.once("idle"');
     expect(client).toContain('map.on("moveend"');
     expect(client).toContain('map.on("resize"');
