@@ -119,8 +119,8 @@ components:
     width: "44px"
     height: "44px"
   ansicht-current:
-    backgroundColor: "var(--color-season-1)"
-    textColor: "var(--color-season-1-on)"
+    backgroundColor: "var(--color-season-2)"
+    textColor: "var(--color-season-2-on)"
     rounded: "{rounded.none}"
     height: "{spacing.touch}"
     padding: "0.35rem 0.8rem"
@@ -130,8 +130,8 @@ components:
     rounded: "{rounded.none}"
     padding: "0.35rem 0.7rem"
   option-checked:
-    backgroundColor: "var(--color-season-1)"
-    textColor: "var(--color-season-1-on)"
+    backgroundColor: "var(--color-season-2)"
+    textColor: "var(--color-season-2-on)"
     rounded: "{rounded.none}"
     padding: "0.35rem 0.7rem"
 ---
@@ -173,7 +173,7 @@ Year-round type identity: header rules and arrows, current type label, card tint
 
 ### Seasonal
 
-Colour 1 is the action colour: buttons, hero markers, selected controls, focus. Colours 1–3 cycle across carousel slides and hero bubbles. Text on a light swatch stays ink; text on a dark swatch is paper.
+Colour 1 is the action colour: buttons and focus. Colour 2 marks the current choice (Ansicht, time filter, agenda dial, selected day, checked options, the active carousel dot, the detail meta panel). Colour 3 marks emphasis that is not a button (hero and start-title markers, Ansicht and date frames, the map control frame, text selection). Colours 1–3 still cycle across carousel slides and hero bubbles. Text on a light swatch stays ink; text on a dark swatch is paper.
 
 | Season | 1 | 2 | 3 |
 | --- | --- | --- | --- |

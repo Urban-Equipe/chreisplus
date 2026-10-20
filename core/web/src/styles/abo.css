@@ -63,16 +63,16 @@
 
 .abo-optionen label {
   background: var(--color-paper, #fff);
-  border: 1px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-1-text, #231f20);
   border-radius: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-season-1-text, #231f20);
   cursor: pointer;
   padding: 0.35rem 0.7rem;
 }
 
 .abo-optionen label:has(input:checked) {
-  background: var(--color-season-1, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
 }
 
 .abo-form input[type="email"],

@@ -225,6 +225,7 @@ describe("themeToCssVars", () => {
     const css = themeToCssVars(snap);
     expect(css).toContain("--color-ink:");
     expect(css).toContain("--color-brand-logo:#48BDE8");
+    expect(css).toContain("--color-brand-logo-on:#231F20");
     expect(css).toContain("--color-type-aktivitaet:");
     expect(css).toContain("--color-type-aktivitaet-text:");
     expect(css).toContain("--color-type-aktivitaet-marker:");

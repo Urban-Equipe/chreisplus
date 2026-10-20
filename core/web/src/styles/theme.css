@@ -128,7 +128,8 @@ a {
   .hervorheben button,
   .kreis-more,
   .aktivitaet__more,
-  .filter-bar__datum > button
+  .filter-bar__datum > button,
+  .filter-bar__quartier summary
 ) {
   background: var(--color-season-1, #231f20);
   border: 2px solid var(--color-season-1-text, #231f20);
@@ -150,8 +151,10 @@ a {
   .hervorheben button,
   .kreis-more,
   .aktivitaet__more,
-  .filter-bar__datum > button
-):hover:not(:disabled) {
+  .filter-bar__datum > button,
+  .filter-bar__quartier summary
+):hover:not(:disabled),
+.filter-bar__quartier[open] summary {
   background: var(--color-paper, #fff);
   color: var(--color-season-1-text, #231f20);
 }
@@ -178,7 +181,8 @@ a {
     .hervorheben button,
     .kreis-more,
     .aktivitaet__more,
-    .filter-bar__datum > button
+    .filter-bar__datum > button,
+    .filter-bar__quartier summary
   ) {
     transition: none;
   }

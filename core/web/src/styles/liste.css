@@ -247,7 +247,7 @@ html {
 }
 
 .start-titel__mark {
-  --marker-bg: var(--color-season-1);
+  --marker-bg: var(--color-season-3);
 }
 
 .marker-link {
@@ -304,7 +304,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 .ansicht-toggle {
   display: inline-flex;
   margin-block: 0.15rem 1rem;
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-3-text, #231f20);
   border-radius: 0;
 }
 
@@ -466,9 +466,7 @@ html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
 
 .filter-bar__quartier summary {
   align-items: center;
-  border: 2px solid var(--color-ink, #231f20);
   border-radius: 0;
-  cursor: pointer;
   display: inline-flex;
   font-weight: 900;
   gap: 0.5rem;
@@ -482,7 +480,7 @@ html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
 }
 
 .filter-bar__quartier .site-header__arrow {
-  color: var(--color-ink, #231f20);
+  color: currentColor;
 }
 
 .filter-bar__ort-panel {
@@ -528,8 +526,8 @@ nav[aria-label="Filter"] a.filter-bar__kategorie {
 }
 
 .filter-bar__zeit a[aria-current="true"] {
-  background: var(--color-season-1, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
   padding-inline: 0.35rem;
 }
 
@@ -547,7 +545,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 
 nav[aria-label="Ansicht"] a:not(:last-child),
 nav[aria-label="Ansicht"] span[aria-current="page"]:not(:last-child) {
-  border-inline-end: 2px solid var(--color-ink, #231f20);
+  border-inline-end: 2px solid var(--color-season-3-text, #231f20);
 }
 
 nav[aria-label="Ansicht"] a:hover {
@@ -566,8 +564,8 @@ nav[aria-label="Ansicht"] a:focus-visible {
 }
 
 nav[aria-label="Ansicht"] span[aria-current="page"] {
-  background: var(--color-season-1, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
 }
 
 .ansicht-toggle__icon {
@@ -587,7 +585,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   .site-header__ansicht nav[aria-label="Ansicht"] a,
   .site-header__ansicht nav[aria-label="Ansicht"] span[aria-current="page"] {
     block-size: 2.75rem;
-    border: 2px solid var(--color-ink, #231f20);
+    border: 2px solid var(--color-season-3-text, #231f20);
     box-sizing: content-box;
     inline-size: 2.75rem;
     min-block-size: 2.75rem;
@@ -730,7 +728,7 @@ html.agenda-rail--dragging {
 
 .agenda-rail__step {
   align-items: center;
-  color: var(--color-ink, #231f20);
+  color: var(--color-season-3-text, #231f20);
   display: inline-flex;
   justify-content: center;
   min-height: var(--agenda-rail-height);
@@ -800,8 +798,8 @@ a.agenda-rail__day:focus-visible {
 }
 
 .agenda-rail__dial {
-  background: var(--color-season-1, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
   cursor: ew-resize;
   overflow: hidden;
   pointer-events: none;
@@ -815,7 +813,7 @@ a.agenda-rail__day:focus-visible {
 }
 
 .agenda-rail__dial .agenda-rail__day {
-  color: var(--color-season-1-on, #fff);
+  color: var(--color-season-2-on, #fff);
 }
 
 .agenda-rail__dial-labels {
@@ -861,12 +859,12 @@ a.agenda-rail__day:focus-visible {
 }
 
 .filter-bar__datum input[type="date"] {
-  accent-color: var(--color-season-1, #231f20);
+  accent-color: var(--color-season-3, #231f20);
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-3-text, #231f20);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-season-3-text, #231f20);
   font: inherit;
   height: 2.75rem;
   min-height: 2.75rem;
@@ -976,12 +974,12 @@ a.filter-bar__kalender-day:hover:not(.filter-bar__kalender-day--selected) {
 }
 
 .filter-bar__kalender-day--selected {
-  background: var(--color-season-1, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
 }
 
 .filter-bar__kalender-day--today:not(.filter-bar__kalender-day--selected) {
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-3-text, #231f20);
 }
 
 .filter-bar__kalender-day[aria-disabled="true"] {

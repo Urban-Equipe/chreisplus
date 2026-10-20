@@ -79,9 +79,9 @@
 
 .karte-zurueck a {
   align-items: center;
-  background: var(--color-paper, #fff);
-  border: 1px solid var(--color-ink, #231f20);
-  color: var(--color-ink, #231f20);
+  background: var(--color-season-1, #231f20);
+  border: 2px solid var(--color-season-1-text, #231f20);
+  color: var(--color-season-1-on, #fff);
   display: inline-flex;
   font-size: 0.875rem;
   font-weight: 900;
@@ -97,8 +97,8 @@
 }
 
 .karte-zurueck a:hover {
-  background: var(--color-season-1, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-paper, #fff);
+  color: var(--color-season-1-text, #231f20);
 }
 
 .karte-zurueck a:focus-visible {
@@ -161,9 +161,18 @@
   border-radius: 0;
 }
 
+.karte-canvas .maplibregl-ctrl-group {
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-season-3, #231f20);
+}
+
 .karte-canvas .maplibregl-ctrl-group > button {
   height: 2.75rem;
   width: 2.75rem;
+}
+
+.karte-canvas .maplibregl-ctrl-group > button + button {
+  border-top: 2px solid var(--color-season-3, #231f20);
 }
 
 .karte-canvas .maplibregl-ctrl-group > button:focus-visible {

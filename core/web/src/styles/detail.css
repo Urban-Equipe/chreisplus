@@ -366,9 +366,9 @@
 }
 
 .aktivitaet__meta {
-  background: var(--color-season-1, #231f20);
+  background: var(--color-season-2, #231f20);
   box-sizing: border-box;
-  color: var(--color-season-1-on, #fff);
+  color: var(--color-season-2-on, #fff);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;

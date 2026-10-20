@@ -136,7 +136,7 @@ describe("EintragsKarte theming", () => {
     expect(brush).toContain('url("./marker-brush.svg")');
     expect(brush).toContain("z-index: -1;");
     expect(css).toMatch(
-      /\.start-titel__mark\s*\{[^}]*--marker-bg:\s*var\(--color-season-1\)/s,
+      /\.start-titel__mark\s*\{[^}]*--marker-bg:\s*var\(--color-season-3\)/s,
     );
     expect(css).toMatch(/^\.marker-link\s*\{[^}]*font-weight:\s*400/m);
     expect(brush).toContain("mask-size: 128% 100%");
