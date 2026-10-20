@@ -178,10 +178,9 @@ describe("assertAllSeasonsApca", () => {
         ink,
         paper,
       );
-      expect(
-        absLc(colors.textOnPaper, paper),
-        typeKey,
-      ).toBeGreaterThanOrEqual(45);
+      expect(absLc(colors.textOnPaper, paper), typeKey).toBeGreaterThanOrEqual(
+        45,
+      );
       expect(
         absLc(colors.markerText, colors.markerFill),
         typeKey,
@@ -196,9 +195,10 @@ describe("assertAllSeasonsApca", () => {
         const label = `${season}/${index + 1}`;
         const colors = buildSeasonColor(fill, ink, paper);
         expect(absLc(colors.onFill, fill), label).toBeGreaterThanOrEqual(45);
-        expect(contrastRatio(colors.onFill, fill), label).toBeGreaterThanOrEqual(
-          4.5,
-        );
+        expect(
+          contrastRatio(colors.onFill, fill),
+          label,
+        ).toBeGreaterThanOrEqual(4.5);
         expect(
           contrastRatio(colors.textOnPaper, paper),
           label,

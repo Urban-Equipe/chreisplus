@@ -129,11 +129,7 @@ export function ensureMarkerPair(
   return { markerFill: fill, markerText: pickMarkerText(fill, ink, paper) };
 }
 
-function textForFill(
-  fill: string,
-  ink: string,
-  paper: string,
-): string | null {
+function textForFill(fill: string, ink: string, paper: string): string | null {
   const inkOk = contrastRatio(ink, fill) >= TEXT_MIN_RATIO;
   const paperOk = contrastRatio(paper, fill) >= TEXT_MIN_RATIO;
   if (inkOk && paperOk) {

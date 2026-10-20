@@ -144,9 +144,7 @@ function parseStandards(raw: unknown): ThemeFile["standards"] | null {
   return standards;
 }
 
-function parsePalette(
-  raw: unknown,
-): readonly [string, string, string] | null {
+function parsePalette(raw: unknown): readonly [string, string, string] | null {
   if (!Array.isArray(raw) || raw.length !== 3 || !raw.every(isHexColor)) {
     return null;
   }

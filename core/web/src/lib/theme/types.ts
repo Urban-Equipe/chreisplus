@@ -67,10 +67,7 @@ export type ThemeFile = {
   brand?: { logo_accent?: string };
   neutrals: ThemeNeutrals;
   standards: Record<EntityTypeKey, string>;
-  seasons: Record<
-    SeasonKey,
-    { palette: readonly [string, string, string] }
-  >;
+  seasons: Record<SeasonKey, { palette: readonly [string, string, string] }>;
   assets?: {
     logo?: string;
     logo_wordmark?: string;

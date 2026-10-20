@@ -43,9 +43,12 @@ export function assertSeasonPairs(input: SeasonPairsInput): void {
   const { ink, paper } = input.neutrals;
   assertPair("ink/paper", absLc(ink, paper), INK_PAPER_MIN);
 
-  const focus = input.season?.[0].textOnPaper ?? input.types.aktivitaet.textOnPaper;
+  const focus =
+    input.season?.[0].textOnPaper ?? input.types.aktivitaet.textOnPaper;
   assertRatio(
-    input.season ? "season focus outline/paper" : "aktivitaet focus outline/paper",
+    input.season
+      ? "season focus outline/paper"
+      : "aktivitaet focus outline/paper",
     contrastRatio(focus, paper),
     FOCUS_MIN_RATIO,
   );
