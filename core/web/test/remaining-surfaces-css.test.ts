@@ -65,7 +65,7 @@ describe("remaining themed surfaces", () => {
 
   it("emits --focus-color so focus rings survive a season change", () => {
     expect(source("src/lib/theme/css-vars.ts")).toContain(
-      "--focus-color:${types.aktivitaet.textOnPaper}",
+      "--focus-color:${snapshot.season[0].textOnPaper}",
     );
   });
 

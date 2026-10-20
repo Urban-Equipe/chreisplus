@@ -50,8 +50,8 @@
 .site-menu__toggle {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
-  color: var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-1-text, #231f20);
+  color: var(--color-season-1-text, #231f20);
   cursor: pointer;
   display: inline-flex;
   justify-content: center;
@@ -65,8 +65,8 @@
 
 .site-menu__state:hover + .site-menu__toggle,
 .site-menu__state:checked + .site-menu__toggle {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 .site-menu__state:focus-visible + .site-menu__toggle {
@@ -113,9 +113,13 @@
   fill: var(--logo-accent);
 }
 
+.logo-mark__plus {
+  fill: var(--logo-on, #1d1d1b);
+}
+
 .logo-mark__smile {
   fill: none;
-  stroke: #1d1d1b;
+  stroke: var(--logo-on, #1d1d1b);
   stroke-linecap: round;
   stroke-width: 16;
 }

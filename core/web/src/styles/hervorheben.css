@@ -30,8 +30,8 @@
 }
 
 .hervorheben button:disabled {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   cursor: default;
   opacity: 1;
 }
@@ -70,9 +70,9 @@
 .aktivitaet__meta .hervorheben--compact button {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-1-text, #231f20);
   border-radius: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-season-1-text, #231f20);
   display: inline-flex;
   justify-content: center;
   min-width: 2.75rem;
@@ -85,8 +85,8 @@
 }
 
 .aktivitaet__meta .hervorheben--compact button:hover:not(:disabled) {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   outline: none;
 }
 

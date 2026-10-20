@@ -14,15 +14,19 @@ afterEach(() => {
 const THEME = `
 active_season: herbst
 neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
+standards:
+  aktivitaet: "#E84F0E"
+  ressource: "#077782"
+  treffpunkt: "#6D3783"
 seasons:
   fruehling:
-    types: { aktivitaet: "#FBC707", ressource: "#33BBB4", treffpunkt: "#F89A83" }
+    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
   sommer:
-    types: { aktivitaet: "#F799D1", ressource: "#6A7D98", treffpunkt: "#A884C1" }
+    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
   herbst:
-    types: { aktivitaet: "#F1471D", ressource: "#305C13", treffpunkt: "#F9A70D" }
+    palette: ["#C22E0C", "#592D00", "#F9B001"]
   winter:
-    types: { aktivitaet: "#EC008C", ressource: "#2E3192", treffpunkt: "#771014" }
+    palette: ["#0C563D", "#312682", "#E4017E"]
 `;
 
 function tmpInstance(): string {
@@ -49,9 +53,11 @@ describe("loadTheme season snapshot", () => {
 
     expect(snap.source).toBe("instance");
     expect(snap.activeSeason).toBe("sommer");
-    expect(snap.types.aktivitaet.fill).toBe("#F799D1");
-    expect(snap.types.ressource.fill).toBe("#6A7D98");
-    expect(snap.types.treffpunkt.fill).toBe("#A884C1");
+    expect(snap.types.aktivitaet.fill).toBe("#E84F0E");
+    expect(snap.types.ressource.fill).toBe("#077782");
+    expect(snap.types.treffpunkt.fill).toBe("#6D3783");
+    expect(snap.season[0].fill).toBe("#4ABFD8");
+    expect(snap.season[2].fill).toBe("#FFF69B");
     expect(snap.neutrals.ink).toBe("#231F20");
   });
 
@@ -63,7 +69,8 @@ describe("loadTheme season snapshot", () => {
 
     expect(snap.source).toBe("instance");
     expect(snap.activeSeason).toBe("herbst");
-    expect(snap.types.aktivitaet.fill).toBe("#F1471D");
+    expect(snap.types.aktivitaet.fill).toBe("#E84F0E");
+    expect(snap.season[0].fill).toBe("#C22E0C");
   });
 
   it("keeps theme.yml active_season for invalid JSON, an unknown season, or the wrong instance", () => {

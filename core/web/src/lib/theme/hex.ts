@@ -129,6 +129,71 @@ export function ensureMarkerPair(
   return { markerFill: fill, markerText: pickMarkerText(fill, ink, paper) };
 }
 
+function textForFill(fill: string, ink: string, paper: string): string | null {
+  const inkOk = contrastRatio(ink, fill) >= TEXT_MIN_RATIO;
+  const paperOk = contrastRatio(paper, fill) >= TEXT_MIN_RATIO;
+  if (inkOk && paperOk) {
+    return absLc(ink, fill) >= absLc(paper, fill) ? ink : paper;
+  }
+  if (inkOk) return ink;
+  if (paperOk) return paper;
+  return null;
+}
+
+/** Mid swatches move toward ink or paper until body text clears 4.5:1. */
+function ensureReadableFill(
+  fill: string,
+  ink: string,
+  paper: string,
+): { fill: string; onFill: string } {
+  const direct = textForFill(fill, ink, paper);
+  if (direct !== null) {
+    return { fill, onFill: direct };
+  }
+  let towardInk: { fill: string; onFill: string } | null = null;
+  let towardPaper: { fill: string; onFill: string } | null = null;
+  let inkCandidate = fill;
+  let paperCandidate = fill;
+  for (let step = 0; step < MARKER_MIX_STEPS; step++) {
+    if (!towardInk) {
+      inkCandidate = mixToward(inkCandidate, ink, MIX_STEP);
+      const inkText = textForFill(inkCandidate, ink, paper);
+      if (inkText !== null) {
+        towardInk = { fill: inkCandidate, onFill: inkText };
+      }
+    }
+    if (!towardPaper) {
+      paperCandidate = mixToward(paperCandidate, paper, MIX_STEP);
+      const paperText = textForFill(paperCandidate, ink, paper);
+      if (paperText !== null) {
+        towardPaper = { fill: paperCandidate, onFill: paperText };
+      }
+    }
+  }
+  if (towardInk && towardPaper) {
+    return rgbDist(towardInk.fill, fill) <= rgbDist(towardPaper.fill, fill)
+      ? towardInk
+      : towardPaper;
+  }
+  return (
+    towardInk ??
+    towardPaper ?? { fill, onFill: pickMarkerText(fill, ink, paper) }
+  );
+}
+
+export function buildSeasonColor(
+  fill: string,
+  ink: string,
+  paper: string,
+): { fill: string; onFill: string; textOnPaper: string } {
+  const readable = ensureReadableFill(fill, ink, paper);
+  return {
+    fill: readable.fill,
+    onFill: readable.onFill,
+    textOnPaper: ensureTextOnPaper(fill, paper, ink),
+  };
+}
+
 export function buildTypeColors(
   fill: string,
   ink: string,

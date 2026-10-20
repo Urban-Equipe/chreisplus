@@ -6,18 +6,21 @@ colors:
   paper: "#FFFFFF"
   muted: "#A7A5A6"
   brand-logo: "#48BDE8"
-  aktivitaet-fruehling: "#FBC707"
-  ressource-fruehling: "#33BBB4"
-  treffpunkt-fruehling: "#F89A83"
-  aktivitaet-sommer: "#F799D1"
-  ressource-sommer: "#6A7D98"
-  treffpunkt-sommer: "#A884C1"
-  aktivitaet-herbst: "#F1471D"
-  ressource-herbst: "#305C13"
-  treffpunkt-herbst: "#F9A70D"
-  aktivitaet-winter: "#EC008C"
-  ressource-winter: "#2E3192"
-  treffpunkt-winter: "#771014"
+  standard-aktivitaet: "#E84F0E"
+  standard-ressource: "#077782"
+  standard-treffpunkt: "#6D3783"
+  fruehling-1: "#F7B096"
+  fruehling-2: "#F5B4D2"
+  fruehling-3: "#C2DCAF"
+  sommer-1: "#4ABFD8"
+  sommer-2: "#B396C2"
+  sommer-3: "#FFF69B"
+  herbst-1: "#C22E0C"
+  herbst-2: "#592D00"
+  herbst-3: "#F9B001"
+  winter-1: "#0C563D"
+  winter-2: "#312682"
+  winter-3: "#E4017E"
 typography:
   display:
     fontFamily: "Roboto, system-ui, sans-serif"
@@ -69,17 +72,17 @@ spacing:
   touch: "2.75rem"
 components:
   button-primary:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
-    borderColor: "{colors.ink}"
+    backgroundColor: "var(--color-season-1)"
+    textColor: "var(--color-season-1-on)"
+    borderColor: "var(--color-season-1-text)"
     typography: "{typography.label}"
     rounded: "{rounded.none}"
     padding: "0.55rem 1rem"
     height: "{spacing.touch}"
   button-secondary:
     backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    borderColor: "{colors.ink}"
+    textColor: "var(--color-season-1-text)"
+    borderColor: "var(--color-season-1-text)"
     typography: "{typography.label}"
     rounded: "{rounded.none}"
     padding: "0.55rem 1rem"
@@ -116,8 +119,8 @@ components:
     width: "44px"
     height: "44px"
   ansicht-current:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
+    backgroundColor: "var(--color-season-2)"
+    textColor: "var(--color-season-2-on)"
     rounded: "{rounded.none}"
     height: "{spacing.touch}"
     padding: "0.35rem 0.8rem"
@@ -127,8 +130,8 @@ components:
     rounded: "{rounded.none}"
     padding: "0.35rem 0.7rem"
   option-checked:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
+    backgroundColor: "var(--color-season-2)"
+    textColor: "var(--color-season-2-on)"
     rounded: "{rounded.none}"
     padding: "0.35rem 0.7rem"
 ---
@@ -141,13 +144,13 @@ components:
 
 Visual authority is the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.
 
-The surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows, no decorative chrome. Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Colour is reserved for the three public entity types (Aktivität · Ressource · Treffpunkt) and changes with the operator’s active season. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line **chreis / plus**.
+The surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows, no decorative chrome. Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Standard colours belong to the three public entity types (Aktivität · Ressource · Treffpunkt) and stay the same all year. Each season adds a three-colour palette for carousel, hero bubbles, hero markers, buttons, and other emphasis. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line **chreis / plus**.
 
 Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.
 
 **Key Characteristics:**
 - Quiet paper surface; content supplies the energy
-- Colour = entity type × season; icons = category
+- Standard colour = entity type, all year; seasonal palette = everything else
 - Neutrals (`ink`, paper, muted) never change with the season
 - Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase
 - Marker-link on every card and detail; hover/focus always has a non-colour cue
@@ -156,20 +159,28 @@ Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, F
 
 ## Colors
 
-Seasonal type fills on stable ink/paper. One recognisable tone per type per season («Maximale Trennung»). Unused Designkonzept swatches (Hellgrün, Mint, Koralle, Pfirsich, Pastellgelb, Rostrot, Ocker, Braun, Smaragdgrün) are not tokens — they do not appear in `theme.yml`.
+Standard type fills stay put all year. Each season ships three colours, left to right in the palette. Build emits the standards as `--color-type-*` and only the **active season** as `--color-season-1`, `--color-season-2`, `--color-season-3` (plus `-on` for text on the fill and `-text` for text on paper). Changing season is an operator rebuild, not an end-user toggle. Derived pairs meet APCA (Lc ≥ 45 text-on-paper, Lc ≥ 60 text-on-fill) and WCAG 2.2 contrast (4.5:1 text, 3:1 non-text). `--focus-color` is `--color-season-1-text`.
 
-Build emits only the **active season** as CSS variables (`--color-type-aktivitaet`, `--color-type-ressource`, `--color-type-treffpunkt`). Changing season is an operator rebuild, not an end-user toggle. `--color-type-*-text`, `--color-type-*-marker`, and `--color-type-*-marker-text` are derived at load so type-coloured text and marker pairs meet APCA (Lc ≥ 45 text-on-paper, Lc ≥ 60 marker pair) and WCAG 2.2 contrast (4.5:1 text, 3:1 non-text). `--focus-color` is the Aktivität text-on-paper token so the focus ring clears SC 1.4.11 against paper in every season.
+### Standard
 
-### Primary
+Year-round type identity: header rules and arrows, current type label, card tint when there is no photo, category icon colour and inverse chip fill, card markers, map pins, the Aktivität when-box, agenda day rules.
 
-Type fills — the only chromatic channel for listings, nav groups, card tints, agenda day rules, and page-heading underlines.
+| Type | Fill |
+| --- | --- |
+| Aktivität | `{colors.standard-aktivitaet}` |
+| Ressource | `{colors.standard-ressource}` |
+| Treffpunkt | `{colors.standard-treffpunkt}` |
 
-| Season | Aktivität | Ressource | Treffpunkt |
+### Seasonal
+
+Colour 1 is the action colour: buttons and focus. Colour 2 marks the current choice (Ansicht, time filter, agenda dial, selected day, checked options, the active carousel dot, the detail meta panel). Colour 3 marks emphasis that is not a button (hero and start-title markers, Ansicht and date frames, the map control frame). Start-page text selection uses colour 3’s paper-readable text token so a light swatch stays visible. Colours 1–3 still cycle across carousel slides and hero bubbles. Text on a light swatch stays ink; text on a dark swatch is paper.
+
+| Season | 1 | 2 | 3 |
 | --- | --- | --- | --- |
-| Frühling (`fruehling`) | `{colors.aktivitaet-fruehling}` | `{colors.ressource-fruehling}` | `{colors.treffpunkt-fruehling}` |
-| Sommer (`sommer`) | `{colors.aktivitaet-sommer}` | `{colors.ressource-sommer}` | `{colors.treffpunkt-sommer}` |
-| Herbst (`herbst`) | `{colors.aktivitaet-herbst}` | `{colors.ressource-herbst}` | `{colors.treffpunkt-herbst}` |
-| Winter (`winter`) | `{colors.aktivitaet-winter}` | `{colors.ressource-winter}` | `{colors.treffpunkt-winter}` |
+| Frühling | `{colors.fruehling-1}` | `{colors.fruehling-2}` | `{colors.fruehling-3}` |
+| Sommer | `{colors.sommer-1}` | `{colors.sommer-2}` | `{colors.sommer-3}` |
+| Herbst | `{colors.herbst-1}` | `{colors.herbst-2}` | `{colors.herbst-3}` |
+| Winter | `{colors.winter-1}` | `{colors.winter-2}` | `{colors.winter-3}` |
 
 Instances currently set `active_season: herbst`. Organisation is not a typed colour.
 
@@ -185,11 +196,11 @@ Instances currently set `active_season: herbst`. Organisation is not a typed col
 
 ### Named Rules
 
-**The Type-Colour Channel Rule.** Colour carries entity type / nav (Aktivität · Ressource · Treffpunkt), one tone per type per season. Categories are never hue-coded.
+**The Type-Colour Channel Rule.** Standard colour carries entity type (Aktivität · Ressource · Treffpunkt) and does not change with the season. Categories are never hue-coded.
 
-**The Combo Identity Rule.** Combo identity is type colour + category icon. A yellow Aktivität tile with a cooking-spoon icon is “Aktivität × essen”, not a category named yellow.
+**The Combo Identity Rule.** Combo identity is standard type colour + category icon.
 
-**The Season-Stable Neutrals Rule.** Ink `{colors.ink}`, paper white, and muted grey do not change with the season. Type fills do.
+**The Season-Stable Neutrals Rule.** Ink `{colors.ink}`, paper white, and muted grey do not change with the season. The three seasonal colours do.
 
 ## Typography
 
@@ -261,13 +272,13 @@ Quiet, high-contrast ink controls; type colour appears on identity (nav underlin
 
 ### Buttons
 
-Action controls use one ink/paper pair. “Black” is `{colors.ink}`, never `#000000`. Both faces keep a 2px ink border so the swap does not move the box. Fill and content cross-fade together: `background-color`, `color`, and `border-color`, 180ms `ease` — the same timing as the highlight carousel controls. `prefers-reduced-motion: reduce` sets `transition: none`. Disabled stays on the rest face (`opacity: 1`, no hover invert).
+Action controls use the active season’s first colour. “Black” is `{colors.ink}`, never `#000000`, and stays the text and hairline colour. The button border is `--color-season-1-text` on both faces so the swap does not move the box. Light seasons use ink text on the fill; dark seasons use paper. Fill and content cross-fade together: `background-color`, `color`, and `border-color`, 180ms `ease` — the same timing as the highlight carousel controls. `prefers-reduced-motion: reduce` sets `transition: none`. Disabled stays on the rest face (`opacity: 1`, no hover invert).
 
 - **Shape:** square (`border-radius: 0`), min-height 2.75rem, padding about 0.55rem 1rem, Black 900. Highlight step and play are 2.75rem circles with the same 2px ink border.
-- **Primary (rest):** ink fill, paper content. Weiter, Suchen, Aktivitäten anzeigen, Treffpunkte anzeigen, Weitere Infos, Meldung submit, Mail-Abo submit, Hervorheben submit.
+- **Primary (rest):** season-1 fill, `--color-season-1-on` content. Weiter, Suchen, Aktivitäten anzeigen, Treffpunkte anzeigen, Weitere Infos, Meldung submit, Mail-Abo submit, Hervorheben submit.
 - **Primary (hover):** paper fill, ink content, ink border.
 - **Secondary (rest):** paper fill, ink content, ink border. Mehr anzeigen, carousel step and play, the mobile menu control, Route, and the activity icon tools (calendar, copy link, compact Hervorheben).
-- **Secondary (hover):** ink fill, paper content. The open menu control keeps that filled face.
+- **Secondary (hover):** season-1 fill, `--color-season-1-on` content. The open menu control keeps that filled face.
 - **Tertiary (Kreis landing only):** “Kreis wechseln”, the `<details class="kreis-switch">` summary. No border, transparent background, ink text `{colors.ink}`, Roboto Regular 400 at 0.875rem (`{typography.tertiary}`) with `font-style: italic`. Not Black 900, and not an italic font file. No underline at rest. Hover underlines only (`text-underline-offset: 0.18em`) and does not invert to an ink fill. Focus stays the 3px `--focus-color` outline, offset 2px. Min block size 2.75rem keeps the touch target; there is no visible box. The start-page chooser stays primary: “Was läuft im”, the native select, and the NavArrow submit (accessible name Weiter) remain the ink/paper pair. Do not restyle that control as tertiary. Open, the same select and Weiter sit on the paper panel under the label.
 - **Focus:** `:focus-visible` is a 3px `--focus-color` outline, offset 2px. On the highlight slide, step, play, and Mehr anzeigen use the ink/paper double ring so the ring stays visible on type colour.
 - **Not this pair:** text links (ink, underline 0.12em / offset 0.16em), including Quellenverzeichnis, category chips, Ansicht segments, filter chips, and agenda dots.
@@ -333,7 +344,7 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Do** send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.
 - **Do** follow the Image Cascade Rule; Ressource stays tint + icon in this system.
 - **Do** put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.
-- **Do** invert action buttons between the primary face (ink fill, paper content) and the secondary face (paper fill, ink content, ink border) in 180ms.
+- **Do** invert action buttons between the primary face (season-1 fill, contrasting content) and the secondary face (paper fill, season-1 text, season-1 border) in 180ms.
 
 ### Don't:
 

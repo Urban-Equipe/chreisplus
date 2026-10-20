@@ -43,15 +43,19 @@ describe("loadTheme", () => {
     const yml = `
 active_season: herbst
 neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
+standards:
+  aktivitaet: "#E84F0E"
+  ressource: "#077782"
+  treffpunkt: "#6D3783"
 seasons:
   fruehling:
-    types: { aktivitaet: "#FBC707", ressource: "#33BBB4", treffpunkt: "#F89A83" }
+    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
   sommer:
-    types: { aktivitaet: "#F799D1", ressource: "#6A7D98", treffpunkt: "#A884C1" }
+    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
   herbst:
-    types: { aktivitaet: "#F1471D", ressource: "#305C13", treffpunkt: "#F9A70D" }
+    palette: ["#C22E0C", "#592D00", "#F9B001"]
   winter:
-    types: { aktivitaet: "#EC008C", ressource: "#2E3192", treffpunkt: "#771014" }
+    palette: ["#0C563D", "#312682", "#E4017E"]
 brand:
   logo_accent: "#48BDE8"
 assets:
@@ -65,9 +69,11 @@ assets:
     const snap = loadTheme(tmpInstance(yml));
     expect(snap.source).toBe("instance");
     expect(snap.activeSeason).toBe("herbst");
-    expect(snap.types.aktivitaet.fill).toBe("#F1471D");
-    expect(snap.types.ressource.fill).toBe("#305C13");
-    expect(snap.types.treffpunkt.fill).toBe("#F9A70D");
+    expect(snap.types.aktivitaet.fill).toBe("#E84F0E");
+    expect(snap.types.ressource.fill).toBe("#077782");
+    expect(snap.types.treffpunkt.fill).toBe("#6D3783");
+    expect(snap.season[0].fill).toBe("#C22E0C");
+    expect(snap.season[2].fill).toBe("#F9B001");
     expect(snap.brand.logoAccent).toBe("#48BDE8");
     expect(snap.assets.logo).toBe("theme/assets/logo-full.png");
     expect(snap.assets.logoWordmark).toBe("theme/assets/logo-wordmark.png");
@@ -80,15 +86,19 @@ assets:
     const yml = `
 active_season: herbst
 neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
+standards:
+  aktivitaet: "#E84F0E"
+  ressource: "#077782"
+  treffpunkt: "#6D3783"
 seasons:
   fruehling:
-    types: { aktivitaet: "#FBC707", ressource: "#33BBB4", treffpunkt: "#F89A83" }
+    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
   sommer:
-    types: { aktivitaet: "#F799D1", ressource: "#6A7D98", treffpunkt: "#A884C1" }
+    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
   herbst:
-    types: { aktivitaet: "#F1471D", ressource: "#305C13", treffpunkt: "#F9A70D" }
+    palette: ["#C22E0C", "#592D00", "#F9B001"]
   winter:
-    types: { aktivitaet: "#EC008C", ressource: "#2E3192", treffpunkt: "#771014" }
+    palette: ["#0C563D", "#312682", "#E4017E"]
 assets:
   logo: theme/assets/logo-full.png
   logo_wordmark: theme/assets/logo-wordmark.png
@@ -107,15 +117,19 @@ active_season: herbst
 neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
 brand:
   logo_accent: "not-a-hex"
+standards:
+  aktivitaet: "#E84F0E"
+  ressource: "#077782"
+  treffpunkt: "#6D3783"
 seasons:
   fruehling:
-    types: { aktivitaet: "#FBC707", ressource: "#33BBB4", treffpunkt: "#F89A83" }
+    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
   sommer:
-    types: { aktivitaet: "#F799D1", ressource: "#6A7D98", treffpunkt: "#A884C1" }
+    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
   herbst:
-    types: { aktivitaet: "#F1471D", ressource: "#305C13", treffpunkt: "#F9A70D" }
+    palette: ["#C22E0C", "#592D00", "#F9B001"]
   winter:
-    types: { aktivitaet: "#EC008C", ressource: "#2E3192", treffpunkt: "#771014" }
+    palette: ["#0C563D", "#312682", "#E4017E"]
 assets:
   icons: {}
   fallbacks: {}
@@ -165,15 +179,19 @@ assets:
     const yml = `
 active_season: herbst
 neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
+standards:
+  aktivitaet: "#E84F0E"
+  ressource: "#077782"
+  treffpunkt: "#6D3783"
 seasons:
   fruehling:
-    types: { aktivitaet: "#FBC707", ressource: "#33BBB4", treffpunkt: "#F89A83" }
+    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
   sommer:
-    types: { aktivitaet: "#F799D1", ressource: "#6A7D98", treffpunkt: "#A884C1" }
+    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
   herbst:
-    types: { aktivitaet: "#F1471D", ressource: "#305C13", treffpunkt: "#F9A70D" }
+    palette: ["#C22E0C", "#592D00", "#F9B001"]
   winter:
-    types: { aktivitaet: "#EC008C", ressource: "#2E3192", treffpunkt: "#771014" }
+    palette: ["#0C563D", "#312682", "#E4017E"]
 assets:
   illustrations:
     essen: theme/assets/illustrations/essen.svg
@@ -207,6 +225,7 @@ describe("themeToCssVars", () => {
     const css = themeToCssVars(snap);
     expect(css).toContain("--color-ink:");
     expect(css).toContain("--color-brand-logo:#48BDE8");
+    expect(css).toContain("--color-brand-logo-on:#231F20");
     expect(css).toContain("--color-type-aktivitaet:");
     expect(css).toContain("--color-type-aktivitaet-text:");
     expect(css).toContain("--color-type-aktivitaet-marker:");
@@ -214,6 +233,8 @@ describe("themeToCssVars", () => {
     expect(css).toContain("--color-type-aktivitaet-on-fill:");
     expect(css).toContain("--color-type-ressource-on-fill:");
     expect(css).toContain("--color-type-treffpunkt-on-fill:");
+    expect(css).toContain("--color-season-1:");
+    expect(css).toContain("--color-season-3-text:");
     expect(css).toContain("--focus-color:");
   });
 });

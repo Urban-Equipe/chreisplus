@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse } from "yaml";
 
-import { buildTypeColors, isHexColor } from "./hex";
+import { buildSeasonColor, buildTypeColors, isHexColor } from "./hex";
 import { loadSaisonSnapshot } from "./saison-snapshot";
 import {
   DEFAULT_LOGO_ACCENT,
@@ -11,6 +11,7 @@ import {
   MONOCHROME_FALLBACK,
   SEASON_KEYS,
   type SeasonKey,
+  type SeasonPalette,
   type ThemeAssets,
   type ThemeFile,
   type ThemeSnapshot,
@@ -63,12 +64,16 @@ function fallbackSnapshot(instanceDir: string): ThemeSnapshot {
     );
   }
   const { assets, brand } = MONOCHROME_FALLBACK;
+  const season = MONOCHROME_FALLBACK.season.map((color) =>
+    buildSeasonColor(color.fill, ink, paper),
+  ) as unknown as SeasonPalette;
   return {
     source: MONOCHROME_FALLBACK.source,
     activeSeason: MONOCHROME_FALLBACK.activeSeason,
     brand: { ...brand },
     neutrals: { ...MONOCHROME_FALLBACK.neutrals },
     types,
+    season,
     assets: {
       logo: assets.logo,
       logoWordmark: assets.logoWordmark,
@@ -98,6 +103,11 @@ function validateThemeFile(raw: unknown): ThemeFile | null {
     return null;
   }
 
+  const standards = parseStandards(doc.standards);
+  if (standards === null) {
+    return null;
+  }
+
   const seasons = parseSeasons(doc.seasons);
   if (seasons === null) {
     return null;
@@ -112,9 +122,33 @@ function validateThemeFile(raw: unknown): ThemeFile | null {
     active_season: activeSeason,
     brand,
     neutrals,
+    standards,
     seasons,
     assets: parseAssets(doc.assets),
   };
+}
+
+function parseStandards(raw: unknown): ThemeFile["standards"] | null {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const doc = raw as Record<string, unknown>;
+  const standards = {} as Record<EntityTypeKey, string>;
+  for (const typeKey of ENTITY_TYPE_KEYS) {
+    const hex = doc[typeKey];
+    if (!isHexColor(hex)) {
+      return null;
+    }
+    standards[typeKey] = hex;
+  }
+  return standards;
+}
+
+function parsePalette(raw: unknown): readonly [string, string, string] | null {
+  if (!Array.isArray(raw) || raw.length !== 3 || !raw.every(isHexColor)) {
+    return null;
+  }
+  return [raw[0], raw[1], raw[2]];
 }
 
 function parseBrand(raw: unknown): ThemeFile["brand"] | null {
@@ -162,23 +196,11 @@ function parseSeasons(raw: unknown): ThemeFile["seasons"] | null {
     if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
       return null;
     }
-    const typesRaw = (entry as { types?: unknown }).types;
-    if (
-      typesRaw === null ||
-      typeof typesRaw !== "object" ||
-      Array.isArray(typesRaw)
-    ) {
+    const palette = parsePalette((entry as { palette?: unknown }).palette);
+    if (palette === null) {
       return null;
     }
-    const types = {} as Record<EntityTypeKey, string>;
-    for (const typeKey of ENTITY_TYPE_KEYS) {
-      const hex = (typesRaw as Record<string, unknown>)[typeKey];
-      if (!isHexColor(hex)) {
-        return null;
-      }
-      types[typeKey] = hex;
-    }
-    out[season] = { types };
+    out[season] = { palette };
   }
 
   return out;
@@ -268,11 +290,13 @@ function parseStringRecord(raw: unknown): Record<string, string> | undefined {
 function buildSnapshot(instanceDir: string, theme: ThemeFile): ThemeSnapshot {
   const { ink, paper } = theme.neutrals;
   const activeSeason = loadSaisonSnapshot(instanceDir) ?? theme.active_season;
-  const activeTypes = theme.seasons[activeSeason].types;
   const types = {} as ThemeSnapshot["types"];
   for (const typeKey of ENTITY_TYPE_KEYS) {
-    types[typeKey] = buildTypeColors(activeTypes[typeKey], ink, paper);
+    types[typeKey] = buildTypeColors(theme.standards[typeKey], ink, paper);
   }
+  const season = theme.seasons[activeSeason].palette.map((fill) =>
+    buildSeasonColor(fill, ink, paper),
+  ) as unknown as SeasonPalette;
   return {
     source: "instance",
     activeSeason,
@@ -281,6 +305,7 @@ function buildSnapshot(instanceDir: string, theme: ThemeFile): ThemeSnapshot {
     },
     neutrals: theme.neutrals,
     types,
+    season,
     assets: normalizeAssets(theme.assets),
     instanceDir,
   };

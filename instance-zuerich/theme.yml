@@ -8,27 +8,20 @@ neutrals:
 brand:
   logo_accent: "#48BDE8"
 
+standards:
+  aktivitaet: "#E84F0E"
+  ressource: "#077782"
+  treffpunkt: "#6D3783"
+
 seasons:
   fruehling:
-    types:
-      aktivitaet: "#FBC707"
-      ressource: "#33BBB4"
-      treffpunkt: "#F89A83"
+    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
   sommer:
-    types:
-      aktivitaet: "#F799D1"
-      ressource: "#6A7D98"
-      treffpunkt: "#A884C1"
+    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
   herbst:
-    types:
-      aktivitaet: "#F1471D"
-      ressource: "#305C13"
-      treffpunkt: "#F9A70D"
+    palette: ["#C22E0C", "#592D00", "#F9B001"]
   winter:
-    types:
-      aktivitaet: "#EC008C"
-      ressource: "#2E3192"
-      treffpunkt: "#771014"
+    palette: ["#0C563D", "#312682", "#E4017E"]
 
 assets:
   logo: theme/assets/logo-full.png

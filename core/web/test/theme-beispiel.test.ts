@@ -23,9 +23,14 @@ describe("beispiel-stadt theme", () => {
 
     expect(snap.source).toBe("instance");
     expect(snap.activeSeason).toBe("herbst");
-    expect(snap.types.aktivitaet.fill).toBe("#F1471D");
-    expect(snap.types.ressource.fill).toBe("#305C13");
-    expect(snap.types.treffpunkt.fill).toBe("#F9A70D");
+    expect(snap.types.aktivitaet.fill).toBe("#E84F0E");
+    expect(snap.types.ressource.fill).toBe("#077782");
+    expect(snap.types.treffpunkt.fill).toBe("#6D3783");
+    expect(snap.season.map((color) => color.fill)).toEqual([
+      "#C22E0C",
+      "#592D00",
+      "#F9B001",
+    ]);
     expect(snap.brand.logoAccent).toBe("#48BDE8");
     expect(snap.assets.logo).toBe("theme/assets/logo-full.png");
     expect(snap.assets.logoWordmark).toBe("theme/assets/logo-wordmark.png");
@@ -75,7 +80,7 @@ describe("beispiel-stadt theme", () => {
         join(clientDist, "diagnostics/index.html"),
         "utf8",
       );
-      expect(html).toContain("--color-type-aktivitaet:#F1471D");
+      expect(html).toContain("--color-type-aktivitaet:#E84F0E");
       expect(html).toContain("--color-brand-logo:#48BDE8");
       expect(html).toContain("--color-type-aktivitaet-marker:");
       expect(html).toContain("--color-type-aktivitaet-marker-text:");
@@ -100,7 +105,7 @@ describe("beispiel-stadt theme", () => {
         "de/meldung/fehler/index.html",
       ]) {
         const themedHtml = readFileSync(join(clientDist, page), "utf8");
-        expect(themedHtml, page).toContain("--color-type-aktivitaet:#F1471D");
+        expect(themedHtml, page).toContain("--color-type-aktivitaet:#E84F0E");
         expect(themedHtml, page).toContain("--focus-color:");
       }
 
@@ -114,7 +119,7 @@ describe("beispiel-stadt theme", () => {
         expect(agendaResponse.status).toBe(200);
         const agendaHtml = await agendaResponse.text();
         expect(agendaHtml, "/de/agenda/").toContain(
-          "--color-type-aktivitaet:#F1471D",
+          "--color-type-aktivitaet:#E84F0E",
         );
         expect(agendaHtml, "/de/agenda/").toContain("--focus-color:");
       } finally {
