@@ -503,8 +503,8 @@
 }
 
 .start-page ::selection {
-  background: var(--color-season-3, #231f20);
-  color: var(--color-season-3-on, #fff);
+  background: var(--color-season-3-text, #231f20);
+  color: var(--color-paper, #fff);
 }
 
 @media (min-width: 64rem) {

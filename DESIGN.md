@@ -173,7 +173,7 @@ Year-round type identity: header rules and arrows, current type label, card tint
 
 ### Seasonal
 
-Colour 1 is the action colour: buttons and focus. Colour 2 marks the current choice (Ansicht, time filter, agenda dial, selected day, checked options, the active carousel dot, the detail meta panel). Colour 3 marks emphasis that is not a button (hero and start-title markers, Ansicht and date frames, the map control frame, text selection). Colours 1–3 still cycle across carousel slides and hero bubbles. Text on a light swatch stays ink; text on a dark swatch is paper.
+Colour 1 is the action colour: buttons and focus. Colour 2 marks the current choice (Ansicht, time filter, agenda dial, selected day, checked options, the active carousel dot, the detail meta panel). Colour 3 marks emphasis that is not a button (hero and start-title markers, Ansicht and date frames, the map control frame). Start-page text selection uses colour 3’s paper-readable text token so a light swatch stays visible. Colours 1–3 still cycle across carousel slides and hero bubbles. Text on a light swatch stays ink; text on a dark swatch is paper.
 
 | Season | 1 | 2 | 3 |
 | --- | --- | --- | --- |

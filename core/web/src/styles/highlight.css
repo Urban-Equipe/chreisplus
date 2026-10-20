@@ -8,9 +8,9 @@
   border-block-start: 0;
 }
 
-.highlight ::selection {
-  background: var(--color-season-1, #231f20);
-  color: var(--color-season-1-on, #fff);
+.highlight-item ::selection {
+  background: var(--highlight-on-fill, var(--color-paper, #fff));
+  color: var(--highlight-fill, var(--color-ink, #231f20));
 }
 
 .highlight-track {
