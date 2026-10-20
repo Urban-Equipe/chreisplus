@@ -9,8 +9,8 @@
 }
 
 .highlight ::selection {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 .highlight-track {
@@ -46,19 +46,19 @@
   scroll-snap-align: center;
 }
 
-.highlight-item[data-type="aktivitaet"] {
-  --highlight-fill: var(--color-type-aktivitaet, #231f20);
-  --highlight-on-fill: var(--color-type-aktivitaet-on-fill, #fff);
+.highlight-item[data-palette="1"] {
+  --highlight-fill: var(--color-season-1, #231f20);
+  --highlight-on-fill: var(--color-season-1-on, #fff);
 }
 
-.highlight-item[data-type="treffpunkt"] {
-  --highlight-fill: var(--color-type-treffpunkt, #231f20);
-  --highlight-on-fill: var(--color-type-treffpunkt-on-fill, #231f20);
+.highlight-item[data-palette="2"] {
+  --highlight-fill: var(--color-season-2, #231f20);
+  --highlight-on-fill: var(--color-season-2-on, #fff);
 }
 
-.highlight-item[data-type="ressource"] {
-  --highlight-fill: var(--color-type-ressource, #231f20);
-  --highlight-on-fill: var(--color-type-ressource-on-fill, #fff);
+.highlight-item[data-palette="3"] {
+  --highlight-fill: var(--color-season-3, #231f20);
+  --highlight-on-fill: var(--color-season-3-on, #fff);
 }
 
 .highlight-card {
@@ -120,9 +120,9 @@
 .highlight-more {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-1-text, #231f20);
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-season-1-text, #231f20);
   display: inline-flex;
   font-size: 0.875rem;
   font-weight: 900;
@@ -139,8 +139,8 @@
 }
 
 .highlight-more:hover {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 @media (max-width: 39.999rem) {
@@ -230,10 +230,10 @@
 .highlight-play {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-1-text, #231f20);
   border-radius: 50%;
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-season-1-text, #231f20);
   cursor: pointer;
   display: inline-flex;
   height: 2.75rem;
@@ -299,8 +299,8 @@
 }
 
 .highlight-dot[aria-current="true"]::before {
-  background: var(--color-ink, #231f20);
-  border-color: var(--color-ink, #231f20);
+  background: var(--color-season-1, #231f20);
+  border-color: var(--color-season-1, #231f20);
   width: 1.15rem;
 }
 
@@ -312,8 +312,8 @@
 
 .highlight-step:hover,
 .highlight-play:hover {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 .highlight-step svg {

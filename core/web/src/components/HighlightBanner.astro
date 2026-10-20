@@ -14,7 +14,12 @@ const { cards } = Astro.props;
     <div class="highlight-frame">
     <ol class="highlight-track" tabindex="0">
       {cards.map((card, index) => (
-        <li class="highlight-item" data-highlight-item data-type={card.typeKey}>
+        <li
+          class="highlight-item"
+          data-highlight-item
+          data-type={card.typeKey}
+          data-palette={String((index % 3) + 1)}
+        >
           <div class="highlight-card">
             {card.imageSrc !== null && (
               <img

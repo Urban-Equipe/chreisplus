@@ -65,8 +65,8 @@
 
 .site-menu__state:hover + .site-menu__toggle,
 .site-menu__state:checked + .site-menu__toggle {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 .site-menu__state:focus-visible + .site-menu__toggle {

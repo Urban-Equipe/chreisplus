@@ -247,7 +247,7 @@ html {
 }
 
 .start-titel__mark {
-  --marker-bg: var(--color-type-treffpunkt-marker);
+  --marker-bg: var(--color-season-1);
 }
 
 .marker-link {
@@ -528,8 +528,8 @@ nav[aria-label="Filter"] a.filter-bar__kategorie {
 }
 
 .filter-bar__zeit a[aria-current="true"] {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   padding-inline: 0.35rem;
 }
 
@@ -566,8 +566,8 @@ nav[aria-label="Ansicht"] a:focus-visible {
 }
 
 nav[aria-label="Ansicht"] span[aria-current="page"] {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 .ansicht-toggle__icon {
@@ -800,8 +800,8 @@ a.agenda-rail__day:focus-visible {
 }
 
 .agenda-rail__dial {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   cursor: ew-resize;
   overflow: hidden;
   pointer-events: none;
@@ -815,7 +815,7 @@ a.agenda-rail__day:focus-visible {
 }
 
 .agenda-rail__dial .agenda-rail__day {
-  color: var(--color-paper, #fff);
+  color: var(--color-season-1-on, #fff);
 }
 
 .agenda-rail__dial-labels {
@@ -861,7 +861,7 @@ a.agenda-rail__day:focus-visible {
 }
 
 .filter-bar__datum input[type="date"] {
-  accent-color: var(--color-ink, #231f20);
+  accent-color: var(--color-season-1, #231f20);
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #231f20);
   border-radius: 0;
@@ -976,8 +976,8 @@ a.filter-bar__kalender-day:hover:not(.filter-bar__kalender-day--selected) {
 }
 
 .filter-bar__kalender-day--selected {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 .filter-bar__kalender-day--today:not(.filter-bar__kalender-day--selected) {

@@ -18,8 +18,14 @@ export function themeToCssVars(snapshot: ThemeSnapshot): string {
     parts.push(`--color-type-${typeKey}-marker-text:${markerText}`);
     parts.push(`--color-type-${typeKey}-on-fill:${onFill}`);
   }
-  // Single focus-indicator colour for every surface; derived so it clears
-  // WCAG 1.4.11 against paper in all four seasons.
-  parts.push(`--focus-color:${types.aktivitaet.textOnPaper}`);
+  snapshot.season.forEach((color, index) => {
+    const n = index + 1;
+    parts.push(`--color-season-${n}:${color.fill}`);
+    parts.push(`--color-season-${n}-on:${color.onFill}`);
+    parts.push(`--color-season-${n}-text:${color.textOnPaper}`);
+  });
+  // Focus ring follows the active season's first colour, darkened until it
+  // clears WCAG 1.4.11 against paper.
+  parts.push(`--focus-color:${snapshot.season[0].textOnPaper}`);
   return `:root{${parts.join(";")};}`;
 }

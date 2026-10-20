@@ -29,6 +29,14 @@ export type ThemeTypeColors = {
   onFill: string;
 };
 
+export type SeasonColor = {
+  fill: string;
+  onFill: string;
+  textOnPaper: string;
+};
+
+export type SeasonPalette = readonly [SeasonColor, SeasonColor, SeasonColor];
+
 export type ThemeBrand = {
   logoAccent: string;
 };
@@ -49,6 +57,7 @@ export type ThemeSnapshot = {
   brand: ThemeBrand;
   neutrals: ThemeNeutrals;
   types: Record<EntityTypeKey, ThemeTypeColors>;
+  season: SeasonPalette;
   assets: ThemeAssets;
   instanceDir: string;
 };
@@ -57,7 +66,11 @@ export type ThemeFile = {
   active_season: SeasonKey;
   brand?: { logo_accent?: string };
   neutrals: ThemeNeutrals;
-  seasons: Record<SeasonKey, { types: Record<EntityTypeKey, string> }>;
+  standards: Record<EntityTypeKey, string>;
+  seasons: Record<
+    SeasonKey,
+    { palette: readonly [string, string, string] }
+  >;
   assets?: {
     logo?: string;
     logo_wordmark?: string;
@@ -116,6 +129,11 @@ export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> =
         onFill: PAPER,
       },
     },
+    season: [
+      { fill: INK, onFill: PAPER, textOnPaper: INK },
+      { fill: INK, onFill: PAPER, textOnPaper: INK },
+      { fill: INK, onFill: PAPER, textOnPaper: INK },
+    ],
     assets: {
       logo: null,
       logoWordmark: null,

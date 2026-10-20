@@ -311,10 +311,10 @@
 }
 
 .aktivitaet__when {
-  background: var(--marker-bg, var(--color-type-aktivitaet-marker));
+  background: var(--color-type-aktivitaet-marker);
   border: 2px solid var(--color-ink, #231f20);
   box-sizing: border-box;
-  color: var(--marker-text, var(--color-type-aktivitaet-marker-text));
+  color: var(--color-type-aktivitaet-marker-text);
   inline-size: min(15rem, 85%);
   justify-self: start;
   padding: 0.75rem 0.85rem;
@@ -366,9 +366,9 @@
 }
 
 .aktivitaet__meta {
-  background: var(--color-ink, #231f20);
+  background: var(--color-season-1, #231f20);
   box-sizing: border-box;
-  color: var(--color-paper, #fff);
+  color: var(--color-season-1-on, #fff);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -429,10 +429,10 @@
 .aktivitaet__meta .aktivitaet__tool {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-1-text, #231f20);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-season-1-text, #231f20);
   cursor: pointer;
   display: inline-flex;
   font: inherit;
@@ -448,8 +448,8 @@
 }
 
 .aktivitaet__meta .aktivitaet__tool:hover {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   text-decoration: none;
 }
 
@@ -549,10 +549,10 @@
 .aktivitaet-ort__route {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-season-1-text, #231f20);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-season-1-text, #231f20);
   display: inline-flex;
   font-size: 0.875rem;
   font-weight: 900;
@@ -569,8 +569,8 @@
 }
 
 .aktivitaet-ort__route:hover {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 .aktivitaet-ort__route:focus-visible,

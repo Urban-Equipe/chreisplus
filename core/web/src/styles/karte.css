@@ -97,8 +97,8 @@
 }
 
 .karte-zurueck a:hover {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 .karte-zurueck a:focus-visible {

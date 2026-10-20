@@ -63,8 +63,8 @@
 }
 
 .meldung-optionen label:has(input:checked) {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 .meldung-form textarea,

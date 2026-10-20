@@ -102,18 +102,6 @@
   translate: var(--push-x, 0px) var(--push-y, 0px);
 }
 
-.start-kreis[data-type="aktivitaet"] {
-  color: var(--color-type-aktivitaet-on-fill);
-}
-
-.start-kreis[data-type="ressource"] {
-  color: var(--color-type-ressource-on-fill);
-}
-
-.start-kreis[data-type="treffpunkt"] {
-  color: var(--color-type-treffpunkt-on-fill);
-}
-
 .start-kreis__glyph {
   background-color: currentColor;
   block-size: 74%;
@@ -131,21 +119,24 @@
 }
 
 .start-kreis--a {
-  background: var(--color-type-aktivitaet, #231f20);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   height: 8rem;
   width: 8rem;
 }
 
 .start-kreis--b {
   animation-delay: -4s;
-  background: var(--color-type-treffpunkt, #231f20);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
   height: 5.5rem;
   width: 5.5rem;
 }
 
 .start-kreis--c {
   animation-delay: -7s;
-  background: var(--color-type-ressource, #231f20);
+  background: var(--color-season-3, #231f20);
+  color: var(--color-season-3-on, #fff);
   height: 3.25rem;
   width: 3.25rem;
 }
@@ -153,7 +144,8 @@
 .start-kreis--d {
   animation-delay: -2s;
   animation-duration: 13s;
-  background: var(--color-type-ressource, #231f20);
+  background: var(--color-season-3, #231f20);
+  color: var(--color-season-3-on, #fff);
   height: 2.25rem;
   width: 2.25rem;
 }
@@ -161,7 +153,8 @@
 .start-kreis--e {
   animation-delay: -9s;
   animation-duration: 15s;
-  background: var(--color-type-aktivitaet, #231f20);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   height: 7rem;
   width: 7rem;
 }
@@ -169,7 +162,8 @@
 .start-kreis--f {
   animation-delay: -5s;
   animation-duration: 9s;
-  background: var(--color-type-treffpunkt, #231f20);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
   height: 4rem;
   width: 4rem;
 }
@@ -177,7 +171,8 @@
 .start-kreis--g {
   animation-delay: -3s;
   animation-duration: 12s;
-  background: var(--color-type-aktivitaet, #231f20);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   height: 3.5rem;
   width: 3.5rem;
 }
@@ -185,7 +180,8 @@
 .start-kreis--h {
   animation-delay: -8s;
   animation-duration: 10s;
-  background: var(--color-type-ressource, #231f20);
+  background: var(--color-season-3, #231f20);
+  color: var(--color-season-3-on, #fff);
   height: 2.4rem;
   width: 2.4rem;
 }
@@ -193,7 +189,8 @@
 .start-kreis--i {
   animation-delay: -1s;
   animation-duration: 14s;
-  background: var(--color-type-treffpunkt, #231f20);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
   height: 1.75rem;
   width: 1.75rem;
 }
@@ -205,14 +202,16 @@
 .start-kreis--j {
   animation-delay: -6s;
   animation-duration: 12s;
-  background: var(--color-type-treffpunkt, #231f20);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
   height: 4.75rem;
   width: 4.75rem;
 }
 
 .start-kreis--k {
   animation-delay: -11s;
-  background: var(--color-type-aktivitaet, #231f20);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   height: 2rem;
   width: 2rem;
 }
@@ -220,14 +219,16 @@
 .start-kreis--l {
   animation-delay: -3.5s;
   animation-duration: 13s;
-  background: var(--color-type-ressource, #231f20);
+  background: var(--color-season-3, #231f20);
+  color: var(--color-season-3-on, #fff);
   height: 6.25rem;
   width: 6.25rem;
 }
 
 .start-kreis--m {
   animation-delay: -8s;
-  background: var(--color-type-aktivitaet, #231f20);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   height: 1.4rem;
   width: 1.4rem;
 }
@@ -235,7 +236,8 @@
 .start-kreis--n {
   animation-delay: -13s;
   animation-duration: 15s;
-  background: var(--color-type-treffpunkt, #231f20);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
   height: 3.25rem;
   width: 3.25rem;
 }
@@ -243,14 +245,16 @@
 .start-kreis--o {
   animation-delay: -2s;
   animation-duration: 10s;
-  background: var(--color-type-ressource, #231f20);
+  background: var(--color-season-3, #231f20);
+  color: var(--color-season-3-on, #fff);
   height: 5rem;
   width: 5rem;
 }
 
 .start-kreis--p {
   animation-delay: -10s;
-  background: var(--color-type-aktivitaet, #231f20);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
   height: 2.6rem;
   width: 2.6rem;
 }
@@ -258,7 +262,8 @@
 .start-kreis--q {
   animation-delay: -5s;
   animation-duration: 14s;
-  background: var(--color-type-treffpunkt, #231f20);
+  background: var(--color-season-2, #231f20);
+  color: var(--color-season-2-on, #fff);
   height: 1.9rem;
   width: 1.9rem;
 }
@@ -498,8 +503,8 @@
 }
 
 .start-page ::selection {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-season-1, #231f20);
+  color: var(--color-season-1-on, #fff);
 }
 
 @media (min-width: 64rem) {

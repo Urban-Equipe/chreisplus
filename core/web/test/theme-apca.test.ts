@@ -5,11 +5,11 @@ import {
 } from "../src/lib/theme/apca-pairs";
 import { absLc, contrastRatio } from "../src/lib/theme/contrast";
 import {
+  buildSeasonColor,
   buildTypeColors,
   ensureMarkerPair,
   ensureTextOnPaper,
   FOCUS_MIN_RATIO,
-  pickMarkerText,
 } from "../src/lib/theme/hex";
 import { ENTITY_TYPE_KEYS, SEASON_KEYS } from "../src/lib/theme/types";
 
@@ -139,35 +139,16 @@ describe("assertSeasonPairs", () => {
 
 const CANONICAL_THEME = {
   neutrals: { ink: INK, paper: PAPER, muted: "#A7A5A6" },
+  standards: {
+    aktivitaet: "#E84F0E",
+    ressource: "#077782",
+    treffpunkt: "#6D3783",
+  },
   seasons: {
-    fruehling: {
-      types: {
-        aktivitaet: "#FBC707",
-        ressource: "#33BBB4",
-        treffpunkt: "#F89A83",
-      },
-    },
-    sommer: {
-      types: {
-        aktivitaet: "#F799D1",
-        ressource: "#6A7D98",
-        treffpunkt: "#A884C1",
-      },
-    },
-    herbst: {
-      types: {
-        aktivitaet: "#F1471D",
-        ressource: "#305C13",
-        treffpunkt: "#F9A70D",
-      },
-    },
-    winter: {
-      types: {
-        aktivitaet: "#EC008C",
-        ressource: "#2E3192",
-        treffpunkt: "#771014",
-      },
-    },
+    fruehling: { palette: ["#F7B096", "#F5B4D2", "#C2DCAF"] as const },
+    sommer: { palette: ["#4ABFD8", "#B396C2", "#FFF69B"] as const },
+    herbst: { palette: ["#C22E0C", "#592D00", "#F9B001"] as const },
+    winter: { palette: ["#0C563D", "#312682", "#E4017E"] as const },
   },
 };
 
@@ -176,56 +157,64 @@ describe("assertAllSeasonsApca", () => {
     assertAllSeasonsApca(CANONICAL_THEME);
   });
 
-  it("picks on-fill text with pickMarkerText for every season", () => {
+  it("keeps seasonal on-fill text at WCAG body contrast", () => {
     const { ink, paper } = CANONICAL_THEME.neutrals;
     for (const season of SEASON_KEYS) {
-      for (const typeKey of ENTITY_TYPE_KEYS) {
-        const fill = CANONICAL_THEME.seasons[season].types[typeKey];
-        expect(buildTypeColors(fill, ink, paper).onFill).toBe(
-          pickMarkerText(fill, ink, paper),
-        );
-      }
+      CANONICAL_THEME.seasons[season].palette.forEach((fill, index) => {
+        const colors = buildSeasonColor(fill, ink, paper);
+        expect(
+          contrastRatio(colors.onFill, colors.fill),
+          `${season}/${index + 1}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      });
     }
   });
 
-  it("derives textOnPaper and marker pairs for every season and type", () => {
+  it("derives readable pairs for the standard colours and every seasonal colour", () => {
     const { ink, paper } = CANONICAL_THEME.neutrals;
+    for (const typeKey of ENTITY_TYPE_KEYS) {
+      const colors = buildTypeColors(
+        CANONICAL_THEME.standards[typeKey],
+        ink,
+        paper,
+      );
+      expect(
+        absLc(colors.textOnPaper, paper),
+        typeKey,
+      ).toBeGreaterThanOrEqual(45);
+      expect(
+        absLc(colors.markerText, colors.markerFill),
+        typeKey,
+      ).toBeGreaterThanOrEqual(60);
+      expect(
+        contrastRatio(colors.markerText, colors.fill),
+        `${typeKey} chip boundary`,
+      ).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
+    }
     for (const season of SEASON_KEYS) {
-      const fills = CANONICAL_THEME.seasons[season].types;
-      for (const typeKey of ENTITY_TYPE_KEYS) {
-        const label = `${season}/${typeKey}`;
-        const fill = fills[typeKey];
-        const colors = buildTypeColors(fill, ink, paper);
-
-        expect(absLc(colors.textOnPaper, paper), label).toBeGreaterThanOrEqual(
-          45,
+      CANONICAL_THEME.seasons[season].palette.forEach((fill, index) => {
+        const label = `${season}/${index + 1}`;
+        const colors = buildSeasonColor(fill, ink, paper);
+        expect(absLc(colors.onFill, fill), label).toBeGreaterThanOrEqual(45);
+        expect(contrastRatio(colors.onFill, fill), label).toBeGreaterThanOrEqual(
+          4.5,
         );
-        expect(
-          absLc(colors.markerText, colors.markerFill),
-          label,
-        ).toBeGreaterThanOrEqual(60);
-        expect(
-          contrastRatio(colors.markerText, colors.markerFill),
-          label,
-        ).toBeGreaterThanOrEqual(4.5);
         expect(
           contrastRatio(colors.textOnPaper, paper),
           label,
         ).toBeGreaterThanOrEqual(4.5);
-        expect(
-          contrastRatio(colors.markerText, colors.fill),
-          `${label} chip boundary`,
-        ).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
-      }
+      });
     }
   });
 
   it("keeps the derived focus outline colour above WCAG 1.4.11 in all seasons", () => {
     const { ink, paper } = CANONICAL_THEME.neutrals;
     for (const season of SEASON_KEYS) {
-      const fills = CANONICAL_THEME.seasons[season].types;
-      // --focus-color is emitted from the Aktivität textOnPaper token.
-      const focus = buildTypeColors(fills.aktivitaet, ink, paper).textOnPaper;
+      const focus = buildSeasonColor(
+        CANONICAL_THEME.seasons[season].palette[0],
+        ink,
+        paper,
+      ).textOnPaper;
       expect(contrastRatio(focus, paper), season).toBeGreaterThanOrEqual(3);
     }
   });
