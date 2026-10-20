@@ -4,7 +4,7 @@
   position: relative;
 }
 
-.start-page > .highlight {
+.start-page > main > .highlight {
   border-block-start: 0;
 }
 
@@ -112,9 +112,15 @@
 }
 
 .highlight-text {
+  display: -webkit-box;
   font-size: 1rem;
   font-weight: 400;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
   line-height: 1.4;
+  overflow: hidden;
+  overflow-wrap: break-word;
 }
 
 .highlight-more {

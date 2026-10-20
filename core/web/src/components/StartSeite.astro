@@ -122,8 +122,10 @@ void Astro.request.url;
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--wide start-page">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--wide start-page">
       <Header base={base} activeType={null} />
+      <main id="inhalt">
       <div class="start-hero">
         <div class="start-hero__copy">
           {startCopy !== null && (
@@ -177,7 +179,10 @@ void Astro.request.url;
         <StartHeroKreise mapSrc={heroMapSrc(instanceDir, base, null)} />
       </div>
       <StartHighlight />
-      <section aria-labelledby={activityEmpty ? undefined : "stadt-heute"}>
+      <section
+        aria-label={activityEmpty ? "Aktivitäten" : undefined}
+        aria-labelledby={activityEmpty ? undefined : "stadt-heute"}
+      >
         {activityDays.map((day, index) => (
           <div class="activity-day">
             <h2
@@ -222,8 +227,9 @@ void Astro.request.url;
         hasPins={mapFeatures.features.length > 0}
         initialBounds={mapBounds}
       />
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
     <script src="../scripts/start-kreis.ts"></script>
   </body>
 </html>

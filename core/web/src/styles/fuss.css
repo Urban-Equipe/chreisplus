@@ -84,6 +84,17 @@
   white-space: nowrap;
 }
 
+.site-fuss__links a:hover,
+.site-fuss__cc:hover {
+  text-decoration-thickness: 0.2em;
+}
+
+.site-fuss__github:hover,
+.site-fuss__orgs a:hover {
+  background: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+}
+
 @media (max-width: 63.999rem) {
   .site-fuss__bar {
     align-items: center;
