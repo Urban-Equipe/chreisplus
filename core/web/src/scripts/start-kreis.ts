@@ -31,18 +31,6 @@ export function dragStep(
 }
 
 if (typeof document !== "undefined") {
-  for (const select of document.querySelectorAll("select.start-select")) {
-    if (!(select instanceof HTMLSelectElement)) {
-      continue;
-    }
-    select.addEventListener("change", () => {
-      const href = select.selectedOptions[0]?.dataset.href;
-      if (href) {
-        location.href = href;
-      }
-    });
-  }
-
   const kreisSwitch = document.querySelector(".kreis-switch");
   const kreisToggle = kreisSwitch?.querySelector(".kreis-switch__toggle");
   const heroSelect = kreisSwitch?.querySelector("select.start-select");
@@ -74,10 +62,41 @@ if (typeof document !== "undefined") {
       { x: number; y: number; vx: number; vy: number; tx: number; ty: number }
     >();
     let frame = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    let pointerActive = false;
 
     const tick = () => {
       frame = 0;
       let moving = false;
+      if (pointerActive && !reduced.matches) {
+        for (const circle of circles) {
+          const state = motion.get(circle) ?? {
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            tx: 0,
+            ty: 0,
+          };
+          const rect = circle.getBoundingClientRect();
+          if (rect.width === 0) {
+            continue;
+          }
+          const reach = Math.max(rect.width, rect.height) + 96;
+          const push = circlePush(
+            rect.left + rect.width / 2 - state.x,
+            rect.top + rect.height / 2 - state.y,
+            pointerX,
+            pointerY,
+            reach,
+            96,
+          );
+          state.tx = push.x;
+          state.ty = push.y;
+          motion.set(circle, state);
+        }
+      }
       for (const circle of circles) {
         const state = motion.get(circle);
         if (state === undefined) {
@@ -113,35 +132,13 @@ if (typeof document !== "undefined") {
       if (event.pointerType !== "mouse" || reduced.matches) {
         return;
       }
-      for (const circle of circles) {
-        const state = motion.get(circle) ?? {
-          x: 0,
-          y: 0,
-          vx: 0,
-          vy: 0,
-          tx: 0,
-          ty: 0,
-        };
-        const rect = circle.getBoundingClientRect();
-        if (rect.width === 0) {
-          continue;
-        }
-        const reach = Math.max(rect.width, rect.height) + 96;
-        const push = circlePush(
-          rect.left + rect.width / 2 - state.x,
-          rect.top + rect.height / 2 - state.y,
-          event.clientX,
-          event.clientY,
-          reach,
-          96,
-        );
-        state.tx = push.x;
-        state.ty = push.y;
-        motion.set(circle, state);
-      }
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      pointerActive = true;
       wake();
     });
     hero.addEventListener("pointerleave", () => {
+      pointerActive = false;
       for (const state of motion.values()) {
         state.tx = 0;
         state.ty = 0;

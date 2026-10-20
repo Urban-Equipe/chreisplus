@@ -35,8 +35,12 @@ describe("SiteFuss", () => {
     expect(fuss).toContain(">Quellenverzeichnis<");
     expect(fuss).toContain('alt="Urban Equipe"');
     expect(fuss).toContain('alt="Stadt Zürich Sozialdepartement"');
-    expect(fuss).toContain('aria-label="CC BY-SA 4.0"');
-    expect(fuss).toContain('aria-label="GitHub"');
+    expect(fuss).toContain('aria-label="CC BY-SA 4.0, neues Fenster"');
+    expect(fuss).toContain('aria-label="GitHub, neues Fenster"');
+    expect(fuss).toContain('aria-label="Urban Equipe, neues Fenster"');
+    expect(fuss).toContain(
+      'aria-label="Stadt Zürich Sozialdepartement, neues Fenster"',
+    );
     expect(fuss).toContain("externalLinkAttrs");
     expect(fuss).not.toContain("<script>");
     expect(fuss).toContain('import "../styles/fuss.css"');

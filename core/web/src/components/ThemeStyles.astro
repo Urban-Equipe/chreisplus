@@ -20,5 +20,6 @@ const black = optionalThemeAssetUrl(theme.assets.fonts.black, base);
 const fontFaces = buildThemeFontFaces({ regular, black });
 ---
 
+<meta name="theme-color" content={theme.neutrals.paper}>
 <style is:global set:html={vars}></style>
 {fontFaces && <style is:global set:html={fontFaces}></style>}
