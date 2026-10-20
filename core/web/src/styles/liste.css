@@ -21,6 +21,11 @@ html {
   padding: 0;
 }
 
+.eintrags-liste > li {
+  contain-intrinsic-size: auto 20rem;
+  content-visibility: auto;
+}
+
 .entry-card {
   --card-type: var(--color-type-aktivitaet);
   display: grid;
@@ -121,6 +126,7 @@ html {
   line-height: 0.95;
   margin: 0;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .entry-card__body :is(h2, h3, h4) a {

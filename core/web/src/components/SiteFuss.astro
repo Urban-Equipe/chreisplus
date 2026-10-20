@@ -24,7 +24,7 @@ const { base } = Astro.props;
         <a
           class="site-fuss__cc"
           href="https://creativecommons.org/licenses/by-sa/4.0/"
-          aria-label="CC BY-SA 4.0"
+          aria-label="CC BY-SA 4.0, neues Fenster"
           {...externalLinkAttrs(
             "https://creativecommons.org/licenses/by-sa/4.0/",
             Astro.url.href,
@@ -61,7 +61,7 @@ const { base } = Astro.props;
         <a
           class="site-fuss__github"
           href="https://github.com/Urban-Equipe/chreisplus"
-          aria-label="GitHub"
+          aria-label="GitHub, neues Fenster"
           {...externalLinkAttrs(
             "https://github.com/Urban-Equipe/chreisplus",
             Astro.url.href,
@@ -85,6 +85,7 @@ const { base } = Astro.props;
       <div class="site-fuss__orgs">
         <a
           href="https://urban-equipe.ch"
+          aria-label="Urban Equipe, neues Fenster"
           {...externalLinkAttrs("https://urban-equipe.ch", Astro.url.href)}
         >
           <img
@@ -98,6 +99,7 @@ const { base } = Astro.props;
         <span class="site-fuss__koop">in Kooperation mit</span>
         <a
           href="https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html"
+          aria-label="Stadt Zürich Sozialdepartement, neues Fenster"
           {...externalLinkAttrs(
             "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html",
             Astro.url.href,

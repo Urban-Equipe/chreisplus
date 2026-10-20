@@ -10,6 +10,16 @@ html {
   color: var(--color-ink);
   background: var(--color-paper);
   font-family: var(--font-sans);
+  color-scheme: light;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  scroll-padding-top: var(--site-header-offset, 4.5rem);
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
 }
 
 body {
