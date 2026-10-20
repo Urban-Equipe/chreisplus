@@ -125,65 +125,65 @@ void Astro.request.url;
     <a class="skip-link" href="#inhalt">Zum Inhalt</a>
     <div class="page-shell page-shell--wide start-page">
       <Header base={base} activeType={null} />
-      <main id="inhalt">
-      <div class="start-hero">
-        <div class="start-hero__copy">
-          {startCopy !== null && (
+      <main id="inhalt" tabindex="-1">
+        <div class="start-hero">
+          <div class="start-hero__copy">
+            {startCopy !== null && (
             <>
               <h1 id="start-titel"><span class="start-titel__mark">{startCopy.titel}</span></h1>
               <p class="start-hero__lead">{startCopy.untertitel}</p>
             </>
           )}
-          <form class="start-form" method="get">
-            {startCopy === null ? (
+            <form class="start-form" method="get">
+              {startCopy === null ? (
               <h1 id="start-was">{CITY_START_NAME}</h1>
             ) : (
               <span class="start-was" id="start-was">{CITY_START_NAME}</span>
             )}
-            <span class="start-select-wrap">
-              <select
-                id="start-kreis"
-                class="start-select"
-                name="kreis"
-                aria-labelledby="start-was"
-              >
-                <option value="" selected>Kreis wählen</option>
-                {kreise.map((knr) => (
+              <span class="start-select-wrap">
+                <select
+                  id="start-kreis"
+                  class="start-select"
+                  name="kreis"
+                  aria-labelledby="start-was"
+                >
+                  <option value="" selected>Kreis wählen</option>
+                  {kreise.map((knr) => (
                   <option value={String(knr)} data-href={kreisLandingPath(knr, base)}>
                     {kreisChoiceLabel(knr, quartiere)}
                   </option>
                 ))}
-              </select>
-              <svg
-                class="start-select-chevron"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 12 8"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path
-                  d="M1.8 1.6 6 6.4 10.2 1.6"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                ></path>
-              </svg>
-            </span>
-            <button class="start-go" type="submit" aria-label="Weiter">
-              <NavArrow />
-            </button>
-          </form>
+                </select>
+                <svg
+                  class="start-select-chevron"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 12 8"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M1.8 1.6 6 6.4 10.2 1.6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  ></path>
+                </svg>
+              </span>
+              <button class="start-go" type="submit" aria-label="Weiter">
+                <NavArrow />
+              </button>
+            </form>
+          </div>
+          <StartHeroKreise mapSrc={heroMapSrc(instanceDir, base, null)} />
         </div>
-        <StartHeroKreise mapSrc={heroMapSrc(instanceDir, base, null)} />
-      </div>
-      <StartHighlight />
-      <section
-        aria-label={activityEmpty ? "Aktivitäten" : undefined}
-        aria-labelledby={activityEmpty ? undefined : "stadt-heute"}
-      >
-        {activityDays.map((day, index) => (
+        <StartHighlight />
+        <section
+          aria-label={activityEmpty ? "Aktivitäten" : undefined}
+          aria-labelledby={activityEmpty ? undefined : "stadt-heute"}
+        >
+          {activityDays.map((day, index) => (
           <div class="activity-day">
             <h2
               class="activity-day__date"
@@ -213,20 +213,20 @@ void Astro.request.url;
             </ul>
           </div>
         ))}
-        {activityEmpty && <p>Keine Einträge.</p>}
-        <a class="kreis-more" href={agendaFilterPath(activityState, base)}>
-          Aktivitäten anzeigen
-        </a>
-      </section>
-      <GebietKarte
-        heading="Was läuft wo?"
-        headingId="stadt-treffpunkte"
-        featuresJson={JSON.stringify(mapFeatures)}
-        styleUrl={`${base}karte/basemap-style.json`}
-        moreHref={karteFilterPath(mapAreaState(null), base)}
-        hasPins={mapFeatures.features.length > 0}
-        initialBounds={mapBounds}
-      />
+          {activityEmpty && <p>Keine Einträge.</p>}
+          <a class="kreis-more" href={agendaFilterPath(activityState, base)}>
+            Aktivitäten anzeigen
+          </a>
+        </section>
+        <GebietKarte
+          heading="Was läuft wo?"
+          headingId="stadt-treffpunkte"
+          featuresJson={JSON.stringify(mapFeatures)}
+          styleUrl={`${base}karte/basemap-style.json`}
+          moreHref={karteFilterPath(mapAreaState(null), base)}
+          hasPins={mapFeatures.features.length > 0}
+          initialBounds={mapBounds}
+        />
       </main>
       <SiteFuss base={base} />
     </div>

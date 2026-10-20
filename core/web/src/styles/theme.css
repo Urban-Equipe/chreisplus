@@ -13,7 +13,6 @@ html {
   color-scheme: light;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  scroll-padding-top: var(--site-header-offset, 4.5rem);
 }
 
 @media (pointer: fine) {

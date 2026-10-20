@@ -89,10 +89,14 @@
   text-decoration-thickness: 0.2em;
 }
 
-.site-fuss__github:hover,
-.site-fuss__orgs a:hover {
+.site-fuss__github:hover {
   background: var(--color-ink, #231f20);
   color: var(--color-paper, #fff);
+}
+
+.site-fuss__orgs a:hover {
+  outline: 2px solid var(--color-ink, #231f20);
+  outline-offset: 2px;
 }
 
 @media (max-width: 63.999rem) {
