@@ -122,6 +122,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(headingText(html)).toEqual([
       "Mittwoch, 02. September 2026",
       "Alles in deinem Quartier",
+      "Entdecken",
+      "Daten & Quellen",
+      "Projekt",
     ]);
     expect(html).toContain('aria-label="Hervorhebungen"');
     expect(html).toContain("Zufallstreffer");
@@ -199,6 +202,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
         "Mittwoch, 02. September 2026",
         "Donnerstag, 03. September 2026",
         "Was läuft wo?",
+        "Entdecken",
+        "Daten & Quellen",
+        "Projekt",
       ]);
       expect(html).toContain('aria-label="Hervorhebungen"');
       expect(html).toContain("Zufallstreffer");

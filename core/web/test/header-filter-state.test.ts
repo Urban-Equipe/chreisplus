@@ -36,6 +36,11 @@ describe("Header filter state and current type", () => {
       /\.site-header__group--current \.site-header__arrow\s*\{[^}]*color:\s*var\(--group-text\)/s,
     );
     expect(kopfCss).not.toContain("--group-on-fill");
-    expect(kopfCss).not.toMatch(/\.site-header__group--current::before/);
+    expect(kopfCss).toMatch(
+      /\.site-header__group--current::before\s*\{[^}]*transform:\s*scaleY\(1\)/s,
+    );
+    expect(kopfCss).not.toMatch(
+      /\.site-header__group--current::before\s*\{[^}]*background:/s,
+    );
   });
 });

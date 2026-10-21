@@ -20,7 +20,7 @@ export function mountHeaderSearch(header: HTMLElement): void {
   const input = header.querySelector("#site-suche");
   const filters = header.querySelector(".site-suche__filters");
   const scopeInput = header.querySelector('input[name="typ"]');
-  const menu = header.querySelector(".site-menu__state");
+  const menu = header.querySelector(".site-menu__toggle");
   if (
     !(root instanceof HTMLElement) ||
     !(toggle instanceof HTMLButtonElement) ||
@@ -29,7 +29,7 @@ export function mountHeaderSearch(header: HTMLElement): void {
     !(input instanceof HTMLInputElement) ||
     !(filters instanceof HTMLElement) ||
     !(scopeInput instanceof HTMLInputElement) ||
-    !(menu instanceof HTMLInputElement)
+    !(menu instanceof HTMLButtonElement)
   ) {
     return;
   }
@@ -122,10 +122,12 @@ export function mountHeaderSearch(header: HTMLElement): void {
     setRow(nextFilterRowOpen("blur", input.value));
   });
 
-  menu.addEventListener("change", () => {
-    if (menu.checked || desktop.matches) return;
+  new MutationObserver(() => {
+    if (desktop.matches || menu.getAttribute("aria-expanded") === "true") {
+      return;
+    }
     setRow(nextFilterRowOpen("menu-close", input.value));
-  });
+  }).observe(menu, { attributes: true, attributeFilter: ["aria-expanded"] });
 
   for (const option of options) {
     let dragged = false;

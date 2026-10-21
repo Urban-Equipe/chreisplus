@@ -9,42 +9,74 @@ function readSrc(relativePath: string): string {
 }
 
 describe("SiteFuss", () => {
-  it("lists page links, licence, GitHub, and partner logos in that order", () => {
+  it("lists the wordmark, three groups, partners, and the meta row", () => {
     const fuss = readSrc("components/SiteFuss.astro");
-    expect(fuss).toContain('aria-label="Seiten"');
-    const rechtliches = fuss.indexOf("de/rechtliches/");
-    const openData = fuss.indexOf("de/open-data/");
-    const verzeichnis = fuss.indexOf("de/quellen/");
-    const quelle = fuss.indexOf("de/quelle-melden/");
-    const cc = fuss.indexOf("https://creativecommons.org/licenses/by-sa/4.0/");
-    const github = fuss.indexOf("https://github.com/Urban-Equipe/chreisplus");
-    const ue = fuss.indexOf("https://urban-equipe.ch");
-    const koop = fuss.indexOf("in Kooperation mit");
-    const stzh = fuss.indexOf(
-      "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html",
+    const body = fuss.slice(fuss.indexOf("<footer"));
+    const mark = body.indexOf('aria-label="Chreisplus Startseite"');
+    const entdecken = body.indexOf(">Entdecken<");
+    const aktivitaeten = body.indexOf("Aktivitäten");
+    const ressourcen = body.indexOf("Ressourcen");
+    const treffpunkte = body.indexOf("Treffpunkte");
+    const daten = body.indexOf(">Daten & Quellen<");
+    const verzeichnis = body.indexOf(">Quellenverzeichnis<");
+    const quelle = body.indexOf(">Fehlende Quelle melden<");
+    const openData = body.indexOf(">Open Data<");
+    const projekt = body.indexOf(">Projekt<");
+    const rechtliches = body.indexOf(">Rechtliches<");
+    const code = body.indexOf("Code auf GitHub");
+    const lead = body.indexOf(">Ein Projekt von<");
+    const ue = body.indexOf('aria-label="Urban Equipe, neues Fenster"');
+    const koop = body.indexOf("in Kooperation mit");
+    const stzh = body.indexOf(
+      'aria-label="Stadt Zürich Sozialdepartement, neues Fenster"',
     );
-    expect(rechtliches).toBeGreaterThan(-1);
-    expect(openData).toBeGreaterThan(rechtliches);
-    expect(verzeichnis).toBeGreaterThan(openData);
+    const cc = body.indexOf("Inhalte und Daten unter CC BY-SA 4.0");
+    const github = body.indexOf('aria-label="GitHub, neues Fenster"');
+    expect(mark).toBeGreaterThan(-1);
+    expect(entdecken).toBeGreaterThan(mark);
+    expect(aktivitaeten).toBeGreaterThan(entdecken);
+    expect(ressourcen).toBeGreaterThan(aktivitaeten);
+    expect(treffpunkte).toBeGreaterThan(ressourcen);
+    expect(daten).toBeGreaterThan(treffpunkte);
+    expect(verzeichnis).toBeGreaterThan(daten);
     expect(quelle).toBeGreaterThan(verzeichnis);
-    expect(cc).toBeGreaterThan(quelle);
-    expect(github).toBeGreaterThan(cc);
-    expect(ue).toBeGreaterThan(github);
+    expect(openData).toBeGreaterThan(quelle);
+    expect(projekt).toBeGreaterThan(openData);
+    expect(rechtliches).toBeGreaterThan(projekt);
+    expect(code).toBeGreaterThan(rechtliches);
+    expect(lead).toBeGreaterThan(code);
+    expect(ue).toBeGreaterThan(lead);
     expect(koop).toBeGreaterThan(ue);
     expect(stzh).toBeGreaterThan(koop);
-    expect(fuss).toContain(">Quellenverzeichnis<");
+    expect(cc).toBeGreaterThan(stzh);
+    expect(github).toBeGreaterThan(cc);
+    expect(fuss).toContain('aria-labelledby="fuss-entdecken"');
+    expect(fuss).toContain('aria-labelledby="fuss-daten"');
+    expect(fuss).toContain('aria-labelledby="fuss-projekt"');
+    expect(fuss).toContain('aria-hidden="true"');
     expect(fuss).toContain('alt="Urban Equipe"');
     expect(fuss).toContain('alt="Stadt Zürich Sozialdepartement"');
-    expect(fuss).toContain('aria-label="CC BY-SA 4.0, neues Fenster"');
+    expect(fuss).toContain(
+      'aria-label="Inhalte und Daten unter CC BY-SA 4.0, neues Fenster"',
+    );
     expect(fuss).toContain('aria-label="GitHub, neues Fenster"');
+    expect(fuss).toContain('aria-label="Code auf GitHub, neues Fenster"');
     expect(fuss).toContain('aria-label="Urban Equipe, neues Fenster"');
     expect(fuss).toContain(
       'aria-label="Stadt Zürich Sozialdepartement, neues Fenster"',
     );
+    expect(fuss).toContain("https://urban-equipe.ch");
+    expect(fuss).toContain(
+      "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html",
+    );
+    expect(fuss).toContain("https://creativecommons.org/licenses/by-sa/4.0/");
+    expect(fuss).toContain("https://github.com/Urban-Equipe/chreisplus");
     expect(fuss).toContain("externalLinkAttrs");
+    expect(fuss).toContain("fussInk");
     expect(fuss).not.toContain("<script>");
     expect(fuss).toContain('import "../styles/fuss.css"');
     expect(fuss).not.toContain("meldung.css");
+    expect(fuss).toContain(">CC BY-SA 4.0<");
   });
 
   it("keeps partner logos in core assets, not instance theme", () => {
@@ -62,26 +94,38 @@ describe("SiteFuss", () => {
     );
   });
 
-  it("splits links left and the rest right on desktop, centers three blocks on mobile", () => {
+  it("sets the ink field, season circles, partner circle, and drops the hairline bar", () => {
     const css = readSrc("styles/fuss.css");
+    expect(css).toMatch(/\.site-fuss\s*\{[^}]*background:\s*var\(--color-ink/s);
+    expect(css).toMatch(/\.site-fuss\s*\{[^}]*margin-block-start:\s*3rem/s);
+    expect(css).not.toMatch(/\.site-fuss\s*\{[^}]*border-block-start/s);
+    expect(css).toMatch(/\.site-fuss__circle--a\s*\{[^}]*11\.25rem/s);
+    expect(css).toMatch(/\.site-fuss__circle--b\s*\{[^}]*4\.5rem/s);
     expect(css).toMatch(
-      /\.site-fuss__end\s*\{[^}]*margin-inline-start:\s*auto/s,
+      /\.site-fuss__partners\s*\{[^}]*inline-size:\s*min\(17\.5rem,\s*100%\)/s,
     );
-    const mobileCss =
-      /@media\s*\(max-width:\s*63\.999rem\)\s*\{([\s\S]*)\}/.exec(css)?.[1] ??
-      "";
+    expect(css).toMatch(/\.site-fuss__logo--ue\s*\{[^}]*height:\s*3\.25rem/s);
+    expect(css).toMatch(/\.site-fuss__logo--stzh\s*\{[^}]*height:\s*2\.75rem/s);
     expect(css).toMatch(
-      /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*\.site-fuss__bar\s*\{[^}]*flex-direction:\s*column/s,
-    );
-    expect(css).toMatch(
-      /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*\.site-fuss__bar\s*\{[^}]*align-items:\s*center/s,
+      /\.site-fuss \.logo-mark__ink\s*\{[^}]*fill:\s*var\(--color-paper/s,
     );
     expect(css).toMatch(
-      /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*gap:\s*1\.75rem/s,
+      /\.site-fuss__meta\s*\{[^}]*color-mix\(in srgb, var\(--color-paper, #fff\) 28%, transparent\)/s,
     );
-    expect(mobileCss).toMatch(/\.site-fuss__sep\s*\{([^}]*)display:\s*none/);
-    expect(css).toMatch(/\.site-fuss__logo--ue\s*\{[^}]*height:\s*44px/s);
-    expect(css).toMatch(/\.site-fuss__logo--stzh\s*\{[^}]*height:\s*48px/s);
+    const desktop = /@media\s*\(min-width:\s*64rem\)\s*\{([\s\S]*)\}\s*$/.exec(
+      css,
+    )?.[1];
+    expect(desktop).toBeTruthy();
+    expect(desktop).toMatch(/margin-block-start:\s*4rem/);
+    expect(desktop).toMatch(/padding-block-start:\s*4rem/);
+    expect(desktop).toMatch(/column-gap:\s*2\.5rem/);
+    expect(desktop).toMatch(/inline-size:\s*10\.5rem/);
+    expect(desktop).toMatch(/inline-size:\s*20rem/);
+    expect(desktop).toMatch(/17\.5rem/);
+    expect(desktop).toMatch(/7\.5rem/);
+    expect(css).toMatch(
+      /grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/,
+    );
   });
 
   it("sticks to the viewport bottom when the page is shorter than the viewport", () => {
@@ -105,6 +149,6 @@ describe("SiteFuss", () => {
     expect(theme).toMatch(
       /\.page-shell:has\(\s*>\s*\.site-fuss\s*\)\s*>\s*\.site-fuss\s*\{[^}]*order:\s*2/s,
     );
-    expect(fuss).toMatch(/\.site-fuss\s*\{[^}]*margin-block-start:\s*2rem/s);
+    expect(fuss).toMatch(/\.site-fuss\s*\{[^}]*margin-block-start:\s*3rem/s);
   });
 });

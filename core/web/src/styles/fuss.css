@@ -1,130 +1,322 @@
+/* shortcut: full-bleed assumes the 8px user-agent body margin-inline, theme.css only sets margin-block. Update both together if that margin changes. The shell gutter is 1rem until 90rem, then the centered remainder. */
+html:has(.site-fuss) {
+  overflow-x: clip;
+}
+
 .site-fuss {
-  border-block-start: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 24%, transparent);
-  margin-block-start: 2rem;
-  padding-block: 1rem 0.25rem;
-}
-
-.site-fuss__bar,
-.site-fuss__links,
-.site-fuss__end,
-.site-fuss__meta,
-.site-fuss__orgs {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-}
-
-.site-fuss__bar {
-  gap: 0.55rem 1.1rem;
-}
-
-.site-fuss__links {
-  gap: 0.85rem;
-}
-
-.site-fuss__end {
-  gap: 0.75rem 0.95rem;
-  justify-content: flex-end;
-  margin-inline-start: auto;
-}
-
-.site-fuss__meta,
-.site-fuss__orgs {
-  gap: 0.55rem 0.75rem;
-}
-
-.site-fuss__sep {
-  color: var(--color-muted, #a7a5a6);
-}
-
-.site-fuss__links a,
-.site-fuss__cc,
-.site-fuss__github,
-.site-fuss__orgs a {
-  align-items: center;
-  box-sizing: border-box;
-  display: inline-flex;
-  min-height: 2.75rem;
-  min-width: 2.75rem;
-}
-
-.site-fuss__cc {
+  --fuss-pad-start: max(
+    clamp(1rem, 3vw, 1.5rem),
+    env(safe-area-inset-left, 0px)
+  );
+  --fuss-pad-end: max(
+    clamp(1rem, 3vw, 1.5rem),
+    env(safe-area-inset-right, 0px)
+  );
+  --fuss-body: 8px;
+  --fuss-gutter: max(
+    calc(1rem + var(--fuss-body)),
+    (100vw - var(--content-max-inline, 90rem)) /
+    2
+  );
+  --fuss-end: max(1.5rem, env(safe-area-inset-bottom, 0px));
   background: var(--color-ink, #231f20);
-  border-radius: 0;
   color: var(--color-paper, #fff);
-  font-size: 0.75rem;
-  font-weight: 900;
-  gap: 0.3rem;
-  letter-spacing: 0.02em;
-  padding-inline: 0.4rem;
+  margin-block-end: calc(-1 * var(--fuss-end));
+  margin-block-start: 3rem;
+  margin-inline-end: calc(-1 * (var(--fuss-pad-end) + var(--fuss-gutter)));
+  margin-inline-start: calc(-1 * (var(--fuss-pad-start) + var(--fuss-gutter)));
+  overflow: hidden;
+  padding-block: 3rem calc(1.5rem + var(--fuss-end));
+  padding-inline-end: calc(var(--fuss-pad-end) + var(--fuss-gutter));
+  padding-inline-start: calc(var(--fuss-pad-start) + var(--fuss-gutter));
+  position: relative;
+}
+
+.site-fuss a {
+  min-block-size: 2.75rem;
   text-decoration: none;
 }
 
-.site-fuss__github {
+.site-fuss a:hover {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+}
+
+.site-fuss a:focus-visible {
+  outline: 3px solid var(--fuss-focus, var(--color-paper, #fff));
+  outline-offset: 2px;
+}
+
+.site-fuss__bloom {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.site-fuss__circle {
+  border-radius: 50%;
+  box-shadow: 0 0.22rem 0.3rem
+    color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
+  position: absolute;
+}
+
+.site-fuss__circle--a {
+  background: var(--fuss-circle-a, var(--color-season-1, #231f20));
+  block-size: 11.25rem;
+  inline-size: 11.25rem;
+  inset-block-start: -5.5rem;
+  inset-inline-end: -4rem;
+}
+
+.site-fuss__circle--b {
+  background: var(--fuss-circle-b, var(--color-season-2, #231f20));
+  block-size: 4.5rem;
+  inline-size: 4.5rem;
+  inset-block-start: -1.6rem;
+  inset-inline-end: 5.75rem;
+}
+
+.site-fuss__grid {
+  display: grid;
+  gap: 2rem 1.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  position: relative;
+  z-index: 1;
+}
+
+.site-fuss__mark,
+.site-fuss__nav--entdecken,
+.site-fuss__partners,
+.site-fuss__meta {
+  grid-column: 1 / -1;
+}
+
+.site-fuss__mark {
+  display: block;
+  inline-size: 9.375rem;
+}
+
+.site-fuss__mark:hover {
+  text-decoration: none;
+}
+
+.site-fuss .logo-mark {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+.site-fuss .logo-mark__ink {
+  fill: var(--color-paper, #fff);
+}
+
+.site-fuss .logo-mark__face {
+  fill: var(--logo-accent);
+}
+
+.site-fuss .logo-mark__plus {
+  fill: var(--logo-on, #1d1d1b);
+}
+
+.site-fuss .logo-mark__smile {
+  fill: none;
+  stroke: var(--logo-on, #1d1d1b);
+  stroke-linecap: round;
+  stroke-width: 16;
+}
+
+.site-fuss__nav {
+  align-content: start;
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.site-fuss__nav h2 {
+  color: var(--fuss-light, var(--color-paper, #fff));
+  font-size: 0.875rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.site-fuss__nav ul,
+.site-fuss__nav li {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-fuss__nav a {
+  box-sizing: border-box;
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+  hyphens: auto;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  padding-block: calc((2.75rem - 1.3em) / 2);
+}
+
+.site-fuss__nav--entdecken a {
+  padding-inline-start: calc(12px + 0.75rem);
+  position: relative;
+}
+
+.site-fuss__nav--entdecken a::before {
+  background: var(--dot, var(--color-ink, #231f20));
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-paper, #fff);
+  content: "";
+  height: 12px;
+  left: 0;
+  position: absolute;
+  top: 1.375rem;
+  transform: translateY(-50%);
+  width: 12px;
+}
+
+.site-fuss__partners {
+  align-items: center;
+  aspect-ratio: 1;
+  background: var(--fuss-light, var(--color-paper, #fff));
+  border-radius: 50%;
+  box-shadow: 0 0.22rem 0.3rem
+    color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
   color: var(--color-ink, #231f20);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  inline-size: min(17.5rem, 100%);
   justify-content: center;
+  justify-self: center;
+  text-align: center;
+}
+
+.site-fuss__partners :focus-visible {
+  outline-color: var(--color-ink, #231f20);
+}
+
+.site-fuss__partners a:hover {
+  text-decoration: none;
+}
+
+.site-fuss__lead,
+.site-fuss__koop {
+  font-size: 0.8125rem;
+  font-weight: 900;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.site-fuss__partners a {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-inline-size: 2.75rem;
 }
 
 .site-fuss__logo {
   display: block;
+  flex: none;
   width: auto;
 }
 
 .site-fuss__logo--ue {
-  height: 44px;
+  height: 3.25rem;
 }
 
 .site-fuss__logo--stzh {
-  height: 48px;
+  height: 2.75rem;
 }
 
-.site-fuss__koop {
-  font-size: 0.7rem;
-  white-space: nowrap;
+.site-fuss__meta {
+  align-items: center;
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-paper, #fff) 28%, transparent);
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding-block-start: 0.5rem;
 }
 
-.site-fuss__links a:hover,
-.site-fuss__cc:hover {
-  text-decoration-thickness: 0.2em;
+.site-fuss__cc {
+  align-items: center;
+  display: inline-flex;
+  font-size: 1rem;
+  font-weight: 400;
+  gap: 0.45rem;
+}
+
+.site-fuss__cc-long {
+  display: none;
+}
+
+.site-fuss__github {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  inline-size: 2.75rem;
+  justify-content: center;
+  min-inline-size: 2.75rem;
 }
 
 .site-fuss__github:hover {
-  background: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  text-decoration: none;
 }
 
-.site-fuss__orgs a:hover {
-  outline: 2px solid var(--color-ink, #231f20);
-  outline-offset: 2px;
-}
+@media (min-width: 64rem) {
+  .site-fuss {
+    margin-block-start: 4rem;
+    padding-block-start: 4rem;
+  }
 
-@media (max-width: 63.999rem) {
-  .site-fuss__bar {
+  .site-fuss__circle--a {
+    block-size: 17.5rem;
+    inline-size: 17.5rem;
+    inset-block-start: -8.5rem;
+    inset-inline-end: -6rem;
+  }
+
+  .site-fuss__circle--b {
+    block-size: 7.5rem;
+    inline-size: 7.5rem;
+    inset-block-start: -2.25rem;
+    inset-inline-end: 8.5rem;
+  }
+
+  .site-fuss__grid {
     align-items: center;
-    flex-direction: column;
-    gap: 1.75rem;
+    column-gap: 2.5rem;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   }
 
-  .site-fuss__links {
-    justify-content: center;
-    text-align: center;
+  .site-fuss__mark,
+  .site-fuss__nav--entdecken,
+  .site-fuss__partners {
+    grid-column: auto;
   }
 
-  .site-fuss__end {
-    align-items: center;
-    flex-direction: column;
-    gap: 1.75rem;
-    justify-content: center;
-    margin-inline-start: 0;
+  .site-fuss__mark {
+    inline-size: 10.5rem;
   }
 
-  .site-fuss__meta,
-  .site-fuss__orgs {
-    justify-content: center;
+  .site-fuss__partners {
+    inline-size: 20rem;
   }
 
-  .site-fuss__sep {
+  .site-fuss__meta {
+    grid-column: 1 / -1;
+  }
+
+  .site-fuss__cc-long {
+    display: inline;
+  }
+
+  .site-fuss__cc-short {
     display: none;
   }
 }
