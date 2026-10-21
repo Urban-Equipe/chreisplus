@@ -1,3 +1,4 @@
+import { mountHeaderSearch } from "./header-search-client";
 import {
   headerStartsConcealed,
   nextHeaderConcealed,
@@ -63,4 +64,5 @@ function mount(header: HTMLElement): void {
 const header = document.querySelector(".site-header");
 if (header instanceof HTMLElement) {
   mount(header);
+  mountHeaderSearch(header);
 }

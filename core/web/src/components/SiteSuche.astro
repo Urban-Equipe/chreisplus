@@ -13,7 +13,10 @@ const action = `${base}de/suche/`;
 
 <!-- biome-ignore lint/a11y/useSemanticElements: Keep the broadly supported search landmark on the form. -->
 <form id={formId} class="site-suche" method="get" action={action} role="search">
-  <label class="site-suche__label" for="site-suche">Suche</label>
+  <label class="site-suche__label" for="site-suche">
+    <span class="site-suche__label-short">Suche</span>
+    <span class="site-suche__label-long">Suche in Chreisplus</span>
+  </label>
   <div class="site-suche__eingabe">
     <input
       id="site-suche"
@@ -25,4 +28,44 @@ const action = `${base}de/suche/`;
     >
     <button type="submit">Suchen</button>
   </div>
+  <div class="site-suche__filters">
+    <fieldset class="site-suche__scope">
+      <legend class="site-suche__legend">Nur in</legend>
+      <div class="site-suche__options">
+        <button
+          class="site-suche__option"
+          type="button"
+          data-scope="all"
+          aria-pressed="true"
+        >
+          Allem
+        </button>
+        <button
+          class="site-suche__option site-suche__option--aktivitaet"
+          type="button"
+          data-scope="aktivitaet"
+          aria-pressed="false"
+        >
+          Aktivitäten
+        </button>
+        <button
+          class="site-suche__option site-suche__option--ressource"
+          type="button"
+          data-scope="ressource"
+          aria-pressed="false"
+        >
+          Ressourcen
+        </button>
+        <button
+          class="site-suche__option site-suche__option--treffpunkt"
+          type="button"
+          data-scope="treffpunkt"
+          aria-pressed="false"
+        >
+          Treffpunkte
+        </button>
+      </div>
+    </fieldset>
+  </div>
+  <input type="hidden" name="typ" value="" disabled>
 </form>

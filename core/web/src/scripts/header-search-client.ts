@@ -1,0 +1,141 @@
+import {
+  nextFilterRowOpen,
+  parseSucheScope,
+  SUCHE_SCOPE_EVENT,
+  type SucheScope,
+} from "../lib/suche/filters";
+
+const DESKTOP = "(min-width: 64rem)";
+
+function scopeOf(option: HTMLButtonElement): SucheScope {
+  return parseSucheScope(option.dataset.scope);
+}
+
+export function mountHeaderSearch(header: HTMLElement): void {
+  const root = header.querySelector(".header-search");
+  const toggle = header.querySelector(".header-search__toggle");
+  const panel = header.querySelector(".header-search__panel");
+  const form = header.querySelector("form.site-suche");
+  const input = header.querySelector("#site-suche");
+  const filters = header.querySelector(".site-suche__filters");
+  const scopeInput = header.querySelector('input[name="typ"]');
+  const menu = header.querySelector(".site-menu__state");
+  if (
+    !(root instanceof HTMLElement) ||
+    !(toggle instanceof HTMLButtonElement) ||
+    !(panel instanceof HTMLElement) ||
+    !(form instanceof HTMLFormElement) ||
+    !(input instanceof HTMLInputElement) ||
+    !(filters instanceof HTMLElement) ||
+    !(scopeInput instanceof HTMLInputElement) ||
+    !(menu instanceof HTMLInputElement)
+  ) {
+    return;
+  }
+
+  const desktop = window.matchMedia(DESKTOP);
+  const options = [
+    ...form.querySelectorAll<HTMLButtonElement>(".site-suche__option"),
+  ];
+
+  const syncInert = () => {
+    const collapsed =
+      !desktop.matches &&
+      !filters.classList.contains("site-suche__filters--open");
+    filters.toggleAttribute("inert", collapsed);
+  };
+
+  const setRow = (open: boolean) => {
+    filters.classList.toggle("site-suche__filters--open", open);
+    syncInert();
+  };
+
+  const applyScope = (scope: SucheScope, notify: boolean) => {
+    scopeInput.value = scope;
+    scopeInput.disabled = scope === "";
+    for (const option of options) {
+      option.setAttribute(
+        "aria-pressed",
+        scopeOf(option) === scope ? "true" : "false",
+      );
+    }
+    if (notify) {
+      form.dispatchEvent(new Event(SUCHE_SCOPE_EVENT, { bubbles: true }));
+    }
+  };
+
+  const setOpen = (open: boolean) => {
+    root.classList.toggle("header-search--open", open);
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+
+  const closePanel = () => {
+    setOpen(false);
+    toggle.focus();
+  };
+
+  const rule = header.querySelector(".site-header__rule");
+  const placeBand = () => {
+    if (!(rule instanceof HTMLElement)) return;
+    const top =
+      rule.getBoundingClientRect().bottom - header.getBoundingClientRect().top;
+    header.style.setProperty("--header-search-top", `${top}px`);
+  };
+
+  applyScope(
+    parseSucheScope(new URLSearchParams(window.location.search).get("typ")),
+    false,
+  );
+  syncInert();
+  placeBand();
+  desktop.addEventListener("change", () => {
+    syncInert();
+    placeBand();
+  });
+  new ResizeObserver(placeBand).observe(header);
+
+  toggle.addEventListener("click", () => {
+    const open = root.classList.contains("header-search--open");
+    setOpen(!open);
+    if (open) toggle.focus();
+  });
+
+  const onEscape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !desktop.matches) return;
+    if (!root.classList.contains("header-search--open")) return;
+    event.preventDefault();
+    closePanel();
+  };
+  toggle.addEventListener("keydown", onEscape);
+  panel.addEventListener("keydown", onEscape);
+
+  input.addEventListener("focusin", () => {
+    if (desktop.matches) return;
+    setRow(nextFilterRowOpen("focus", input.value));
+  });
+
+  form.addEventListener("focusout", (event) => {
+    if (desktop.matches) return;
+    const next = event.relatedTarget;
+    if (next instanceof Node && form.contains(next)) return;
+    setRow(nextFilterRowOpen("blur", input.value));
+  });
+
+  menu.addEventListener("change", () => {
+    if (menu.checked || desktop.matches) return;
+    setRow(nextFilterRowOpen("menu-close", input.value));
+  });
+
+  for (const option of options) {
+    option.addEventListener("pointerdown", (event) => {
+      if (desktop.matches || event.button !== 0) return;
+      // Keep focus in the field so the tap does not count as leaving.
+      event.preventDefault();
+      applyScope(scopeOf(option), true);
+    });
+    option.addEventListener("click", (event) => {
+      if (!desktop.matches && event.detail > 0) return;
+      applyScope(scopeOf(option), true);
+    });
+  }
+}

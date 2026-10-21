@@ -209,8 +209,9 @@ test("dedicated search page shows the search field on arrival", async ({
   page,
 }) => {
   await page.goto(new URL("/de/suche/", baseUrl).toString());
-  const searchDetails = page.locator("details.header-search");
-  await expect(searchDetails).toHaveAttribute("open", "");
+  await expect(
+    page.getByRole("button", { name: "Suche", exact: true }),
+  ).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#site-suche")).toBeVisible();
 });
 
