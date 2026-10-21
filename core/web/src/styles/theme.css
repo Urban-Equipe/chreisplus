@@ -131,7 +131,7 @@ a {
 /* Primary action. Hover is the ink face; the frame stays ink. */
 :is(
   .start-go,
-  .site-suche button,
+  .site-suche button[type="submit"],
   .meldung-form button,
   .abo-form button,
   .hervorheben button,
@@ -154,7 +154,7 @@ a {
 
 :is(
   .start-go,
-  .site-suche button,
+  .site-suche button[type="submit"],
   .meldung-form button,
   .abo-form button,
   .hervorheben button,
@@ -171,7 +171,7 @@ a {
 
 :is(
   .start-go,
-  .site-suche button,
+  .site-suche button[type="submit"],
   .meldung-form button,
   .abo-form button,
   .hervorheben button,
@@ -185,7 +185,7 @@ a {
 @media (prefers-reduced-motion: reduce) {
   :is(
     .start-go,
-    .site-suche button,
+    .site-suche button[type="submit"],
     .meldung-form button,
     .abo-form button,
     .hervorheben button,

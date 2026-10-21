@@ -1,4 +1,10 @@
 import { basePrefix } from "../lib/base-prefix";
+import {
+  hitInScope,
+  parseSucheScope,
+  SUCHE_SCOPE_EVENT,
+  type SucheScope,
+} from "../lib/suche/filters";
 import { entitaetLabel } from "../lib/suche/labels";
 import { normalizeQuery } from "../lib/suche/query";
 
@@ -43,14 +49,25 @@ function readQuery(): string {
   return normalizeQuery(new URLSearchParams(window.location.search).get("q"));
 }
 
-function setQueryInUrl(q: string): void {
+function setQueryInUrl(q: string, scope: SucheScope): void {
   const url = new URL(window.location.href);
   if (q === "") {
     url.searchParams.delete("q");
   } else {
     url.searchParams.set("q", q);
   }
+  if (scope === "") {
+    url.searchParams.delete("typ");
+  } else {
+    url.searchParams.set("typ", scope);
+  }
   window.history.replaceState(null, "", url);
+}
+
+function scopeFromForm(form: HTMLFormElement): SucheScope {
+  const field = form.elements.namedItem("typ");
+  if (field instanceof HTMLInputElement) return parseSucheScope(field.value);
+  return "";
 }
 
 function renderResults(
@@ -108,7 +125,7 @@ export function mountSuche(opts: {
   let debounce: ReturnType<typeof setTimeout> | undefined;
   let searchGeneration = 0;
 
-  async function runSearch(q: string): Promise<void> {
+  async function runSearch(q: string, scope: SucheScope): Promise<void> {
     const generation = ++searchGeneration;
     opts.input.value = q;
     if (q === "") {
@@ -122,31 +139,40 @@ export function mountSuche(opts: {
     if (generation !== searchGeneration) return;
     const { results } = await pf.search(q);
     if (generation !== searchGeneration) return;
-    const hits = await Promise.all(
-      results.map(async (result) => result.data()),
-    );
+    const hits = (
+      await Promise.all(results.map(async (result) => result.data()))
+    ).filter((hit) => hitInScope(hit.meta.entitaet, scope));
     if (generation !== searchGeneration) return;
     renderResults(opts.results, opts.noneEl, opts.emptyEl, hits, q);
   }
 
+  const params = new URLSearchParams(window.location.search);
   const initial = readQuery();
-  void runSearch(initial);
+  const initialScope = parseSucheScope(params.get("typ"));
+  void runSearch(initial, initialScope);
+
+  const searchNow = () => {
+    const q = normalizeQuery(opts.input.value);
+    const scope = scopeFromForm(opts.form);
+    setQueryInUrl(q, scope);
+    void runSearch(q, scope);
+  };
 
   opts.input.addEventListener("input", () => {
     clearTimeout(debounce);
-    debounce = setTimeout(() => {
-      const q = normalizeQuery(opts.input.value);
-      setQueryInUrl(q);
-      void runSearch(q);
-    }, 200);
+    debounce = setTimeout(searchNow, 200);
   });
 
   opts.form.addEventListener("submit", (ev) => {
     ev.preventDefault();
     clearTimeout(debounce);
     debounce = undefined;
-    const q = normalizeQuery(opts.input.value);
-    setQueryInUrl(q);
-    void runSearch(q);
+    searchNow();
+  });
+
+  opts.form.addEventListener(SUCHE_SCOPE_EVENT, () => {
+    clearTimeout(debounce);
+    debounce = undefined;
+    searchNow();
   });
 }

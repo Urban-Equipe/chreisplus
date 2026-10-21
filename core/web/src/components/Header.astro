@@ -100,38 +100,57 @@ function groupClass(typ: PortalType): string {
   <div class="site-menu__panel" id="site-menu-panel">
     <div class="site-menu__tools">
       <!-- Sprachumschalter kommt als nächstes Kind neben die Suche. -->
-      <details class="header-search" open={searchFormId !== undefined}>
-        <summary class="header-search__toggle">
-          <span class="header-search__label">Suche</span>
+      <div
+        class:list={[
+          "header-search",
+          searchFormId !== undefined && "header-search--open",
+        ]}
+      >
+        <button
+          class="header-search__toggle"
+          type="button"
+          aria-expanded={searchFormId !== undefined ? "true" : "false"}
+          aria-controls="site-search-panel"
+        >
+          <span class="header-search__name">Suche</span>
           <svg
-            class="header-search__icon"
             width="24"
             height="24"
             viewBox="0 0 24 24"
             aria-hidden="true"
             focusable="false"
           >
-            <circle
-              cx="10.5"
-              cy="10.5"
-              r="6.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            ></circle>
+            <g class="header-search__glass">
+              <circle
+                cx="10.5"
+                cy="10.5"
+                r="6.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+              ></circle>
+              <path
+                d="M15.5 15.5 21 21"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              ></path>
+            </g>
             <path
-              d="M15.5 15.5L21 21"
+              class="header-search__cross"
+              d="M6 6 18 18M18 6 6 18"
               fill="none"
               stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
+              stroke-width="2.4"
+              stroke-linecap="square"
             ></path>
           </svg>
-        </summary>
-        <div class="header-search__panel">
+        </button>
+        <div class="header-search__panel" id="site-search-panel">
           <SiteSuche base={base} formId={searchFormId} />
         </div>
-      </details>
+      </div>
     </div>
     {Astro.slots.has("kreis") && (
         <div class="site-header__kreis">
