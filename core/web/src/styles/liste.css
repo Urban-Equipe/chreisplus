@@ -127,6 +127,7 @@ html {
   background: var(--color-paper, #fff);
   inset: 16% 10% 8%;
   mask-image: var(--entry-illustration);
+  mask-mode: alpha;
   mask-position: center;
   mask-repeat: no-repeat;
   mask-size: contain;
@@ -134,6 +135,7 @@ html {
   position: absolute;
   transition: transform 420ms cubic-bezier(0.3, 0.7, 0.2, 1);
   -webkit-mask-image: var(--entry-illustration);
+  -webkit-mask-mode: alpha;
   -webkit-mask-position: center;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size: contain;

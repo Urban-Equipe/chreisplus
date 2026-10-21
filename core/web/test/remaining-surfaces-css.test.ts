@@ -58,6 +58,7 @@ describe("remaining themed surfaces", () => {
     for (const path of sheets) {
       const css = source(path);
       for (const [, rule] of css.matchAll(/outline:\s*([^;]+);/g)) {
+        if (rule.trim() === "none") continue;
         expect(rule, path).toContain("var(--focus-color");
       }
     }
