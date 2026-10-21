@@ -28,3 +28,25 @@ def assign_quartier(
             return (name, kreis, False)
 
     return (None, None, True)
+
+
+def point_inside_quartier(
+    points: tuple[tuple[float, float], ...] | list[tuple[float, float]],
+    polygons_path: Path,
+) -> tuple[float, float] | None:
+    """A point whose polygon is the only neighbourhood among the candidates.
+
+    Points outside every polygon are ignored. Several neighbourhoods → None.
+    """
+    chosen: tuple[float, float] | None = None
+    name: str | None = None
+    for lat, lon in points:
+        quartier, _kreis, outside = assign_quartier(lat, lon, polygons_path)
+        if outside is not False or not isinstance(quartier, str) or not quartier:
+            continue
+        if name is None:
+            name = quartier
+            chosen = (lat, lon)
+        elif quartier != name:
+            return None
+    return chosen

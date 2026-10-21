@@ -47,6 +47,30 @@ def test_hit_is_replayed_without_inner_call(tmp_path: Path):
     )
 
 
+def test_legacy_ambiguous_cache_without_points_is_refetched(tmp_path: Path):
+    points = ((47.38, 8.54), (47.39, 8.55))
+    inner = CountingGeocoder(
+        GeoLookup(
+            kind="ambiguous",
+            message="multiple geocoder results",
+            points=points,
+        )
+    )
+    CachedGeocoder(inner, tmp_path, NOW).geocode("A")
+    path = next(tmp_path.glob("*.json"))
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    del payload["points"]
+    path.write_text(dumps(payload), encoding="utf-8")
+    again = CachedGeocoder(inner, tmp_path, NOW).geocode("A")
+    assert inner.calls == 2
+    assert again.from_cache is False
+    assert again.points == points
+    replay = CachedGeocoder(inner, tmp_path, NOW).geocode("A")
+    assert inner.calls == 2
+    assert replay.from_cache is True
+    assert replay.points == points
+
+
 def test_miss_expires_after_seven_days(tmp_path: Path):
     inner = CountingGeocoder(GeoLookup(kind="miss", message="no geocoder result"))
     geocoder = CachedGeocoder(inner, tmp_path, NOW)

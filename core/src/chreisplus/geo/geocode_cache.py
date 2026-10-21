@@ -80,11 +80,28 @@ def _read(path: Path, now: datetime) -> GeoLookup | None:
             return None
         if stored + timedelta(days=int(ttl)) < now:
             return None
+    # Ambiguous lookups gained candidate points. A file from before that
+    # field cannot be resolved and must be fetched again.
+    if kind == "ambiguous" and "points" not in raw:
+        return None
     lat = raw.get("lat")
     lon = raw.get("lon")
     origin = raw.get("origin")
     label = raw.get("label")
     message = raw.get("message")
+    points: list[tuple[float, float]] = []
+    raw_points = raw.get("points")
+    if isinstance(raw_points, list):
+        for row in raw_points:
+            if (
+                isinstance(row, list)
+                and len(row) == 2
+                and isinstance(row[0], (int, float))
+                and not isinstance(row[0], bool)
+                and isinstance(row[1], (int, float))
+                and not isinstance(row[1], bool)
+            ):
+                points.append((float(row[0]), float(row[1])))
     return GeoLookup(
         kind=kind,
         lat=lat if isinstance(lat, (int, float)) else None,
@@ -93,6 +110,7 @@ def _read(path: Path, now: datetime) -> GeoLookup | None:
         label=label if isinstance(label, str) else None,
         message=message if isinstance(message, str) else "",
         from_cache=True,
+        points=tuple(points),
     )
 
 
@@ -112,4 +130,6 @@ def _write(path: Path, address: str, lookup: GeoLookup, now: datetime) -> None:
     }
     if lookup.message:
         payload["message"] = lookup.message
+    if lookup.kind == "ambiguous" or lookup.points:
+        payload["points"] = [[lat, lon] for lat, lon in lookup.points]
     write_json(path, payload)
