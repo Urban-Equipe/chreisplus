@@ -11,7 +11,11 @@ import {
 } from "../lib/filter/heading";
 import { withPage } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
-import { browseNeedsRequestClock, type FilterState } from "../lib/filter/state";
+import {
+  browseNeedsRequestClock,
+  type FilterState,
+  filterIsIndexable,
+} from "../lib/filter/state";
 import { cardModel } from "../lib/liste/card";
 import { PAGE_SIZE } from "../lib/liste/constants";
 import { buildListJsonLd } from "../lib/liste/jsonld";
@@ -79,7 +83,7 @@ const jsonLd = buildListJsonLd({
   base,
   site,
 });
-const noindex = filtered.length === 0;
+const noindex = filtered.length === 0 || !filterIsIndexable(state, "liste");
 const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
 ---
 

@@ -24,7 +24,10 @@ import {
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
 import { mapsRouteHref } from "../../../lib/detail/maps-route";
-import { entityMetaDescription } from "../../../lib/detail/meta";
+import {
+  activityHeadTitle,
+  entityMetaDescription,
+} from "../../../lib/detail/meta";
 import {
   activityCalendarPath,
   canonicalUrl,
@@ -233,11 +236,11 @@ const description = entityMetaDescription({
 <html lang="de">
   <head>
     <DetailHead
-      title={title}
+      title={activityHeadTitle(title, start)}
       description={description}
       canonical={canonical}
       image={previewImage}
-      jsonLd={jsonLd}
+      jsonLd={jsonLd ?? undefined}
     />
     <ThemeStyles />
     <meta data-pagefind-meta="entitaet[content]" content="aktivitaet">

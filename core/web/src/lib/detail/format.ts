@@ -294,21 +294,37 @@ const wallDateLongFmt = new Intl.DateTimeFormat("de-CH", {
   timeZone: "UTC",
 });
 
-export function formatWallDateLong(iso: string): string {
+function wallNoon(iso: string): Date | null {
   const parts = parseLocalComponents(iso);
   if (!parts) {
-    return "";
+    return null;
   }
-  return wallDateLongFmt.format(
-    new Date(
-      Date.UTC(
-        Number(parts.year),
-        Number(parts.month) - 1,
-        Number(parts.day),
-        12,
-      ),
+  return new Date(
+    Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      12,
     ),
   );
+}
+
+const wallDateMediumFmt = new Intl.DateTimeFormat("de-CH", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export function formatWallDateLong(iso: string): string {
+  const noon = wallNoon(iso);
+  return noon === null ? "" : wallDateLongFmt.format(noon);
+}
+
+/** Day, month name, and year. Used in the document title, not the H1. */
+export function formatWallDateMedium(iso: string): string {
+  const noon = wallNoon(iso);
+  return noon === null ? "" : wallDateMediumFmt.format(noon);
 }
 
 export function formatWallTime(iso: string): string {

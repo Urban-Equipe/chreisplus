@@ -30,6 +30,7 @@ import { filterPagePath } from "../src/lib/filter/paths";
 import {
   browseNeedsRequestClock,
   type FilterState,
+  filterIsIndexable,
 } from "../src/lib/filter/state";
 import { buildListJsonLd } from "../src/lib/liste/jsonld";
 import { listLocs } from "../src/lib/liste/sitemap";
@@ -1343,6 +1344,66 @@ describe("listLocs simple facets", () => {
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 
+function bareFilter(over: Partial<FilterState> = {}): FilterState {
+  return {
+    typ: null,
+    kategorien: [],
+    quartier: null,
+    kreis: null,
+    zeit: null,
+    page: 1,
+    ...over,
+  };
+}
+
+describe("filterIsIndexable", () => {
+  it("keeps sitemap shapes and drops filter combinations", () => {
+    expect(filterIsIndexable(bareFilter(), "liste")).toBe(true);
+    expect(filterIsIndexable(bareFilter({ page: 2 }), "liste")).toBe(false);
+    expect(
+      filterIsIndexable(bareFilter({ typ: "treffpunkt", page: 3 }), "liste"),
+    ).toBe(true);
+    expect(
+      filterIsIndexable(bareFilter({ typ: "treffpunkt", page: 3 }), "karte"),
+    ).toBe(false);
+    expect(
+      filterIsIndexable(bareFilter({ kategorien: ["food"] }), "liste"),
+    ).toBe(true);
+    expect(
+      filterIsIndexable(bareFilter({ kategorien: ["food"], page: 2 }), "liste"),
+    ).toBe(false);
+    expect(
+      filterIsIndexable(bareFilter({ kategorien: ["food", "meet"] }), "liste"),
+    ).toBe(false);
+    expect(
+      filterIsIndexable(
+        bareFilter({ kategorien: ["food"], quartier: "city" }),
+        "karte",
+      ),
+    ).toBe(false);
+    expect(filterIsIndexable(bareFilter({ kreis: 4 }), "liste")).toBe(true);
+    expect(filterIsIndexable(bareFilter({ zeit: "heute" }), "liste")).toBe(
+      true,
+    );
+    expect(
+      filterIsIndexable(
+        bareFilter({ typ: "treffpunkt", zeit: "heute" }),
+        "liste",
+      ),
+    ).toBe(false);
+    expect(
+      filterIsIndexable(
+        bareFilter({ typ: "aktivitaet", zeit: "heute" }),
+        "karte",
+      ),
+    ).toBe(true);
+    expect(filterIsIndexable(bareFilter({ typ: "aktivitaet" }), "agenda")).toBe(
+      true,
+    );
+    expect(filterIsIndexable(bareFilter({ kreis: 4 }), "agenda")).toBe(false);
+  });
+});
+
 describe("zero-hit noindex", () => {
   it("DetailHead and filter pages emit noindex when filtered is empty", () => {
     const head = readFileSync(
@@ -1351,19 +1412,26 @@ describe("zero-hit noindex", () => {
     );
     expect(head).toContain('content="noindex"');
     expect(head).toContain("noindex?: boolean");
-    for (const component of ["ListeSeite", "KarteSeite"]) {
+    for (const [component, mount] of [
+      ["ListeSeite", "liste"],
+      ["KarteSeite", "karte"],
+    ] as const) {
       const src = readFileSync(
         join(webRoot, `src/components/${component}.astro`),
         "utf8",
       );
-      expect(src).toContain("const noindex = filtered.length === 0");
+      expect(src).toContain(
+        `filtered.length === 0 || !filterIsIndexable(state, "${mount}")`,
+      );
       expect(src).toContain("noindex={noindex}");
     }
     const agenda = readFileSync(
       join(webRoot, "src/components/AgendaSeite.astro"),
       "utf8",
     );
-    expect(agenda).toContain("const noindex = rows.length === 0");
+    expect(agenda).toContain(
+      'rows.length === 0 || !filterIsIndexable(state, "agenda")',
+    );
     expect(agenda).toContain("noindex={noindex}");
   });
 

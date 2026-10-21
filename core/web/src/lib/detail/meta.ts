@@ -1,3 +1,5 @@
+import { formatWallDateMedium } from "./format";
+
 const SITE_NAME = "Chreis+";
 const TITLE_SUFFIX = ` – ${SITE_NAME}`;
 
@@ -6,6 +8,20 @@ const TYPE_LABEL = {
   treffpunkt: "Treffpunkt",
   ressource: "Ressource",
 } as const;
+
+export function activityHeadTitle(
+  name: string,
+  startIso: string | null,
+): string {
+  if (startIso === null || startIso === "") {
+    return name;
+  }
+  const date = formatWallDateMedium(startIso);
+  if (date === "") {
+    return name;
+  }
+  return `${name}, ${date}`;
+}
 
 export function documentTitle(title: string): string {
   if (title === SITE_NAME || title.endsWith(TITLE_SUFFIX)) {
