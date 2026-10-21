@@ -7,6 +7,7 @@ import {
 } from "../src/lib/suche/filters";
 import { entitaetLabel } from "../src/lib/suche/labels";
 import { normalizeQuery } from "../src/lib/suche/query";
+import { movedPastTap } from "../src/lib/suche/tap";
 
 describe("normalizeQuery", () => {
   it("trims and decodes", () => {
@@ -32,6 +33,13 @@ describe("search scope", () => {
     expect(nextFilterRowOpen("blur", "  ")).toBe(false);
     expect(nextFilterRowOpen("blur", " küche ")).toBe(true);
     expect(nextFilterRowOpen("menu-close", "küche")).toBe(false);
+  });
+
+  it("treats a short press as a tap and a slide as a scroll", () => {
+    expect(movedPastTap(0, 0, 0, 0)).toBe(false);
+    expect(movedPastTap(0, 0, 9, 0)).toBe(false);
+    expect(movedPastTap(0, 0, 11, 0)).toBe(true);
+    expect(movedPastTap(4, 4, 4, 16)).toBe(true);
   });
 
   it("filters hits by the pressed scope", () => {

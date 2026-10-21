@@ -4,6 +4,7 @@ import {
   SUCHE_SCOPE_EVENT,
   type SucheScope,
 } from "../lib/suche/filters";
+import { movedPastTap } from "../lib/suche/tap";
 
 const DESKTOP = "(min-width: 64rem)";
 
@@ -127,15 +128,41 @@ export function mountHeaderSearch(header: HTMLElement): void {
   });
 
   for (const option of options) {
+    let dragged = false;
+
     option.addEventListener("pointerdown", (event) => {
-      if (desktop.matches || event.button !== 0) return;
-      // Keep focus in the field so the tap does not count as leaving.
-      event.preventDefault();
-      applyScope(scopeOf(option), true);
+      if (event.button !== 0) return;
+      dragged = false;
+      if (desktop.matches) return;
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const pointerId = event.pointerId;
+
+      const onMove = (move: PointerEvent) => {
+        if (move.pointerId !== pointerId) return;
+        if (movedPastTap(startX, startY, move.clientX, move.clientY)) {
+          dragged = true;
+        }
+      };
+      const onEnd = (end: PointerEvent) => {
+        if (end.pointerId !== pointerId) return;
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onEnd);
+        window.removeEventListener("pointercancel", onEnd);
+        if (end.type === "pointercancel") dragged = true;
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onEnd);
+      window.addEventListener("pointercancel", onEnd);
     });
+
     option.addEventListener("click", (event) => {
-      if (!desktop.matches && event.detail > 0) return;
+      const wasDrag = dragged;
+      dragged = false;
+      if (wasDrag && event.detail > 0) return;
       applyScope(scopeOf(option), true);
+      // A tap would otherwise focus the option and count as leaving the field.
+      if (!desktop.matches && event.detail > 0) input.focus();
     });
   }
 }
