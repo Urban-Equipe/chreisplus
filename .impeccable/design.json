@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-21T14:11:48.254Z",
+  "generatedAt": "2026-10-21T14:25:39.046Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -418,17 +418,17 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ink square submit used on search, Abo, and Meldung.",
+      "description": "Season-1 fill inside a 2px ink frame. Hover swaps to ink fill and paper content. Weiter, Suchen, submit.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">Suchen</button>",
-      "css": ".ds-btn-primary { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-paper); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-primary:hover { background: var(--color-paper); color: var(--color-ink); } .ds-btn-primary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 1; }"
+      "css": ".ds-btn-primary { background: var(--color-season-1); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-season-1-on); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-primary:hover { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); } .ds-btn-primary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 1; }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Paper face of the same ink/paper pair: Route, Mehr anzeigen, the mobile menu, and the detail icon tools.",
+      "description": "Paper face, 2px ink frame. Hover swaps to the season-1 fill. Route, Mehr anzeigen, the mobile menu, and the detail icon tools.",
       "html": "<button class=\"ds-btn-secondary\" type=\"button\">Route</button>",
-      "css": ".ds-btn-secondary { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-secondary:hover { background: var(--color-ink); color: var(--color-paper); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-secondary:hover { background: var(--color-season-1); border-color: var(--color-ink); color: var(--color-season-1-on); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Tertiary Button",
@@ -444,7 +444,7 @@
       "refersTo": "input-search",
       "description": "Square search pair: paper field, ink submit, 2.75rem hits.",
       "html": "<form class=\"ds-search\" role=\"search\"><label class=\"ds-search__label\" for=\"ds-q\">Suche</label><div class=\"ds-search__row\"><input id=\"ds-q\" class=\"ds-search__input\" type=\"search\" name=\"q\" /><button class=\"ds-search__btn\" type=\"submit\">Suchen</button></div></form>",
-      "css": ".ds-search { display: grid; gap: 0.25rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); color: var(--color-ink); } .ds-search__label { font-size: 0.875rem; font-weight: 900; } .ds-search__row { display: flex; min-width: 0; } .ds-search__input { appearance: none; background: var(--color-paper); border: 2px solid var(--color-ink); border-inline-end: 0; border-radius: 0; color: var(--color-ink); flex: 1 1 auto; font: inherit; min-height: 2.75rem; min-width: 0; padding: 0.55rem 0.75rem; } .ds-search__btn { background: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-paper); cursor: pointer; font: inherit; font-weight: 900; min-height: 2.75rem; padding-inline: 0.9rem; } .ds-search__input:focus-visible, .ds-search__btn:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-search__btn { transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-search__btn:hover { background: var(--color-paper); color: var(--color-ink); }"
+      "css": ".ds-search { display: grid; gap: 0.25rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); color: var(--color-ink); } .ds-search__label { font-size: 0.875rem; font-weight: 900; } .ds-search__row { display: flex; min-width: 0; } .ds-search__input { appearance: none; background: var(--color-paper); border: 2px solid var(--color-ink); border-inline-end: 0; border-radius: 0; color: var(--color-ink); flex: 1 1 auto; font: inherit; min-height: 2.75rem; min-width: 0; padding: 0.55rem 0.75rem; } .ds-search__btn { background: var(--color-season-1); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-season-1-on); cursor: pointer; font: inherit; font-weight: 900; min-height: 2.75rem; padding-inline: 0.9rem; } .ds-search__input:focus-visible, .ds-search__btn:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-search__btn { transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-search__btn:hover { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }"
     },
     {
       "name": "Text Field",
@@ -596,6 +596,11 @@
         "section": "shapes"
       },
       {
+        "name": "The Ink Frame Rule",
+        "section": "components",
+        "body": "Every action button keeps its 2px ink frame on every face, in every season. Frühling and Sommer fills stay under 3:1 against paper, so the frame, not the fill, carries the edge; that is what lets any season colour sit on a button without losing it on white. Text on the fill is always `--color-season-1-on` (≥ 4.5:1 for all four seasons)."
+      },
+      {
         "name": "The Card Hover Colour Rule",
         "body": "The card hover uses `--color-season-3`, never season-1: season-1 is the button colour, and a card must not read as a button. In Sommer, season-3 (`{colors.sommer-3}`) is nearly invisible on paper (about 1.1:1); the ink frame and the filled arrow carry the hover there, as the Ink Frame Rule does for buttons.",
         "section": "components"
@@ -616,7 +621,7 @@
       "Do send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.",
       "Do follow the Image Cascade Rule; Ressource always shows the type-colour fallback with season circles and illustration.",
       "Do put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.",
-      "Do invert action buttons between the primary face (season-1 fill, contrasting content) and the secondary face (paper fill, season-1 text, season-1 border) in 180ms."
+      "Do keep a 2px ink frame on every action button face: primary is season-1 fill with `--color-season-1-on` content and hovers to ink fill / paper content; secondary is paper fill / ink content and hovers to the season-1 fill. Cross-fade in 180ms."
     ],
     "donts": [
       "Don't underline marker-links; the brush fill is the highlight. Focus uses outline.",
@@ -629,7 +634,8 @@
       "Don't add drop shadows (beyond the Eintrags-Karte hover offset), cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.",
       "Don't format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.",
       "Don't wash an action button toward gray on hover. The hover is the other face of the pair.",
-      "Don't colour the card hover with season-1 or underline the card title on hover; the hover is the season-3 offset, the arrow fill and the lift."
+      "Don't colour the card hover with season-1 or underline the card title on hover; the hover is the season-3 offset, the arrow fill and the lift.",
+      "Don't frame a button in the season’s darkened text tone (`--color-season-1-text`) or drop the frame on a light season. The frame is ink; the season colour is only ever the fill."
     ]
   }
 }

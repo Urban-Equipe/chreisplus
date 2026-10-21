@@ -74,15 +74,31 @@ components:
   button-primary:
     backgroundColor: "var(--color-season-1)"
     textColor: "var(--color-season-1-on)"
-    borderColor: "var(--color-season-1-text)"
+    borderColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: "0.55rem 1rem"
+    height: "{spacing.touch}"
+  button-primary-hover:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    borderColor: "{colors.ink}"
     typography: "{typography.label}"
     rounded: "{rounded.none}"
     padding: "0.55rem 1rem"
     height: "{spacing.touch}"
   button-secondary:
     backgroundColor: "{colors.paper}"
-    textColor: "var(--color-season-1-text)"
-    borderColor: "var(--color-season-1-text)"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: "0.55rem 1rem"
+    height: "{spacing.touch}"
+  button-secondary-hover:
+    backgroundColor: "var(--color-season-1)"
+    textColor: "var(--color-season-1-on)"
+    borderColor: "{colors.ink}"
     typography: "{typography.label}"
     rounded: "{rounded.none}"
     padding: "0.55rem 1rem"
@@ -190,7 +206,7 @@ Instances currently set `active_season: herbst`. Organisation is not a typed col
 
 ### Neutral
 
-- **Ink** (`{colors.ink}`): body text, wordmark, borders, primary buttons, current Ansicht segment. Not pure `#000000`.
+- **Ink** (`{colors.ink}`): body text, wordmark, borders, the 2px frame on every action button, the primary hover fill, current Ansicht segment. Not pure `#000000`.
 - **Paper** (`{colors.paper}`): page background and inverted text on ink fills.
 - **Muted** (`{colors.muted}`): season-stable grey for hairline mixes, map canvas wash, and placeholder badge fills. Not a type colour.
 
@@ -268,20 +284,22 @@ Cards and media are square-cornered. Controls, inputs, buttons, overlays, map ch
 
 ## Components
 
-Quiet, high-contrast ink controls; type colour appears on identity (nav underline, card tint, marker, chips), not as a second button style.
+Ink-framed controls: the season’s first colour fills action buttons inside a 2px ink frame. Type colour appears on identity (nav underline, card tint, marker, chips), never as a button style.
 
 ### Buttons
 
-Action controls use the active season’s first colour. “Black” is `{colors.ink}`, never `#000000`, and stays the text and hairline colour. The button border is `--color-season-1-text` on both faces so the swap does not move the box. Light seasons use ink text on the fill; dark seasons use paper. Fill and content cross-fade together: `background-color`, `color`, and `border-color`, 180ms `ease` — the same timing as the highlight carousel controls. `prefers-reduced-motion: reduce` sets `transition: none`. Disabled stays on the rest face (`opacity: 1`, no hover invert).
+Action controls use the active season’s first colour as fill, framed in ink. “Black” is `{colors.ink}`, never `#000000`, and stays the text, frame and hairline colour. The button border is a 2px `{colors.ink}` frame on every face, so the swap does not move the box and the edge stays visible in every season. Light seasons (Frühling, Sommer) use ink text on the fill; dark seasons (Herbst, Winter) use paper — always `--color-season-1-on`. Fill and content cross-fade together: `background-color`, `color`, and `border-color`, 180ms `ease` — the same timing as the highlight carousel controls. `prefers-reduced-motion: reduce` sets `transition: none`. Disabled stays on the rest face (`opacity: 1`, no hover invert).
 
 - **Shape:** square (`border-radius: 0`), min-height 2.75rem, padding about 0.55rem 1rem, Black 900. Highlight step and play are 2.75rem circles with the same 2px ink border.
 - **Primary (rest):** season-1 fill, `--color-season-1-on` content. Weiter, Suchen, Aktivitäten anzeigen, Treffpunkte anzeigen, Weitere Infos, Meldung submit, Mail-Abo submit, Hervorheben submit.
-- **Primary (hover):** paper fill, ink content, ink border.
+- **Primary (hover):** ink fill, paper content, ink border.
 - **Secondary (rest):** paper fill, ink content, ink border. Mehr anzeigen, carousel step and play, the mobile menu control, Route, and the activity icon tools (calendar, copy link, compact Hervorheben).
-- **Secondary (hover):** season-1 fill, `--color-season-1-on` content. The open menu control keeps that filled face.
-- **Tertiary (Kreis landing only):** “Kreis wechseln”, the `<details class="kreis-switch">` summary. No border, transparent background, ink text `{colors.ink}`, Roboto Regular 400 at 0.875rem (`{typography.tertiary}`) with `font-style: italic`. Not Black 900, and not an italic font file. No underline at rest. Hover underlines only (`text-underline-offset: 0.18em`) and does not invert to an ink fill. Focus stays the 3px `--focus-color` outline, offset 2px. Min block size 2.75rem keeps the touch target; there is no visible box. The start-page chooser stays primary: “Was läuft im”, the native select, and the NavArrow submit (accessible name Weiter) remain the ink/paper pair. Do not restyle that control as tertiary. Open, the same select and Weiter sit on the paper panel under the label.
+- **Secondary (hover):** season-1 fill, `--color-season-1-on` content, ink border. The open menu control keeps that filled face.
+- **Tertiary (Kreis landing only):** “Kreis wechseln”, the `<details class="kreis-switch">` summary. No border, transparent background, ink text `{colors.ink}`, Roboto Regular 400 at 0.875rem (`{typography.tertiary}`) with `font-style: italic`. Not Black 900, and not an italic font file. No underline at rest. Hover underlines only (`text-underline-offset: 0.18em`) and does not invert to an ink fill. Focus stays the 3px `--focus-color` outline, offset 2px. Min block size 2.75rem keeps the touch target; there is no visible box. The start-page chooser stays primary: “Was läuft im”, the native select, and the NavArrow submit (accessible name Weiter) remain primary buttons. Do not restyle that control as tertiary. Open, the same select and Weiter sit on the paper panel under the label.
 - **Focus:** `:focus-visible` is a 3px `--focus-color` outline, offset 2px. On the highlight slide, step, play, and Mehr anzeigen use the ink/paper double ring so the ring stays visible on type colour.
 - **Not this pair:** text links (ink, underline 0.12em / offset 0.16em), including Quellenverzeichnis, category chips, Ansicht segments, filter chips, and agenda dots.
+
+**The Ink Frame Rule.** Every action button keeps its 2px ink frame on every face, in every season. Frühling and Sommer fills stay under 3:1 against paper, so the frame, not the fill, carries the edge; that is what lets any season colour sit on a button without losing it on white. Text on the fill is always `--color-season-1-on` (≥ 4.5:1 for all four seasons).
 
 ### Chips
 
@@ -324,7 +342,7 @@ The Eintrags-Karte (`EntryCard.astro`). Decided 2026-10-21 as variant C of the c
 - **Category links:** live in FilterBar, not the header. HL2 lowercase from instance `kategorien.yml` (essen, machen, lernen, spielen, treffen when present). Hover/focus: muted wash + focus outline. Same mounts as the type overviews (Agenda for Aktivitäten, Karte for Treffpunkte, Liste for Ressourcen).
 - **AnsichtNav:** icon segmented control (Liste, Karte, Agenda) with a 2px ink frame, square outer corners, 2.75rem segments. Current page is ink fill / paper icon; others are paper with a 10% ink hover wash. Visible names are visually hidden; `title` + accessible name remain. This is the shipped view switch. On Aktivität Agenda and Karte, below `64rem` that control sits in the header between the wordmark and the menu; each segment is the same 2.75rem square as the menu control. From `64rem` it stays in FilterBar. The switch is hidden while the mobile menu is open.
 - **Agenda day rail:** seven weekday links above remaining day sections, sticky at `top: 0`, paper background, 1px ink-mix hairline. Prev/next week controls flank the seven slots (prev disabled on the current day; path `von/YYYY-MM-DD` for later weeks, never before today). Desktop (`64rem+`): `Montag, 12.5.` Below: `MO` stacked over `12.5.` FilterBar on Agenda has a native date input (`min` = today); choosing a date loads the seven days starting there. Ink/paper interpolating dial (one slot, clipped inverted labels). Drag the dial to scrub the week (instant scroll, no text selection); uncovered days stay real hash links with smooth scroll except when `prefers-reduced-motion: reduce`. `user-select: none` on the rail and on the page while the dial is held. Not type-colour. No pill, no shadow.
-- **Filter chrome:** wrapping FilterBar (`AnsichtNav`, category icon chips, time links, quartier `<details>` overlay). Inactive chips use type-text (or ink) on paper; selected chips use type fill + marker-text. The HL2 name sits under each icon. On Karte and Agenda at every width, the chips leave that row and sit in a paper bar just above the footer (1px ink-mix hairline, no shadow), under the small title “Was möchtest du tun?”. The title and the names are ink; the chips stay type-coloured. The bar is sticky to the bottom of the viewport until that resting place, and it is the last control before the footer, so tab order is the filters, then the listings, then the bar. An open Kreis/Quartier list paints above the bar. Liste keeps the chips in the row. The bar hides while the mobile menu is open. The same inset is `scroll-padding-bottom`, so keyboard focus and scroll-into-view land above the bar. Focus inside the bar clears that inset, so a chip does not scroll the page. Browse `h1` is visually hidden except `/de/agenda/`, which shows Agenda. Agenda’s native date field is unchanged; its submit is the NavArrow (accessible name Anzeigen), same ink square as Kreis Weiter. Its popup is an ink/paper month grid (same overlay chrome as quartier: 2px ink frame, square corners, no shadow). Past days are disabled; selected day is ink fill. No-JS keeps the browser picker.
+- **Filter chrome:** wrapping FilterBar (`AnsichtNav`, category icon chips, time links, quartier `<details>` overlay). Inactive chips use type-text (or ink) on paper; selected chips use type fill + marker-text. The HL2 name sits under each icon. On Karte and Agenda at every width, the chips leave that row and sit in a paper bar just above the footer (1px ink-mix hairline, no shadow), under the small title “Was möchtest du tun?”. The title and the names are ink; the chips stay type-coloured. The bar is sticky to the bottom of the viewport until that resting place, and it is the last control before the footer, so tab order is the filters, then the listings, then the bar. An open Kreis/Quartier list paints above the bar. Liste keeps the chips in the row. The bar hides while the mobile menu is open. The same inset is `scroll-padding-bottom`, so keyboard focus and scroll-into-view land above the bar. Focus inside the bar clears that inset, so a chip does not scroll the page. Browse `h1` is visually hidden except `/de/agenda/`, which shows Agenda. Agenda’s native date field is unchanged; its submit is the NavArrow (accessible name Anzeigen), the same primary square as Kreis Weiter. Its popup is an ink/paper month grid (same overlay chrome as quartier: 2px ink frame, square corners, no shadow). Past days are disabled; selected day is ink fill. No-JS keeps the browser picker.
 
 ### Detail when-rail
 
@@ -355,7 +373,7 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Do** send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.
 - **Do** follow the Image Cascade Rule; Ressource always shows the type-colour fallback with season circles and illustration.
 - **Do** put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.
-- **Do** invert action buttons between the primary face (season-1 fill, contrasting content) and the secondary face (paper fill, season-1 text, season-1 border) in 180ms.
+- **Do** keep a 2px ink frame on every action button face: primary is season-1 fill with `--color-season-1-on` content and hovers to ink fill / paper content; secondary is paper fill / ink content and hovers to the season-1 fill. Cross-fade in 180ms.
 
 ### Don't:
 
@@ -370,3 +388,4 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Don't** format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.
 - **Don't** wash an action button toward gray on hover. The hover is the other face of the pair.
 - **Don't** colour the card hover with season-1 or underline the card title on hover; the hover is the season-3 offset, the arrow fill and the lift.
+- **Don't** frame a button in the season’s darkened text tone (`--color-season-1-text`) or drop the frame on a light season. The frame is ink; the season colour is only ever the fill.

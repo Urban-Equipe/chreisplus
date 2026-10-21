@@ -50,8 +50,8 @@
 .site-menu__toggle {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-season-1-text, #231f20);
-  color: var(--color-season-1-text, #231f20);
+  border: 2px solid var(--color-ink, #231f20);
+  color: var(--color-ink, #231f20);
   cursor: pointer;
   display: inline-flex;
   justify-content: center;
@@ -66,6 +66,7 @@
 .site-menu__state:hover + .site-menu__toggle,
 .site-menu__state:checked + .site-menu__toggle {
   background: var(--color-season-1, #231f20);
+  border-color: var(--color-ink, #231f20);
   color: var(--color-season-1-on, #fff);
 }
 
