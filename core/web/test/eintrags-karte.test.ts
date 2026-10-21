@@ -116,6 +116,7 @@ describe("EintragsKarte theming", () => {
     expect(overlayRule).toContain("position: absolute;");
     expect(overlayRule).toContain("inset: 0;");
     expect(overlayRule).toContain("z-index: 1;");
+    expect(markerRule).toContain("pointer-events: none;");
     expect(markerRule).toContain("position: relative;");
     expect(markerRule).toContain("z-index: 2;");
     expect(chipsRule).toContain("pointer-events: none;");
