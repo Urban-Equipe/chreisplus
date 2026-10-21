@@ -1,6 +1,8 @@
 ---
 import type { CardModel } from "../lib/liste/card";
+import { cardCircleLayout } from "../lib/liste/card";
 import type { CardTimeOverlay } from "../lib/liste/time-overlay";
+import { serializeCssUrl } from "../lib/theme/asset-url";
 import CategoryIconChip from "./CategoryIconChip.astro";
 
 interface Props {
@@ -10,15 +12,20 @@ interface Props {
 }
 
 const { model, heading: Heading, timeOverlay = null } = Astro.props;
+const layout = cardCircleLayout(model.id);
 const typeStyles = [
   `--card-type: var(--color-type-${model.typeKey})`,
+  `--card-type-text: var(--color-type-${model.typeKey}-text)`,
+  `--card-circle-lg: var(--color-type-${model.typeKey}-circle-lg)`,
+  `--card-circle-md: var(--color-type-${model.typeKey}-circle-md)`,
+  `--card-circle-sm: var(--color-type-${model.typeKey}-circle-sm)`,
   `--marker-bg: var(--color-type-${model.typeKey}-marker)`,
   `--marker-text: var(--color-type-${model.typeKey}-marker-text)`,
 ].join(";");
 ---
 
 <li data-entity-id={model.id}>
-  <article class="entry-card" style={typeStyles}>
+  <article class="entry-card" data-layout={layout} style={typeStyles}>
     <div class="entry-card__media">
       {model.image.kind === "url" && (
         <img
@@ -31,14 +38,14 @@ const typeStyles = [
       )}
       {model.image.kind === "tint" && (
         <div class="entry-card__tint" aria-hidden="true">
+          <span class="entry-card__circle entry-card__circle--lg"></span>
+          <span class="entry-card__circle entry-card__circle--md"></span>
+          <span class="entry-card__circle entry-card__circle--sm"></span>
           {model.illustrationSrc !== null && (
-            <img
+            <span
               class="entry-card__illustration"
-              src={model.illustrationSrc}
-              alt=""
-              width="600"
-              height="400"
-            />
+              style={`--entry-illustration:url("${serializeCssUrl(model.illustrationSrc)}")`}
+            ></span>
           )}
         </div>
       )}
@@ -66,14 +73,28 @@ const typeStyles = [
         <a href={model.href}>{model.title}</a>
       </Heading>
       {model.beschreibung !== null && <p>{model.beschreibung}</p>}
-      {model.quartier !== null && model.quartierSeason !== null && (
-        <p>
-          <span
-            class="marker-link"
-            style={`--marker-bg: var(--color-season-${model.quartierSeason})`}
-          >{model.quartier}</span>
-        </p>
-      )}
+      <div class="entry-card__foot">
+        {model.quartier !== null && model.quartierSeason !== null && (
+          <p>
+            <span
+              class="marker-link"
+              style={`--marker-bg: var(--color-season-${model.quartierSeason})`}
+            >{model.quartier}</span>
+          </p>
+        )}
+        <span class="entry-card__arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M4 12h14M13 6l6 6-6 6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="square"
+              stroke-linejoin="miter"
+            />
+          </svg>
+        </span>
+      </div>
     </div>
   </article>
 </li>

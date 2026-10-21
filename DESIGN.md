@@ -144,7 +144,7 @@ components:
 
 Visual authority is the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.
 
-The surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows, no decorative chrome. Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Standard colours belong to the three public entity types (Aktivität · Ressource · Treffpunkt) and stay the same all year. Each season adds a three-colour palette for carousel, hero bubbles, hero markers, buttons, and other emphasis. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line **chreis / plus**.
+The surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover (see Cards / Containers). Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Standard colours belong to the three public entity types (Aktivität · Ressource · Treffpunkt) and stay the same all year. Each season adds a three-colour palette for carousel, hero bubbles, hero markers, buttons, and other emphasis. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line **chreis / plus**.
 
 Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.
 
@@ -163,7 +163,7 @@ Standard type fills stay put all year. Each season ships three colours, left to 
 
 ### Standard
 
-Year-round type identity: header rules and arrows, current type label, card tint when there is no photo, category icon colour and inverse chip fill, card markers, map pins, the Aktivität when-box, agenda day rules.
+Year-round type identity: header rules and arrows, current type label, card ground when there is no photo (under the season circles), category icon colour and inverse chip fill, card markers, map pins, the Aktivität when-box, agenda day rules.
 
 | Type | Fill |
 | --- | --- |
@@ -173,7 +173,7 @@ Year-round type identity: header rules and arrows, current type label, card tint
 
 ### Seasonal
 
-Colour 1 is the action colour: buttons and focus. Colour 2 marks the current choice (Ansicht, time filter, agenda dial, selected day, checked options, the active carousel dot, the detail meta panel). Colour 3 marks emphasis that is not a button (hero and start-title markers, Ansicht and date frames, the map control frame). Start-page text selection uses colour 3’s paper-readable text token so a light swatch stays visible. Colours 1–3 still cycle across carousel slides and hero bubbles. Text on a light swatch stays ink; text on a dark swatch is paper.
+Colour 1 is the action colour: buttons and focus. Colour 2 marks the current choice (Ansicht, time filter, agenda dial, selected day, checked options, the active carousel dot, the detail meta panel). Colour 3 marks emphasis that is not a button (hero and start-title markers, Ansicht and date frames, the map control frame, and the Eintrags-Karte hover: offset shadow and arrow fill). Start-page text selection uses colour 3’s paper-readable text token so a light swatch stays visible. Colours 1–3 still cycle across carousel slides, hero bubbles, and the three circles on card fallbacks without a photo. Text on a light swatch stays ink; text on a dark swatch is paper.
 
 | Season | 1 | 2 | 3 |
 | --- | --- | --- | --- |
@@ -252,11 +252,11 @@ Below 52rem, the Kreis landing stylesheet sets the highlight carousel’s block-
 
 ## Elevation & Depth
 
-Flat paper. No `box-shadow`. Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour underline on HL1 and desktop type titles. Type fill appears as a full-bleed media tint when there is no photo. Marker-links are highlighter slabs, not lifted pills. Map canvas is a muted wash with a square frame, not a floating card.
+Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: the Eintrags-Karte hover face (a hard 8px offset in `--color-season-3`, no blur) and the season circles on the start page and on card fallbacks (`0 0.22rem 0.3rem`, 28% ink). Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour underline on HL1 and desktop type titles. Type fill appears as the full-bleed media ground when there is no photo, under three season circles and the category illustration. Marker-links are highlighter slabs, not lifted pills. Map canvas is a muted wash with a square frame, not a floating card.
 
 ### Named Rules
 
-**The Flat Paper Rule.** Surfaces stay flat at rest. Do not add offset drop shadows. Hairlines and type underlines are the only structural edges.
+**The Flat Paper Rule.** Surfaces stay flat at rest. Do not add offset drop shadows, except the Eintrags-Karte hover face. Hairlines, type underlines and the 2px ink card frame are the structural edges.
 
 ## Shapes
 
@@ -285,21 +285,32 @@ Action controls use the active season’s first colour. “Black” is `{colors.
 
 ### Chips
 
-- **Category icon chip:** 44×44 circle on the card media, 2px ring in marker-text against marker fill (or type fill). Masked instance SVG at 24px, or a stroke fallback asterisk. Label is visually hidden; `title` may remain on the markup for the accessible name fallback but is not a hover tooltip on listing cards because the detail hit-target covers the media. Not hue-coded by category.
+- **Category icon chip:** 44×44 circle on the card media: paper fill, 2px ring and icon in the type's paper-readable tone (`--color-type-*-text`), on photo and fallback alike, so the chip never melts into the type ground. Masked instance SVG at 36px, or a stroke fallback asterisk. Label is visually hidden; `title` may remain on the markup for the accessible name fallback but is not a hover tooltip on listing cards because the detail hit-target covers the media. Not hue-coded by category.
 - **Option chip:** paper fill, 1px ink border, square corners; checked = ink fill / paper text (Abo frequency, Meldung options).
 - **Eigenschaften placeholder:** muted-on-paper rectangle, 0.8125rem Black, 1px ink-mix border — style only, no live `eigenschaften` data.
 
 ### Cards / Containers
 
-- **Corner Style:** square; media `aspect-ratio: 3 / 2`, `object-fit: cover`.
-- **Background:** paper. Ressource (and missing Aktivität images after cascade) use a type-colour tint instead of a photo.
-- **Shadow Strategy:** none.
-- **Border:** none on the card; map uses a mixed ink hairline.
-- **Internal Padding:** 0.75rem gap between media and body; body stack gap 0.25rem; chips inset 0.75rem from the media top-left; agenda/detail occurrence time box inset 0.75rem from the media top-right.
-- **Body:** Black uppercase title (detail link), optional Regular description, hostname marker-link with no “Quelle:” prefix. Place, category text, and times are not in the body. Category icon chips stay on the media. On Agenda and on Treffpunkt related Aktivitäten, occurrence start/end clock times sit in a small square box on the photo (top-right): paper fill, ink text, 2px ink border. Liste, Karte, Ressourcen, and Treffpunkt cards have no time box.
-- **Hit target:** the title link stretches across the article to open detail; the hostname stays a separate source link above that overlay. Do not wrap the article in `<a>`.
+The Eintrags-Karte (`EntryCard.astro`). Decided 2026-10-21 as variant C of the canvas “Chreis.plus Entry Card”.
 
-**The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → generic per-category fallback. Ressource: no image — type colour + icon only. Two-letter oversized graphics are dropped.
+- **Corner Style:** square; media `aspect-ratio: 3 / 2`, `object-fit: cover`, `overflow: hidden`.
+- **Frame:** 2px ink border on all four faces, paper fill. A 2px ink rule separates media and body. Cards in one grid row stretch to the same height (`align-items: stretch`); the footer row sits at the bottom.
+- **Body:** padding 1rem, stack gap 0.5rem. Black uppercase title (detail link, `line-height: 0.95`, `text-wrap: balance`), optional Regular description, then a footer row: the marker-link (see Marker-link) on the left, the arrow square on the right. Category text and times are not in the body.
+- **Arrow square:** 2.75rem, 2px ink frame, paper fill, ink right-arrow (3px stroke, square caps). Decorative (`aria-hidden`); the title link stays the hit target.
+- **Chips and time box:** category icon chips inset 0.75rem from the media top-left (see Chips). On Agenda and on Treffpunkt related Aktivitäten, occurrence start/end clock times sit in a small square box on the media (top-right): paper fill, ink text, 2px ink border. Liste, Karte, Ressourcen, and Treffpunkt cards have no time box.
+- **Fallback (no photo):** type fill as the ground, three circles in the active season colours, the category illustration masked in paper on top, chips above. Circle diameters at a 23rem card: 150 / 96 / 58px (scale them with the media). Each circle carries the circle shadow (`0 0.22rem 0.3rem`, 28% ink).
+  - **Colour per type:** sort `--color-season-1…3` by WCAG contrast against the card's type fill. The largest circle takes the highest-contrast colour, the middle one the next, the smallest the lowest. Compute it from the tokens; do not keep a lookup table, so a theme change follows.
+  - **Placement per entity:** pick one of two layouts from a stable hash of the entity id, like `pickIllustrationPath`. Layout A: large top-right, middle bottom-left, small bottom-right. Layout B: large bottom-left, middle top-right, small top-centre.
+  - **Known limits (accepted, decorative):** Winter on Treffpunkt reaches only about 1.8:1 for its best circle; the smallest circle can fall to about 1.0–1.2:1 (Herbst on Ressource, Winter on Treffpunkt).
+- **Hover (fine pointer):** the card moves `translate(-4px, -4px)` and gets `box-shadow: 8px 8px 0 0 var(--color-season-3)` (hard, no blur). The arrow square fills with `--color-season-3` and the arrow takes `--color-season-3-on`. A photo scales to 1.04. On a fallback the circles drift apart (large `translate(-12px, 10px)`, middle `translate(12px, -10px)`, small `translate(-8px, -12px) scale(1.15)`; mirrored for layout B) and the illustration scales to 1.04. The title is not underlined.
+- **Timing:** translate, shadow and arrow 180ms `ease`; photo zoom 320ms `ease`; circles and illustration 420ms `cubic-bezier(0.3, 0.7, 0.2, 1)`.
+- **Focus:** `:focus-visible` on the title link draws a 3px `--focus-color` outline, offset 2px, around the whole card (`:has(a:focus-visible)`). No movement.
+- **Reduced motion:** `prefers-reduced-motion: reduce` drops every transition, translate and scale. Hover still swaps the shadow and the arrow fill.
+- **Hit target:** the title link stretches across the article to open detail; the marker-link stays a separate layer above that overlay. Do not wrap the article in `<a>`.
+
+**The Card Hover Colour Rule.** The card hover uses `--color-season-3`, never season-1: season-1 is the button colour, and a card must not read as a button. In Sommer, season-3 (`{colors.sommer-3}`) is nearly invisible on paper (about 1.1:1); the ink frame and the filled arrow carry the hover there, as the Ink Frame Rule does for buttons.
+
+**The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback with season circles and category illustration. Ressource: no image — always that fallback. Two-letter oversized graphics are dropped.
 
 ### Inputs / Fields
 
@@ -342,7 +353,7 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Do** design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.
 - **Do** use ink `{colors.ink}` (not `#000000`), paper white, and muted `{colors.muted}` as season-stable neutrals.
 - **Do** send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.
-- **Do** follow the Image Cascade Rule; Ressource stays tint + icon in this system.
+- **Do** follow the Image Cascade Rule; Ressource always shows the type-colour fallback with season circles and illustration.
 - **Do** put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.
 - **Do** invert action buttons between the primary face (season-1 fill, contrasting content) and the secondary face (paper fill, season-1 text, season-1 border) in 180ms.
 
@@ -355,6 +366,7 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 - **Don't** invent a FILTER mega-dropdown from the desktop comps; quartier is a native `<details>` overlay in FilterBar.
 - **Don't** revive two-letter oversized graphics or Ressource photos.
 - **Don't** invent testimonials, partner logos, usage numbers, or extra public locales.
-- **Don't** add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.
+- **Don't** add drop shadows (beyond the Eintrags-Karte hover offset), cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.
 - **Don't** format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.
 - **Don't** wash an action button toward gray on hover. The hover is the other face of the pair.
+- **Don't** colour the card hover with season-1 or underline the card title on hover; the hover is the season-3 offset, the arrow fill and the lift.

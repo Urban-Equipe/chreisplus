@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-13T07:05:00.000Z",
+  "generatedAt": "2026-10-21T14:11:48.254Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -64,184 +64,229 @@
           "#E5F1F6"
         ]
       },
-      "aktivitaet-fruehling": {
+      "standard-aktivitaet": {
         "role": "primary",
-        "displayName": "Aktivität Frühling",
-        "canonical": "#FBC707",
+        "displayName": "Aktivität",
+        "canonical": "#E84F0E",
         "tonalRamp": [
-          "#45380A",
-          "#7E6509",
-          "#B79108",
-          "#EFBE07",
-          "#FAD034",
-          "#F9DB6D",
-          "#F8E7A6",
-          "#F7F2DF"
+          "#481904",
+          "#7D2B08",
+          "#B73E0B",
+          "#F0520F",
+          "#F47B48",
+          "#F7A582",
+          "#FBCFBC",
+          "#FEEEE7"
         ]
       },
-      "ressource-fruehling": {
+      "standard-ressource": {
         "role": "primary",
-        "displayName": "Ressource Frühling",
-        "canonical": "#33BBB4",
+        "displayName": "Ressource",
+        "canonical": "#077782",
         "tonalRamp": [
-          "#153534",
-          "#1F5F5C",
-          "#288984",
-          "#31B2AC",
-          "#58C6C1",
-          "#86D5D1",
-          "#B5E3E0",
-          "#E3F1F0"
+          "#044249",
+          "#07737E",
+          "#0AA8B8",
+          "#0DDDF2",
+          "#47E6F5",
+          "#81EEF8",
+          "#BBF6FB",
+          "#E7FCFE"
         ]
       },
-      "treffpunkt-fruehling": {
+      "standard-treffpunkt": {
         "role": "primary",
-        "displayName": "Treffpunkt Frühling",
-        "canonical": "#F89A83",
+        "displayName": "Treffpunkt",
+        "canonical": "#6D3783",
         "tonalRamp": [
-          "#452D28",
-          "#7D4F44",
-          "#B57161",
-          "#ED937D",
-          "#F8AC99",
-          "#F8C2B4",
-          "#F7D8D0",
-          "#F7EEEB"
+          "#2D1736",
+          "#4E275D",
+          "#723988",
+          "#954BB4",
+          "#AF77C6",
+          "#C8A2D8",
+          "#E1CDEA",
+          "#F4EDF7"
         ]
       },
-      "aktivitaet-sommer": {
-        "role": "primary",
-        "displayName": "Aktivität Sommer",
-        "canonical": "#F799D1",
+      "fruehling-1": {
+        "role": "accent",
+        "displayName": "Frühling 1",
+        "canonical": "#F7B096",
         "tonalRamp": [
-          "#442D3B",
-          "#7C4F69",
-          "#B47098",
-          "#EC92C7",
-          "#F7ABD8",
-          "#F7C1E1",
-          "#F7D7EA",
-          "#F7EEF3"
+          "#471705",
+          "#7B2809",
+          "#B43A0E",
+          "#ED4D12",
+          "#F1784B",
+          "#F6A284",
+          "#FACDBD",
+          "#FDEDE7"
         ]
       },
-      "ressource-sommer": {
-        "role": "primary",
-        "displayName": "Ressource Sommer",
-        "canonical": "#6A7D98",
+      "fruehling-2": {
+        "role": "accent",
+        "displayName": "Frühling 2",
+        "canonical": "#F5B4D2",
         "tonalRamp": [
-          "#23262D",
-          "#39414E",
-          "#4F5C70",
-          "#657791",
-          "#8594AA",
-          "#A6B1C0",
-          "#C7CED7",
-          "#E9EBEE"
+          "#440924",
+          "#75103E",
+          "#AB175B",
+          "#E11E78",
+          "#E85498",
+          "#EF8AB9",
+          "#F7C0D9",
+          "#FCE8F2"
         ]
       },
-      "treffpunkt-sommer": {
-        "role": "primary",
-        "displayName": "Treffpunkt Sommer",
-        "canonical": "#A884C1",
+      "fruehling-3": {
+        "role": "accent",
+        "displayName": "Frühling 3",
+        "canonical": "#C2DCAF",
         "tonalRamp": [
-          "#312837",
-          "#564562",
-          "#7B618D",
-          "#A07EB8",
-          "#B79ACB",
-          "#CAB5D8",
-          "#DCD0E5",
-          "#EFECF2"
+          "#243517",
+          "#3E5C28",
+          "#5B873B",
+          "#78B14E",
+          "#98C478",
+          "#B9D7A3",
+          "#D9E9CD",
+          "#F1F7ED"
         ]
       },
-      "aktivitaet-herbst": {
-        "role": "primary",
-        "displayName": "Aktivität Herbst",
-        "canonical": "#F1471D",
+      "sommer-1": {
+        "role": "accent",
+        "displayName": "Sommer 1",
+        "canonical": "#4ABFD8",
         "tonalRamp": [
-          "#43190F",
-          "#792814",
-          "#B03618",
-          "#E6441C",
-          "#F26846",
-          "#F4927A",
-          "#F5BCAE",
-          "#F6E5E1"
+          "#0E363F",
+          "#185E6D",
+          "#22899F",
+          "#2DB5D2",
+          "#60C7DD",
+          "#92D8E7",
+          "#C4EAF2",
+          "#EAF8FA"
         ]
       },
-      "ressource-herbst": {
-        "role": "primary",
-        "displayName": "Ressource Herbst",
-        "canonical": "#305C13",
+      "sommer-2": {
+        "role": "accent",
+        "displayName": "Sommer 2",
+        "canonical": "#B396C2",
         "tonalRamp": [
-          "#151E0D",
-          "#1D320F",
-          "#264511",
-          "#2E5813",
-          "#56793E",
-          "#859E74",
-          "#B4C3AA",
-          "#E3E8E0"
+          "#291C30",
+          "#483154",
+          "#69477B",
+          "#8A5EA1",
+          "#A684B8",
+          "#C2ABCE",
+          "#DED2E5",
+          "#F3EFF6"
         ]
       },
-      "treffpunkt-herbst": {
-        "role": "primary",
-        "displayName": "Treffpunkt Herbst",
-        "canonical": "#F9A70D",
+      "sommer-3": {
+        "role": "accent",
+        "displayName": "Sommer 3",
+        "canonical": "#FFF69B",
         "tonalRamp": [
-          "#45300B",
-          "#7D550C",
-          "#B57A0C",
-          "#ED9F0D",
-          "#F9B639",
-          "#F8C971",
-          "#F8DCA8",
-          "#F7EFE0"
+          "#4D4600",
+          "#857900",
+          "#C2B000",
+          "#FFE800",
+          "#FFEE3D",
+          "#FFF37A",
+          "#FFF9B8",
+          "#FFFDE5"
         ]
       },
-      "aktivitaet-winter": {
-        "role": "primary",
-        "displayName": "Aktivität Winter",
-        "canonical": "#EC008C",
+      "herbst-1": {
+        "role": "accent",
+        "displayName": "Herbst 1",
+        "canonical": "#C22E0C",
         "tonalRamp": [
-          "#42082A",
-          "#770649",
-          "#AC0367",
-          "#E10186",
-          "#EE2FA0",
-          "#F169BA",
-          "#F3A4D3",
-          "#F6DEEC"
+          "#481104",
+          "#7D1E08",
+          "#B72B0B",
+          "#F0390F",
+          "#F46848",
+          "#F79882",
+          "#FBC8BC",
+          "#FEEBE7"
         ]
       },
-      "ressource-winter": {
-        "role": "primary",
-        "displayName": "Ressource Winter",
-        "canonical": "#2E3192",
+      "herbst-2": {
+        "role": "accent",
+        "displayName": "Herbst 2",
+        "canonical": "#592D00",
         "tonalRamp": [
-          "#14142B",
-          "#1C1D4B",
-          "#24266B",
-          "#2C2F8B",
-          "#5456A5",
-          "#8485BD",
-          "#B3B4D5",
-          "#E3E3ED"
+          "#4D2700",
+          "#854300",
+          "#C26200",
+          "#FF8100",
+          "#FF9F3D",
+          "#FFBD7A",
+          "#FFDCB8",
+          "#FFF2E5"
         ]
       },
-      "treffpunkt-winter": {
-        "role": "primary",
-        "displayName": "Treffpunkt Winter",
-        "canonical": "#771014",
+      "herbst-3": {
+        "role": "accent",
+        "displayName": "Herbst 3",
+        "canonical": "#F9B001",
         "tonalRamp": [
-          "#260C0D",
-          "#3F0D0F",
-          "#580F11",
-          "#721014",
-          "#8F3C3F",
-          "#AD7275",
-          "#CCA9AA",
-          "#EAE0E0"
+          "#4C3600",
+          "#845D01",
+          "#C18801",
+          "#FEB401",
+          "#FEC63E",
+          "#FED87B",
+          "#FFEAB8",
+          "#FFF7E6"
+        ]
+      },
+      "winter-1": {
+        "role": "accent",
+        "displayName": "Winter 1",
+        "canonical": "#0C563D",
+        "tonalRamp": [
+          "#094330",
+          "#107453",
+          "#18AA79",
+          "#1FE09F",
+          "#55E7B6",
+          "#8BEFCD",
+          "#C0F6E4",
+          "#E9FCF5"
+        ]
+      },
+      "winter-2": {
+        "role": "accent",
+        "displayName": "Winter 2",
+        "canonical": "#312682",
+        "tonalRamp": [
+          "#16113B",
+          "#271E67",
+          "#392C96",
+          "#4A3AC5",
+          "#7669D3",
+          "#A198E1",
+          "#CCC8EF",
+          "#EDEBF9"
+        ]
+      },
+      "winter-3": {
+        "role": "accent",
+        "displayName": "Winter 3",
+        "canonical": "#E4017E",
+        "tonalRamp": [
+          "#4C002A",
+          "#840149",
+          "#C1016B",
+          "#FE018C",
+          "#FE3EA8",
+          "#FE7BC3",
+          "#FFB8DF",
+          "#FFE6F4"
         ]
       }
     },
@@ -271,7 +316,18 @@
         "purpose": "Kreis wechseln summary: Roboto Regular 400 at 0.875rem. Italic is font-style on that cut, not a font file and not a frontmatter prop."
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "card-hover",
+        "value": "8px 8px 0 0 var(--color-season-3)",
+        "purpose": "Hard offset on the Eintrags-Karte hover. No blur. Never season-1."
+      },
+      {
+        "name": "circle",
+        "value": "0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink) 28%, transparent)",
+        "purpose": "Season circles on the start page and on card fallbacks."
+      }
+    ],
     "motion": [
       {
         "name": "nav-unfold",
@@ -287,6 +343,21 @@
         "name": "button-invert",
         "value": "180ms ease",
         "purpose": "Action buttons cross-fade fill, content, and border between the ink and paper faces. None when prefers-reduced-motion."
+      },
+      {
+        "name": "card-lift",
+        "value": "180ms ease",
+        "purpose": "Card translate, shadow, and arrow. None when prefers-reduced-motion; the shadow and arrow fill remain."
+      },
+      {
+        "name": "card-photo",
+        "value": "320ms ease",
+        "purpose": "Photo zoom to 1.04 on card hover."
+      },
+      {
+        "name": "card-circles",
+        "value": "420ms cubic-bezier(0.3, 0.7, 0.2, 1)",
+        "purpose": "Fallback circles drift and the illustration scales."
       }
     ],
     "breakpoints": [
@@ -395,17 +466,17 @@
       "name": "Category Icon Chip",
       "kind": "chip",
       "refersTo": "category-chip",
-      "description": "Stable category identity: 44px circle, type marker colours, icon not hue.",
-      "html": "<span class=\"ds-chip\" title=\"essen\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg><span class=\"ds-chip__name\">essen</span></span>",
-      "css": ".ds-chip { align-items: center; background: var(--color-type-aktivitaet-marker, var(--color-ink)); border: 2px solid var(--color-type-aktivitaet-marker-text, var(--color-paper)); border-radius: 50%; box-sizing: border-box; color: var(--color-type-aktivitaet-marker-text, var(--color-paper)); display: inline-flex; height: 44px; justify-content: center; width: 44px; } .ds-chip__name { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; } .ds-chip:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-chip:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "description": "Stable category identity on the card: 44px circle, paper fill, 2px ring and 36px icon in the type's paper-readable tone.",
+      "html": "<span class=\"ds-chip\" title=\"essen\"><svg viewBox=\"0 0 24 24\" width=\"36\" height=\"36\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg><span class=\"ds-chip__name\">essen</span></span>",
+      "css": ".ds-chip { align-items: center; background: var(--color-paper); border: 2px solid var(--color-type-aktivitaet-text, var(--color-ink)); border-radius: 50%; box-sizing: border-box; color: var(--color-type-aktivitaet-text, var(--color-ink)); display: inline-flex; height: 44px; justify-content: center; width: 44px; } .ds-chip svg { display: block; } .ds-chip__name { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; } .ds-chip:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-chip:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Entry Card",
       "kind": "card",
       "refersTo": "entry-card",
-      "description": "Listing tile: 3:2 media, circular category chip, Black caps title, optional description, hostname marker-link. Agenda and Treffpunkt-related Aktivitäten add a paper time box with ink text and a 2px ink border on the photo, top-right. The whole card opens detail except the hostname.",
-      "html": "<article class=\"ds-card\"><div class=\"ds-card__media\"><span class=\"ds-chip\" title=\"machen\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg></span><p class=\"ds-card__time\"><time datetime=\"2026-09-25T17:00:00+02:00\">17:00</time></p></div><div class=\"ds-card__body\"><h3><a href=\"#\">Offene Werkstatt</a></h3><p><a class=\"ds-marker\" href=\"#\">quelle.example</a></p></div></article>",
-      "css": ".ds-card { position: relative; --card-type: var(--color-type-aktivitaet); color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); gap: 0.75rem; max-width: 22rem; } .ds-card__media { align-items: start; aspect-ratio: 3 / 2; background: var(--card-type); display: flex; padding: 0.75rem; position: relative; } .ds-chip { align-items: center; background: var(--color-type-aktivitaet-marker, var(--color-ink)); border: 2px solid var(--color-type-aktivitaet-marker-text, var(--color-paper)); border-radius: 50%; color: var(--color-type-aktivitaet-marker-text, var(--color-paper)); display: inline-flex; height: 44px; justify-content: center; width: 44px; } .ds-card__time { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 900; line-height: 1.2; margin: 0; padding: 0.28rem 0.45rem; position: absolute; right: 0.75rem; top: 0.75rem; white-space: nowrap; } .ds-card__body { display: grid; gap: 0.25rem; } .ds-card__body h3 { font-weight: 900; line-height: 0.95; margin: 0; text-transform: uppercase; } .ds-card__body h3 a { color: inherit; text-decoration: none; } .ds-card__body h3 a::after { content: \"\"; inset: 0; position: absolute; z-index: 1; } .ds-card__body h3 a:hover, .ds-card__body h3 a:focus-visible { text-decoration: underline; text-decoration-thickness: 0.12em; text-underline-offset: 0.16em; } .ds-card__body p { margin: 0; } .ds-card .ds-marker { border: 0; color: var(--color-ink); font-weight: 400; isolation: isolate; margin: -0.06em -0.18em; padding: 0.05em 0.22em 0.08em; position: relative; text-decoration: none; z-index: 2; } .ds-marker::before { background-color: color-mix(in srgb, var(--marker-bg, var(--color-type-aktivitaet-marker)) 40%, transparent); content: \"\"; inset: 0; mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); mask-mode: alpha; mask-position: center; mask-repeat: no-repeat; mask-size: 128% 100%; -webkit-mask-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 56' preserveAspectRatio='none' fill='%23fff' fill-rule='evenodd' aria-hidden='true'%3E%3Cpath fill-rule='evenodd' d='M8 30C18 12 70 10 130 16c60 6 110-8 174 6 6 14-36 24-100 20C140 38 80 48 24 40 10 38 4 36 8 30zm36-2c14-8 56-10 96-6 40 4 88-6 132 2 2 6-24 10-72 8-48-2-92 6-132 4-10 0-28-4-24-8z'/%3E%3C/svg%3E\"); -webkit-mask-position: center; -webkit-mask-repeat: no-repeat; -webkit-mask-size: 128% 100%; pointer-events: none; position: absolute; z-index: -1; } .ds-marker:hover { filter: brightness(1.06); text-decoration: none; } .ds-marker:focus-visible { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 3px; text-decoration: none; }"
+      "description": "Listing tile: 2px ink frame, 3:2 media, paper category chip, Black caps title, optional description, neighbourhood marker and arrow. No photo: type ground, three season circles, paper illustration. Hover lifts with a season-3 offset. The title opens detail.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card__media\"><span class=\"ds-circle ds-circle--lg\"></span><span class=\"ds-circle ds-circle--md\"></span><span class=\"ds-circle ds-circle--sm\"></span><span class=\"ds-chip\" title=\"treffen\"><svg viewBox=\"0 0 24 24\" width=\"36\" height=\"36\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg></span><p class=\"ds-card__time\"><time datetime=\"2026-09-25T17:00:00+02:00\">17:00</time></p></div><div class=\"ds-card__body\"><h3><a href=\"#\">Offene Werkstatt</a></h3><p>Einmal im Monat kochen wir zusammen.</p><div class=\"ds-card__foot\"><span class=\"ds-marker\">Langstrasse</span><span class=\"ds-arrow\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" /></svg></span></div></div></article>",
+      "css": ".ds-card { --card-type: var(--color-type-aktivitaet, #E84F0E); background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #231f20); color: var(--color-ink, #231f20); display: flex; flex-direction: column; font-family: var(--font-sans, Roboto, system-ui, sans-serif); max-width: 22rem; position: relative; transition: transform 180ms ease, box-shadow 180ms ease; } .ds-card:hover { box-shadow: 8px 8px 0 0 var(--color-season-3, #F9B001); transform: translate(-4px, -4px); } .ds-card:has(a:focus-visible) { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-card__media { aspect-ratio: 3 / 2; background: var(--card-type); border-block-end: 2px solid var(--color-ink, #231f20); overflow: hidden; position: relative; } .ds-circle { border-radius: 50%; box-shadow: 0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); position: absolute; } .ds-circle--lg { background: var(--color-season-2, #592D00); height: 40%; right: -4%; top: -6%; width: 40%; } .ds-circle--md { background: var(--color-season-1, #C22E0C); bottom: -8%; height: 26%; left: -4%; width: 26%; } .ds-circle--sm { background: var(--color-season-3, #F9B001); bottom: 10%; height: 16%; right: 12%; width: 16%; } .ds-chip { align-items: center; background: var(--color-paper, #fff); border: 2px solid var(--color-type-aktivitaet-text, var(--color-ink)); border-radius: 50%; color: var(--color-type-aktivitaet-text, var(--color-ink)); display: inline-flex; height: 44px; justify-content: center; left: 0.75rem; position: absolute; top: 0.75rem; width: 44px; z-index: 1; } .ds-card__time { background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #231f20); color: var(--color-ink, #231f20); font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 900; margin: 0; padding: 0.28rem 0.45rem; position: absolute; right: 0.75rem; top: 0.75rem; } .ds-card__body { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1rem; } .ds-card__body h3 { font-weight: 900; line-height: 0.95; margin: 0; text-transform: uppercase; text-wrap: balance; } .ds-card__body h3 a { color: inherit; text-decoration: none; } .ds-card__body h3 a::after { content: \"\"; inset: 0; position: absolute; } .ds-card__body h3 a:hover, .ds-card__body h3 a:focus-visible { text-decoration: none; } .ds-card__body h3 a:focus-visible { outline: none; } .ds-card__body p { font-weight: 400; margin: 0; } .ds-card__foot { align-items: flex-end; display: flex; gap: 0.75rem; justify-content: space-between; margin-block-start: auto; } .ds-marker { font-weight: 400; isolation: isolate; padding: 0.05em 0.22em 0.08em; position: relative; z-index: 2; } .ds-marker::before { background: color-mix(in srgb, var(--color-season-2, #592D00) 40%, transparent); content: \"\"; inset: 0; position: absolute; z-index: -1; } .ds-arrow { align-items: center; background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #231f20); color: var(--color-ink, #231f20); display: inline-flex; height: 2.75rem; justify-content: center; margin-inline-start: auto; transition: background-color 180ms ease, color 180ms ease; width: 2.75rem; } .ds-card:hover .ds-arrow { background: var(--color-season-3, #F9B001); color: var(--color-season-3-on, #231f20); }"
     },
     {
       "name": "Ansicht Nav",
@@ -458,11 +529,11 @@
   ],
   "narrative": {
     "northStar": "Quiet Seasonal Atlas",
-    "overview": "Visual authority is the Designkonzept (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped theme.yml / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.\n\nThe surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows, no decorative chrome. Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Colour is reserved for the three public entity types (Aktivität · Ressource · Treffpunkt) and changes with the operator’s active season. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line chreis / plus.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is an accordion of three type groups; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
+    "overview": "Visual authority is the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.\n\nThe surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover (see Cards / Containers). Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Standard colours belong to the three public entity types (Aktivität · Ressource · Treffpunkt) and stay the same all year. Each season adds a three-colour palette for carousel, hero bubbles, hero markers, buttons, and other emphasis. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line chreis / plus.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
     "keyCharacteristics": [
       "Quiet paper surface; content supplies the energy",
-      "Colour = entity type × season; icons = category",
-      "Neutrals (ink, paper, muted) never change with the season",
+      "Standard colour = entity type, all year; seasonal palette = everything else",
+      "Neutrals (`ink`, paper, muted) never change with the season",
       "Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase",
       "Marker-link on every card and detail; hover/focus always has a non-colour cue",
       "Rectangular controls and 2.75rem touch targets; circles are category chips, the highlight step/play controls, and the highlight position bubbles",
@@ -471,17 +542,17 @@
     "rules": [
       {
         "name": "The Type-Colour Channel Rule",
-        "body": "Colour carries entity type / nav (Aktivität · Ressource · Treffpunkt), one tone per type per season. Categories are never hue-coded.",
+        "body": "Standard colour carries entity type (Aktivität · Ressource · Treffpunkt) and does not change with the season. Categories are never hue-coded.",
         "section": "colors"
       },
       {
         "name": "The Combo Identity Rule",
-        "body": "Combo identity is type colour + category icon. A yellow Aktivität tile with a cooking-spoon icon is “Aktivität × essen”, not a category named yellow.",
+        "body": "Combo identity is standard type colour + category icon.",
         "section": "colors"
       },
       {
         "name": "The Season-Stable Neutrals Rule",
-        "body": "Ink {colors.ink}, paper white, and muted grey do not change with the season. Type fills do.",
+        "body": "Ink `{colors.ink}`, paper white, and muted grey do not change with the season. The three seasonal colours do.",
         "section": "colors"
       },
       {
@@ -516,7 +587,7 @@
       },
       {
         "name": "The Flat Paper Rule",
-        "body": "Surfaces stay flat at rest. Do not add offset drop shadows. Hairlines and type underlines are the only structural edges.",
+        "body": "Surfaces stay flat at rest. Do not add offset drop shadows, except the Eintrags-Karte hover face. Hairlines, type underlines and the 2px ink card frame are the structural edges.",
         "section": "elevation"
       },
       {
@@ -525,22 +596,27 @@
         "section": "shapes"
       },
       {
+        "name": "The Card Hover Colour Rule",
+        "body": "The card hover uses `--color-season-3`, never season-1: season-1 is the button colour, and a card must not read as a button. In Sommer, season-3 (`{colors.sommer-3}`) is nearly invisible on paper (about 1.1:1); the ink frame and the filled arrow carry the hover there, as the Ink Frame Rule does for buttons.",
+        "section": "components"
+      },
+      {
         "name": "The Image Cascade Rule",
-        "body": "Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → generic per-category fallback. Ressource: no image — type colour + icon only. Two-letter oversized graphics are dropped.",
+        "body": "Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback with season circles and category illustration. Ressource: no image — always that fallback. Two-letter oversized graphics are dropped.",
         "section": "components"
       }
     ],
     "dos": [
       "Do keep the surface quiet and let listing content (photos, titles, marker-links) supply energy.",
       "Do map colour only to Aktivität / Ressource / Treffpunkt using the season × type table in Colors, then pair it with a stable category icon.",
-      "Do put a marker-link on every card and detail, with a brush-shaped fill and a focus outline (never an underline), and keep APCA/WCAG pairs green for every season.",
+      "Do mark the neighbourhood on every card with a seasonal brush (even split of the three season colours, not the type colours, and not a Kreis link) and keep a marker-link on detail Quelle, with a focus outline (never an underline), and keep APCA/WCAG pairs green for every season.",
       "Do self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons) on our hosts.",
-      "Do design mobile first: menu control on the logo row below `64rem`, accordion type nav from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
+      "Do design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
       "Do use ink `{colors.ink}` (not `#000000`), paper white, and muted `{colors.muted}` as season-stable neutrals.",
-      "Do label Ressourcen in the header as `räume · wissen · unterstützung`.",
-      "Do follow the Image Cascade Rule; Ressource stays tint + icon in this system.",
-      "Do put Aktivität start/end/recurrence in the left when-rail (clock Black, date Regular), not in the description paragraph.",
-      "Do invert action buttons between the primary face (ink fill, paper content) and the secondary face (paper fill, ink content, ink border) in 180ms."
+      "Do send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.",
+      "Do follow the Image Cascade Rule; Ressource always shows the type-colour fallback with season circles and illustration.",
+      "Do put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.",
+      "Do invert action buttons between the primary face (season-1 fill, contrasting content) and the secondary face (paper fill, season-1 text, season-1 border) in 180ms."
     ],
     "donts": [
       "Don't underline marker-links; the brush fill is the highlight. Focus uses outline.",
@@ -550,9 +626,10 @@
       "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native `<details>` overlay in FilterBar.",
       "Don't revive two-letter oversized graphics or Ressource photos.",
       "Don't invent testimonials, partner logos, usage numbers, or extra public locales.",
-      "Don't add drop shadows, cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.",
+      "Don't add drop shadows (beyond the Eintrags-Karte hover offset), cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.",
       "Don't format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.",
-      "Don't wash an action button toward gray on hover. The hover is the other face of the pair."
+      "Don't wash an action button toward gray on hover. The hover is the other face of the pair.",
+      "Don't colour the card hover with season-1 or underline the card title on hover; the hover is the season-3 offset, the arrow fill and the lift."
     ]
   }
 }

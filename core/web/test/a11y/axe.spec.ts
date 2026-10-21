@@ -138,11 +138,11 @@ test("mobile touch targets meet 44px for filter, view, and card links", async ({
   }
 });
 
-for (const [typeKey, markerVar] of [
-  ["aktivitaet", "--color-type-aktivitaet-marker"],
-  ["treffpunkt", "--color-type-treffpunkt-marker"],
+for (const [typeKey, textVar] of [
+  ["aktivitaet", "--color-type-aktivitaet-text"],
+  ["treffpunkt", "--color-type-treffpunkt-text"],
 ] as const) {
-  test(`entry cards on ${typeKey} lists apply type marker tokens to category chips`, async ({
+  test(`entry cards on ${typeKey} lists keep category chips paper with type text`, async ({
     page,
   }) => {
     await page.goto(new URL(`/de/liste/${typeKey}/`, baseUrl).toString());
@@ -150,7 +150,7 @@ for (const [typeKey, markerVar] of [
     await expect(chip).toBeVisible();
 
     const match = await page.evaluate(
-      ({ markerVariable }: { markerVariable: string }) => {
+      ({ textVariable }: { textVariable: string }) => {
         const card = document.querySelector(".entry-card");
         const chipEl = card?.querySelector(".category-icon-chip");
         if (!card || !chipEl) {
@@ -158,26 +158,27 @@ for (const [typeKey, markerVar] of [
         }
 
         const root = getComputedStyle(document.documentElement);
-        const expectedHex = root.getPropertyValue(markerVariable).trim();
-        const chipBg = getComputedStyle(chipEl).backgroundColor;
+        const textHex = root.getPropertyValue(textVariable).trim();
+        const paperHex = root.getPropertyValue("--color-paper").trim();
+        const chipStyle = getComputedStyle(chipEl);
         const cardStyle = card.getAttribute("style") ?? "";
-        const passesToken =
-          cardStyle.includes(markerVariable) &&
-          cardStyle.includes("-marker-text");
 
         return {
-          ok: passesToken,
-          chipBg,
-          expectedHex,
+          ok: cardStyle.includes(textVariable),
+          chipBg: chipStyle.backgroundColor,
+          chipColor: chipStyle.color,
+          textHex,
+          paperHex,
         };
       },
-      { markerVariable: markerVar },
+      { textVariable: textVar },
     );
 
-    expect(match.ok, match.reason ?? "marker vars missing on card").toBe(true);
-    const expectedRgb = hexToRgb(match.expectedHex ?? "");
-    expect(expectedRgb, `invalid marker hex ${match.expectedHex}`).toBeTruthy();
-    expect(match.chipBg).toBe(expectedRgb);
+    expect(match.ok, match.reason ?? "type text var missing on card").toBe(
+      true,
+    );
+    expect(match.chipBg).toBe(hexToRgb(match.paperHex ?? ""));
+    expect(match.chipColor).toBe(hexToRgb(match.textHex ?? ""));
   });
 }
 

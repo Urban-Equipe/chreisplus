@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { cardModel, pickIllustrationPath } from "../src/lib/liste/card";
+import {
+  cardCircleLayout,
+  cardModel,
+  pickIllustrationPath,
+} from "../src/lib/liste/card";
 import { serializeCssUrl } from "../src/lib/theme/asset-url";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
 import { isLocalImageSrc } from "../src/lib/theme/resolve-image";
@@ -111,7 +115,8 @@ describe("EintragsKarte theming", () => {
     const chipsRule = /\.entry-card__chips\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
 
     expect(cardRule).toContain("position: relative;");
-    expect(bodyRule).toContain("gap: 0.25rem;");
+    expect(bodyRule).toContain("gap: 0.5rem;");
+    expect(bodyRule).toContain("padding: 1rem;");
     expect(overlayRule).toContain('content: "";');
     expect(overlayRule).toContain("position: absolute;");
     expect(overlayRule).toContain("inset: 0;");
@@ -167,15 +172,13 @@ describe("EintragsKarte theming", () => {
         css,
       )?.[1] ?? "";
 
+    expect(rule).toContain("background: var(--color-paper, #fff);");
     expect(rule).toContain(
-      "background: var(--marker-bg, var(--color-type-aktivitaet-marker));",
-    );
-    expect(rule).toContain(
-      "border: 2px solid var(--marker-text, var(--color-type-aktivitaet-marker-text));",
+      "border: 2px solid var(--card-type-text, var(--color-type-aktivitaet-text));",
     );
     expect(rule).toContain("box-sizing: border-box;");
     expect(rule).toContain(
-      "color: var(--marker-text, var(--color-type-aktivitaet-marker-text));",
+      "color: var(--card-type-text, var(--color-type-aktivitaet-text));",
     );
   });
 
@@ -381,6 +384,14 @@ describe("cardModel categoryIcons", () => {
     expect(safeModel.categoryIcons[0]?.src).toBe(
       "/portal/theme-assets/icons/essen.svg",
     );
+  });
+});
+
+describe("card circle layout", () => {
+  it("keeps one of two layouts for the same entity", () => {
+    expect(cardCircleLayout("ak_meal")).toBe(cardCircleLayout("ak_meal"));
+    expect(["a", "b"]).toContain(cardCircleLayout("ak_meal"));
+    expect(cardCircleLayout("ak_meal")).not.toBe(cardCircleLayout("ak_other"));
   });
 });
 

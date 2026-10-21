@@ -159,11 +159,11 @@ describe("reference layout", () => {
     expect(suche).toContain('searchFormId="suche-hauptform"');
   });
 
-  it("uses a 3/2/1 CSS grid without stretch or masonry", () => {
+  it("uses a 3/2/1 CSS grid that stretches a row and skips masonry", () => {
     const css = read("styles/liste.css");
 
     expect(css).toMatch(
-      /\.eintrags-liste\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);[^}]*align-items:\s*start;/s,
+      /\.eintrags-liste\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);[^}]*align-items:\s*stretch;/s,
     );
     expect(css).toMatch(
       /@media\s*\(max-width:\s*63\.999rem\)\s*\{[^}]*\.eintrags-liste\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/s,
@@ -173,7 +173,7 @@ describe("reference layout", () => {
     );
     expect(css).not.toContain("column-count");
     expect(css).not.toMatch(/(?<!-)columns\s*:/);
-    expect(css).not.toMatch(/align-items:\s*stretch/);
+    expect(css).toMatch(/\.eintrags-liste\s*\{[^}]*align-items:\s*stretch;/s);
   });
 
   it("locks card media to a 3:2 cover crop", () => {
@@ -216,15 +216,13 @@ describe("reference layout", () => {
     expect(css).toMatch(
       /\.entry-card__chips\s*\{[^}]*inset:\s*0\.75rem\s+auto\s+auto\s+0\.75rem;/s,
     );
+    expect(chipRule).toContain("background: var(--color-paper, #fff);");
     expect(chipRule).toContain(
-      "background: var(--marker-bg, var(--color-type-aktivitaet-marker));",
-    );
-    expect(chipRule).toContain(
-      "border: 2px solid var(--marker-text, var(--color-type-aktivitaet-marker-text));",
+      "border: 2px solid var(--card-type-text, var(--color-type-aktivitaet-text));",
     );
     expect(chipRule).toContain("box-sizing: border-box;");
     expect(chipRule).toContain(
-      "color: var(--marker-text, var(--color-type-aktivitaet-marker-text));",
+      "color: var(--card-type-text, var(--color-type-aktivitaet-text));",
     );
     expect(chipRule).toContain("width: 44px;");
     expect(chipRule).toContain("height: 44px;");
@@ -233,7 +231,7 @@ describe("reference layout", () => {
   it("wraps long card body copy without overflow", () => {
     const css = read("styles/liste.css");
     expect(css).toMatch(
-      /\.entry-card__body\s*\{[^}]*gap:\s*0\.25rem;[^}]*overflow-wrap:\s*anywhere;/s,
+      /\.entry-card__body\s*\{[^}]*gap:\s*0\.5rem;[^}]*overflow-wrap:\s*anywhere;[^}]*padding:\s*1rem;/s,
     );
   });
 

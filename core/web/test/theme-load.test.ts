@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { absLc } from "../src/lib/theme/contrast";
-import { themeToCssVars } from "../src/lib/theme/css-vars";
+import { absLc, contrastRatio } from "../src/lib/theme/contrast";
+import { seasonCircleSlots, themeToCssVars } from "../src/lib/theme/css-vars";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
 import { ENTITY_TYPE_KEYS, MONOCHROME_FALLBACK } from "../src/lib/theme/types";
 
@@ -236,5 +236,19 @@ describe("themeToCssVars", () => {
     expect(css).toContain("--color-season-1:");
     expect(css).toContain("--color-season-3-text:");
     expect(css).toContain("--focus-color:");
+    expect(css).toContain(
+      "--color-type-aktivitaet-circle-lg:var(--color-season-",
+    );
+  });
+
+  it("gives the large circle the season colour with the highest contrast", () => {
+    const fills = ["#C22E0C", "#592D00", "#F9B001"];
+    const ground = "#E84F0E";
+    const slots = seasonCircleSlots(ground, fills);
+    const ratios = fills.map((fill) => contrastRatio(fill, ground));
+    const best = ratios.indexOf(Math.max(...ratios)) + 1;
+
+    expect(slots[0]).toBe(best);
+    expect(new Set(slots).size).toBe(3);
   });
 });

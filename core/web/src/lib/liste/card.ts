@@ -106,6 +106,14 @@ export function resolveConfiguredIconSrc(
   return isLocalImageSrc(url) ? url : null;
 }
 
+function stableHash(entityId: string): number {
+  let hash = 0;
+  for (let index = 0; index < entityId.length; index++) {
+    hash = (Math.imul(hash, 31) + entityId.charCodeAt(index)) >>> 0;
+  }
+  return hash;
+}
+
 /** Stable pick when a category ships more than one line drawing. */
 export function pickIllustrationPath(
   paths: readonly string[] | undefined,
@@ -117,11 +125,12 @@ export function pickIllustrationPath(
   if (paths.length === 1) {
     return paths[0];
   }
-  let hash = 0;
-  for (let index = 0; index < entityId.length; index++) {
-    hash = (Math.imul(hash, 31) + entityId.charCodeAt(index)) >>> 0;
-  }
-  return paths[hash % paths.length];
+  return paths[stableHash(entityId) % paths.length];
+}
+
+/** One of two circle layouts, stable for an entity. */
+export function cardCircleLayout(entityId: string): "a" | "b" {
+  return stableHash(entityId) % 2 === 0 ? "a" : "b";
 }
 
 function bilderOf(entity: JoinedEntity | null): readonly Bild[] | null {
