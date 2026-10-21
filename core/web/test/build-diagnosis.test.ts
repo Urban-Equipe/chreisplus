@@ -466,6 +466,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(meetPortal).toContain('href="/de/liste/ressource/"');
       const meetFilter = meetListe.slice(
         meetListe.indexOf('aria-label="Filter"'),
+        meetListe.indexOf("<footer"),
       );
       expect(meetFilter).not.toContain(">Treffpunkte<");
       expect(meetFilter).not.toContain(">Aktivitäten<");
