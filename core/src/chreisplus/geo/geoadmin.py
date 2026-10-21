@@ -77,7 +77,16 @@ def parse_search_payload(payload: dict) -> GeoLookup:
     if not allowed:
         return GeoLookup(kind="miss", message="no geocoder result")
     if len(allowed) > 1:
-        return GeoLookup(kind="ambiguous", message="multiple geocoder results")
+        points = tuple(
+            pair
+            for attrs in allowed
+            if (pair := coordinates_from_attrs(attrs)) is not None
+        )
+        return GeoLookup(
+            kind="ambiguous",
+            message="multiple geocoder results",
+            points=points,
+        )
     attrs = allowed[0]
     pair = coordinates_from_attrs(attrs)
     origin = attrs.get("origin")

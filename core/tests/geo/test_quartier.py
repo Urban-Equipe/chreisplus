@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from chreisplus.geo.quartier import assign_quartier
+from chreisplus.geo.quartier import assign_quartier, point_inside_quartier
 
 POLYGONS = (
     Path(__file__).resolve().parents[2] / "beispiel-stadt" / "geo" / "quartiere.geojson"
@@ -36,3 +36,20 @@ def test_zuerich_hauptbahnhof_is_city_kreis_1():
 
 def test_zuerich_kunsthalle_is_escher_wyss_kreis_5():
     assert assign_quartier(47.3894, 8.5205, ZURICH) == ("Escher Wyss", 5, False)
+
+
+def test_one_neighbourhood_among_candidates_keeps_that_point():
+    assert point_inside_quartier([(47.38, 8.54), (0.0, 0.0)], POLYGONS) == (
+        47.38,
+        8.54,
+    )
+
+
+def test_two_neighbourhoods_are_not_a_point():
+    assert (
+        point_inside_quartier(
+            [(47.3782, 8.5403), (47.3894, 8.5205)],
+            ZURICH,
+        )
+        is None
+    )

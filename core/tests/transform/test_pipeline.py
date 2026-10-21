@@ -81,6 +81,29 @@ def test_geocode_hit_assigns_quartier():
     assert fake.calls == ["Teststrasse 1"]
 
 
+def test_ambiguous_geocode_inside_one_quartier_assigns_it():
+    fake = FakeGeocoder(
+        GeoLookup(
+            kind="ambiguous",
+            message="multiple geocoder results",
+            points=((47.38, 8.54), (0.0, 0.0)),
+        )
+    )
+    result = transform_record(
+        {"id": "a", "title": "A", "address": "Teststrasse 1"},
+        _geo_source(geo=None),
+        INSTANCE,
+        now_iso=NOW,
+        geocoder=fake,
+    )
+    assert isinstance(result, TransformOutcome)
+    assert result.document["lat"] == 47.38
+    assert result.document["lon"] == 8.54
+    assert result.document["quartier"] == "Testquartier"
+    assert result.document["kreis"] == 1
+    assert result.issues == ()
+
+
 def test_geocode_miss_on_geo_source_does_not_also_emit_geo_missing():
     fake = FakeGeocoder(GeoLookup(kind="miss", message="no geocoder result"))
     result = transform_record(

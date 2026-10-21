@@ -167,6 +167,7 @@ class GeoLookup:
     label: str | None = None
     message: str = ""
     from_cache: bool = False
+    points: tuple[tuple[float, float], ...] = ()
 
 
 class Geocoder(Protocol):

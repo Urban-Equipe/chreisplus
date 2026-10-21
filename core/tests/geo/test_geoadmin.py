@@ -26,7 +26,9 @@ def test_unique_allowed_origins_are_hits():
 
 def test_zero_and_many_results():
     assert parse_search_payload(load("empty.json")).kind == "miss"
-    assert parse_search_payload(load("ambiguous.json")).kind == "ambiguous"
+    ambiguous = parse_search_payload(load("ambiguous.json"))
+    assert ambiguous.kind == "ambiguous"
+    assert ambiguous.points == ((47.38, 8.54), (47.39, 8.55))
 
 
 def test_zipcode_only_is_ignored_as_miss():

@@ -9,7 +9,7 @@ from chreisplus.geo.geocode import (
     GeoLookup,
     apply_geocode,
 )
-from chreisplus.geo.quartier import assign_quartier
+from chreisplus.geo.quartier import assign_quartier, point_inside_quartier
 from chreisplus.issues import RecordIssue
 from chreisplus.register.models import Source
 from chreisplus.store.identity import assign_id_and_slug, upsert_key
@@ -118,6 +118,22 @@ def transform_record(
     geocode_issues: list[RecordIssue] = []
     lookup: GeoLookup | None = None
     doc, geocode_issues, lookup = apply_geocode(doc, source.entitaet, geocoder)
+    polygons = instance_dir / "geo" / "quartiere.geojson"
+    if (
+        lookup is not None
+        and lookup.kind == "ambiguous"
+        and lookup.points
+        and doc.get("lat") is None
+        and doc.get("lon") is None
+    ):
+        inside = point_inside_quartier(lookup.points, polygons)
+        if inside is not None:
+            doc["lat"], doc["lon"] = inside
+            geocode_issues = [
+                issue
+                for issue in geocode_issues
+                if issue.kind != "geocode_ambiguous"
+            ]
     if source.entitaet in {"treffpunkt", "aktivitaet"}:
         doc.setdefault("lat", None)
         doc.setdefault("lon", None)
@@ -131,7 +147,7 @@ def transform_record(
     quartier, kreis, ausserhalb = assign_quartier(
         doc.get("lat"),
         doc.get("lon"),
-        instance_dir / "geo" / "quartiere.geojson",
+        polygons,
     )
     if source.entitaet in {"treffpunkt", "aktivitaet"} or (
         source.entitaet == "organisation" and doc.get("lat") is not None
