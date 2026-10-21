@@ -83,20 +83,19 @@ function groupClass(typ: PortalType): string {
     </div>
   )}
 
-  <input
-    class="site-menu__state"
-    id="site-menu"
-    type="checkbox"
+  <button
+    class="site-menu__toggle"
+    type="button"
+    aria-expanded="false"
     aria-controls="site-menu-panel"
   >
-  <label class="site-menu__toggle" for="site-menu">
     <span class="site-menu__name">Menü</span>
     <span class="site-menu__bars" aria-hidden="true">
       <span></span>
       <span></span>
       <span></span>
     </span>
-  </label>
+  </button>
 
   <div class="site-menu__panel" id="site-menu-panel">
     <div class="site-menu__tools">
