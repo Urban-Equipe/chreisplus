@@ -1,4 +1,5 @@
 import {
+  filterBlurClose,
   nextFilterRowOpen,
   parseSucheScope,
   SUCHE_SCOPE_EVENT,
@@ -38,6 +39,12 @@ export function mountHeaderSearch(header: HTMLElement): void {
   const options = [
     ...form.querySelectorAll<HTMLButtonElement>(".site-suche__option"),
   ];
+  let closeTimer = 0;
+  let menuJustClosed = false;
+
+  const cancelBlurClose = () => {
+    window.clearTimeout(closeTimer);
+  };
 
   const syncInert = () => {
     const collapsed =
@@ -112,20 +119,30 @@ export function mountHeaderSearch(header: HTMLElement): void {
 
   input.addEventListener("focusin", () => {
     if (desktop.matches) return;
+    menuJustClosed = false;
+    cancelBlurClose();
     setRow(nextFilterRowOpen("focus", input.value));
   });
 
   form.addEventListener("focusout", (event) => {
     if (desktop.matches) return;
     const next = event.relatedTarget;
-    if (next instanceof Node && form.contains(next)) return;
-    setRow(nextFilterRowOpen("blur", input.value));
+    const relatedInside = next instanceof Node && form.contains(next);
+    if (filterBlurClose(relatedInside, menuJustClosed) === "stay") return;
+    cancelBlurClose();
+    // Next turn: the option click runs first, then an empty field may close.
+    closeTimer = window.setTimeout(() => {
+      if (menuJustClosed || form.contains(document.activeElement)) return;
+      setRow(nextFilterRowOpen("blur", input.value));
+    });
   });
 
   new MutationObserver(() => {
     if (desktop.matches || menu.getAttribute("aria-expanded") === "true") {
       return;
     }
+    menuJustClosed = true;
+    cancelBlurClose();
     setRow(nextFilterRowOpen("menu-close", input.value));
   }).observe(menu, { attributes: true, attributeFilter: ["aria-expanded"] });
 
@@ -162,6 +179,7 @@ export function mountHeaderSearch(header: HTMLElement): void {
       const wasDrag = dragged;
       dragged = false;
       if (wasDrag && event.detail > 0) return;
+      cancelBlurClose();
       applyScope(scopeOf(option), true);
       // A tap would otherwise focus the option and count as leaving the field.
       if (!desktop.matches && event.detail > 0) input.focus();

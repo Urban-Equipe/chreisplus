@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  filterBlurClose,
   hitInScope,
   nextFilterRowOpen,
   parseSucheScope,
@@ -33,6 +34,12 @@ describe("search scope", () => {
     expect(nextFilterRowOpen("blur", "  ")).toBe(false);
     expect(nextFilterRowOpen("blur", " küche ")).toBe(true);
     expect(nextFilterRowOpen("menu-close", "küche")).toBe(false);
+  });
+
+  it("lets an option tap click before an empty field closes the row", () => {
+    expect(filterBlurClose(false, false)).toBe("later");
+    expect(filterBlurClose(true, false)).toBe("stay");
+    expect(filterBlurClose(false, true)).toBe("stay");
   });
 
   it("treats a short press as a tap and a slide as a scroll", () => {

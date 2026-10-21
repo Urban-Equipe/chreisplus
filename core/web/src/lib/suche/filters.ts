@@ -21,6 +21,18 @@ export function nextFilterRowOpen(
   return normalizeQuery(query) !== "";
 }
 
+/**
+ * A tap blurs the empty field before click, often with no relatedTarget.
+ * "later" closes on the next turn so that click still applies the option.
+ */
+export function filterBlurClose(
+  relatedInsideForm: boolean,
+  menuJustClosed: boolean,
+): "stay" | "later" {
+  if (relatedInsideForm || menuJustClosed) return "stay";
+  return "later";
+}
+
 export function hitInScope(
   entitaet: string | undefined,
   scope: SucheScope,
