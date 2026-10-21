@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
 
-import { documentTitle, entityMetaDescription } from "../src/lib/detail/meta";
+import {
+  activityHeadTitle,
+  documentTitle,
+  entityMetaDescription,
+} from "../src/lib/detail/meta";
 
 describe("documentTitle", () => {
   it("appends the site name once", () => {
     expect(documentTitle("Park")).toBe("Park – Chreis+");
     expect(documentTitle("Park – Chreis+")).toBe("Park – Chreis+");
+  });
+});
+
+describe("activityHeadTitle", () => {
+  it("appends the visible start date and leaves undated names alone", () => {
+    expect(
+      activityHeadTitle("Galotti Sing Mit", "2026-12-02T16:00:00+01:00"),
+    ).toBe("Galotti Sing Mit, 2. Dezember 2026");
+    expect(activityHeadTitle("Offener Treff", null)).toBe("Offener Treff");
+    expect(activityHeadTitle("Offener Treff", "not-a-date")).toBe(
+      "Offener Treff",
+    );
   });
 });
 

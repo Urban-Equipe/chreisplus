@@ -977,6 +977,16 @@ describe("Treffpunkt detail build output", {
   });
 });
 
+function requireJsonLd(
+  input: Parameters<typeof buildJsonLd>[0],
+): Record<string, unknown> {
+  const ld = buildJsonLd(input);
+  if (ld === null) {
+    throw new Error("expected JSON-LD");
+  }
+  return ld;
+}
+
 describe("buildJsonLd", () => {
   const base = "/";
   const site = null;
@@ -986,7 +996,12 @@ describe("buildJsonLd", () => {
   );
 
   it("builds Place JSON-LD for a Treffpunkt without description", () => {
-    const ld = buildJsonLd({ entity: park, entities: allEntities, base, site });
+    const ld = requireJsonLd({
+      entity: park,
+      entities: allEntities,
+      base,
+      site,
+    });
     expect(ld["@type"]).toBe("Place");
     expect(ld.name).toBe("Park");
     expect(JSON.stringify(ld)).not.toContain("description");
@@ -994,7 +1009,7 @@ describe("buildJsonLd", () => {
   });
 
   it("adds sameAs, email and telephone from structured kontakt", () => {
-    const ld = buildJsonLd({
+    const ld = requireJsonLd({
       entity: entity({
         kontakt: {
           website: "https://example.org/park-info",
@@ -1015,7 +1030,7 @@ describe("buildJsonLd", () => {
   });
 
   it("prefers Treffpunkt @id for Aktivität location", () => {
-    const ld = buildJsonLd({
+    const ld = requireJsonLd({
       entity: woche,
       entities: allEntities,
       base,
@@ -1023,16 +1038,35 @@ describe("buildJsonLd", () => {
     });
     const location = ld.location as Record<string, unknown>;
     expect(location["@id"]).toBe(parkCanonical);
+    expect(location.name).toBe("Park");
+  });
+
+  it("omits JSON-LD when an Aktivität has no visible start date", () => {
+    const offen = entity({
+      id: "ak_offen",
+      entitaet: "aktivitaet",
+      slug: "offen",
+      titel: { de: "Offener Treff" },
+      treffpunkt_id: "tp_park",
+    });
+    expect(
+      buildJsonLd({ entity: offen, entities: [offen, park], base, site }),
+    ).toBe(null);
   });
 
   it("uses VirtualLocation when only weblokalisierung is set", () => {
-    const ld = buildJsonLd({ entity: kurs, entities: allEntities, base, site });
+    const ld = requireJsonLd({
+      entity: kurs,
+      entities: allEntities,
+      base,
+      site,
+    });
     const location = ld.location as Record<string, unknown>;
     expect(location["@type"]).toBe("VirtualLocation");
   });
 
   it("falls back to Organisation name for location and organizer", () => {
-    const ld = buildJsonLd({
+    const ld = requireJsonLd({
       entity: verein,
       entities: allEntities,
       base,
@@ -1062,7 +1096,7 @@ describe("buildJsonLd", () => {
       weblokalisierung: "https://haus.example/kurs",
       start: "2026-09-01T18:00:00+02:00",
     });
-    const ld = buildJsonLd({
+    const ld = requireJsonLd({
       entity: kursAtHaus,
       entities: [kursAtHaus, haus],
       base,
@@ -1075,7 +1109,7 @@ describe("buildJsonLd", () => {
   });
 
   it("omits location when none of the four inputs resolve", () => {
-    const ld = buildJsonLd({
+    const ld = requireJsonLd({
       entity: noLocation,
       entities: allEntities,
       base,
@@ -1085,7 +1119,7 @@ describe("buildJsonLd", () => {
   });
 
   it("links Ressource containedInPlace to Treffpunkt canonical", () => {
-    const ld = buildJsonLd({
+    const ld = requireJsonLd({
       entity: kueche,
       entities: allEntities,
       base,
@@ -1096,7 +1130,7 @@ describe("buildJsonLd", () => {
   });
 
   it("types wissen Ressourcen as Place", () => {
-    const ld = buildJsonLd({
+    const ld = requireJsonLd({
       entity: wissen,
       entities: allEntities,
       base,
@@ -1106,7 +1140,7 @@ describe("buildJsonLd", () => {
   });
 
   it("adds image only when a photo URL is passed", () => {
-    const ld = buildJsonLd({
+    const ld = requireJsonLd({
       entity: park,
       entities: allEntities,
       base,
@@ -1114,7 +1148,7 @@ describe("buildJsonLd", () => {
       image: "https://chreisplus.test/bilder/park.jpg",
     });
     expect(ld.image).toBe("https://chreisplus.test/bilder/park.jpg");
-    const without = buildJsonLd({
+    const without = requireJsonLd({
       entity: park,
       entities: allEntities,
       base,
@@ -1124,7 +1158,7 @@ describe("buildJsonLd", () => {
   });
 
   it("escapes < in serializeJsonLd so </script> cannot break out", () => {
-    const ld = buildJsonLd({
+    const ld = requireJsonLd({
       entity: entity({ titel: { de: "Park</script><p>x" } }),
       entities: allEntities,
       base,

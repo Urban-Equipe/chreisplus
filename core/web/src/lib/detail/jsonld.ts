@@ -1,6 +1,7 @@
 import { organisationPlace } from "../geo/organisation";
 import type { JoinedEntity } from "../types";
 import { slugOf, stringField, titelDe } from "./accessors";
+import { formatWallDateLong } from "./format";
 import { canonicalUrl, entityPath, type RoutedType } from "./paths";
 import { indexById, resolveRef } from "./related";
 import { treffpunktDetails } from "./treffpunkt-model";
@@ -29,6 +30,7 @@ function eventLocation(
     return {
       "@type": "Place",
       "@id": entityCanonical("treffpunkt", treffpunkt, base, site),
+      name: titelDe(treffpunkt),
     };
   }
 
@@ -92,7 +94,7 @@ export function buildJsonLd(input: {
   base: string;
   site: string | null;
   image?: string | null;
-}): Record<string, unknown> {
+}): Record<string, unknown> | null {
   const { entity, entities, base, site } = input;
   const byId = indexById(entities);
   const type = entity.entitaet as RoutedType;
@@ -138,10 +140,12 @@ export function buildJsonLd(input: {
   }
 
   if (entity.entitaet === "aktivitaet") {
-    ld["@type"] = "Event";
-    if (typeof entity.start === "string") {
-      ld.startDate = entity.start;
+    const start = typeof entity.start === "string" ? entity.start : null;
+    if (start === null || formatWallDateLong(start) === "") {
+      return null;
     }
+    ld["@type"] = "Event";
+    ld.startDate = start;
     if (typeof entity.ende === "string") {
       ld.endDate = entity.ende;
     }

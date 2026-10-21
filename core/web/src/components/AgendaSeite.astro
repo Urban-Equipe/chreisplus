@@ -14,7 +14,7 @@ import { parseSiteOrigin } from "../lib/detail/site";
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { applyFilter } from "../lib/filter/apply";
 import { agendaPageTitle, filterHeading } from "../lib/filter/heading";
-import type { FilterState } from "../lib/filter/state";
+import { type FilterState, filterIsIndexable } from "../lib/filter/state";
 import { buildListJsonLd } from "../lib/liste/jsonld";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
@@ -108,7 +108,7 @@ const listJsonLd = buildListJsonLd({
   site,
 });
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
-const noindex = rows.length === 0;
+const noindex = rows.length === 0 || !filterIsIndexable(state, "agenda");
 
 const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   timeZone: "Europe/Zurich",

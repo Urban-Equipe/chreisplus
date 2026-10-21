@@ -9,7 +9,11 @@ import {
 } from "../lib/export/load-config";
 import { applyFilter } from "../lib/filter/apply";
 import { filterHeading } from "../lib/filter/heading";
-import { browseNeedsRequestClock, type FilterState } from "../lib/filter/state";
+import {
+  browseNeedsRequestClock,
+  type FilterState,
+  filterIsIndexable,
+} from "../lib/filter/state";
 import { buildMapFeatures } from "../lib/karte/features";
 import { karteMetaDescription, kartePageTitle } from "../lib/karte/heading";
 import { karteFilterPath } from "../lib/karte/paths";
@@ -79,7 +83,7 @@ const listJsonLd = buildListJsonLd({
   site,
 });
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
-const noindex = filtered.length === 0;
+const noindex = filtered.length === 0 || !filterIsIndexable(state, "karte");
 const features = buildMapFeatures(filtered, byId, base);
 const clusterPins =
   state.typ === null
