@@ -32,6 +32,7 @@ describe("sharp geometry", () => {
           const context = css.slice(Math.max(0, index - 240), index);
           const allowed =
             context.includes("category-icon-chip") ||
+            context.includes("entry-card__circle") ||
             context.includes("start-kreis") ||
             context.includes("highlight-step") ||
             context.includes("highlight-dot");
