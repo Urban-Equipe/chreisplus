@@ -130,9 +130,7 @@ def transform_record(
         if inside is not None:
             doc["lat"], doc["lon"] = inside
             geocode_issues = [
-                issue
-                for issue in geocode_issues
-                if issue.kind != "geocode_ambiguous"
+                issue for issue in geocode_issues if issue.kind != "geocode_ambiguous"
             ]
     if source.entitaet in {"treffpunkt", "aktivitaet"}:
         doc.setdefault("lat", None)
