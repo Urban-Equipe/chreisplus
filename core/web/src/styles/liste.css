@@ -275,6 +275,7 @@ html {
 }
 
 .entry-card .marker-link {
+  pointer-events: none;
   position: relative;
   z-index: 2;
 }

@@ -322,9 +322,11 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(akListe).toContain('href="/de/aktivitaet/woche/"');
       expect(akListe).toContain(">Vereinsanlass</a>");
       expect(akListe).not.toContain("Quelle A");
+      expect(akListe).toContain(">Testquartier</span>");
       expect(akListe).toContain(
-        'class="marker-link" href="/de/kreis/1/">Testquartier</a>',
+        'class="marker-link" style="--marker-bg: var(--color-season-1)"',
       );
+      expect(akListe).not.toContain('href="/de/kreis/1/">Testquartier');
       expect(akListe).toContain('href="/de/aktivitaet/verein/"');
       assertNoClientJs(akListe);
 

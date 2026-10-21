@@ -20,7 +20,6 @@ import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
 import { effectiveQuartier } from "../geo/effective";
 import { organisationPlace } from "../geo/organisation";
-import { kreisLandingPath } from "../kreis/landing";
 import { ENTITY_MEDIA_PREFIX, entityMediaUrl } from "../media-url";
 import { themeAssetUrl } from "../theme/asset-url";
 import {
@@ -64,7 +63,8 @@ export type CardModel = {
   quelleHref: string | null;
   quelleText: string | null;
   quartier: string | null;
-  quartierHref: string | null;
+  /** 1–3: active season colour for this neighbourhood. Null when there is no quartier. */
+  quartierSeason: 1 | 2 | 3 | null;
   place: PlaceView | null;
   times: { iso: string; visible: string }[];
   wiederholung: string | null;
@@ -216,18 +216,45 @@ function timesFor(entity: JoinedEntity): { iso: string; visible: string }[] {
   return times;
 }
 
-function quartierKreisHref(
+function hashSlug(slug: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < slug.length; index++) {
+    hash = Math.imul(hash ^ slug.charCodeAt(index), 16777619);
+  }
+  return hash >>> 0;
+}
+
+/**
+ * One season slot per configured neighbourhood. Slugs are ordered by a stable
+ * hash, then dealt 1, 2, 3 so the three colours differ by at most one.
+ */
+export function seasonSlotsForQuartiere(
+  quartiere: readonly QuartierDef[],
+): Map<string, 1 | 2 | 3> {
+  const slugs = [...new Set(quartiere.map((quartier) => quartier.slug))].sort(
+    (left, right) =>
+      hashSlug(left) - hashSlug(right) || (left < right ? -1 : 1),
+  );
+  const slots = new Map<string, 1 | 2 | 3>();
+  for (const [index, slug] of slugs.entries()) {
+    slots.set(slug, ((index % 3) + 1) as 1 | 2 | 3);
+  }
+  return slots;
+}
+
+function quartierSeasonSlot(
   name: string | null,
   quartiere: readonly QuartierDef[],
-  base: string,
-): string | null {
+): 1 | 2 | 3 | null {
   if (name === null) {
     return null;
   }
-  const kreis = quartiere.find(
-    (quartier) => quartier.slug === slugifyQuartier(name),
-  )?.kreis;
-  return kreis == null ? null : kreisLandingPath(kreis, base);
+  const slug = slugifyQuartier(name);
+  const assigned = seasonSlotsForQuartiere(quartiere).get(slug);
+  if (assigned !== undefined) {
+    return assigned;
+  }
+  return ((hashSlug(slug) % 3) + 1) as 1 | 2 | 3;
 }
 
 export function cardModel(
@@ -362,7 +389,7 @@ export function cardModel(
     quelleHref,
     quelleText: quelleHref === null ? null : quelleLinkText(quelleHref),
     quartier,
-    quartierHref: quartierKreisHref(quartier, quartiere, base),
+    quartierSeason: quartierSeasonSlot(quartier, quartiere),
     place: placeFor(entity, byId, base),
     times: timesFor(entity),
     wiederholung: stringField(entity, "wiederholung"),
