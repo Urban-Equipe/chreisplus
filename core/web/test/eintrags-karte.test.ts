@@ -56,8 +56,11 @@ describe("EintragsKarte theming", () => {
     expect(component).not.toContain("model.times");
     expect(component).not.toContain("wiederholung");
     expect(component).toContain("model.quartier");
-    expect(component).toContain("model.quartierHref");
-    expect(component).not.toContain('<span class="marker-link">');
+    expect(component).toContain("model.quartierSeason");
+    expect(component).toContain("--color-season-");
+    expect(component).not.toContain("model.quartierHref");
+    expect(component).not.toContain('<a class="marker-link"');
+    expect(component).toContain("<span");
     expect(component).not.toContain("model.quelleHref");
     expect(component).toContain("timeOverlay");
     expect(component).toContain('class="entry-card__time"');

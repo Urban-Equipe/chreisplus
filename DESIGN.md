@@ -325,7 +325,7 @@ Aktivität and Treffpunkt detail share the same secondary icon tools: calendar, 
 
 ### Marker-link (signature)
 
-Text-marker swipe on **every** Eintrags-Karte, detail Quelle (and matching detail outbound links), and the start title. The brush is a layer behind the letters (`::before`, `z-index: -1`); the glyphs stay solid ink and are not masked. Fill is `--marker-bg` at 40% opacity (the start title uses the Treffpunkt marker), card links Regular 400 (the start title stays Black). The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges. No underline at rest or hover. Hover: slight brightness lift. Focus: 2px `--focus-color` outline (WCAG 1.4.1 — colour is not the only cue). Do not load brush artwork from a foreign host.
+Text-marker swipe on **every** Eintrags-Karte, detail Quelle (and matching detail outbound links), and the start title. The brush is a layer behind the letters (`::before`, `z-index: -1`); the glyphs stay solid ink and are not masked. Fill is `--marker-bg` at 40% opacity. On a card that fill is one of the three active season colours, assigned once per configured neighbourhood (stable hash order, then dealt `--color-season-1`, `--color-season-2`, `--color-season-3` so the three slots differ by at most one). The card mark is the neighbourhood name as text, Regular 400, and does not link to the Kreis page. The start title uses `--color-season-3` and stays Black. Detail Quelle stays a real link. The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges. No underline at rest or hover. Hover: slight brightness lift. Focus on links: 2px `--focus-color` outline (WCAG 1.4.1 — colour is not the only cue). Do not load brush artwork from a foreign host.
 
 ### Logo
 
@@ -337,7 +337,7 @@ Two-line **chreis / plus**, Black 900 lowercase, ink `{colors.ink}`. Mascot circ
 
 - **Do** keep the surface quiet and let listing content (photos, titles, marker-links) supply energy.
 - **Do** map colour only to Aktivität / Ressource / Treffpunkt using the season × type table in Colors, then pair it with a stable category icon.
-- **Do** put a marker-link on every card and detail, with a brush-shaped fill and a focus outline (never an underline), and keep APCA/WCAG pairs green for every season.
+- **Do** mark the neighbourhood on every card with a seasonal brush (even split of the three season colours, not the type colours, and not a Kreis link) and keep a marker-link on detail Quelle, with a focus outline (never an underline), and keep APCA/WCAG pairs green for every season.
 - **Do** self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons) on our hosts.
 - **Do** design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.
 - **Do** use ink `{colors.ink}` (not `#000000`), paper white, and muted `{colors.muted}` as season-stable neutrals.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FilterState } from "../src/lib/filter/state";
-import { cardModel } from "../src/lib/liste/card";
+import { cardModel, seasonSlotsForQuartiere } from "../src/lib/liste/card";
 import {
   LIST_HEADING,
   listMetaDescription,
@@ -235,12 +235,27 @@ describe("cardModel", () => {
       quartier: "Hottingen",
     });
     expect(card.quartier).toBe("Hottingen");
-    expect(card.quartierHref).toBeNull();
+    expect(card.quartierSeason).toBeGreaterThanOrEqual(1);
+    expect(card.quartierSeason).toBeLessThanOrEqual(3);
     expect(
       cardModel(kurs, [kurs, haus], new Map(), "/", null, undefined, "card", [
         { name: "Hottingen", slug: "hottingen", kreis: 7 },
-      ]).quartierHref,
-    ).toBe("/de/kreis/7/");
+      ]).quartierSeason,
+    ).toBe(1);
+  });
+
+  it("deals the three season colours evenly and stably", () => {
+    const quartiere = ["a", "b", "c", "d", "e", "f", "g"].map((slug) => ({
+      name: slug,
+      slug,
+      kreis: 1,
+    }));
+    const slots = seasonSlotsForQuartiere(quartiere);
+    const counts = [1, 2, 3].map(
+      (slot) => [...slots.values()].filter((value) => value === slot).length,
+    );
+    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+    expect(seasonSlotsForQuartiere(quartiere)).toEqual(slots);
   });
 
   it("adds themed type, image, and icon fields", () => {
