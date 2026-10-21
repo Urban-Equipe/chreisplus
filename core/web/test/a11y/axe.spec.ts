@@ -113,8 +113,9 @@ function hexToRgb(hex: string): string | null {
 test("Ressourcen header group links to the type overview", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(new URL("/de/liste/", baseUrl).toString());
-  await page.getByRole("checkbox", { name: "Menü" }).check();
+  await page.getByRole("button", { name: "Menü" }).click();
   const group = page.locator(".site-header__group--ressource");
+  await expect(group).toBeVisible();
   await expect(group).toHaveAttribute("href", "/de/liste/ressource/");
   await expect(group).toHaveText(/Ressourcen/);
   await expect(page.locator(".site-header__links")).toHaveCount(0);

@@ -25,9 +25,23 @@ describe("SiteKopf and card-list markup", () => {
 
     expect(css).toContain("--group-color: var(--color-type-aktivitaet)");
     expect(css).toContain(".site-header__rule");
-    expect(css).toMatch(/\.site-header__group::before\s*\{[^}]*height:\s*4px/s);
     expect(css).toMatch(
-      /\.site-header__group::before\s*\{[^}]*top:\s*calc\(100% - 1px\)/s,
+      /\.site-header__group::before\s*\{[^}]*height:\s*10px/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__group::before\s*\{[^}]*transform:\s*scaleY\(0\.4\)/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__group::before\s*\{[^}]*transform-origin:\s*bottom/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__group::before\s*\{[^}]*top:\s*calc\(100% - 7px\)/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__group:hover::before\s*\{[^}]*transform:\s*scaleY\(1\)/s,
+    );
+    expect(css).toMatch(
+      /\.site-header__group:focus-visible::before,\s*\.site-header__group--current::before\s*\{[^}]*transform:\s*scaleY\(1\)/s,
     );
     expect(css).toMatch(/\.site-header__group\s*\{[^}]*font-size:\s*1\.5rem/s);
     expect(css).toMatch(
@@ -98,7 +112,15 @@ describe("SiteKopf and card-list markup", () => {
       /\.site-menu__bars span\s*\{[^}]*background:\s*currentColor/,
     );
     expect(css).not.toMatch(/\.site-menu__bars span\s*\{[^}]*--color-type-/);
-    expect(css).toContain(".site-menu__state:checked ~ .site-menu__panel");
+    expect(component).toContain('type="button"');
+    expect(component).toContain('aria-expanded="false"');
+    expect(component).toContain('aria-controls="site-menu-panel"');
+    expect(component).not.toContain('type="checkbox"');
+    expect(css).toContain(
+      '.site-menu__toggle[aria-expanded="true"] ~ .site-menu__panel',
+    );
+    expect(css).toContain("150% at");
+    expect(css).toContain("translateY(24px)");
     expect(css).toContain("width: 8.5rem");
     expect(component).toContain('class="site-menu__tools"');
     expect(component).not.toContain("Zur Suchseite");
@@ -116,8 +138,8 @@ describe("SiteKopf and card-list markup", () => {
       /\.site-menu__panel \.kreis-switch::details-content\s*\{[^}]*content-visibility:\s*visible/,
     );
     expect(component).not.toContain("checked={searchFormId");
-    expect(css).toContain(
-      ".site-header--suche .site-menu__state:not(:checked) ~ .site-menu__panel",
+    expect(css).toMatch(
+      /\.site-header--suche\s+\.site-menu__toggle\[aria-expanded="false"\]\s+~\s+\.site-menu__panel/,
     );
   });
 
@@ -136,7 +158,7 @@ describe("SiteKopf and card-list markup", () => {
       /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header::before\s*\{[^}]*box-shadow:\s*0 -6rem 0 0 var\(--color-paper, #fff\)/s,
     );
     expect(css).toMatch(
-      /\.site-menu__state:checked ~ \.site-menu__panel\s*\{[^}]*padding-inline-start:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-left, 0px\)\s*\);[^}]*padding-inline-end:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-right, 0px\)\s*\)/s,
+      /\.site-menu__panel\s*\{[^}]*padding-inline-start:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-left, 0px\)\s*\);[^}]*padding-inline-end:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-right, 0px\)\s*\)/s,
     );
   });
 

@@ -60,7 +60,49 @@ function mount(header: HTMLElement): void {
   new ResizeObserver(() => apply()).observe(header);
 }
 
+function placeMenuOrigin(button: HTMLElement, panel: HTMLElement): void {
+  const rect = button.getBoundingClientRect();
+  panel.style.setProperty("--menu-x", `${rect.left + rect.width / 2}px`);
+  panel.style.setProperty("--menu-y", `${rect.top + rect.height / 2}px`);
+}
+
+function mountMenu(header: HTMLElement): void {
+  const button = header.querySelector(".site-menu__toggle");
+  const panel = header.querySelector("#site-menu-panel");
+  if (
+    !(button instanceof HTMLButtonElement) ||
+    !(panel instanceof HTMLElement)
+  ) {
+    return;
+  }
+
+  const setOpen = (open: boolean) => {
+    placeMenuOrigin(button, panel);
+    // Commit the origin while the radius is unchanged, then animate.
+    panel.getBoundingClientRect();
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+
+  button.addEventListener("click", () => {
+    setOpen(button.getAttribute("aria-expanded") !== "true");
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key !== "Escape" ||
+      button.getAttribute("aria-expanded") !== "true"
+    ) {
+      return;
+    }
+    setOpen(false);
+    button.focus();
+  });
+
+  placeMenuOrigin(button, panel);
+}
+
 const header = document.querySelector(".site-header");
 if (header instanceof HTMLElement) {
   mount(header);
+  mountMenu(header);
 }
