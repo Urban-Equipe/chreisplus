@@ -429,10 +429,10 @@
 .aktivitaet__meta .aktivitaet__tool {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-season-1-text, #231f20);
+  border: 2px solid var(--color-ink, #231f20);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-season-1-text, #231f20);
+  color: var(--color-ink, #231f20);
   cursor: pointer;
   display: inline-flex;
   font: inherit;
@@ -449,6 +449,7 @@
 
 .aktivitaet__meta .aktivitaet__tool:hover {
   background: var(--color-season-1, #231f20);
+  border-color: var(--color-ink, #231f20);
   color: var(--color-season-1-on, #fff);
   text-decoration: none;
 }
@@ -549,10 +550,10 @@
 .aktivitaet-ort__route {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-season-1-text, #231f20);
+  border: 2px solid var(--color-ink, #231f20);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-season-1-text, #231f20);
+  color: var(--color-ink, #231f20);
   display: inline-flex;
   font-size: 0.875rem;
   font-weight: 900;
@@ -570,6 +571,7 @@
 
 .aktivitaet-ort__route:hover {
   background: var(--color-season-1, #231f20);
+  border-color: var(--color-ink, #231f20);
   color: var(--color-season-1-on, #fff);
 }
 

@@ -414,11 +414,15 @@
 .start-select {
   appearance: none;
   background: var(--color-season-1, #231f20);
-  border: 2px solid var(--color-season-1-text, #231f20);
+  border: 2px solid var(--color-ink, #231f20);
   border-radius: 0;
   box-sizing: border-box;
   color: var(--color-season-1-on, #fff);
   font: inherit;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
   font-size: 0.875rem;
   font-weight: 900;
   line-height: 1.2;
@@ -431,6 +435,22 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   width: auto;
+}
+
+.start-select:hover {
+  background: var(--color-ink, #231f20);
+  border-color: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
+}
+
+.start-select-wrap:hover .start-select-chevron {
+  color: var(--color-paper, #fff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-select {
+    transition: none;
+  }
 }
 
 @media (max-width: 40rem) {

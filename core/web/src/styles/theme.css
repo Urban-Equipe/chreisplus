@@ -128,7 +128,7 @@ a {
   text-underline-offset: 0.16em;
 }
 
-/* Primary action. Hover inverts to the secondary face. */
+/* Primary action. Hover is the ink face; the frame stays ink. */
 :is(
   .start-go,
   .site-suche button,
@@ -141,7 +141,7 @@ a {
   .filter-bar__quartier summary
 ) {
   background: var(--color-season-1, #231f20);
-  border: 2px solid var(--color-season-1-text, #231f20);
+  border: 2px solid var(--color-ink, #231f20);
   border-radius: 0;
   box-sizing: border-box;
   color: var(--color-season-1-on, #fff);
@@ -164,8 +164,9 @@ a {
   .filter-bar__quartier summary
 ):hover:not(:disabled),
 .filter-bar__quartier[open] summary {
-  background: var(--color-paper, #fff);
-  color: var(--color-season-1-text, #231f20);
+  background: var(--color-ink, #231f20);
+  border-color: var(--color-ink, #231f20);
+  color: var(--color-paper, #fff);
 }
 
 :is(

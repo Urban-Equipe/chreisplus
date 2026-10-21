@@ -2053,7 +2053,7 @@ describe("highlight carousel css", () => {
   it("keeps overlay controls readable on paper and type text readable on every seasonal fill", () => {
     const css = sheet();
     expect(css).toMatch(
-      /\.highlight-step,\s*\.highlight-play\s*\{[^}]*color:\s*var\(--color-season-1-text/,
+      /\.highlight-step,\s*\.highlight-play\s*\{[^}]*color:\s*var\(--color-ink/,
     );
     expect(css).toMatch(
       /\.highlight-step:hover,\s*\.highlight-play:hover\s*\{[^}]*background:\s*var\(--color-season-1[^}]*color:\s*var\(--color-season-1-on/,
