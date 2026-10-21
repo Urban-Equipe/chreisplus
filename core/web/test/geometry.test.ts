@@ -35,10 +35,11 @@ describe("sharp geometry", () => {
             context.includes("entry-card__circle") ||
             context.includes("start-kreis") ||
             context.includes("highlight-step") ||
-            context.includes("highlight-dot");
+            context.includes("highlight-dot") ||
+            context.includes("site-fuss");
           expect(
             allowed,
-            `${file}: circle radius without category chip or start hero`,
+            `${file}: circle radius without category chip, start hero, or footer`,
           ).toBe(true);
           continue;
         }
