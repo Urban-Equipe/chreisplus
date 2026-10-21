@@ -182,6 +182,15 @@ describe("EintragsKarte theming", () => {
     );
   });
 
+  it("drops the card lift when motion is reduced", () => {
+    const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
+    const start = css.indexOf("(prefers-reduced-motion: reduce)");
+    const slice = css.slice(start, start + 900);
+
+    expect(slice).toContain(".entry-card:hover:not(:has(a:focus-visible))");
+    expect(slice).toContain("transform: none");
+  });
+
   it("keeps the non-colour hover and focus cue on marker links", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
     const rule =

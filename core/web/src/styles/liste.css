@@ -322,7 +322,7 @@ html {
     transition: none;
   }
 
-  .entry-card:hover,
+  .entry-card:hover:not(:has(a:focus-visible)),
   .entry-card:hover .entry-card__media > img,
   .entry-card:hover .entry-card__illustration,
   .entry-card[data-layout="a"]:hover .entry-card__circle--lg,
