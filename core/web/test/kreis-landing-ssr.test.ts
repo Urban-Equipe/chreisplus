@@ -120,6 +120,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).not.toContain('class="filter-bar"');
     expect(html).not.toContain("abo-panel");
     expect(headingText(html)).toEqual([
+      "Empfohlen im Kreis 1",
       "Mittwoch, 02. September 2026",
       "Alles in deinem Quartier",
       "Entdecken",
@@ -149,6 +150,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('content="noindex"');
     expect(html).toContain("Keine Einträge.");
     expect(html).not.toContain("Zufallstreffer");
+    expect(html).not.toContain("Empfohlen im Kreis 2");
     expect(html).not.toContain('type="application/ld+json"');
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/2/"');
     expect(html).toContain('href="/de/karte/kreis/2/"');
