@@ -373,7 +373,9 @@ describe("viewport card markup", () => {
 
   it("keeps a hidden list item off the map card grid", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
-    expect(css).toMatch(/\.eintrags-liste > li\[hidden\]\s*\{\s*display:\s*none;/);
+    expect(css).toMatch(
+      /\.eintrags-liste > li\[hidden\]\s*\{\s*display:\s*none;/,
+    );
   });
 
   it("ships a hidden viewport empty note on the map page list", () => {
