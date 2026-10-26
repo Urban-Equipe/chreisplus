@@ -195,6 +195,46 @@ fotos:
     pa027: assets/merkurplatz.jpeg
     pa104: assets/kantonsspital.jpeg
     pa111: assets/polyterrasse.jpeg
+    pa016:
+      datei: assets/allmend_brunau.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2025"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=3661f796-709f-409d-9e56-bbfe7ac65425"
+    pa018:
+      datei: assets/rieterpark.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2011"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=026f173e-bda3-4128-aea3-b674768cc197"
+    pa019:
+      datei: assets/villa_schoenberg.jpg
+      urheber: "Baugeschichtliches Archiv, Grünig Maurice K., 2020"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=19991169-9752-46f4-9b3f-6986ad321eb7"
+    pa022:
+      datei: assets/buerkliplatz.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2024"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=5f61ef11-7223-4903-be3e-fc24d17a505f"
+    pa033:
+      datei: assets/schanzengraben.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2024"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=c90faae2-66a7-43b7-81b0-0fece5abe9bf"
+    pa037:
+      datei: assets/muraltengut.jpg
+      urheber: "Baugeschichtliches Archiv, Grünig Maurice K., 2006"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=c414ca49-c92a-4020-b38e-0eb7fa902ae8"
+    pa039:
+      datei: assets/general_guisan_quai.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2024"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=86ce565e-a1db-4650-8349-40412590aa43"
+    pa040:
+      datei: assets/buerkliterrasse.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2012"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=cb812a49-8319-4513-a218-307e366b738a"
+    pa041:
+      datei: assets/utoquai.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2024"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=db42e898-05e0-4f54-ae04-a41833a0984b"
+    pa048:
+      datei: assets/irisgarten_belvoirpark.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2011"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=1c1c96f8-c774-435e-9725-b0cd778ea52e"
 lizenz: cc0
 bildrechte: keine
 aktiv: true

@@ -101,21 +101,46 @@ def _load_fotos(raw: dict, quelle_path: Path) -> LocalFotos | None:
     if parsed.scheme not in ("http", "https") or parsed.netloc == "":
         raise ValueError(f"fotos quelle_url must be an http(s) URL: {quelle_url}")
     dateien: dict[str, str] = {}
+    nachweise: dict[str, tuple[str, str]] = {}
     for key, rel in item["dateien"].items():
-        resolved = _resolve_source_file(quelle_path, rel, kind="fotos")
+        file_rel, credit = _foto_datei(rel, urheber, quelle_url)
+        resolved = _resolve_source_file(quelle_path, file_rel, kind="fotos")
         if not resolved.is_file():
-            raise ValueError(f"fotos file not found: {rel}")
+            raise ValueError(f"fotos file not found: {file_rel}")
         body = resolved.read_bytes()
         if _foto_extension(body) is None:
-            raise ValueError(f"fotos file is not a JPEG, PNG or WebP: {rel}")
+            raise ValueError(f"fotos file is not a JPEG, PNG or WebP: {file_rel}")
         dateien[str(key)] = str(resolved)
+        if credit is not None:
+            nachweise[str(key)] = credit
     return LocalFotos(
         herkunft=item["herkunft"],
         lizenz=lizenz,
         urheber=urheber,
         quelle_url=quelle_url,
         dateien=dateien,
+        nachweise=nachweise,
     )
+
+
+def _foto_datei(
+    rel: object, urheber: str, quelle_url: str
+) -> tuple[str, tuple[str, str] | None]:
+    if isinstance(rel, str):
+        return rel, None
+    if not isinstance(rel, dict):
+        raise TypeError("fotos dateien entry must be a path or a datei object")
+    file_rel = rel["datei"]
+    own_urheber = rel["urheber"]
+    own_url = rel["quelle_url"]
+    if not isinstance(own_urheber, str) or own_urheber.strip() == "":
+        raise ValueError("fotos urheber must be a non-empty string")
+    parsed = urlparse(own_url)
+    if parsed.scheme not in ("http", "https") or parsed.netloc == "":
+        raise ValueError(f"fotos quelle_url must be an http(s) URL: {own_url}")
+    if (own_urheber, own_url) == (urheber, quelle_url):
+        return file_rel, None
+    return file_rel, (own_urheber, own_url)
 
 
 def _static_image_file(quelle_path: Path, raw_file: object) -> Path:

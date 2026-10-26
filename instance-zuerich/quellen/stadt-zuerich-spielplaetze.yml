@@ -230,6 +230,10 @@ fotos:
     sp323: assets/glaubten_müsel_süd.jpeg
     sp374: assets/grünwald.jpeg
     sp052: assets/artergut.jpeg
+    sp180:
+      datei: assets/strandbad_wollishofen.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2014"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=98d1af1b-b667-421f-8c7e-b12f46b143e4"
 lizenz: cc0
 bildrechte: cc0
 aktiv: true

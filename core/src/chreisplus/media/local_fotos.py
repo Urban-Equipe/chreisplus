@@ -57,6 +57,9 @@ def overlay_local_fotos(
             path = fotos.dateien.get(key)
             if path is None:
                 continue
+            urheber, quelle_url = fotos.nachweise.get(
+                key, (fotos.urheber, fotos.quelle_url)
+            )
             body = Path(path).read_bytes()
             extension = _extension_for_body(body)
             if extension is None:
@@ -80,9 +83,9 @@ def overlay_local_fotos(
                 "bilder": [
                     {
                         "bild_url": f"/bilder/{source.id}/{filename}",
-                        "bild_quelle_url": fotos.quelle_url,
+                        "bild_quelle_url": quelle_url,
                         "bild_herkunft": fotos.herkunft,
-                        "bild_urheber": fotos.urheber,
+                        "bild_urheber": urheber,
                         "bild_lizenz": fotos.lizenz,
                     }
                 ]

@@ -987,6 +987,37 @@ def test_loads_fotos_next_to_the_source(tmp_path: Path):
     assert source.fotos.dateien == {"pa046": str(jpeg.resolve())}
 
 
+def test_fotos_file_can_carry_its_own_credit(tmp_path: Path):
+    path = tmp_path / "places.yml"
+    path.write_text(
+        FOTOS_YML.replace(
+            "    pa046: assets/park.jpeg",
+            """\
+    pa046: assets/park.jpeg
+    pa041:
+      datei: assets/utoquai.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2024"
+      quelle_url: https://baz.e-pics.ethz.ch/#detail-asset=db42e898-05e0-4f54-ae04-a41833a0984b
+""",
+        ),
+        encoding="utf-8",
+    )
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "park.jpeg").write_bytes(JPEG_MAGIC)
+    utoquai = tmp_path / "assets" / "utoquai.jpg"
+    utoquai.write_bytes(JPEG_MAGIC)
+
+    source = load_quelle_file(path)
+
+    assert source.fotos.dateien["pa046"].endswith("park.jpeg")
+    assert source.fotos.dateien["pa041"] == str(utoquai.resolve())
+    assert "pa046" not in source.fotos.nachweise
+    assert source.fotos.nachweise["pa041"] == (
+        "Baugeschichtliches Archiv, Haller Juliet, 2024",
+        "https://baz.e-pics.ethz.ch/#detail-asset=db42e898-05e0-4f54-ae04-a41833a0984b",
+    )
+
+
 def test_fotos_rejects_missing_or_non_http_quelle_url(tmp_path: Path):
     path = tmp_path / "places.yml"
     (tmp_path / "assets").mkdir()

@@ -150,9 +150,12 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert spielplaetze.fotos.lizenz == "cc-by-sa-4.0"
     assert spielplaetze.fotos.urheber == "Urban Equipe, 2026"
     assert spielplaetze.fotos.quelle_url == "https://urban-equipe.ch"
-    assert len(spielplaetze.fotos.dateien) == 15
+    assert len(spielplaetze.fotos.dateien) == 16
     assert "sp192" in spielplaetze.fotos.dateien
     assert spielplaetze.fotos.dateien["sp052"].endswith("artergut.jpeg")
+    assert spielplaetze.fotos.nachweise["sp180"][0].startswith(
+        "Baugeschichtliches Archiv"
+    )
 
     assert park.id == "stadt-zuerich-park"
     assert park.url == PARK_URL
@@ -165,11 +168,13 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert park.fotos.lizenz == "cc-by-sa-4.0"
     assert park.fotos.urheber == "Urban Equipe, 2026"
     assert park.fotos.quelle_url == "https://urban-equipe.ch"
-    assert len(park.fotos.dateien) == 18
+    assert len(park.fotos.dateien) == 28
     assert "pa046" in park.fotos.dateien
     assert park.fotos.dateien["pa025"].endswith("villa_hohenbühl.jpeg")
     assert park.fotos.dateien["pa104"].endswith("kantonsspital.jpeg")
     assert park.fotos.dateien["pa111"].endswith("polyterrasse.jpeg")
+    assert park.fotos.nachweise["pa041"][0].startswith("Baugeschichtliches Archiv")
+    assert park.fotos.dateien["pa022"].endswith("buerkliplatz.jpg")
 
     assert jugendtreff.id == "stadt-zuerich-jugendtreff"
     assert jugendtreff.url == JUGENDTREFF_URL
