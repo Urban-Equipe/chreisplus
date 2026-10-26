@@ -216,6 +216,8 @@ def test_all_zuerich_opendata_sources_load_without_network():
         "132",
         "72",
         "96",
+        "158",
+        "161",
     ]
     assert tourismus.mapping["lat"] == "geoCoordinates.latitude"
     assert tourismus.mapping["lon"] == "geoCoordinates.longitude"
