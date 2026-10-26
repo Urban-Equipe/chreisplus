@@ -1,0 +1,33 @@
+id: qv-albisrieden
+name: Agenda Albisrieden
+organisation:
+  name: Quartierverein Albisrieden
+  website: https://zuerich-albisrieden.ch/de/Home
+adapter: crawl
+url: https://zuerich-albisrieden.ch/de/Agenda
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: "#content table tbody tr"
+selectors:
+  title: "td:nth-child(2) a"
+  url: "td:nth-child(2) a::attr(href)"
+  karte_datum: "td:first-child .short"
+follow:
+  url: url
+  selectors:
+    description: "#calendar .description::html"
+    ort: "#calendar .details address"
+  required: false
+mapping:
+  titel: title
+  beschreibung:
+    path: description
+    transform: html_text
+  weblokalisierung: url
+  adresse: ort
+defaults:
+  kategorien: [treffen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

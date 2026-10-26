@@ -22,6 +22,9 @@ from chreisplus.transform.mapping import get_by_dotted_path
 MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
 _HTML = re.compile(r"^(.*)::html\s*$")
+_FOLLOWING = re.compile(r"^(.*)::following\(([A-Za-z0-9_-]+)\)\s*$")
+_PLUS_ROOT = re.compile(r"^::plus-root\((.+)\)\s*$")
+_DATED_ITEM = re.compile(r"\d{1,2}\.")
 
 
 @dataclass(frozen=True)
@@ -254,8 +257,41 @@ def _require_complete(
         )
 
 
+_LATIN1_CHARSET = re.compile(
+    rb"(charset\s*=\s*[\"']?)(?:iso-8859-1|latin-1|windows-1252)",
+    re.IGNORECASE,
+)
+_UTF8_MARKERS = (
+    b"\xc3\xa4",
+    b"\xc3\xb6",
+    b"\xc3\xbc",
+    b"\xc3\x9f",
+    b"\xe2\x80\x93",
+    b"\xc2\xab",
+)
+
+
+def decode_html(raw: bytes) -> bytes:
+    """Keep a UTF-8 body when the page declares Latin-1.
+
+    selectolax trusts that declaration and reads the bytes as Windows-1252.
+    One illegal byte is enough to fail a strict UTF-8 decode, so a body that
+    already contains UTF-8 German letters or dashes is decoded with that byte
+    replaced.
+    """
+    if _LATIN1_CHARSET.search(raw) is None:
+        return raw
+    try:
+        raw.decode("utf-8")
+    except UnicodeDecodeError:
+        if not any(marker in raw for marker in _UTF8_MARKERS):
+            return raw
+    rewritten = _LATIN1_CHARSET.sub(rb"\1utf-8", raw, count=1)
+    return rewritten.decode("utf-8", errors="replace").encode("utf-8")
+
+
 def _rel_next(html: bytes, page_url: str) -> str | None:
-    tree = HTMLParser(html)
+    tree = HTMLParser(decode_html(html))
     for css in ("link[rel=next]", "a[rel=next]"):
         found = tree.css(css)
         if found:
@@ -273,7 +309,7 @@ def _extract_page(
     page_url: str,
     exclude: tuple[str, ...] = (),
 ) -> list[dict[str, Any]]:
-    tree = HTMLParser(html)
+    tree = HTMLParser(decode_html(html))
     rows: list[dict[str, Any]] = []
     try:
         nodes = tree.css(item_selector)
@@ -373,7 +409,7 @@ def _apply_follow(
         fetched += 1
         if external_id is not None:
             followed_ok[external_id] = fingerprint
-        tree = HTMLParser(html)
+        tree = HTMLParser(decode_html(html))
         _apply_exclude(tree, follow.exclude)
         extracted = {
             key: _extract_field(tree, spec, follow_url)
@@ -493,6 +529,58 @@ def _apply_enrichment(
     return issues
 
 
+def _attr_value(node: Any, attr: str, page_url: str) -> str | None:
+    raw = node.attributes.get(attr.lower()) or node.attributes.get(attr)
+    if raw is None:
+        return None
+    value = str(raw).strip()
+    if attr.lower() in {"href", "src", "data-link", "data-src"}:
+        if not value:
+            return None
+        if value.startswith(("http://", "https://", "file:")):
+            return value
+        return urljoin(page_url, value)
+    return value or None
+
+
+def _plus_root_text(node: Any, css: str) -> str | None:
+    if not css:
+        raise ValueError("invalid selector '::plus-root'")
+    own = re.sub(r"\s+", " ", node.text(deep=True) or "").strip()
+    root = node
+    while root.parent is not None:
+        root = root.parent
+    try:
+        found = root.css(css)
+    except Exception as exc:
+        raise ValueError(f"invalid selector {css!r}") from exc
+    extra = (found[0].text(strip=True) if found else "") or ""
+    value = f"{own} {extra}".strip()
+    return value or None
+
+
+def _following_node(node: Any, css: str) -> Any | None:
+    if not css:
+        raise ValueError("invalid selector '::following'")
+    origin = node.tag
+    sibling = node.next
+    while sibling is not None:
+        tag = sibling.tag
+        if tag == origin and _DATED_ITEM.search(sibling.text(strip=True) or ""):
+            return None
+        if tag and tag != "-text":
+            if tag == css:
+                return sibling
+            try:
+                found = sibling.css(css)
+            except Exception as exc:
+                raise ValueError(f"invalid selector {css!r}") from exc
+            if found:
+                return found[0]
+        sibling = sibling.next
+    return None
+
+
 def _inner_html(node: Any) -> str:
     parts: list[str] = []
     child = node.child
@@ -504,7 +592,13 @@ def _inner_html(node: Any) -> str:
 
 def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     stripped = spec.strip()
-    if "::html" in stripped and "::attr(" in stripped:
+    if (
+        sum(
+            token in stripped
+            for token in ("::html", "::attr(", "::following(", "::plus-root(")
+        )
+        > 1
+    ):
         raise ValueError(f"invalid selector {spec!r}")
     html_match = _HTML.fullmatch(stripped)
     if html_match:
@@ -521,6 +615,16 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
             target = node
         value = _inner_html(target).strip()
         return value or None
+    plus_root = _PLUS_ROOT.fullmatch(stripped)
+    if plus_root:
+        return _plus_root_text(node, plus_root.group(1).strip())
+    following = _FOLLOWING.fullmatch(stripped)
+    if following:
+        css, attr = following.group(1).strip(), following.group(2)
+        found = _following_node(node, css)
+        if found is None:
+            return None
+        return _attr_value(found, attr, page_url)
     match = _ATTR.fullmatch(stripped)
     if match:
         css, attr = match.group(1).strip(), match.group(2)
@@ -534,17 +638,7 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
             attr_node = found[0]
         else:
             attr_node = node
-        raw = attr_node.attributes.get(attr.lower()) or attr_node.attributes.get(attr)
-        if raw is None:
-            return None
-        value = str(raw).strip()
-        if attr.lower() in {"href", "src", "data-link", "data-src"}:
-            if not value:
-                return None
-            if value.startswith(("http://", "https://", "file:")):
-                return value
-            return urljoin(page_url, value)
-        return value
+        return _attr_value(attr_node, attr, page_url)
     try:
         found = node.css(stripped)
     except Exception as exc:

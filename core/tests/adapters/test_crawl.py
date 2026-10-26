@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from chreisplus.adapters.crawl import FollowPrior, listing_fingerprint
+from chreisplus.adapters.crawl import FollowPrior, _extract_page, listing_fingerprint
 from chreisplus.adapters.files import get_payload as real_get_payload
 from chreisplus.adapters.registry import fetch, fetch_batch
 from chreisplus.register.models import CrawlEnrichment, CrawlFollow, Source
@@ -977,3 +977,52 @@ def test_listing_exclude_strips_copiar_input(tmp_path: Path):
     assert "Copiar" not in rows[0]["title"]
     assert "Copiar" not in (rows[0]["heading_html"] or "")
     assert "<input" not in (rows[0]["heading_html"] or "").lower()
+
+
+def test_utf8_body_wins_over_declared_latin1():
+    html = (
+        b"<meta http-equiv='content-type' content='text/html; charset=iso-8859-1'>"
+        b"\x9f<b>DO 19. Nov. 19\xe2\x80\x9321 F\xc3\xbchrung</b>"
+    )
+    rows = _extract_page(
+        html,
+        "b",
+        {"karte_datum": "::html"},
+        page_url="https://example.org/",
+    )
+    assert rows == [{"karte_datum": "DO 19. Nov. 19–21 Führung"}]
+
+
+def test_plus_root_appends_the_page_heading():
+    html = b"<h1>Agenda 2026</h1><ul><li>Do, 5.3. <b>Info-Podium</b></li></ul>"
+    rows = _extract_page(
+        html,
+        "li",
+        {"karte_datum": "::plus-root(h1)", "title": "b"},
+        page_url="https://8008.ch/",
+    )
+    assert rows == [
+        {"karte_datum": "Do, 5.3. Info-Podium Agenda 2026", "title": "Info-Podium"}
+    ]
+
+
+def test_following_image_skips_link_bold_and_stops_at_next_date():
+    html = (
+        b"<div>"
+        b"<b>SA 31. Okt. 10 Uhr | Tierheim</b><br>"
+        b"<b><a href='mailto:a@b.ch'>Anmeldung</a></b>"
+        b"<img src='Bilder/tier.jpg'>"
+        b"<b>FR 13. Nov. 18.15 Uhr | Umzug</b>"
+        b"<img src='Bilder/umzug.jpg'>"
+        b"</div>"
+    )
+    rows = _extract_page(
+        html,
+        "b:not(:has(a))",
+        {"title": "::html", "image": "img::following(src)"},
+        page_url="https://www.zuerich-fluntern.ch/index.php?nav=3",
+    )
+    assert [row["image"] for row in rows] == [
+        "https://www.zuerich-fluntern.ch/Bilder/tier.jpg",
+        "https://www.zuerich-fluntern.ch/Bilder/umzug.jpg",
+    ]

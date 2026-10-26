@@ -1,0 +1,43 @@
+id: qv-hottingen
+name: Kalender Hottingen
+organisation:
+  name: Quartierverein Hottingen
+  website: https://www.hottingen.ch
+adapter: crawl
+url: https://www.hottingen.ch/kalender-gesamt.html
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: div.grid-x.event
+selectors:
+  title: h2.name
+  url: figure a::attr(href)
+  karte_datum: p.date
+  image: figure img::attr(src)
+mapping:
+  titel: title
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung: url
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+follow:
+  url: url
+  selectors:
+    detail: .content::html
+  required: false
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

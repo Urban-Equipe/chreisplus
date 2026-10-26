@@ -1,0 +1,36 @@
+id: qv-fluntern
+name: Termine Fluntern
+organisation:
+  name: Quartierverein Fluntern
+  website: https://www.zuerich-fluntern.ch
+adapter: crawl
+url: https://www.zuerich-fluntern.ch/index.php?nav=3&screen=1
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: title
+item_selector: 'table:has(a[name=termine]) + table div.l0 > b:not(:has(a))'
+selectors:
+  title: "::html"
+  karte_datum: "::html"
+  image: img::following(src)
+mapping:
+  titel:
+    path: title
+    transform: html_text
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+  weblokalisierung: https://www.zuerich-fluntern.ch/index.php?nav=3&screen=1#termine
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

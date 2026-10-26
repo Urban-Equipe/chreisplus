@@ -1,0 +1,31 @@
+id: qv-oberstrass
+name: Agenda Oberstrass
+organisation:
+  name: Quartierverein Oberstrass
+  website: https://www.qvo.ch
+adapter: crawl
+url: https://www.qvo.ch/agenda/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: .sbi-alist-row
+selectors:
+  title: h3
+  url: a::attr(href)
+mapping:
+  titel: title
+  weblokalisierung: url
+  beschreibung:
+    path: detail
+    transform: html_text
+defaults:
+  kategorien: [treffen]
+follow:
+  url: url
+  selectors:
+    detail: "#agenda-single-text::html"
+    karte_datum: "#agenda-single-text-data"
+  required: false
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
