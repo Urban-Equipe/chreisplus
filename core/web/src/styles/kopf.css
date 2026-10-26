@@ -145,6 +145,26 @@
   .site-menu__tools {
     display: contents;
   }
+
+  /* Search page only: the open band belongs to the header box, under the hairline. */
+  .site-header--suche .header-search {
+    display: contents;
+  }
+
+  .site-header--suche .header-search__toggle {
+    align-self: end;
+    grid-column: 5;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .site-header--suche .header-search--open .header-search__panel {
+    animation: none;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    position: static;
+    top: auto;
+  }
 }
 
 .site-header__nav {

@@ -143,6 +143,19 @@ describe("SiteKopf and card-list markup", () => {
     );
   });
 
+  it("places the search-page band in the header flow", () => {
+    const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
+    const page = readFileSync(
+      join(webRoot, "src/pages/de/suche/index.astro"),
+      "utf8",
+    );
+
+    expect(page).toContain('class="suche-scroll"');
+    expect(css).toMatch(
+      /\.site-header--suche \.header-search--open \.header-search__panel\s*\{[^}]*position:\s*static/s,
+    );
+  });
+
   it("paints the sticky header through the notch safe area", () => {
     const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
     const head = readFileSync(
