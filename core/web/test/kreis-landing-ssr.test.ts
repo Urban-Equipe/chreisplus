@@ -112,14 +112,15 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('href="/de/karte/kreis/1/"');
     expect(html).toContain("data-karte");
     expect(html).toContain("/de/aktivitaet/woche/");
-    expect(html).toContain("Aktivitäten anzeigen");
-    expect(html).toContain("Treffpunkte anzeigen");
+    expect(html).toContain("Alle Aktivitäten ansehen");
+    expect(html).toContain("Alle Treffpunkte ansehen");
     expect(html).not.toContain("Alle anzeigen");
     expect(html).not.toContain('content="noindex"');
     expect(html).toContain('type="application/ld+json"');
     expect(html).not.toContain('class="filter-bar"');
     expect(html).not.toContain("abo-panel");
     expect(headingText(html)).toEqual([
+      "Empfohlen im Kreis 1",
       "Mittwoch, 02. September 2026",
       "Alles in deinem Quartier",
       "Entdecken",
@@ -149,6 +150,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('content="noindex"');
     expect(html).toContain("Keine Einträge.");
     expect(html).not.toContain("Zufallstreffer");
+    expect(html).not.toContain("Empfohlen im Kreis 2");
     expect(html).not.toContain('type="application/ld+json"');
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/2/"');
     expect(html).toContain('href="/de/karte/kreis/2/"');
@@ -199,7 +201,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain('id="stadt-heute"');
       expect(html).toContain('class="activity-day__date"');
       expect(headingText(html)).toEqual([
-        "Dienstag, 01. September 2026",
+        "Aktuell am Dienstag, 01. September 2026",
         "Mittwoch, 02. September 2026",
         "Donnerstag, 03. September 2026",
         "Was läuft wo?",

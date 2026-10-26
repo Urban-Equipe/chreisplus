@@ -5,6 +5,7 @@ import { parse } from "yaml";
 export type StartCopy = {
   titel: string;
   untertitel: string;
+  empfohlen: string | null;
 };
 
 /** Instance `start.yml`. Missing or incomplete copy means the start line stays the heading. */
@@ -31,5 +32,9 @@ export function loadStartCopy(instanceDir: string): StartCopy | null {
   if (titel === "" || untertitel === "") {
     return null;
   }
-  return { titel, untertitel };
+  const empfohlen =
+    typeof doc.empfohlen === "string" && doc.empfohlen.trim() !== ""
+      ? doc.empfohlen.trim()
+      : null;
+  return { titel, untertitel, empfohlen };
 }

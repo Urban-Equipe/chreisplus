@@ -34,7 +34,18 @@ describe("loadStartCopy", () => {
     ).toEqual({
       titel: "Was gibt es?",
       untertitel: "Finde es.",
+      empfohlen: null,
     });
+  });
+
+  it("reads an optional empfohlen line", () => {
+    expect(
+      loadStartCopy(
+        tmpInstance(
+          'titel: "Was gibt es?"\nuntertitel: "Finde es."\nempfohlen: "Empfohlen für Zürich"\n',
+        ),
+      )?.empfohlen,
+    ).toBe("Empfohlen für Zürich");
   });
 
   it("returns null when either line is missing", () => {
