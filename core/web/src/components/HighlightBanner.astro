@@ -4,13 +4,20 @@ import "../styles/highlight.css";
 
 interface Props {
   cards: HighlightCard[];
+  heading?: string | null;
 }
 
-const { cards } = Astro.props;
+const { cards, heading = null } = Astro.props;
 ---
 
 {cards.length > 0 && (
-  <section class="highlight" aria-label="Hervorhebungen" data-highlight>
+  <section
+    class="highlight"
+    aria-label={heading === null ? "Hervorhebungen" : undefined}
+    aria-labelledby={heading === null ? undefined : "start-empfohlen"}
+    data-highlight
+  >
+    {heading !== null && <h2 id="start-empfohlen">{heading}</h2>}
     <div class="highlight-frame">
     <ol class="highlight-track" tabindex="0" aria-label="Hervorhebungen">
       {cards.map((card, index) => (

@@ -7,6 +7,7 @@ import { loadHervorhebungenSnapshot } from "../lib/hervorhebung/snapshot";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadQuellenAktivSnapshot } from "../lib/quellen/aktiv";
+import { loadStartCopy } from "../lib/start/copy";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import { resolveNow } from "../lib/zeit/now";
 import HighlightBanner from "./HighlightBanner.astro";
@@ -35,4 +36,7 @@ const cards = highlightCards(
 );
 ---
 
-<HighlightBanner cards={cards} />
+<HighlightBanner
+  cards={cards}
+  heading={loadStartCopy(instanceDir)?.empfohlen ?? null}
+/>

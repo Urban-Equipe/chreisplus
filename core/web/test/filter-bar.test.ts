@@ -20,7 +20,7 @@ describe("FilterBar", () => {
       join(webRoot, "src/components/KategorieLeiste.astro"),
       "utf8",
     );
-    expect(leiste).toContain("Was möchtest du tun?");
+    expect(leiste).toContain("Was möchtest du machen?");
     expect(leiste).toContain('class="kategorie-leiste"');
     for (const page of [
       "src/components/KarteSeite.astro",

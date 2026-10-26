@@ -189,6 +189,7 @@ void Astro.request.url;
               class="activity-day__date"
               id={index === 0 ? "stadt-heute" : undefined}
             >
+              {day.dayKey === landing.activities.todayKey && "Aktuell am "}
               <time datetime={day.dayKey}>
                 {dayFormatter.format(dayHeadingInstant(day.dayKey))}
               </time>
@@ -215,7 +216,7 @@ void Astro.request.url;
         ))}
           {activityEmpty && <p>Keine Einträge.</p>}
           <a class="kreis-more" href={agendaFilterPath(activityState, base)}>
-            Aktivitäten anzeigen
+            Alle Aktivitäten ansehen
           </a>
         </section>
         <GebietKarte
