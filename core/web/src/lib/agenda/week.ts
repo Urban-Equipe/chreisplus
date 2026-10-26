@@ -135,9 +135,18 @@ const MONTH_HEADING = new Intl.DateTimeFormat("de-CH", {
   year: "numeric",
 });
 
+const DAY_NAME = new Intl.DateTimeFormat("de-CH", {
+  timeZone: "Europe/Zurich",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
 export type AgendaKalenderCell = {
   dayKey: string | null;
   label: string;
+  labelLong: string;
   disabled: boolean;
   selected: boolean;
   today: boolean;
@@ -193,6 +202,7 @@ export function agendaKalenderMonth(
       cells.push({
         dayKey: null,
         label: "",
+        labelLong: "",
         disabled: true,
         selected: false,
         today: false,
@@ -203,6 +213,7 @@ export function agendaKalenderMonth(
     cells.push({
       dayKey,
       label: String(day),
+      labelLong: DAY_NAME.format(zurichMidnight(year, month, day)),
       disabled: dayKey < todayKey,
       selected: dayKey === selectedKey,
       today: dayKey === todayKey,

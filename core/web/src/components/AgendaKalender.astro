@@ -21,15 +21,13 @@ const month = Number(selected.slice(5, 7));
 const view = agendaKalenderMonth(year, month, today, selected);
 ---
 
-<div
+<dialog
   class="filter-bar__kalender"
   id="agenda-kalender"
-  hidden
   data-agenda-kalender
   data-today={today}
   data-selected={selected}
   data-path={path}
-  role="dialog"
   aria-label="Kalender"
 >
   <div class="filter-bar__kalender-head">
@@ -81,7 +79,7 @@ const view = agendaKalenderMonth(year, month, today, selected);
   </div>
   <div class="filter-bar__kalender-grid" data-agenda-kalender-grid>
     {AGENDA_KALENDER_DOW.map((d) => (
-      <span class="filter-bar__kalender-dow">{d}</span>
+      <span class="filter-bar__kalender-dow" aria-hidden="true">{d}</span>
     ))}
     {view.cells.map((cell) =>
       cell.dayKey === null ? (
@@ -99,12 +97,13 @@ const view = agendaKalenderMonth(year, month, today, selected);
           ]}
           href={agendaVonHref(path, today, cell.dayKey)}
           aria-current={cell.selected ? "date" : undefined}
+          aria-label={cell.labelLong}
         >
           {cell.label}
         </a>
       ),
     )}
   </div>
-</div>
+</dialog>
 
 <script src="../scripts/agenda-kalender-client.ts"></script>

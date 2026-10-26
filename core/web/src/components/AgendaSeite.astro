@@ -132,58 +132,61 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--wide">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--wide">
       <Header base={base} filterState={state} view="agenda" />
-      {heading.length === 0 ? (
-        <h1>Agenda</h1>
-      ) : (
-        <h1 class="visually-hidden">{heading}</h1>
-      )}
-      <FilterBar
-        state={state}
-        base={base}
-        current="agenda"
-        agendaVon={von}
-        agendaToday={todayKey}
-        agendaWeekStart={weekStart}
-      />
-      <AgendaDayRail
-        days={week}
-        prevHref={prevWeek === null
-            ? null
-            : agendaFilterPath(
-                state,
-                base,
-                prevWeek === todayKey ? null : prevWeek,
-              )}
-        nextHref={agendaFilterPath(state, base, nextWeek)}
-      />
-      <AgendaDayGroups
-        groups={remainingGroups}
-        entities={entities}
-        labelByKey={labelByKey}
-        base={base}
-        themeAssets={themeAssets}
-        quartiere={quartiere}
-        filter={state}
-        dayFormatter={dayFormatter}
-        sectionIdForDay={(key) => `tag-${key}`}
-      />
-      <AboPanel
-        state={state}
-        mount="agenda"
-        base={base}
-        labelByKey={labelByKey}
-        quartierNameBySlug={quartierNameBySlug}
-        empty={rows.length === 0}
-      />
-      <KategorieLeiste
-        state={state}
-        base={base}
-        current="agenda"
-        agendaVon={von}
-      />
+      <main id="inhalt" tabindex="-1">
+        {heading.length === 0 ? (
+          <h1>Agenda</h1>
+        ) : (
+          <h1 class="visually-hidden">{heading}</h1>
+        )}
+        <FilterBar
+          state={state}
+          base={base}
+          current="agenda"
+          agendaVon={von}
+          agendaToday={todayKey}
+          agendaWeekStart={weekStart}
+        />
+        <AgendaDayRail
+          days={week}
+          prevHref={prevWeek === null
+              ? null
+              : agendaFilterPath(
+                  state,
+                  base,
+                  prevWeek === todayKey ? null : prevWeek,
+                )}
+          nextHref={agendaFilterPath(state, base, nextWeek)}
+        />
+        <AgendaDayGroups
+          groups={remainingGroups}
+          entities={entities}
+          labelByKey={labelByKey}
+          base={base}
+          themeAssets={themeAssets}
+          quartiere={quartiere}
+          filter={state}
+          dayFormatter={dayFormatter}
+          sectionIdForDay={(key) => `tag-${key}`}
+        />
+        <AboPanel
+          state={state}
+          mount="agenda"
+          base={base}
+          labelByKey={labelByKey}
+          quartierNameBySlug={quartierNameBySlug}
+          empty={rows.length === 0}
+        />
+        <KategorieLeiste
+          state={state}
+          base={base}
+          current="agenda"
+          agendaVon={von}
+        />
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

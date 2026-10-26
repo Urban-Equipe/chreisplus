@@ -66,29 +66,32 @@ const stateFor = (typ: FilterState["typ"]): FilterState => ({
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--wide">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--wide">
       <Header base={base} activeType={null} />
-      <h1>Karte</h1>
-      <p>
-        <a href={listHubPath(base)}>Liste</a>
-        <a href={agendaHubPath(base)}>Agenda</a>
-      </p>
-      <ul class="hub-links">
-        {LIST_TYPES.map((typ) => (
-            <li>
-              <a href={karteFilterPath(stateFor(typ), base)}>{LIST_HEADING[typ]}</a>
-            </li>
-          ))}
-      </ul>
-      <AboPanel
-        state={state}
-        mount="karte"
-        base={base}
-        labelByKey={labelByKey}
-        quartierNameBySlug={quartierNameBySlug}
-        empty={false}
-      />
+      <main id="inhalt" tabindex="-1">
+        <h1>Karte</h1>
+        <p>
+          <a href={listHubPath(base)}>Liste</a>
+          <a href={agendaHubPath(base)}>Agenda</a>
+        </p>
+        <ul class="hub-links">
+          {LIST_TYPES.map((typ) => (
+              <li>
+                <a href={karteFilterPath(stateFor(typ), base)}>{LIST_HEADING[typ]}</a>
+              </li>
+            ))}
+        </ul>
+        <AboPanel
+          state={state}
+          mount="karte"
+          base={base}
+          labelByKey={labelByKey}
+          quartierNameBySlug={quartierNameBySlug}
+          empty={false}
+        />
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

@@ -246,197 +246,200 @@ const description = entityMetaDescription({
     <meta data-pagefind-meta="entitaet[content]" content="aktivitaet">
   </head>
   <body>
-    <main class="page-shell page-shell--wide">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--wide">
       <Header base={base} activeType="aktivitaet" />
-      <div class="page-shell page-shell--aktivitaet">
-        <article class="aktivitaet" style={detailStyles} data-pagefind-body>
-          <div class="aktivitaet__frame">
-            {detailModel.image.kind === "url" && (
-              <div class="detail-hero__media aktivitaet__bild">
-                <img
-                  class="detail-hero__bild aktivitaet__bild"
-                  src={detailModel.image.src}
-                  alt={detailModel.image.alt}
-                />
-                <BildNachweis nachweis={detailModel.imageNachweis} pageUrl={Astro.url.href} />
-              </div>
-            )}
-            {detailModel.image.kind === "tint" && (
-              <div
-                class="detail-hero__bild detail-hero__bild--tint aktivitaet__bild"
-                aria-hidden="true"
-              >
-              </div>
-            )}
-            {showTime && (
-              <div class="detail-when aktivitaet__when">
-                <aside aria-label="Datum und Zeit">
-                  {whenDateIso !== null && whenDateVisible !== "" && (
-                    <p class="detail-when__date">
-                      <time datetime={whenDateIso}>{whenDateVisible}</time>
-                      {showEndeDate && ende !== null && (
-                        <>
-                          {" – "}
-                          <time datetime={ende}>{endeDate}</time>
-                        </>
-                      )}
-                    </p>
-                  )}
-                  {showClock && (
-                    <p class="detail-when__span">
-                      {startClock !== "" && start !== null && (
-                        <time datetime={start}>{startClock}</time>
-                      )}
-                      {endeClock !== "" && ende !== null && (
-                        <>
-                          {startClock !== "" ? " – " : ""}
-                          <time datetime={ende}>{endeClock}</time>
-                        </>
-                      )}
-                    </p>
-                  )}
-                  {wiederholung !== null && (
-                    <p class="detail-when__wiederholung">{wiederholung}</p>
-                  )}
-                </aside>
-              </div>
-            )}
-            <div class="detail-hero__copy aktivitaet__copy">
-              <h1>{title}</h1>
-              {rawBeschreibung !== null && (
-                <BeschreibungProse text={rawBeschreibung} />
+      <main id="inhalt" tabindex="-1">
+        <div class="page-shell page-shell--aktivitaet">
+          <article class="aktivitaet" style={detailStyles} data-pagefind-body>
+            <div class="aktivitaet__frame">
+              {detailModel.image.kind === "url" && (
+                <div class="detail-hero__media aktivitaet__bild">
+                  <img
+                    class="detail-hero__bild aktivitaet__bild"
+                    src={detailModel.image.src}
+                    alt={detailModel.image.alt}
+                  />
+                  <BildNachweis nachweis={detailModel.imageNachweis} pageUrl={Astro.url.href} />
+                </div>
               )}
-            </div>
-            <aside class="aktivitaet__meta" aria-label="Angaben">
-              <div class="aktivitaet__meta-body">
-                {orgName !== null && <p class="aktivitaet__org">{orgName}</p>}
-                {categoryLine !== "" && (
-                  <p class="aktivitaet__categories">{categoryLine}</p>
-                )}
-              </div>
-              <div class="aktivitaet__meta-actions">
-                <ul class="aktivitaet__tools">
-                  {calendarHref !== null && (
-                    <li>
-                      <a class="aktivitaet__tool" href={calendarHref} download={`${slugOf(entity)}.ics`}>
-                        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                          <rect x="4" y="5" width="16" height="15" fill="none" stroke="currentColor" stroke-width="2"></rect>
-                          <path d="M8 3v4M16 3v4M4 10h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-                        </svg>
-                        <span class="visually-hidden">Zum Kalender hinzufügen</span>
-                      </a>
-                    </li>
-                  )}
-                  <li>
-                    <button
-                      type="button"
-                      class="aktivitaet__tool"
-                      data-copy-url={canonical}
-                    >
-                      <svg
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path
-                          d="M12 16V6M8 9l4-4 4 4"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></path>
-                        <path
-                          d="M6 12v6h12v-6"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></path>
-                      </svg>
-                      <span class="visually-hidden">Link kopieren</span>
-                    </button>
-                  </li>
-                  <li>
-                    <HervorhebenForm
-                      base={base}
-                      eintragId={entity.id}
-                      entityTyp="aktivitaet"
-                      compact
-                    />
-                  </li>
-                </ul>
-                <p
-                  class="visually-hidden"
-                  data-share-status
-                  aria-live="polite"
-                ></p>
-              </div>
-            </aside>
-            {locationTitle !== null && (
-              <section class="aktivitaet-ort">
-                {featuresJson !== null && (
-                  <div class="aktivitaet-ort__karte">
-                    <Karte
-                      mode="locator"
-                      featuresJson={featuresJson}
-                      styleUrl={`${base}karte/basemap-style.json`}
-                      pinColor={pins.pinColor}
-                      pinStrokeColor={pins.pinStrokeColor}
-                    />
-                  </div>
-                )}
-                <div class="aktivitaet-ort__text">
-                  <h2>
-                    {locationHref !== null ? (
-                      <a href={locationHref}>{locationTitle}</a>
-                    ) : (
-                      locationTitle
+              {detailModel.image.kind === "tint" && (
+                <div
+                  class="detail-hero__bild detail-hero__bild--tint aktivitaet__bild"
+                  aria-hidden="true"
+                >
+                </div>
+              )}
+              {showTime && (
+                <div class="detail-when aktivitaet__when">
+                  <aside aria-label="Datum und Zeit">
+                    {whenDateIso !== null && whenDateVisible !== "" && (
+                      <p class="detail-when__date">
+                        <time datetime={whenDateIso}>{whenDateVisible}</time>
+                        {showEndeDate && ende !== null && (
+                          <>
+                            {" – "}
+                            <time datetime={ende}>{endeDate}</time>
+                          </>
+                        )}
+                      </p>
                     )}
-                  </h2>
-                  {locationAddress !== "" && <p>{locationAddress}</p>}
-                  {routeHref !== null && (
-                    <a class="aktivitaet-ort__route" href={routeHref} {...externalLinkAttrs(routeHref, Astro.url.href)}>
-                      Route
-                      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-                      </svg>
-                    </a>
+                    {showClock && (
+                      <p class="detail-when__span">
+                        {startClock !== "" && start !== null && (
+                          <time datetime={start}>{startClock}</time>
+                        )}
+                        {endeClock !== "" && ende !== null && (
+                          <>
+                            {startClock !== "" ? " – " : ""}
+                            <time datetime={ende}>{endeClock}</time>
+                          </>
+                        )}
+                      </p>
+                    )}
+                    {wiederholung !== null && (
+                      <p class="detail-when__wiederholung">{wiederholung}</p>
+                    )}
+                  </aside>
+                </div>
+              )}
+              <div class="detail-hero__copy aktivitaet__copy">
+                <h1>{title}</h1>
+                {rawBeschreibung !== null && (
+                  <BeschreibungProse text={rawBeschreibung} />
+                )}
+              </div>
+              <aside class="aktivitaet__meta" aria-label="Angaben">
+                <div class="aktivitaet__meta-body">
+                  {orgName !== null && <p class="aktivitaet__org">{orgName}</p>}
+                  {categoryLine !== "" && (
+                    <p class="aktivitaet__categories">{categoryLine}</p>
                   )}
                 </div>
-              </section>
-            )}
-            <div class="aktivitaet__after">
-              {sourceUrl !== null && (
-                <a class="aktivitaet__more" href={sourceUrl} {...externalLinkAttrs(sourceUrl, Astro.url.href)}>
-                  Weitere Infos
-                  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-                  </svg>
-                </a>
+                <div class="aktivitaet__meta-actions">
+                  <ul class="aktivitaet__tools">
+                    {calendarHref !== null && (
+                      <li>
+                        <a class="aktivitaet__tool" href={calendarHref} download={`${slugOf(entity)}.ics`}>
+                          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <rect x="4" y="5" width="16" height="15" fill="none" stroke="currentColor" stroke-width="2"></rect>
+                            <path d="M8 3v4M16 3v4M4 10h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                          </svg>
+                          <span class="visually-hidden">Zum Kalender hinzufügen</span>
+                        </a>
+                      </li>
+                    )}
+                    <li>
+                      <button
+                        type="button"
+                        class="aktivitaet__tool"
+                        data-copy-url={canonical}
+                      >
+                        <svg
+                          width="24"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path
+                            d="M12 16V6M8 9l4-4 4 4"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          ></path>
+                          <path
+                            d="M6 12v6h12v-6"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          ></path>
+                        </svg>
+                        <span class="visually-hidden">Link kopieren</span>
+                      </button>
+                    </li>
+                    <li>
+                      <HervorhebenForm
+                        base={base}
+                        eintragId={entity.id}
+                        entityTyp="aktivitaet"
+                        compact
+                      />
+                    </li>
+                  </ul>
+                  <p
+                    class="visually-hidden"
+                    data-share-status
+                    aria-live="polite"
+                  ></p>
+                </div>
+              </aside>
+              {locationTitle !== null && (
+                <section class="aktivitaet-ort">
+                  {featuresJson !== null && (
+                    <div class="aktivitaet-ort__karte">
+                      <Karte
+                        mode="locator"
+                        featuresJson={featuresJson}
+                        styleUrl={`${base}karte/basemap-style.json`}
+                        pinColor={pins.pinColor}
+                        pinStrokeColor={pins.pinStrokeColor}
+                      />
+                    </div>
+                  )}
+                  <div class="aktivitaet-ort__text">
+                    <h2>
+                      {locationHref !== null ? (
+                        <a href={locationHref}>{locationTitle}</a>
+                      ) : (
+                        locationTitle
+                      )}
+                    </h2>
+                    {locationAddress !== "" && <p>{locationAddress}</p>}
+                    {routeHref !== null && (
+                      <a class="aktivitaet-ort__route" href={routeHref} {...externalLinkAttrs(routeHref, Astro.url.href)}>
+                        Route
+                        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                      </a>
+                    )}
+                  </div>
+                </section>
               )}
-              <div class="aktivitaet__end">
-                <KorrekturhinweisForm
-                  base={base}
-                  eintragId={entity.id}
-                  titel={title}
-                  sourceLabel={entity.source}
-                  sourceUrl={sourceUrl}
-                  standVisible={standVisible}
-                />
-                <a class="aktivitaet__quellen" href={quellenHref}
-                  >Quellenverzeichnis</a
-                >
+              <div class="aktivitaet__after">
+                {sourceUrl !== null && (
+                  <a class="aktivitaet__more" href={sourceUrl} {...externalLinkAttrs(sourceUrl, Astro.url.href)}>
+                    Weitere Infos
+                    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                  </a>
+                )}
+                <div class="aktivitaet__end">
+                  <KorrekturhinweisForm
+                    base={base}
+                    eintragId={entity.id}
+                    titel={title}
+                    sourceLabel={entity.source}
+                    sourceUrl={sourceUrl}
+                    standVisible={standVisible}
+                  />
+                  <a class="aktivitaet__quellen" href={quellenHref}
+                    >Quellenverzeichnis</a
+                  >
+                </div>
               </div>
             </div>
-          </div>
-        </article>
-      </div>
+          </article>
+        </div>
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
     <script>
     for (const button of document.querySelectorAll("[data-copy-url]")) {
       if (!(button instanceof HTMLButtonElement)) continue;

@@ -97,6 +97,8 @@ describe("agendaKalenderMonth", () => {
       selected: false,
       disabled: false,
     });
+    expect(view.cells[1]?.labelLong).toMatch(/Dienstag/);
+    expect(view.cells[1]?.labelLong).toMatch(/September 2026/);
     expect(view.cells[8]).toMatchObject({
       dayKey: "2026-09-08",
       selected: true,

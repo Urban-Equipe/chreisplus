@@ -42,36 +42,39 @@ const jsonLd = {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--diagnose">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--diagnose">
       <Header base={base} activeType={null} />
-      {view.state === "invalid" ? (
-          <>
-            <h1>Bestätigung nicht möglich</h1>
-            <p>Der Link ist ungültig oder abgelaufen.</p>
-          </>
-        ) : view.state === "confirm" ? (
-          <>
-            <h1>Mail-Abo bestätigen</h1>
-            <p class="abo-page__meta">Scope: {view.scope}</p>
-            <p class="abo-page__meta">Intervall: {view.cadence}</p>
-            <form class="abo-form" method="post">
-              <input type="hidden" name="token" value={view.token} />
-              <button type="submit">Mail-Abo bestätigen</button>
-            </form>
-          </>
-        ) : (
-          <>
-            <h1>Mail-Abo bestätigt</h1>
-            <p class="abo-page__meta">Scope: {view.scope}</p>
-            <p class="abo-page__meta">Intervall: {view.cadence}</p>
-            <p>Ihr Mail-Abo ist aktiv.</p>
-          </>
-        )}
-      <p class="abo-page__actions">
-        <a href={`${base}de/`}>Zur Startseite</a>
-        <a href={`${base}de/liste/`}>Zur Liste</a>
-      </p>
+      <main id="inhalt" tabindex="-1">
+        {view.state === "invalid" ? (
+            <>
+              <h1>Bestätigung nicht möglich</h1>
+              <p>Der Link ist ungültig oder abgelaufen.</p>
+            </>
+          ) : view.state === "confirm" ? (
+            <>
+              <h1>Mail-Abo bestätigen</h1>
+              <p class="abo-page__meta">Scope: {view.scope}</p>
+              <p class="abo-page__meta">Intervall: {view.cadence}</p>
+              <form class="abo-form" method="post">
+                <input type="hidden" name="token" value={view.token} />
+                <button type="submit">Mail-Abo bestätigen</button>
+              </form>
+            </>
+          ) : (
+            <>
+              <h1>Mail-Abo bestätigt</h1>
+              <p class="abo-page__meta">Scope: {view.scope}</p>
+              <p class="abo-page__meta">Intervall: {view.cadence}</p>
+              <p>Ihr Mail-Abo ist aktiv.</p>
+            </>
+          )}
+        <p class="abo-page__actions">
+          <a href={`${base}de/`}>Zur Startseite</a>
+          <a href={`${base}de/liste/`}>Zur Liste</a>
+        </p>
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

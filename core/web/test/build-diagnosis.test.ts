@@ -85,7 +85,9 @@ function expectHiddenFilterHeading(html: string, label: string): void {
 }
 
 function expectDiagnoseShell(html: string): void {
-  expect(html).toMatch(/<main class="page-shell page-shell--diagnose">/);
+  expect(html).toMatch(
+    /<(?:main|div) class="page-shell page-shell--diagnose">/,
+  );
 }
 
 function expectDetailProseShell(html: string): void {

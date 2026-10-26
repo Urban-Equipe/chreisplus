@@ -1099,13 +1099,14 @@ a.agenda-rail__day:focus-visible {
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #231f20);
   border-radius: 0;
-  inset-inline-start: 0;
-  margin-block-start: 0.35rem;
-  min-inline-size: min(20rem, calc(100vw - 2rem));
+  margin: 0;
+  min-inline-size: min(20rem, calc(100vw - 1rem));
   padding: 0.75rem;
-  position: absolute;
-  top: 100%;
-  z-index: 5;
+  position: fixed;
+}
+
+.filter-bar__kalender::backdrop {
+  background: transparent;
 }
 
 .filter-bar__kalender-head {

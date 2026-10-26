@@ -32,78 +32,81 @@ const jsonLd = {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--wide">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--wide">
       <Header base={base} activeType={null} />
-      <div class="page-shell page-shell--detail-prose">
-        <h1>Rechtliches</h1>
-        <p>
-          Chreisplus wird betrieben von
-          <a
-            href="https://urban-equipe.ch"
-            {...externalLinkAttrs("https://urban-equipe.ch", Astro.url.href)}
-            >Urban Equipe</a
-          >.
-        </p>
-        <p>
-          Das Angebot entsteht in Kooperation mit dem
-          <a
-            href="https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html"
-            {...externalLinkAttrs(
-              "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html",
-              Astro.url.href,
-            )}
-          >
-            Stadt Zürich Sozialdepartement
-          </a
-          >.
-        </p>
-        <p>
-          Die Software steht unter der
-          <a
-            href="https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE"
-            {...externalLinkAttrs(
-              "https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE",
-              Astro.url.href,
-            )}
-          >
-            Apache License 2.0
-          </a
-          >.
-        </p>
-        <p>
-          Die veröffentlichten Daten stehen unter CC BY-SA 4.0. Details und
-          Downloads: <a href={`${base}de/open-data/`}>Open Data</a>.
-        </p>
-        <section id="spielregeln">
-          <h2>Spielregeln</h2>
+      <main id="inhalt" tabindex="-1">
+        <div class="page-shell page-shell--detail-prose">
+          <h1>Rechtliches</h1>
           <p>
-            Chreis+ sammelt öffentlich zugängliche Angaben zu Treffpunkten,
-            Aktivitäten und Ressourcen und veröffentlicht sie als Verzeichnis.
+            Chreisplus wird betrieben von
+            <a
+              href="https://urban-equipe.ch"
+              {...externalLinkAttrs("https://urban-equipe.ch", Astro.url.href)}
+              >Urban Equipe</a
+            >.
           </p>
           <p>
-            Wer eine Organisation einträgt, erklärt, für sie sprechen zu dürfen,
-            und stimmt zu, dass Chreis+ die angegebene Website abruft und
-            abgeleitete Einträge öffentlich zeigt.
+            Das Angebot entsteht in Kooperation mit dem
+            <a
+              href="https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html"
+              {...externalLinkAttrs(
+                "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html",
+                Astro.url.href,
+              )}
+            >
+              Stadt Zürich Sozialdepartement
+            </a
+            >.
           </p>
           <p>
-            Veröffentlichte Daten stehen unter CC BY-SA 4.0. Details:
-            <a href={`${base}de/open-data/`}>Open Data</a>. Ursprungstexte und
-            Bilder der Quelle sind davon nicht automatisch erfasst.
+            Die Software steht unter der
+            <a
+              href="https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE"
+              {...externalLinkAttrs(
+                "https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE",
+                Astro.url.href,
+              )}
+            >
+              Apache License 2.0
+            </a
+            >.
           </p>
-          <p>Anfragen werden geprüft. Eine Aufnahme ist nicht garantiert.</p>
           <p>
-            Kontaktangaben dienen nur dieser Anfrage und werden nach Abschluss
-            oder Ablehnung gelöscht.
+            Die veröffentlichten Daten stehen unter CC BY-SA 4.0. Details und
+            Downloads: <a href={`${base}de/open-data/`}>Open Data</a>.
           </p>
-          <p>Kein Konto, kein Login.</p>
-          <p>
-            <a href={`${base}de/quellen/#organisation-eintragen`}>
-              Organisation eintragen
-            </a>
-          </p>
-        </section>
-      </div>
+          <section id="spielregeln">
+            <h2>Spielregeln</h2>
+            <p>
+              Chreis+ sammelt öffentlich zugängliche Angaben zu Treffpunkten,
+              Aktivitäten und Ressourcen und veröffentlicht sie als Verzeichnis.
+            </p>
+            <p>
+              Wer eine Organisation einträgt, erklärt, für sie sprechen zu
+              dürfen, und stimmt zu, dass Chreis+ die angegebene Website abruft
+              und abgeleitete Einträge öffentlich zeigt.
+            </p>
+            <p>
+              Veröffentlichte Daten stehen unter CC BY-SA 4.0. Details:
+              <a href={`${base}de/open-data/`}>Open Data</a>. Ursprungstexte und
+              Bilder der Quelle sind davon nicht automatisch erfasst.
+            </p>
+            <p>Anfragen werden geprüft. Eine Aufnahme ist nicht garantiert.</p>
+            <p>
+              Kontaktangaben dienen nur dieser Anfrage und werden nach Abschluss
+              oder Ablehnung gelöscht.
+            </p>
+            <p>Kein Konto, kein Login.</p>
+            <p>
+              <a href={`${base}de/quellen/#organisation-eintragen`}>
+                Organisation eintragen
+              </a>
+            </p>
+          </section>
+        </div>
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

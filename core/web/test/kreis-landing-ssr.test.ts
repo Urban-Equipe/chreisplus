@@ -189,7 +189,8 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain('<form class="start-form" method="get">');
       expect(html).not.toContain("Die Wahl öffnet den Kreis.");
       expect(html).not.toContain("start-kreis-hint");
-      expect(html).toContain('aria-labelledby="start-was"');
+      expect(html).toContain('aria-label="Kreis"');
+      expect(html).not.toContain('aria-labelledby="start-was"');
       expect(html).toContain('class="start-select-wrap"');
       expect(stripUmamiScripts(html)).toMatch(
         /<script\b[^>]*\bsrc="\/[^"]+"[^>]*>\s*<\/script>/,

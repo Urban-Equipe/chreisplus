@@ -100,50 +100,53 @@ const pageNumbers = Array.from({ length: slice.totalPages }, (_, i) => i + 1);
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--wide">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--wide">
       <Header base={base} filterState={state} view="liste" />
-      <h1 class="visually-hidden">{heading}</h1>
-      <FilterBar state={state} base={base} current="liste" />
-      {slice.items.length === 0 ? (
-          <p>Keine Einträge.</p>
-        ) : (
-          <ul class="eintrags-liste">
-            {slice.items.map((entity) => (
-              <EntryCard
-                model={cardModel(entity, entities, labelByKey, base, state, themeAssets, "card", quartiere)}
-                heading="h2"
-              />
-            ))}
-          </ul>
-        )}
-      {slice.totalPages > 1 && (
-          <nav aria-label="Blättern">
-            <p>
-              Seite {slice.page} von {slice.totalPages}
-            </p>
-            {pageNumbers.map((n) =>
-              n === slice.page ? (
-                <span aria-current="page">{n}</span>
-              ) : (
-                <a
-                  href={filterPagePath(withPage(state, n), base)}
-                  rel={n === slice.page - 1 ? "prev" : n === slice.page + 1 ? "next" : undefined}
-                >
-                  {n}
-                </a>
-              ),
-            )}
-          </nav>
-        )}
-      <AboPanel
-        state={state}
-        mount="liste"
-        base={base}
-        labelByKey={labelByKey}
-        quartierNameBySlug={quartierNameBySlug}
-        empty={slice.items.length === 0}
-      />
+      <main id="inhalt" tabindex="-1">
+        <h1 class="visually-hidden">{heading}</h1>
+        <FilterBar state={state} base={base} current="liste" />
+        {slice.items.length === 0 ? (
+            <p>Keine Einträge.</p>
+          ) : (
+            <ul class="eintrags-liste">
+              {slice.items.map((entity) => (
+                <EntryCard
+                  model={cardModel(entity, entities, labelByKey, base, state, themeAssets, "card", quartiere)}
+                  heading="h2"
+                />
+              ))}
+            </ul>
+          )}
+        {slice.totalPages > 1 && (
+            <nav aria-label="Blättern">
+              <p>
+                Seite {slice.page} von {slice.totalPages}
+              </p>
+              {pageNumbers.map((n) =>
+                n === slice.page ? (
+                  <span aria-current="page">{n}</span>
+                ) : (
+                  <a
+                    href={filterPagePath(withPage(state, n), base)}
+                    rel={n === slice.page - 1 ? "prev" : n === slice.page + 1 ? "next" : undefined}
+                  >
+                    {n}
+                  </a>
+                ),
+              )}
+            </nav>
+          )}
+        <AboPanel
+          state={state}
+          mount="liste"
+          base={base}
+          labelByKey={labelByKey}
+          quartierNameBySlug={quartierNameBySlug}
+          empty={slice.items.length === 0}
+        />
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

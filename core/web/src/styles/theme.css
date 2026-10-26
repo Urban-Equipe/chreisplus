@@ -28,6 +28,37 @@ body {
   margin-block: 1.5rem max(1.5rem, env(safe-area-inset-bottom, 0px));
 }
 
+.skip-link {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  inset-inline-start: 0.75rem;
+  overflow: hidden;
+  position: fixed;
+  top: 0.75rem;
+  white-space: nowrap;
+  width: 1px;
+  z-index: 100;
+}
+
+.skip-link:focus-visible {
+  background: var(--color-paper, #fff);
+  clip: auto;
+  clip-path: none;
+  color: var(--color-ink, #231f20);
+  height: auto;
+  outline: 3px solid var(--focus-color, #231f20);
+  outline-offset: 2px;
+  overflow: visible;
+  padding: 0.55rem 1rem;
+  width: auto;
+}
+
+#spielregeln,
+#organisation-eintragen {
+  scroll-margin-top: calc(var(--site-header-offset, 0px) + 0.75rem);
+}
+
 .page-shell {
   box-sizing: border-box;
   margin-inline: auto;
@@ -99,7 +130,8 @@ body {
   );
 }
 
-.page-shell--wide:has(.detail-when) > :is(.detail-ort, .detail-sheet) {
+.page-shell--wide:has(.detail-when) > :is(.detail-ort, .detail-sheet),
+.page-shell--wide:has(.detail-when) > main > :is(.detail-ort, .detail-sheet) {
   max-inline-size: min(
     calc(var(--detail-when-inline) + 1rem + var(--detail-prose-max-inline)),
     100%

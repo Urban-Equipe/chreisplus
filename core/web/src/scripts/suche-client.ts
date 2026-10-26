@@ -78,9 +78,12 @@ function renderResults(
   q: string,
 ): void {
   list.replaceChildren();
-  emptyEl.hidden = q !== "";
+  emptyEl.hidden = true;
   if (q === "") {
     noneEl.hidden = true;
+    emptyEl.textContent = "";
+    emptyEl.hidden = false;
+    emptyEl.textContent = "Suchbegriff eingeben.";
     return;
   }
   if (hits.length === 0) {

@@ -45,26 +45,29 @@ const jsonLd = {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--wide">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--wide">
       <Header base={base} activeType={null} />
-      <div class="page-shell page-shell--detail-prose">
-        <h1>Quellenverzeichnis</h1>
-        <p>{QUELLEN_INTRO}</p>
-        <details class="quellen-eintragen" id="organisation-eintragen">
-          <summary>Organisation eintragen?</summary>
-          <OrganisationEintragenForm base={base} />
-        </details>
-        {cards.length === 0 ? (
-          <p>{QUELLEN_EMPTY}</p>
-        ) : (
-          <ul class="quellen-liste">
-            {cards.map((model) => (
-              <QuelleOrgCard model={model} />
-            ))}
-          </ul>
-        )}
-      </div>
+      <main id="inhalt" tabindex="-1">
+        <div class="page-shell page-shell--detail-prose">
+          <h1>Quellenverzeichnis</h1>
+          <p>{QUELLEN_INTRO}</p>
+          <details class="quellen-eintragen" id="organisation-eintragen">
+            <summary>Organisation eintragen?</summary>
+            <OrganisationEintragenForm base={base} />
+          </details>
+          {cards.length === 0 ? (
+            <p>{QUELLEN_EMPTY}</p>
+          ) : (
+            <ul class="quellen-liste">
+              {cards.map((model) => (
+                <QuelleOrgCard model={model} />
+              ))}
+            </ul>
+          )}
+        </div>
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

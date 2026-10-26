@@ -122,88 +122,91 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
     <meta data-pagefind-meta="entitaet[content]" content="ressource">
   </head>
   <body>
-    <main class="page-shell page-shell--wide">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--wide">
       <Header base={base} activeType="ressource" />
-      <div class="page-shell page-shell--detail-prose">
-        <div class="detail-hero" style={detailStyles} data-pagefind-body>
-          {detailModel.image.kind === "url" && (
-            <div class="detail-hero__media">
-              <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
-              <BildNachweis nachweis={detailModel.imageNachweis} pageUrl={Astro.url.href} />
-            </div>
-          )}
-          {detailModel.image.kind === "tint" && (
-            <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
-          )}
-          <h1>{title}</h1>
-          {rawBeschreibung !== null && (
-            <BeschreibungProse text={rawBeschreibung} />
-          )}
-          {treffpunktOk !== null && (
-            <p>
-              <a href={entityPath("treffpunkt", slugOf(treffpunktOk), base)}>
-                {titelDe(treffpunktOk)}
-              </a>
-            </p>
-          )}
-          {quelleLinks.map((link) => (
-            <p>
-              Quelle: <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>
-            </p>
-          ))}
-          <p>
-            {entity.last_seen ? (
-              <>
-                Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
-              </>
-            ) : (
-              "Stand unbekannt"
+      <main id="inhalt" tabindex="-1">
+        <div class="page-shell page-shell--detail-prose">
+          <div class="detail-hero" style={detailStyles} data-pagefind-body>
+            {detailModel.image.kind === "url" && (
+              <div class="detail-hero__media">
+                <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
+                <BildNachweis nachweis={detailModel.imageNachweis} pageUrl={Astro.url.href} />
+              </div>
             )}
-          </p>
+            {detailModel.image.kind === "tint" && (
+              <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
+            )}
+            <h1>{title}</h1>
+            {rawBeschreibung !== null && (
+              <BeschreibungProse text={rawBeschreibung} />
+            )}
+            {treffpunktOk !== null && (
+              <p>
+                <a href={entityPath("treffpunkt", slugOf(treffpunktOk), base)}>
+                  {titelDe(treffpunktOk)}
+                </a>
+              </p>
+            )}
+            {quelleLinks.map((link) => (
+              <p>
+                Quelle: <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>
+              </p>
+            ))}
+            <p>
+              {entity.last_seen ? (
+                <>
+                  Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
+                </>
+              ) : (
+                "Stand unbekannt"
+              )}
+            </p>
+          </div>
+          <HervorhebenForm
+            base={base}
+            eintragId={entity.id}
+            entityTyp="ressource"
+          />
         </div>
-        <HervorhebenForm
-          base={base}
-          eintragId={entity.id}
-          entityTyp="ressource"
-        />
-      </div>
-      {showOrt && (
-        <DetailOrt
-          card={
-            treffpunktOk !== null
-              ? cardModel(
-                  treffpunktOk,
-                  entities,
-                  labelByKey,
-                  base,
-                  null,
-                  themeAssets,
-                  "card",
-                  quartiere,
-                )
-              : null
-          }
-          featuresJson={
-            pin !== null
-              ? JSON.stringify(buildMapFeatures([entity], byId, base))
-              : null
-          }
-          styleUrl={`${base}karte/basemap-style.json`}
-          pinColor={pins.pinColor}
-          pinStrokeColor={pins.pinStrokeColor}
-        />
-      )}
-      <div class="page-shell page-shell--detail-prose detail-sheet">
-        <KorrekturhinweisForm
-          base={base}
-          eintragId={entity.id}
-          titel={title}
-          sourceLabel={entity.source}
-          sourceUrl={sourceUrl}
-          standVisible={standVisible}
-        />
-      </div>
+        {showOrt && (
+          <DetailOrt
+            card={
+              treffpunktOk !== null
+                ? cardModel(
+                    treffpunktOk,
+                    entities,
+                    labelByKey,
+                    base,
+                    null,
+                    themeAssets,
+                    "card",
+                    quartiere,
+                  )
+                : null
+            }
+            featuresJson={
+              pin !== null
+                ? JSON.stringify(buildMapFeatures([entity], byId, base))
+                : null
+            }
+            styleUrl={`${base}karte/basemap-style.json`}
+            pinColor={pins.pinColor}
+            pinStrokeColor={pins.pinStrokeColor}
+          />
+        )}
+        <div class="page-shell page-shell--detail-prose detail-sheet">
+          <KorrekturhinweisForm
+            base={base}
+            eintragId={entity.id}
+            titel={title}
+            sourceLabel={entity.source}
+            sourceUrl={sourceUrl}
+            standVisible={standVisible}
+          />
+        </div>
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>
