@@ -129,7 +129,7 @@ def _foto_datei(
     if isinstance(rel, str):
         return rel, None
     if not isinstance(rel, dict):
-        raise ValueError("fotos dateien entry must be a path or a datei object")
+        raise TypeError("fotos dateien entry must be a path or a datei object")
     file_rel = rel["datei"]
     own_urheber = rel["urheber"]
     own_url = rel["quelle_url"]
