@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, NotRequired, TypedDict
 
 
@@ -142,6 +142,8 @@ class LocalFotos:
     urheber: str
     quelle_url: str
     dateien: dict[str, str]
+    # key -> (urheber, quelle_url) when a file does not share the block credit
+    nachweise: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

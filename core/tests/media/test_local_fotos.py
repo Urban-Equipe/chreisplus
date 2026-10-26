@@ -8,7 +8,10 @@ from chreisplus.register.models import LocalFotos, Source
 JPEG = b"\xff\xd8\xff\xe0test-jpeg"
 
 
-def _source(dateien: dict[str, str]) -> Source:
+def _source(
+    dateien: dict[str, str],
+    nachweise: dict[str, tuple[str, str]] | None = None,
+) -> Source:
     return Source(
         id="places",
         name="Places",
@@ -30,6 +33,7 @@ def _source(dateien: dict[str, str]) -> Source:
             urheber="Urban Equipe, 2026",
             quelle_url="https://urban-equipe.ch",
             dateien=dateien,
+            nachweise=nachweise or {},
         ),
     )
 
@@ -87,4 +91,27 @@ def test_overlay_replaces_an_existing_media_entry(tmp_path: Path):
     )
 
     assert records[0]["_media"]["bilder"][0]["bild_herkunft"] == "erlaubnis"
+    prepared.cleanup()
+
+
+def test_overlay_uses_a_per_file_credit(tmp_path: Path):
+    photo = tmp_path / "park.jpeg"
+    photo.write_bytes(JPEG)
+    source = _source(
+        {"pa041": str(photo)},
+        {
+            "pa041": (
+                "Baugeschichtliches Archiv, Haller Juliet, 2024",
+                "https://baz.e-pics.ethz.ch/#detail-asset=db42e898-05e0-4f54-ae04-a41833a0984b",
+            )
+        },
+    )
+    records = [{"properties": {"poi_id": "pa041"}}]
+
+    prepared = overlay_local_fotos(records, source, tmp_path / "instance", None)
+
+    bild = records[0]["_media"]["bilder"][0]
+    assert bild["bild_urheber"] == "Baugeschichtliches Archiv, Haller Juliet, 2024"
+    assert bild["bild_quelle_url"].endswith("db42e898-05e0-4f54-ae04-a41833a0984b")
+    assert bild["bild_lizenz"] == "cc-by-sa-4.0"
     prepared.cleanup()

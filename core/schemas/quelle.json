@@ -277,7 +277,25 @@
         "dateien": {
           "type": "object",
           "minProperties": 1,
-          "additionalProperties": {"type": "string", "minLength": 1}
+          "additionalProperties": {
+            "oneOf": [
+              {"type": "string", "minLength": 1},
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["datei", "urheber", "quelle_url"],
+                "properties": {
+                  "datei": {"type": "string", "minLength": 1},
+                  "urheber": {"type": "string", "minLength": 1},
+                  "quelle_url": {
+                    "type": "string",
+                    "pattern": "^https?://.+",
+                    "minLength": 8
+                  }
+                }
+              }
+            ]
+          }
         }
       }
     },
