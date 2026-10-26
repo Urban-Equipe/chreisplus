@@ -257,6 +257,40 @@ def test_karte_datum_day_bis_day_month():
     assert r.ende == "2026-07-04T00:00:00+02:00"
 
 
+def test_karte_datum_heading_year_beats_a_year_in_the_title():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Do, 5.3. GV 2025 Agenda 2026",
+        today=date(2026, 10, 26),
+    )
+    assert r.start == "2026-03-05T00:00:00+01:00"
+
+
+def test_karte_datum_ignores_a_number_after_prose():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Do, 5.3. Treffen Kreis 6 Agenda 2026",
+        today=date(2026, 10, 26),
+    )
+    assert r.start == "2026-03-05T00:00:00+01:00"
+    assert r.ende is None
+
+
+def test_karte_datum_maer_abbreviation():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="31. Mär. 10 Uhr",
+        today=date(2026, 1, 1),
+    )
+    assert r.start == "2026-03-31T10:00:00+02:00"
+
+
+def test_karte_datum_two_digit_year_range():
+    r = apply_termine(termine_html=None, karte_datum="30.10.26 – 31.10.26")
+    assert r.start == "2026-10-30T00:00:00+01:00"
+    assert r.ende == "2026-10-31T00:00:00+01:00"
+
+
 def test_karte_datum_invalid_clock_is_a_termin_error():
     with pytest.raises(TerminError):
         apply_termine(termine_html=None, karte_datum="01.01.2026 31:00")

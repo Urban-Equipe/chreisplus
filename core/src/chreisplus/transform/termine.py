@@ -50,6 +50,10 @@ _DAY_BIS_MONTH = re.compile(
 )
 _YEAR_WORD = re.compile(r"\b(20\d{2})\b")
 _RANGE_GAP = re.compile(r"^(?:\s|bis|[–—−-])+$", re.IGNORECASE)
+_CLOCK_STOP = re.compile(
+    r"\b(?!(?:uhr|um|zeit)\b)[A-Za-zÄÖÜäöü]{3,}",
+    re.IGNORECASE,
+)
 _NAMED_DATE = re.compile(
     r"(?P<day>\d{1,2})\.?\s+(?P<month>[A-Za-zäöüÄÖÜ]+)\.?(?:\s+(?P<year>\d{4}))?"
 )
@@ -60,6 +64,7 @@ _MONTHS = {
     "februar": 2,
     "feb": 2,
     "märz": 3,
+    "mär": 3,
     "maerz": 3,
     "mar": 3,
     "april": 4,
@@ -198,10 +203,9 @@ def _parse_karte_datum(value: str | None, *, today: date) -> TerminResult | None
     dates = list(_KARTE_DATE.finditer(text))
     if dates:
         return _numeric_span(text, dates)
-    short_year = _SHORT_YEAR.search(text)
-    if short_year is not None:
-        parsed = _clocks_for(text, short_year.end(), _date_from_short(short_year))
-        return None if parsed is None else parsed
+    short_years = list(_SHORT_YEAR.finditer(text))
+    if short_years:
+        return _short_year_span(text, short_years)
     day_span = _DAY_BIS_MONTH.search(text)
     if day_span is not None:
         return _day_bis_month(text, day_span, today)
@@ -231,6 +235,20 @@ def _numeric_span(text: str, dates: list[re.Match[str]]) -> TerminResult | None:
     return _clocks_for(text, dates[0].end(), start_date)
 
 
+def _short_year_span(text: str, dates: list[re.Match[str]]) -> TerminResult | None:
+    start_date = _date_from_short(dates[0])
+    if len(dates) > 1 and _RANGE_GAP.fullmatch(text[dates[0].end() : dates[1].start()]):
+        end_date = _date_from_short(dates[1])
+        if start_date is None or end_date is None:
+            return None
+        return TerminResult(
+            start=_combine(start_date, "00:00"),
+            ende=_combine(end_date, "00:00"),
+            wiederholung=None,
+        )
+    return _clocks_for(text, dates[0].end(), start_date)
+
+
 def _date_from_short(match: re.Match[str]) -> datetime | None:
     # ponytail: two-digit years are 20xx; 1999 would need four digits
     return _safe_date(
@@ -242,12 +260,7 @@ def _date_from_short(match: re.Match[str]) -> datetime | None:
 
 def _day_bis_month(text: str, match: re.Match[str], today: date) -> TerminResult | None:
     month = int(match.group("month"))
-    found = _YEAR_WORD.search(text)
-    year = (
-        int(found.group(1))
-        if found
-        else _next_year(month, int(match.group("day")), today)
-    )
+    year = _year_in_text(text, month, int(match.group("day")), today)
     start_date = _safe_date(year, month, int(match.group("day")))
     end_date = _safe_date(year, month, int(match.group("end_day")))
     if start_date is None or end_date is None:
@@ -261,9 +274,15 @@ def _day_bis_month(text: str, match: re.Match[str], today: date) -> TerminResult
 
 def _date_from_dm(text: str, match: re.Match[str], today: date) -> datetime | None:
     month, day = int(match.group("month")), int(match.group("day"))
-    found = _YEAR_WORD.search(text)
-    year = int(found.group(1)) if found else _next_year(month, day, today)
-    return _safe_date(year, month, day)
+    return _safe_date(_year_in_text(text, month, day, today), month, day)
+
+
+def _year_in_text(text: str, month: int, day: int, today: date) -> int:
+    # The page heading is appended after the line, so the last year wins.
+    found = list(_YEAR_WORD.finditer(text))
+    if not found:
+        return _next_year(month, day, today)
+    return int(found[-1].group(1))
 
 
 def _date_from_numeric(date_match: re.Match[str]) -> datetime | None:
@@ -348,7 +367,10 @@ def _safe_date(year: int, month: int, day: int) -> datetime | None:
 def _clocks_for(text: str, after: int, date: datetime | None) -> TerminResult | None:
     if date is None:
         return None
-    time_match = _TIME_RANGE.search(text[after:])
+    rest = text[after:]
+    stop = _CLOCK_STOP.search(rest)
+    window = rest if stop is None else rest[: stop.start()]
+    time_match = _TIME_RANGE.search(window) or _explicit_time(rest)
     if time_match is None:
         return TerminResult(start=_combine(date, "00:00"), ende=None, wiederholung=None)
     start = _combine(date, time_match.group("start"))
@@ -360,6 +382,20 @@ def _clocks_for(text: str, after: int, date: datetime | None) -> TerminResult | 
         if ende_dt < start_dt:
             ende = (ende_dt + timedelta(days=1)).isoformat(timespec="seconds")
     return TerminResult(start=start, ende=ende, wiederholung=None)
+
+
+def _explicit_time(text: str) -> re.Match[str] | None:
+    """A clock after prose must look like a time, not a bare room or Kreis number."""
+    for match in _TIME_RANGE.finditer(text):
+        token = match.group(0)
+        if (
+            match.group("end")
+            or ":" in token
+            or "." in token
+            or re.search(r"uhr", token, re.IGNORECASE)
+        ):
+            return match
+    return None
 
 
 def _normalize_clock(clock: str) -> str:
