@@ -23,6 +23,7 @@ MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
 _HTML = re.compile(r"^(.*)::html\s*$")
 _FOLLOWING = re.compile(r"^(.*)::following\(([A-Za-z0-9_-]+)\)\s*$")
+_PRECEDING = re.compile(r"^(.*)::preceding\(([A-Za-z0-9_-]+)\)\s*$")
 _PLUS_ROOT = re.compile(r"^::plus-root\((.+)\)\s*$")
 _DATED_ITEM = re.compile(r"\d{1,2}\.")
 
@@ -581,6 +582,28 @@ def _following_node(node: Any, css: str) -> Any | None:
     return None
 
 
+def _preceding_node(node: Any, css: str) -> Any | None:
+    if not css:
+        raise ValueError("invalid selector '::preceding'")
+    origin = node.tag
+    sibling = node.prev
+    while sibling is not None:
+        tag = sibling.tag
+        if tag == origin and _DATED_ITEM.search(sibling.text(strip=True) or ""):
+            return None
+        if tag and tag != "-text":
+            if tag == css:
+                return sibling
+            try:
+                found = sibling.css(css)
+            except Exception as exc:
+                raise ValueError(f"invalid selector {css!r}") from exc
+            if found:
+                return found[0]
+        sibling = sibling.prev
+    return None
+
+
 def _inner_html(node: Any) -> str:
     parts: list[str] = []
     child = node.child
@@ -595,7 +618,13 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     if (
         sum(
             token in stripped
-            for token in ("::html", "::attr(", "::following(", "::plus-root(")
+            for token in (
+                "::html",
+                "::attr(",
+                "::following(",
+                "::preceding(",
+                "::plus-root(",
+            )
         )
         > 1
     ):
@@ -622,6 +651,13 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     if following:
         css, attr = following.group(1).strip(), following.group(2)
         found = _following_node(node, css)
+        if found is None:
+            return None
+        return _attr_value(found, attr, page_url)
+    preceding = _PRECEDING.fullmatch(stripped)
+    if preceding:
+        css, attr = preceding.group(1).strip(), preceding.group(2)
+        found = _preceding_node(node, css)
         if found is None:
             return None
         return _attr_value(found, attr, page_url)
