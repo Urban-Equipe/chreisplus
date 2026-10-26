@@ -105,14 +105,22 @@ export function mountAgendaKalender(root: HTMLDialogElement): () => void {
     event.preventDefault();
   };
 
+  const releaseBackdrop = () => {
+    window.setTimeout(() => {
+      ignoreBackdrop = false;
+    }, 0);
+  };
+
   const onInputPointerDown = (event: Event) => {
     event.preventDefault();
-    ignoreBackdrop = true;
     if (root.open) {
       root.close();
       return;
     }
     open();
+    ignoreBackdrop = true;
+    window.addEventListener("pointerup", releaseBackdrop, { once: true });
+    window.addEventListener("pointercancel", releaseBackdrop, { once: true });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {

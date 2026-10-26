@@ -55,9 +55,13 @@ export function expectAboPanelPlacement(
   const main = extractMain(html);
   const panelIdx = main.indexOf('class="abo-panel"');
   expect(panelIdx, "abo-panel in main").toBeGreaterThanOrEqual(0);
-  expect(main, "site-fuss stays outside main").not.toContain('class="site-fuss"');
+  expect(main, "site-fuss stays outside main").not.toContain(
+    'class="site-fuss"',
+  );
   const fussIdx = html.indexOf('class="site-fuss"');
-  expect(fussIdx, "site-fuss after main").toBeGreaterThan(html.indexOf("</main>"));
+  expect(fussIdx, "site-fuss after main").toBeGreaterThan(
+    html.indexOf("</main>"),
+  );
 
   for (const marker of options.afterMarkers) {
     const markerIdx = main.lastIndexOf(marker);
