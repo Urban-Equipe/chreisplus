@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import html
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from selectolax.parser import HTMLParser
@@ -38,9 +39,53 @@ _WEEKDAYS = {
 }
 _ZURICH = ZoneInfo("Europe/Zurich")
 _TIME_RANGE = re.compile(
-    r"(?P<start>\d{1,2}(?:[:.]\d{2})?)(?:\s*[–-]\s*(?P<end>\d{1,2}(?:[:.]\d{2})?))?"
+    r"(?<!\d)(?P<start>\d{1,2}(?:[:.]\d{2})?)(?!\d)"
+    r"(?:\s*[–—−-]\s*(?P<end>\d{1,2}(?:[:.]\d{2})?)(?!\d))?"
 )
 _KARTE_DATE = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?P<year>\d{4})")
+_SHORT_YEAR = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?P<year>\d{2})(?!\d)")
+_SHORT_DM = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?!\d)")
+_DAY_BIS_MONTH = re.compile(
+    r"(?P<day>\d{1,2})\.?\s+bis\s+(?P<end_day>\d{1,2})\.?\s+(?P<month>\d{1,2})\.(?!\d)"
+)
+_YEAR_WORD = re.compile(r"\b(20\d{2})\b")
+_RANGE_GAP = re.compile(r"^(?:\s|bis|[–—−-])+$", re.IGNORECASE)
+_CLOCK_STOP = re.compile(
+    r"\b(?!(?:uhr|um|zeit)\b)[A-Za-zÄÖÜäöü]{3,}",
+    re.IGNORECASE,
+)
+_NAMED_DATE = re.compile(
+    r"(?P<day>\d{1,2})\.?\s+(?P<month>[A-Za-zäöüÄÖÜ]+)\.?(?:\s+(?P<year>\d{4}))?"
+)
+_RECURRENCE = re.compile(r"\b(?:jeweils|jeden|jede)\b", re.IGNORECASE)
+_MONTHS = {
+    "januar": 1,
+    "jan": 1,
+    "februar": 2,
+    "feb": 2,
+    "märz": 3,
+    "mär": 3,
+    "maerz": 3,
+    "mar": 3,
+    "april": 4,
+    "apr": 4,
+    "mai": 5,
+    "juni": 6,
+    "jun": 6,
+    "juli": 7,
+    "jul": 7,
+    "august": 8,
+    "aug": 8,
+    "september": 9,
+    "sep": 9,
+    "sept": 9,
+    "oktober": 10,
+    "okt": 10,
+    "november": 11,
+    "nov": 11,
+    "dezember": 12,
+    "dez": 12,
+}
 
 
 def apply_termine(
@@ -49,6 +94,7 @@ def apply_termine(
     nextdate2: str | None = None,
     nextdate: str | None = None,
     karte_datum: str | None = None,
+    today: date | None = None,
 ) -> TerminResult:
     """Parse GZ appointment data into canonical local wall-time fields."""
     termine, data_row_count = _parse_rows(termine_html)
@@ -60,11 +106,13 @@ def apply_termine(
                 ende=None,
                 wiederholung=None,
             )
-        card = _parse_karte_datum(karte_datum)
+        card = _parse_karte_datum(
+            karte_datum,
+            today=today or datetime.now(_ZURICH).date(),
+        )
         if card is None:
             raise TerminError("no usable dates")
-        start, ende = card
-        return TerminResult(start=start, ende=ende, wiederholung=None)
+        return card
 
     if len(termine) == 1 and data_row_count == 1:
         termin = termine[0]
@@ -148,24 +196,183 @@ def _parse_fallback(value: str | None) -> datetime | None:
     return _as_zurich(parsed)
 
 
-def _parse_karte_datum(value: str | None) -> tuple[str, str | None] | None:
+def _parse_karte_datum(value: str | None, *, today: date) -> TerminResult | None:
     if not value or not value.strip():
         return None
-    text = value.replace("\xa0", " ")
-    date_match = _KARTE_DATE.search(text)
-    if date_match is None:
+    text = html.unescape(value).replace("\xa0", " ")
+    dates = list(_KARTE_DATE.finditer(text))
+    if dates:
+        return _numeric_span(text, dates)
+    short_years = list(_SHORT_YEAR.finditer(text))
+    if short_years:
+        return _short_year_span(text, short_years)
+    day_span = _DAY_BIS_MONTH.search(text)
+    if day_span is not None:
+        return _day_bis_month(text, day_span, today)
+    short_dm = _SHORT_DM.search(text)
+    if short_dm is not None:
+        parsed = _clocks_for(text, short_dm.end(), _date_from_dm(text, short_dm, today))
+        return None if parsed is None else parsed
+    named = _named_dates(text)
+    if named:
+        return _named_span(text, named, today)
+    if _RECURRENCE.search(text):
+        return TerminResult(start=None, ende=None, wiederholung=" ".join(text.split()))
+    return None
+
+
+def _numeric_span(text: str, dates: list[re.Match[str]]) -> TerminResult | None:
+    start_date = _date_from_numeric(dates[0])
+    if len(dates) > 1 and _RANGE_GAP.fullmatch(text[dates[0].end() : dates[1].start()]):
+        end_date = _date_from_numeric(dates[1])
+        if start_date is None or end_date is None:
+            return None
+        return TerminResult(
+            start=_combine(start_date, "00:00"),
+            ende=_combine(end_date, "00:00"),
+            wiederholung=None,
+        )
+    return _clocks_for(text, dates[0].end(), start_date)
+
+
+def _short_year_span(text: str, dates: list[re.Match[str]]) -> TerminResult | None:
+    start_date = _date_from_short(dates[0])
+    if len(dates) > 1 and _RANGE_GAP.fullmatch(text[dates[0].end() : dates[1].start()]):
+        end_date = _date_from_short(dates[1])
+        if start_date is None or end_date is None:
+            return None
+        return TerminResult(
+            start=_combine(start_date, "00:00"),
+            ende=_combine(end_date, "00:00"),
+            wiederholung=None,
+        )
+    return _clocks_for(text, dates[0].end(), start_date)
+
+
+def _date_from_short(match: re.Match[str]) -> datetime | None:
+    # ponytail: two-digit years are 20xx; 1999 would need four digits
+    return _safe_date(
+        2000 + int(match.group("year")),
+        int(match.group("month")),
+        int(match.group("day")),
+    )
+
+
+def _day_bis_month(text: str, match: re.Match[str], today: date) -> TerminResult | None:
+    month = int(match.group("month"))
+    year = _year_in_text(text, month, int(match.group("day")), today)
+    start_date = _safe_date(year, month, int(match.group("day")))
+    end_date = _safe_date(year, month, int(match.group("end_day")))
+    if start_date is None or end_date is None:
         return None
+    return TerminResult(
+        start=_combine(start_date, "00:00"),
+        ende=_combine(end_date, "00:00"),
+        wiederholung=None,
+    )
+
+
+def _date_from_dm(text: str, match: re.Match[str], today: date) -> datetime | None:
+    month, day = int(match.group("month")), int(match.group("day"))
+    return _safe_date(_year_in_text(text, month, day, today), month, day)
+
+
+def _year_in_text(text: str, month: int, day: int, today: date) -> int:
+    # The page heading is appended after the line, so the last year wins.
+    found = list(_YEAR_WORD.finditer(text))
+    if not found:
+        return _next_year(month, day, today)
+    return int(found[-1].group(1))
+
+
+def _date_from_numeric(date_match: re.Match[str]) -> datetime | None:
     try:
-        date = datetime(  # noqa: DTZ001
+        return datetime(  # noqa: DTZ001
             int(date_match.group("year")),
             int(date_match.group("month")),
             int(date_match.group("day")),
         )
     except ValueError:
         return None
-    time_match = _TIME_RANGE.search(text[date_match.end() :])
+
+
+def _named_dates(text: str) -> list[tuple[re.Match[str], int, int, int | None]]:
+    found: list[tuple[re.Match[str], int, int, int | None]] = []
+    for match in _NAMED_DATE.finditer(text):
+        month = _MONTHS.get(match.group("month").lower())
+        if month is None:
+            continue
+        year = int(match.group("year")) if match.group("year") else None
+        found.append((match, int(match.group("day")), month, year))
+    return found
+
+
+def _next_year(month: int, day: int, today: date) -> int:
+    # ponytail: yearless day-month rolls to the next occurrence; a stale past listing jumps a year
+    try:
+        if date(today.year, month, day) >= today:
+            return today.year
+    except ValueError:
+        return today.year + 1
+    return today.year + 1
+
+
+def _named_span(
+    text: str,
+    named: list[tuple[re.Match[str], int, int, int | None]],
+    today: date,
+) -> TerminResult | None:
+    first_match, first_day, first_month, first_year = named[0]
+    if len(named) > 1 and _RANGE_GAP.fullmatch(
+        text[first_match.end() : named[1][0].start()]
+    ):
+        _, last_day, last_month, last_year = named[1]
+        if first_year is None and last_year is None:
+            year = _next_year(first_month, first_day, today)
+            end_year = (
+                year if (last_month, last_day) >= (first_month, first_day) else year + 1
+            )
+        else:
+            year = first_year or last_year
+            end_year = last_year or first_year
+            if year is None or end_year is None:
+                return None
+            if first_year is None and (first_month, first_day) > (last_month, last_day):
+                year -= 1
+            if last_year is None and (last_month, last_day) < (first_month, first_day):
+                end_year += 1
+        start_date = _safe_date(year, first_month, first_day)
+        end_date = _safe_date(end_year, last_month, last_day)
+        if start_date is None or end_date is None:
+            return None
+        return TerminResult(
+            start=_combine(start_date, "00:00"),
+            ende=_combine(end_date, "00:00"),
+            wiederholung=None,
+        )
+    year = first_year or next((item[3] for item in named[1:] if item[3]), None)
+    if year is None:
+        year = _next_year(first_month, first_day, today)
+    date = _safe_date(year, first_month, first_day)
+    return None if date is None else _clocks_for(text, first_match.end(), date)
+
+
+def _safe_date(year: int, month: int, day: int) -> datetime | None:
+    try:
+        return datetime(year, month, day)  # noqa: DTZ001
+    except ValueError:
+        return None
+
+
+def _clocks_for(text: str, after: int, date: datetime | None) -> TerminResult | None:
+    if date is None:
+        return None
+    rest = text[after:]
+    stop = _CLOCK_STOP.search(rest)
+    window = rest if stop is None else rest[: stop.start()]
+    time_match = _TIME_RANGE.search(window) or _explicit_time(rest)
     if time_match is None:
-        return _combine(date, "00:00"), None
+        return TerminResult(start=_combine(date, "00:00"), ende=None, wiederholung=None)
     start = _combine(date, time_match.group("start"))
     end_clock = time_match.group("end")
     ende = _combine(date, end_clock) if end_clock else None
@@ -174,7 +381,17 @@ def _parse_karte_datum(value: str | None) -> tuple[str, str | None] | None:
         ende_dt = datetime.fromisoformat(ende).astimezone(_ZURICH)
         if ende_dt < start_dt:
             ende = (ende_dt + timedelta(days=1)).isoformat(timespec="seconds")
-    return start, ende
+    return TerminResult(start=start, ende=ende, wiederholung=None)
+
+
+def _explicit_time(text: str) -> re.Match[str] | None:
+    """A clock after prose must look like a time, not a bare room or Kreis number."""
+    for match in _TIME_RANGE.finditer(text):
+        token = match.group(0)
+        followed_by_uhr = re.match(r"\s*uhr\b", text[match.end() :], re.IGNORECASE)
+        if match.group("end") or ":" in token or "." in token or followed_by_uhr:
+            return match
+    return None
 
 
 def _normalize_clock(clock: str) -> str:
@@ -190,7 +407,10 @@ def _combine(date: datetime, clock: str) -> str:
     if clock == "24:00":
         naive = datetime.combine(date.date(), datetime.min.time()) + timedelta(days=1)
         return _as_zurich(naive).isoformat(timespec="seconds")
-    time = datetime.strptime(clock, "%H:%M").time()  # noqa: DTZ007
+    try:
+        time = datetime.strptime(clock, "%H:%M").time()  # noqa: DTZ007
+    except ValueError as exc:
+        raise TerminError(f"invalid clock {clock}") from exc
     naive = datetime.combine(date.date(), time)
     return _as_zurich(naive).isoformat(timespec="seconds")
 

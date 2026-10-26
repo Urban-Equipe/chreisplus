@@ -1,0 +1,31 @@
+id: qv-riesbach
+name: Agenda Riesbach
+organisation:
+  name: Quartierverein Riesbach
+  website: https://8008.ch
+adapter: crawl
+url: https://8008.ch/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: line
+item_selector: ".elementor-332 li"
+selectors:
+  title: "strong, b"
+  line: "::html"
+  karte_datum: "::plus-root(h1)"
+  url: a::attr(href)
+mapping:
+  titel:
+    coalesce:
+      - title
+      - path: line
+        transform: html_text
+  weblokalisierung:
+    coalesce:
+      - url
+      - const: https://8008.ch/
+defaults:
+  kategorien: [treffen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

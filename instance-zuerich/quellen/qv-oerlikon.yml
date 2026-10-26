@@ -1,0 +1,50 @@
+id: qv-oerlikon
+name: Veranstaltungen Oerlikon
+organisation:
+  name: Quartierverein Oerlikon
+  website: https://www.qv-oerlikon.ch
+adapter: crawl
+url: https://www.qv-oerlikon.ch/events
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: "#comp-kwdallkt .wixui-repeater__item"
+selectors:
+  title: h2
+  url: a.wixui-button::attr(href)
+  karte_datum: p.font_8
+follow:
+  url: url
+  required: false
+  selectors:
+    detail: "#comp-kwder6bg::html"
+    teaser: "#comp-kwdalfnz::html"
+    adresse: "#comp-kwdfts7x"
+    image: 'meta[property="og:image"]::attr(content)'
+mapping:
+  titel: title
+  beschreibung:
+    coalesce:
+      - path: detail
+        transform: html_text
+      - path: teaser
+        transform: html_text
+  weblokalisierung: url
+  adresse: adresse
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien:
+    - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

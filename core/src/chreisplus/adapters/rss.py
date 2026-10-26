@@ -26,6 +26,17 @@ def fetch(
                 "link": entry.get("link") or "",
                 "summary": entry.get("summary") or "",
                 "published": entry.get("published") or "",
+                "image": _enclosure_image(entry),
             }
         )
     return rows
+
+
+def _enclosure_image(entry: Any) -> str | None:
+    for link in entry.get("links") or []:
+        if link.get("rel") != "enclosure":
+            continue
+        href = str(link.get("href") or "").strip()
+        if href and str(link.get("type") or "").startswith("image/"):
+            return href
+    return None

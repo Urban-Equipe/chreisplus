@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from chreisplus.transform.termine import TerminError, apply_occurrences, apply_termine
@@ -147,6 +149,169 @@ def test_nextdate2_beats_karte_datum():
 def test_unparseable_karte_datum_raises():
     with pytest.raises(TerminError):
         apply_termine(termine_html=None, karte_datum="nach Absprache")
+
+
+def test_karte_datum_named_month_with_time():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Sonntag, 8. November 2026 um 11:00 Uhr",
+    )
+    assert r.start == "2026-11-08T11:00:00+01:00"
+    assert r.ende is None
+    assert r.wiederholung is None
+
+
+def test_karte_datum_named_month_range_borrows_year():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="26. Oktober bis 21. Dezember 2026",
+    )
+    assert r.start == "2026-10-26T00:00:00+01:00"
+    assert r.ende == "2026-12-21T00:00:00+01:00"
+    assert r.wiederholung is None
+
+
+def test_karte_datum_yearless_abbrev_uses_next_occurrence():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="SA 31. Okt. 10 Uhr",
+        today=date(2026, 10, 26),
+    )
+    assert r.start == "2026-10-31T10:00:00+01:00"
+    assert r.ende is None
+
+
+def test_karte_datum_yearless_abbrev_rolls_after_it_passed():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="31. Okt. 10 Uhr",
+        today=date(2026, 11, 1),
+    )
+    assert r.start == "2027-10-31T10:00:00+01:00"
+
+
+def test_karte_datum_unescapes_ndash_before_the_end_time():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="SA 21. Nov. 14:00&ndash;15:15 Uhr",
+        today=date(2026, 10, 26),
+    )
+    assert r.start == "2026-11-21T14:00:00+01:00"
+    assert r.ende == "2026-11-21T15:15:00+01:00"
+
+
+def test_karte_datum_yearless_range_with_en_dash():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="DO 19. Nov. 19–21",
+        today=date(2026, 10, 26),
+    )
+    assert r.start == "2026-11-19T19:00:00+01:00"
+    assert r.ende == "2026-11-19T21:00:00+01:00"
+
+
+def test_karte_datum_numeric_range_is_not_a_clock():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="29.11.2026 – 31.12.2026",
+    )
+    assert r.start == "2026-11-29T00:00:00+01:00"
+    assert r.ende == "2026-12-31T00:00:00+01:00"
+
+
+def test_karte_datum_em_dash_time_range():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="04. November 2026 Zeit: 14:00 — 16:00 Uhr",
+    )
+    assert r.start == "2026-11-04T14:00:00+01:00"
+    assert r.ende == "2026-11-04T16:00:00+01:00"
+
+
+def test_karte_datum_two_digit_year_keeps_the_clock():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="30.10.26, 15:00",
+    )
+    assert r.start == "2026-10-30T15:00:00+01:00"
+    assert r.ende is None
+
+
+def test_karte_datum_short_day_month_uses_year_in_the_text():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Do, 5.3. Info-Podium Agenda 2026",
+        today=date(2026, 10, 26),
+    )
+    assert r.start == "2026-03-05T00:00:00+01:00"
+    assert r.ende is None
+
+
+def test_karte_datum_day_bis_day_month():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Fr/Sa, 3. bis 4. 7. Seefeldfest Agenda 2026",
+        today=date(2026, 10, 26),
+    )
+    assert r.start == "2026-07-03T00:00:00+02:00"
+    assert r.ende == "2026-07-04T00:00:00+02:00"
+
+
+def test_karte_datum_heading_year_beats_a_year_in_the_title():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Do, 5.3. GV 2025 Agenda 2026",
+        today=date(2026, 10, 26),
+    )
+    assert r.start == "2026-03-05T00:00:00+01:00"
+
+
+def test_karte_datum_keeps_uhr_after_a_word():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="04. November 2026 Beginn 19 Uhr",
+    )
+    assert r.start == "2026-11-04T19:00:00+01:00"
+
+
+def test_karte_datum_ignores_a_number_after_prose():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Do, 5.3. Treffen Kreis 6 Agenda 2026",
+        today=date(2026, 10, 26),
+    )
+    assert r.start == "2026-03-05T00:00:00+01:00"
+    assert r.ende is None
+
+
+def test_karte_datum_maer_abbreviation():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="31. Mär. 10 Uhr",
+        today=date(2026, 1, 1),
+    )
+    assert r.start == "2026-03-31T10:00:00+02:00"
+
+
+def test_karte_datum_two_digit_year_range():
+    r = apply_termine(termine_html=None, karte_datum="30.10.26 – 31.10.26")
+    assert r.start == "2026-10-30T00:00:00+01:00"
+    assert r.ende == "2026-10-31T00:00:00+01:00"
+
+
+def test_karte_datum_invalid_clock_is_a_termin_error():
+    with pytest.raises(TerminError):
+        apply_termine(termine_html=None, karte_datum="01.01.2026 31:00")
+
+
+def test_karte_datum_jeweils_is_wiederholung():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Jeweils am ersten Donnerstag des Monats um 12.15",
+    )
+    assert r.start is None
+    assert r.ende is None
+    assert r.wiederholung == "Jeweils am ersten Donnerstag des Monats um 12.15"
 
 
 def test_karte_datum_accepts_dotted_swiss_clock():
