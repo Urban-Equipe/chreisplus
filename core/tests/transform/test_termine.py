@@ -266,6 +266,14 @@ def test_karte_datum_heading_year_beats_a_year_in_the_title():
     assert r.start == "2026-03-05T00:00:00+01:00"
 
 
+def test_karte_datum_keeps_uhr_after_a_word():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="04. November 2026 Beginn 19 Uhr",
+    )
+    assert r.start == "2026-11-04T19:00:00+01:00"
+
+
 def test_karte_datum_ignores_a_number_after_prose():
     r = apply_termine(
         termine_html=None,

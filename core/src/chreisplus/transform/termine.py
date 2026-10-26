@@ -388,12 +388,8 @@ def _explicit_time(text: str) -> re.Match[str] | None:
     """A clock after prose must look like a time, not a bare room or Kreis number."""
     for match in _TIME_RANGE.finditer(text):
         token = match.group(0)
-        if (
-            match.group("end")
-            or ":" in token
-            or "." in token
-            or re.search(r"uhr", token, re.IGNORECASE)
-        ):
+        followed_by_uhr = re.match(r"\s*uhr\b", text[match.end() :], re.IGNORECASE)
+        if match.group("end") or ":" in token or "." in token or followed_by_uhr:
             return match
     return None
 
