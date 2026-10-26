@@ -31,24 +31,30 @@ const jsonLd = buildSucheJsonLd(base, site);
     <a class="skip-link" href="#inhalt">Zum Inhalt</a>
     <div class="page-shell page-shell--wide">
       <Header base={base} activeType={null} searchFormId="suche-hauptform" />
-      <main id="inhalt" tabindex="-1">
-        <h1>Suche</h1>
-        <p class="suche-js-hinweis" id="suche-js-hinweis">
-          Die Suchergebnisse benötigen JavaScript. Sie können weiterhin über{" "}
-          <a href={`${base}de/liste/`}>Liste</a>,{" "}
-          <a href={`${base}de/liste/treffpunkt/`}>Treffpunkte</a>,{" "}
-          <a href={`${base}de/liste/aktivitaet/`}>Aktivitäten</a>
-          {" "}und{" "}
-          <a href={`${base}de/liste/ressource/`}>Ressourcen</a>
-          {" "}stöbern.
-        </p>
-        <p class="suche-leer" id="suche-leer" hidden aria-live="polite">
-          Suchbegriff eingeben.
-        </p>
-        <p class="suche-keine" id="suche-keine" hidden aria-live="polite"></p>
-        <ul class="suche-treffer" id="suche-ergebnisse" aria-live="polite"></ul>
-      </main>
-      <SiteFuss base={base} />
+      <div class="suche-scroll">
+        <main id="inhalt" tabindex="-1">
+          <h1>Suche</h1>
+          <p class="suche-js-hinweis" id="suche-js-hinweis">
+            Die Suchergebnisse benötigen JavaScript. Sie können weiterhin über{" "}
+            <a href={`${base}de/liste/`}>Liste</a>,{" "}
+            <a href={`${base}de/liste/treffpunkt/`}>Treffpunkte</a>,{" "}
+            <a href={`${base}de/liste/aktivitaet/`}>Aktivitäten</a>
+            {" "}und{" "}
+            <a href={`${base}de/liste/ressource/`}>Ressourcen</a>
+            {" "}stöbern.
+          </p>
+          <p class="suche-leer" id="suche-leer" hidden aria-live="polite">
+            Suchbegriff eingeben.
+          </p>
+          <p class="suche-keine" id="suche-keine" hidden aria-live="polite"></p>
+          <ul
+            class="suche-treffer"
+            id="suche-ergebnisse"
+            aria-live="polite"
+          ></ul>
+        </main>
+        <SiteFuss base={base} />
+      </div>
     </div>
     <SuchePageClient />
   </body>

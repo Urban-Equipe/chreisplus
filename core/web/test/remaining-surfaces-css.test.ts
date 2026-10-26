@@ -79,4 +79,15 @@ describe("remaining themed surfaces", () => {
     expect(component).toContain('class="site-suche__eingabe"');
     expect(component).not.toContain("<script");
   });
+
+  it("scrolls search results under the bar and keeps safe areas", () => {
+    const css = source("src/styles/suche.css");
+
+    expect(css).toContain("html:has(.suche-scroll)");
+    expect(css).toContain(".suche-scroll");
+    expect(css).toContain("env(safe-area-inset-top, 0px)");
+    expect(css).toContain("env(safe-area-inset-bottom, 0px)");
+    expect(css).toContain("env(safe-area-inset-left, 0px)");
+    expect(css).toContain("env(safe-area-inset-right, 0px)");
+  });
 });
