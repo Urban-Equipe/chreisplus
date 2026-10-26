@@ -26,6 +26,10 @@ html {
   min-width: 0;
 }
 
+.eintrags-liste > li[hidden] {
+  display: none;
+}
+
 .entry-card {
   --card-type: var(--color-type-aktivitaet);
   --card-type-text: var(--color-type-aktivitaet-text);

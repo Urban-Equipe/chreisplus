@@ -371,6 +371,13 @@ describe("viewport card markup", () => {
     expect(component).toContain("data-entity-id={model.id}");
   });
 
+  it("keeps a hidden list item off the map card grid", () => {
+    const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
+    expect(css).toMatch(
+      /\.eintrags-liste > li\[hidden\]\s*\{\s*display:\s*none;/,
+    );
+  });
+
   it("ships a hidden viewport empty note on the map page list", () => {
     const page = readFileSync(
       join(webRoot, "src/components/KarteSeite.astro"),
