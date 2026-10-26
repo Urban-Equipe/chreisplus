@@ -30,6 +30,7 @@ follow:
   selectors:
     detail: .termine-container::html
     adresse: .termine-place
+    zeit: .termine-time
     image: img.wp-post-image::attr(src)
 media:
   type: http_images

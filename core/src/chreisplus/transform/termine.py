@@ -49,7 +49,12 @@ _DAY_BIS_MONTH = re.compile(
     r"(?P<day>\d{1,2})\.?\s+bis\s+(?P<end_day>\d{1,2})\.?\s+(?P<month>\d{1,2})\.(?!\d)"
 )
 _YEAR_WORD = re.compile(r"\b(20\d{2})\b")
-_RANGE_GAP = re.compile(r"^(?:\s|bis|[–—−-])+$", re.IGNORECASE)
+_DAY_UND_NAMED = re.compile(
+    r"(?P<day>\d{1,2})\.\s+und\s+(?:[A-Za-zÄÖÜäöü]+,\s*)?"
+    r"(?P<end_day>\d{1,2})\.?\s+(?P<month>[A-Za-zÄÖÜäöü]+)\.?"
+    r"(?:\s+(?P<year>\d{4}))?",
+    re.IGNORECASE,
+)
 _CLOCK_STOP = re.compile(
     r"\b(?!(?:uhr|um|zeit)\b)[A-Za-zÄÖÜäöü]{3,}",
     re.IGNORECASE,
@@ -209,6 +214,11 @@ def _parse_karte_datum(value: str | None, *, today: date) -> TerminResult | None
     day_span = _DAY_BIS_MONTH.search(text)
     if day_span is not None:
         return _day_bis_month(text, day_span, today)
+    und_span = _DAY_UND_NAMED.search(text)
+    if und_span is not None:
+        parsed = _day_und_named(text, und_span, today)
+        if parsed is not None:
+            return parsed
     short_dm = _SHORT_DM.search(text)
     if short_dm is not None:
         parsed = _clocks_for(text, short_dm.end(), _date_from_dm(text, short_dm, today))
@@ -223,7 +233,7 @@ def _parse_karte_datum(value: str | None, *, today: date) -> TerminResult | None
 
 def _numeric_span(text: str, dates: list[re.Match[str]]) -> TerminResult | None:
     start_date = _date_from_numeric(dates[0])
-    if len(dates) > 1 and _RANGE_GAP.fullmatch(text[dates[0].end() : dates[1].start()]):
+    if len(dates) > 1 and _is_range_gap(text[dates[0].end() : dates[1].start()]):
         end_date = _date_from_numeric(dates[1])
         if start_date is None or end_date is None:
             return None
@@ -237,7 +247,7 @@ def _numeric_span(text: str, dates: list[re.Match[str]]) -> TerminResult | None:
 
 def _short_year_span(text: str, dates: list[re.Match[str]]) -> TerminResult | None:
     start_date = _date_from_short(dates[0])
-    if len(dates) > 1 and _RANGE_GAP.fullmatch(text[dates[0].end() : dates[1].start()]):
+    if len(dates) > 1 and _is_range_gap(text[dates[0].end() : dates[1].start()]):
         end_date = _date_from_short(dates[1])
         if start_date is None or end_date is None:
             return None
@@ -255,6 +265,36 @@ def _date_from_short(match: re.Match[str]) -> datetime | None:
         2000 + int(match.group("year")),
         int(match.group("month")),
         int(match.group("day")),
+    )
+
+
+def _is_range_gap(gap: str) -> bool:
+    # A bare space is two dates, not a span. A dash or "bis" is a span, even with a clock in the gap.
+    cleaned = re.sub(r"\d{1,2}[:.]\d{2}", " ", gap)
+    cleaned = re.sub(r"[,:]", " ", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return bool(re.fullmatch(r"bis|[–—−-]", cleaned, re.IGNORECASE))
+
+
+def _day_und_named(text: str, match: re.Match[str], today: date) -> TerminResult | None:
+    month_name = match.group("month").lower()
+    month = _MONTHS.get(month_name)
+    if month is None:
+        return None
+    year_text = match.group("year")
+    year = (
+        int(year_text)
+        if year_text
+        else _year_in_text(text, month, int(match.group("day")), today)
+    )
+    start_date = _safe_date(year, month, int(match.group("day")))
+    end_date = _safe_date(year, month, int(match.group("end_day")))
+    if start_date is None or end_date is None:
+        return None
+    return TerminResult(
+        start=_combine(start_date, "00:00"),
+        ende=_combine(end_date, "00:00"),
+        wiederholung=None,
     )
 
 
@@ -323,9 +363,9 @@ def _named_span(
     today: date,
 ) -> TerminResult | None:
     first_match, first_day, first_month, first_year = named[0]
-    if len(named) > 1 and _RANGE_GAP.fullmatch(
-        text[first_match.end() : named[1][0].start()]
-    ):
+    second_match = named[1][0] if len(named) > 1 else None
+    gap = text[first_match.end() : second_match.start()] if second_match else ""
+    if second_match is not None and _is_range_gap(gap):
         _, last_day, last_month, last_year = named[1]
         if first_year is None and last_year is None:
             year = _next_year(first_month, first_day, today)
@@ -345,9 +385,17 @@ def _named_span(
         end_date = _safe_date(end_year, last_month, last_day)
         if start_date is None or end_date is None:
             return None
+        start_clock = _explicit_time(gap)
+        end_clock = _explicit_time(text[second_match.end() :])
         return TerminResult(
-            start=_combine(start_date, "00:00"),
-            ende=_combine(end_date, "00:00"),
+            start=_combine(
+                start_date,
+                start_clock.group("start") if start_clock else "00:00",
+            ),
+            ende=_combine(
+                end_date,
+                end_clock.group("start") if end_clock else "00:00",
+            ),
             wiederholung=None,
         )
     year = first_year or next((item[3] for item in named[1:] if item[3]), None)
@@ -370,7 +418,11 @@ def _clocks_for(text: str, after: int, date: datetime | None) -> TerminResult | 
     rest = text[after:]
     stop = _CLOCK_STOP.search(rest)
     window = rest if stop is None else rest[: stop.start()]
-    time_match = _TIME_RANGE.search(window) or _explicit_time(rest)
+    time_match = _TIME_RANGE.search(window)
+    if time_match is not None and not _clock_token(time_match, rest):
+        time_match = None
+    if time_match is None:
+        time_match = _explicit_time(rest)
     if time_match is None:
         return TerminResult(start=_combine(date, "00:00"), ende=None, wiederholung=None)
     start = _combine(date, time_match.group("start"))
@@ -384,12 +436,20 @@ def _clocks_for(text: str, after: int, date: datetime | None) -> TerminResult | 
     return TerminResult(start=start, ende=ende, wiederholung=None)
 
 
+def _clock_token(match: re.Match[str], text: str) -> bool:
+    token = match.group("start")
+    followed_by_uhr = re.match(r"\s*uhr\b", text[match.end() :], re.IGNORECASE)
+    if match.group("end") or ":" in token or "." in token or followed_by_uhr:
+        return True
+    # "25. September" is the next date, not 25:00.
+    rest = text[match.end() :]
+    return re.match(r"\s*\.?\s*[A-Za-zÄÖÜäöü]{3,}", rest) is None
+
+
 def _explicit_time(text: str) -> re.Match[str] | None:
     """A clock after prose must look like a time, not a bare room or Kreis number."""
     for match in _TIME_RANGE.finditer(text):
-        token = match.group(0)
-        followed_by_uhr = re.match(r"\s*uhr\b", text[match.end() :], re.IGNORECASE)
-        if match.group("end") or ":" in token or "." in token or followed_by_uhr:
+        if _clock_token(match, text):
             return match
     return None
 
