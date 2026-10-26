@@ -90,7 +90,7 @@ const hinweis =
       ))}
     </ul>
   )}
-  <section
+  <div
     id={containerId}
     class="karte-canvas"
     data-karte
@@ -102,9 +102,9 @@ const hinweis =
     data-entity-icons={JSON.stringify(entityIcons)}
     data-category-icons={JSON.stringify(categoryIcons)}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
+    role="application"
     aria-label="Interaktive Karte"
-    tabindex="-1"
-  ></section>
+  ></div>
   <p class="karte-attribution">
     Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps
   </p>
@@ -152,6 +152,7 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       entityIcons: parseEntityIconUrls(element.dataset.entityIcons),
       categoryIcons: parseCategoryIconUrls(element.dataset.categoryIcons),
     });
+    element.tabIndex = 0;
     element.dataset.karteMounted = "true";
     wrap?.classList.add("karte-ist-aktiv");
   } catch {

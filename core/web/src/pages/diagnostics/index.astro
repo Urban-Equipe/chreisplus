@@ -61,163 +61,166 @@ const sources = Object.keys(inventory.bySource).sort();
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--diagnose">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--diagnose">
       <Header base={base} activeType={null} />
-      <h1>Diagnose</h1>
-      <section aria-labelledby="bestand">
-        <h2 id="bestand">Bestand</h2>
-        <table>
-          <caption>
-            Einträge je Entität
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Entität</th>
-              <th scope="col">Anzahl</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entityOrder.map((key) => (
-                <tr>
-                  <td>{entityLabel[key]}</td>
-                  <td>{inventory.byEntitaet[key]}</td>
-                </tr>
+      <main id="inhalt" tabindex="-1">
+        <h1>Diagnose</h1>
+        <section aria-labelledby="bestand">
+          <h2 id="bestand">Bestand</h2>
+          <table>
+            <caption>
+              Einträge je Entität
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Entität</th>
+                <th scope="col">Anzahl</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entityOrder.map((key) => (
+                  <tr>
+                    <td>{entityLabel[key]}</td>
+                    <td>{inventory.byEntitaet[key]}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          <table>
+            <caption>
+              Einträge je Quelle
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Quelle</th>
+                <th scope="col">Anzahl</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sources.map((source) => (
+                  <tr>
+                    <td>{source}</td>
+                    <td>{inventory.bySource[source]}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          <p>
+            last_seen gesetzt: {inventory.lastSeenSet} von{" "}
+            {inventory.total}
+            {" "}(fehlend: {inventory.lastSeenMissing})
+          </p>
+        </section>
+        <section aria-labelledby="letzter-lauf">
+          <h2 id="letzter-lauf">Letzter Pipeline-Lauf</h2>
+          {report === null ? (
+              <p>Keine Datei state/run-report.json vorhanden.</p>
+            ) : (
+              <>
+                <table>
+                  <caption>Zählungen aus dem Laufbericht</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Feld</th>
+                      <th scope="col">Wert</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>new</td>
+                      <td>{report.new}</td>
+                    </tr>
+                    <tr>
+                      <td>changed</td>
+                      <td>{report.changed}</td>
+                    </tr>
+                    <tr>
+                      <td>removed</td>
+                      <td>{report.removed}</td>
+                    </tr>
+                    <tr>
+                      <td>errors</td>
+                      <td>{report.errors.length}</td>
+                    </tr>
+                    <tr>
+                      <td>skipped</td>
+                      <td>{report.skipped}</td>
+                    </tr>
+                    <tr>
+                      <td>duration</td>
+                      <td>{report.duration}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <table>
+                  <caption>
+                    Quellen in diesem Lauf
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Quelle</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Health</th>
+                      <th scope="col">Anzahl</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sourceHealthRows(report).map((row) => (
+                        <tr>
+                          <td>{row.id}</td>
+                          <td>{row.status}</td>
+                          <td>
+                            {row.health === "fail"
+                              ? "Fehler"
+                              : row.health === "warn"
+                                ? "Warnung"
+                                : row.health === "ok"
+                                  ? "ok"
+                                  : "—"}
+                          </td>
+                          <td>{row.itemCount === null ? "—" : row.itemCount}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+        </section>
+        <section aria-labelledby="exporte">
+          <h2 id="exporte">Exporte</h2>
+          <p>GeoJSON</p>
+          <ul>
+            {geojsonLinks.map((link) => (
+                <li>
+                  <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
+                </li>
               ))}
-          </tbody>
-        </table>
-        <table>
-          <caption>
-            Einträge je Quelle
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Quelle</th>
-              <th scope="col">Anzahl</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sources.map((source) => (
-                <tr>
-                  <td>{source}</td>
-                  <td>{inventory.bySource[source]}</td>
-                </tr>
+          </ul>
+          <p>Kalender</p>
+          <ul>
+            {kalenderLinks.map((link) => (
+                <li>
+                  <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
+                </li>
               ))}
-          </tbody>
-        </table>
-        <p>
-          last_seen gesetzt: {inventory.lastSeenSet} von{" "}
-          {inventory.total}
-          {" "}(fehlend: {inventory.lastSeenMissing})
-        </p>
-      </section>
-      <section aria-labelledby="letzter-lauf">
-        <h2 id="letzter-lauf">Letzter Pipeline-Lauf</h2>
-        {report === null ? (
-            <p>Keine Datei state/run-report.json vorhanden.</p>
-          ) : (
-            <>
-              <table>
-                <caption>Zählungen aus dem Laufbericht</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Feld</th>
-                    <th scope="col">Wert</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>new</td>
-                    <td>{report.new}</td>
-                  </tr>
-                  <tr>
-                    <td>changed</td>
-                    <td>{report.changed}</td>
-                  </tr>
-                  <tr>
-                    <td>removed</td>
-                    <td>{report.removed}</td>
-                  </tr>
-                  <tr>
-                    <td>errors</td>
-                    <td>{report.errors.length}</td>
-                  </tr>
-                  <tr>
-                    <td>skipped</td>
-                    <td>{report.skipped}</td>
-                  </tr>
-                  <tr>
-                    <td>duration</td>
-                    <td>{report.duration}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <table>
-                <caption>
-                  Quellen in diesem Lauf
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Quelle</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Health</th>
-                    <th scope="col">Anzahl</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sourceHealthRows(report).map((row) => (
-                      <tr>
-                        <td>{row.id}</td>
-                        <td>{row.status}</td>
-                        <td>
-                          {row.health === "fail"
-                            ? "Fehler"
-                            : row.health === "warn"
-                              ? "Warnung"
-                              : row.health === "ok"
-                                ? "ok"
-                                : "—"}
-                        </td>
-                        <td>{row.itemCount === null ? "—" : row.itemCount}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </>
-          )}
-      </section>
-      <section aria-labelledby="exporte">
-        <h2 id="exporte">Exporte</h2>
-        <p>GeoJSON</p>
-        <ul>
-          {geojsonLinks.map((link) => (
-              <li>
-                <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
-              </li>
-            ))}
-        </ul>
-        <p>Kalender</p>
-        <ul>
-          {kalenderLinks.map((link) => (
-              <li>
-                <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
-              </li>
-            ))}
-        </ul>
-        <p>Lizenz</p>
-        <ul>
-          {lizenzLinks.map((link) => (
-              <li>
-                <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
-              </li>
-            ))}
-        </ul>
-      </section>
-      <section aria-labelledby="seiten">
-        <h2 id="seiten">Seiten</h2>
-        <a href={listHubPath(base)}>Liste</a>
-        <a href={karteHubPath(base)}>Karte</a>
-      </section>
+          </ul>
+          <p>Lizenz</p>
+          <ul>
+            {lizenzLinks.map((link) => (
+                <li>
+                  <a href={exportHref(base, link.relPath)}>{link.relPath.replace(/^export\//, "")}</a>
+                </li>
+              ))}
+          </ul>
+        </section>
+        <section aria-labelledby="seiten">
+          <h2 id="seiten">Seiten</h2>
+          <a href={listHubPath(base)}>Liste</a>
+          <a href={karteHubPath(base)}>Karte</a>
+        </section>
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

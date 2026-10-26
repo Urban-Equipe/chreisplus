@@ -88,7 +88,6 @@
   background: var(--color-season-1, #231f20);
   border-color: var(--color-ink, #231f20);
   color: var(--color-season-1-on, #fff);
-  outline: none;
 }
 
 .aktivitaet__meta .hervorheben--compact button:disabled {

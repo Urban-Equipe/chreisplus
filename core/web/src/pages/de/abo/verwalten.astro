@@ -49,103 +49,106 @@ const jsonLd = {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--diagnose">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--diagnose">
       <Header base={base} activeType={null} />
-      {view.state === "invalid" ? (
-          <>
-            <h1>Verwaltung nicht möglich</h1>
-            <p>Der Link ist ungültig oder abgelaufen.</p>
-          </>
-        ) : view.state === "collision" ? (
-          <>
-            <h1>Änderung nicht möglich</h1>
-            <p class="abo-page__meta">Scope: {view.scope}</p>
-            <p class="abo-page__meta">Intervall: {view.cadence}</p>
-            <p class="abo-page__meta">E-Mail: {view.email}</p>
-            <p>
-              Für diese E-Mail-Adresse existiert bereits ein identisches
-              Mail-Abo mit dem gewählten Intervall.
-            </p>
-            <form class="abo-form" method="post">
-              <input type="hidden" name="token" value={view.token} />
-              <fieldset>
-                <legend>Intervall ändern</legend>
-                <label for="abo-frequenz-collision">Intervall</label>
-                <select id="abo-frequenz-collision" name="frequenz">
-                  <option value="woechentlich">wöchentlich</option>
-                  <option value="monatlich">monatlich</option>
-                </select>
-                <input type="hidden" name="action" value="frequency" />
-                <button type="submit">Intervall speichern</button>
-              </fieldset>
-            </form>
-            <p>
-              <a href={view.unsubscribeUrl}>Mail-Abo beenden</a>
-            </p>
-          </>
-        ) : view.state === "manage" ||
-          view.state === "updated" ||
-          view.state === "replacement-notified" ? (
-          <>
-            <h1>Mail-Abo verwalten</h1>
-            <p class="abo-page__meta">Scope: {view.scope}</p>
-            <p class="abo-page__meta">Intervall: {view.cadence}</p>
-            <p class="abo-page__meta">E-Mail: {view.email}</p>
-            {view.state === "updated" ? (
-              <p>Das Intervall wurde gespeichert.</p>
-            ) : null}
-            {view.state === "replacement-notified" ? (
-              <p>{REPLACEMENT_NEUTRAL_MESSAGE}</p>
-            ) : null}
-            <form class="abo-form" method="post">
-              <input type="hidden" name="token" value={view.token} />
-              <fieldset>
-                <legend>Intervall ändern</legend>
-                <label for="abo-frequenz-manage">Intervall</label>
-                <select id="abo-frequenz-manage" name="frequenz">
-                  <option
-                    value="woechentlich"
-                    selected={view.cadence === "wöchentlich"}
-                  >
-                    wöchentlich
-                  </option>
-                  <option
-                    value="monatlich"
-                    selected={view.cadence === "monatlich"}
-                  >
-                    monatlich
-                  </option>
-                </select>
-                <input type="hidden" name="action" value="frequency" />
-                <button type="submit">Intervall speichern</button>
-              </fieldset>
-            </form>
-            <form class="abo-form" method="post">
-              <input type="hidden" name="token" value={view.token} />
-              <fieldset>
-                <legend>E-Mail-Adresse ändern</legend>
-                <label for="abo-email-replacement">Neue E-Mail-Adresse</label>
-                <input
-                  id="abo-email-replacement"
-                  type="email"
-                  name="email"
-                  autocomplete="email"
-                  required
-                />
-                <input type="hidden" name="action" value="email" />
-                <button type="submit">Bestätigungsmail senden</button>
-              </fieldset>
-            </form>
-            <p>
-              <a href={view.unsubscribeUrl}>Mail-Abo beenden</a>
-            </p>
-          </>
-        ) : null}
-      <p class="abo-page__actions">
-        <a href={`${base}de/`}>Zur Startseite</a>
-        <a href={`${base}de/liste/`}>Zur Liste</a>
-      </p>
+      <main id="inhalt" tabindex="-1">
+        {view.state === "invalid" ? (
+            <>
+              <h1>Verwaltung nicht möglich</h1>
+              <p>Der Link ist ungültig oder abgelaufen.</p>
+            </>
+          ) : view.state === "collision" ? (
+            <>
+              <h1>Änderung nicht möglich</h1>
+              <p class="abo-page__meta">Scope: {view.scope}</p>
+              <p class="abo-page__meta">Intervall: {view.cadence}</p>
+              <p class="abo-page__meta">E-Mail: {view.email}</p>
+              <p>
+                Für diese E-Mail-Adresse existiert bereits ein identisches
+                Mail-Abo mit dem gewählten Intervall.
+              </p>
+              <form class="abo-form" method="post">
+                <input type="hidden" name="token" value={view.token} />
+                <fieldset>
+                  <legend>Intervall ändern</legend>
+                  <label for="abo-frequenz-collision">Intervall</label>
+                  <select id="abo-frequenz-collision" name="frequenz">
+                    <option value="woechentlich">wöchentlich</option>
+                    <option value="monatlich">monatlich</option>
+                  </select>
+                  <input type="hidden" name="action" value="frequency" />
+                  <button type="submit">Intervall speichern</button>
+                </fieldset>
+              </form>
+              <p>
+                <a href={view.unsubscribeUrl}>Mail-Abo beenden</a>
+              </p>
+            </>
+          ) : view.state === "manage" ||
+            view.state === "updated" ||
+            view.state === "replacement-notified" ? (
+            <>
+              <h1>Mail-Abo verwalten</h1>
+              <p class="abo-page__meta">Scope: {view.scope}</p>
+              <p class="abo-page__meta">Intervall: {view.cadence}</p>
+              <p class="abo-page__meta">E-Mail: {view.email}</p>
+              {view.state === "updated" ? (
+                <p>Das Intervall wurde gespeichert.</p>
+              ) : null}
+              {view.state === "replacement-notified" ? (
+                <p>{REPLACEMENT_NEUTRAL_MESSAGE}</p>
+              ) : null}
+              <form class="abo-form" method="post">
+                <input type="hidden" name="token" value={view.token} />
+                <fieldset>
+                  <legend>Intervall ändern</legend>
+                  <label for="abo-frequenz-manage">Intervall</label>
+                  <select id="abo-frequenz-manage" name="frequenz">
+                    <option
+                      value="woechentlich"
+                      selected={view.cadence === "wöchentlich"}
+                    >
+                      wöchentlich
+                    </option>
+                    <option
+                      value="monatlich"
+                      selected={view.cadence === "monatlich"}
+                    >
+                      monatlich
+                    </option>
+                  </select>
+                  <input type="hidden" name="action" value="frequency" />
+                  <button type="submit">Intervall speichern</button>
+                </fieldset>
+              </form>
+              <form class="abo-form" method="post">
+                <input type="hidden" name="token" value={view.token} />
+                <fieldset>
+                  <legend>E-Mail-Adresse ändern</legend>
+                  <label for="abo-email-replacement">Neue E-Mail-Adresse</label>
+                  <input
+                    id="abo-email-replacement"
+                    type="email"
+                    name="email"
+                    autocomplete="email"
+                    required
+                  />
+                  <input type="hidden" name="action" value="email" />
+                  <button type="submit">Bestätigungsmail senden</button>
+                </fieldset>
+              </form>
+              <p>
+                <a href={view.unsubscribeUrl}>Mail-Abo beenden</a>
+              </p>
+            </>
+          ) : null}
+        <p class="abo-page__actions">
+          <a href={`${base}de/`}>Zur Startseite</a>
+          <a href={`${base}de/liste/`}>Zur Liste</a>
+        </p>
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

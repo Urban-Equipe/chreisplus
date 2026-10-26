@@ -34,7 +34,8 @@ function paint(root: HTMLElement, view: AgendaKalenderMonth): void {
   next.setAttribute("data-year", String(view.next.year));
   next.setAttribute("data-month", String(view.next.month));
   const dow = AGENDA_KALENDER_DOW.map(
-    (d) => `<span class="filter-bar__kalender-dow">${d}</span>`,
+    (d) =>
+      `<span class="filter-bar__kalender-dow" aria-hidden="true">${d}</span>`,
   ).join("");
   const days = view.cells
     .map((cell) => {
@@ -53,13 +54,16 @@ function paint(root: HTMLElement, view: AgendaKalenderMonth): void {
       }
       const href = agendaVonHref(path, today, cell.dayKey);
       const current = cell.selected ? ' aria-current="date"' : "";
-      return `<a class="${cls}" href="${href}"${current}>${cell.label}</a>`;
+      const name = cell.labelLong
+        .replaceAll("&", "&amp;")
+        .replaceAll('"', "&quot;");
+      return `<a class="${cls}" href="${href}"${current} aria-label="${name}">${cell.label}</a>`;
     })
     .join("");
   grid.innerHTML = `${dow}${days}`;
 }
 
-export function mountAgendaKalender(root: HTMLElement): () => void {
+export function mountAgendaKalender(root: HTMLDialogElement): () => void {
   const form = root.closest("form");
   const input = form?.querySelector<HTMLInputElement>('input[type="date"]');
   if (!(input instanceof HTMLInputElement)) {
@@ -73,19 +77,29 @@ export function mountAgendaKalender(root: HTMLElement): () => void {
     paint(root, agendaKalenderMonth(view.year, view.month, today, selected));
   };
 
+  const place = () => {
+    const rect = input.getBoundingClientRect();
+    const width = root.offsetWidth;
+    const left = Math.min(
+      Math.max(8, rect.left),
+      Math.max(8, window.innerWidth - width - 8),
+    );
+    root.style.right = "auto";
+    root.style.bottom = "auto";
+    root.style.top = `${rect.bottom + 6}px`;
+    root.style.left = `${left}px`;
+  };
+
   const open = () => {
-    root.hidden = false;
+    if (!root.open) root.showModal();
+    place();
     const current =
       root.querySelector<HTMLElement>("[aria-current='date']") ??
       root.querySelector<HTMLElement>("a.filter-bar__kalender-day");
     current?.focus();
   };
 
-  const close = () => {
-    root.hidden = true;
-  };
-
-  let ignoreOutside = false;
+  let ignoreBackdrop = false;
 
   const blockNativePicker = (event: Event) => {
     event.preventDefault();
@@ -93,23 +107,15 @@ export function mountAgendaKalender(root: HTMLElement): () => void {
 
   const onInputPointerDown = (event: Event) => {
     event.preventDefault();
-    ignoreOutside = true;
-    if (root.hidden) {
-      open();
+    ignoreBackdrop = true;
+    if (root.open) {
+      root.close();
       return;
     }
-    close();
+    open();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
-      if (root.hidden) {
-        return;
-      }
-      close();
-      input.focus();
-      return;
-    }
     if (
       event.target === input &&
       (event.key === "ArrowDown" || event.key === " " || event.key === "Enter")
@@ -119,33 +125,33 @@ export function mountAgendaKalender(root: HTMLElement): () => void {
     }
   };
 
+  const onDialogClick = (event: Event) => {
+    if (ignoreBackdrop || event.target !== root) return;
+    root.close();
+  };
+
   const onClick = (event: Event) => {
-    if (ignoreOutside) {
-      ignoreOutside = false;
+    if (ignoreBackdrop) {
+      ignoreBackdrop = false;
       return;
     }
     const target = event.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
+    if (!(target instanceof Element) || !root.contains(target)) return;
     const shift = target.closest("[data-year][data-month]");
-    if (shift instanceof HTMLElement && !shift.hasAttribute("disabled")) {
-      event.preventDefault();
-      view = {
-        year: Number(shift.getAttribute("data-year")),
-        month: Number(shift.getAttribute("data-month")),
-      };
-      render();
+    if (!(shift instanceof HTMLElement) || shift.hasAttribute("disabled")) {
       return;
     }
-    if (
-      !root.contains(target) &&
-      target !== input &&
-      !input.contains(target) &&
-      !(form?.contains(target) ?? false)
-    ) {
-      close();
-    }
+    event.preventDefault();
+    view = {
+      year: Number(shift.getAttribute("data-year")),
+      month: Number(shift.getAttribute("data-month")),
+    };
+    render();
+  };
+
+  let alive = true;
+  const onClose = () => {
+    if (alive) input.focus();
   };
 
   input.showPicker = () => {};
@@ -157,13 +163,19 @@ export function mountAgendaKalender(root: HTMLElement): () => void {
   input.addEventListener("click", blockNativePicker, capture);
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("click", onClick);
+  root.addEventListener("click", onDialogClick);
+  root.addEventListener("close", onClose);
 
   return () => {
+    alive = false;
+    if (root.open) root.close();
     form?.classList.remove("filter-bar__datum--js");
     input.removeEventListener("pointerdown", onInputPointerDown, capture);
     input.removeEventListener("mousedown", blockNativePicker, capture);
     input.removeEventListener("click", blockNativePicker, capture);
     document.removeEventListener("keydown", onKeyDown);
     document.removeEventListener("click", onClick);
+    root.removeEventListener("click", onDialogClick);
+    root.removeEventListener("close", onClose);
   };
 }

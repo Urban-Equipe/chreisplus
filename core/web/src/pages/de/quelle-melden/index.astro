@@ -34,11 +34,14 @@ const jsonLd = {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--diagnose">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--diagnose">
       <Header base={base} activeType={null} />
-      <h1>Fehlende Quelle melden</h1>
-      <OrganisationEintragenForm base={base} />
+      <main id="inhalt" tabindex="-1">
+        <h1>Fehlende Quelle melden</h1>
+        <OrganisationEintragenForm base={base} />
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

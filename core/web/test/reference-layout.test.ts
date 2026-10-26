@@ -340,7 +340,7 @@ describe("reference layout", () => {
       const source = read(path);
       expect(source, path).toContain("styles/diagnose.css");
       expect(source, path).toMatch(
-        new RegExp(`<main\\s+${escapeRegExp(mainShell)}`),
+        new RegExp(`<(?:main|div)\\s+${escapeRegExp(mainShell)}`),
       );
     }
   });

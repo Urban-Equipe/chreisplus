@@ -203,9 +203,8 @@ describe("FilterBar", () => {
       "utf8",
     );
     expect(kalender).toContain("input.showPicker = () => {}");
-    expect(kalender).toMatch(
-      /if \(event\.key === "Escape"\) \{\s*if \(root\.hidden\) \{\s*return;/s,
-    );
+    expect(kalender).toContain("root.showModal()");
+    expect(kalender).toContain('addEventListener("close"');
     expect(kalender).toContain('addEventListener("mousedown"');
     expect(kalender).toContain('addEventListener("click"');
     expect(kalender).toContain("capture: true");

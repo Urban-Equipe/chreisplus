@@ -12,7 +12,7 @@ const { cards } = Astro.props;
 {cards.length > 0 && (
   <section class="highlight" aria-label="Hervorhebungen" data-highlight>
     <div class="highlight-frame">
-    <ol class="highlight-track" tabindex="0">
+    <ol class="highlight-track" tabindex="0" aria-label="Hervorhebungen">
       {cards.map((card, index) => (
         <li
           class="highlight-item"

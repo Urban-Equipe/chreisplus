@@ -33,18 +33,21 @@ const jsonLd = {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--diagnose">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--diagnose">
       <Header base={base} activeType={null} />
-      <h1>Danke für deine Meldung</h1>
-      <p>
-        Wir prüfen die Meldung. Wenn du eine E-Mail angegeben hast, können wir
-        bei Bedarf nachfragen.
-      </p>
-      <p>
-        <a href={`${base}de/`}>Zur Startseite</a>
-        <a href={`${base}de/liste/`}>Zur Liste</a>
-      </p>
+      <main id="inhalt" tabindex="-1">
+        <h1>Danke für deine Meldung</h1>
+        <p>
+          Wir prüfen die Meldung. Wenn du eine E-Mail angegeben hast, können wir
+          bei Bedarf nachfragen.
+        </p>
+        <p>
+          <a href={`${base}de/`}>Zur Startseite</a>
+          <a href={`${base}de/liste/`}>Zur Liste</a>
+        </p>
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>

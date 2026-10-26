@@ -35,18 +35,21 @@ const jsonLd = {
     <ThemeStyles />
   </head>
   <body>
-    <main class="page-shell page-shell--diagnose">
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--diagnose">
       <Header base={base} activeType={null} />
-      <h1>Mail-Abo</h1>
-      <p>
-        Falls die Adresse noch nicht bestätigt ist, erhalten Sie eine E-Mail mit
-        einem Bestätigungslink. Der Link ist sieben Tage gültig.
-      </p>
-      <p class="abo-page__actions">
-        <a href={`${base}de/`}>Zur Startseite</a>
-        <a href={`${base}de/liste/`}>Zur Liste</a>
-      </p>
+      <main id="inhalt" tabindex="-1">
+        <h1>Mail-Abo</h1>
+        <p>
+          Falls die Adresse noch nicht bestätigt ist, erhalten Sie eine E-Mail mit
+          einem Bestätigungslink. Der Link ist sieben Tage gültig.
+        </p>
+        <p class="abo-page__actions">
+          <a href={`${base}de/`}>Zur Startseite</a>
+          <a href={`${base}de/liste/`}>Zur Liste</a>
+        </p>
+      </main>
       <SiteFuss base={base} />
-    </main>
+    </div>
   </body>
 </html>
