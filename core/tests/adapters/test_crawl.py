@@ -1026,3 +1026,24 @@ def test_following_image_skips_link_bold_and_stops_at_next_date():
         "https://www.zuerich-fluntern.ch/Bilder/tier.jpg",
         "https://www.zuerich-fluntern.ch/Bilder/umzug.jpg",
     ]
+
+
+def test_preceding_image_uses_the_previous_card_not_the_one_before():
+    html = (
+        b"<div id='list'>"
+        b"<div class='wixui-image'><img src='https://example.org/a.jpg'></div>"
+        b"<div class='wixui-rich-text'><b>Fest 21. Mai 2026</b></div>"
+        b"<div class='wixui-image'><img src='https://example.org/b.jpg'></div>"
+        b"<div class='wixui-rich-text'><b>Markt 5. Juni 2027</b></div>"
+        b"</div>"
+    )
+    rows = _extract_page(
+        html,
+        "#list div.wixui-rich-text",
+        {"title": "b", "image": "img::preceding(src)"},
+        page_url="https://example.org/events",
+    )
+    assert [row["image"] for row in rows] == [
+        "https://example.org/a.jpg",
+        "https://example.org/b.jpg",
+    ]

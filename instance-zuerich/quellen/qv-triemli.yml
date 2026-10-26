@@ -1,0 +1,23 @@
+id: qv-triemli
+name: Aktivitäten Triemli
+organisation:
+  name: Quartierverein Triemli
+  website: https://www.quartierverein-triemli.ch
+adapter: ics
+url: https://www.quartierverein-triemli.ch/events.ics
+public_url: https://www.quartierverein-triemli.ch/aktivitaeten/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: uid
+mapping:
+  titel: summary
+  beschreibung: description
+  start: dtstart
+  ende: dtend
+  weblokalisierung: url
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

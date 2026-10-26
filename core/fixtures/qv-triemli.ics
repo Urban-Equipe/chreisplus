@@ -1,0 +1,28 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//wp-events-plugin.com//7.4.11//EN
+BEGIN:VEVENT
+UID:1@quartierverein-triemli.ch
+DTSTART;TZID=Europe/Zurich;VALUE=DATE:20260106
+DTEND;TZID=Europe/Zurich;VALUE=DATE:20270101
+URL:https://www.quartierverein-triemli.ch/events/jahresprogramm-2026/
+SUMMARY:Jahresprogramm 2026
+DESCRIPTION:20261001_Jahresprogramm 2026
+END:VEVENT
+BEGIN:VEVENT
+UID:5@quartierverein-triemli.ch
+DTSTART;TZID=Europe/Zurich:20261030T183000
+DTEND;TZID=Europe/Zurich:20261030T183000
+URL:https://www.quartierverein-triemli.ch/events/einladung-zum-zweiten-kegelspass/
+SUMMARY:Zweiter Kegelspass
+DESCRIPTION:2. Kegelspass\n\nAnmeldung bis 26. Oktober
+END:VEVENT
+BEGIN:VEVENT
+UID:4@quartierverein-triemli.ch
+DTSTART;TZID=Europe/Zurich:20261121T140000
+DTEND;TZID=Europe/Zurich:20261121T170000
+URL:https://www.quartierverein-triemli.ch/events/jassnachmittag/
+SUMMARY:Jassnachmittag
+DESCRIPTION:Jassnachmittag\n\nAnmeldung bis 14. November
+END:VEVENT
+END:VCALENDAR

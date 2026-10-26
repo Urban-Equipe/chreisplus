@@ -1,0 +1,43 @@
+id: qv-unterstrass
+name: Veranstaltungen Unterstrass
+organisation:
+  name: Quartierverein Unterstrass
+  website: https://www.unterstrass.ch
+adapter: crawl
+url: https://www.unterstrass.ch/category/event/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: article.category-event
+selectors:
+  title: h1.entry-title
+  url: h1.entry-title a::attr(href)
+  karte_datum: "::html"
+  image: img.wp-post-image::attr(src)
+mapping:
+  titel: title
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung: url
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+follow:
+  url: url
+  selectors:
+    detail: .entry-content::html
+  required: false
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

@@ -1,0 +1,26 @@
+id: qv-wiedikon
+name: Veranstaltungen Wiedikon
+organisation:
+  name: Quartierverein Wiedikon
+  website: https://www.quartierverein-wiedikon.ch
+adapter: crawl
+url: https://www.quartierverein-wiedikon.ch/event-list
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: '[data-hook="event-list-item"]'
+selectors:
+  title: '[data-hook="ev-list-item-title"]'
+  url: 'a[data-hook="ev-rsvp-button"]::attr(href)'
+  karte_datum: '[data-hook="date"]'
+  adresse: '[data-hook="location"]'
+mapping:
+  titel: title
+  weblokalisierung: url
+  adresse: adresse
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

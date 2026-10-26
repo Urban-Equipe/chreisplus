@@ -78,12 +78,16 @@ def transform_record(
     elif any(
         key in raw for key in ("termine_html", "nextdate2", "nextdate", "karte_datum")
     ):
+        karte_datum = raw.get("karte_datum")
+        zeit = raw.get("zeit")
+        if isinstance(karte_datum, str) and isinstance(zeit, str) and zeit.strip():
+            karte_datum = f"{karte_datum} {zeit.strip()}"
         try:
             termine = apply_termine(
                 termine_html=raw.get("termine_html"),
                 nextdate2=raw.get("nextdate2"),
                 nextdate=raw.get("nextdate"),
-                karte_datum=raw.get("karte_datum"),
+                karte_datum=karte_datum,
             )
         except TerminError as exc:
             return TransformError(

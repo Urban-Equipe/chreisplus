@@ -161,6 +161,69 @@ def test_karte_datum_named_month_with_time():
     assert r.wiederholung is None
 
 
+def test_karte_datum_named_range_keeps_each_days_clock():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="27. Nov. 2026, 17:00 – 23. Dez. 2026, 21:00",
+    )
+    assert r.start == "2026-11-27T17:00:00+01:00"
+    assert r.ende == "2026-12-23T21:00:00+01:00"
+
+
+def test_karte_datum_same_day_clock_range_stays_one_day():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="21. Nov. 2026, 13:00 – 17:30",
+    )
+    assert r.start == "2026-11-21T13:00:00+01:00"
+    assert r.ende == "2026-11-21T17:30:00+01:00"
+
+
+def test_karte_datum_space_between_named_dates_is_not_a_span():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="05. Juni 2027 25. September 2027",
+    )
+    assert r.start == "2027-06-05T00:00:00+02:00"
+    assert r.ende is None
+
+
+def test_karte_datum_und_weekday_keeps_the_first_day():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Samstag, 14. und Sonntag, 15. November 2026: Design Markt",
+    )
+    assert r.start == "2026-11-14T00:00:00+01:00"
+    assert r.ende == "2026-11-15T00:00:00+01:00"
+
+
+def test_karte_datum_bis_hour_keeps_the_start():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Samstag, 14. November 2026, 12 bis 18 Uhr",
+    )
+    assert r.start == "2026-11-14T12:00:00+01:00"
+    assert r.ende == "2026-11-14T18:00:00+01:00"
+
+
+def test_karte_datum_numeric_range_keeps_clocks():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="29.11.2026, 17:00 – 31.12.2026, 21:00",
+    )
+    assert r.start == "2026-11-29T17:00:00+01:00"
+    assert r.ende == "2026-12-31T21:00:00+01:00"
+
+
+def test_karte_datum_short_year_range_keeps_clocks():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="30.10.26, 15:00 – 31.10.26, 18:00",
+    )
+    assert r.start == "2026-10-30T15:00:00+01:00"
+    assert r.ende == "2026-10-31T18:00:00+01:00"
+
+
 def test_karte_datum_named_month_range_borrows_year():
     r = apply_termine(
         termine_html=None,

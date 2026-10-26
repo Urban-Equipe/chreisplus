@@ -1,0 +1,46 @@
+id: qv-wipkingen
+name: Termine Wipkingen
+organisation:
+  name: Quartierverein Wipkingen
+  website: https://wipkingen.net
+adapter: crawl
+url: https://wipkingen.net/termine/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: "#termintabelle tbody tr"
+selectors:
+  title: a.post_title
+  url: a.post_title::attr(href)
+  karte_datum: td
+mapping:
+  titel: title
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung: url
+  adresse: adresse
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+follow:
+  url: url
+  required: false
+  selectors:
+    detail: .termine-container::html
+    adresse: .termine-place
+    zeit: .termine-time
+    image: img.wp-post-image::attr(src)
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
