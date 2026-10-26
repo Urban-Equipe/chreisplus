@@ -85,6 +85,7 @@ describe("remaining themed surfaces", () => {
 
     expect(css).toContain("html:has(.suche-scroll)");
     expect(css).toContain(".suche-scroll");
+    expect(css).toMatch(/\.suche-scroll > \.site-fuss\s*\{[^}]*flex:\s*none/s);
     expect(css).toContain("env(safe-area-inset-top, 0px)");
     expect(css).toContain("env(safe-area-inset-bottom, 0px)");
     expect(css).toContain("env(safe-area-inset-left, 0px)");

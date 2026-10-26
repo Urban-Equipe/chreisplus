@@ -300,8 +300,10 @@ body:has(.suche-scroll) .site-header--suche {
 }
 
 .suche-scroll > .site-fuss {
+  flex: none;
   margin-block-end: 0;
   margin-inline: 0;
+  min-block-size: min-content;
 }
 
 .suche-treffer .suche-typ {
