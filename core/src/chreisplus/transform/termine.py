@@ -40,7 +40,8 @@ _WEEKDAYS = {
 _ZURICH = ZoneInfo("Europe/Zurich")
 _TIME_RANGE = re.compile(
     r"(?<!\d)(?P<start>\d{1,2}(?:[:.]\d{2})?)(?!\d)"
-    r"(?:\s*[–—−-]\s*(?P<end>\d{1,2}(?:[:.]\d{2})?)(?!\d))?"
+    r"(?:\s*(?:[–—−-]|bis)\s*(?P<end>\d{1,2}(?:[:.]\d{2})?)(?!\d))?",
+    re.IGNORECASE,
 )
 _KARTE_DATE = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?P<year>\d{4})")
 _SHORT_YEAR = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?P<year>\d{2})(?!\d)")
@@ -56,7 +57,7 @@ _DAY_UND_NAMED = re.compile(
     re.IGNORECASE,
 )
 _CLOCK_STOP = re.compile(
-    r"\b(?!(?:uhr|um|zeit)\b)[A-Za-zÄÖÜäöü]{3,}",
+    r"\b(?!(?:uhr|um|zeit|bis)\b)[A-Za-zÄÖÜäöü]{3,}",
     re.IGNORECASE,
 )
 _NAMED_DATE = re.compile(
@@ -237,9 +238,13 @@ def _numeric_span(text: str, dates: list[re.Match[str]]) -> TerminResult | None:
         end_date = _date_from_numeric(dates[1])
         if start_date is None or end_date is None:
             return None
+        start_clock, end_clock = _span_clocks(
+            text[dates[0].end() : dates[1].start()],
+            text[dates[1].end() :],
+        )
         return TerminResult(
-            start=_combine(start_date, "00:00"),
-            ende=_combine(end_date, "00:00"),
+            start=_combine(start_date, start_clock),
+            ende=_combine(end_date, end_clock),
             wiederholung=None,
         )
     return _clocks_for(text, dates[0].end(), start_date)
@@ -251,9 +256,13 @@ def _short_year_span(text: str, dates: list[re.Match[str]]) -> TerminResult | No
         end_date = _date_from_short(dates[1])
         if start_date is None or end_date is None:
             return None
+        start_clock, end_clock = _span_clocks(
+            text[dates[0].end() : dates[1].start()],
+            text[dates[1].end() :],
+        )
         return TerminResult(
-            start=_combine(start_date, "00:00"),
-            ende=_combine(end_date, "00:00"),
+            start=_combine(start_date, start_clock),
+            ende=_combine(end_date, end_clock),
             wiederholung=None,
         )
     return _clocks_for(text, dates[0].end(), start_date)
@@ -385,17 +394,10 @@ def _named_span(
         end_date = _safe_date(end_year, last_month, last_day)
         if start_date is None or end_date is None:
             return None
-        start_clock = _explicit_time(gap)
-        end_clock = _explicit_time(text[second_match.end() :])
+        start_clock, end_clock = _span_clocks(gap, text[second_match.end() :])
         return TerminResult(
-            start=_combine(
-                start_date,
-                start_clock.group("start") if start_clock else "00:00",
-            ),
-            ende=_combine(
-                end_date,
-                end_clock.group("start") if end_clock else "00:00",
-            ),
+            start=_combine(start_date, start_clock),
+            ende=_combine(end_date, end_clock),
             wiederholung=None,
         )
     year = first_year or next((item[3] for item in named[1:] if item[3]), None)
@@ -444,6 +446,15 @@ def _clock_token(match: re.Match[str], text: str) -> bool:
     # "25. September" is the next date, not 25:00.
     rest = text[match.end() :]
     return re.match(r"\s*\.?\s*[A-Za-zÄÖÜäöü]{3,}", rest) is None
+
+
+def _span_clocks(gap: str, after: str) -> tuple[str, str]:
+    start_clock = _explicit_time(gap)
+    end_clock = _explicit_time(after)
+    return (
+        start_clock.group("start") if start_clock else "00:00",
+        end_clock.group("start") if end_clock else "00:00",
+    )
 
 
 def _explicit_time(text: str) -> re.Match[str] | None:

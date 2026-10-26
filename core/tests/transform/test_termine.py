@@ -197,6 +197,33 @@ def test_karte_datum_und_weekday_keeps_the_first_day():
     assert r.ende == "2026-11-15T00:00:00+01:00"
 
 
+def test_karte_datum_bis_hour_keeps_the_start():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Samstag, 14. November 2026, 12 bis 18 Uhr",
+    )
+    assert r.start == "2026-11-14T12:00:00+01:00"
+    assert r.ende == "2026-11-14T18:00:00+01:00"
+
+
+def test_karte_datum_numeric_range_keeps_clocks():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="29.11.2026, 17:00 – 31.12.2026, 21:00",
+    )
+    assert r.start == "2026-11-29T17:00:00+01:00"
+    assert r.ende == "2026-12-31T21:00:00+01:00"
+
+
+def test_karte_datum_short_year_range_keeps_clocks():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="30.10.26, 15:00 – 31.10.26, 18:00",
+    )
+    assert r.start == "2026-10-30T15:00:00+01:00"
+    assert r.ende == "2026-10-31T18:00:00+01:00"
+
+
 def test_karte_datum_named_month_range_borrows_year():
     r = apply_termine(
         termine_html=None,
