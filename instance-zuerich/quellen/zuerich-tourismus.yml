@@ -10,14 +10,17 @@ frequenz: monatlich
 adapter_timeout_s: 600
 entitaet: treffpunkt
 external_id: identifier
-# Parks, swimming, markets, sightseeing, culture. Same POI in several
-# categories collapses on identifier in the REST adapter.
+# Parks & gardens, swimming, markets, sightseeing, culture, mountains
+# (Planetenweg), zoos. Water is not fetched. Same POI in several
+# categories collapses on identifier. geo.drop_outside keeps the city.
 variants:
   - params: {id: "160"}
   - params: {id: "141"}
   - params: {id: "132"}
   - params: {id: "72"}
   - params: {id: "96"}
+  - params: {id: "158"}
+  - params: {id: "161"}
 mapping:
   titel: name.de
   beschreibung:
