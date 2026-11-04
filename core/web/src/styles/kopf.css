@@ -805,3 +805,15 @@
     transition: none;
   }
 }
+
+/* The strip fade is the header ground. Once the header sticks, it covers the cards, so the paper returns. */
+.page-shell:has(.karte-wrap--streifen)
+> .site-header:not(.site-header--overlay) {
+  background: transparent;
+}
+
+.page-shell:has(.karte-wrap--streifen)
+  > .site-header:not(.site-header--overlay)::before {
+  background: transparent;
+  box-shadow: none;
+}

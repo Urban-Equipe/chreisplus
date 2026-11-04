@@ -191,15 +191,17 @@ describe("Karte locator chrome", () => {
     expect(astro).toContain("mode");
   });
 
-  it("hides the locator canvas until JS mounts and does not change browse min-height", () => {
+  it("hides the locator canvas until JS mounts and keeps the framed locator height", () => {
     const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
-    expect(css).toMatch(/\.karte-canvas\s*\{[^}]*min-height:\s*28rem/s);
+    expect(css).toMatch(
+      /\.karte-wrap--locator \.karte-canvas\s*\{[^}]*min-height:\s*28rem/s,
+    );
     expect(css).toMatch(
       /\.karte-wrap--locator:not\(\.karte-ist-aktiv\)\s+\.karte-canvas\s*\{[^}]*display:\s*none/s,
     );
     expect(css).toMatch(/\.karte-wrap--locator\s*\{[^}]*margin-block:\s*0/s);
     expect(css).not.toMatch(
-      /\.karte-wrap--locator[^{]*\{[^}]*min-height:\s*28rem/s,
+      /\.karte-wrap--locator\s*\{[^}]*min-height:\s*28rem/s,
     );
   });
 });

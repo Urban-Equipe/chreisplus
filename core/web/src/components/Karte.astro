@@ -1,5 +1,7 @@
 ---
 import type { FeatureCollection } from "geojson";
+import { loadKamera } from "../lib/export/load-config";
+import { cameraConfigToJson, resolveKarteLayout } from "../lib/karte/layout";
 import {
   mapContainerAriaLabel,
   typeCountsFromFeatures,
@@ -19,6 +21,8 @@ interface Props {
   pinColor?: string;
   pinStrokeColor?: string;
   mode?: "browse" | "locator" | "area";
+  layout?: "streifen" | "hero-start" | "hero-kreis" | "locator";
+  kreis?: number | null;
   listHint?: boolean;
 }
 
@@ -29,8 +33,12 @@ const {
   pinColor,
   pinStrokeColor,
   mode = "browse",
+  layout: layoutProp,
+  kreis = null,
   listHint = true,
 } = Astro.props;
+const layout = resolveKarteLayout(mode, layoutProp);
+const strip = layout === "streifen";
 
 function legendTypes(json: string): EntityTypeKey[] {
   try {
@@ -57,9 +65,14 @@ function parseFeatures(json: string): FeatureCollection {
 }
 
 const base = import.meta.env.BASE_URL;
-const theme = loadTheme(
-  resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd()),
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
 );
+const theme = loadTheme(instanceDir);
+const kameraJson = strip
+  ? cameraConfigToJson(loadKamera(instanceDir))
+  : undefined;
 const entityIcons: Partial<Record<EntityTypeKey, string>> = {};
 const categoryIcons: Record<string, string> = {};
 for (const [key, path] of Object.entries(theme.assets.icons)) {
@@ -79,8 +92,13 @@ const mapAriaLabel = mapContainerAriaLabel(typeCounts);
 const containerId =
   Astro.props.containerId ??
   (mode === "locator" ? "chreisplus-detail-karte" : "chreisplus-karte");
-const wrapClass =
-  mode === "locator" ? "karte-wrap karte-wrap--locator" : "karte-wrap";
+const wrapClass = [
+  "karte-wrap",
+  layout === "locator" ? "karte-wrap--locator" : "",
+  strip ? "karte-wrap--streifen" : "",
+]
+  .filter(Boolean)
+  .join(" ");
 const hinweis =
   mode === "locator" || !listHint
     ? "Die Karte benötigt JavaScript."
@@ -110,6 +128,9 @@ const hinweis =
     class="karte-canvas"
     data-karte
     data-karte-mode={mode === "browse" ? undefined : mode}
+    data-karte-layout={layout ?? "none"}
+    data-kreis={typeof kreis === "number" ? String(kreis) : undefined}
+    data-kamera={kameraJson}
     data-style-url={styleUrl}
     data-features={featuresJson}
     data-pin-color={pinColor}
@@ -120,6 +141,45 @@ const hinweis =
     role="application"
     aria-label={mapAriaLabel}
   ></div>
+  {strip && (
+      <div class="karte-streifen__steuerung" data-karte-steuerung>
+        <button type="button" data-karte-zoom="in" aria-label="Hineinzoomen">
+          +
+        </button>
+        <button type="button" data-karte-zoom="out" aria-label="Herauszoomen">
+          −
+        </button>
+        <button
+          type="button"
+          data-karte-neigung
+          aria-pressed="false"
+          aria-label="Neigung ausschalten"
+        >2D</button>
+      </div>
+    )}
+  {strip && (
+      <button
+        type="button"
+        class="karte-streifen__weit"
+        data-karte-vergroessern
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+        </svg>
+        Karte vergrössern
+      </button>
+    )}
   <p class="karte-attribution">
     Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps
   </p>
@@ -127,6 +187,7 @@ const hinweis =
 
 <script>
 import type { FeatureCollection } from "geojson";
+import { cameraConfigFromJson } from "../lib/karte/layout";
 import {
   karteModeFromDataset,
   mountKarte,
@@ -148,6 +209,13 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       ])
     : undefined;
   const mode = karteModeFromDataset(element.dataset.karteMode);
+  const kreisRaw = element.dataset.kreis;
+  const kreis =
+    kreisRaw !== undefined &&
+    kreisRaw !== "" &&
+    Number.isInteger(Number(kreisRaw))
+      ? Number(kreisRaw)
+      : null;
   const list = document.querySelector<HTMLElement>("[data-karte-liste]");
   const emptyNote = document.querySelector<HTMLElement>(
     "[data-karte-leerer-ausschnitt]",
@@ -164,6 +232,9 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       emptyNote,
       back,
       mode,
+      layout: element.dataset.karteLayout,
+      kreis,
+      kamera: cameraConfigFromJson(element.dataset.kamera),
       entityIcons: parseEntityIconUrls(element.dataset.entityIcons),
       categoryIcons: parseCategoryIconUrls(element.dataset.categoryIcons),
     });

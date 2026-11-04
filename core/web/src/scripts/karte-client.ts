@@ -5,11 +5,23 @@ import * as maplibregl from "maplibre-gl";
 // bundler can discover, so point it at a worker Vite actually emits.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
+import type { CameraConfig } from "../lib/karte/camera";
 import {
   parseCategoryIconUrls,
   parseEntityIconUrls,
   soleEntityType,
 } from "../lib/karte/entity-pin";
+import {
+  cameraWidthFor,
+  kartePinsClickable,
+  karteShowsNavigationControl,
+  resolveKarteLayout,
+  STRIP_MAP_GESTURES,
+  STRIP_MAX_PITCH,
+  stripCameraFor,
+  stripFitBoundsOptions,
+  stripForwardsTouchMove,
+} from "../lib/karte/layout";
 import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
@@ -385,10 +397,28 @@ export function mountKarte(opts: {
   emptyNote?: HTMLElement | null;
   back?: HTMLElement | null;
   mode?: KarteMode;
+  layout?: string;
+  kreis?: number | null;
+  kamera?: CameraConfig;
   entityIcons?: Partial<Record<EntityTypeKey, string>>;
   categoryIcons?: Readonly<Record<string, string>>;
 }): maplibregl.Map {
   const mode: KarteMode = opts.mode ?? "browse";
+  const layout = resolveKarteLayout(mode, opts.layout);
+  const strip = layout === "streifen";
+  const reducedMotion =
+    strip && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let flat = reducedMotion;
+  const kreis = opts.kreis ?? null;
+  const kamera = opts.kamera ?? { stadt: null, kreis: new Map() };
+  const stripCamera = () =>
+    stripCameraFor({
+      kreis,
+      canvasPx: opts.container.clientWidth || window.innerWidth,
+      config: kamera,
+      reducedMotion: false,
+      flat,
+    });
   const sole = soleEntityType(opts.features.features);
   maplibregl.setWorkerUrl(workerUrl);
   registerPmtilesProtocol();
@@ -406,34 +436,108 @@ export function mountKarte(opts: {
     pinStroke,
   );
 
+  const openingCamera = strip ? stripCamera() : null;
   const map = new maplibregl.Map({
     container: opts.container,
     style: { version: 8, sources: {}, layers: [] },
-    ...initialCameraOptions(opts.initialBounds),
-    attributionControl: {
-      compact: true,
-      customAttribution: opts.attribution,
-    },
+    ...(strip && openingCamera
+      ? {
+          ...(opts.initialBounds
+            ? {
+                bounds: opts.initialBounds,
+                fitBoundsOptions: stripFitBoundsOptions(openingCamera),
+              }
+            : { center: [0, 0] as [number, number], zoom: 1 }),
+          // MapLibre clamps pitch to 60 unless maxPitch is raised. The wide strip is 62.
+          maxPitch: STRIP_MAX_PITCH,
+          ...STRIP_MAP_GESTURES,
+          boxZoom: false,
+          dragRotate: false,
+          touchPitch: false,
+          attributionControl: false,
+        }
+      : {
+          ...initialCameraOptions(opts.initialBounds),
+          attributionControl: {
+            compact: true,
+            customAttribution: opts.attribution,
+          },
+        }),
   });
 
-  if (opts.initialBounds) jumpToDefaultBounds(map, opts.initialBounds, mode);
+  if (!strip && opts.initialBounds) {
+    jumpToDefaultBounds(map, opts.initialBounds, mode);
+  }
 
   map.setStyle(opts.styleUrl, {
     transformStyle: styleWithLocalPmtiles(opts.styleUrl),
   });
-  map.addControl(new maplibregl.NavigationControl(), "top-right");
-  const controlLabels: Record<string, string> = {
-    "maplibregl-ctrl-zoom-in": "Hineinzoomen",
-    "maplibregl-ctrl-zoom-out": "Herauszoomen",
-    "maplibregl-ctrl-compass": "Norden",
-  };
-  for (const [className, label] of Object.entries(controlLabels)) {
-    const button = map.getContainer().querySelector(`.${className}`);
-    if (!(button instanceof HTMLElement)) {
-      continue;
+  if (karteShowsNavigationControl(layout)) {
+    map.addControl(new maplibregl.NavigationControl(), "top-right");
+    const controlLabels: Record<string, string> = {
+      "maplibregl-ctrl-zoom-in": "Hineinzoomen",
+      "maplibregl-ctrl-zoom-out": "Herauszoomen",
+      "maplibregl-ctrl-compass": "Norden",
+    };
+    for (const [className, label] of Object.entries(controlLabels)) {
+      const button = map.getContainer().querySelector(`.${className}`);
+      if (!(button instanceof HTMLElement)) {
+        continue;
+      }
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
     }
-    button.setAttribute("aria-label", label);
-    button.setAttribute("title", label);
+  }
+
+  if (strip) {
+    const wrap = opts.container.closest("[data-karte-wrap]");
+    const header = wrap?.closest(".page-shell")?.querySelector(".site-header");
+    const controls = wrap?.querySelector<HTMLElement>("[data-karte-steuerung]");
+    if (header instanceof HTMLElement && controls) {
+      const place = () => {
+        controls.style.top = `${Math.round(header.getBoundingClientRect().height) + 12}px`;
+      };
+      place();
+      window.addEventListener("resize", place);
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(place).observe(header);
+      }
+    }
+    wrap
+      ?.querySelector("[data-karte-zoom='in']")
+      ?.addEventListener("click", () => {
+        map.zoomIn();
+      });
+    wrap
+      ?.querySelector("[data-karte-zoom='out']")
+      ?.addEventListener("click", () => {
+        map.zoomOut();
+      });
+    const neigung = wrap?.querySelector<HTMLButtonElement>(
+      "[data-karte-neigung]",
+    );
+    if (neigung) {
+      neigung.setAttribute("aria-pressed", flat ? "true" : "false");
+      neigung.addEventListener("click", () => {
+        flat = neigung.getAttribute("aria-pressed") !== "true";
+        neigung.setAttribute("aria-pressed", flat ? "true" : "false");
+        const pitch = stripCamera().pitch;
+        if (reducedMotion) map.jumpTo({ pitch });
+        else map.easeTo({ pitch });
+      });
+    }
+    wrap
+      ?.querySelector("[data-karte-vergroessern]")
+      ?.addEventListener("click", () => {
+        opts.container.setAttribute("data-karte-vollbild", "true");
+      });
+    map.getCanvasContainer().addEventListener(
+      "touchmove",
+      (event) => {
+        stripForwardsTouchMove(event);
+      },
+      { passive: true },
+    );
   }
 
   const list = opts.list;
@@ -500,14 +604,43 @@ export function mountKarte(opts: {
       }
     }
     if (!bounds.isEmpty()) {
-      const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
-      if (camera && typeof camera.zoom === "number") {
-        map.easeTo({ ...camera, zoom: zoomAfterFit(camera.zoom, mode) });
+      if (strip) {
+        map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
       } else {
-        fitBoundsThenApplyModeZoom(map, bounds, mode);
+        const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
+        if (camera && typeof camera.zoom === "number") {
+          map.easeTo({ ...camera, zoom: zoomAfterFit(camera.zoom, mode) });
+        } else {
+          fitBoundsThenApplyModeZoom(map, bounds, mode);
+        }
       }
     } else if (opts.initialBounds) {
-      jumpToDefaultBounds(map, opts.initialBounds, mode);
+      if (strip) {
+        map.fitBounds(opts.initialBounds, stripFitBoundsOptions(stripCamera()));
+      } else {
+        jumpToDefaultBounds(map, opts.initialBounds, mode);
+      }
+    }
+
+    if (strip) {
+      let bucket = cameraWidthFor(
+        opts.container.clientWidth || window.innerWidth,
+      );
+      map.on("resize", () => {
+        const next = cameraWidthFor(
+          opts.container.clientWidth || window.innerWidth,
+        );
+        if (next === bucket) return;
+        bucket = next;
+        if (!bounds.isEmpty()) {
+          map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
+        } else if (opts.initialBounds) {
+          map.fitBounds(
+            opts.initialBounds,
+            stripFitBoundsOptions(stripCamera()),
+          );
+        }
+      });
     }
 
     if (bindViewportCards) {
@@ -519,7 +652,7 @@ export function mountKarte(opts: {
     }
   });
 
-  if (karteAddsClusterUi(mode)) {
+  if (karteAddsClusterUi(mode) && kartePinsClickable(layout)) {
     const clusterLayerIds = PIN_DRAW_ORDER.flatMap((type) => [
       pinClusterLayerId(type),
       pinClusterCountLayerId(type),
