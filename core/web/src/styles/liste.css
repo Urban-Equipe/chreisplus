@@ -258,8 +258,7 @@ html {
     color: var(--color-ink, #000000);
   }
 
-  .entry-card:hover .entry-card__media > img,
-  .entry-card:hover .entry-card__illustration {
+  .entry-card:hover .entry-card__media > img {
     transform: scale(1.04);
   }
 
@@ -299,7 +298,6 @@ html {
 
   .entry-card:hover:not(:has(a:focus-visible)),
   .entry-card:hover .entry-card__media > img,
-  .entry-card:hover .entry-card__illustration,
   .entry-card[data-layout="a"]:hover .entry-card__circle--lg,
   .entry-card[data-layout="a"]:hover .entry-card__circle--md,
   .entry-card[data-layout="a"]:hover .entry-card__circle--sm,

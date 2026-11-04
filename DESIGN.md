@@ -278,7 +278,7 @@ Below 52rem, the Kreis landing stylesheet sets the highlight carousel’s block-
 
 ## Elevation & Depth
 
-Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: the Eintrags-Karte hover face (a hard 8px offset in `--color-primary`, no blur) and the decorative circles on the start page, on card fallbacks and in the footer (`0 0.22rem 0.3rem`, ink at 28%). Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour rule under the header type titles. Type fill appears as the full-bleed media ground when there is no photo, under three circles and the category illustration in ink. Marker-links are highlighter slabs, not lifted pills. Map canvas is a muted wash with a square frame, not a floating card.
+Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: the Eintrags-Karte hover face (a hard 8px offset in `--color-primary`, no blur) and the decorative circles on the start page, on card fallbacks and in the footer (`0 0.22rem 0.3rem`, ink at 28%). Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour rule under the header type titles. Type fill appears as the full-bleed media ground when there is no photo, under three circles. On an Eintrags-Karte that is the whole fallback. The detail hero keeps the category illustration in ink on those circles. Marker-links are highlighter slabs, not lifted pills. Map canvas is a muted wash with a square frame, not a floating card.
 
 ### Named Rules
 
@@ -327,19 +327,19 @@ The Eintrags-Karte (`EntryCard.astro`). Decided 2026-10-21 as variant C of the c
 - **Body:** padding 1rem, stack gap 0.5rem. Black uppercase title (detail link, `line-height: 0.95`, `text-wrap: balance`), optional Regular description, then a footer row: the marker-link (see Marker-link) on the left, the arrow square on the right. Category text and times are not in the body.
 - **Arrow square:** 2.75rem, 2px ink frame, paper fill, ink right-arrow (3px stroke, square caps). Decorative (`aria-hidden`); the title link stays the hit target.
 - **Time box:** no category chips and no icons on the media (see Chips). On Agenda and on Treffpunkt related Aktivitäten, occurrence start/end clock times sit in a small square box on the media (top-right): paper fill, ink text, no border and no outline, so the time is not mistaken for a button. Liste, Karte, Ressourcen, and Treffpunkt cards have no time box.
-- **Fallback (no photo):** type fill as the ground, three circles in primary and the two other type colours, the category illustration masked in ink on top (ink reads 7.6–18.2:1 on the light type fills; paper would not). Circle diameters at a 23rem card: 150 / 96 / 58px (scale them with the media). Each circle carries the circle shadow (`0 0.22rem 0.3rem`, 28% ink).
+- **Fallback (no photo):** type fill as the ground and three circles in primary and the two other type colours. No icon and no ink-masked illustration. Circle diameters at a 23rem card: 150 / 96 / 58px (scale them with the media). Each circle carries the circle shadow (`0 0.22rem 0.3rem`, 28% ink).
   - **Colour per type:** take `--color-primary` and the two type colours other than the card's own, and sort them by WCAG contrast against the card's type fill. The largest circle takes the highest-contrast colour, the middle one the next, the smallest the lowest. Compute it from the tokens; do not keep a lookup table, so a theme change follows.
   - **Placement per entity:** pick one of two layouts from a stable hash of the entity id, like `pickIllustrationPath`. Layout A: large top-right, middle bottom-left, small bottom-right. Layout B: large bottom-left, middle top-right, small top-centre.
   - **Known limits (accepted, decorative):** the brand colours are close in lightness. Best case about 2.4:1 (lilac on yellow); on Treffpunkt the primary circle is about 1.0:1 and reads by hue and its shadow alone.
-- **Hover (fine pointer):** the card moves `translate(-4px, -4px)` and gets `box-shadow: 8px 8px 0 0 var(--color-primary)` (hard, no blur). The arrow square fills with `--color-primary` and the arrow stays ink. A photo scales to 1.04. On a fallback the circles drift apart (large `translate(-12px, 10px)`, middle `translate(12px, -10px)`, small `translate(-8px, -12px) scale(1.15)`; mirrored for layout B) and the illustration scales to 1.04. The title is not underlined.
-- **Timing:** translate, shadow and arrow 180ms `ease`; photo zoom 320ms `ease`; circles and illustration 420ms `cubic-bezier(0.3, 0.7, 0.2, 1)`.
+- **Hover (fine pointer):** the card moves `translate(-4px, -4px)` and gets `box-shadow: 8px 8px 0 0 var(--color-primary)` (hard, no blur). The arrow square fills with `--color-primary` and the arrow stays ink. A photo scales to 1.04. On a fallback the circles drift apart (large `translate(-12px, 10px)`, middle `translate(12px, -10px)`, small `translate(-8px, -12px) scale(1.15)`; mirrored for layout B). The title is not underlined.
+- **Timing:** translate, shadow and arrow 180ms `ease`; photo zoom 320ms `ease`; circles 420ms `cubic-bezier(0.3, 0.7, 0.2, 1)`.
 - **Focus:** `:focus-visible` on the title link draws a 3px ink outline (`--focus-color`), offset 2px, around the whole card (`:has(a:focus-visible)`). No movement.
 - **Reduced motion:** `prefers-reduced-motion: reduce` drops every transition, translate and scale. Hover still swaps the shadow and the arrow fill.
 - **Hit target:** the title link stretches across the article to open detail; the marker-link stays a separate layer above that overlay. Do not wrap the article in `<a>`.
 
 **The Card Hover Colour Rule.** The card hover is primary: offset shadow and arrow fill. Primary is about 1.9:1 on paper; the ink frame and the filled arrow carry the hover edge.
 
-**The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback with brand-colour circles and the category illustration in ink. Ressource: no image — always that fallback. Two-letter oversized graphics are dropped.
+**The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback with brand-colour circles. Ressource: no image — always that fallback. Eintrags-Karten show the circles only, with no ink-masked illustration. The detail hero adds the category illustration in ink. Two-letter oversized graphics are dropped.
 
 ### Inputs / Fields
 
@@ -401,7 +401,7 @@ The two-line **chreis / plus** mark of November 2026 with the smiling plus circl
 - **Do** design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.
 - **Do** use ink `#000000`, paper white, and muted `{colors.muted}` as the neutrals.
 - **Do** send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.
-- **Do** follow the Image Cascade Rule; Ressource always shows the type-colour fallback with brand-colour circles and the illustration in ink.
+- **Do** follow the Image Cascade Rule; Ressource always shows the type-colour fallback. Eintrags-Karten show the circles only; the detail hero adds the illustration in ink.
 - **Do** put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.
 - **Do** keep a 2px ink frame on every action button face: primary is primary fill with ink content and hovers to paper fill; secondary is paper fill and hovers to primary. Cross-fade in 180ms.
 

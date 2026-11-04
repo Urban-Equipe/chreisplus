@@ -129,8 +129,8 @@ export function resolveCardImage({
   alt,
   context = "card",
 }: ResolveCardImageArgs): CardImage {
-  // Ressource never takes a photo. The type-colour fallback (circles and
-  // the ink illustration) is the image, on cards and on the detail hero.
+  // Ressource never takes a photo. Eintrags-Karten show the type-colour
+  // circles only. The detail hero adds the ink illustration.
   if (typeKey === "ressource") {
     return { kind: "tint" };
   }

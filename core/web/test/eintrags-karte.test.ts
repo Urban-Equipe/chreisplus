@@ -67,7 +67,7 @@ describe("EintragsKarte theming", () => {
     expect(component).toContain("timeOverlay");
     expect(component).toContain('class="entry-card__time"');
     expect(component).toContain("<TypeFallback");
-    expect(component).toContain("illustrationSrc={model.illustrationSrc}");
+    expect(component).not.toContain("illustrationSrc");
     const fallback = readFileSync(
       join(webRoot, "src/components/TypeFallback.astro"),
       "utf8",
@@ -253,12 +253,12 @@ describe("cardModel category illustrations", () => {
     },
   };
 
-  it("covers an imageless card with the primary category drawing", () => {
+  it("leaves an imageless card as bubbles, with no category drawing", () => {
     const meal = entity({ id: "ak_meal", kategorien: ["essen", "spielen"] });
     const model = cardModel(meal, [meal], labels, "/", null, drawings);
 
     expect(model.image).toEqual({ kind: "tint" });
-    expect(model.illustrationSrc).toBe("/theme-assets/illustrations/essen.svg");
+    expect(model.illustrationSrc).toBeNull();
   });
 
   it("keeps a photo in front of the category drawing", () => {
@@ -305,6 +305,7 @@ describe("cardModel category illustrations", () => {
       "/",
       null,
       drawings,
+      "detail",
     ).illustrationSrc;
     const againSrc = cardModel(
       again,
@@ -313,6 +314,7 @@ describe("cardModel category illustrations", () => {
       "/",
       null,
       drawings,
+      "detail",
     ).illustrationSrc;
     const otherSrc = cardModel(
       other,
@@ -321,6 +323,7 @@ describe("cardModel category illustrations", () => {
       "/",
       null,
       drawings,
+      "detail",
     ).illustrationSrc;
 
     expect(firstSrc).toBe(againSrc);
@@ -333,11 +336,19 @@ describe("cardModel category illustrations", () => {
 
   it("rejects a foreign illustration URL", () => {
     const meal = entity({ id: "ak_foreign", kategorien: ["essen"] });
-    const model = cardModel(meal, [meal], labels, "/", null, {
-      icons: {},
-      fallbacks: {},
-      illustrations: { essen: ["https://evil.example/essen.svg"] },
-    });
+    const model = cardModel(
+      meal,
+      [meal],
+      labels,
+      "/",
+      null,
+      {
+        icons: {},
+        fallbacks: {},
+        illustrations: { essen: ["https://evil.example/essen.svg"] },
+      },
+      "detail",
+    );
 
     expect(model.illustrationSrc).toBeNull();
   });

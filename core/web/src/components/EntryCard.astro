@@ -34,10 +34,7 @@ const typeStyles = [
         />
       )}
       {model.image.kind === "tint" && (
-        <TypeFallback
-          entityId={model.id}
-          illustrationSrc={model.illustrationSrc}
-        />
+        <TypeFallback entityId={model.id} />
       )}
       {timeOverlay !== null && (
         <p class="entry-card__time">
