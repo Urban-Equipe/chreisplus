@@ -145,6 +145,36 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.none}"
     padding: "0.35rem 0.7rem"
+  map-marker-treffpunkt:
+    backgroundColor: "{colors.treffpunkt}"
+    borderColor: "{colors.ink}"
+    rounded: "{rounded.circle}"
+    width: "18px"
+    height: "18px"
+  map-marker-aktivitaet:
+    backgroundColor: "{colors.aktivitaet}"
+    borderColor: "{colors.ink}"
+    rounded: "{rounded.circle}"
+    width: "18px"
+    height: "18px"
+  map-marker-ressource:
+    backgroundColor: "{colors.ressource}"
+    borderColor: "{colors.ink}"
+    rounded: "{rounded.circle}"
+    width: "18px"
+    height: "18px"
+  filter-sentence-value:
+    backgroundColor: "{colors.primary-light}"
+    textColor: "{colors.ink}"
+    padding: "0 0.18em 0.04em"
+  filter-button:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.ink}"
+    borderColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: "0 1rem"
+    height: "{spacing.touch}"
   footer:
     backgroundColor: "{colors.primary-light}"
     textColor: "{colors.ink}"
@@ -158,15 +188,17 @@ components:
 
 Visual authority is the brand guideline of November 2026 (new logo and colour sheet: one primary colour and three additional colours) together with the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026) for everything the guideline does not touch. Closed Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups. The reference implementation of every token and component below is the Claude Design System artifact "Chreisplus" (tokens, component previews, bundle); this file is the contract for the repository.
 
+**Changed 2026-11-04 (map and filters, designed, not built yet):** map markers take the type colour, without a symbol. On Karte the map runs full-bleed behind the header as a tilted strip that fades into paper and opens to full screen. On the start and Kreis pages the map moves to the top as the hero. Treffpunkte and Aktivitäten share one filter model: a filter sentence as the visible `h1`, a Filterleiste at the bottom and one Filter-Blatt. See Map and Filters.
+
 **Changed 2026-11-04 (brand guideline):** the four seasonal palettes are gone, with no replacement and no rotation. There is one primary colour, `{colors.primary}`, and one colour per entity type. Ink is pure black. There are no darker "text on paper" variants of any colour. Entry Cards carry no category icons and no category chips, platform-wide. The new two-line logo replaces the raster wordmark and the accent mask.
 
-The surface stays quiet and tidy: black on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover (see Cards / Containers). Life comes from the listings — photos, titles, places, times, and the marker-link to each source. The three light type colours belong to the public entity types (Aktivität · Ressource · Treffpunkt). Primary blue does every job the seasons used to do: actions, current choices, highlights, markers. The public name is Chreis+; the wordmark is two-line **chreis / plus**.
+The surface stays quiet and tidy: black on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover (see Cards / Containers). Life comes from the listings — photos, titles, places, times, and the marker-link to each source. The three light type colours belong to the public entity types (Aktivität · Ressource · Treffpunkt). Primary blue does every job the seasons used to do: actions, current choices, highlights. Map markers take their type colour. The public name is Chreis+; the wordmark is two-line **chreis / plus**.
 
-Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.
+Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control; on Treffpunkte and Aktivitäten the switch moves into the Filter-Blatt (see Filters). Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.
 
 **Key Characteristics:**
 - Quiet paper surface; content supplies the energy
-- Type colour = entity type; primary blue = everything else (action, current choice, highlight, marker)
+- Type colour = entity type, also on map markers; primary blue = everything else (action, current choice, highlight)
 - All four brand colours are light: content on them is always ink, never paper
 - Neutrals: ink `#000000`, paper, muted
 - Two-cut Roboto only (Regular 400 + Black 900); headings are versal (Black uppercase); HL2 category items stay lowercase
@@ -195,12 +227,12 @@ The logo circle and the one action and emphasis colour. It takes every job the t
 - **Action:** primary button fill, secondary button hover fill, the open menu control.
 - **Current choice:** current Ansicht segment, time filter, agenda dial, selected day, checked options, pressed "Nur in" option, the active carousel dot, the detail meta panel.
 - **Highlight:** Eintrags-Karte hover (offset shadow and arrow square), hero and start-title markers, marker-links (40%), Ansicht and date frames, the map control frame, the search-glass rule on hover, text selection (primary background, ink text).
-- **Map markers:** every map marker is primary with a 2px ink ring, for all three types.
+- **Map markers:** no longer primary. Since 2026-11-04 they take the type colour (see Map markers). Primary stays on the map chrome: the control frame and the pressed 2D toggle.
 - **Footer:** the footer ground is `{colors.primary-light}`, primary at 40% on paper, emitted as a solid colour.
 
 ### Type colours
 
-Entity identity: header rules, card ground when there is no photo, FilterBar selected chip fill, the Aktivität when-box, agenda day rules, footer dots. Not on map markers (primary), not as text, not as an icon colour on paper. Arrows and labels in the header are ink.
+Entity identity: header rules, card ground when there is no photo, FilterBar selected chip fill, the Aktivität when-box, agenda day rules, footer dots, map markers and the map legend dots (with a 2px ink ring). Not as text, not as an icon colour on paper. Arrows and labels in the header are ink.
 
 | Type | Fill |
 | --- | --- |
@@ -208,7 +240,7 @@ Entity identity: header rules, card ground when there is no photo, FilterBar sel
 | Ressource | `{colors.ressource}` |
 | Treffpunkt | `{colors.treffpunkt}` |
 
-The four brand colours sit close in lightness (primary and Treffpunkt green are about 1.0:1). Never tell types apart by colour alone: every type colour comes with its label.
+The four brand colours sit close in lightness (primary and Treffpunkt green are about 1.0:1). Never tell types apart by colour alone: every type colour comes with its label. On the map the label is the legend, the popup and the card list (markers carry no symbol).
 
 ### Decorative sets
 
@@ -240,11 +272,12 @@ Carousel slides, hero bubbles, the start-page circle collage and the three circl
 
 ### Hierarchy
 
-- **Display / HL1** (Black 900, about 1.125rem in the header, versal, line-height 0.95): type-group titles (Aktivitäten, Ressourcen, Treffpunkte). Versal is this uppercase: `text-transform: uppercase` on Roboto Black, not small caps and not a new cut. Headings (`h1`–`h6`) use that same versal. Browse page headings are visually hidden (the agenda hub keeps a visible Agenda `h1`). Card titles use the same cut and casing without a separate size token (browser heading size + `line-height: 0.95`).
-- **Hero** (Black 900, versal, line-height 0.95): the start-page banner and the Kreis banner (`h1` in `.start-hero`). Size `clamp(1.75rem, 4vw, 2.75rem)`; from 64rem `clamp(3rem, 4.2vw, 4.5rem)`.
+- **Display / HL1** (Black 900, about 1.125rem in the header, versal, line-height 0.95): type-group titles (Aktivitäten, Ressourcen, Treffpunkte). Versal is this uppercase: `text-transform: uppercase` on Roboto Black, not small caps and not a new cut. Headings (`h1`–`h6`) use that same versal. Browse page headings are visually hidden (the agenda hub keeps a visible Agenda `h1`), except on Treffpunkte and Aktivitäten Karte and Agenda, where the filter sentence is the visible `h1` (see Filters). Card titles use the same cut and casing without a separate size token (browser heading size + `line-height: 0.95`).
+- **Hero** (Black 900, versal, line-height 0.95): the start-page banner and the Kreis banner (`h1` in `.start-hero`). Size `clamp(1.75rem, 4vw, 2.75rem)`; from 64rem `clamp(3rem, 4.2vw, 3.5rem)`. Always one line (`white-space: nowrap`, decided 2026-11-04 with the map hero): the cap of 3.5rem keeps “Züri, was machsch?” inside the 700px text column; the former 4.5rem cap wrapped it.
 - **Headline / HL2** (Black 900, lowercase): nav category items (essen, machen, lernen, spielen, treffen). Distinguish from versal headings by casing, not by inventing a serif or a third weight.
 - **Title** (Black 900, uppercase, line-height 0.95): Eintrags-Karte titles linking to detail.
 - **Body** (Regular 400, sentence case, 1rem / 1.4): descriptions, addresses, times, form copy. Nested detail prose max inline size 48rem; page chrome stays 90rem.
+- **Filter sentence** (Black 900, versal, 2.25rem / 1.05 from 64rem, 1.875rem Karte and 1.5rem Agenda below, `text-wrap: balance`): the visible `h1` on Karte and Agenda; filter values on a primary-light slab.
 - **Label** (Black 900, 0.875rem): search field label, Suche typeline, header “Zur Suchseite”, compact meta. Map attribution is Regular 0.75rem, not a new family.
 
 Wordmark: the two-line **chreis / plus** SVG of November 2026 (see Logo). It is artwork, not live text: never rebuild it from Roboto. The CSS fallback, when the file is missing, is a single-line `chreisplus` at 1.5rem Black lowercase.
@@ -261,7 +294,7 @@ Mobile-first. Logo and search sit above three stacked type overview links. Below
 
 Page chrome shares one column: `.page-shell--wide` and `.page-shell--diagnose` both use `--content-max-inline` (90rem) with `max-inline-size: min(var(--content-max-inline), 100% - 2rem)` and shell padding `clamp(1rem, 3vw, 1.5rem)`. Browse hubs, Diagnose, Danke/Fehler, 404, Abo, and Quelle-melden sit in that column so header, body, and footer align at every viewport. Nested `.page-shell--detail-prose` (`--detail-prose-max-inline`: 48rem) is the reading measure on entity detail pages and on Rechtliches, Open Data, and Quellenverzeichnis (wide outer shell, 48rem inner column). It is not a page-level main shell. That nested column is `inline-size: 100%` capped at 48rem, plus `--detail-when-inline` (9rem) and 1rem when `.detail-when` is present. Sparse blocks such as the detail locator map fill the same measure as the hero prose and do not shrink-wrap to the canvas. Aktivität detail hangs a 15rem when-box over the hero from a 9rem left column; below 64rem the box is a full-width bar under the image. From 64rem, Treffpunkt detail widens the nested shell by `--detail-meta-inline` (14rem) and 1rem so the share tools sit beside the title; the locator map spans that full frame. Below 64rem those tools stack above the map. Aktivität detail uses its own shell: when-rail, 48rem copy, and the same 14rem share column.
 
-Rhythm is a 0.25rem-based stack: 0.25 / 0.35 / 0.5 / 0.75 / 1 / 1.5 / 2rem, with header block-end `clamp(1.5rem, 4vw, 3rem)` and card grid gap `clamp(1.25rem, 2.4vw, 2rem)`. Interactive hits are at least 2.75rem (44px). Filter state is URL-native. The current header type group keeps its 10px type rule; label and arrow stay ink. FilterBar holds icon categories, time links, and a native quartier `<details>` overlay. Liste / Karte / Agenda share the same filter dialect and switch via `AnsichtNav`.
+Rhythm is a 0.25rem-based stack: 0.25 / 0.35 / 0.5 / 0.75 / 1 / 1.5 / 2rem, with header block-end `clamp(1.5rem, 4vw, 3rem)` and card grid gap `clamp(1.25rem, 2.4vw, 2rem)`. Interactive hits are at least 2.75rem (44px). Filter state is URL-native. The current header type group keeps its 10px type rule; label and arrow stay ink. On Treffpunkte and Aktivitäten every filter and the view switch sit in one Filter-Blatt, opened from the Filterleiste at the bottom or from the filter sentence (see Filters). Ressourcen Liste keeps FilterBar (icon categories, time links, quartier `<details>` overlay) until it follows. All views share the same URL filter dialect.
 
 Public UI language is German (`de`). Do not add locales in chrome.
 
@@ -279,7 +312,7 @@ Below 52rem, the Kreis landing stylesheet sets the highlight carousel’s block-
 
 ## Elevation & Depth
 
-Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: the Eintrags-Karte hover face (a hard 8px offset in `--color-primary`, no blur) and the decorative circles on the start page, on card fallbacks and in the footer (`0 0.22rem 0.3rem`, ink at 28%). Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour rule under the header type titles. Type fill appears as the full-bleed media ground when there is no photo, under three circles. On an Eintrags-Karte that is the whole fallback. The detail hero keeps the category illustration in ink on those circles. Marker-links are highlighter slabs, not lifted pills. Map canvas is a muted wash with a square frame, not a floating card.
+Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: the Eintrags-Karte hover face (a hard 8px offset in `--color-primary`, no blur) and the decorative circles on the start page, on card fallbacks and in the footer (`0 0.22rem 0.3rem`, ink at 28%). Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour rule under the header type titles. Type fill appears as the full-bleed media ground when there is no photo, under three circles. On an Eintrags-Karte that is the whole fallback. The detail hero keeps the category illustration in ink on those circles. Marker-links are highlighter slabs, not lifted pills. The map has no frame: it runs full-bleed behind the header and fades into paper at the top (on the start and Kreis heroes also at the bottom and towards the text). Never a floating card.
 
 ### Named Rules
 
@@ -356,9 +389,9 @@ The Eintrags-Karte (`EntryCard.astro`). Decided 2026-10-21 as variant C of the c
 - **Desktop search:** decided 2026-10-21 (variant B2 on the same canvas). Column 5 of the header row holds an icon-only control, 2.75rem wide: the search glass (24px, 2.4px stroke) in ink, no frame and no fill. It sits on the hairline like the type groups: glyph bottom-aligned with 6px padding below, and a 4px ink rule under it hangs from the hairline with the same geometry as the type rules. It is the one unframed icon control, an exception to the Ink Frame Rule, because it belongs to the nav row, not to the button set. Accessible name “Suche”, `aria-expanded`, `aria-controls` pointing at the panel. Hover (fine pointer) and open: the 4px rule turns primary, the glyph stays ink; open, the glass becomes a cross. Colour cross-fade 180ms. The panel is a full-width paper band directly under the hairline, laid over the page (it does not push content down), with a 2px ink bottom rule. It opens top-down (`clip-path: inset()`, 320ms `cubic-bezier(0.16, 1, 0.3, 1)`). Inside, at `page-shell--wide`: the label “Suche in Chreisplus” (0.875rem Black), a 4.5rem field (2px ink frame, 2rem Black) joined to a primary “Suchen” button of the same height, then a “Nur in” row of option buttons: Allem, Aktivitäten, Ressourcen, Treffpunkte. Each is 2.75rem high with a 2px ink frame, Black uppercase, and a 4px inset bottom rule in its type colour (ink for Allem). The pressed one (`aria-pressed="true"`) takes primary fill with ink text. The control and Escape close the panel, and focus returns to the control. Reduced motion: no clip animation. The language switcher, when it exists, sits left of the search control in the same column.
 - **Menu control element:** decided 2026-10-21: the mobile menu control is a real `<button type="button" aria-expanded aria-controls="site-menu-panel">`, accessible name “Menü”, toggled by `site-header-client.ts`, which also drives the motion above. It replaces the hidden checkbox plus label, which screen readers announce as a checkbox instead of “button, expanded”. Escape closes the menu and returns focus to the control. The shipped code still uses the checkbox until this is built.
 - **Category links:** live in FilterBar, not the header. HL2 lowercase from instance `kategorien.yml` (essen, machen, lernen, spielen, treffen when present). Hover/focus: muted wash + focus outline. Same mounts as the type overviews (Agenda for Aktivitäten, Karte for Treffpunkte, Liste for Ressourcen).
-- **AnsichtNav:** icon segmented control (Liste, Karte, Agenda) with a 2px ink frame, square outer corners, 2.75rem segments. Current page is primary fill / ink icon; others are paper with a 10% ink hover wash. Visible names are visually hidden; `title` + accessible name remain. This is the shipped view switch. On Aktivität Agenda and Karte, below `64rem` that control sits in the header between the wordmark and the menu; each segment is the same 2.75rem square as the menu control. From `64rem` it stays in FilterBar. The switch is hidden while the mobile menu is open.
-- **Agenda day rail:** seven weekday links above remaining day sections, sticky at `top: 0`, paper background, 1px ink-mix hairline. Prev/next week controls flank the seven slots (prev disabled on the current day; path `von/YYYY-MM-DD` for later weeks, never before today). Desktop (`64rem+`): `Montag, 12.5.` Below: `MO` stacked over `12.5.` FilterBar on Agenda has a native date input (`min` = today); choosing a date loads the seven days starting there. Primary/ink interpolating dial (one slot, clipped labels, ink on primary). Drag the dial to scrub the week (instant scroll, no text selection); uncovered days stay real hash links with smooth scroll except when `prefers-reduced-motion: reduce`. `user-select: none` on the rail and on the page while the dial is held. Not type-colour. No pill, no shadow.
-- **Filter chrome:** wrapping FilterBar (`AnsichtNav`, category icon chips, time links, quartier `<details>` overlay). Inactive chips are paper with an ink ring and ink icon; selected chips take the type fill with an ink icon (see Chips). The HL2 name sits under each icon. On Karte and Agenda at every width, the chips leave that row and sit in a paper bar just above the footer (1px ink-mix hairline, no shadow), under the small title “Was möchtest du tun?”. The title, the names and the icons are ink; selected chips take the type fill. The bar is sticky to the bottom of the viewport until that resting place, and it is the last control before the footer, so tab order is the filters, then the listings, then the bar. An open Kreis/Quartier list paints above the bar. Liste keeps the chips in the row. The bar hides while the mobile menu is open. The same inset is `scroll-padding-bottom`, so keyboard focus and scroll-into-view land above the bar. Focus inside the bar clears that inset, so a chip does not scroll the page. Browse `h1` is visually hidden except `/de/agenda/`, which shows Agenda. Agenda’s native date field is unchanged; its submit is the NavArrow (accessible name Anzeigen), the same primary square as Kreis Weiter. Its popup is an ink/paper month grid (same overlay chrome as quartier: 2px ink frame, square corners, no shadow). Past days are disabled; selected day is primary fill with ink text. No-JS keeps the browser picker.
+- **AnsichtNav:** icon segmented control (Liste, Karte, Agenda) with a 2px ink frame, square outer corners, 2.75rem segments. Current page is primary fill / ink icon; others are paper with a 10% ink hover wash. Visible names are visually hidden; `title` + accessible name remain. This is the shipped view switch; the 2026-11-04 design moves it into the Filter-Blatt (“Ansicht”) and out of the header. Shipped: on Aktivität Agenda and Karte, below `64rem` that control sits in the header between the wordmark and the menu; each segment is the same 2.75rem square as the menu control. From `64rem` it stays in FilterBar. The switch is hidden while the mobile menu is open.
+- **Agenda day rail:** seven weekday links above remaining day sections, sticky at `top: 0`, paper background, 1px ink-mix hairline. Prev/next week controls flank the seven slots (prev disabled on the current day; path `von/YYYY-MM-DD` for later weeks, never before today). Desktop (`64rem+`): `Montag, 12.5.` Below: `MO` stacked over `12.5.` FilterBar on Agenda has a native date input (`min` = today); choosing a date loads the seven days starting there. In the 2026-11-04 design the date choice moves to “Ab wann” in the Filter-Blatt and the rail sits directly under the filter sentence; it still jumps within the week and does not filter. Primary/ink interpolating dial (one slot, clipped labels, ink on primary). Drag the dial to scrub the week (instant scroll, no text selection); uncovered days stay real hash links with smooth scroll except when `prefers-reduced-motion: reduce`. `user-select: none` on the rail and on the page while the dial is held. Not type-colour. No pill, no shadow.
+- **Filter chrome (shipped, superseded on Treffpunkte and Aktivitäten by Filters below):** wrapping FilterBar (`AnsichtNav`, category icon chips, time links, quartier `<details>` overlay). Inactive chips are paper with an ink ring and ink icon; selected chips take the type fill with an ink icon (see Chips). The HL2 name sits under each icon. On Karte and Agenda at every width, the chips leave that row and sit in a paper bar just above the footer (1px ink-mix hairline, no shadow), under the small title “Was möchtest du tun?”. The title, the names and the icons are ink; selected chips take the type fill. The bar is sticky to the bottom of the viewport until that resting place, and it is the last control before the footer, so tab order is the filters, then the listings, then the bar. An open Kreis/Quartier list paints above the bar. Liste keeps the chips in the row. The bar hides while the mobile menu is open. The same inset is `scroll-padding-bottom`, so keyboard focus and scroll-into-view land above the bar. Focus inside the bar clears that inset, so a chip does not scroll the page. Browse `h1` is visually hidden except `/de/agenda/`, which shows Agenda. Agenda’s native date field is unchanged; its submit is the NavArrow (accessible name Anzeigen), the same primary square as Kreis Weiter. Its popup is an ink/paper month grid (same overlay chrome as quartier: 2px ink frame, square corners, no shadow). Past days are disabled; selected day is primary fill with ink text. No-JS keeps the browser picker.
 
 ### Footer
 
@@ -372,7 +405,7 @@ Decided 2026-10-21 (structure), recoloured 2026-11-04 (brand guideline): the gro
 - **Meta row:** a 1px hairline (ink at 22%) above; the CC BY-SA 4.0 licence link with the CC glyph (“Inhalte und Daten unter CC BY-SA 4.0”, “CC BY-SA 4.0” below 64rem) at the start, the GitHub icon link (2.75rem square) at the end.
 - **Focus:** 3px ink outline, offset 2px (16.5:1).
 - **Copy to confirm:** the headings “Entdecken”, “Daten & Quellen”, “Projekt” and the licence sentence are new wording.
-- On Karte and Agenda the sticky filter bar still rests directly above the footer.
+- On Karte and Agenda the sticky Filterleiste rests directly above the footer.
 
 ### Detail when-rail
 
@@ -381,6 +414,59 @@ Aktivität detail only. A type-colour box (`.detail-when.aktivitaet__when`, `{co
 ### Detail share tools
 
 Aktivität and Treffpunkt detail share the same secondary icon tools: calendar, copy link, compact Hervorheben. From 64rem they sit in the 14rem column beside the title. Treffpunkt’s calendar feed is every dated activity at that place. “Stimmt etwas nicht?” and Quellenverzeichnis sit at the end of the page, under the related activities, right-aligned. The Treffpunkt photo and the related-activity cards stay as they are.
+
+### Map (Karte)
+
+Decided 2026-11-04 on the canvas “Treffpunkte-Karte · Varianten” (chosen: C2 with full screen, the Filter-Blatt and the filter sentence). Not built yet: the shipped Karte is still the framed 448px map with the chip bar above the footer.
+
+- **Strip, closed:** the map runs full-bleed from the top of the page, behind the header, with no frame. Height 440px from 64rem (first card row at about 464px), 430px below (cards at about 446px). A paper fade lies over the top so the header and the filter sentence stay legible: solid paper to 200px, 55% at 222px, clear at 246px (below 64rem: 222 / 240 / 262px). The fade is a CSS gradient on an overlay, not a MapLibre layer.
+- **Tilt:** the strip is a tilted view: pitch 62° from 64rem, 55° below. The bearing turns the area across the strip (Kreis 2: 78° wide, −12° narrow). `fitBounds` gets `padding.top` 200 (narrow 250) so no pin sits under the fade. Closed, the map takes no gestures (no drag, scroll zoom or touch pan): it shows where, and it cannot trap the page scroll on mobile.
+- **Strip chrome:** “Karte vergrössern” (secondary button with the expand glyph) bottom-right, the attribution (Regular 0.75rem on paper at 85%) bottom-left, both 16px (narrow 12px) from the edges.
+- **Full screen:** “Karte vergrössern” makes the map fill the viewport (`100dvh`). Header and filter sentence stay on top, the Filterleiste stays at the bottom and now filters the pins directly. Pitch drops to 45° (narrow 38°), camera padding top about 290 and bottom about 230 (narrow 230 / 190). All gestures work. The page scroll is locked, focus moves into the map, and the state is in the URL (`?karte=voll`) so Back and shared links work. Escape and “Karte verkleinern” close it and return focus to the button.
+- **Map controls:** one column with a 2px ink frame, paper, square, top-right under the header: zoom in, zoom out, and a “2D” toggle (`aria-pressed`, accessible name “Neigung ausschalten”) that sets the pitch to 0. `prefers-reduced-motion: reduce` starts in 2D and swaps camera states without animation. The old season frame on the zoom control goes.
+- **Cards follow the view:** the cards below list what is visible on the map. With a tilted map, take the polygon of the four unprojected canvas corners instead of `getBounds()` (its bounding box covers far too much) and leave out the faded top band.
+
+#### Map markers
+
+Decided 2026-11-04; replaces “every map marker is primary”.
+
+- **Colour = type:** Treffpunkt `{colors.treffpunkt}`, Aktivität `{colors.aktivitaet}`, Ressource `{colors.ressource}`, each with a 2px ink ring. Single pins are 18px circles; clusters grow with their count and carry the count in Roboto Black ink (7.6–18.2:1 on the fills). One clustered source per type (cluster radius 40, drawn in `PIN_DRAW_ORDER`), so a cluster never mixes types. `circle-pitch-alignment: viewport` keeps markers round on the tilted map.
+- **No symbol:** markers carry no type icon. The types differ by colour alone on the map, so every map with more than one type has a visible legend (type name and count), and pin popups, the card list and the map's accessible description always name the type in text.
+- **Known limit:** on the light basemap the yellow fill is about 1.15:1 and the green about 1.8:1; the ink ring carries the marker.
+
+#### Start and Kreis hero map
+
+Decided 2026-11-04: the map moves from the end of the start page and the Kreis landing page to the top, replacing the circle collage as the hero.
+
+- **Wide (64rem+):** the map is 620px high, full-bleed behind the header. The text column sits left on paper (start 700px wide, title at 176px; Kreis 480px, title at 226px) and the map shows through on the right. Three fades: top, solid paper to 110px and clear at 190px; bottom, clear from 540px into paper at 620px; sideways, solid paper to 700px (Kreis 640px), 60% at +80px, clear at +180px. The camera uses `padding.left` 760 so the pins sit right of the text. Start shows the whole city (pitch 52°), Kreis its Quartiere outlined (pitch 58°).
+- **Narrow:** text on top, the map under it as a 480px strip with the top fade solid to 272px (Kreis 214px), clear 44px later.
+- **Hero title on one line:** see Hero in Typography (`white-space: nowrap`, at most 3.5rem from 64rem, 1.75rem at the narrowest). The start title keeps its primary-light marker; the Kreis chooser (“Was läuft im”, select, Weiter) stays under the text.
+- **Legend:** under the text, 556px from the top (narrow 494px): a 20px type-colour dot with a 2px ink ring, the type name in Black 0.875rem and the count in Regular. Start lists all three types, Kreis the types present.
+- “Karte vergrössern” opens the same full screen; there the Filter-Blatt gains the “Was” section.
+- **Open data issues:** one Aktivität is geocoded at 47.948° N, about 60 km north of the city; at city zoom the three cluster sets overlap heavily (clustering per Kreis at low zoom is worth testing).
+
+### Filters (filter sentence, Filterleiste, Filter-Blatt)
+
+Decided 2026-11-04 on the same canvas. Treffpunkte and Aktivitäten (Karte and Agenda) filter the same way. On those pages this replaces FilterBar, the chip bar above the footer and AnsichtNav. Ressourcen Liste is not redesigned yet and keeps FilterBar for now. Not built yet.
+
+- **Filter sentence:** directly under the header, the page says what it shows, as one sentence, and that sentence is the visible `h1`:
+  - Treffpunkte Karte: “18 Treffpunkte in [Enge] zum [Spielen]”
+  - Aktivitäten Karte: “142 Aktivitäten in [Kreis 2] zu [allen Themen]”
+  - Aktivitäten Agenda: “Aktivitäten in [Kreis 2] ab [heute] zu [allen Themen]” (no count, it depends on the date)
+
+  Black uppercase, 2.25rem / 1.05 from 64rem (top at 136px); below 64rem 1.875rem on Karte and 1.5rem on Agenda; `text-wrap: balance`. Each bracketed value is a link with a `{colors.primary-light}` slab (padding `0 0.18em 0.04em`, no underline, `white-space: nowrap`) and an ink down-arrow. It carries `aria-haspopup="dialog"` and a full accessible name (“Ort ändern: Enge, Kreis 2”), and opens the Filter-Blatt at its section (Ort, Ab wann, Kategorie). Hover: primary fill; focus: the 3px ink ring.
+  - **Phrases:** the count is the live result count (singular “1 Treffpunkt”). Ort: the Quartier if one is chosen, else “Kreis N”, else “ganz Zürich”. Date: “heute”, “morgen”, “am Wochenende”, “ab Do 5.11.”. Kategorie: a new per-category field in `kategorien.yml` (for example `satz: zum Spielen`, `zum Lernen`, `zum Essen`); none chosen: “zu allen Themen”; two or more: “zu N Themen”.
+- **Filterleiste:** a paper bar sticky to the bottom of the viewport (1px ink-mix hairline above, no shadow) that rests above the footer. Left, the primary button “Filter” with the sliders glyph and a badge for the number of active filters (24px paper circle, 2px ink ring, Black 0.75rem, accessible name “3 Filter aktiv”). Next to it the summary in plain text (“Karte · Kreis 2 · Enge · spielen”, Regular 1rem; narrow: Black 0.875rem with a Regular second line); on wide screens the count at the end. It keeps the `scroll-padding-bottom` behaviour of the old bar and hides while the mobile menu is open. A coloured, louder version of the bar (Alternative 1) was considered and set aside; the sentence carries the visibility.
+- **Filter-Blatt:** a dialog (`role="dialog"`, `aria-modal="true"`) that is also a GET form. Wide: 760px, centred, rising from the bar to 96px under the top, 2px ink frame without the bottom edge. Narrow: from the bottom over the full width, 2px ink top edge, scrolls inside while its footer stays put. Title “Filter”; sections separated by 1px ink-mix hairlines, headings Black 0.875rem uppercase. The order is fixed and sections that do not apply drop out:
+  1. **Was** (start and Kreis full screen only): Aktivitäten · Ressourcen · Treffpunkte
+  2. **Ansicht** (Aktivitäten only): Karte | Agenda, with icons
+  3. **Ab wann** (Agenda only): Heute · Morgen · Wochenende · Anderes Datum … (native date input, `min` = today)
+  4. **Ort:** Ganze Stadt; Kreis 1–12 as a 12-column grid of square options; then “Quartier im Kreis N” with the Quartiere of the chosen Kreis (new)
+  5. **Was möchtest du machen?:** the category circles (44px, ink ring; selected takes the type fill), multiple choice
+
+  Options are 2.75rem rectangles with a 2px ink frame, Black 0.875rem uppercase; pressed is primary fill (`aria-pressed`). Footer row under a 2px ink rule: “Alles zurücksetzen” (narrow: “Zurücksetzen”) as a text link on the left, the primary “Anzeigen” on the right, which with JS counts live (“18 Treffpunkte anzeigen”). Choices apply only on Anzeigen. Without JS the form submits to today's filter URLs. Escape closes the sheet and returns focus to the button or sentence link that opened it.
+- **Narrow header on Karte and Agenda:** logo and menu only; AnsichtNav leaves the header because the view switch is in the Filter-Blatt.
+- **Agenda day rail:** stays on the page, directly under the filter sentence (wide 204px, narrow 184px). It jumps within the shown week and does not filter; choosing the start date moves to “Ab wann”.
 
 ### Marker-link (signature)
 
@@ -395,7 +481,9 @@ The two-line **chreis / plus** mark of November 2026 with the smiling plus circl
 ### Do:
 
 - **Do** keep the surface quiet and let listing content (photos, titles, marker-links) supply energy.
-- **Do** use the type colours only for Aktivität / Ressource / Treffpunkt identity, and primary for every action, current choice, highlight and map marker.
+- **Do** use the type colours only for Aktivität / Ressource / Treffpunkt identity (map markers included), and primary for every action, current choice and highlight.
+- **Do** give every map with more than one type a visible legend, and name the type in text in popups and cards.
+- **Do** keep all filters of a Karte or Agenda in the one Filter-Blatt, reachable from the Filterleiste and from each value of the filter sentence.
 - **Do** put ink on every brand fill, and use ink wherever something must read on paper.
 - **Do** keep a marker-link (primary at 40%) on every card and on detail Quelle, with a focus outline, never an underline.
 - **Do** self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons, the logo SVG) on our hosts.
@@ -415,11 +503,13 @@ The two-line **chreis / plus** mark of November 2026 with the smiling plus circl
 - **Don't** underline marker-links; the brush fill is the highlight. Focus uses outline.
 - **Don't** load Google Fonts, serif faces, or any font/script/tile/cookie from a foreign host.
 - **Don't** treat the desktop mockup mega-menu (three always-open columns) as the mobile or default system.
-- **Don't** invent a FILTER mega-dropdown from the desktop comps; quartier is a native `<details>` overlay in FilterBar.
+- **Don't** invent a FILTER mega-dropdown from the desktop comps, and don't scatter filter controls over Karte and Agenda again: one Filterleiste, one Filter-Blatt, one sentence.
 - **Don't** revive two-letter oversized graphics or Ressource photos.
 - **Don't** invent testimonials, partner logos, usage numbers, or extra public locales.
 - **Don't** add drop shadows (beyond the Eintrags-Karte hover offset), cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.
 - **Don't** format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.
 - **Don't** hover the primary button to an ink fill or wash any button toward grey; the hover is the other face of the pair.
-- **Don't** colour map markers by type or tint the logo circle by type.
+- **Don't** put a type symbol on map markers, or mix types in one cluster.
+- **Don't** frame the map or float it as a card; let the closed strip take page gestures.
+- **Don't** tint the logo circle by type.
 - **Don't** underline the card title on hover; the hover is the primary offset, the arrow fill and the lift.
