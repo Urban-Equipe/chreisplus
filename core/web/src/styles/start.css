@@ -413,13 +413,13 @@
 }
 
 .start-select:hover {
-  background: var(--color-ink, #000000);
+  background: var(--color-paper, #fff);
   border-color: var(--color-ink, #000000);
-  color: var(--color-paper, #fff);
+  color: var(--color-ink, #000000);
 }
 
 .start-select-wrap:hover .start-select-chevron {
-  color: var(--color-paper, #fff);
+  color: var(--color-ink, #000000);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -50,6 +50,13 @@ describe("November 2026 brand", () => {
     expect(css).toMatch(
       /\.start-go[\s\S]*?:hover:not\(:disabled\)[\s\S]*?\{[^}]*background:\s*var\(--color-paper[^}]*color:\s*var\(--color-ink/,
     );
+    const start = readFileSync(join(webRoot, "src/styles/start.css"), "utf8");
+    expect(start).toMatch(
+      /\.start-select:hover\s*\{[^}]*background:\s*var\(--color-paper[^}]*color:\s*var\(--color-ink/s,
+    );
+    expect(start).not.toMatch(
+      /\.start-select:hover\s*\{[^}]*background:\s*var\(--color-ink/s,
+    );
   });
 
   it("paints every map pin primary with an ink ring", () => {
