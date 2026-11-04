@@ -169,7 +169,7 @@ Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, F
 - Type colour = entity type; primary blue = everything else (action, current choice, highlight, marker)
 - All four brand colours are light: content on them is always ink, never paper
 - Neutrals: ink `#000000`, paper, muted
-- Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase
+- Two-cut Roboto only (Regular 400 + Black 900); headings are versal (Black uppercase); HL2 category items stay lowercase
 - Marker-link on every card and detail; hover/focus always has a non-colour cue
 - Rectangular controls and 2.75rem touch targets; circles are FilterBar category chips, map markers, the highlight step/play controls, the highlight position bubbles and decorative circles
 - WCAG 2.2 AA + APCA gated for the one palette
@@ -240,8 +240,9 @@ Carousel slides, hero bubbles, the start-page circle collage and the three circl
 
 ### Hierarchy
 
-- **Display / HL1** (Black 900, about 1.125rem in the header, uppercase, line-height 0.95): type-group titles (Aktivitäten, Ressourcen, Treffpunkte). Browse page headings are visually hidden (the agenda hub keeps a visible Agenda `h1`). Card titles use the same cut and casing without a separate size token (browser heading size + `line-height: 0.95`).
-- **Headline / HL2** (Black 900, lowercase): nav category items (essen, machen, lernen, spielen, treffen) and other subheads. Distinguish from HL1 by casing, not by inventing a serif or a third weight.
+- **Display / HL1** (Black 900, about 1.125rem in the header, versal, line-height 0.95): type-group titles (Aktivitäten, Ressourcen, Treffpunkte). Versal is this uppercase: `text-transform: uppercase` on Roboto Black, not small caps and not a new cut. Headings (`h1`–`h6`) use that same versal. Browse page headings are visually hidden (the agenda hub keeps a visible Agenda `h1`). Card titles use the same cut and casing without a separate size token (browser heading size + `line-height: 0.95`).
+- **Hero** (Black 900, versal, line-height 0.95): the start-page banner and the Kreis banner (`h1` in `.start-hero`). Size `clamp(1.75rem, 4vw, 2.75rem)`; from 64rem `clamp(3rem, 4.2vw, 4.5rem)`.
+- **Headline / HL2** (Black 900, lowercase): nav category items (essen, machen, lernen, spielen, treffen). Distinguish from versal headings by casing, not by inventing a serif or a third weight.
 - **Title** (Black 900, uppercase, line-height 0.95): Eintrags-Karte titles linking to detail.
 - **Body** (Regular 400, sentence case, 1rem / 1.4): descriptions, addresses, times, form copy. Nested detail prose max inline size 48rem; page chrome stays 90rem.
 - **Label** (Black 900, 0.875rem): search field label, Suche typeline, header “Zur Suchseite”, compact meta. Map attribution is Regular 0.75rem, not a new family.
@@ -252,7 +253,7 @@ Wordmark: the two-line **chreis / plus** SVG of November 2026 (see Logo). It is 
 
 **The Two-Cut Roboto Rule.** Only self-hosted Roboto Regular and Black. No Google Fonts, no serif, no extra weights.
 
-**The Case Hierarchy Rule.** HL1 = Black ALL CAPS; HL2 = Black lowercase; body = Regular sentence case; tile subpoints lowercase Regular. Do not fake hierarchy with a second family.
+**The Case Hierarchy Rule.** Headings (`h1`–`h6`), including the start and Kreis hero, are versal: Black uppercase via `text-transform`, the same face as HL1. HL2 nav category items stay Black lowercase. Body is Regular sentence case; tile subpoints stay lowercase Regular. Do not fake hierarchy with a second family or with small caps.
 
 ## Layout
 

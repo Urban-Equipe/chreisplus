@@ -9,6 +9,21 @@ function source(path: string): string {
 }
 
 describe("remaining themed surfaces", () => {
+  it("sets the start and Kreis hero smaller and headings versal", () => {
+    const start = source("src/styles/start.css");
+    const theme = source("src/styles/theme.css");
+    expect(start).toContain("font-size: clamp(1.75rem, 4vw, 2.75rem);");
+    expect(start).toContain("font-size: clamp(3rem, 4.2vw, 4.5rem);");
+    expect(start).not.toContain("clamp(2rem, 4.5vw, 3.25rem)");
+    expect(start).not.toContain("clamp(3.5rem, 4.8vw, 5.25rem)");
+    expect(start).toMatch(
+      /\.start-hero h1\s*\{[^}]*text-transform:\s*uppercase;/s,
+    );
+    expect(theme).toMatch(
+      /h1,\s*h2,\s*h3,\s*h4,\s*h5,\s*h6\s*\{[^}]*text-transform:\s*uppercase;/s,
+    );
+  });
+
   it("uses theme tokens instead of legacy hard-coded ink", () => {
     const styles = [
       "src/styles/suche.css",
