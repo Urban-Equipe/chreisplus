@@ -1,22 +1,22 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-21T15:56:34.684Z",
+  "generatedAt": "2026-11-04T17:05:47Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#231F20",
+        "canonical": "#000000",
         "tonalRamp": [
-          "#121010",
-          "#171515",
-          "#1C191A",
-          "#221E1F",
-          "#4B4849",
-          "#7D7B7C",
-          "#B0AEAF",
-          "#E2E1E1"
+          "#000000",
+          "#000000",
+          "#000000",
+          "#000000",
+          "#000000",
+          "#474747",
+          "#808080",
+          "#B8B8B8"
         ]
       },
       "paper": {
@@ -49,244 +49,79 @@
           "#EFEFEF"
         ]
       },
-      "brand-logo": {
-        "role": "secondary",
-        "displayName": "Brand Logo Accent",
-        "canonical": "#48BDE8",
-        "tonalRamp": [
-          "#1A3640",
-          "#296074",
-          "#378AA9",
-          "#45B4DD",
-          "#69C8EB",
-          "#92D6EE",
-          "#BCE3F2",
-          "#E5F1F6"
-        ]
-      },
       "standard-aktivitaet": {
         "role": "primary",
         "displayName": "Aktivität",
-        "canonical": "#E84F0E",
+        "canonical": "#FFF0A0",
         "tonalRamp": [
-          "#481904",
-          "#7D2B08",
-          "#B73E0B",
-          "#F0520F",
-          "#F47B48",
-          "#F7A582",
-          "#FBCFBC",
-          "#FEEEE7"
+          "#47432D",
+          "#857D53",
+          "#B8AD73",
+          "#E0D38D",
+          "#FFF0A0",
+          "#FFF4BB",
+          "#FFF8D0",
+          "#FFFBE4"
         ]
       },
       "standard-ressource": {
         "role": "primary",
         "displayName": "Ressource",
-        "canonical": "#077782",
+        "canonical": "#AF91B8",
         "tonalRamp": [
-          "#044249",
-          "#07737E",
-          "#0AA8B8",
-          "#0DDDF2",
-          "#47E6F5",
-          "#81EEF8",
-          "#BBF6FB",
-          "#E7FCFE"
+          "#312934",
+          "#5B4B60",
+          "#7E6884",
+          "#9A80A2",
+          "#AF91B8",
+          "#C5B0CC",
+          "#D7C8DC",
+          "#E9E0EB"
         ]
       },
       "standard-treffpunkt": {
         "role": "primary",
         "displayName": "Treffpunkt",
-        "canonical": "#6D3783",
+        "canonical": "#AFC89B",
         "tonalRamp": [
-          "#2D1736",
-          "#4E275D",
-          "#723988",
-          "#954BB4",
-          "#AF77C6",
-          "#C8A2D8",
-          "#E1CDEA",
-          "#F4EDF7"
+          "#31382B",
+          "#5B6851",
+          "#7E9070",
+          "#9AB088",
+          "#AFC89B",
+          "#C5D7B7",
+          "#D7E4CD",
+          "#E9F0E3"
         ]
       },
-      "fruehling-1": {
-        "role": "accent",
-        "displayName": "Frühling 1",
-        "canonical": "#F7B096",
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary",
+        "canonical": "#7DC8E6",
         "tonalRamp": [
-          "#471705",
-          "#7B2809",
-          "#B43A0E",
-          "#ED4D12",
-          "#F1784B",
-          "#F6A284",
-          "#FACDBD",
-          "#FDEDE7"
+          "#233840",
+          "#416878",
+          "#5A90A6",
+          "#6EB0CA",
+          "#7DC8E6",
+          "#A1D7ED",
+          "#BEE4F2",
+          "#DBF0F8"
         ]
       },
-      "fruehling-2": {
-        "role": "accent",
-        "displayName": "Frühling 2",
-        "canonical": "#F5B4D2",
+      "primary-light": {
+        "role": "secondary",
+        "displayName": "Primary light",
+        "canonical": "#CBE9F5",
         "tonalRamp": [
-          "#440924",
-          "#75103E",
-          "#AB175B",
-          "#E11E78",
-          "#E85498",
-          "#EF8AB9",
-          "#F7C0D9",
-          "#FCE8F2"
-        ]
-      },
-      "fruehling-3": {
-        "role": "accent",
-        "displayName": "Frühling 3",
-        "canonical": "#C2DCAF",
-        "tonalRamp": [
-          "#243517",
-          "#3E5C28",
-          "#5B873B",
-          "#78B14E",
-          "#98C478",
-          "#B9D7A3",
-          "#D9E9CD",
-          "#F1F7ED"
-        ]
-      },
-      "sommer-1": {
-        "role": "accent",
-        "displayName": "Sommer 1",
-        "canonical": "#4ABFD8",
-        "tonalRamp": [
-          "#0E363F",
-          "#185E6D",
-          "#22899F",
-          "#2DB5D2",
-          "#60C7DD",
-          "#92D8E7",
-          "#C4EAF2",
-          "#EAF8FA"
-        ]
-      },
-      "sommer-2": {
-        "role": "accent",
-        "displayName": "Sommer 2",
-        "canonical": "#B396C2",
-        "tonalRamp": [
-          "#291C30",
-          "#483154",
-          "#69477B",
-          "#8A5EA1",
-          "#A684B8",
-          "#C2ABCE",
-          "#DED2E5",
-          "#F3EFF6"
-        ]
-      },
-      "sommer-3": {
-        "role": "accent",
-        "displayName": "Sommer 3",
-        "canonical": "#FFF69B",
-        "tonalRamp": [
-          "#4D4600",
-          "#857900",
-          "#C2B000",
-          "#FFE800",
-          "#FFEE3D",
-          "#FFF37A",
-          "#FFF9B8",
-          "#FFFDE5"
-        ]
-      },
-      "herbst-1": {
-        "role": "accent",
-        "displayName": "Herbst 1",
-        "canonical": "#C22E0C",
-        "tonalRamp": [
-          "#481104",
-          "#7D1E08",
-          "#B72B0B",
-          "#F0390F",
-          "#F46848",
-          "#F79882",
-          "#FBC8BC",
-          "#FEEBE7"
-        ]
-      },
-      "herbst-2": {
-        "role": "accent",
-        "displayName": "Herbst 2",
-        "canonical": "#592D00",
-        "tonalRamp": [
-          "#4D2700",
-          "#854300",
-          "#C26200",
-          "#FF8100",
-          "#FF9F3D",
-          "#FFBD7A",
-          "#FFDCB8",
-          "#FFF2E5"
-        ]
-      },
-      "herbst-3": {
-        "role": "accent",
-        "displayName": "Herbst 3",
-        "canonical": "#F9B001",
-        "tonalRamp": [
-          "#4C3600",
-          "#845D01",
-          "#C18801",
-          "#FEB401",
-          "#FEC63E",
-          "#FED87B",
-          "#FFEAB8",
-          "#FFF7E6"
-        ]
-      },
-      "winter-1": {
-        "role": "accent",
-        "displayName": "Winter 1",
-        "canonical": "#0C563D",
-        "tonalRamp": [
-          "#094330",
-          "#107453",
-          "#18AA79",
-          "#1FE09F",
-          "#55E7B6",
-          "#8BEFCD",
-          "#C0F6E4",
-          "#E9FCF5"
-        ]
-      },
-      "winter-2": {
-        "role": "accent",
-        "displayName": "Winter 2",
-        "canonical": "#312682",
-        "tonalRamp": [
-          "#16113B",
-          "#271E67",
-          "#392C96",
-          "#4A3AC5",
-          "#7669D3",
-          "#A198E1",
-          "#CCC8EF",
-          "#EDEBF9"
-        ]
-      },
-      "winter-3": {
-        "role": "accent",
-        "displayName": "Winter 3",
-        "canonical": "#E4017E",
-        "tonalRamp": [
-          "#4C002A",
-          "#840149",
-          "#C1016B",
-          "#FE018C",
-          "#FE3EA8",
-          "#FE7BC3",
-          "#FFB8DF",
-          "#FFE6F4"
+          "#394145",
+          "#6A797F",
+          "#92A8B0",
+          "#B3CDD8",
+          "#CBE9F5",
+          "#DAEFF8",
+          "#E5F4FA",
+          "#F0F9FC"
         ]
       }
     },
@@ -319,13 +154,13 @@
     "shadows": [
       {
         "name": "card-hover",
-        "value": "8px 8px 0 0 var(--color-season-3)",
-        "purpose": "Hard offset on the Eintrags-Karte hover. No blur. Never season-1."
+        "value": "8px 8px 0 0 var(--color-primary)",
+        "purpose": "Hard offset on the Eintrags-Karte hover. Primary. No blur."
       },
       {
         "name": "circle",
         "value": "0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink) 28%, transparent)",
-        "purpose": "Season circles on the start page and on card fallbacks."
+        "purpose": "Circles on the start page and on card fallbacks."
       }
     ],
     "motion": [
@@ -357,7 +192,7 @@
       {
         "name": "button-invert",
         "value": "180ms ease",
-        "purpose": "Action buttons cross-fade fill, content, and border between the ink and paper faces. None when prefers-reduced-motion."
+        "purpose": "Action buttons cross-fade fill and content in 180ms. Primary rests on primary and hovers to paper; the frame stays ink. None when prefers-reduced-motion."
       },
       {
         "name": "card-lift",
@@ -433,17 +268,17 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Season-1 fill inside a 2px ink frame. Hover swaps to ink fill and paper content. Weiter, Suchen, submit.",
+      "description": "Primary fill inside a 2px ink frame, ink text. Hover swaps to paper fill and ink text. Weiter, Suchen, submit.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">Suchen</button>",
-      "css": ".ds-btn-primary { background: var(--color-season-1); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-season-1-on); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-primary:hover { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); } .ds-btn-primary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 1; }"
+      "css": ".ds-btn-primary { background: var(--color-primary); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-primary:hover { background: var(--color-paper); border-color: var(--color-ink); color: var(--color-ink); } .ds-btn-primary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 1; }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Paper face, 2px ink frame. Hover swaps to the season-1 fill. Mehr anzeigen, carousel step and play, Route, and the activity icon tools. The mobile menu control uses this rest face; its open face and motion are Menu Control.",
+      "description": "Paper face, 2px ink frame. Hover swaps to the primary fill. Mehr anzeigen, carousel step and play, Route, and the activity icon tools. The mobile menu control uses this rest face; its open face and motion are Menu Control.",
       "html": "<button class=\"ds-btn-secondary\" type=\"button\">Route</button>",
-      "css": ".ds-btn-secondary { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-secondary:hover { background: var(--color-season-1); border-color: var(--color-ink); color: var(--color-season-1-on); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-secondary:hover { background: var(--color-primary); border-color: var(--color-ink); color: var(--color-ink); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Tertiary Button",
@@ -457,17 +292,17 @@
       "name": "Menu Control",
       "kind": "nav",
       "refersTo": "button-secondary",
-      "description": "Real button, accessible name Menü, aria-expanded and aria-controls=\"site-menu-panel\". Open face is the secondary hover (season-1 fill, season-1-on bars). Bars turn into a cross in two 160ms beats; the panel grows as a circle from the control (520ms) and the type groups stagger in. Search “Nur in” stays hidden until the field is focused and hides again when focus leaves an empty field. Escape closes and returns focus to the control.",
-      "html": "<div class=\"ds-menu-demo\"><button class=\"ds-menu\" type=\"button\" aria-expanded=\"true\" aria-controls=\"site-menu-panel\"><span class=\"ds-vh\">Menü</span><span class=\"ds-menu__bars\" aria-hidden=\"true\"><span></span><span></span><span></span></span></button><div class=\"ds-menu__panel\" id=\"site-menu-panel\"><form class=\"ds-menu__search\" role=\"search\"><label class=\"ds-vh\" for=\"ds-menu-q\">Suche</label><input id=\"ds-menu-q\" class=\"ds-menu__input\" type=\"search\"><div class=\"ds-menu__filters ds-menu__filters--open\"><fieldset><legend class=\"ds-vh\">Nur in</legend><div class=\"ds-menu__options\"><button type=\"button\" aria-pressed=\"true\" style=\"--opt: var(--color-ink)\">Allem</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-aktivitaet, #E84F0E)\">Aktivitäten</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-ressource, #077782)\">Ressourcen</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-treffpunkt, #6D3783)\">Treffpunkte</button></div></fieldset></div></form><nav class=\"ds-menu__groups\" aria-label=\"Portalnavigation\"><a class=\"ds-menu__group ds-menu__group--current\" href=\"#\" style=\"--rule: var(--color-type-aktivitaet, #E84F0E)\">Aktivitäten</a><a class=\"ds-menu__group\" href=\"#\" style=\"--rule: var(--color-type-ressource, #077782)\">Ressourcen</a><a class=\"ds-menu__group\" href=\"#\" style=\"--rule: var(--color-type-treffpunkt, #6D3783)\">Treffpunkte</a></nav></div></div>",
-      "css": ".ds-menu-demo { color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); justify-items: end; } .ds-menu { align-items: center; background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; display: inline-flex; height: 2.75rem; justify-content: center; padding: 0; width: 2.75rem; animation: ds-menu-face 180ms ease forwards; } .ds-menu:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-menu__bars { display: grid; gap: 5px; width: 1.15rem; } .ds-menu__bars span { background: currentColor; display: block; height: 2px; transform-origin: center; } .ds-menu__bars span:nth-child(1) { animation: ds-bar-a 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards; } .ds-menu__bars span:nth-child(2) { animation: ds-bar-b 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards; } .ds-menu__bars span:nth-child(3) { animation: ds-bar-c 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards; } .ds-menu__panel { background: var(--color-paper); clip-path: circle(150% at calc(100% - 1.375rem) 0); color: var(--color-ink); display: flex; flex-direction: column; gap: 1rem; justify-self: stretch; margin-block-start: 0.75rem; min-height: 16rem; padding: 1rem; animation: ds-menu-circle 520ms cubic-bezier(0.5, 0, 0.2, 1) both; } .ds-menu__search { display: grid; min-inline-size: 0; } .ds-menu__input { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); font: inherit; min-height: 2.75rem; padding: 0.55rem 0.75rem; } .ds-menu__input:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-menu__filters { display: grid; grid-template-rows: 0fr; min-inline-size: 0; transition: grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-menu__filters--open, .ds-menu__search:focus-within .ds-menu__filters { grid-template-rows: 1fr; } .ds-menu__filters > fieldset { border: 0; margin: 0; min-height: 0; overflow: hidden; padding: 0; } .ds-menu__options { display: flex; gap: 0.5rem; overflow-x: auto; padding-block: 0.5rem 0.15rem; scrollbar-width: none; } .ds-menu__options::-webkit-scrollbar { display: none; } .ds-menu__options button { animation: ds-menu-opt 240ms cubic-bezier(0.16, 1, 0.3, 1) both; background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; box-shadow: inset 0 -4px 0 var(--opt, var(--color-ink)); color: var(--color-ink); cursor: pointer; flex: 0 0 auto; font: inherit; font-size: 0.875rem; font-weight: 900; min-height: 2.75rem; padding-inline: 0.75rem; text-transform: uppercase; white-space: nowrap; } .ds-menu__options button:nth-child(2) { animation-delay: 40ms; } .ds-menu__options button:nth-child(3) { animation-delay: 80ms; } .ds-menu__options button:nth-child(4) { animation-delay: 120ms; } .ds-menu__options button[aria-pressed=\"true\"] { background: var(--color-season-2); color: var(--color-season-2-on); } .ds-menu__options button:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-menu__options button[aria-pressed=\"true\"]:hover { background: var(--color-season-2); color: var(--color-season-2-on); } .ds-menu__options button:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-menu__groups { display: grid; margin-block-start: auto; } .ds-menu__group { animation: ds-menu-rise 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards; color: var(--color-ink); display: grid; font-size: 1.125rem; font-weight: 900; min-height: 2.75rem; padding-block-start: 0.35rem; text-decoration: none; text-transform: uppercase; } .ds-menu__group:nth-child(1) { animation-delay: 140ms; } .ds-menu__group:nth-child(2) { animation-delay: 190ms; } .ds-menu__group:nth-child(3) { animation-delay: 240ms; } .ds-menu__group::after { animation: ds-menu-rule 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards; background: var(--rule, var(--color-ink)); content: \"\"; height: 10px; transform: scaleY(0.4); transform-origin: left bottom; } .ds-menu__group:nth-child(1)::after { animation-delay: 240ms; } .ds-menu__group:nth-child(2)::after { animation-delay: 290ms; } .ds-menu__group:nth-child(3)::after { animation-delay: 340ms; } .ds-menu__group:hover::after, .ds-menu__group:focus-visible::after, .ds-menu__group--current::after { transform: scaleY(1); } .ds-menu__group--current { color: var(--color-type-aktivitaet-text, var(--rule)); } .ds-menu__group:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-vh { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; } @keyframes ds-menu-face { to { background: var(--color-season-1); color: var(--color-season-1-on); } } @keyframes ds-bar-a { 0% { transform: none; } 50% { transform: translateY(7px); } 100% { transform: translateY(7px) rotate(45deg); } } @keyframes ds-bar-b { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } } @keyframes ds-bar-c { 0% { transform: none; } 50% { transform: translateY(-7px); } 100% { transform: translateY(-7px) rotate(-45deg); } } @keyframes ds-menu-circle { from { clip-path: circle(0% at calc(100% - 1.375rem) 0); } to { clip-path: circle(150% at calc(100% - 1.375rem) 0); } } @keyframes ds-menu-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } } @keyframes ds-menu-rule { from { transform: scale(0, 0.4); } to { transform: scale(1, 0.4); } } @keyframes ds-menu-opt { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } } @media (prefers-reduced-motion: reduce) { .ds-menu, .ds-menu__bars span, .ds-menu__panel, .ds-menu__group, .ds-menu__group::after, .ds-menu__options button, .ds-menu__filters { animation: none; transition: none; } .ds-menu { background: var(--color-season-1); color: var(--color-season-1-on); } .ds-menu__bars span:nth-child(1) { transform: translateY(7px) rotate(45deg); } .ds-menu__bars span:nth-child(2) { opacity: 0; } .ds-menu__bars span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); } .ds-menu__panel { clip-path: none; } }"
+      "description": "Real button, accessible name Menü, aria-expanded and aria-controls=\"site-menu-panel\". Open face is the secondary hover (primary fill, ink bars). Bars turn into a cross in two 160ms beats; the panel grows as a circle from the control (520ms) and the type groups stagger in. Search “Nur in” stays hidden until the field is focused and hides again when focus leaves an empty field. Escape closes and returns focus to the control.",
+      "html": "<div class=\"ds-menu-demo\"><button class=\"ds-menu\" type=\"button\" aria-expanded=\"true\" aria-controls=\"site-menu-panel\"><span class=\"ds-vh\">Menü</span><span class=\"ds-menu__bars\" aria-hidden=\"true\"><span></span><span></span><span></span></span></button><div class=\"ds-menu__panel\" id=\"site-menu-panel\"><form class=\"ds-menu__search\" role=\"search\"><label class=\"ds-vh\" for=\"ds-menu-q\">Suche</label><input id=\"ds-menu-q\" class=\"ds-menu__input\" type=\"search\"><div class=\"ds-menu__filters ds-menu__filters--open\"><fieldset><legend class=\"ds-vh\">Nur in</legend><div class=\"ds-menu__options\"><button type=\"button\" aria-pressed=\"true\" style=\"--opt: var(--color-ink)\">Allem</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-aktivitaet, #FFF0A0)\">Aktivitäten</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-ressource, #AF91B8)\">Ressourcen</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-treffpunkt, #AFC89B)\">Treffpunkte</button></div></fieldset></div></form><nav class=\"ds-menu__groups\" aria-label=\"Portalnavigation\"><a class=\"ds-menu__group ds-menu__group--current\" href=\"#\" style=\"--rule: var(--color-type-aktivitaet, #FFF0A0)\">Aktivitäten</a><a class=\"ds-menu__group\" href=\"#\" style=\"--rule: var(--color-type-ressource, #AF91B8)\">Ressourcen</a><a class=\"ds-menu__group\" href=\"#\" style=\"--rule: var(--color-type-treffpunkt, #AFC89B)\">Treffpunkte</a></nav></div></div>",
+      "css": ".ds-menu-demo { color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); justify-items: end; } .ds-menu { align-items: center; background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; display: inline-flex; height: 2.75rem; justify-content: center; padding: 0; width: 2.75rem; animation: ds-menu-face 180ms ease forwards; } .ds-menu:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-menu__bars { display: grid; gap: 5px; width: 1.15rem; } .ds-menu__bars span { background: currentColor; display: block; height: 2px; transform-origin: center; } .ds-menu__bars span:nth-child(1) { animation: ds-bar-a 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards; } .ds-menu__bars span:nth-child(2) { animation: ds-bar-b 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards; } .ds-menu__bars span:nth-child(3) { animation: ds-bar-c 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards; } .ds-menu__panel { background: var(--color-paper); clip-path: circle(150% at calc(100% - 1.375rem) 0); color: var(--color-ink); display: flex; flex-direction: column; gap: 1rem; justify-self: stretch; margin-block-start: 0.75rem; min-height: 16rem; padding: 1rem; animation: ds-menu-circle 520ms cubic-bezier(0.5, 0, 0.2, 1) both; } .ds-menu__search { display: grid; min-inline-size: 0; } .ds-menu__input { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); font: inherit; min-height: 2.75rem; padding: 0.55rem 0.75rem; } .ds-menu__input:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-menu__filters { display: grid; grid-template-rows: 0fr; min-inline-size: 0; transition: grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-menu__filters--open, .ds-menu__search:focus-within .ds-menu__filters { grid-template-rows: 1fr; } .ds-menu__filters > fieldset { border: 0; margin: 0; min-height: 0; overflow: hidden; padding: 0; } .ds-menu__options { display: flex; gap: 0.5rem; overflow-x: auto; padding-block: 0.5rem 0.15rem; scrollbar-width: none; } .ds-menu__options::-webkit-scrollbar { display: none; } .ds-menu__options button { animation: ds-menu-opt 240ms cubic-bezier(0.16, 1, 0.3, 1) both; background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; box-shadow: inset 0 -4px 0 var(--opt, var(--color-ink)); color: var(--color-ink); cursor: pointer; flex: 0 0 auto; font: inherit; font-size: 0.875rem; font-weight: 900; min-height: 2.75rem; padding-inline: 0.75rem; text-transform: uppercase; white-space: nowrap; } .ds-menu__options button:nth-child(2) { animation-delay: 40ms; } .ds-menu__options button:nth-child(3) { animation-delay: 80ms; } .ds-menu__options button:nth-child(4) { animation-delay: 120ms; } .ds-menu__options button[aria-pressed=\"true\"] { background: var(--color-primary); color: var(--color-ink); } .ds-menu__options button:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-menu__options button[aria-pressed=\"true\"]:hover { background: var(--color-primary); color: var(--color-ink); } .ds-menu__options button:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-menu__groups { display: grid; margin-block-start: auto; } .ds-menu__group { animation: ds-menu-rise 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards; color: var(--color-ink); display: grid; font-size: 1.125rem; font-weight: 900; min-height: 2.75rem; padding-block-start: 0.35rem; text-decoration: none; text-transform: uppercase; } .ds-menu__group:nth-child(1) { animation-delay: 140ms; } .ds-menu__group:nth-child(2) { animation-delay: 190ms; } .ds-menu__group:nth-child(3) { animation-delay: 240ms; } .ds-menu__group::after { animation: ds-menu-rule 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards; background: var(--rule, var(--color-ink)); content: \"\"; height: 10px; transform: scaleY(0.4); transform-origin: left bottom; } .ds-menu__group:nth-child(1)::after { animation-delay: 240ms; } .ds-menu__group:nth-child(2)::after { animation-delay: 290ms; } .ds-menu__group:nth-child(3)::after { animation-delay: 340ms; } .ds-menu__group:hover::after, .ds-menu__group:focus-visible::after, .ds-menu__group--current::after { transform: scaleY(1); } .ds-menu__group--current { color: var(--color-type-aktivitaet-text, var(--rule)); } .ds-menu__group:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-vh { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; } @keyframes ds-menu-face { to { background: var(--color-primary); color: var(--color-ink); } } @keyframes ds-bar-a { 0% { transform: none; } 50% { transform: translateY(7px); } 100% { transform: translateY(7px) rotate(45deg); } } @keyframes ds-bar-b { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } } @keyframes ds-bar-c { 0% { transform: none; } 50% { transform: translateY(-7px); } 100% { transform: translateY(-7px) rotate(-45deg); } } @keyframes ds-menu-circle { from { clip-path: circle(0% at calc(100% - 1.375rem) 0); } to { clip-path: circle(150% at calc(100% - 1.375rem) 0); } } @keyframes ds-menu-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } } @keyframes ds-menu-rule { from { transform: scale(0, 0.4); } to { transform: scale(1, 0.4); } } @keyframes ds-menu-opt { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } } @media (prefers-reduced-motion: reduce) { .ds-menu, .ds-menu__bars span, .ds-menu__panel, .ds-menu__group, .ds-menu__group::after, .ds-menu__options button, .ds-menu__filters { animation: none; transition: none; } .ds-menu { background: var(--color-primary); color: var(--color-ink); } .ds-menu__bars span:nth-child(1) { transform: translateY(7px) rotate(45deg); } .ds-menu__bars span:nth-child(2) { opacity: 0; } .ds-menu__bars span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); } .ds-menu__panel { clip-path: none; } }"
     },
     {
       "name": "Desktop Search",
       "kind": "input",
       "refersTo": "input-search",
-      "description": "Column 5 icon control, accessible name Suche, aria-expanded and aria-controls. Unframed glass on the hairline (the one Ink Frame exception): 24px glyph, 2.4px stroke, 4px ink rule. Hover and open take --color-season-1-text; open, the glass becomes a cross. The paper band overlays the page under the hairline. Inside: “Suche in Chreisplus”, a 4.5rem field joined to Suchen, then “Nur in” with aria-pressed. Escape closes and returns focus to the control.",
-      "html": "<div class=\"ds-dsearch\"><div class=\"ds-dsearch__bar\"><button class=\"ds-dsearch__toggle\" type=\"button\" aria-expanded=\"true\" aria-controls=\"site-search-panel\"><span class=\"ds-vh\">Suche</span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g class=\"ds-dsearch__glass\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"></circle><path d=\"M15.5 15.5 21 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"></path></g><path class=\"ds-dsearch__cross\" d=\"M6 6 18 18M18 6 6 18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\"></path></svg></button></div><div class=\"ds-dsearch__panel\" id=\"site-search-panel\"><form class=\"ds-dsearch__form\" role=\"search\"><label class=\"ds-dsearch__label\" for=\"ds-q\">Suche in Chreisplus</label><div class=\"ds-dsearch__row\"><input id=\"ds-q\" class=\"ds-dsearch__input\" type=\"search\"><button class=\"ds-dsearch__submit\" type=\"submit\">Suchen</button></div><fieldset class=\"ds-dsearch__filters\"><legend class=\"ds-vh\">Nur in</legend><div class=\"ds-dsearch__options\"><button type=\"button\" aria-pressed=\"true\" style=\"--opt: var(--color-ink)\">Allem</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-aktivitaet, #E84F0E)\">Aktivitäten</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-ressource, #077782)\">Ressourcen</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-treffpunkt, #6D3783)\">Treffpunkte</button></div></fieldset></form></div></div>",
-      "css": ".ds-dsearch { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); position: relative; } .ds-dsearch__bar { border-block-end: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent); display: flex; justify-content: flex-end; } .ds-dsearch__toggle { align-items: flex-end; background: transparent; border: 0; border-radius: 0; color: var(--color-ink); cursor: pointer; display: inline-flex; justify-content: center; min-height: 2.75rem; padding: 0 0 6px; position: relative; width: 2.75rem; transition: color 180ms; } .ds-dsearch__toggle::after { background: currentColor; content: \"\"; height: 4px; left: 0; position: absolute; right: 0; top: 100%; } .ds-dsearch__cross { display: none; } .ds-dsearch__toggle:hover, .ds-dsearch__toggle[aria-expanded=\"true\"] { color: var(--color-season-1-text, var(--color-ink)); } .ds-dsearch__toggle[aria-expanded=\"true\"] .ds-dsearch__glass { display: none; } .ds-dsearch__toggle[aria-expanded=\"true\"] .ds-dsearch__cross { display: block; } .ds-dsearch__toggle:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-dsearch__panel { animation: ds-dsearch-open 320ms cubic-bezier(0.16, 1, 0.3, 1) both; background: var(--color-paper); border-block-end: 2px solid var(--color-ink); padding: 1rem; } .ds-dsearch__form { display: grid; gap: 0.75rem; } .ds-dsearch__label { font-size: 0.875rem; font-weight: 900; } .ds-dsearch__row { display: flex; min-inline-size: 0; } .ds-dsearch__input { background: var(--color-paper); border: 2px solid var(--color-ink); border-inline-end: 0; border-radius: 0; color: var(--color-ink); flex: 1 1 auto; font-family: inherit; font-size: 2rem; font-weight: 900; min-height: 4.5rem; min-inline-size: 0; padding-inline: 0.75rem; } .ds-dsearch__submit { background: var(--color-season-1); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-season-1-on); cursor: pointer; font: inherit; font-weight: 900; min-height: 4.5rem; padding-inline: 1rem; transition: background-color 180ms ease, color 180ms ease; } .ds-dsearch__submit:hover { background: var(--color-ink); color: var(--color-paper); } .ds-dsearch__input:focus-visible, .ds-dsearch__submit:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-dsearch__filters { border: 0; margin: 0; min-inline-size: 0; padding: 0; } .ds-dsearch__options { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; } .ds-dsearch__options::-webkit-scrollbar { display: none; } .ds-dsearch__options button { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; box-shadow: inset 0 -4px 0 var(--opt, var(--color-ink)); color: var(--color-ink); cursor: pointer; flex: 0 0 auto; font: inherit; font-size: 0.875rem; font-weight: 900; min-height: 2.75rem; padding-inline: 0.75rem; text-transform: uppercase; white-space: nowrap; } .ds-dsearch__options button[aria-pressed=\"true\"] { background: var(--color-season-2); color: var(--color-season-2-on); } .ds-dsearch__options button:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-dsearch__options button[aria-pressed=\"true\"]:hover { background: var(--color-season-2); color: var(--color-season-2-on); } .ds-dsearch__options button:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-vh { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; } @keyframes ds-dsearch-open { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } } @media (prefers-reduced-motion: reduce) { .ds-dsearch__panel, .ds-dsearch__toggle, .ds-dsearch__submit { animation: none; transition: none; } }"
+      "description": "Column 5 icon control, accessible name Suche, aria-expanded and aria-controls. Unframed glass on the hairline (the one Ink Frame exception): 24px glyph, 2.4px stroke, 4px ink rule. Hover and open turn the 4px rule primary; the glyph stays ink and becomes a cross when open. The paper band overlays the page under the hairline. Inside: “Suche in Chreisplus”, a 4.5rem field joined to Suchen, then “Nur in” with aria-pressed. Escape closes and returns focus to the control.",
+      "html": "<div class=\"ds-dsearch\"><div class=\"ds-dsearch__bar\"><button class=\"ds-dsearch__toggle\" type=\"button\" aria-expanded=\"true\" aria-controls=\"site-search-panel\"><span class=\"ds-vh\">Suche</span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><g class=\"ds-dsearch__glass\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"></circle><path d=\"M15.5 15.5 21 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\"></path></g><path class=\"ds-dsearch__cross\" d=\"M6 6 18 18M18 6 6 18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"square\"></path></svg></button></div><div class=\"ds-dsearch__panel\" id=\"site-search-panel\"><form class=\"ds-dsearch__form\" role=\"search\"><label class=\"ds-dsearch__label\" for=\"ds-q\">Suche in Chreisplus</label><div class=\"ds-dsearch__row\"><input id=\"ds-q\" class=\"ds-dsearch__input\" type=\"search\"><button class=\"ds-dsearch__submit\" type=\"submit\">Suchen</button></div><fieldset class=\"ds-dsearch__filters\"><legend class=\"ds-vh\">Nur in</legend><div class=\"ds-dsearch__options\"><button type=\"button\" aria-pressed=\"true\" style=\"--opt: var(--color-ink)\">Allem</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-aktivitaet, #FFF0A0)\">Aktivitäten</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-ressource, #AF91B8)\">Ressourcen</button><button type=\"button\" aria-pressed=\"false\" style=\"--opt: var(--color-type-treffpunkt, #AFC89B)\">Treffpunkte</button></div></fieldset></form></div></div>",
+      "css": ".ds-dsearch { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); position: relative; } .ds-dsearch__bar { border-block-end: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent); display: flex; justify-content: flex-end; } .ds-dsearch__toggle { align-items: flex-end; background: transparent; border: 0; border-radius: 0; color: var(--color-ink); cursor: pointer; display: inline-flex; justify-content: center; min-height: 2.75rem; padding: 0 0 6px; position: relative; width: 2.75rem; transition: color 180ms; } .ds-dsearch__toggle::after { background: currentColor; content: \"\"; height: 4px; left: 0; position: absolute; right: 0; top: 100%; } .ds-dsearch__cross { display: none; } .ds-dsearch__toggle:hover::after, .ds-dsearch__toggle[aria-expanded=\"true\"]::after { background: var(--color-primary); } .ds-dsearch__toggle[aria-expanded=\"true\"] .ds-dsearch__glass { display: none; } .ds-dsearch__toggle[aria-expanded=\"true\"] .ds-dsearch__cross { display: block; } .ds-dsearch__toggle:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-dsearch__panel { animation: ds-dsearch-open 320ms cubic-bezier(0.16, 1, 0.3, 1) both; background: var(--color-paper); border-block-end: 2px solid var(--color-ink); padding: 1rem; } .ds-dsearch__form { display: grid; gap: 0.75rem; } .ds-dsearch__label { font-size: 0.875rem; font-weight: 900; } .ds-dsearch__row { display: flex; min-inline-size: 0; } .ds-dsearch__input { background: var(--color-paper); border: 2px solid var(--color-ink); border-inline-end: 0; border-radius: 0; color: var(--color-ink); flex: 1 1 auto; font-family: inherit; font-size: 2rem; font-weight: 900; min-height: 4.5rem; min-inline-size: 0; padding-inline: 0.75rem; } .ds-dsearch__submit { background: var(--color-primary); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; font: inherit; font-weight: 900; min-height: 4.5rem; padding-inline: 1rem; transition: background-color 180ms ease, color 180ms ease; } .ds-dsearch__submit:hover { background: var(--color-ink); color: var(--color-paper); } .ds-dsearch__input:focus-visible, .ds-dsearch__submit:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; position: relative; z-index: 1; } .ds-dsearch__filters { border: 0; margin: 0; min-inline-size: 0; padding: 0; } .ds-dsearch__options { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; } .ds-dsearch__options::-webkit-scrollbar { display: none; } .ds-dsearch__options button { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; box-shadow: inset 0 -4px 0 var(--opt, var(--color-ink)); color: var(--color-ink); cursor: pointer; flex: 0 0 auto; font: inherit; font-size: 0.875rem; font-weight: 900; min-height: 2.75rem; padding-inline: 0.75rem; text-transform: uppercase; white-space: nowrap; } .ds-dsearch__options button[aria-pressed=\"true\"] { background: var(--color-primary); color: var(--color-ink); } .ds-dsearch__options button:hover { background: color-mix(in srgb, var(--color-ink) 10%, var(--color-paper)); } .ds-dsearch__options button[aria-pressed=\"true\"]:hover { background: var(--color-primary); color: var(--color-ink); } .ds-dsearch__options button:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-vh { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; } @keyframes ds-dsearch-open { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } } @media (prefers-reduced-motion: reduce) { .ds-dsearch__panel, .ds-dsearch__toggle, .ds-dsearch__submit { animation: none; transition: none; } }"
     },
     {
       "name": "Text Field",
@@ -497,9 +332,9 @@
       "name": "Entry Card",
       "kind": "card",
       "refersTo": "entry-card",
-      "description": "Listing tile: 2px ink frame, 3:2 media, paper category chip, Black caps title, optional description, neighbourhood marker and arrow. No photo: type ground, three season circles, paper illustration. Hover lifts with a season-3 offset. The title opens detail.",
+      "description": "Listing tile: 2px ink frame, 3:2 media, no category chip, Black caps title, optional description, neighbourhood marker and arrow. No photo: type ground, three circles, ink illustration. Hover lifts with a primary offset. The title opens detail.",
       "html": "<article class=\"ds-card\"><div class=\"ds-card__media\"><span class=\"ds-circle ds-circle--lg\"></span><span class=\"ds-circle ds-circle--md\"></span><span class=\"ds-circle ds-circle--sm\"></span><span class=\"ds-chip\" title=\"treffen\"><svg viewBox=\"0 0 24 24\" width=\"36\" height=\"36\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg></span><p class=\"ds-card__time\"><time datetime=\"2026-09-25T17:00:00+02:00\">17:00</time></p></div><div class=\"ds-card__body\"><h3><a href=\"#\">Offene Werkstatt</a></h3><p>Einmal im Monat kochen wir zusammen.</p><div class=\"ds-card__foot\"><span class=\"ds-marker\">Langstrasse</span><span class=\"ds-arrow\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" /></svg></span></div></div></article>",
-      "css": ".ds-card { --card-type: var(--color-type-aktivitaet, #E84F0E); background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #231f20); color: var(--color-ink, #231f20); display: flex; flex-direction: column; font-family: var(--font-sans, Roboto, system-ui, sans-serif); max-width: 22rem; position: relative; transition: transform 180ms ease, box-shadow 180ms ease; } .ds-card:hover { box-shadow: 8px 8px 0 0 var(--color-season-3, #F9B001); transform: translate(-4px, -4px); } .ds-card:has(a:focus-visible) { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-card__media { aspect-ratio: 3 / 2; background: var(--card-type); border-block-end: 2px solid var(--color-ink, #231f20); overflow: hidden; position: relative; } .ds-circle { border-radius: 50%; box-shadow: 0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); position: absolute; } .ds-circle--lg { background: var(--color-season-2, #592D00); height: 40%; right: -4%; top: -6%; width: 40%; } .ds-circle--md { background: var(--color-season-1, #C22E0C); bottom: -8%; height: 26%; left: -4%; width: 26%; } .ds-circle--sm { background: var(--color-season-3, #F9B001); bottom: 10%; height: 16%; right: 12%; width: 16%; } .ds-chip { align-items: center; background: var(--color-paper, #fff); border: 2px solid var(--color-type-aktivitaet-text, var(--color-ink)); border-radius: 50%; color: var(--color-type-aktivitaet-text, var(--color-ink)); display: inline-flex; height: 44px; justify-content: center; left: 0.75rem; position: absolute; top: 0.75rem; width: 44px; z-index: 1; } .ds-card__time { background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #231f20); color: var(--color-ink, #231f20); font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 900; margin: 0; padding: 0.28rem 0.45rem; position: absolute; right: 0.75rem; top: 0.75rem; } .ds-card__body { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1rem; } .ds-card__body h3 { font-weight: 900; line-height: 0.95; margin: 0; text-transform: uppercase; text-wrap: balance; } .ds-card__body h3 a { color: inherit; text-decoration: none; } .ds-card__body h3 a::after { content: \"\"; inset: 0; position: absolute; } .ds-card__body h3 a:hover, .ds-card__body h3 a:focus-visible { text-decoration: none; } .ds-card__body h3 a:focus-visible { outline: none; } .ds-card__body p { font-weight: 400; margin: 0; } .ds-card__foot { align-items: flex-end; display: flex; gap: 0.75rem; justify-content: space-between; margin-block-start: auto; } .ds-marker { font-weight: 400; isolation: isolate; padding: 0.05em 0.22em 0.08em; position: relative; z-index: 2; } .ds-marker::before { background: color-mix(in srgb, var(--color-season-2, #592D00) 40%, transparent); content: \"\"; inset: 0; position: absolute; z-index: -1; } .ds-arrow { align-items: center; background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #231f20); color: var(--color-ink, #231f20); display: inline-flex; height: 2.75rem; justify-content: center; margin-inline-start: auto; transition: background-color 180ms ease, color 180ms ease; width: 2.75rem; } .ds-card:hover .ds-arrow { background: var(--color-season-3, #F9B001); color: var(--color-season-3-on, #231f20); }"
+      "css": ".ds-card { --card-type: var(--color-type-aktivitaet, #FFF0A0); background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #000000); color: var(--color-ink, #000000); display: flex; flex-direction: column; font-family: var(--font-sans, Roboto, system-ui, sans-serif); max-width: 22rem; position: relative; transition: transform 180ms ease, box-shadow 180ms ease; } .ds-card:hover { box-shadow: 8px 8px 0 0 var(--color-primary, #7DC8E6); transform: translate(-4px, -4px); } .ds-card:has(a:focus-visible) { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-card__media { aspect-ratio: 3 / 2; background: var(--card-type); border-block-end: 2px solid var(--color-ink, #000000); overflow: hidden; position: relative; } .ds-circle { border-radius: 50%; box-shadow: 0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink, #000000) 28%, transparent); position: absolute; } .ds-circle--lg { background: var(--color-primary, #AF91B8); height: 40%; right: -4%; top: -6%; width: 40%; } .ds-circle--md { background: var(--color-primary, #C22E0C); bottom: -8%; height: 26%; left: -4%; width: 26%; } .ds-circle--sm { background: var(--color-primary, #7DC8E6); bottom: 10%; height: 16%; right: 12%; width: 16%; } .ds-chip { align-items: center; background: var(--color-paper, #fff); border: 2px solid var(--color-type-aktivitaet-text, var(--color-ink)); border-radius: 50%; color: var(--color-type-aktivitaet-text, var(--color-ink)); display: inline-flex; height: 44px; justify-content: center; left: 0.75rem; position: absolute; top: 0.75rem; width: 44px; z-index: 1; } .ds-card__time { background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #000000); color: var(--color-ink, #000000); font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 900; margin: 0; padding: 0.28rem 0.45rem; position: absolute; right: 0.75rem; top: 0.75rem; } .ds-card__body { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1rem; } .ds-card__body h3 { font-weight: 900; line-height: 0.95; margin: 0; text-transform: uppercase; text-wrap: balance; } .ds-card__body h3 a { color: inherit; text-decoration: none; } .ds-card__body h3 a::after { content: \"\"; inset: 0; position: absolute; } .ds-card__body h3 a:hover, .ds-card__body h3 a:focus-visible { text-decoration: none; } .ds-card__body h3 a:focus-visible { outline: none; } .ds-card__body p { font-weight: 400; margin: 0; } .ds-card__foot { align-items: flex-end; display: flex; gap: 0.75rem; justify-content: space-between; margin-block-start: auto; } .ds-marker { font-weight: 400; isolation: isolate; padding: 0.05em 0.22em 0.08em; position: relative; z-index: 2; } .ds-marker::before { background: color-mix(in srgb, var(--color-primary, #AF91B8) 40%, transparent); content: \"\"; inset: 0; position: absolute; z-index: -1; } .ds-arrow { align-items: center; background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #000000); color: var(--color-ink, #000000); display: inline-flex; height: 2.75rem; justify-content: center; margin-inline-start: auto; transition: background-color 180ms ease, color 180ms ease; width: 2.75rem; } .ds-card:hover .ds-arrow { background: var(--color-primary, #7DC8E6); color: var(--color-primary-on, #000000); }"
     },
     {
       "name": "Ansicht Nav",
@@ -522,7 +357,7 @@
       "kind": "nav",
       "refersTo": "display",
       "description": "Portal type row: one overview link each (Aktivitäten → Agenda, Ressourcen → Liste, Treffpunkte → Karte). No category drawer. Rest rule is 4px; hover, focus-visible, and the current group thicken it to 10px from the bottom. Current label and arrow use the APCA type-on-paper token; inactive labels stay ink. Arrow recoil is a one-shot 1s ease.",
-      "html": "<nav class=\"ds-types\" aria-label=\"Portalnavigation\"><a class=\"ds-types__link ds-types__link--current\" href=\"#\" aria-current=\"page\" style=\"--rule: var(--color-type-aktivitaet, #E84F0E); --rule-text: var(--color-type-aktivitaet-text, var(--color-type-aktivitaet, #E84F0E))\"><span class=\"ds-types__name\">Aktivitäten</span><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\"></path></svg></a><a class=\"ds-types__link\" href=\"#\" style=\"--rule: var(--color-type-ressource, #077782)\"><span class=\"ds-types__name\">Ressourcen</span><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\"></path></svg></a><a class=\"ds-types__link\" href=\"#\" style=\"--rule: var(--color-type-treffpunkt, #6D3783)\"><span class=\"ds-types__name\">Treffpunkte</span><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\"></path></svg></a></nav>",
+      "html": "<nav class=\"ds-types\" aria-label=\"Portalnavigation\"><a class=\"ds-types__link ds-types__link--current\" href=\"#\" aria-current=\"page\" style=\"--rule: var(--color-type-aktivitaet, #FFF0A0); --rule-text: var(--color-type-aktivitaet-text, var(--color-type-aktivitaet, #FFF0A0))\"><span class=\"ds-types__name\">Aktivitäten</span><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\"></path></svg></a><a class=\"ds-types__link\" href=\"#\" style=\"--rule: var(--color-type-ressource, #AF91B8)\"><span class=\"ds-types__name\">Ressourcen</span><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\"></path></svg></a><a class=\"ds-types__link\" href=\"#\" style=\"--rule: var(--color-type-treffpunkt, #AFC89B)\"><span class=\"ds-types__name\">Treffpunkte</span><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\"></path></svg></a></nav>",
       "css": ".ds-types { border-block-start: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent); color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-types__link { color: var(--color-ink); column-gap: 0.75rem; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; min-height: 2.75rem; padding-block-start: 0.35rem; text-decoration: none; } .ds-types__name { font-size: 1.125rem; font-weight: 900; text-transform: uppercase; } .ds-types__link svg { color: var(--rule, var(--color-ink)); } .ds-types__link::after { background: var(--rule, var(--color-ink)); content: \"\"; grid-column: 1 / -1; height: 10px; transform: scaleY(0.4); transform-origin: bottom; transition: transform 180ms ease; } .ds-types__link:hover::after, .ds-types__link:focus-visible::after, .ds-types__link--current::after { transform: scaleY(1); } .ds-types__link--current { color: var(--rule-text, var(--rule)); } .ds-types__link--current svg { color: var(--rule-text, var(--rule)); } .ds-types__link:hover svg, .ds-types__link:focus-visible svg { animation: ds-recoil 1s ease; } .ds-types__link:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } @keyframes ds-recoil { 0% { transform: none; } 40% { transform: translateX(-0.5rem); } 70% { transform: translateX(-0.25rem); } 100% { transform: none; } } @media (prefers-reduced-motion: reduce) { .ds-types__link::after { transition: none; } .ds-types__link svg { animation: none; } }"
     },
     {
@@ -531,7 +366,7 @@
       "refersTo": "karte-canvas",
       "description": "Browse and detail locator frame: muted wash, mixed-ink hairline, square corners, border-box. Canvas min-height 28rem (22rem below 40rem). On Aktivität detail it fills the 48rem prose column. On Treffpunkt detail it spans the widened frame under the title. Not a floating card; no drop shadow.",
       "html": "<div class=\"ds-karte\"><div class=\"ds-karte__canvas\" aria-label=\"Interaktive Karte\"></div><p class=\"ds-karte__attr\">Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps</p></div>",
-      "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent); border-radius: 0; box-sizing: border-box; min-height: 28rem; overflow: hidden; width: 100%; } @media (max-width: 40rem) { .ds-karte__canvas { min-height: 22rem; } } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #231f20) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #000000) 28%, transparent); border-radius: 0; box-sizing: border-box; min-height: 28rem; overflow: hidden; width: 100%; } @media (max-width: 40rem) { .ds-karte__canvas { min-height: 22rem; } } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #000000) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
       "name": "Option Chip",
@@ -551,21 +386,21 @@
     }
   ],
   "narrative": {
-    "northStar": "Quiet Seasonal Atlas",
-    "overview": "Visual authority is the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.\n\nThe surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover (see Cards / Containers). Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Standard colours belong to the three public entity types (Aktivität · Ressource · Treffpunkt) and stay the same all year. Each season adds a three-colour palette for carousel, hero bubbles, hero markers, buttons, and other emphasis. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line chreis / plus.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
+    "northStar": "Quiet Pastel Atlas",
+    "overview": "Visual authority is the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.\n\nThe surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover (see Cards / Containers). Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Standard colours belong to the three public entity types (Aktivität · Ressource · Treffpunkt) and stay the same all year. Primary carries carousel, hero bubbles, hero markers, buttons, and the other highlights. There is one palette. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line chreis / plus.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
     "keyCharacteristics": [
       "Quiet paper surface; content supplies the energy",
-      "Standard colour = entity type, all year; seasonal palette = everything else",
-      "Neutrals (`ink`, paper, muted) never change with the season",
+      "Type colour marks the entity; primary is the emphasis",
+      "Neutrals are ink #000000, paper, and muted",
       "Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase",
       "Marker-link on every card and detail; hover/focus always has a non-colour cue",
       "Rectangular controls and 2.75rem touch targets; circles are category chips, the highlight step/play controls, and the highlight position bubbles",
-      "WCAG 2.2 AA + APCA gated per season"
+      "WCAG 2.2 AA, with APCA for ink on paper, primary, primary-light, and the type fills"
     ],
     "rules": [
       {
         "name": "The Type-Colour Channel Rule",
-        "body": "Standard colour carries entity type (Aktivität · Ressource · Treffpunkt) and does not change with the season. Categories are never hue-coded.",
+        "body": "Standard colour carries entity type (Aktivität · Ressource · Treffpunkt) and stays the type fill all year. Categories are never hue-coded.",
         "section": "colors"
       },
       {
@@ -574,8 +409,8 @@
         "section": "colors"
       },
       {
-        "name": "The Season-Stable Neutrals Rule",
-        "body": "Ink `{colors.ink}`, paper white, and muted grey do not change with the season. The three seasonal colours do.",
+        "name": "The Neutrals Rule",
+        "body": "Ink `{colors.ink}`, paper white, and muted grey are ink, paper, and muted. Emphasis is primary.",
         "section": "colors"
       },
       {
@@ -621,30 +456,30 @@
       {
         "name": "The Ink Frame Rule",
         "section": "components",
-        "body": "Every action button keeps its 2px ink frame on every face, in every season. Frühling and Sommer fills stay under 3:1 against paper, so the frame, not the fill, carries the edge; that is what lets any season colour sit on a button without losing it on white. Text on the fill is always `--color-season-1-on` (≥ 4.5:1 for all four seasons)."
+        "body": "Every action button keeps its 2px ink frame. Primary is about 1.9:1 on paper, so the frame carries the edge. Text on a brand fill is ink."
       },
       {
         "name": "The Card Hover Colour Rule",
-        "body": "The card hover uses `--color-season-3`, never season-1: season-1 is the button colour, and a card must not read as a button. In Sommer, season-3 (`{colors.sommer-3}`) is nearly invisible on paper (about 1.1:1); the ink frame and the filled arrow carry the hover there, as the Ink Frame Rule does for buttons.",
+        "body": "The card hover offset is primary. The arrow stays ink. Primary on paper is about 1.9:1; the ink frame and the arrow square carry the edge.",
         "section": "components"
       },
       {
         "name": "The Image Cascade Rule",
-        "body": "Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback with season circles and category illustration. Ressource: no image — always that fallback. Two-letter oversized graphics are dropped.",
+        "body": "Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback with circles and category illustration. Ressource: no image — always that fallback. Two-letter oversized graphics are dropped.",
         "section": "components"
       }
     ],
     "dos": [
       "Do keep the surface quiet and let listing content (photos, titles, marker-links) supply energy.",
-      "Do map colour only to Aktivität / Ressource / Treffpunkt using the season × type table in Colors, then pair it with a stable category icon.",
-      "Do mark the neighbourhood on every card with a seasonal brush (even split of the three season colours, not the type colours, and not a Kreis link) and keep a marker-link on detail Quelle, with a focus outline (never an underline), and keep APCA/WCAG pairs green for every season.",
+      "Do map colour only to Aktivität / Ressource / Treffpunkt using the type colour, then pair it with a stable category icon.",
+      "Do mark the neighbourhood on every card with a primary marker (primary at 40 percent, not a per-neighbourhood colour, and not a Kreis link) and keep a marker-link on detail Quelle, with a focus outline (never an underline), and keep APCA/WCAG pairs green for the palette.",
       "Do self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons) on our hosts.",
       "Do design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
-      "Do use ink `{colors.ink}` (not `#000000`), paper white, and muted `{colors.muted}` as season-stable neutrals.",
+      "Do use ink `{colors.ink}` (`#000000`), paper white, and muted `{colors.muted}` as the neutrals.",
       "Do send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.",
-      "Do follow the Image Cascade Rule; Ressource always shows the type-colour fallback with season circles and illustration.",
+      "Do follow the Image Cascade Rule; Ressource always shows the type-colour fallback with circles and illustration.",
       "Do put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.",
-      "Do keep a 2px ink frame on every action button face: primary is season-1 fill with `--color-season-1-on` content and hovers to ink fill / paper content; secondary is paper fill / ink content and hovers to the season-1 fill. Cross-fade in 180ms."
+      "Do keep a 2px ink frame on every action button face: primary rests on the primary fill with ink content and hovers to paper fill / ink content; secondary rests on paper and hovers to primary. Cross-fade in 180ms."
     ],
     "donts": [
       "Don't underline marker-links; the brush fill is the highlight. Focus uses outline.",
@@ -657,8 +492,8 @@
       "Don't add drop shadows (beyond the Eintrags-Karte hover offset), cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.",
       "Don't format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.",
       "Don't wash an action button toward gray on hover. The hover is the other face of the pair.",
-      "Don't colour the card hover with season-1 or underline the card title on hover; the hover is the season-3 offset, the arrow fill and the lift.",
-      "Don't frame a button in the season’s darkened text tone (`--color-season-1-text`) or drop the frame on a light season. The frame is ink; the season colour is only ever the fill."
+      "Don't underline the card title on hover; the hover is the primary offset, the arrow square, and the lift. The arrow stays ink.",
+      "Don't drop the ink frame, and don't put primary on text that has to read on paper. The frame is ink; primary is the fill."
     ]
   }
 }

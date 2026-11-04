@@ -14,7 +14,7 @@ function localImports(module: string): string[] {
 describe("theme module graph", () => {
   it("keeps contrast.ts a leaf so hex.ts and apca-pairs.ts do not cycle", () => {
     expect(localImports("contrast.ts")).toEqual([]);
-    expect(localImports("hex.ts")).toEqual(["contrast.ts"]);
+    expect(localImports("hex.ts")).toEqual([]);
     expect(localImports("apca-pairs.ts").sort()).toEqual([
       "contrast.ts",
       "hex.ts",

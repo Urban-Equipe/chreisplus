@@ -1,13 +1,4 @@
-export type SeasonKey = "fruehling" | "sommer" | "herbst" | "winter";
-
 export type EntityTypeKey = "aktivitaet" | "ressource" | "treffpunkt";
-
-export const SEASON_KEYS: readonly SeasonKey[] = [
-  "fruehling",
-  "sommer",
-  "herbst",
-  "winter",
-];
 
 export const ENTITY_TYPE_KEYS: readonly EntityTypeKey[] = [
   "aktivitaet",
@@ -23,28 +14,12 @@ export type ThemeNeutrals = {
 
 export type ThemeTypeColors = {
   fill: string;
-  textOnPaper: string;
-  markerFill: string;
-  markerText: string;
   onFill: string;
-};
-
-export type SeasonColor = {
-  fill: string;
-  onFill: string;
-  textOnPaper: string;
-};
-
-export type SeasonPalette = readonly [SeasonColor, SeasonColor, SeasonColor];
-
-export type ThemeBrand = {
-  logoAccent: string;
 };
 
 export type ThemeAssets = {
   logo: string | null;
-  logoWordmark: string | null;
-  logoAccentMask: string | null;
+  logoPaper: string | null;
   fonts: { regular: string | null; black: string | null };
   icons: Readonly<Record<string, string>>;
   fallbacks: Readonly<Record<string, string>>;
@@ -53,25 +28,22 @@ export type ThemeAssets = {
 
 export type ThemeSnapshot = {
   source: "instance" | "fallback";
-  activeSeason: SeasonKey;
-  brand: ThemeBrand;
   neutrals: ThemeNeutrals;
+  primary: string;
+  primaryLight: string;
   types: Record<EntityTypeKey, ThemeTypeColors>;
-  season: SeasonPalette;
   assets: ThemeAssets;
   instanceDir: string;
 };
 
 export type ThemeFile = {
-  active_season: SeasonKey;
-  brand?: { logo_accent?: string };
   neutrals: ThemeNeutrals;
+  primary: string;
+  primary_light: string;
   standards: Record<EntityTypeKey, string>;
-  seasons: Record<SeasonKey, { palette: readonly [string, string, string] }>;
   assets?: {
     logo?: string;
-    logo_wordmark?: string;
-    logo_accent_mask?: string;
+    logo_paper?: string;
     fonts?: { regular?: string; black?: string };
     icons?: Record<string, string>;
     fallbacks?: Record<string, string>;
@@ -79,9 +51,8 @@ export type ThemeFile = {
   };
 };
 
-const INK = "#231F20";
+const INK = "#000000";
 const PAPER = "#FFFFFF";
-export const DEFAULT_LOGO_ACCENT = "#48BDE8";
 
 function deepFreeze<T>(value: T): T {
   if (value === null || typeof value !== "object") {
@@ -95,46 +66,23 @@ function deepFreeze<T>(value: T): T {
 
 /**
  * Deep-frozen so every fallback snapshot must copy nested objects instead of
- * sharing (and mutating) this template.
+ * sharing (and mutating) this template. No brand fills: content on the ink
+ * ground is paper.
  */
 export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> =
   deepFreeze({
     source: "fallback",
-    activeSeason: "herbst",
-    brand: { logoAccent: DEFAULT_LOGO_ACCENT },
     neutrals: { ink: INK, paper: PAPER, muted: "#A7A5A6" },
+    primary: INK,
+    primaryLight: PAPER,
     types: {
-      aktivitaet: {
-        fill: INK,
-        textOnPaper: INK,
-        markerFill: INK,
-        markerText: PAPER,
-        onFill: PAPER,
-      },
-      ressource: {
-        fill: INK,
-        textOnPaper: INK,
-        markerFill: INK,
-        markerText: PAPER,
-        onFill: PAPER,
-      },
-      treffpunkt: {
-        fill: INK,
-        textOnPaper: INK,
-        markerFill: INK,
-        markerText: PAPER,
-        onFill: PAPER,
-      },
+      aktivitaet: { fill: INK, onFill: PAPER },
+      ressource: { fill: INK, onFill: PAPER },
+      treffpunkt: { fill: INK, onFill: PAPER },
     },
-    season: [
-      { fill: INK, onFill: PAPER, textOnPaper: INK },
-      { fill: INK, onFill: PAPER, textOnPaper: INK },
-      { fill: INK, onFill: PAPER, textOnPaper: INK },
-    ],
     assets: {
       logo: null,
-      logoWordmark: null,
-      logoAccentMask: null,
+      logoPaper: null,
       fonts: { regular: null, black: null },
       icons: {},
       fallbacks: {},
