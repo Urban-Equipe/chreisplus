@@ -148,9 +148,10 @@ html {
 
 .entry-card__time {
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #000000);
+  border: 0;
   border-radius: 0;
   color: var(--color-ink, #000000);
+  outline: none;
   font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;

@@ -94,7 +94,7 @@ describe("EintragsKarte theming", () => {
     expect(karte).not.toContain("timeOverlay");
   });
 
-  it("places the time overlay top-right on media with paper fill and ink border", () => {
+  it("places the time overlay top-right on media with paper fill and no frame", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
     const rule = /\.entry-card__time\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toContain("position: absolute;");
@@ -103,7 +103,9 @@ describe("EintragsKarte theming", () => {
     expect(rule).toContain("pointer-events: none;");
     expect(rule).toContain("background: var(--color-paper");
     expect(rule).toContain("color: var(--color-ink");
-    expect(rule).toContain("border: 2px solid var(--color-ink");
+    expect(rule).toContain("border: 0;");
+    expect(rule).toContain("outline: none;");
+    expect(rule).not.toContain("border: 2px");
     expect(rule).toContain("border-radius: 0;");
     expect(rule).toContain("font-weight: 900");
     expect(rule).toContain("font-variant-numeric: tabular-nums");
