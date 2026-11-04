@@ -4,11 +4,12 @@ import { serializeCssUrl } from "../lib/theme/asset-url";
 
 interface Props {
   entityId: string;
-  illustrationSrc: string | null;
+  /** Detail heroes only. Eintrags-Karten stay bubbles. */
+  illustrationSrc?: string | null;
   class?: string;
 }
 
-const { entityId, illustrationSrc, class: className = "" } = Astro.props;
+const { entityId, illustrationSrc = null, class: className = "" } = Astro.props;
 const layout = cardCircleLayout(entityId);
 const classes = ["entry-card__tint", className].filter(Boolean).join(" ");
 ---

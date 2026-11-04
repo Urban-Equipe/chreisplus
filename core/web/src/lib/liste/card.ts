@@ -277,7 +277,7 @@ export function cardModel(
     };
   });
   const illustrationKey =
-    image.kind === "tint"
+    imageContext === "detail" && image.kind === "tint"
       ? keys.find((key) => (themeAssets.illustrations?.[key]?.length ?? 0) > 0)
       : undefined;
   const illustrationSrc =
