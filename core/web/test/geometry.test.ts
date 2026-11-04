@@ -36,7 +36,8 @@ describe("sharp geometry", () => {
             context.includes("start-kreis") ||
             context.includes("highlight-step") ||
             context.includes("highlight-dot") ||
-            context.includes("site-fuss");
+            context.includes("site-fuss") ||
+            context.includes("karte-legende");
           expect(
             allowed,
             `${file}: circle radius without category chip, start hero, or footer`,

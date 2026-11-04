@@ -11,6 +11,7 @@ import {
   recolorEntitySvg,
   soleEntityType,
 } from "../src/lib/karte/entity-pin";
+import { pinPointUsesSymbolLayer } from "../src/scripts/karte-client";
 
 const SILHOUETTE = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="1200pt" height="1200pt" viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg">
@@ -38,27 +39,18 @@ describe("entity pin icons", () => {
     expect(cssColorToHex("ink")).toBeNull();
   });
 
-  it("draws a single pin as the entity icon and keeps clusters on their own layer", () => {
+  it("keeps symbol pin helpers off the live map layers", () => {
     expect(entityPinImageId("treffpunkt")).toBe("entity-pin-treffpunkt");
     expect(
       entityPinSymbolLayer("aktivitaet", "pins-aktivitaet", [30, -22], true),
     ).toMatchObject({
       id: "unclustered-aktivitaet",
       type: "symbol",
-      source: "pins-aktivitaet",
-      filter: ["!", ["has", "point_count"]],
       layout: {
         "icon-image": "entity-pin-aktivitaet",
-        "icon-allow-overlap": true,
-      },
-      paint: {
-        "icon-translate": [30, -22],
-        "icon-translate-anchor": "viewport",
       },
     });
-    expect(
-      entityPinSymbolLayer("ressource", "pins-ressource", [0, 0], false).filter,
-    ).toBeUndefined();
+    expect(pinPointUsesSymbolLayer()).toBe(false);
   });
 
   it("replaces a circle pin without covering the layers above it", () => {

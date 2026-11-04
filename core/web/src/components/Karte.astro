@@ -1,8 +1,12 @@
 ---
+import type { FeatureCollection } from "geojson";
+import {
+  mapContainerAriaLabel,
+  typeCountsFromFeatures,
+} from "../lib/karte/pin-colors";
 import { resolveConfiguredIconSrc } from "../lib/liste/card";
-import { LIST_HEADING, type ListType } from "../lib/liste/constants";
+import { type ListType, LIST_HEADING } from "../lib/liste/constants";
 import { resolveInstanceDir } from "../lib/paths";
-import { serializeCssUrl } from "../lib/theme/asset-url";
 import { loadTheme } from "../lib/theme/load-theme";
 import { ENTITY_TYPE_KEYS, type EntityTypeKey } from "../lib/theme/types";
 import "../styles/karte.css";
@@ -44,6 +48,14 @@ function legendTypes(json: string): EntityTypeKey[] {
   }
 }
 
+function parseFeatures(json: string): FeatureCollection {
+  try {
+    return JSON.parse(json) as FeatureCollection;
+  } catch {
+    return { type: "FeatureCollection", features: [] };
+  }
+}
+
 const base = import.meta.env.BASE_URL;
 const theme = loadTheme(
   resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd()),
@@ -59,8 +71,11 @@ for (const [key, path] of Object.entries(theme.assets.icons)) {
     categoryIcons[key] = src;
   }
 }
+const features = parseFeatures(featuresJson);
+const typeCounts = typeCountsFromFeatures(features);
 const legend = mode === "locator" ? [] : legendTypes(featuresJson);
 const showLegend = legend.length > 1;
+const mapAriaLabel = mapContainerAriaLabel(typeCounts);
 const containerId =
   Astro.props.containerId ??
   (mode === "locator" ? "chreisplus-detail-karte" : "chreisplus-karte");
@@ -81,11 +96,11 @@ const hinweis =
           <span
             class:list={[
               "karte-legende__punkt",
-              entityIcons[type] && "karte-legende__punkt--icon",
+              `karte-legende__punkt--${type}`,
             ]}
-            style={`--punkt-farbe: var(--color-primary); --punkt-strich: var(--color-ink);${entityIcons[type] ? ` --legende-icon:url("${serializeCssUrl(entityIcons[type])}");` : ""}`}
+            style={`--punkt-farbe: var(--color-type-${type}); --punkt-strich: var(--color-ink);`}
           ></span>
-          {LIST_HEADING[type as ListType]}
+          {LIST_HEADING[type as ListType]} {typeCounts[type]}
         </li>
       ))}
     </ul>
@@ -103,7 +118,7 @@ const hinweis =
     data-category-icons={JSON.stringify(categoryIcons)}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
     role="application"
-    aria-label="Interaktive Karte"
+    aria-label={mapAriaLabel}
   ></div>
   <p class="karte-attribution">
     Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps

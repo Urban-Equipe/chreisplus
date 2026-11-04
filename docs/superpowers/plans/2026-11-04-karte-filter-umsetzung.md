@@ -145,9 +145,9 @@ Tasks innerhalb einer Welle sind unabhängig und können parallel an Subagents g
 - Popups nennen den Typ als Text («Treffpunkt», «Aktivität», «Ressource») vor dem Titel.
 
 **Abnahme:**
-- [ ] Unit-Tests: Die Layer-Spezifikation pro Typ hat die richtige Farbe, den Ink-Ring und keine `icon-image`-Property.
-- [ ] Build: In der gebauten Karte gibt es keine `symbol`-Layer für Pins mehr (Test über `karte-client`-Exporte).
-- [ ] Die Legende (`legendTypes` in `Karte.astro`) zeigt für jeden vorhandenen Typ einen 20px-Punkt mit Ink-Ring, den Typnamen und die Anzahl.
+- [x] Unit-Tests: Die Layer-Spezifikation pro Typ hat die richtige Farbe, den Ink-Ring und keine `icon-image`-Property.
+- [x] Build: In der gebauten Karte gibt es keine `symbol`-Layer für Pins mehr (Test über `karte-client`-Exporte).
+- [x] Die Legende (`legendTypes` in `Karte.astro`) zeigt für jeden vorhandenen Typ einen 20px-Punkt mit Ink-Ring, den Typnamen und die Anzahl.
 
 ### T2: Satz-Titel-Logik und Kategorie-Wendungen
 

@@ -18,7 +18,14 @@ import {
 } from "../src/scripts/karte-client";
 import { webRoot } from "./helpers/build-harness";
 
-const pins = { primary: "#7DC8E6", ink: "#000000" };
+const pins = {
+  ink: "#000000",
+  types: {
+    aktivitaet: { fill: "#FFF0A0" },
+    ressource: { fill: "#AF91B8" },
+    treffpunkt: { fill: "#F9A70D" },
+  },
+};
 
 const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -155,13 +162,13 @@ describe("typed pin layers", () => {
 });
 
 describe("pinColorsForEntity", () => {
-  it("uses primary and ink for every entity type", () => {
+  it("uses each entity type fill with an ink ring", () => {
     expect(pinColorsForEntity("aktivitaet", pins)).toEqual({
-      pinColor: "#7DC8E6",
+      pinColor: "#FFF0A0",
       pinStrokeColor: "#000000",
     });
-    expect(pinColorsForEntity("ressource", pins).pinColor).toBe("#7DC8E6");
-    expect(pinColorsForEntity("treffpunkt", pins).pinColor).toBe("#7DC8E6");
+    expect(pinColorsForEntity("ressource", pins).pinColor).toBe("#AF91B8");
+    expect(pinColorsForEntity("treffpunkt", pins).pinColor).toBe("#F9A70D");
   });
 });
 

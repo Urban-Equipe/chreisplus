@@ -7,11 +7,6 @@ import { themeToCssVars } from "../src/lib/theme/css-vars";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
 import { webRoot } from "./helpers/build-harness";
 
-const palette = {
-  primary: "#7DC8E6",
-  ink: "#000000",
-};
-
 describe("November 2026 brand", () => {
   it("emits no season colour variables", () => {
     resetThemeCache();
@@ -59,10 +54,18 @@ describe("November 2026 brand", () => {
     );
   });
 
-  it("paints every map pin primary with an ink ring", () => {
-    for (const typeKey of ["aktivitaet", "ressource", "treffpunkt"]) {
+  it("paints every map pin in its type colour with an ink ring", () => {
+    const palette = {
+      ink: "#000000",
+      types: {
+        aktivitaet: { fill: "#FFF0A0" },
+        ressource: { fill: "#AF91B8" },
+        treffpunkt: { fill: "#F9A70D" },
+      },
+    };
+    for (const typeKey of ["aktivitaet", "ressource", "treffpunkt"] as const) {
       expect(pinColorsForEntity(typeKey, palette)).toEqual({
-        pinColor: "#7DC8E6",
+        pinColor: palette.types[typeKey].fill,
         pinStrokeColor: "#000000",
       });
     }

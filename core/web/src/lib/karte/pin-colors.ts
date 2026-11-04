@@ -1,11 +1,32 @@
+import type { FeatureCollection } from "geojson";
+
+import { TYPE_LABEL } from "../liste/constants";
 import type { EntityTypeKey } from "../theme/types";
 
-/** Every map pin is primary with an ink ring. The type stays in the icon. */
+export type TypePinColors = {
+  ink: string;
+  types: Record<EntityTypeKey, { fill: string }>;
+};
+
+/** Detail and filtered map pages pass the entity type fill with an ink ring. */
 export function pinColorsForEntity(
-  _entitaet: string,
-  colors: { primary: string; ink: string },
+  entitaet: string,
+  colors: TypePinColors,
 ): { pinColor: string; pinStrokeColor: string } {
-  return { pinColor: colors.primary, pinStrokeColor: colors.ink };
+  if (
+    entitaet === "aktivitaet" ||
+    entitaet === "ressource" ||
+    entitaet === "treffpunkt"
+  ) {
+    return {
+      pinColor: colors.types[entitaet].fill,
+      pinStrokeColor: colors.ink,
+    };
+  }
+  return {
+    pinColor: colors.types.treffpunkt.fill,
+    pinStrokeColor: colors.ink,
+  };
 }
 
 const FALLBACK_INK = "#000000";
@@ -42,12 +63,20 @@ export function typeMarkerColors(
   fallbackFill: string,
   fallbackStroke: string,
 ): Record<EntityTypeKey, { fill: string; stroke: string }> {
-  const fill = cssOr(read, "--color-primary", fallbackFill);
   const stroke = cssOr(read, "--color-ink", fallbackStroke);
   return {
-    aktivitaet: { fill, stroke },
-    ressource: { fill, stroke },
-    treffpunkt: { fill, stroke },
+    aktivitaet: {
+      fill: cssOr(read, "--color-type-aktivitaet", fallbackFill),
+      stroke,
+    },
+    ressource: {
+      fill: cssOr(read, "--color-type-ressource", fallbackFill),
+      stroke,
+    },
+    treffpunkt: {
+      fill: cssOr(read, "--color-type-treffpunkt", fallbackFill),
+      stroke,
+    },
   };
 }
 
@@ -87,4 +116,45 @@ export function unclusteredPinPaint(
       fallbackStroke,
     ],
   };
+}
+
+export type TypeCounts = Record<EntityTypeKey, number>;
+
+export function typeCountsFromFeatures(
+  collection: FeatureCollection,
+): TypeCounts {
+  const counts: TypeCounts = { treffpunkt: 0, aktivitaet: 0, ressource: 0 };
+  for (const feature of collection.features) {
+    const entitaet = feature.properties?.entitaet;
+    if (entitaet === "treffpunkt") {
+      counts.treffpunkt += 1;
+    } else if (entitaet === "aktivitaet") {
+      counts.aktivitaet += 1;
+    } else if (entitaet === "ressource") {
+      counts.ressource += 1;
+    }
+  }
+  return counts;
+}
+
+const PLURAL_HEADING: Record<EntityTypeKey, string> = {
+  treffpunkt: "Treffpunkte",
+  aktivitaet: "Aktivitäten",
+  ressource: "Ressourcen",
+};
+
+function countPhrase(type: EntityTypeKey, count: number): string {
+  if (count === 1) return `1 ${TYPE_LABEL[type]}`;
+  return `${count} ${PLURAL_HEADING[type]}`;
+}
+
+/** Screen reader label for the map canvas when pins are present. */
+export function mapContainerAriaLabel(counts: TypeCounts): string {
+  const parts: string[] = [];
+  for (const type of ["treffpunkt", "aktivitaet", "ressource"] as const) {
+    const count = counts[type];
+    if (count > 0) parts.push(countPhrase(type, count));
+  }
+  if (parts.length === 0) return "Karte";
+  return `Karte: ${parts.join(", ")}`;
 }

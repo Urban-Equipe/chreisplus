@@ -85,10 +85,13 @@ const listJsonLd = buildListJsonLd({
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
 const noindex = filtered.length === 0 || !filterIsIndexable(state, "karte");
 const features = buildMapFeatures(filtered, byId, base);
-const clusterPins = pinColorsForEntity(state.typ ?? "", {
-  primary: theme.primary,
-  ink: theme.neutrals.ink,
-});
+const clusterPins =
+  state.typ !== null
+    ? pinColorsForEntity(state.typ, {
+        ink: theme.neutrals.ink,
+        types: theme.types,
+      })
+    : null;
 ---
 
 <!doctype html>
@@ -114,8 +117,8 @@ const clusterPins = pinColorsForEntity(state.typ ?? "", {
           featuresJson={JSON.stringify(features)}
           styleUrl={`${base}karte/basemap-style.json`}
           initialBounds={initialBounds}
-          pinColor={clusterPins.pinColor}
-          pinStrokeColor={clusterPins.pinStrokeColor}
+          pinColor={clusterPins?.pinColor}
+          pinStrokeColor={clusterPins?.pinStrokeColor}
         />
         {filtered.length === 0 ? (
             <p>Keine Einträge.</p>
