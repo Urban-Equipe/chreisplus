@@ -324,8 +324,8 @@ describe("selectHighlights", () => {
 });
 
 const kategorien: KategorieDef[] = [
-  { key: "food", labelDe: "Essen" },
-  { key: "meet", labelDe: "Treffen" },
+  { key: "food", labelDe: "Essen", satzDe: "zum Essen" },
+  { key: "meet", labelDe: "Treffen", satzDe: "zum Treffen" },
 ];
 
 describe("highlightCards", () => {

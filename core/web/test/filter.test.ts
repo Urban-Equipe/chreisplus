@@ -1304,8 +1304,8 @@ describe("listLocs simple facets", () => {
       kategorien: ["food", "meet"],
     });
     const kats = [
-      { key: "food", labelDe: "Essen" },
-      { key: "meet", labelDe: "Treffen" },
+      { key: "food", labelDe: "Essen", satzDe: "zum Essen" },
+      { key: "meet", labelDe: "Treffen", satzDe: "zum Treffen" },
     ];
     const quarts = [{ name: "Testquartier", slug: "testquartier", kreis: 1 }];
     const locs = listLocs([park, woche], "/", null, kats, quarts);

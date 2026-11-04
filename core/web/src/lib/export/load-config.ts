@@ -4,7 +4,7 @@ import { parse } from "yaml";
 
 import { slugifyQuartier } from "./slug";
 
-export type KategorieDef = { key: string; labelDe: string };
+export type KategorieDef = { key: string; labelDe: string; satzDe: string };
 export type QuartierDef = { name: string; slug: string; kreis: number | null };
 
 export function kreisNumbers(quartiere: QuartierDef[]): number[] {
@@ -68,7 +68,15 @@ function loadKategorienUncached(instanceDir: string): KategorieDef[] {
         `kategorien.yml entry '${key}' needs label.de in ${path}`,
       );
     }
-    out.push({ key, labelDe: de });
+    const satz = (entry as { satz?: unknown }).satz;
+    if (satz === null || typeof satz !== "object" || Array.isArray(satz)) {
+      throw new Error(`kategorien.yml entry '${key}' needs satz.de in ${path}`);
+    }
+    const satzDe = (satz as { de?: unknown }).de;
+    if (typeof satzDe !== "string" || satzDe.length === 0) {
+      throw new Error(`kategorien.yml entry '${key}' needs satz.de in ${path}`);
+    }
+    out.push({ key, labelDe: de, satzDe });
   }
   return out;
 }

@@ -297,7 +297,7 @@ describe("karteLocs", () => {
       [park],
       "/",
       null,
-      [{ key: "meet", labelDe: "Treffen" }],
+      [{ key: "meet", labelDe: "Treffen", satzDe: "zum Treffen" }],
       [{ name: "Testquartier", slug: "testquartier", kreis: 1 }],
     );
     expect(locs[0]).toBe("/de/karte/");
