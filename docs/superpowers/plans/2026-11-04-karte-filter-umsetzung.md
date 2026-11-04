@@ -303,9 +303,9 @@ kreis:
 - Die Filterleiste verlinkt mit `href="#filter-blatt"`.
 
 **Abnahme:**
-- [ ] Unit-Tests für das Mapping Query → Pfad.
-- [ ] SSR-Test: Das Blatt rendert die Abschnitte je nach mount und typ korrekt.
-- [ ] Playwright-Test: Öffnen, Escape, Fokus zurück, Auswahl, Anzeigen führt zur erwarteten URL. Dasselbe Formular ohne JS erreicht über 303 die erwartete URL.
+- [x] Unit-Tests für das Mapping Query → Pfad.
+- [x] SSR-Test: Das Blatt rendert die Abschnitte je nach mount und typ korrekt.
+- [x] Playwright-Test: Öffnen, Escape, Fokus zurück, Auswahl, Anzeigen führt zur erwarteten URL. Dasselbe Formular ohne JS erreicht über 303 die erwartete URL.
 
 ### T7: Karten-Streifen
 

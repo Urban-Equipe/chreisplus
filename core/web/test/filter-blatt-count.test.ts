@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import type { FilterState } from "../src/lib/filter/state";
+import {
+  countFilterIndex,
+  countSheetMatches,
+  withKarteVoll,
+} from "../src/scripts/filter-blatt-client";
+
+const quartiere = [
+  { slug: "enge", kreis: 2 },
+  { slug: "rathaus", kreis: 1 },
+  { slug: "wiedikon", kreis: 3 },
+];
+
+const nowIso = "2026-11-04T12:00:00.000Z";
+
+function state(over: Partial<FilterState> = {}): FilterState {
+  return {
+    typ: "treffpunkt",
+    kategorien: [],
+    quartier: null,
+    kreis: null,
+    zeit: null,
+    page: 1,
+    ...over,
+  };
+}
+
+describe("countFilterIndex", () => {
+  const entries = [
+    { t: "treffpunkt", k: ["spielen"], q: "enge" },
+    { t: "treffpunkt", k: ["essen"], q: "rathaus" },
+    {
+      t: "aktivitaet",
+      k: ["spielen", "lernen"],
+      q: "enge",
+      e: "2026-11-05T12:00:00.000Z",
+    },
+    {
+      t: "aktivitaet",
+      k: ["spielen"],
+      q: "wiedikon",
+      e: "2026-11-01T12:00:00.000Z",
+    },
+    { t: "aktivitaet", k: ["treffen"], q: "enge" },
+    {
+      t: "ressource",
+      k: ["spielen"],
+      q: "enge",
+      e: "2020-01-01T00:00:00.000Z",
+    },
+    { t: "aktivitaet", k: ["spielen"], q: "enge", e: "not-a-date" },
+  ];
+
+  it("filters by type, ORs categories, and matches quartier or kreis", () => {
+    expect(
+      countFilterIndex(
+        entries,
+        state({ typ: "treffpunkt" }),
+        nowIso,
+        quartiere,
+      ),
+    ).toBe(2);
+    expect(
+      countFilterIndex(
+        entries,
+        state({ typ: "treffpunkt", kategorien: ["spielen", "essen"] }),
+        nowIso,
+        quartiere,
+      ),
+    ).toBe(2);
+    expect(
+      countFilterIndex(
+        entries,
+        state({ typ: "treffpunkt", kategorien: ["spielen"], quartier: "enge" }),
+        nowIso,
+        quartiere,
+      ),
+    ).toBe(1);
+    expect(
+      countFilterIndex(
+        entries,
+        state({ typ: null, kreis: 2 }),
+        nowIso,
+        quartiere,
+      ),
+    ).toBe(5);
+  });
+
+  it("drops an Aktivität whose end is a finite instant strictly before now", () => {
+    expect(
+      countFilterIndex(
+        entries,
+        state({ typ: "aktivitaet" }),
+        nowIso,
+        quartiere,
+      ),
+    ).toBe(3);
+    expect(
+      countFilterIndex(entries, state({ typ: "ressource" }), nowIso, quartiere),
+    ).toBe(1);
+  });
+
+  it("keeps karte=voll and no other query", () => {
+    expect(withKarteVoll("/de/karte/treffpunkt/", "")).toBe(
+      "/de/karte/treffpunkt/",
+    );
+    expect(withKarteVoll("/de/karte/treffpunkt/", "?karte=voll")).toBe(
+      "/de/karte/treffpunkt/?karte=voll",
+    );
+    expect(withKarteVoll("/de/karte/treffpunkt/", "?foo=1")).toBe(
+      "/de/karte/treffpunkt/",
+    );
+  });
+
+  it("uses countFilterIndex when count-index.ts is not in this tree", async () => {
+    await expect(
+      countSheetMatches(
+        entries,
+        state({ typ: "treffpunkt", quartier: "enge" }),
+        nowIso,
+        quartiere,
+      ),
+    ).resolves.toBe(1);
+  });
+});

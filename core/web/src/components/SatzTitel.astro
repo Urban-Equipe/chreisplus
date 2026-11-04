@@ -1,0 +1,79 @@
+---
+import { todayDayKey } from "../lib/agenda/week";
+import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
+import { filterSentence } from "../lib/filter/sentence";
+import type { FilterState } from "../lib/filter/state";
+import { resolveInstanceDir } from "../lib/paths";
+import "../styles/filter.css";
+
+interface Props {
+  state: FilterState;
+  mount: "karte" | "agenda";
+  count: number | null;
+  von?: string | null;
+  today?: string;
+}
+
+const {
+  state,
+  mount,
+  count,
+  von = null,
+  today = todayDayKey(new Date()),
+} = Astro.props;
+
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const parts = filterSentence({
+  state,
+  mount,
+  count,
+  von,
+  today,
+  satzByKey: new Map(kategorien.map((entry) => [entry.key, entry.satzDe])),
+  quartierNameBySlug: new Map(
+    quartiere.map((entry) => [entry.slug, entry.name]),
+  ),
+  kreisByQuartierSlug: new Map(
+    quartiere.flatMap((entry) =>
+      entry.kreis === null ? [] : [[entry.slug, entry.kreis] as const],
+    ),
+  ),
+});
+---
+
+<h1 class="satz-titel" data-mount={mount}>
+  {parts.map((part) =>
+      part.kind === "text" ? (
+        part.text
+      ) : (
+        <a
+          href="#filter-blatt"
+          data-filter-section={part.section}
+          aria-haspopup="dialog"
+          aria-label={part.ariaLabel}
+        >
+          {part.text}<svg
+            class="satz-titel__pfeil"
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M2 4.5 6 8.5 10 4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="square"
+            />
+          </svg>
+        </a>
+      ),
+    )}
+</h1>
