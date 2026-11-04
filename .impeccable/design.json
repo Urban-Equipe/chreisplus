@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-04T17:05:47Z",
+  "generatedAt": "2026-11-04T18:46:35Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -324,9 +324,9 @@
       "name": "Category Icon Chip",
       "kind": "chip",
       "refersTo": "category-chip",
-      "description": "FilterBar category chip: 44px circle, paper fill, 2px ink ring, 36px ink icon. Not used on cards.",
-      "html": "<span class=\"ds-chip\" title=\"essen\"><svg viewBox=\"0 0 24 24\" width=\"36\" height=\"36\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg><span class=\"ds-chip__name\">essen</span></span>",
-      "css": ".ds-chip { align-items: center; background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 50%; box-sizing: border-box; color: var(--color-ink); display: inline-flex; height: 44px; justify-content: center; width: 44px; } .ds-chip svg { display: block; } .ds-chip__name { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; } .ds-chip:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-chip:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
+      "description": "FilterBar category chip: 44px circle, 36px ink icon, HL2 name. Inactive is paper with a 2px ink ring. Selected takes the type fill; the icon and the ring stay ink. Not used on cards.",
+      "html": "<span class=\"ds-chip\" title=\"essen\"><svg viewBox=\"0 0 24 24\" width=\"36\" height=\"36\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg><span class=\"ds-chip__name\">essen</span></span><span class=\"ds-chip ds-chip--selected\" title=\"treffen\"><svg viewBox=\"0 0 24 24\" width=\"36\" height=\"36\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v18M3 12h18M6 6l12 12M18 6 6 18\" /></svg><span class=\"ds-chip__name\">treffen</span></span>",
+      "css": ".ds-chip { align-items: center; background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 50%; box-sizing: border-box; color: var(--color-ink); display: inline-flex; height: 44px; justify-content: center; width: 44px; } .ds-chip svg { display: block; } .ds-chip__name { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; } .ds-chip:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-chip:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-chip--selected { background: var(--color-type-aktivitaet, #FFF0A0); border-color: var(--color-ink); color: var(--color-ink); }"
     },
     {
       "name": "Entry Card",
@@ -380,120 +380,146 @@
       "name": "Detail When Rail",
       "kind": "custom",
       "refersTo": "detail-when",
-      "description": "Aktivität detail left rail: Black clock span leads, Regular date under it, recurrence in the same stack. Not used on Treffpunkt or Ressource.",
-      "html": "<div class=\"ds-when-split\"><aside class=\"ds-when\" aria-label=\"Datum und Zeit\"><p class=\"ds-when__span\"><time datetime=\"2026-09-25T17:00:00+02:00\">17:00</time> – <time datetime=\"2026-09-25T21:00:00+02:00\">21:00</time></p><p class=\"ds-when__date\"><time datetime=\"2026-09-25T17:00:00+02:00\">25.09.2026</time></p></aside><div class=\"ds-when-copy\"><p>Einmal pro Monat treffen wir uns im GZ Seebach, kochen und essen zusammen.</p></div></div>",
-      "css": ".ds-when-split { align-items: start; color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); gap: 1rem; grid-template-columns: 9rem minmax(0, 1fr); } .ds-when { align-content: start; display: grid; gap: 0.25rem; } .ds-when__span { font-size: 1.125rem; font-variant-numeric: tabular-nums; font-weight: 900; line-height: 1.2; margin: 0; white-space: nowrap; } .ds-when__date { font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 400; line-height: 1.2; margin: 0; } .ds-when-copy { min-width: 0; } .ds-when-copy > :first-child { margin-block-start: 0; } .ds-when-copy p { line-height: 1.4; }"
+      "description": "Aktivität detail only. Type-colour box, ink text. The long-form date leads, then the Black clock span, then recurrence. Not used on Treffpunkt or Ressource.",
+      "html": "<div class=\"ds-when-split\"><aside class=\"ds-when\" aria-label=\"Datum und Zeit\"><p class=\"ds-when__date\"><time datetime=\"2026-12-02\">Montag, 2. Dezember 2026</time></p><p class=\"ds-when__span\"><time datetime=\"2026-12-02T16:00:00+01:00\">16:00</time> – <time datetime=\"2026-12-02T20:00:00+01:00\">20:00</time></p><p class=\"ds-when__again\">Monatlich</p></aside><div class=\"ds-when-copy\"><p>Einmal pro Monat treffen wir uns im GZ Seebach, kochen und essen zusammen.</p></div></div>",
+      "css": ".ds-when-split { align-items: start; color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); gap: 1rem; grid-template-columns: 9rem minmax(0, 1fr); } .ds-when { background: var(--color-type-aktivitaet, #FFF0A0); border: 2px solid var(--color-ink); box-sizing: border-box; color: var(--color-ink); display: grid; gap: 0.25rem; padding: 0.75rem 0.85rem; } .ds-when__date { font-size: 0.875rem; font-weight: 400; line-height: 1.2; margin: 0; } .ds-when__span { font-size: 1.125rem; font-variant-numeric: tabular-nums; font-weight: 900; line-height: 1.2; margin: 0; } .ds-when__again { font-size: 0.875rem; line-height: 1.2; margin: 0; } .ds-when-copy { min-width: 0; } .ds-when-copy > :first-child { margin-block-start: 0; } .ds-when-copy p { line-height: 1.4; }"
+    },
+    {
+      "name": "Logo",
+      "kind": "custom",
+      "refersTo": "logo",
+      "description": "November 2026 two-line chreis / plus mark. Use logo.svg through an img; do not tint it and do not redraw it in Roboto. Letters stay #1D1D1B and the circle stays #7EC8E6, both as SVG attributes. The paper variant is only for a dark ground. The CSS fallback, when the file is missing, is a single-line chreisplus at 1.5rem Black lowercase.",
+      "html": "<img class=\"ds-logo\" src=\"instance-zuerich/theme/assets/logo.svg\" alt=\"\" width=\"175\" height=\"96\">",
+      "css": ".ds-logo { display: block; height: auto; width: 8rem; } .ds-logo--fallback { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-size: 1.5rem; font-weight: 900; letter-spacing: 0; line-height: 1; text-transform: lowercase; width: auto; }"
+    },
+    {
+      "name": "Footer",
+      "kind": "custom",
+      "refersTo": "site-footer",
+      "description": "Ground is primary-light, ink text and headings, the standard logo (not the paper variant). Decorative circles are Aktivität yellow and Ressource lilac, cropped at the top-right, with the circle shadow. Entdecken dots are the type colour with a 2px ink ring. The partner circle is paper. Hairline is ink at 22%. Focus is a 3px ink outline.",
+      "html": "<footer class=\"ds-fuss\"><span class=\"ds-fuss__circle ds-fuss__circle--a\" aria-hidden=\"true\"></span><span class=\"ds-fuss__circle ds-fuss__circle--b\" aria-hidden=\"true\"></span><img class=\"ds-fuss__mark\" src=\"instance-zuerich/theme/assets/logo.svg\" alt=\"\" width=\"168\" height=\"92\"><nav aria-label=\"Entdecken\"><h2>Entdecken</h2><ul><li><a href=\"#\" style=\"--dot: var(--color-type-aktivitaet, #FFF0A0)\">Aktivitäten</a></li><li><a href=\"#\" style=\"--dot: var(--color-type-ressource, #AF91B8)\">Ressourcen</a></li><li><a href=\"#\" style=\"--dot: var(--color-type-treffpunkt, #AFC89B)\">Treffpunkte</a></li></ul></nav><div class=\"ds-fuss__partners\"><p>Ein Projekt von</p></div><p class=\"ds-fuss__meta\">Inhalte und Daten unter CC BY-SA 4.0</p></footer>",
+      "css": ".ds-fuss { background: var(--color-primary-light, #CBE9F5); color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); overflow: hidden; padding: 3rem 1.5rem 1.5rem; position: relative; } .ds-fuss__circle { border-radius: 50%; box-shadow: 0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink) 28%, transparent); position: absolute; } .ds-fuss__circle--a { background: var(--color-type-aktivitaet, #FFF0A0); height: 11.25rem; right: -4rem; top: -5.5rem; width: 11.25rem; } .ds-fuss__circle--b { background: var(--color-type-ressource, #AF91B8); height: 4.5rem; right: 5.75rem; top: -1.6rem; width: 4.5rem; } .ds-fuss__mark { display: block; height: auto; position: relative; width: 10.5rem; } .ds-fuss h2 { font-size: 0.875rem; font-weight: 900; letter-spacing: 0.02em; margin: 0 0 0.5rem; text-transform: uppercase; } .ds-fuss ul { list-style: none; margin: 0; padding: 0; } .ds-fuss a { color: inherit; display: inline-flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; text-decoration: none; } .ds-fuss a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; } .ds-fuss a:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; } .ds-fuss nav a::before { background: var(--dot, var(--color-ink)); border-radius: 50%; box-shadow: 0 0 0 2px var(--color-ink); content: \"\"; height: 12px; width: 12px; } .ds-fuss__partners { align-items: center; aspect-ratio: 1; background: var(--color-paper); border-radius: 50%; box-shadow: 0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink) 28%, transparent); display: flex; inline-size: 17.5rem; justify-content: center; text-align: center; } .ds-fuss__partners p { font-size: 0.8125rem; font-weight: 900; margin: 0; } .ds-fuss__meta { border-block-start: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent); font-size: 0.875rem; margin: 1.5rem 0 0; padding-block-start: 0.75rem; }"
     }
   ],
   "narrative": {
     "northStar": "Quiet Pastel Atlas",
-    "overview": "Visual authority is the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026; consulted 2026-09-10). Closed 7.9. Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups on that page. Mockups that contradict those Entscheide are not the system and are not to be rebuilt.\n\nThe surface stays quiet and tidy: ink on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover (see Cards / Containers). Life comes from the listings — photos, titles, places, times, and the marker-link to each source. Standard colours belong to the three public entity types (Aktivität · Ressource · Treffpunkt) and stay the same all year. Primary carries carousel, hero bubbles, hero markers, buttons, and the other highlights. There is one palette. Categories stay recognisable through stable icons, not hue. The public name is Chreis+; the wordmark is two-line chreis / plus.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
+    "overview": "Visual authority is the brand guideline of November 2026 (one primary colour and three type colours) together with the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026) for everything the guideline does not touch. Closed Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups.\n\nChanged 2026-11-04: the four seasonal palettes are gone, with no replacement and no rotation. There is one primary colour and one colour per entity type. Ink is pure black. There are no darker text-on-paper variants. Entry cards carry no category icons and no category chips. The two-line logo replaces the raster wordmark and the accent mask.\n\nThe surface stays quiet and tidy: black on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover. Life comes from the listings — photos, titles, places, times, and the marker-link to each source. The three light type colours belong to Aktivität, Ressource and Treffpunkt. Primary does every job the seasons used to do: actions, current choices, highlights and markers. The public name is Chreis+; the wordmark is two-line chreis / plus.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
     "keyCharacteristics": [
       "Quiet paper surface; content supplies the energy",
-      "Type colour marks the entity; primary is the emphasis",
+      "Type colour marks the entity; primary is action, current choice, highlight and marker",
+      "Content on any brand fill is ink",
       "Neutrals are ink #000000, paper, and muted",
       "Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase",
-      "Marker-link on every card and detail; hover/focus always has a non-colour cue",
-      "Rectangular controls and 2.75rem touch targets; circles are category chips, the highlight step/play controls, and the highlight position bubbles",
+      "Marker-link on every card and detail; hover and focus always have a non-colour cue",
+      "Rectangular controls and 2.75rem touch targets; circles are FilterBar chips, map markers, highlight controls, position bubbles and decorative circles",
       "WCAG 2.2 AA, with APCA for ink on paper, primary, primary-light, and the type fills"
     ],
     "rules": [
       {
         "name": "The Type-Colour Channel Rule",
-        "body": "Standard colour carries entity type (Aktivität · Ressource · Treffpunkt) and stays the type fill all year. Categories are never hue-coded.",
-        "section": "colors"
+        "section": "colors",
+        "body": "Type colour carries entity type (Aktivität · Ressource · Treffpunkt). Categories are never hue-coded."
       },
       {
-        "name": "The Combo Identity Rule",
-        "body": "Combo identity is standard type colour + category icon.",
-        "section": "colors"
+        "name": "The One-Primary Rule",
+        "section": "colors",
+        "body": "Every action, current choice and highlight is primary. Never use a type colour for an action, and never use primary to mean a type."
+      },
+      {
+        "name": "The Ink-On-Fill Rule",
+        "section": "colors",
+        "body": "Content on any brand fill is ink. Never paper on primary or a type colour, and never a darkened variant of a brand colour on paper."
       },
       {
         "name": "The Neutrals Rule",
-        "body": "Ink `{colors.ink}`, paper white, and muted grey are ink, paper, and muted. Emphasis is primary.",
-        "section": "colors"
+        "section": "colors",
+        "body": "Ink is pure black #000000: text, frames, focus, header labels and arrows, and content on every brand fill. Paper is the page and the primary-button hover fill. Muted is the hairline mix and the map wash, never running text."
       },
       {
         "name": "The Two-Cut Roboto Rule",
-        "body": "Only self-hosted Roboto Regular and Black. No Google Fonts, no serif, no extra weights.",
-        "section": "typography"
+        "section": "typography",
+        "body": "Only self-hosted Roboto Regular and Black. No Google Fonts, no serif, no extra weights."
       },
       {
         "name": "The Case Hierarchy Rule",
-        "body": "HL1 = Black ALL CAPS; HL2 = Black lowercase; body = Regular sentence case; tile subpoints lowercase Regular. Do not fake hierarchy with a second family.",
-        "section": "typography"
+        "section": "typography",
+        "body": "HL1 = Black ALL CAPS; HL2 = Black lowercase; body = Regular sentence case; tile subpoints lowercase Regular. Do not fake hierarchy with a second family."
       },
       {
         "name": "The Mobile-First Rule",
-        "body": "Design the narrow viewport first. Do not treat desktop mockup mega-menu, three-column-only tiles, or FILTER dropdowns as the system.",
-        "section": "layout"
+        "section": "layout",
+        "body": "Design the narrow viewport first. Do not treat desktop mockup mega-menu, three-column-only tiles, or FILTER dropdowns as the system."
       },
       {
         "name": "The Shared Chrome Column Rule",
-        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell for the Aktivität when-rail and the Treffpunkt share column, never by shrinking the 48rem copy.",
-        "section": "layout"
+        "section": "layout",
+        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell for the Aktivität when-rail and the Treffpunkt share column, never by shrinking the 48rem copy."
       },
       {
         "name": "The Touch-44 Rule",
-        "body": "Controls, nav rows, chips, and Ansicht segments are at least 2.75rem in the hit axis.",
-        "section": "layout"
+        "section": "layout",
+        "body": "Controls, nav rows, chips, and Ansicht segments are at least 2.75rem in the hit axis."
       },
       {
         "name": "The When-Leads Rule",
-        "body": "On Aktivität detail, the clock span is the primary when-signal: Roboto Black 1.125rem, left of the description, never inside the copy shell. Calendar date is Regular 0.875rem under the clock. Recurrence stays in that rail; when there is no start/end clock it takes the Black treatment.",
-        "section": "layout"
+        "section": "layout",
+        "body": "On Aktivität detail the type-colour when-box leads with the long-form calendar date, then the Black clock span. Recurrence stays in that rail and takes the Black treatment when there is no clock. Nothing from that rail goes in the copy shell."
       },
       {
         "name": "The Flat Paper Rule",
-        "body": "Surfaces stay flat at rest. Do not add offset drop shadows, except the Eintrags-Karte hover face. Hairlines, type underlines and the 2px ink card frame are the structural edges.",
-        "section": "elevation"
+        "section": "elevation",
+        "body": "Surfaces stay flat at rest. Do not add offset drop shadows, except the Eintrags-Karte hover face. Hairlines, type rules and the 2px ink card frame are the structural edges."
       },
       {
         "name": "The Sharp Geometry Rule",
-        "body": "Every chrome element is a rectangle or a full circle. Circles are category icon chips, the highlight step/play controls, and the highlight position bubbles (the current bubble widens). No hybrid forms (cut-corner or mixed radii).",
-        "section": "shapes"
+        "section": "shapes",
+        "body": "Every chrome element is a rectangle or a full circle. Circles are FilterBar category chips, map markers, the highlight step/play controls, the highlight position bubbles (the current bubble widens) and decorative circles. No hybrid forms (cut-corner or mixed radii)."
       },
       {
         "name": "The Ink Frame Rule",
         "section": "components",
-        "body": "Every action button keeps its 2px ink frame. Primary is about 1.9:1 on paper, so the frame carries the edge. Text on a brand fill is ink."
+        "body": "Every action button keeps its 2px ink frame on every face. Primary stays under 3:1 against paper, so the frame, not the fill, carries the edge. Content is always ink."
       },
       {
         "name": "The Card Hover Colour Rule",
-        "body": "The card hover offset is primary. The arrow stays ink. Primary on paper is about 1.9:1; the ink frame and the arrow square carry the edge.",
-        "section": "components"
+        "section": "components",
+        "body": "The card hover is primary: offset shadow and arrow fill. The arrow stays ink. Primary is about 1.9:1 on paper; the ink frame and the filled arrow carry the hover edge."
       },
       {
         "name": "The Image Cascade Rule",
-        "body": "Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback with circles and category illustration. Ressource: no image — always that fallback. Two-letter oversized graphics are dropped.",
-        "section": "components"
+        "section": "components",
+        "body": "Treffpunkt: operator photo, no fallback required. Aktivität: source, then the Treffpunkt photo, then the type-colour fallback with brand-colour circles and the category illustration in ink. Ressource: no image — always that fallback. Two-letter oversized graphics are dropped."
       }
     ],
     "dos": [
       "Do keep the surface quiet and let listing content (photos, titles, marker-links) supply energy.",
-      "Do map colour only to Aktivität / Ressource / Treffpunkt using the type colour, then pair it with a stable category icon.",
-      "Do mark the neighbourhood on every card with a primary marker (primary at 40 percent, not a per-neighbourhood colour, and not a Kreis link) and keep a marker-link on detail Quelle, with a focus outline (never an underline), and keep APCA/WCAG pairs green for the palette.",
-      "Do self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons) on our hosts.",
+      "Do use the type colours only for Aktivität, Ressource and Treffpunkt identity, and primary for every action, current choice, highlight and map marker.",
+      "Do put ink on every brand fill, and use ink wherever something must read on paper.",
+      "Do keep a marker-link (primary at 40%) on every card and on detail Quelle, with a focus outline, never an underline.",
+      "Do self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons, the logo SVG) on our hosts.",
       "Do design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
-      "Do use ink `{colors.ink}` (`#000000`), paper white, and muted `{colors.muted}` as the neutrals.",
+      "Do use ink `#000000`, paper white, and muted as the neutrals.",
       "Do send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.",
-      "Do follow the Image Cascade Rule; Ressource always shows the type-colour fallback with circles and illustration.",
-      "Do put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.",
-      "Do keep a 2px ink frame on every action button face: primary rests on the primary fill with ink content and hovers to paper fill / ink content; secondary rests on paper and hovers to primary. Cross-fade in 180ms."
+      "Do follow the Image Cascade Rule; Ressource always shows the type-colour fallback with brand-colour circles and the illustration in ink.",
+      "Do put Aktivität start, end and recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.",
+      "Do keep a 2px ink frame on every action button face: primary is primary fill with ink content and hovers to paper fill; secondary is paper fill and hovers to primary. Cross-fade in 180ms."
     ],
     "donts": [
+      "Don't bring back seasons, `active_season`, or any rotating palette.",
+      "Don't create darker text-on-paper variants (`-text` tokens) of primary or the type colours.",
+      "Don't put category icons or category chips on Eintrags-Karten.",
+      "Don't set paper text or a paper illustration on a brand fill.",
       "Don't underline marker-links; the brush fill is the highlight. Focus uses outline.",
       "Don't load Google Fonts, serif faces, or any font/script/tile/cookie from a foreign host.",
-      "Don't use pure black `#000000` for ink or wordmark.",
       "Don't treat the desktop mockup mega-menu (three always-open columns) as the mobile or default system.",
       "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native `<details>` overlay in FilterBar.",
       "Don't revive two-letter oversized graphics or Ressource photos.",
       "Don't invent testimonials, partner logos, usage numbers, or extra public locales.",
       "Don't add drop shadows (beyond the Eintrags-Karte hover offset), cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.",
       "Don't format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.",
-      "Don't wash an action button toward gray on hover. The hover is the other face of the pair.",
-      "Don't underline the card title on hover; the hover is the primary offset, the arrow square, and the lift. The arrow stays ink.",
-      "Don't drop the ink frame, and don't put primary on text that has to read on paper. The frame is ink; primary is the fill."
+      "Don't hover the primary button to an ink fill or wash any button toward grey; the hover is the other face of the pair.",
+      "Don't colour map markers by type or tint the logo circle by type.",
+      "Don't underline the card title on hover; the hover is the primary offset, the arrow fill and the lift."
     ]
   }
 }
