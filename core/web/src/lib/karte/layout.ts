@@ -57,6 +57,22 @@ export const STRIP_MAP_GESTURES = {
   doubleClickZoom: false,
 } as const;
 
+export function vollbildCameraFor(args: {
+  kreis: number | null;
+  canvasPx: number;
+  config: CameraConfig;
+  reducedMotion: boolean;
+  flat?: boolean;
+}): { bearing: number; pitch: number; padding: CameraPadding } {
+  return cameraFor(
+    { kreis: args.kreis },
+    "vollbild",
+    cameraWidthFor(args.canvasPx),
+    args.config,
+    { reducedMotion: args.reducedMotion, flat: args.flat },
+  );
+}
+
 export function stripCameraFor(args: {
   kreis: number | null;
   canvasPx: number;

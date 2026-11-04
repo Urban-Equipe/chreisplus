@@ -374,7 +374,7 @@ kreis:
 - Im Vollbild filtert die Filterleiste direkt die Pins: Anzeigen navigiert auf die neue URL und behält `?karte=voll`.
 
 **Abnahme:**
-- [ ] Playwright: Öffnen per Knopf und per URL, Escape, Back, Fokus. Kein Scrollen der Seite im Vollbild.
+- [x] Playwright: Öffnen per Knopf und per URL, Escape, Back, Fokus. Kein Scrollen der Seite im Vollbild.
 
 ### T10: Agenda-Seite
 

@@ -303,7 +303,9 @@ describe("strip markup and CSS", () => {
     expect(client).toContain("STRIP_MAP_GESTURES");
     expect(client).not.toContain("requestFullscreen");
     expect(client).not.toContain("karte=voll");
-    expect(client).toContain('setAttribute("data-karte-vollbild", "true")');
+    expect(client).toContain("bindKarteVollbild");
+    expect(client).toContain("vollbildCameraFor");
+    expect(client).toContain("pinClickAction");
     const nav = client.indexOf("NavigationControl");
     const guard = client.lastIndexOf("karteShowsNavigationControl", nav);
     expect(guard).toBeGreaterThan(-1);

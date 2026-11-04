@@ -426,3 +426,59 @@
     margin-top: calc(464px - 0.75rem - 8rem * 96.19 / 175.45 - 1px);
   }
 }
+
+/* Fullscreen keeps the header, the sentence, and the filter bar in their own layers. */
+html:has(.karte-wrap--vollbild) {
+  overflow: hidden;
+}
+
+html:has(.karte-wrap--vollbild) .satz-titel {
+  position: relative;
+  z-index: 5;
+}
+
+html:has(.karte-wrap--vollbild) .filter-leiste {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 4;
+}
+
+.karte-wrap--streifen.karte-wrap--vollbild {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: auto;
+  height: 100dvh;
+  margin: 0;
+  transform: none;
+  touch-action: none;
+}
+
+.karte-wrap--streifen.karte-wrap--vollbild::before {
+  content: none;
+}
+
+.karte-wrap--streifen.karte-wrap--vollbild .karte-canvas {
+  touch-action: none;
+}
+
+.karte-wrap--streifen.karte-wrap--vollbild .maplibregl-canvas-container,
+.karte-wrap--streifen.karte-wrap--vollbild .maplibregl-canvas {
+  touch-action: none;
+}
+
+.karte-wrap--streifen.karte-wrap--vollbild .karte-streifen__weit {
+  bottom: calc(var(--filter-leiste, 0px) + 16px);
+}
+
+.karte-wrap--streifen.karte-wrap--vollbild .karte-attribution {
+  bottom: calc(var(--filter-leiste, 0px) + 16px);
+}
+
+@media (max-width: 63.999rem) {
+  .karte-wrap--streifen.karte-wrap--vollbild .karte-streifen__weit,
+  .karte-wrap--streifen.karte-wrap--vollbild .karte-attribution {
+    bottom: calc(var(--filter-leiste, 0px) + 12px);
+  }
+}

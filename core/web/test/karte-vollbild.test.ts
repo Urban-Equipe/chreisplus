@@ -1,0 +1,202 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { CameraConfig } from "../src/lib/karte/camera";
+import { vollbildCameraFor } from "../src/lib/karte/layout";
+import {
+  hrefOpensKarteVoll,
+  pinClickAction,
+  setMapGestures,
+  VOLLBILD_GESTURES,
+  withKarteVollParam,
+} from "../src/scripts/karte-vollbild";
+import { webRoot } from "./helpers/build-harness";
+
+const zurichCamera: CameraConfig = {
+  stadt: { breit: -10, schmal: -10 },
+  kreis: new Map([[2, { breit: 78, schmal: -12 }]]),
+};
+
+describe("fullscreen camera", () => {
+  it("uses vollbild pitch and padding, and pitch 0 when reduced motion is on", () => {
+    expect(
+      vollbildCameraFor({
+        kreis: 2,
+        canvasPx: 1440,
+        config: zurichCamera,
+        reducedMotion: false,
+      }),
+    ).toEqual({
+      bearing: 78,
+      pitch: 45,
+      padding: { top: 290, right: 160, bottom: 230, left: 160 },
+    });
+    expect(
+      vollbildCameraFor({
+        kreis: 2,
+        canvasPx: 390,
+        config: zurichCamera,
+        reducedMotion: false,
+      }),
+    ).toEqual({
+      bearing: -12,
+      pitch: 38,
+      padding: { top: 230, right: 50, bottom: 190, left: 50 },
+    });
+    expect(
+      vollbildCameraFor({
+        kreis: null,
+        canvasPx: 1440,
+        config: zurichCamera,
+        reducedMotion: false,
+      }).bearing,
+    ).toBe(-10);
+    expect(
+      vollbildCameraFor({
+        kreis: 2,
+        canvasPx: 1440,
+        config: zurichCamera,
+        reducedMotion: true,
+      }).pitch,
+    ).toBe(0);
+    expect(
+      vollbildCameraFor({
+        kreis: 2,
+        canvasPx: 1440,
+        config: zurichCamera,
+        reducedMotion: false,
+        flat: true,
+      }).pitch,
+    ).toBe(0);
+  });
+});
+
+describe("fullscreen url", () => {
+  it("adds and removes only karte=voll", () => {
+    expect(withKarteVollParam("/de/karte/treffpunkt/?foo=1#satz", true)).toBe(
+      "/de/karte/treffpunkt/?foo=1&karte=voll#satz",
+    );
+    expect(
+      withKarteVollParam("/de/karte/treffpunkt/?foo=1&karte=voll#satz", false),
+    ).toBe("/de/karte/treffpunkt/?foo=1#satz");
+    expect(hrefOpensKarteVoll("/de/karte/treffpunkt/?karte=voll")).toBe(true);
+    expect(hrefOpensKarteVoll("/de/karte/treffpunkt/?karte=halb")).toBe(false);
+    expect(hrefOpensKarteVoll("/de/karte/treffpunkt/")).toBe(false);
+  });
+});
+
+describe("fullscreen gestures and pins", () => {
+  it("turns the strip gestures back on, and off again when closed", () => {
+    expect([...VOLLBILD_GESTURES]).toEqual([
+      "dragPan",
+      "scrollZoom",
+      "touchZoomRotate",
+      "keyboard",
+      "doubleClickZoom",
+      "boxZoom",
+      "dragRotate",
+      "touchPitch",
+    ]);
+    const state = Object.fromEntries(
+      VOLLBILD_GESTURES.map((name) => [name, false]),
+    );
+    const map = Object.fromEntries(
+      VOLLBILD_GESTURES.map((name) => [
+        name,
+        {
+          enable() {
+            state[name] = true;
+          },
+          disable() {
+            state[name] = false;
+          },
+        },
+      ]),
+    ) as Parameters<typeof setMapGestures>[0];
+    setMapGestures(map, true);
+    expect(Object.values(state).every(Boolean)).toBe(true);
+    setMapGestures(map, false);
+    expect(Object.values(state).some(Boolean)).toBe(false);
+  });
+
+  it("ignores strip pin clicks until fullscreen, then opens the typed popup", () => {
+    expect(
+      pinClickAction({ strip: true, fullscreen: false, hasCardTarget: true }),
+    ).toBe("ignore");
+    expect(
+      pinClickAction({ strip: true, fullscreen: true, hasCardTarget: true }),
+    ).toBe("popup");
+    expect(
+      pinClickAction({ strip: false, fullscreen: false, hasCardTarget: true }),
+    ).toBe("card");
+    expect(
+      pinClickAction({ strip: false, fullscreen: true, hasCardTarget: true }),
+    ).toBe("popup");
+    expect(
+      pinClickAction({ strip: false, fullscreen: false, hasCardTarget: false }),
+    ).toBe("popup");
+  });
+});
+
+describe("fullscreen css", () => {
+  const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
+  const client = readFileSync(
+    join(webRoot, "src/scripts/karte-vollbild.ts"),
+    "utf8",
+  );
+
+  it("fixes the strip to the viewport and locks scroll on html", () => {
+    expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*position:\s*fixed/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*inset:\s*0/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*height:\s*100dvh/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*transform:\s*none/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*z-index:\s*[0-3]\b/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s*\{[^}]*overflow:\s*hidden/s,
+    );
+  });
+
+  it("lets the fullscreen map take the gestures the strip handed to the page", () => {
+    expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*touch-action:\s*none/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild \.karte-canvas\s*\{[^}]*touch-action:\s*none/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild::before\s*\{[^}]*content:\s*none/s,
+    );
+  });
+
+  it("keeps the sentence and the filter bar above the map", () => {
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.satz-titel\s*\{[^}]*z-index:\s*[5-9]/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.filter-leiste\s*\{[^}]*position:\s*fixed/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.filter-leiste\s*\{[^}]*bottom:\s*0/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild \.karte-streifen__weit\s*\{[^}]*--filter-leiste/s,
+    );
+  });
+
+  it("sets the fullscreen flag and the karte=voll query in the controller", () => {
+    expect(client).toContain('setAttribute("data-karte-vollbild", "true")');
+    expect(client).toContain('searchParams.set("karte", "voll")');
+    expect(client).toContain("Karte verkleinern");
+    expect(client).toContain("scrollTo");
+  });
+});
