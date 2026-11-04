@@ -1,12 +1,12 @@
 .abo-panel {
   border-block-start: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 24%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 24%, transparent);
   margin-block-start: 2rem;
   padding-block-start: 1rem;
 }
 
 .abo-panel__scope {
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   margin-block: 0.5rem 0.75rem;
 }
 
@@ -34,7 +34,7 @@
 }
 
 .abo-panel__details > summary:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
@@ -44,7 +44,7 @@
 
 .abo-form fieldset {
   border: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 36%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 36%, transparent);
   border-radius: 0;
   margin-block: 1rem;
   padding: 1rem;
@@ -63,26 +63,26 @@
 
 .abo-optionen label {
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-season-1-text, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
-  color: var(--color-season-1-text, #231f20);
+  color: var(--color-ink, #000000);
   cursor: pointer;
   padding: 0.35rem 0.7rem;
 }
 
 .abo-optionen label:has(input:checked) {
-  background: var(--color-season-2, #231f20);
-  color: var(--color-season-2-on, #fff);
+  background: var(--color-primary, #000000);
+  color: var(--color-ink, #000000);
 }
 
 .abo-form input[type="email"],
 .abo-form input[type="text"],
 .abo-form select {
   background: var(--color-paper, #fff);
-  border: 1px solid var(--color-ink, #231f20);
+  border: 1px solid var(--color-ink, #000000);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   display: block;
   font: inherit;
   margin-block: 0.25rem 1rem;
@@ -96,7 +96,7 @@
 .abo-form select:focus-visible,
 .abo-form button:focus-visible,
 .abo-form summary:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
@@ -122,7 +122,7 @@
   color: color-mix(
     in srgb,
     var(--color-muted, #a7a5a6) 72%,
-    var(--color-ink, #231f20)
+    var(--color-ink, #000000)
   );
   margin-block: 0.25rem 0.75rem;
 }

@@ -252,7 +252,7 @@ function loadSvgImage(svg: string): Promise<HTMLImageElement> {
   });
 }
 
-/** Marker fill with a marker-text halo so the silhouette stays readable on the basemap. */
+/** Primary pin with an ink ring so the silhouette stays readable on the basemap. */
 export async function rasterEntityPin(
   svg: string,
   fill: string,
@@ -592,8 +592,8 @@ export function mountKarte(opts: {
   const { fill: pinFill, stroke: pinStroke } = resolveMapPinColors(
     opts.container.dataset.pinColor,
     opts.container.dataset.pinStrokeColor,
-    rootStyle.getPropertyValue("--color-type-treffpunkt-marker"),
-    rootStyle.getPropertyValue("--color-type-treffpunkt-marker-text"),
+    rootStyle.getPropertyValue("--color-primary"),
+    rootStyle.getPropertyValue("--color-ink"),
   );
   const markerColors = typeMarkerColors(
     (property) => rootStyle.getPropertyValue(property),

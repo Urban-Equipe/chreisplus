@@ -48,18 +48,14 @@ describe("sharp geometry", () => {
     }
   });
 
-  it("keeps card and filter category chips as full circles", () => {
+  it("keeps filter category chips as full circles", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
-    const cardChip =
-      /\.entry-card__chips\s+\.category-icon-chip\s*\{([^}]*)\}/.exec(
-        css,
-      )?.[1] ?? "";
     const filterChip =
       /\.filter-bar__kategorie\s+\.category-icon-chip\s*\{([^}]*)\}/.exec(
         css,
       )?.[1] ?? "";
 
-    expect(cardChip).toContain("border-radius: 50%;");
+    expect(css).not.toContain(".entry-card__chips");
     expect(filterChip).toContain("border-radius: 50%;");
   });
 

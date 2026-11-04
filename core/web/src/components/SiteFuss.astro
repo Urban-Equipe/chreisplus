@@ -4,10 +4,7 @@ import urbanEquipeLogo from "../assets/fuss/urban-equipe.png";
 import { agendaFilterPath } from "../lib/agenda/paths";
 import { externalLinkAttrs } from "../lib/external-link";
 import { filterPagePath } from "../lib/filter/paths";
-import { fussInk } from "../lib/fuss/ink";
 import { karteFilterPath } from "../lib/karte/paths";
-import { resolveInstanceDir } from "../lib/paths";
-import { loadTheme } from "../lib/theme/load-theme";
 import LogoMark from "./LogoMark.astro";
 import "../styles/fuss.css";
 
@@ -16,10 +13,6 @@ interface Props {
 }
 
 const { base } = Astro.props;
-const theme = loadTheme(
-  resolveInstanceDir(process.env.CHREISPLUS_INSTANCE, process.cwd()),
-);
-const ink = fussInk(theme.neutrals, theme.season);
 const quiet = {
   kategorien: [],
   quartier: null,
@@ -37,10 +30,7 @@ const stzhHref =
   "https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html";
 ---
 
-<footer
-  class="site-fuss"
-  style={`--fuss-light:${ink.light};--fuss-focus:${ink.focus};--fuss-circle-a:${ink.circles[0]};--fuss-circle-b:${ink.circles[1]}`}
->
+<footer class="site-fuss">
   <div class="site-fuss__bloom" aria-hidden="true">
     <span class="site-fuss__circle site-fuss__circle--a"></span>
     <span class="site-fuss__circle site-fuss__circle--b"></span>
@@ -51,7 +41,7 @@ const stzhHref =
       href={`${base}de/`}
       aria-label="Chreisplus Startseite"
     >
-      <LogoMark activeType={null} />
+      <LogoMark base={base} />
     </a>
 
     <nav

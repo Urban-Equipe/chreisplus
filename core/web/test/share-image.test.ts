@@ -7,7 +7,7 @@ describe("sharePreviewImage", () => {
     expect(
       sharePreviewImage({
         image: { kind: "url", src: "/bilder/park.jpg", alt: "Park" },
-        logo: "theme/assets/logo-full.png",
+        logo: "theme/assets/logo.svg",
         base: "/",
         site: "https://chreisplus.test",
       }),
@@ -18,10 +18,10 @@ describe("sharePreviewImage", () => {
     expect(
       sharePreviewImage({
         image: { kind: "none" },
-        logo: "theme/assets/logo-full.png",
+        logo: "theme/assets/logo.svg",
         base: "/",
         site: "https://chreisplus.test",
       }),
-    ).toBe("https://chreisplus.test/theme-assets/logo-full.png");
+    ).toBe("https://chreisplus.test/theme-assets/logo.svg");
   });
 });

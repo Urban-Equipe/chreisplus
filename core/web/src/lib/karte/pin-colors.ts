@@ -1,24 +1,14 @@
-import type { EntityTypeKey, ThemeTypeColors } from "../theme/types";
-import { ENTITY_TYPE_KEYS } from "../theme/types";
+import type { EntityTypeKey } from "../theme/types";
 
-function isEntityTypeKey(value: string): value is EntityTypeKey {
-  return (ENTITY_TYPE_KEYS as readonly string[]).includes(value);
-}
-
+/** Every map pin is primary with an ink ring. The type stays in the icon. */
 export function pinColorsForEntity(
-  entitaet: string,
-  types: Record<EntityTypeKey, ThemeTypeColors>,
+  _entitaet: string,
+  colors: { primary: string; ink: string },
 ): { pinColor: string; pinStrokeColor: string } {
-  const key: EntityTypeKey = isEntityTypeKey(entitaet)
-    ? entitaet
-    : "treffpunkt";
-  return {
-    pinColor: types[key].markerFill,
-    pinStrokeColor: types[key].markerText,
-  };
+  return { pinColor: colors.primary, pinStrokeColor: colors.ink };
 }
 
-const FALLBACK_INK = "#231F20";
+const FALLBACK_INK = "#000000";
 const FALLBACK_PAPER = "#FFFFFF";
 
 /**
@@ -52,14 +42,12 @@ export function typeMarkerColors(
   fallbackFill: string,
   fallbackStroke: string,
 ): Record<EntityTypeKey, { fill: string; stroke: string }> {
-  const fill = (type: EntityTypeKey) =>
-    cssOr(read, `--color-type-${type}-marker`, fallbackFill);
-  const stroke = (type: EntityTypeKey) =>
-    cssOr(read, `--color-type-${type}-marker-text`, fallbackStroke);
+  const fill = cssOr(read, "--color-primary", fallbackFill);
+  const stroke = cssOr(read, "--color-ink", fallbackStroke);
   return {
-    aktivitaet: { fill: fill("aktivitaet"), stroke: stroke("aktivitaet") },
-    ressource: { fill: fill("ressource"), stroke: stroke("ressource") },
-    treffpunkt: { fill: fill("treffpunkt"), stroke: stroke("treffpunkt") },
+    aktivitaet: { fill, stroke },
+    ressource: { fill, stroke },
+    treffpunkt: { fill, stroke },
   };
 }
 

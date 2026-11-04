@@ -22,44 +22,40 @@ describe("resolveMapPinColors", () => {
 
   it("keeps a monochrome pin visible with an ink fill on a paper stroke", () => {
     expect(resolveMapPinColors()).toEqual({
-      fill: "#231F20",
+      fill: "#000000",
       stroke: "#FFFFFF",
     });
   });
 });
 
 describe("unclusteredPinPaint", () => {
-  it("paints each entity type with its marker colour", () => {
+  it("paints every entity type primary with an ink ring", () => {
     const read = (property: string) =>
       ({
-        "--color-type-aktivitaet-marker": "#F1471D",
-        "--color-type-aktivitaet-marker-text": "#231F20",
-        "--color-type-ressource-marker": "#305C13",
-        "--color-type-ressource-marker-text": "#FFFFFF",
-        "--color-type-treffpunkt-marker": "#F9A70D",
-        "--color-type-treffpunkt-marker-text": "#231F20",
+        "--color-primary": "#7DC8E6",
+        "--color-ink": "#000000",
       })[property] ?? "";
-    expect(unclusteredPinPaint(read, "#231F20", "#FFFFFF")).toEqual({
+    expect(unclusteredPinPaint(read, "#000000", "#FFFFFF")).toEqual({
       "circle-color": [
         "match",
         ["get", "entitaet"],
         "aktivitaet",
-        "#F1471D",
+        "#7DC8E6",
         "ressource",
-        "#305C13",
+        "#7DC8E6",
         "treffpunkt",
-        "#F9A70D",
-        "#231F20",
+        "#7DC8E6",
+        "#000000",
       ],
       "circle-stroke-color": [
         "match",
         ["get", "entitaet"],
         "aktivitaet",
-        "#231F20",
+        "#000000",
         "ressource",
-        "#FFFFFF",
+        "#000000",
         "treffpunkt",
-        "#231F20",
+        "#000000",
         "#FFFFFF",
       ],
     });

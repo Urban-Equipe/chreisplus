@@ -150,7 +150,7 @@
 }
 
 .detail-more > summary:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
@@ -165,7 +165,7 @@
   align-self: flex-end;
   background: transparent;
   border: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   cursor: pointer;
   display: inline-flex;
   font: inherit;
@@ -184,7 +184,7 @@
 }
 
 .detail-prose__toggle:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
@@ -311,10 +311,10 @@
 }
 
 .aktivitaet__when {
-  background: var(--color-type-aktivitaet-marker);
-  border: 2px solid var(--color-ink, #231f20);
+  background: var(--color-primary);
+  border: 2px solid var(--color-ink, #000000);
   box-sizing: border-box;
-  color: var(--color-type-aktivitaet-marker-text);
+  color: var(--color-ink);
   inline-size: min(15rem, 85%);
   justify-self: start;
   padding: 0.75rem 0.85rem;
@@ -366,9 +366,9 @@
 }
 
 .aktivitaet__meta {
-  background: var(--color-season-2, #231f20);
+  background: var(--color-primary, #000000);
   box-sizing: border-box;
-  color: var(--color-season-2-on, #fff);
+  color: var(--color-ink, #000000);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -429,10 +429,10 @@
 .aktivitaet__meta .aktivitaet__tool {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   cursor: pointer;
   display: inline-flex;
   font: inherit;
@@ -448,15 +448,15 @@
 }
 
 .aktivitaet__meta .aktivitaet__tool:hover {
-  background: var(--color-season-1, #231f20);
-  border-color: var(--color-ink, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-primary, #000000);
+  border-color: var(--color-ink, #000000);
+  color: var(--color-ink, #000000);
   text-decoration: none;
 }
 
 .aktivitaet-ort {
   border: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 36%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 36%, transparent);
   display: grid;
   margin-block-start: 1.5rem;
 }
@@ -503,7 +503,7 @@
   .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
   background-color: var(--color-paper, #fff);
   border-radius: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   max-inline-size: min(18rem, 80%);
   padding: 0.35rem 1.75rem 0.35rem 0.5rem;
 }
@@ -550,10 +550,10 @@
 .aktivitaet-ort__route {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   display: inline-flex;
   font-size: 0.875rem;
   font-weight: 900;
@@ -570,15 +570,15 @@
 }
 
 .aktivitaet-ort__route:hover {
-  background: var(--color-season-1, #231f20);
-  border-color: var(--color-ink, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-primary, #000000);
+  border-color: var(--color-ink, #000000);
+  color: var(--color-ink, #000000);
 }
 
 .aktivitaet-ort__route:focus-visible,
 .aktivitaet__more:focus-visible,
 .aktivitaet__quellen:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
@@ -658,7 +658,7 @@
 
   .aktivitaet-ort:has(.aktivitaet-ort__karte) .aktivitaet-ort__karte {
     border-inline-end: 1px solid
-      color-mix(in srgb, var(--color-ink, #231f20) 36%, transparent);
+      color-mix(in srgb, var(--color-ink, #000000) 36%, transparent);
   }
 
   .aktivitaet-ort .karte-canvas {
@@ -708,7 +708,7 @@
 @media (max-width: 53.999rem) {
   .aktivitaet-ort:has(.aktivitaet-ort__karte) .aktivitaet-ort__karte {
     border-block-end: 1px solid
-      color-mix(in srgb, var(--color-ink, #231f20) 36%, transparent);
+      color-mix(in srgb, var(--color-ink, #000000) 36%, transparent);
   }
 }
 

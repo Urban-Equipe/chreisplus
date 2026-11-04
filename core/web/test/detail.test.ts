@@ -1258,7 +1258,7 @@ describe("mini-instance Treffpunkt fixture", () => {
 describe("detail hero image context", () => {
   const labels = new Map<string, string>();
 
-  it("leaves Ressource and image-less Treffpunkt detail heroes absent", () => {
+  it("tints every Ressource detail hero and leaves an image-less Treffpunkt hero absent", () => {
     const ressource = cardModel(
       kueche,
       allEntities,
@@ -1268,7 +1268,7 @@ describe("detail hero image context", () => {
       undefined,
       "detail",
     );
-    expect(ressource.image).toEqual({ kind: "none" });
+    expect(ressource.image).toEqual({ kind: "tint" });
     expect(ressource.imageNachweis).toBeNull();
 
     const imagelessPark = entity({ bilder: undefined });

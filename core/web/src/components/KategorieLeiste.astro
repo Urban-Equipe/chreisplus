@@ -12,8 +12,8 @@ interface Props {
 const { state, base, current, agendaVon = null } = Astro.props;
 const typeVars =
   state.typ === null
-    ? "--filter-type: var(--color-ink); --filter-on: var(--color-paper); --filter-ink: var(--color-ink);"
-    : `--filter-type: var(--color-type-${state.typ}); --filter-on: var(--color-type-${state.typ}-marker-text); --filter-ink: var(--color-type-${state.typ}-text);`;
+    ? "--filter-type: var(--color-ink);"
+    : `--filter-type: var(--color-type-${state.typ});`;
 ---
 
 <div class="kategorie-leiste" style={typeVars}>

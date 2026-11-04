@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FilterState } from "../src/lib/filter/state";
-import { cardModel, seasonSlotsForQuartiere } from "../src/lib/liste/card";
+import { cardModel } from "../src/lib/liste/card";
 import {
   LIST_HEADING,
   listMetaDescription,
@@ -235,30 +235,9 @@ describe("cardModel", () => {
       quartier: "Hottingen",
     });
     expect(card.quartier).toBe("Hottingen");
-    expect(card.quartierSeason).toBeGreaterThanOrEqual(1);
-    expect(card.quartierSeason).toBeLessThanOrEqual(3);
-    expect(
-      cardModel(kurs, [kurs, haus], new Map(), "/", null, undefined, "card", [
-        { name: "Hottingen", slug: "hottingen", kreis: 7 },
-      ]).quartierSeason,
-    ).toBe(1);
   });
 
-  it("deals the three season colours evenly and stably", () => {
-    const quartiere = ["a", "b", "c", "d", "e", "f", "g"].map((slug) => ({
-      name: slug,
-      slug,
-      kreis: 1,
-    }));
-    const slots = seasonSlotsForQuartiere(quartiere);
-    const counts = [1, 2, 3].map(
-      (slot) => [...slots.values()].filter((value) => value === slot).length,
-    );
-    expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
-    expect(seasonSlotsForQuartiere(quartiere)).toEqual(slots);
-  });
-
-  it("adds themed type, image, and icon fields", () => {
+  it("adds themed type and image fields", () => {
     const labels = new Map([["meet", "Treffen"]]);
     const all = [park, woche, kueche];
     const assets = {
@@ -273,7 +252,7 @@ describe("cardModel", () => {
       src: "/park.webp",
       alt: "Park",
     });
-    expect(parkCard.categoryIcons[0]?.src).toBe("/theme-assets/icons/meet.svg");
+    expect(parkCard).not.toHaveProperty("categoryIcons");
 
     const activityCard = cardModel(
       woche,
@@ -289,14 +268,14 @@ describe("cardModel", () => {
       src: "/park.webp",
       alt: "Wöchentlich",
     });
-    expect(activityCard.categoryIcons).toEqual([]);
+    expect(activityCard).not.toHaveProperty("categoryIcons");
 
     const resourceCard = cardModel(kueche, all, labels, "/", null, assets);
     expect(resourceCard.typeKey).toBe("ressource");
     expect(resourceCard.image).toEqual({ kind: "tint" });
   });
 
-  it("uses card tint for cards but preserves detail none for Ressource and image-less Treffpunkt", () => {
+  it("tints Ressource on card and detail, and leaves an image-less Treffpunkt hero absent", () => {
     const labels = new Map<string, string>();
     const imagelessTreffpunkt = entity({
       id: "tp_plain",
@@ -310,7 +289,7 @@ describe("cardModel", () => {
     ).toEqual({ kind: "tint" });
     expect(
       cardModel(kueche, all, labels, "/", null, undefined, "detail").image,
-    ).toEqual({ kind: "none" });
+    ).toEqual({ kind: "tint" });
     expect(
       cardModel(imagelessTreffpunkt, all, labels, "/", null, undefined, "card")
         .image,

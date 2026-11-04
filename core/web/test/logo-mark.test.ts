@@ -15,13 +15,12 @@ describe("LogoMark and reference header", () => {
       "utf8",
     );
 
-    expect(logo).toContain("--logo-accent");
-    expect(logo).toContain("--logo-on");
-    expect(logo).toContain("--color-brand-logo");
-    expect(logo).toContain("--color-brand-logo-on");
-    expect(logo).toContain("logo-mark__plus");
-    expect(logo).toContain('viewBox="0 0 861.19 472.12"');
-    expect(logo).toContain("logo-mark__face");
+    expect(logo).toContain("<img");
+    expect(logo).toContain('alt=""');
+    expect(logo).toContain("logo-mark--fallback");
+    expect(logo).toContain("chreisplus");
+    expect(logo).not.toContain("--logo-accent");
+    expect(logo).not.toContain("logo-mark__face");
     expect(header).not.toContain('name="site-kopf-nav"');
     const positions = [
       header.indexOf("<LogoMark"),

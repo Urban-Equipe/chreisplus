@@ -20,7 +20,7 @@ import {
 } from "../src/lib/hervorhebung/select";
 import type { QuellenAktivSnapshot } from "../src/lib/quellen/aktiv";
 import { contrastRatio } from "../src/lib/theme/contrast";
-import { FOCUS_MIN_RATIO, uiOnFill } from "../src/lib/theme/hex";
+import { FOCUS_MIN_RATIO } from "../src/lib/theme/hex";
 import type { JoinedEntity } from "../src/lib/types";
 import {
   domIndexForReal,
@@ -2015,18 +2015,11 @@ describe("HighlightBanner", () => {
   });
 });
 
-const SEASON_FILLS = {
-  fruehling: ["#F7B096", "#F5B4D2", "#C2DCAF"],
-  sommer: ["#4ABFD8", "#B396C2", "#FFF69B"],
-  herbst: ["#C22E0C", "#592D00", "#F9B001"],
-  winter: ["#0C563D", "#312682", "#E4017E"],
-} as const;
-
 describe("highlight carousel css", () => {
   const sheet = () =>
     readFileSync(join(webRoot, "src/styles/highlight.css"), "utf8");
 
-  it("keeps the focus indicator at 3:1 on every seasonal type fill", () => {
+  it("keeps the focus indicator at 3:1 on paper", () => {
     const focus = sheet().match(
       /\.highlight-track:focus-visible,\s*\.highlight-more:focus-visible\s*\{[^}]*\}/,
     )?.[0];
@@ -2034,29 +2027,18 @@ describe("highlight carousel css", () => {
     expect(focus).toContain("var(--color-ink");
     expect(focus).toContain("var(--color-paper");
 
-    const ink = "#231F20";
-    const paper = "#FFFFFF";
-    expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
-    for (const [season, fills] of Object.entries(SEASON_FILLS)) {
-      fills.forEach((fill, index) => {
-        const best = Math.max(
-          contrastRatio(ink, fill),
-          contrastRatio(paper, fill),
-        );
-        expect(best, `${season}/${index + 1}`).toBeGreaterThanOrEqual(
-          FOCUS_MIN_RATIO,
-        );
-      });
-    }
+    expect(contrastRatio("#000000", "#FFFFFF")).toBeGreaterThanOrEqual(
+      FOCUS_MIN_RATIO,
+    );
   });
 
-  it("keeps overlay controls readable on paper and type text readable on every seasonal fill", () => {
+  it("keeps overlay controls ink on paper and primary on hover", () => {
     const css = sheet();
     expect(css).toMatch(
       /\.highlight-step,\s*\.highlight-play\s*\{[^}]*color:\s*var\(--color-ink/,
     );
     expect(css).toMatch(
-      /\.highlight-step:hover,\s*\.highlight-play:hover\s*\{[^}]*background:\s*var\(--color-season-1[^}]*color:\s*var\(--color-season-1-on/,
+      /\.highlight-step:hover,\s*\.highlight-play:hover\s*\{[^}]*background:\s*var\(--color-primary[^}]*color:\s*var\(--color-ink/,
     );
     expect(css).not.toContain("--highlight-prev-on");
     expect(css).not.toContain("--highlight-next-on");
@@ -2067,23 +2049,9 @@ describe("highlight carousel css", () => {
     expect(focus).toContain("box-shadow: 0 0 0 3px var(--color-ink");
     expect(focus).toContain("outline: 3px solid var(--color-paper");
 
-    const ink = "#231F20";
-    const paper = "#FFFFFF";
-    expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(FOCUS_MIN_RATIO);
-    for (const [season, fills] of Object.entries(SEASON_FILLS)) {
-      fills.forEach((fill, index) => {
-        const chosen = uiOnFill(fill, ink, paper);
-        const label = `${season}/${index + 1}`;
-        expect(contrastRatio(chosen, fill), label).toBeGreaterThanOrEqual(
-          FOCUS_MIN_RATIO,
-        );
-        if (contrastRatio(ink, fill) >= FOCUS_MIN_RATIO) {
-          expect(chosen, label).toBe(ink);
-        } else {
-          expect(chosen, label).toBe(paper);
-        }
-      });
-    }
+    expect(contrastRatio("#000000", "#FFFFFF")).toBeGreaterThanOrEqual(
+      FOCUS_MIN_RATIO,
+    );
   });
 
   it("gives the current slide the full width at half of 16:9", () => {

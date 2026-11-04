@@ -85,13 +85,10 @@ const listJsonLd = buildListJsonLd({
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
 const noindex = filtered.length === 0 || !filterIsIndexable(state, "karte");
 const features = buildMapFeatures(filtered, byId, base);
-const clusterPins =
-  state.typ === null
-    ? {
-        pinColor: theme.neutrals.ink,
-        pinStrokeColor: theme.neutrals.paper,
-      }
-    : pinColorsForEntity(state.typ, theme.types);
+const clusterPins = pinColorsForEntity(state.typ ?? "", {
+  primary: theme.primary,
+  ink: theme.neutrals.ink,
+});
 ---
 
 <!doctype html>

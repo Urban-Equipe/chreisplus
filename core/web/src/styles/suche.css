@@ -22,11 +22,11 @@
 .site-suche input[type="search"] {
   appearance: none;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   border-inline-end: 0;
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   flex: 1 1 auto;
   font: inherit;
   min-height: 2.75rem;
@@ -44,7 +44,7 @@
 
 .site-suche input[type="search"]:focus-visible,
 .site-suche button:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
   position: relative;
   z-index: 1;
@@ -83,13 +83,13 @@
 }
 
 .site-suche__option {
-  --opt: var(--color-ink, #231f20);
+  --opt: var(--color-ink, #000000);
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
   box-shadow: inset 0 -4px 0 var(--opt);
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   cursor: pointer;
   flex: 0 0 auto;
   font: inherit;
@@ -116,15 +116,15 @@
 .site-suche__option:hover {
   background: color-mix(
     in srgb,
-    var(--color-ink, #231f20) 10%,
+    var(--color-ink, #000000) 10%,
     var(--color-paper, #fff)
   );
 }
 
 .site-suche__option[aria-pressed="true"],
 .site-suche__option[aria-pressed="true"]:hover {
-  background: var(--color-season-2, #231f20);
-  color: var(--color-season-2-on, #fff);
+  background: var(--color-primary, #000000);
+  color: var(--color-ink, #000000);
 }
 
 @media (max-width: 63.999rem) {
@@ -224,7 +224,7 @@
 
 .suche-treffer li {
   border-block-end: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 24%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 24%, transparent);
   padding-block-end: 1rem;
 }
 
@@ -309,7 +309,7 @@ body:has(.suche-scroll) .site-header--suche {
 .suche-treffer .suche-typ {
   color: color-mix(
     in srgb,
-    var(--color-ink, #231f20) 72%,
+    var(--color-ink, #000000) 72%,
     var(--color-paper, #fff)
   );
   display: block;

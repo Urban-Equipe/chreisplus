@@ -1,0 +1,26 @@
+---
+import { cardCircleLayout } from "../lib/liste/card";
+import { serializeCssUrl } from "../lib/theme/asset-url";
+
+interface Props {
+  entityId: string;
+  illustrationSrc: string | null;
+  class?: string;
+}
+
+const { entityId, illustrationSrc, class: className = "" } = Astro.props;
+const layout = cardCircleLayout(entityId);
+const classes = ["entry-card__tint", className].filter(Boolean).join(" ");
+---
+
+<div class={classes} data-layout={layout} aria-hidden="true">
+  <span class="entry-card__circle entry-card__circle--lg"></span>
+  <span class="entry-card__circle entry-card__circle--md"></span>
+  <span class="entry-card__circle entry-card__circle--sm"></span>
+  {illustrationSrc !== null && (
+      <span
+        class="entry-card__illustration"
+        style={`--entry-illustration:url("${serializeCssUrl(illustrationSrc)}")`}
+      />
+    )}
+</div>

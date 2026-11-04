@@ -17,7 +17,7 @@
 
 .site-header__rule {
   border-block-end: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
   pointer-events: none;
 }
 
@@ -34,16 +34,16 @@
 .site-header__group:focus-visible,
 .header-search__toggle:focus-visible,
 .site-menu__toggle:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
 .site-menu__toggle {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   cursor: pointer;
   display: inline-flex;
   justify-content: center;
@@ -58,9 +58,9 @@
 
 .site-menu__toggle:hover,
 .site-menu__toggle[aria-expanded="true"] {
-  background: var(--color-season-1, #231f20);
-  border-color: var(--color-ink, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-primary, #000000);
+  border-color: var(--color-ink, #000000);
+  color: var(--color-ink, #000000);
 }
 
 .site-menu__name {
@@ -121,23 +121,12 @@
   width: 100%;
 }
 
-.logo-mark__ink {
-  fill: #1d1d1b;
-}
-
-.logo-mark__face {
-  fill: var(--logo-accent);
-}
-
-.logo-mark__plus {
-  fill: var(--logo-on, #1d1d1b);
-}
-
-.logo-mark__smile {
-  fill: none;
-  stroke: var(--logo-on, #1d1d1b);
-  stroke-linecap: round;
-  stroke-width: 16;
+.logo-mark--fallback {
+  color: var(--color-ink, #000000);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: lowercase;
 }
 
 @media (min-width: 64rem) {
@@ -173,9 +162,9 @@
 }
 
 .site-header__group {
-  --group-color: var(--color-ink, #231f20);
+  --group-color: var(--color-ink, #000000);
   align-items: center;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   display: flex;
   font-size: 1.5rem;
   font-weight: 900;
@@ -190,17 +179,14 @@
 
 .site-header__group--aktivitaet {
   --group-color: var(--color-type-aktivitaet);
-  --group-text: var(--color-type-aktivitaet-text);
 }
 
 .site-header__group--ressource {
   --group-color: var(--color-type-ressource);
-  --group-text: var(--color-type-ressource-text);
 }
 
 .site-header__group--treffpunkt {
   --group-color: var(--color-type-treffpunkt);
-  --group-text: var(--color-type-treffpunkt-text);
 }
 
 .site-header__group::before {
@@ -236,7 +222,7 @@
 }
 
 .site-header__arrow {
-  color: var(--group-color);
+  color: var(--color-ink, #000000);
   flex-shrink: 0;
   height: 0.9rem;
   width: 0.7rem;
@@ -276,14 +262,6 @@
   }
 }
 
-.site-header__group--current {
-  color: var(--group-text);
-}
-
-.site-header__group--current .site-header__arrow {
-  color: var(--group-text);
-}
-
 .header-search {
   min-inline-size: 0;
 }
@@ -293,7 +271,7 @@
   background: transparent;
   border: 0;
   border-radius: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   cursor: pointer;
   padding: 0;
   transition: color 180ms;
@@ -322,16 +300,6 @@
 
 .header-search--open .header-search__cross {
   display: block;
-}
-
-.header-search--open .header-search__toggle {
-  color: var(--color-season-1-text, var(--color-ink, #231f20));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .header-search__toggle:hover {
-    color: var(--color-season-1-text, var(--color-ink, #231f20));
-  }
 }
 
 .header-search__panel {
@@ -418,7 +386,7 @@
   }
 
   .header-search__toggle::after {
-    background: currentColor;
+    background: var(--color-ink, #000000);
     content: "";
     height: 4px;
     inset-inline: 0;
@@ -428,6 +396,16 @@
     z-index: 2;
   }
 
+  .header-search--open .header-search__toggle::after {
+    background: var(--color-primary, #000000);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .header-search__toggle:hover::after {
+      background: var(--color-primary, #000000);
+    }
+  }
+
   .header-search__panel {
     display: none;
   }
@@ -435,7 +413,7 @@
   .header-search--open .header-search__panel {
     animation: header-search-open 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
     background: var(--color-paper, #fff);
-    border-block-end: 2px solid var(--color-ink, #231f20);
+    border-block-end: 2px solid var(--color-ink, #000000);
     display: block;
     inset-inline: 0;
     margin: 0;
@@ -563,7 +541,7 @@
 
   .site-header--overlay::before {
     border-block-end: 1px solid
-      color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+      color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
     bottom: -1px;
   }
 

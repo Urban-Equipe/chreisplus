@@ -14,7 +14,6 @@ import { entityPath } from "../detail/paths";
 import { publicQuelleHref } from "../detail/quelle-href";
 import { indexById, resolveRef } from "../detail/related";
 import type { QuartierDef } from "../export/load-config";
-import { slugifyQuartier } from "../export/slug";
 import { toggleKategorie } from "../filter/hrefs";
 import { filterPagePath } from "../filter/paths";
 import type { FilterState } from "../filter/state";
@@ -42,12 +41,6 @@ export type PlaceView =
 
 export type CardCategory = { key: string; label: string; href: string | null };
 
-export type CardCategoryIcon = {
-  key: string;
-  label: string;
-  src: string | null;
-};
-
 export type CardModel = {
   id: string;
   typeKey: EntityTypeKey;
@@ -59,12 +52,9 @@ export type CardModel = {
   illustrationSrc: string | null;
   beschreibung: string | null;
   categories: CardCategory[];
-  categoryIcons: CardCategoryIcon[];
   quelleHref: string | null;
   quelleText: string | null;
   quartier: string | null;
-  /** 1–3: active season colour for this neighbourhood. Null when there is no quartier. */
-  quartierSeason: 1 | 2 | 3 | null;
   place: PlaceView | null;
   times: { iso: string; visible: string }[];
   wiederholung: string | null;
@@ -80,12 +70,6 @@ const EMPTY_THEME_ASSETS: CardThemeAssets = {
   icons: {},
   fallbacks: {},
   illustrations: {},
-};
-
-const RESSOURCENART_LABEL: Readonly<Record<string, string>> = {
-  raeume: "Räume",
-  wissen: "Wissen",
-  unterstuetzung: "Unterstützung",
 };
 
 function cardImageSrc(src: string, base: string): string | null {
@@ -225,47 +209,6 @@ function timesFor(entity: JoinedEntity): { iso: string; visible: string }[] {
   return times;
 }
 
-function hashSlug(slug: string): number {
-  let hash = 2166136261;
-  for (let index = 0; index < slug.length; index++) {
-    hash = Math.imul(hash ^ slug.charCodeAt(index), 16777619);
-  }
-  return hash >>> 0;
-}
-
-/**
- * One season slot per configured neighbourhood. Slugs are ordered by a stable
- * hash, then dealt 1, 2, 3 so the three colours differ by at most one.
- */
-export function seasonSlotsForQuartiere(
-  quartiere: readonly QuartierDef[],
-): Map<string, 1 | 2 | 3> {
-  const slugs = [...new Set(quartiere.map((quartier) => quartier.slug))].sort(
-    (left, right) =>
-      hashSlug(left) - hashSlug(right) || (left < right ? -1 : 1),
-  );
-  const slots = new Map<string, 1 | 2 | 3>();
-  for (const [index, slug] of slugs.entries()) {
-    slots.set(slug, ((index % 3) + 1) as 1 | 2 | 3);
-  }
-  return slots;
-}
-
-function quartierSeasonSlot(
-  name: string | null,
-  quartiere: readonly QuartierDef[],
-): 1 | 2 | 3 | null {
-  if (name === null) {
-    return null;
-  }
-  const slug = slugifyQuartier(name);
-  const assigned = seasonSlotsForQuartiere(quartiere).get(slug);
-  if (assigned !== undefined) {
-    return assigned;
-  }
-  return ((hashSlug(slug) % 3) + 1) as 1 | 2 | 3;
-}
-
 export function cardModel(
   entity: JoinedEntity,
   entities: JoinedEntity[],
@@ -274,7 +217,7 @@ export function cardModel(
   filter: FilterState | null = null,
   themeAssets: CardThemeAssets = EMPTY_THEME_ASSETS,
   imageContext: ImageResolutionContext = "card",
-  quartiere: readonly QuartierDef[] = [],
+  _quartiere: readonly QuartierDef[] = [],
 ): CardModel {
   const type = entity.entitaet as ListType;
   const byId = indexById(entities);
@@ -333,28 +276,8 @@ export function cardModel(
       ),
     };
   });
-  const iconKeys: { key: string; label: string }[] = [];
-  if (type === "ressource") {
-    const art = stringField(entity, "ressourcenart");
-    if (art !== null) {
-      iconKeys.push({
-        key: art,
-        label: RESSOURCENART_LABEL[art] ?? art,
-      });
-    }
-  }
-  for (const key of keys) {
-    iconKeys.push({ key, label: labelByKey.get(key) ?? key });
-  }
-  const categoryIcons: CardCategoryIcon[] = iconKeys
-    .slice(0, 3)
-    .map((icon) => ({
-      key: icon.key,
-      label: icon.label,
-      src: resolveConfiguredIconSrc(themeAssets.icons[icon.key], base),
-    }));
   const illustrationKey =
-    image.kind === "tint" && imageContext === "card"
+    image.kind === "tint"
       ? keys.find((key) => (themeAssets.illustrations?.[key]?.length ?? 0) > 0)
       : undefined;
   const illustrationSrc =
@@ -394,11 +317,9 @@ export function cardModel(
     beschreibung:
       rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung),
     categories,
-    categoryIcons,
     quelleHref,
     quelleText: quelleHref === null ? null : quelleLinkText(quelleHref),
     quartier,
-    quartierSeason: quartierSeasonSlot(quartier, quartiere),
     place: placeFor(entity, byId, base),
     times: timesFor(entity),
     wiederholung: stringField(entity, "wiederholung"),

@@ -25,7 +25,7 @@ const { cards, heading = null } = Astro.props;
           class="highlight-item"
           data-highlight-item
           data-type={card.typeKey}
-          data-palette={String((index % 3) + 1)}
+          data-palette={String((index % 4) + 1)}
         >
           <div class="highlight-card">
             {card.imageSrc !== null && (

@@ -1,12 +1,12 @@
 html {
   font-family: var(--font-sans, system-ui, sans-serif);
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   background: var(--color-paper, #fff);
 }
 
 section + section {
   border-block-start: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
   margin-block-start: 2rem;
   padding-block-start: 1rem;
 }
@@ -33,7 +33,7 @@ caption {
 th,
 td {
   border: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 36%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 36%, transparent);
   padding: 0.5rem 0.65rem;
   text-align: left;
 }

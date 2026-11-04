@@ -11,6 +11,7 @@ import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import TreffpunktZusatzangaben from "../../../components/TreffpunktZusatzangaben.astro";
+import TypeFallback from "../../../components/TypeFallback.astro";
 import {
   beschreibungDe,
   slugOf,
@@ -97,8 +98,10 @@ const detailModel = cardModel(
 );
 const detailStyles = [
   "--card-type: var(--color-type-treffpunkt)",
-  "--marker-bg: var(--color-season-3)",
-  "--marker-text: var(--color-ink)",
+  "--card-circle-lg: var(--color-type-treffpunkt-circle-lg)",
+  "--card-circle-md: var(--color-type-treffpunkt-circle-md)",
+  "--card-circle-sm: var(--color-type-treffpunkt-circle-sm)",
+  "--marker-bg: var(--color-primary)",
 ].join(";");
 const rawBeschreibung = beschreibungDe(entity);
 const capped =
@@ -139,7 +142,10 @@ const quelleLinks =
       ? []
       : [{ href: sourceUrl, text: quelleLinkText(sourceUrl) }];
 const pin = resolveMapPin(entity, byId, base);
-const pins = pinColorsForEntity(entity.entitaet, theme.types);
+const pins = pinColorsForEntity(entity.entitaet, {
+  primary: theme.primary,
+  ink: theme.neutrals.ink,
+});
 const relatedAk = relatedAktivitaeten(entity.id, entities);
 const remainingAk = relatedAktivitaetenRemaining(
   relatedAk,
@@ -216,7 +222,11 @@ const zeitLabel =
               </div>
             )}
             {detailModel.image.kind === "tint" && (
-              <div class="detail-hero__bild detail-hero__bild--tint treffpunkt__bild" aria-hidden="true"></div>
+              <TypeFallback
+                entityId={detailModel.id}
+                illustrationSrc={detailModel.illustrationSrc}
+                class="detail-hero__bild detail-hero__bild--tint treffpunkt__bild"
+              />
             )}
             <div class="detail-hero__copy treffpunkt__copy">
               <h1>{title}</h1>

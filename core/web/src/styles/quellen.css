@@ -8,7 +8,7 @@
 
 .quelle-org-card {
   border: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 18%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 18%, transparent);
   display: grid;
   gap: 0.75rem;
   padding: 1rem 1.1rem;
@@ -79,6 +79,6 @@
 }
 
 .quellen-eintragen > summary:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }

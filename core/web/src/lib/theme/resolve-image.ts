@@ -126,18 +126,13 @@ export function resolveCardImage({
   typeKey,
   bilder,
   treffpunktBilder,
-  primaryKategorie,
-  fallbacks = {},
   alt,
   context = "card",
 }: ResolveCardImageArgs): CardImage {
-  const noImage =
-    context === "detail"
-      ? ({ kind: "none" } as const)
-      : ({ kind: "tint" } as const);
-
+  // Ressource never takes a photo. The type-colour fallback (circles and
+  // the ink illustration) is the image, on cards and on the detail hero.
   if (typeKey === "ressource") {
-    return noImage;
+    return { kind: "tint" };
   }
 
   const ownUrl = bilder?.[0]?.bild_url;
@@ -145,8 +140,10 @@ export function resolveCardImage({
     return { kind: "url", src: ownUrl, alt };
   }
 
+  // Treffpunkt: operator photo only. Detail leaves the hero out when
+  // there is none; cards still use the type-colour fallback.
   if (typeKey === "treffpunkt") {
-    return noImage;
+    return context === "detail" ? { kind: "none" } : { kind: "tint" };
   }
 
   const treffpunktUrl = treffpunktBilder?.[0]?.bild_url;
@@ -154,14 +151,7 @@ export function resolveCardImage({
     return { kind: "url", src: treffpunktUrl, alt };
   }
 
-  const fallbackUrl =
-    primaryKategorie === null || primaryKategorie === undefined
-      ? undefined
-      : fallbacks[primaryKategorie];
-  if (isLocalImageSrc(fallbackUrl)) {
-    // Generic per-category artwork carries no entity information — decorative.
-    return { kind: "url", src: fallbackUrl, alt: "" };
-  }
-
+  // Aktivität with no source photo and no Treffpunkt photo: the
+  // type-colour fallback. Category fallback files are not photos.
   return { kind: "tint" };
 }
