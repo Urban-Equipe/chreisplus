@@ -17,8 +17,10 @@ import {
   clickLeavesPinnedCard,
   dismissPinnedCard,
   dismissPinnedCardIfHidden,
-  idsInBounds,
+  idsInPolygon,
   revealPinnedCard,
+  viewportFadePx,
+  viewportRing,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
 import { SITE_HEADER_REVEAL } from "./site-header";
@@ -440,16 +442,18 @@ export function mountKarte(opts: {
   const bindViewportCards =
     list != null && emptyNote != null
       ? () => {
-          const box = map.getBounds();
-          const west = box.getWest();
-          const south = box.getSouth();
-          const east = box.getEast();
-          const north = box.getNorth();
+          const container = map.getContainer();
+          const fullscreen =
+            container.getAttribute("data-karte-vollbild") === "true";
+          const canvas = map.getCanvas();
+          const ring = viewportRing(
+            map,
+            viewportFadePx(canvas.width, fullscreen),
+          );
           if (
-            !Number.isFinite(west) ||
-            !Number.isFinite(south) ||
-            !Number.isFinite(east) ||
-            !Number.isFinite(north)
+            !ring.every(
+              ([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat),
+            )
           ) {
             return;
           }
@@ -461,12 +465,7 @@ export function mountKarte(opts: {
           applyViewportCardFilter({
             list,
             pinIds,
-            inBoundsIds: idsInBounds(opts.features, {
-              west,
-              south,
-              east,
-              north,
-            }),
+            inBoundsIds: idsInPolygon(opts.features, ring),
             emptyNote,
           });
           if (back) dismissPinnedCardIfHidden(list, back);

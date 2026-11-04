@@ -203,7 +203,7 @@ export function activeFilterCount(state: FilterState, von: string | null): numbe
 - In `karte-client.ts` ersetzt der Polygon-Filter den Aufruf `map.getBounds()` (um Zeile 640).
 
 **Abnahme:**
-- [ ] Tests mit einem Trapez (geneigte Ansicht): Ein Punkt in der Bounding-Box, aber ausserhalb des Trapezes, wird nicht gezählt.
+- [x] Tests mit einem Trapez (geneigte Ansicht): Ein Punkt in der Bounding-Box, aber ausserhalb des Trapezes, wird nicht gezählt.
 
 ### T4: Kamera-Konfiguration
 

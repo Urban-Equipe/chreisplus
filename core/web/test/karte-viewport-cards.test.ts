@@ -8,8 +8,11 @@ import {
   dismissPinnedCard,
   dismissPinnedCardIfHidden,
   idsInBounds,
+  idsInPolygon,
   revealPinnedCard,
   type ViewportBounds,
+  viewportFadePx,
+  viewportRing,
 } from "../src/lib/karte/viewport-cards";
 import { webRoot } from "./helpers/build-harness";
 
@@ -105,6 +108,118 @@ describe("idsInBounds", () => {
         point("ok", 8.54, 47.38),
       ),
       ZURICH,
+    );
+    expect([...ids]).toEqual(["ok"]);
+  });
+});
+
+/** Trapezoid narrower at the top (tilted viewport). */
+const TRAPEZOID_RING: [number, number][] = [
+  [8.5, 47.4],
+  [8.6, 47.4],
+  [8.7, 47.3],
+  [8.4, 47.3],
+];
+
+describe("viewportFadePx", () => {
+  it("returns 0 in fullscreen", () => {
+    expect(viewportFadePx(800, true)).toBe(0);
+    expect(viewportFadePx(1200, true)).toBe(0);
+  });
+
+  it("returns 246 when the strip is at least 64rem wide", () => {
+    expect(viewportFadePx(1024, false)).toBe(246);
+    expect(viewportFadePx(2000, false)).toBe(246);
+  });
+
+  it("returns 262 on a narrow strip", () => {
+    expect(viewportFadePx(1023, false)).toBe(262);
+  });
+});
+
+describe("viewportRing", () => {
+  it("unprojects the four corners with the top edge shifted by fadePx", () => {
+    const calls: [number, number][] = [];
+    const map = {
+      getCanvas: () => ({ width: 800, height: 600 }),
+      unproject(point: [number, number]) {
+        calls.push(point);
+        const [x, y] = point;
+        return { lng: x / 100, lat: y / 100 };
+      },
+    };
+    const ring = viewportRing(map, 246);
+    expect(calls).toEqual([
+      [0, 246],
+      [800, 246],
+      [800, 600],
+      [0, 600],
+    ]);
+    expect(ring).toEqual([
+      [0, 2.46],
+      [8, 2.46],
+      [8, 6],
+      [0, 6],
+    ]);
+  });
+});
+
+describe("idsInPolygon", () => {
+  it("includes a point inside the trapezoid ring", () => {
+    const ids = idsInPolygon(
+      collection(point("inside", 8.55, 47.35)),
+      TRAPEZOID_RING,
+    );
+    expect([...ids]).toEqual(["inside"]);
+  });
+
+  it("excludes a point in the lon/lat bbox but outside the trapezoid", () => {
+    const ids = idsInPolygon(
+      collection(point("outside_trap", 8.45, 47.39)),
+      TRAPEZOID_RING,
+    );
+    expect(ids.size).toBe(0);
+  });
+
+  it("excludes a point outside the ring bounding box", () => {
+    const ids = idsInPolygon(
+      collection(point("far", 8.2, 47.35)),
+      TRAPEZOID_RING,
+    );
+    expect(ids.size).toBe(0);
+  });
+
+  it("includes a point on the polygon boundary", () => {
+    const ids = idsInPolygon(
+      collection(point("on_top", 8.55, 47.4)),
+      TRAPEZOID_RING,
+    );
+    expect([...ids]).toEqual(["on_top"]);
+  });
+
+  it("skips missing ids, non-finite coordinates, and non-Point geometries", () => {
+    const ids = idsInPolygon(
+      collection(
+        point(undefined, 8.55, 47.35),
+        {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [Number.NaN, 47.35] },
+          properties: { id: "bad" },
+        },
+        {
+          type: "Feature",
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [8.55, 47.35],
+              [8.56, 47.36],
+            ],
+          },
+          properties: { id: "line" },
+        },
+        point("ok", 8.55, 47.35),
+      ),
+      TRAPEZOID_RING,
     );
     expect([...ids]).toEqual(["ok"]);
   });
@@ -419,7 +534,10 @@ describe("viewport card markup", () => {
       join(webRoot, "src/scripts/karte-client.ts"),
       "utf8",
     );
-    expect(client).toContain("idsInBounds");
+    expect(client).toContain("idsInPolygon");
+    expect(client).toContain("viewportRing");
+    expect(client).toContain("viewportFadePx");
+    expect(client).not.toContain("getBounds");
     expect(client).toContain("applyViewportCardFilter");
     expect(client).toContain("revealPinnedCard");
     expect(client).toContain("dismissPinnedCardIfHidden");
