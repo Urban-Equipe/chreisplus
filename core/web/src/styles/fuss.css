@@ -272,12 +272,11 @@ html:has(.site-fuss) {
   .site-fuss__grid {
     align-items: center;
     column-gap: 2.5rem;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .site-fuss__mark,
-  .site-fuss__nav--entdecken,
-  .site-fuss__partners {
+  .site-fuss__nav--entdecken {
     grid-column: auto;
   }
 
@@ -285,8 +284,14 @@ html:has(.site-fuss) {
     inline-size: 10.5rem;
   }
 
+  /* shortcut: assumes one-line links; a wrap grows one group and the headings slip. Upgrade to subgrid. */
+  .site-fuss__nav {
+    min-block-size: calc(1.2 * 0.875rem + 0.25rem + 3 * 2.75rem);
+  }
+
   .site-fuss__partners {
-    inline-size: 20rem;
+    inline-size: 17.5rem;
+    justify-self: end;
   }
 
   .site-fuss__meta {
@@ -299,5 +304,17 @@ html:has(.site-fuss) {
 
   .site-fuss__cc-short {
     display: none;
+  }
+}
+
+@media (min-width: 82rem) {
+  .site-fuss__grid {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .site-fuss__partners {
+    grid-column: auto;
+    inline-size: 20rem;
+    justify-self: center;
   }
 }
