@@ -6,6 +6,7 @@ import { defineConfig } from "astro/config";
 
 import { buildMeta } from "./src/integrations/build-meta";
 import { detailSeo } from "./src/integrations/detail-seo";
+import { filterIndex } from "./src/integrations/filter-index";
 import { filterPrerender } from "./src/integrations/filter-prerender";
 import { syncInstanceMedia } from "./src/integrations/instance-media";
 import { offeneExporte } from "./src/integrations/offene-exporte";
@@ -57,7 +58,13 @@ export default defineConfig({
       prefixDefaultLocale: true,
     },
   },
-  integrations: [offeneExporte(), detailSeo(), buildMeta(), filterPrerender()],
+  integrations: [
+    offeneExporte(),
+    detailSeo(),
+    buildMeta(),
+    filterIndex(),
+    filterPrerender(),
+  ],
   vite: {
     // MapLibre starts its worker with { type: "module" }, so the emitted
     // worker bundle has to be an ES module too.
