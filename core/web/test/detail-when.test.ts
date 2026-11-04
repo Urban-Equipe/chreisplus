@@ -66,7 +66,7 @@ describe("activity when rail CSS", () => {
 
   it("sizes the activity when-box for a long German date", () => {
     expect(detailCss).toMatch(
-      /\.aktivitaet__when\s*\{[^}]*background:\s*var\(--color-type-aktivitaet-marker\)/s,
+      /\.aktivitaet__when\s*\{[^}]*background:\s*var\(--color-primary\)/s,
     );
     expect(detailCss).toMatch(
       /\.aktivitaet__when\s*\{[^}]*inline-size:\s*min\(15rem,\s*85%\)/s,
@@ -81,11 +81,11 @@ describe("activity when rail CSS", () => {
       /\.aktivitaet__frame:has\(\.aktivitaet__bild\) \.aktivitaet__when \{[^}]*margin-inline-end:\s*calc\(var\(--detail-when-inline\) - 15rem\)/s,
     );
     const whenRule = detailCss.match(
-      /@media \(min-width: 64rem\) \{[\s\S]*?\n  \.aktivitaet__when \{[^}]+\}/,
+      /@media \(min-width: 64rem\) \{[\s\S]*?\n {2}\.aktivitaet__when \{[^}]+\}/,
     )?.[0];
     expect(whenRule).toBeDefined();
     expect(whenRule).not.toMatch(
-      /\n  \.aktivitaet__when \{[^}]*margin-inline-end/s,
+      /\n {2}\.aktivitaet__when \{[^}]*margin-inline-end/s,
     );
   });
 

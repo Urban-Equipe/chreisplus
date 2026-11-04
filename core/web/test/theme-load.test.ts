@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { absLc, contrastRatio } from "../src/lib/theme/contrast";
-import { seasonCircleSlots, themeToCssVars } from "../src/lib/theme/css-vars";
+import { contrastRatio } from "../src/lib/theme/contrast";
+import { circleColorTokens, themeToCssVars } from "../src/lib/theme/css-vars";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
 import { ENTITY_TYPE_KEYS, MONOCHROME_FALLBACK } from "../src/lib/theme/types";
 
@@ -21,122 +21,59 @@ function tmpInstance(themeYml: string | null): string {
   return dir;
 }
 
+const PALETTE = `
+neutrals: { ink: "#000000", paper: "#FFFFFF", muted: "#A7A5A6" }
+primary: "#7DC8E6"
+primary_light: "#CBE9F5"
+standards:
+  aktivitaet: "#FFF0A0"
+  ressource: "#AF91B8"
+  treffpunkt: "#AFC89B"
+`;
+
 describe("loadTheme", () => {
   it("returns monochrome fallback when theme.yml missing", () => {
     const snap = loadTheme(tmpInstance(null));
     expect(snap.source).toBe("fallback");
-    expect(snap.brand.logoAccent).toBe("#48BDE8");
     expect(snap.assets.logo).toBeNull();
-    expect(snap.assets.logoWordmark).toBeNull();
-    expect(snap.assets.logoAccentMask).toBeNull();
-    expect(snap.neutrals.ink).toBe("#231F20");
-    expect(snap.types.aktivitaet.fill).toBe("#231F20");
-    for (const typeKey of ENTITY_TYPE_KEYS) {
-      const { markerFill, markerText } = snap.types[typeKey];
-      expect(markerFill).toBe("#231F20");
-      expect(markerText).toBe("#FFFFFF");
-      expect(absLc(markerText, markerFill)).toBeGreaterThanOrEqual(60);
-    }
+    expect(snap.assets.logoPaper).toBeNull();
+    expect(snap.neutrals.ink).toBe("#000000");
+    expect(snap.primary).toBe("#000000");
+    expect(snap.primaryLight).toBe("#FFFFFF");
+    expect(snap.types.aktivitaet).toEqual({
+      fill: "#000000",
+      onFill: "#FFFFFF",
+    });
   });
 
-  it("loads active_season type fills from theme.yml", () => {
+  it("loads the single palette from theme.yml", () => {
     const yml = `
-active_season: herbst
-neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
-standards:
-  aktivitaet: "#E84F0E"
-  ressource: "#077782"
-  treffpunkt: "#6D3783"
-seasons:
-  fruehling:
-    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
-  sommer:
-    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
-  herbst:
-    palette: ["#C22E0C", "#592D00", "#F9B001"]
-  winter:
-    palette: ["#0C563D", "#312682", "#E4017E"]
-brand:
-  logo_accent: "#48BDE8"
+${PALETTE}
 assets:
-  logo: theme/assets/logo-full.png
-  logo_wordmark: theme/assets/logo-wordmark.png
-  logo_accent_mask: theme/assets/logo-accent-mask.png
+  logo: theme/assets/logo.svg
+  logo_paper: theme/assets/logo-paper.svg
   fonts: { regular: theme/assets/fonts/roboto-regular.woff2, black: theme/assets/fonts/roboto-black.woff2 }
   icons: {}
   fallbacks: {}
 `;
     const snap = loadTheme(tmpInstance(yml));
     expect(snap.source).toBe("instance");
-    expect(snap.activeSeason).toBe("herbst");
-    expect(snap.types.aktivitaet.fill).toBe("#E84F0E");
-    expect(snap.types.ressource.fill).toBe("#077782");
-    expect(snap.types.treffpunkt.fill).toBe("#6D3783");
-    expect(snap.season[0].fill).toBe("#C22E0C");
-    expect(snap.season[2].fill).toBe("#F9B001");
-    expect(snap.brand.logoAccent).toBe("#48BDE8");
-    expect(snap.assets.logo).toBe("theme/assets/logo-full.png");
-    expect(snap.assets.logoWordmark).toBe("theme/assets/logo-wordmark.png");
-    expect(snap.assets.logoAccentMask).toBe(
-      "theme/assets/logo-accent-mask.png",
+    expect(snap.primary).toBe("#7DC8E6");
+    expect(snap.primaryLight).toBe("#CBE9F5");
+    expect(snap.types.aktivitaet.fill).toBe("#FFF0A0");
+    expect(snap.types.ressource.fill).toBe("#AF91B8");
+    expect(snap.types.treffpunkt.fill).toBe("#AFC89B");
+    expect(snap.types.aktivitaet.onFill).toBe("#000000");
+    expect(snap.assets.logo).toBe("theme/assets/logo.svg");
+    expect(snap.assets.logoPaper).toBe("theme/assets/logo-paper.svg");
+  });
+
+  it("falls back on an invalid primary hex", () => {
+    const snap = loadTheme(
+      tmpInstance(`${PALETTE.replace("#7DC8E6", "not-a-hex")}`),
     );
-  });
-
-  it("defaults brand logo accent when brand section is missing", () => {
-    const yml = `
-active_season: herbst
-neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
-standards:
-  aktivitaet: "#E84F0E"
-  ressource: "#077782"
-  treffpunkt: "#6D3783"
-seasons:
-  fruehling:
-    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
-  sommer:
-    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
-  herbst:
-    palette: ["#C22E0C", "#592D00", "#F9B001"]
-  winter:
-    palette: ["#0C563D", "#312682", "#E4017E"]
-assets:
-  logo: theme/assets/logo-full.png
-  logo_wordmark: theme/assets/logo-wordmark.png
-  logo_accent_mask: theme/assets/logo-accent-mask.png
-  icons: {}
-  fallbacks: {}
-`;
-    const snap = loadTheme(tmpInstance(yml));
-    expect(snap.source).toBe("instance");
-    expect(snap.brand.logoAccent).toBe("#48BDE8");
-  });
-
-  it("falls back on invalid brand logo_accent hex", () => {
-    const yml = `
-active_season: herbst
-neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
-brand:
-  logo_accent: "not-a-hex"
-standards:
-  aktivitaet: "#E84F0E"
-  ressource: "#077782"
-  treffpunkt: "#6D3783"
-seasons:
-  fruehling:
-    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
-  sommer:
-    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
-  herbst:
-    palette: ["#C22E0C", "#592D00", "#F9B001"]
-  winter:
-    palette: ["#0C563D", "#312682", "#E4017E"]
-assets:
-  icons: {}
-  fallbacks: {}
-`;
-    const snap = loadTheme(tmpInstance(yml));
     expect(snap.source).toBe("fallback");
-    expect(snap.brand.logoAccent).toBe(MONOCHROME_FALLBACK.brand.logoAccent);
+    expect(snap.primary).toBe(MONOCHROME_FALLBACK.primary);
     expect(snap.assets.logo).toBeNull();
   });
 
@@ -177,21 +114,7 @@ assets:
 
   it("accepts a category drawing as a path or a list of paths", () => {
     const yml = `
-active_season: herbst
-neutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }
-standards:
-  aktivitaet: "#E84F0E"
-  ressource: "#077782"
-  treffpunkt: "#6D3783"
-seasons:
-  fruehling:
-    palette: ["#F7B096", "#F5B4D2", "#C2DCAF"]
-  sommer:
-    palette: ["#4ABFD8", "#B396C2", "#FFF69B"]
-  herbst:
-    palette: ["#C22E0C", "#592D00", "#F9B001"]
-  winter:
-    palette: ["#0C563D", "#312682", "#E4017E"]
+${PALETTE}
 assets:
   illustrations:
     essen: theme/assets/illustrations/essen.svg
@@ -209,10 +132,10 @@ assets:
     });
   });
 
-  it("falls back on invalid active_season", () => {
+  it("falls back when primary_light is missing", () => {
     const snap = loadTheme(
       tmpInstance(
-        'active_season: banana\nneutrals: { ink: "#231F20", paper: "#FFFFFF", muted: "#A7A5A6" }\nseasons: {}\n',
+        'neutrals: { ink: "#000000", paper: "#FFFFFF", muted: "#A7A5A6" }\nprimary: "#7DC8E6"\n',
       ),
     );
     expect(snap.source).toBe("fallback");
@@ -220,35 +143,43 @@ assets:
 });
 
 describe("themeToCssVars", () => {
-  it("emits required custom properties", () => {
-    const snap = loadTheme(tmpInstance(null));
+  it("emits the November palette and no season or text tokens", () => {
+    const snap = loadTheme(tmpInstance(PALETTE));
     const css = themeToCssVars(snap);
-    expect(css).toContain("--color-ink:");
-    expect(css).toContain("--color-brand-logo:#48BDE8");
-    expect(css).toContain("--color-brand-logo-on:#231F20");
-    expect(css).toContain("--color-type-aktivitaet:");
-    expect(css).toContain("--color-type-aktivitaet-text:");
-    expect(css).toContain("--color-type-aktivitaet-marker:");
-    expect(css).toContain("--color-type-aktivitaet-marker-text:");
-    expect(css).toContain("--color-type-aktivitaet-on-fill:");
-    expect(css).toContain("--color-type-ressource-on-fill:");
-    expect(css).toContain("--color-type-treffpunkt-on-fill:");
-    expect(css).toContain("--color-season-1:");
-    expect(css).toContain("--color-season-3-text:");
-    expect(css).toContain("--focus-color:");
-    expect(css).toContain(
-      "--color-type-aktivitaet-circle-lg:var(--color-season-",
-    );
+    expect(css).toContain("--color-ink:#000000");
+    expect(css).toContain("--color-paper:#FFFFFF");
+    expect(css).toContain("--color-primary:#7DC8E6");
+    expect(css).toContain("--color-primary-on:#000000");
+    expect(css).toContain("--color-primary-light:#CBE9F5");
+    expect(css).toContain("--color-type-aktivitaet:#FFF0A0");
+    expect(css).toContain("--color-type-aktivitaet-on:#000000");
+    expect(css).toContain("--focus-color:#000000");
+    expect(css).not.toMatch(/--color-season-/);
+    expect(css).not.toMatch(/-text:/);
+    expect(css).not.toMatch(/-marker/);
+    expect(css).not.toContain("--color-brand-logo");
   });
 
-  it("gives the large circle the season colour with the highest contrast", () => {
-    const fills = ["#C22E0C", "#592D00", "#F9B001"];
-    const ground = "#E84F0E";
-    const slots = seasonCircleSlots(ground, fills);
-    const ratios = fills.map((fill) => contrastRatio(fill, ground));
-    const best = ratios.indexOf(Math.max(...ratios)) + 1;
-
-    expect(slots[0]).toBe(best);
+  it("gives the large circle the fill with the highest contrast", () => {
+    const snap = loadTheme(tmpInstance(PALETTE));
+    const sources = [
+      { token: "--color-primary", fill: snap.primary },
+      { token: "--color-type-ressource", fill: snap.types.ressource.fill },
+      { token: "--color-type-treffpunkt", fill: snap.types.treffpunkt.fill },
+    ];
+    const slots = circleColorTokens(snap.types.aktivitaet.fill, sources);
+    const ranked = [...sources].sort(
+      (left, right) =>
+        contrastRatio(right.fill, snap.types.aktivitaet.fill) -
+          contrastRatio(left.fill, snap.types.aktivitaet.fill) ||
+        sources.indexOf(left) - sources.indexOf(right),
+    );
+    expect(slots[0]).toBe(ranked[0]?.token);
     expect(new Set(slots).size).toBe(3);
+    for (const typeKey of ENTITY_TYPE_KEYS) {
+      expect(themeToCssVars(snap)).toContain(
+        `--color-type-${typeKey}-circle-lg:`,
+      );
+    }
   });
 });

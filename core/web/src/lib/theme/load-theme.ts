@@ -2,16 +2,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse } from "yaml";
 
-import { buildSeasonColor, buildTypeColors, isHexColor } from "./hex";
-import { loadSaisonSnapshot } from "./saison-snapshot";
+import { buildTypeColors, isHexColor } from "./hex";
 import {
-  DEFAULT_LOGO_ACCENT,
   ENTITY_TYPE_KEYS,
   type EntityTypeKey,
   MONOCHROME_FALLBACK,
-  SEASON_KEYS,
-  type SeasonKey,
-  type SeasonPalette,
   type ThemeAssets,
   type ThemeFile,
   type ThemeSnapshot,
@@ -54,30 +49,20 @@ function loadThemeUncached(instanceDir: string): ThemeSnapshot {
 }
 
 function fallbackSnapshot(instanceDir: string): ThemeSnapshot {
-  const { ink, paper } = MONOCHROME_FALLBACK.neutrals;
-  const types = {} as ThemeSnapshot["types"];
-  for (const typeKey of ENTITY_TYPE_KEYS) {
-    types[typeKey] = buildTypeColors(
-      MONOCHROME_FALLBACK.types[typeKey].fill,
-      ink,
-      paper,
-    );
-  }
-  const { assets, brand } = MONOCHROME_FALLBACK;
-  const season = MONOCHROME_FALLBACK.season.map((color) =>
-    buildSeasonColor(color.fill, ink, paper),
-  ) as unknown as SeasonPalette;
+  const { assets } = MONOCHROME_FALLBACK;
   return {
     source: MONOCHROME_FALLBACK.source,
-    activeSeason: MONOCHROME_FALLBACK.activeSeason,
-    brand: { ...brand },
     neutrals: { ...MONOCHROME_FALLBACK.neutrals },
-    types,
-    season,
+    primary: MONOCHROME_FALLBACK.primary,
+    primaryLight: MONOCHROME_FALLBACK.primaryLight,
+    types: {
+      aktivitaet: { ...MONOCHROME_FALLBACK.types.aktivitaet },
+      ressource: { ...MONOCHROME_FALLBACK.types.ressource },
+      treffpunkt: { ...MONOCHROME_FALLBACK.types.treffpunkt },
+    },
     assets: {
       logo: assets.logo,
-      logoWordmark: assets.logoWordmark,
-      logoAccentMask: assets.logoAccentMask,
+      logoPaper: assets.logoPaper,
       fonts: { ...assets.fonts },
       icons: { ...assets.icons },
       fallbacks: { ...assets.fallbacks },
@@ -92,38 +77,22 @@ function validateThemeFile(raw: unknown): ThemeFile | null {
     return null;
   }
   const doc = raw as Record<string, unknown>;
-
-  const activeSeason = doc.active_season;
-  if (typeof activeSeason !== "string" || !isSeasonKey(activeSeason)) {
-    return null;
-  }
-
   const neutrals = parseNeutrals(doc.neutrals);
   if (neutrals === null) {
     return null;
   }
-
+  if (!isHexColor(doc.primary) || !isHexColor(doc.primary_light)) {
+    return null;
+  }
   const standards = parseStandards(doc.standards);
   if (standards === null) {
     return null;
   }
-
-  const seasons = parseSeasons(doc.seasons);
-  if (seasons === null) {
-    return null;
-  }
-
-  const brand = parseBrand(doc.brand);
-  if (brand === null) {
-    return null;
-  }
-
   return {
-    active_season: activeSeason,
-    brand,
     neutrals,
+    primary: doc.primary,
+    primary_light: doc.primary_light,
     standards,
-    seasons,
     assets: parseAssets(doc.assets),
   };
 }
@@ -144,35 +113,6 @@ function parseStandards(raw: unknown): ThemeFile["standards"] | null {
   return standards;
 }
 
-function parsePalette(raw: unknown): readonly [string, string, string] | null {
-  if (!Array.isArray(raw) || raw.length !== 3 || !raw.every(isHexColor)) {
-    return null;
-  }
-  return [raw[0], raw[1], raw[2]];
-}
-
-function parseBrand(raw: unknown): ThemeFile["brand"] | null {
-  if (raw === undefined) {
-    return undefined;
-  }
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-    return null;
-  }
-  const doc = raw as Record<string, unknown>;
-  const logoAccent = doc.logo_accent;
-  if (logoAccent === undefined) {
-    return {};
-  }
-  if (!isHexColor(logoAccent)) {
-    return null;
-  }
-  return { logo_accent: logoAccent };
-}
-
-function isSeasonKey(v: string): v is SeasonKey {
-  return (SEASON_KEYS as readonly string[]).includes(v);
-}
-
 function parseNeutrals(raw: unknown): ThemeFile["neutrals"] | null {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     return null;
@@ -182,28 +122,6 @@ function parseNeutrals(raw: unknown): ThemeFile["neutrals"] | null {
     return null;
   }
   return { ink: n.ink, paper: n.paper, muted: n.muted };
-}
-
-function parseSeasons(raw: unknown): ThemeFile["seasons"] | null {
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-    return null;
-  }
-  const doc = raw as Record<string, unknown>;
-  const out = {} as ThemeFile["seasons"];
-
-  for (const season of SEASON_KEYS) {
-    const entry = doc[season];
-    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
-      return null;
-    }
-    const palette = parsePalette((entry as { palette?: unknown }).palette);
-    if (palette === null) {
-      return null;
-    }
-    out[season] = { palette };
-  }
-
-  return out;
 }
 
 function parseAssets(raw: unknown): ThemeFile["assets"] {
@@ -226,12 +144,7 @@ function parseAssets(raw: unknown): ThemeFile["assets"] {
   }
   return {
     logo: typeof doc.logo === "string" ? doc.logo : undefined,
-    logo_wordmark:
-      typeof doc.logo_wordmark === "string" ? doc.logo_wordmark : undefined,
-    logo_accent_mask:
-      typeof doc.logo_accent_mask === "string"
-        ? doc.logo_accent_mask
-        : undefined,
+    logo_paper: typeof doc.logo_paper === "string" ? doc.logo_paper : undefined,
     fonts,
     icons: parseStringRecord(doc.icons),
     fallbacks: parseStringRecord(doc.fallbacks),
@@ -288,24 +201,17 @@ function parseStringRecord(raw: unknown): Record<string, string> | undefined {
 }
 
 function buildSnapshot(instanceDir: string, theme: ThemeFile): ThemeSnapshot {
-  const { ink, paper } = theme.neutrals;
-  const activeSeason = loadSaisonSnapshot(instanceDir) ?? theme.active_season;
+  const { ink } = theme.neutrals;
   const types = {} as ThemeSnapshot["types"];
   for (const typeKey of ENTITY_TYPE_KEYS) {
-    types[typeKey] = buildTypeColors(theme.standards[typeKey], ink, paper);
+    types[typeKey] = buildTypeColors(theme.standards[typeKey], ink);
   }
-  const season = theme.seasons[activeSeason].palette.map((fill) =>
-    buildSeasonColor(fill, ink, paper),
-  ) as unknown as SeasonPalette;
   return {
     source: "instance",
-    activeSeason,
-    brand: {
-      logoAccent: theme.brand?.logo_accent ?? DEFAULT_LOGO_ACCENT,
-    },
     neutrals: theme.neutrals,
+    primary: theme.primary,
+    primaryLight: theme.primary_light,
     types,
-    season,
     assets: normalizeAssets(theme.assets),
     instanceDir,
   };
@@ -314,8 +220,7 @@ function buildSnapshot(instanceDir: string, theme: ThemeFile): ThemeSnapshot {
 function normalizeAssets(raw: ThemeFile["assets"]): ThemeAssets {
   return {
     logo: raw?.logo ?? null,
-    logoWordmark: raw?.logo_wordmark ?? null,
-    logoAccentMask: raw?.logo_accent_mask ?? null,
+    logoPaper: raw?.logo_paper ?? null,
     fonts: {
       regular: raw?.fonts?.regular ?? null,
       black: raw?.fonts?.black ?? null,

@@ -70,8 +70,7 @@ Caddy sends `X-Forwarded-Proto` and `X-Forwarded-Host` to Node. Astro checks for
 
 `CHREISPLUS_BASE` is fixed at build time. The Node process reads `import.meta.env.BASE_URL`. Set the same value (`/` or `/portal/`) in the Node and batch units, and match the Caddy path matchers.
 
-Turning a source `aktiv` off or on runs [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh), which calls `chreisplus quellen-aktiv` and rebuilds. Changing the season in PocketBase runs `chreisplus saison` in that same script and applies colours from `theme.yml`. If `QUELLEN_REBUILD_URL` is missing, the season stays saved and `rebuild_status`
-is `fehlgeschlagen`.
+Turning a source `aktiv` off or on runs [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh), which calls `chreisplus quellen-aktiv` and rebuilds. If `QUELLEN_REBUILD_URL` is missing, the toggle stays saved and `rebuild_status` is `fehlgeschlagen`. The site uses one palette in `theme.yml`. The PocketBase `saison` collection can still request that same rebuild; it no longer changes colours.
 
 `POST /de/hervorheben/senden/` accepts a tip on a detail page and writes a row in `hervorhebungen`. A public tip does not start a rebuild. A status change to `fixiert` or `gesperrt`, or back, starts the rebuild with [`docs/deploy/rebuild-site.sh`](docs/deploy/rebuild-site.sh). That can take several minutes. Until the new release is live, the previous version stays visible. `chreisplus quellen-aktiv` also writes `state/hervorhebungen.json`. Without `QUELLEN_REBUILD_URL` the status stays saved, and no rebuild starts.
 

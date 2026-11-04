@@ -21,19 +21,17 @@ describe("Header filter state and current type", () => {
     expect(header).toContain("site-header__group--current");
   });
 
-  it("colours the current group with type-on-paper text, without a fill", () => {
+  it("keeps the current group label and arrow in ink, without a fill", () => {
     expect(kopfCss).toContain(".site-header__group--current");
+    expect(kopfCss).not.toContain("--group-text");
     expect(kopfCss).toMatch(
-      /\.site-header__group--aktivitaet\s*\{[^}]*--group-text:\s*var\(--color-type-aktivitaet-text\)/s,
-    );
-    expect(kopfCss).toMatch(
-      /\.site-header__group--current\s*\{[^}]*color:\s*var\(--group-text\)/s,
+      /\.site-header__group\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
     expect(kopfCss).not.toMatch(
       /\.site-header__group--current\s*\{[^}]*background:/s,
     );
     expect(kopfCss).toMatch(
-      /\.site-header__group--current \.site-header__arrow\s*\{[^}]*color:\s*var\(--group-text\)/s,
+      /\.site-header__arrow\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
     expect(kopfCss).not.toContain("--group-on-fill");
     expect(kopfCss).toMatch(

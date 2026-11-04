@@ -252,9 +252,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(treffKarte).toContain(
         'data-style-url="/karte/basemap-style.json"',
       );
-      // Monochrome fallback theme: ink pin, paper stroke so it stays visible.
-      expect(treffKarte).toContain('data-pin-color="#231F20"');
-      expect(treffKarte).toContain('data-pin-stroke-color="#FFFFFF"');
+      // Fixture theme is the monochrome fallback: primary and ink are both black.
+      expect(treffKarte).toContain('data-pin-color="#000000"');
+      expect(treffKarte).toContain('data-pin-stroke-color="#000000"');
       expect(treffKarte).toContain("data-initial-bounds=");
       expect(treffKarte).toContain(
         "Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps",
@@ -325,9 +325,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(akListe).toContain(">Vereinsanlass</a>");
       expect(akListe).not.toContain("Quelle A");
       expect(akListe).toContain(">Testquartier</span>");
-      expect(akListe).toContain(
-        'class="marker-link" style="--marker-bg: var(--color-season-1)"',
-      );
+      expect(akListe).toContain('class="marker-link"');
+      expect(akListe).toContain("--marker-bg: var(--color-primary)");
       expect(akListe).not.toContain('href="/de/kreis/1/">Testquartier');
       expect(akListe).toContain('href="/de/aktivitaet/verein/"');
       assertNoClientJs(akListe);
@@ -686,7 +685,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectEntryCardInSection(parkHtml, "Aktivitäten", {
         title: "Wöchentlich",
         href: "/de/aktivitaet/woche/",
-        expectChipMask: true,
+        expectChipMask: false,
       });
       const aktivitaetenBlock = parkHtml.slice(
         parkHtml.indexOf("<h2>Aktivitäten</h2>"),
@@ -704,7 +703,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectEntryCardInSection(parkHtml, "Ressourcen", {
         title: "Küche",
         href: "/de/ressource/kueche/",
-        expectChipMask: true,
+        expectChipMask: false,
       });
       expect(parkHtml).not.toContain("detail-hero__bild--tint");
       expect(parkHtml).not.toMatch(/class="detail-hero__bild"/);
@@ -713,8 +712,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         join(clientDist, "de/ressource/kueche/index.html"),
         "utf8",
       );
-      expect(kuecheHtml).not.toContain("detail-hero__bild--tint");
-      expect(kuecheHtml).not.toMatch(/class="detail-hero__bild"/);
+      expect(kuecheHtml).toContain("detail-hero__bild--tint");
+      expect(kuecheHtml).toContain("entry-card__circle--lg");
+      expect(kuecheHtml).not.toMatch(/<img[^>]*class="detail-hero__bild"/);
       const ressourcenBlock = parkHtml.slice(
         parkHtml.indexOf("<h2>Ressourcen</h2>"),
       );

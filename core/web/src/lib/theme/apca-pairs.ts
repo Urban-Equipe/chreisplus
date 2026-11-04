@@ -1,28 +1,24 @@
 import { absLc, contrastRatio } from "./contrast";
 import {
-  buildSeasonColor,
   buildTypeColors,
   FOCUS_MIN_RATIO,
-  MARKER_PAIR_MIN_LC,
   TEXT_MIN_RATIO,
   TEXT_ON_PAPER_MIN_LC,
 } from "./hex";
 import {
   ENTITY_TYPE_KEYS,
   type EntityTypeKey,
-  SEASON_KEYS,
-  type SeasonKey,
-  type SeasonPalette,
   type ThemeNeutrals,
   type ThemeTypeColors,
 } from "./types";
 
 const INK_PAPER_MIN = 75;
 
-export type SeasonPairsInput = {
+export type PalettePairsInput = {
   neutrals: ThemeNeutrals;
+  primary: string;
+  primaryLight: string;
   types: Record<EntityTypeKey, ThemeTypeColors>;
-  season?: SeasonPalette;
 };
 
 function assertPair(name: string, lc: number, min: number): void {
@@ -39,99 +35,44 @@ function assertRatio(name: string, ratio: number, min: number): void {
   }
 }
 
-export function assertSeasonPairs(input: SeasonPairsInput): void {
+function assertInkOn(name: string, fill: string, ink: string): void {
+  assertPair(`${name} ink/fill`, absLc(ink, fill), TEXT_ON_PAPER_MIN_LC);
+  assertRatio(`${name} ink/fill`, contrastRatio(ink, fill), TEXT_MIN_RATIO);
+}
+
+/** Ink on every brand fill, and ink on paper for the focus ring. */
+export function assertPalettePairs(input: PalettePairsInput): void {
   const { ink, paper } = input.neutrals;
   assertPair("ink/paper", absLc(ink, paper), INK_PAPER_MIN);
-
-  const focus =
-    input.season?.[0].textOnPaper ?? input.types.aktivitaet.textOnPaper;
   assertRatio(
-    input.season
-      ? "season focus outline/paper"
-      : "aktivitaet focus outline/paper",
-    contrastRatio(focus, paper),
+    "focus outline/paper",
+    contrastRatio(ink, paper),
     FOCUS_MIN_RATIO,
   );
-
-  input.season?.forEach((color, index) => {
-    const name = `season-${index + 1}`;
-    assertPair(
-      `${name} onFill/fill`,
-      absLc(color.onFill, color.fill),
-      TEXT_ON_PAPER_MIN_LC,
-    );
-    assertRatio(
-      `${name} onFill/fill`,
-      contrastRatio(color.onFill, color.fill),
-      TEXT_MIN_RATIO,
-    );
-    assertPair(
-      `${name} textOnPaper/paper`,
-      absLc(color.textOnPaper, paper),
-      TEXT_ON_PAPER_MIN_LC,
-    );
-    assertRatio(
-      `${name} textOnPaper/paper`,
-      contrastRatio(color.textOnPaper, paper),
-      TEXT_MIN_RATIO,
-    );
-  });
-
+  assertInkOn("primary", input.primary, ink);
+  assertInkOn("primary-light", input.primaryLight, ink);
   for (const typeKey of ENTITY_TYPE_KEYS) {
-    const { fill, markerFill, markerText, textOnPaper } = input.types[typeKey];
-
-    // Rendered by .marker-link: fill --marker-bg, color --marker-text, brush mask.
-    assertPair(
-      `${typeKey} markerText/markerFill`,
-      absLc(markerText, markerFill),
-      MARKER_PAIR_MIN_LC,
-    );
-    assertRatio(
-      `${typeKey} markerText/markerFill`,
-      contrastRatio(markerText, markerFill),
-      TEXT_MIN_RATIO,
-    );
-
-    // Tint-card icon chips: 2px ring uses --marker-text against the raw type fill.
-    assertRatio(
-      `${typeKey} chip boundary/markerText-fill`,
-      contrastRatio(markerText, fill),
-      FOCUS_MIN_RATIO,
-    );
-
-    // Rendered by detail heroes and readable type text tokens.
-    assertPair(
-      `${typeKey} textOnPaper/paper`,
-      absLc(textOnPaper, paper),
-      TEXT_ON_PAPER_MIN_LC,
-    );
-    assertRatio(
-      `${typeKey} textOnPaper/paper`,
-      contrastRatio(textOnPaper, paper),
-      TEXT_MIN_RATIO,
-    );
+    assertInkOn(typeKey, input.types[typeKey].fill, ink);
   }
 }
 
 export type ThemeFileLike = {
   neutrals: ThemeNeutrals;
+  primary: string;
+  primary_light: string;
   standards: Record<EntityTypeKey, string>;
-  seasons: Record<SeasonKey, { palette: readonly [string, string, string] }>;
 };
 
-export function assertAllSeasonsApca(theme: ThemeFileLike): void {
-  const { ink, paper } = theme.neutrals;
+export function assertThemeApca(theme: ThemeFileLike): void {
+  const { ink } = theme.neutrals;
   const types = {} as Record<EntityTypeKey, ThemeTypeColors>;
   for (const typeKey of ENTITY_TYPE_KEYS) {
-    types[typeKey] = buildTypeColors(theme.standards[typeKey], ink, paper);
+    types[typeKey] = buildTypeColors(theme.standards[typeKey], ink);
   }
-  for (const season of SEASON_KEYS) {
-    const palette = theme.seasons[season].palette;
-    const colors = palette.map((fill) => buildSeasonColor(fill, ink, paper));
-    assertSeasonPairs({
-      neutrals: theme.neutrals,
-      types,
-      season: [colors[0], colors[1], colors[2]],
-    });
-  }
+  assertPalettePairs({
+    neutrals: theme.neutrals,
+    primary: theme.primary,
+    primaryLight: theme.primary_light,
+    types,
+  });
 }

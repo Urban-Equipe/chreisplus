@@ -54,10 +54,10 @@ describe("FilterBar", () => {
       /\.kategorie-leiste \.filter-bar__kategorie\s*\{[^}]*text-decoration:\s*none/s,
     );
     expect(css).toMatch(
-      /\.kategorie-leiste__titel\s*\{[^}]*color:\s*var\(--color-ink, #231f20\)/s,
+      /\.kategorie-leiste__titel\s*\{[^}]*color:\s*var\(--color-ink, #000000\)/s,
     );
     expect(css).toMatch(
-      /\.kategorie-leiste \.filter-bar__kategorie-name\s*\{[^}]*color:\s*var\(--color-ink, #231f20\)/s,
+      /\.kategorie-leiste \.filter-bar__kategorie-name\s*\{[^}]*color:\s*var\(--color-ink, #000000\)/s,
     );
     expect(css).toMatch(
       /@media \(max-width: 63\.999rem\)\s*\{\s*html:has\(\.site-menu__toggle\[aria-expanded="true"\]\) \.kategorie-leiste\s*\{[^}]*visibility:\s*hidden/s,
@@ -111,16 +111,10 @@ describe("FilterBar", () => {
 
     expect(inactive).not.toMatch(/color:[^;]*--marker-text/);
     expect(inactive).not.toMatch(/border:[^;]*--marker-text/);
-    expect(inactive).toMatch(
-      /border:\s*2px solid var\(--filter-ink, var\(--color-ink\)\)/,
-    );
-    expect(inactive).toMatch(
-      /color:\s*var\(--filter-ink, var\(--color-ink\)\)/,
-    );
-    expect(src).toMatch(
-      /--filter-ink: var\(--color-type-\$\{state\.typ\}-text\);/,
-    );
-    expect(src).toContain("--filter-ink: var(--color-ink);");
+    expect(inactive).toMatch(/border:\s*2px solid var\(--color-ink/);
+    expect(inactive).toMatch(/color:\s*var\(--color-ink/);
+    expect(src).toContain("--filter-type: var(--color-ink);");
+    expect(src).not.toContain("--filter-ink");
     expect(src).not.toContain("--marker-bg");
   });
 

@@ -72,7 +72,8 @@ describe("SiteFuss", () => {
     expect(fuss).toContain("https://creativecommons.org/licenses/by-sa/4.0/");
     expect(fuss).toContain("https://github.com/Urban-Equipe/chreisplus");
     expect(fuss).toContain("externalLinkAttrs");
-    expect(fuss).toContain("fussInk");
+    expect(fuss).toContain("<LogoMark");
+    expect(fuss).not.toContain("fussInk");
     expect(fuss).not.toContain("<script>");
     expect(fuss).toContain('import "../styles/fuss.css"');
     expect(fuss).not.toContain("meldung.css");
@@ -94,9 +95,11 @@ describe("SiteFuss", () => {
     );
   });
 
-  it("sets the ink field, season circles, partner circle, and drops the hairline bar", () => {
+  it("sets the primary-light field, decor circles, partner circle, and drops the hairline bar", () => {
     const css = readSrc("styles/fuss.css");
-    expect(css).toMatch(/\.site-fuss\s*\{[^}]*background:\s*var\(--color-ink/s);
+    expect(css).toMatch(
+      /\.site-fuss\s*\{[^}]*background:\s*var\(--color-primary-light/s,
+    );
     expect(css).toMatch(/\.site-fuss\s*\{[^}]*margin-block-start:\s*3rem/s);
     expect(css).not.toMatch(/\.site-fuss\s*\{[^}]*border-block-start/s);
     expect(css).toMatch(/\.site-fuss__circle--a\s*\{[^}]*11\.25rem/s);
@@ -106,11 +109,9 @@ describe("SiteFuss", () => {
     );
     expect(css).toMatch(/\.site-fuss__logo--ue\s*\{[^}]*height:\s*3\.25rem/s);
     expect(css).toMatch(/\.site-fuss__logo--stzh\s*\{[^}]*height:\s*2\.75rem/s);
+    expect(css).not.toContain("logo-mark__ink");
     expect(css).toMatch(
-      /\.site-fuss \.logo-mark__ink\s*\{[^}]*fill:\s*var\(--color-paper/s,
-    );
-    expect(css).toMatch(
-      /\.site-fuss__meta\s*\{[^}]*color-mix\(in srgb, var\(--color-paper, #fff\) 28%, transparent\)/s,
+      /\.site-fuss__meta\s*\{[^}]*color-mix\(in srgb, var\(--color-ink, #000000\) 22%, transparent\)/s,
     );
     const desktop = /@media\s*\(min-width:\s*64rem\)\s*\{([\s\S]*)\}\s*$/.exec(
       css,

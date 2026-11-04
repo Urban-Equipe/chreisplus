@@ -83,7 +83,7 @@ const hinweis =
               "karte-legende__punkt",
               entityIcons[type] && "karte-legende__punkt--icon",
             ]}
-            style={`--punkt-farbe: var(--color-type-${type}-marker); --punkt-strich: var(--color-type-${type}-marker-text);${entityIcons[type] ? ` --legende-icon:url("${serializeCssUrl(entityIcons[type])}");` : ""}`}
+            style={`--punkt-farbe: var(--color-primary); --punkt-strich: var(--color-ink);${entityIcons[type] ? ` --legende-icon:url("${serializeCssUrl(entityIcons[type])}");` : ""}`}
           ></span>
           {LIST_HEADING[type as ListType]}
         </li>

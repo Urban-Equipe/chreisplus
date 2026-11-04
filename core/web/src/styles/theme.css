@@ -45,9 +45,9 @@ body {
   background: var(--color-paper, #fff);
   clip: auto;
   clip-path: none;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   height: auto;
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
   overflow: visible;
   padding: 0.55rem 1rem;
@@ -160,7 +160,7 @@ a {
   text-underline-offset: 0.16em;
 }
 
-/* Primary action. Hover is the ink face; the frame stays ink. */
+/* Primary action. Hover is the paper face; the frame stays ink. */
 :is(
   .start-go,
   .site-suche button[type="submit"],
@@ -172,11 +172,11 @@ a {
   .filter-bar__datum > button,
   .filter-bar__quartier summary
 ) {
-  background: var(--color-season-1, #231f20);
-  border: 2px solid var(--color-ink, #231f20);
+  background: var(--color-primary, #000000);
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-season-1-on, #fff);
+  color: var(--color-ink, #000000);
   cursor: pointer;
   transition:
     background-color 180ms ease,
@@ -196,9 +196,9 @@ a {
   .filter-bar__quartier summary
 ):hover:not(:disabled),
 .filter-bar__quartier[open] summary {
-  background: var(--color-ink, #231f20);
-  border-color: var(--color-ink, #231f20);
-  color: var(--color-paper, #fff);
+  background: var(--color-paper, #fff);
+  border-color: var(--color-ink, #000000);
+  color: var(--color-ink, #000000);
 }
 
 :is(

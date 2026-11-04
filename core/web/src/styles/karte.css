@@ -9,7 +9,7 @@
   scroll-margin-top: calc(var(--site-header-offset, 0px) + 0.75rem);
   overflow: hidden;
   border: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 28%, transparent);
   border-radius: 0;
   background: color-mix(
     in srgb,
@@ -35,7 +35,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   font-size: 0.875rem;
   font-weight: 900;
   line-height: 1.2;
@@ -46,14 +46,14 @@
   width: 0.85rem;
   height: 0.85rem;
   border: 2px solid var(--punkt-strich, var(--color-paper, #fff));
-  background: var(--punkt-farbe, var(--color-ink, #231f20));
+  background: var(--punkt-farbe, var(--color-ink, #000000));
 }
 
 .karte-legende__punkt--icon {
   width: 1.5rem;
   height: 1.5rem;
   border: 0;
-  background: var(--punkt-farbe, var(--color-ink, #231f20));
+  background: var(--punkt-farbe, var(--color-ink, #000000));
   mask-image: var(--legende-icon);
   mask-mode: alpha;
   mask-position: center;
@@ -69,7 +69,7 @@
 .karte-zurueck {
   background: var(--color-paper, #fff);
   border-block-end: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 28%, transparent);
   margin: 0 0 0.75rem;
   padding-block: 0.35rem;
   position: sticky;
@@ -79,9 +79,9 @@
 
 .karte-zurueck a {
   align-items: center;
-  background: var(--color-season-1, #231f20);
-  border: 2px solid var(--color-ink, #231f20);
-  color: var(--color-season-1-on, #fff);
+  background: var(--color-primary, #000000);
+  border: 2px solid var(--color-ink, #000000);
+  color: var(--color-ink, #000000);
   display: inline-flex;
   font-size: 0.875rem;
   font-weight: 900;
@@ -101,13 +101,13 @@
 }
 
 .karte-zurueck a:hover {
-  background: var(--color-ink, #231f20);
-  border-color: var(--color-ink, #231f20);
+  background: var(--color-ink, #000000);
+  border-color: var(--color-ink, #000000);
   color: var(--color-paper, #fff);
 }
 
 .karte-zurueck a:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
@@ -126,7 +126,7 @@
 
 [data-karte-liste]:has(> li.karte-ziel) > li.karte-ziel {
   cursor: auto;
-  outline: 2px solid var(--focus-color, #231f20);
+  outline: 2px solid var(--focus-color, #000000);
   outline-offset: 0.35rem;
   scroll-margin-top: calc(var(--site-header-offset, 0px) + 4.25rem);
 }
@@ -142,7 +142,7 @@
   margin-block: 0.4rem 0;
   color: color-mix(
     in srgb,
-    var(--color-ink, #231f20) 72%,
+    var(--color-ink, #000000) 72%,
     var(--color-paper, #fff)
   );
   font-size: 0.75rem;
@@ -151,7 +151,7 @@
 .karte-canvas .maplibregl-popup-content {
   background: var(--color-paper, #fff);
   border-radius: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   padding: 0.75rem 1rem;
   font: 0.9rem / 1.4 var(--font-sans, system-ui, sans-serif);
 }
@@ -169,7 +169,7 @@
 
 .karte-canvas .maplibregl-ctrl-group {
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-season-3, #231f20);
+  border: 2px solid var(--color-primary, #000000);
 }
 
 .karte-canvas .maplibregl-ctrl-group > button {
@@ -178,23 +178,23 @@
 }
 
 .karte-canvas .maplibregl-ctrl-group > button + button {
-  border-top: 2px solid var(--color-season-3, #231f20);
+  border-top: 2px solid var(--color-primary, #000000);
 }
 
 .karte-canvas .maplibregl-ctrl-group > button:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
 .karte-canvas .maplibregl-popup-content a {
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   font-weight: 900;
   text-underline-offset: 0.16em;
 }
 
 .karte-canvas .maplibregl-popup-close-button:focus-visible,
 .karte-canvas .maplibregl-popup-content a:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 

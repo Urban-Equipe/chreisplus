@@ -48,7 +48,7 @@ describe("SiteKopf and card-list markup", () => {
       /\.site-header__group\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
     expect(css).toMatch(
-      /\.site-header__arrow\s*\{[^}]*color:\s*var\(--group-color/s,
+      /\.site-header__arrow\s*\{[^}]*color:\s*var\(--color-ink/s,
     );
     expect(css).toMatch(
       /\.site-header__group \.site-header__arrow\s*\{[^}]*transform:\s*rotate\(-90deg\)/s,

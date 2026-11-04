@@ -56,11 +56,9 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
         }),
       }),
     ]);
+    expect(treffSection).toContain(`data-pin-color="${theme.primary}"`);
     expect(treffSection).toContain(
-      `data-pin-color="${theme.types.aktivitaet.markerFill}"`,
-    );
-    expect(treffSection).toContain(
-      `data-pin-stroke-color="${theme.types.aktivitaet.markerText}"`,
+      `data-pin-stroke-color="${theme.neutrals.ink}"`,
     );
     expect(woche).toContain('data-style-url="/karte/basemap-style.json"');
     expect(woche).not.toContain("fonts.googleapis.com");
@@ -78,9 +76,7 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(mapFeatures(kuecheSection)[0]?.properties.href).toBe(
       "/de/ressource/kueche/",
     );
-    expect(kuecheSection).toContain(
-      `data-pin-color="${theme.types.ressource.markerFill}"`,
-    );
+    expect(kuecheSection).toContain(`data-pin-color="${theme.primary}"`);
 
     const park = readFileSync(
       join(clientDist, "de/treffpunkt/park/index.html"),

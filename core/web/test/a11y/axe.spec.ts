@@ -98,18 +98,6 @@ async function expectTabFocusVisible(
   expect(focusIndicatorBecameVisible(before, after)).toBe(true);
 }
 
-function hexToRgb(hex: string): string | null {
-  const normalized = hex.trim().replace("#", "");
-  if (!/^[0-9a-f]{6}$/i.test(normalized)) {
-    return null;
-  }
-  const value = Number.parseInt(normalized, 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
 test("Ressourcen header group links to the type overview", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(new URL("/de/liste/", baseUrl).toString());
@@ -139,47 +127,15 @@ test("mobile touch targets meet 44px for filter, view, and card links", async ({
   }
 });
 
-for (const [typeKey, textVar] of [
-  ["aktivitaet", "--color-type-aktivitaet-text"],
-  ["treffpunkt", "--color-type-treffpunkt-text"],
-] as const) {
-  test(`entry cards on ${typeKey} lists keep category chips paper with type text`, async ({
+for (const typeKey of ["aktivitaet", "treffpunkt"] as const) {
+  test(`entry cards on ${typeKey} lists have no category chips`, async ({
     page,
   }) => {
     await page.goto(new URL(`/de/liste/${typeKey}/`, baseUrl).toString());
-    const chip = page.locator(".entry-card .category-icon-chip").first();
-    await expect(chip).toBeVisible();
-
-    const match = await page.evaluate(
-      ({ textVariable }: { textVariable: string }) => {
-        const card = document.querySelector(".entry-card");
-        const chipEl = card?.querySelector(".category-icon-chip");
-        if (!card || !chipEl) {
-          return { ok: false, reason: "missing card or chip" };
-        }
-
-        const root = getComputedStyle(document.documentElement);
-        const textHex = root.getPropertyValue(textVariable).trim();
-        const paperHex = root.getPropertyValue("--color-paper").trim();
-        const chipStyle = getComputedStyle(chipEl);
-        const cardStyle = card.getAttribute("style") ?? "";
-
-        return {
-          ok: cardStyle.includes(textVariable),
-          chipBg: chipStyle.backgroundColor,
-          chipColor: chipStyle.color,
-          textHex,
-          paperHex,
-        };
-      },
-      { textVariable: textVar },
+    await expect(page.locator(".entry-card").first()).toBeVisible();
+    await expect(page.locator(".entry-card .category-icon-chip")).toHaveCount(
+      0,
     );
-
-    expect(match.ok, match.reason ?? "type text var missing on card").toBe(
-      true,
-    );
-    expect(match.chipBg).toBe(hexToRgb(match.paperHex ?? ""));
-    expect(match.chipColor).toBe(hexToRgb(match.textHex ?? ""));
   });
 }
 

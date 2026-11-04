@@ -8,6 +8,7 @@ import HervorhebenForm from "../../../components/HervorhebenForm.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
+import TypeFallback from "../../../components/TypeFallback.astro";
 import { beschreibungDe, slugOf, titelDe } from "../../../lib/detail/accessors";
 import {
   capBeschreibung,
@@ -72,8 +73,10 @@ const detailModel = cardModel(
 );
 const detailStyles = [
   "--card-type: var(--color-type-ressource)",
-  "--marker-bg: var(--color-season-3)",
-  "--marker-text: var(--color-ink)",
+  "--card-circle-lg: var(--color-type-ressource-circle-lg)",
+  "--card-circle-md: var(--color-type-ressource-circle-md)",
+  "--card-circle-sm: var(--color-type-ressource-circle-sm)",
+  "--marker-bg: var(--color-primary)",
 ].join(";");
 const rawBeschreibung = beschreibungDe(entity);
 const capped =
@@ -106,7 +109,10 @@ const description = entityMetaDescription({
   beschreibung: capped,
   place: treffpunktOk === null ? null : titelDe(treffpunktOk),
 });
-const pins = pinColorsForEntity(entity.entitaet, theme.types);
+const pins = pinColorsForEntity(entity.entitaet, {
+  primary: theme.primary,
+  ink: theme.neutrals.ink,
+});
 ---
 
 <!doctype html>
@@ -135,7 +141,11 @@ const pins = pinColorsForEntity(entity.entitaet, theme.types);
               </div>
             )}
             {detailModel.image.kind === "tint" && (
-              <div class="detail-hero__bild detail-hero__bild--tint" aria-hidden="true"></div>
+              <TypeFallback
+                entityId={detailModel.id}
+                illustrationSrc={detailModel.illustrationSrc}
+                class="detail-hero__bild detail-hero__bild--tint"
+              />
             )}
             <h1>{title}</h1>
             {rawBeschreibung !== null && (

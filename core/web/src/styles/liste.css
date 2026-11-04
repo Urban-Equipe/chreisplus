@@ -1,6 +1,6 @@
 html {
   font-family: var(--font-sans, system-ui, sans-serif);
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   background: var(--color-paper, #fff);
 }
 
@@ -32,9 +32,9 @@ html {
 
 .entry-card {
   --card-type: var(--color-type-aktivitaet);
-  --card-type-text: var(--color-type-aktivitaet-text);
+  --card-type-text: var(--color-ink);
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   box-sizing: border-box;
   display: flex;
   flex: 1;
@@ -48,7 +48,7 @@ html {
 
 .entry-card__media {
   aspect-ratio: 3 / 2;
-  border-block-end: 2px solid var(--color-ink, #231f20);
+  border-block-end: 2px solid var(--color-ink, #000000);
   container-type: inline-size;
   overflow: hidden;
   position: relative;
@@ -64,6 +64,7 @@ html {
 
 .entry-card__tint {
   background: var(--card-type);
+  container-type: inline-size;
   height: 100%;
   position: relative;
   width: 100%;
@@ -72,63 +73,63 @@ html {
 .entry-card__circle {
   border-radius: 50%;
   box-shadow: 0 0.22rem 0.3rem
-    color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 28%, transparent);
   pointer-events: none;
   position: absolute;
   transition: transform 420ms cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
 .entry-card__circle--lg {
-  background: var(--card-circle-lg, var(--color-season-1));
+  background: var(--card-circle-lg, var(--color-primary));
   block-size: 40.76cqw;
   inline-size: 40.76cqw;
 }
 
 .entry-card__circle--md {
-  background: var(--card-circle-md, var(--color-season-2));
+  background: var(--card-circle-md, var(--color-primary));
   block-size: 26.09cqw;
   inline-size: 26.09cqw;
 }
 
 .entry-card__circle--sm {
-  background: var(--card-circle-sm, var(--color-season-3));
+  background: var(--card-circle-sm, var(--color-primary));
   block-size: 15.76cqw;
   inline-size: 15.76cqw;
 }
 
-.entry-card[data-layout="a"] .entry-card__circle--lg {
+:is(.entry-card, .entry-card__tint)[data-layout="a"] .entry-card__circle--lg {
   inset-block-start: -8%;
   inset-inline-end: -6%;
 }
 
-.entry-card[data-layout="a"] .entry-card__circle--md {
+:is(.entry-card, .entry-card__tint)[data-layout="a"] .entry-card__circle--md {
   inset-block-end: -10%;
   inset-inline-start: -4%;
 }
 
-.entry-card[data-layout="a"] .entry-card__circle--sm {
+:is(.entry-card, .entry-card__tint)[data-layout="a"] .entry-card__circle--sm {
   inset-block-end: 8%;
   inset-inline-end: 10%;
 }
 
-.entry-card[data-layout="b"] .entry-card__circle--lg {
+:is(.entry-card, .entry-card__tint)[data-layout="b"] .entry-card__circle--lg {
   inset-block-end: -8%;
   inset-inline-start: -6%;
 }
 
-.entry-card[data-layout="b"] .entry-card__circle--md {
+:is(.entry-card, .entry-card__tint)[data-layout="b"] .entry-card__circle--md {
   inset-block-start: -6%;
   inset-inline-end: -4%;
 }
 
-.entry-card[data-layout="b"] .entry-card__circle--sm {
+:is(.entry-card, .entry-card__tint)[data-layout="b"] .entry-card__circle--sm {
   inset-block-start: 12%;
   inset-inline: 0;
   margin-inline: auto;
 }
 
 .entry-card__illustration {
-  background: var(--color-paper, #fff);
+  background: var(--color-ink, #000000);
   inset: 16% 10% 8%;
   mask-image: var(--entry-illustration);
   mask-mode: alpha;
@@ -145,24 +146,11 @@ html {
   -webkit-mask-size: contain;
 }
 
-.entry-card__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  inset: 0.75rem auto auto 0.75rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  pointer-events: none;
-  position: absolute;
-  z-index: 1;
-}
-
 .entry-card__time {
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
@@ -176,24 +164,6 @@ html {
   top: 0.75rem;
   z-index: 1;
   white-space: nowrap;
-}
-
-.entry-card__chips > li {
-  margin: 0;
-}
-
-.entry-card__chips .category-icon-chip {
-  --category-icon-glyph: 36px;
-  align-items: center;
-  background: var(--color-paper, #fff);
-  border: 2px solid var(--card-type-text, var(--color-type-aktivitaet-text));
-  border-radius: 50%;
-  box-sizing: border-box;
-  color: var(--card-type-text, var(--color-type-aktivitaet-text));
-  display: inline-flex;
-  width: 44px;
-  height: 44px;
-  justify-content: center;
 }
 
 .entry-card__body {
@@ -226,9 +196,9 @@ html {
   align-items: center;
   background: var(--color-paper, #fff);
   block-size: 2.75rem;
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   display: inline-flex;
   flex: none;
   inline-size: 2.75rem;
@@ -259,7 +229,7 @@ html {
 }
 
 .entry-card:has(a:focus-visible) {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
@@ -274,7 +244,7 @@ html {
 
 @media (hover: hover) and (pointer: fine) {
   .entry-card:hover {
-    box-shadow: 8px 8px 0 0 var(--color-season-3, #f9b001);
+    box-shadow: 8px 8px 0 0 var(--color-primary, #000000);
     z-index: 1;
   }
 
@@ -283,8 +253,8 @@ html {
   }
 
   .entry-card:hover .entry-card__arrow {
-    background: var(--color-season-3, #f9b001);
-    color: var(--color-season-3-on, #231f20);
+    background: var(--color-primary, #000000);
+    color: var(--color-ink, #000000);
   }
 
   .entry-card:hover .entry-card__media > img,
@@ -374,7 +344,7 @@ html {
   width: 1.75rem;
   height: 1.75rem;
   background: color-mix(in srgb, var(--color-paper, #fff) 80%, transparent);
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   font: 700 0.85rem / 1 var(--font-sans, system-ui, sans-serif);
   border-radius: 0;
 }
@@ -384,7 +354,7 @@ html {
 }
 
 .bild-nachweis > summary:focus-visible {
-  outline: 2px solid var(--focus-color, #231f20);
+  outline: 2px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
@@ -398,7 +368,7 @@ html {
   margin: 0;
   padding: 0.35rem 1.75rem 0.35rem 0.5rem;
   background: color-mix(in srgb, var(--color-paper, #fff) 80%, transparent);
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   font-size: 0.75rem;
   line-height: 1.3;
 }
@@ -412,14 +382,18 @@ html {
 }
 
 .detail-hero__bild--tint {
-  min-height: 8rem;
+  aspect-ratio: 16 / 9;
   background: var(--card-type);
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
 }
 
 .marker-link,
 .start-titel__mark {
   border: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   isolation: isolate;
   margin: -0.06em -0.18em;
   padding: 0.05em 0.22em 0.08em;
@@ -431,7 +405,7 @@ html {
 .start-titel__mark::before {
   background-color: color-mix(
     in srgb,
-    var(--marker-bg, var(--color-type-aktivitaet-marker)) 40%,
+    var(--marker-bg, var(--color-primary)) 40%,
     transparent
   );
   content: "";
@@ -451,7 +425,7 @@ html {
 }
 
 .start-titel__mark {
-  --marker-bg: var(--color-season-3);
+  --marker-bg: var(--color-primary);
 }
 
 .marker-link {
@@ -468,7 +442,7 @@ html {
 }
 
 .marker-link:focus-visible {
-  outline: 2px solid var(--focus-color, #231f20);
+  outline: 2px solid var(--focus-color, #000000);
   outline-offset: 3px;
 }
 
@@ -486,9 +460,9 @@ html {
     var(--color-paper, #fff)
   );
   border: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 32%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 32%, transparent);
   border-radius: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   display: inline-flex;
   font-size: 0.875rem;
   font-weight: 900;
@@ -509,7 +483,7 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 .ansicht-toggle {
   display: inline-flex;
   margin-block: 0.15rem 1rem;
-  border: 2px solid var(--color-season-3-text, #231f20);
+  border: 2px solid var(--color-primary, #000000);
   border-radius: 0;
 }
 
@@ -561,10 +535,10 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 .filter-bar__kategorie .category-icon-chip {
   align-items: center;
   background: var(--color-paper, #fff);
-  border: 2px solid var(--filter-ink, var(--color-ink));
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 50%;
   box-sizing: border-box;
-  color: var(--filter-ink, var(--color-ink));
+  color: var(--color-ink, #000000);
   display: inline-flex;
   height: 44px;
   justify-content: center;
@@ -573,12 +547,12 @@ nav[aria-label="Blättern"] span[aria-current="page"] {
 
 .filter-bar__kategorie[aria-current="true"] .category-icon-chip {
   background: var(--filter-type);
-  border-color: var(--filter-on);
-  color: var(--filter-on);
+  border-color: var(--color-ink, #000000);
+  color: var(--color-ink, #000000);
 }
 
 .filter-bar__kategorie:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
@@ -605,7 +579,7 @@ html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
   align-items: center;
   background: var(--color-paper, #fff);
   border-block-start: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
   bottom: 0;
   display: flex;
   flex-direction: column;
@@ -620,7 +594,7 @@ html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
 }
 
 .kategorie-leiste__titel {
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   font-size: 0.875rem;
   font-weight: 900;
   line-height: 1.15;
@@ -635,7 +609,7 @@ html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
 }
 
 .kategorie-leiste .filter-bar__kategorie-name {
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
 }
 
 .kategorie-leiste .filter-bar__kategorien {
@@ -644,7 +618,7 @@ html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
   max-inline-size: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scrollbar-color: var(--color-ink, #231f20) var(--color-paper, #fff);
+  scrollbar-color: var(--color-ink, #000000) var(--color-paper, #fff);
 }
 
 .page-shell:has(> .site-fuss):has(.kategorie-leiste) > .site-fuss {
@@ -690,7 +664,7 @@ html:has(.kategorie-leiste .filter-bar__kategorie:focus) {
 
 .filter-bar__ort-panel {
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
   inset-inline-end: 0;
   max-block-size: min(70vh, 24rem);
@@ -731,8 +705,8 @@ nav[aria-label="Filter"] a.filter-bar__kategorie {
 }
 
 .filter-bar__zeit a[aria-current="true"] {
-  background: var(--color-season-2, #231f20);
-  color: var(--color-season-2-on, #fff);
+  background: var(--color-primary, #000000);
+  color: var(--color-ink, #000000);
   padding-inline: 0.35rem;
 }
 
@@ -750,27 +724,27 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 
 nav[aria-label="Ansicht"] a:not(:last-child),
 nav[aria-label="Ansicht"] span[aria-current="page"]:not(:last-child) {
-  border-inline-end: 2px solid var(--color-season-3-text, #231f20);
+  border-inline-end: 2px solid var(--color-primary, #000000);
 }
 
 nav[aria-label="Ansicht"] a:hover {
   background: color-mix(
     in srgb,
-    var(--color-ink, #231f20) 10%,
+    var(--color-ink, #000000) 10%,
     var(--color-paper, #fff)
   );
 }
 
 nav[aria-label="Ansicht"] a:focus-visible {
-  outline: 3px solid var(--focus-color, #231f20);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
   position: relative;
   z-index: 1;
 }
 
 nav[aria-label="Ansicht"] span[aria-current="page"] {
-  background: var(--color-season-2, #231f20);
-  color: var(--color-season-2-on, #fff);
+  background: var(--color-primary, #000000);
+  color: var(--color-ink, #000000);
 }
 
 .ansicht-toggle__icon {
@@ -790,7 +764,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   .site-header__ansicht nav[aria-label="Ansicht"] a,
   .site-header__ansicht nav[aria-label="Ansicht"] span[aria-current="page"] {
     block-size: 2.75rem;
-    border: 2px solid var(--color-season-3-text, #231f20);
+    border: 2px solid var(--color-primary, #000000);
     box-sizing: content-box;
     inline-size: 2.75rem;
     min-block-size: 2.75rem;
@@ -825,7 +799,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 .agenda-stand {
   color: color-mix(
     in srgb,
-    var(--color-ink, #231f20) 72%,
+    var(--color-ink, #000000) 72%,
     var(--color-paper, #fff)
   );
   font-size: 0.875rem;
@@ -859,7 +833,7 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 .page-shell:has(.agenda-rail) .agenda-day__date {
   background: var(--color-paper, #fff);
   border-block-end: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 22%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
   margin-block: 0;
   padding-block: 0.75rem;
   position: sticky;
@@ -909,7 +883,7 @@ html.agenda-rail--dragging {
 .agenda-rail {
   background: var(--color-paper, #fff);
   border-block-end: 1px solid
-    color-mix(in srgb, var(--color-ink, #231f20) 28%, transparent);
+    color-mix(in srgb, var(--color-ink, #000000) 28%, transparent);
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
   position: sticky;
@@ -933,7 +907,7 @@ html.agenda-rail--dragging {
 
 .agenda-rail__step {
   align-items: center;
-  color: var(--color-season-3-text, #231f20);
+  color: var(--color-ink, #000000);
   display: inline-flex;
   justify-content: center;
   min-height: var(--agenda-rail-height);
@@ -948,11 +922,11 @@ html.agenda-rail--dragging {
 }
 
 a.agenda-rail__step:hover {
-  background: color-mix(in srgb, var(--color-ink, #231f20) 10%, transparent);
+  background: color-mix(in srgb, var(--color-ink, #000000) 10%, transparent);
 }
 
 a.agenda-rail__step:focus-visible {
-  outline: 3px solid var(--focus-color, var(--color-ink, #231f20));
+  outline: 3px solid var(--focus-color, var(--color-ink, #000000));
   outline-offset: 2px;
 }
 
@@ -976,7 +950,7 @@ a.agenda-rail__step:focus-visible {
 
 .agenda-rail__day {
   align-items: center;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   display: inline-flex;
   flex-direction: column;
   font-size: 0.875rem;
@@ -998,13 +972,13 @@ a.agenda-rail__step:focus-visible {
 }
 
 a.agenda-rail__day:focus-visible {
-  outline: 3px solid var(--focus-color, var(--color-ink, #231f20));
+  outline: 3px solid var(--focus-color, var(--color-ink, #000000));
   outline-offset: 2px;
 }
 
 .agenda-rail__dial {
-  background: var(--color-season-2, #231f20);
-  color: var(--color-season-2-on, #fff);
+  background: var(--color-primary, #000000);
+  color: var(--color-ink, #000000);
   cursor: ew-resize;
   overflow: hidden;
   pointer-events: none;
@@ -1018,7 +992,7 @@ a.agenda-rail__day:focus-visible {
 }
 
 .agenda-rail__dial .agenda-rail__day {
-  color: var(--color-season-2-on, #fff);
+  color: var(--color-ink, #000000);
 }
 
 .agenda-rail__dial-labels {
@@ -1064,12 +1038,12 @@ a.agenda-rail__day:focus-visible {
 }
 
 .filter-bar__datum input[type="date"] {
-  accent-color: var(--color-season-3, #231f20);
+  accent-color: var(--color-primary, #000000);
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-season-3-text, #231f20);
+  border: 2px solid var(--color-primary, #000000);
   border-radius: 0;
   box-sizing: border-box;
-  color: var(--color-season-3-text, #231f20);
+  color: var(--color-ink, #000000);
   font: inherit;
   height: 2.75rem;
   min-height: 2.75rem;
@@ -1077,7 +1051,7 @@ a.agenda-rail__day:focus-visible {
 }
 
 .filter-bar__datum input[type="date"]:focus-visible {
-  outline: 3px solid var(--focus-color, var(--color-ink, #231f20));
+  outline: 3px solid var(--focus-color, var(--color-ink, #000000));
   outline-offset: 2px;
 }
 
@@ -1101,7 +1075,7 @@ a.agenda-rail__day:focus-visible {
 
 .filter-bar__kalender {
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #231f20);
+  border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
   margin: 0;
   min-inline-size: min(20rem, calc(100vw - 1rem));
@@ -1130,7 +1104,7 @@ a.agenda-rail__day:focus-visible {
   align-items: center;
   background: transparent;
   border: 0;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   cursor: pointer;
   display: inline-flex;
   justify-content: center;
@@ -1146,7 +1120,7 @@ a.agenda-rail__day:focus-visible {
 
 .filter-bar__kalender-head button:focus-visible,
 a.filter-bar__kalender-day:focus-visible {
-  outline: 3px solid var(--focus-color, var(--color-ink, #231f20));
+  outline: 3px solid var(--focus-color, var(--color-ink, #000000));
   outline-offset: 2px;
 }
 
@@ -1165,7 +1139,7 @@ a.filter-bar__kalender-day:focus-visible {
 .filter-bar__kalender-day {
   align-items: center;
   box-sizing: border-box;
-  color: var(--color-ink, #231f20);
+  color: var(--color-ink, #000000);
   display: inline-flex;
   font-variant-numeric: tabular-nums;
   justify-content: center;
@@ -1176,16 +1150,16 @@ a.filter-bar__kalender-day:focus-visible {
 }
 
 a.filter-bar__kalender-day:hover:not(.filter-bar__kalender-day--selected) {
-  background: color-mix(in srgb, var(--color-ink, #231f20) 10%, transparent);
+  background: color-mix(in srgb, var(--color-ink, #000000) 10%, transparent);
 }
 
 .filter-bar__kalender-day--selected {
-  background: var(--color-season-2, #231f20);
-  color: var(--color-season-2-on, #fff);
+  background: var(--color-primary, #000000);
+  color: var(--color-ink, #000000);
 }
 
 .filter-bar__kalender-day--today:not(.filter-bar__kalender-day--selected) {
-  border: 2px solid var(--color-season-3-text, #231f20);
+  border: 2px solid var(--color-primary, #000000);
 }
 
 .filter-bar__kalender-day[aria-disabled="true"] {

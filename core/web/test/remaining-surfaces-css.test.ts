@@ -64,9 +64,9 @@ describe("remaining themed surfaces", () => {
     }
   });
 
-  it("emits --focus-color so focus rings survive a season change", () => {
+  it("emits the ink focus colour", () => {
     expect(source("src/lib/theme/css-vars.ts")).toContain(
-      "--focus-color:${snapshot.season[0].textOnPaper}",
+      "--focus-color:${ink}",
     );
   });
 

@@ -44,7 +44,7 @@ describe("agenda rail CSS", () => {
     expect(css).toContain(".filter-bar__kalender");
     expect(css).toMatch(/\.filter-bar__kalender\s*\{[^}]*border-radius:\s*0/s);
     expect(css).toMatch(
-      /\.filter-bar__datum input\[type="date"\]\s*\{[^}]*border:\s*2px solid var\(--color-season-3-text/s,
+      /\.filter-bar__datum input\[type="date"\]\s*\{[^}]*border:\s*2px solid var\(--color-primary/s,
     );
     expect(css).toMatch(
       /\.agenda-rail__track:focus-within\s*~\s*\.agenda-rail__dial\s*\{[^}]*z-index:\s*0/s,

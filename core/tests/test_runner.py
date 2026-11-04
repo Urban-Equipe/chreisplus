@@ -15,7 +15,6 @@ from chreisplus.geo.geocode_cache import CachedGeocoder
 from chreisplus.hervorhebungen import SyncResult as HighlightSync
 from chreisplus.quellen_aktiv import SyncResult
 from chreisplus.runner import _note_geocode, run
-from chreisplus.saison import SaisonSyncResult
 from chreisplus.store.canonical import load_entities, load_last_seen
 from chreisplus.store.serialize import dumps, write_json
 
@@ -709,29 +708,6 @@ def test_highlight_sync_failure_skips_harvest(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(
         "chreisplus.runner.sync_hervorhebungen",
         lambda *args, **kwargs: HighlightSync(ok=False, error="down"),
-    )
-
-    code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
-
-    assert code == 1
-    src = source_by_id(report, "orte")
-    assert src["status"] == "skipped"
-    assert src["skip_reason"] == "pocketbase unavailable"
-    assert not (instance / "data").exists() or not list(
-        (instance / "data").rglob("*.json")
-    )
-
-
-def test_saison_sync_failure_skips_all_and_exits_1(tmp_path: Path, monkeypatch):
-    instance = seed_instance(tmp_path / "inst")
-    write_quelle(instance, "orte.yml", ORTE_YML)
-    monkeypatch.setattr(
-        "chreisplus.runner.sync_quellen_aktiv",
-        lambda *args, **kwargs: SyncResult(ok=True, aktiv={"orte": True}),
-    )
-    monkeypatch.setattr(
-        "chreisplus.runner.sync_saison",
-        lambda *args, **kwargs: SaisonSyncResult(ok=False, error="down"),
     )
 
     code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)

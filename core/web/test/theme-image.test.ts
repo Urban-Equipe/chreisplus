@@ -85,7 +85,7 @@ describe("resolveCardImage", () => {
     ).toEqual({ kind: "url", src: "/place.webp", alt: "Gemeinsam kochen" });
   });
 
-  it("falls back from an Aktivität to its primary category image", () => {
+  it("uses the type-colour fallback when an Aktivität has no photo", () => {
     expect(
       resolveCardImage({
         typeKey: "aktivitaet",
@@ -93,12 +93,7 @@ describe("resolveCardImage", () => {
         fallbacks,
         alt: "Gemeinsam kochen",
       }),
-    ).toEqual({
-      kind: "url",
-      // Generic category artwork says nothing about this entry — decorative.
-      src: "theme/assets/fallbacks/food.webp",
-      alt: "",
-    });
+    ).toEqual({ kind: "tint" });
   });
 
   it("attributes the Treffpunkt photo when an Aktivität has none of its own", () => {
@@ -206,11 +201,7 @@ describe("resolveCardImage", () => {
         fallbacks,
         alt: "Gemeinsam kochen",
       }),
-    ).toEqual({
-      kind: "url",
-      src: "theme/assets/fallbacks/food.webp",
-      alt: "",
-    });
+    ).toEqual({ kind: "tint" });
   });
 
   it("tints rather than embedding a foreign image when nothing local remains", () => {
@@ -256,18 +247,18 @@ describe("resolveCardImage", () => {
 });
 
 describe("resolveCardImage detail context", () => {
-  it("keeps detail heroes absent for Ressource and image-less Treffpunkt", () => {
+  it("keeps an image-less Treffpunkt hero absent and always tints Ressource", () => {
     expect(
       resolveCardImage({
         typeKey: "ressource",
-        bilder: null,
+        bilder: [{ bild_url: "/resource.webp" }],
         treffpunktBilder: null,
-        primaryKategorie: null,
-        fallbacks: {},
+        primaryKategorie: "food",
+        fallbacks,
         alt: "Raum",
         context: "detail",
       }),
-    ).toEqual({ kind: "none" });
+    ).toEqual({ kind: "tint" });
 
     expect(
       resolveCardImage({
@@ -287,8 +278,8 @@ describe("resolveCardImage detail context", () => {
         typeKey: "aktivitaet",
         bilder: null,
         treffpunktBilder: null,
-        primaryKategorie: null,
-        fallbacks: {},
+        primaryKategorie: "food",
+        fallbacks,
         alt: "Gemeinsam kochen",
         context: "detail",
       }),
@@ -434,7 +425,7 @@ describe("cardModel entity image URLs", () => {
     });
   });
 
-  it("still rebases theme fallbacks through themeAssetUrl", () => {
+  it("does not embed a category fallback file as the card photo", () => {
     const entity: JoinedEntity = {
       ...treffpunkt({
         id: "ak_fb",
@@ -450,10 +441,6 @@ describe("cardModel entity image URLs", () => {
     };
     expect(
       cardModel(entity, [entity], new Map(), "/portal/", null, assets).image,
-    ).toEqual({
-      kind: "url",
-      src: "/portal/theme-assets/fallbacks/meet.webp",
-      alt: "",
-    });
+    ).toEqual({ kind: "tint" });
   });
 });

@@ -9,7 +9,6 @@ import {
 } from "../src/lib/liste/card";
 import { serializeCssUrl } from "../src/lib/theme/asset-url";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
-import { isLocalImageSrc } from "../src/lib/theme/resolve-image";
 import type { JoinedEntity } from "../src/lib/types";
 import { webRoot } from "./helpers/build-harness";
 
@@ -40,7 +39,7 @@ function assertCategoryIconSvg(relativePath: string): void {
 }
 
 describe("EintragsKarte theming", () => {
-  it("renders media, category icon chips, and marker source link", () => {
+  it("renders media and a marker, without category chips", () => {
     const component = readFileSync(
       join(webRoot, "src/components/EntryCard.astro"),
       "utf8",
@@ -49,9 +48,8 @@ describe("EintragsKarte theming", () => {
     expect(component).toContain('class="entry-card"');
     expect(component).toContain('class="entry-card__media"');
     expect(component).toContain('class="entry-card__body"');
-    expect(component).toContain("<CategoryIconChip");
-    expect(component).toContain("model.categoryIcons");
-    expect(component).toContain("model.categoryIcons.length > 0");
+    expect(component).not.toContain("CategoryIconChip");
+    expect(component).not.toContain("categoryIcons");
     expect(component).not.toContain("eintrags-karte__badge");
     expect(component).toContain('class="marker-link"');
     expect(component).not.toContain("Quelle:");
@@ -60,16 +58,25 @@ describe("EintragsKarte theming", () => {
     expect(component).not.toContain("model.times");
     expect(component).not.toContain("wiederholung");
     expect(component).toContain("model.quartier");
-    expect(component).toContain("model.quartierSeason");
-    expect(component).toContain("--color-season-");
+    expect(component).toContain("--marker-bg: var(--color-primary)");
+    expect(component).not.toContain("--color-season-");
     expect(component).not.toContain("model.quartierHref");
     expect(component).not.toContain('<a class="marker-link"');
     expect(component).toContain("<span");
     expect(component).not.toContain("model.quelleHref");
     expect(component).toContain("timeOverlay");
     expect(component).toContain('class="entry-card__time"');
-    expect(component).toContain('class="entry-card__illustration"');
-    expect(component).toContain("model.illustrationSrc");
+    expect(component).toContain("<TypeFallback");
+    expect(component).toContain("illustrationSrc={model.illustrationSrc}");
+    const fallback = readFileSync(
+      join(webRoot, "src/components/TypeFallback.astro"),
+      "utf8",
+    );
+    expect(fallback).toContain(
+      'class="entry-card__circle entry-card__circle--lg"',
+    );
+    expect(fallback).toContain('class="entry-card__illustration"');
+    expect(fallback).toContain("illustrationSrc");
     expect(component).toContain("timeOverlay.startIso");
     expect(component).toContain("timeOverlay.endeIso");
   });
@@ -112,8 +119,6 @@ describe("EintragsKarte theming", () => {
       )?.[1] ?? "";
     const markerRule =
       /\.entry-card\s+\.marker-link\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    const chipsRule = /\.entry-card__chips\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-
     expect(cardRule).toContain("position: relative;");
     expect(bodyRule).toContain("gap: 0.5rem;");
     expect(bodyRule).toContain("padding: 1rem;");
@@ -124,7 +129,7 @@ describe("EintragsKarte theming", () => {
     expect(markerRule).toContain("pointer-events: none;");
     expect(markerRule).toContain("position: relative;");
     expect(markerRule).toContain("z-index: 2;");
-    expect(chipsRule).toContain("pointer-events: none;");
+    expect(css).not.toContain(".entry-card__chips");
   });
 
   it("renders the marker brush behind ink text at 40% fill", () => {
@@ -137,15 +142,13 @@ describe("EintragsKarte theming", () => {
         css,
       )?.[1] ?? "";
 
-    expect(rule).toContain("color: var(--color-ink, #231f20);");
+    expect(rule).toContain("color: var(--color-ink, #000000);");
     expect(rule).not.toContain("mask-image");
-    expect(brush).toContain(
-      "var(--marker-bg, var(--color-type-aktivitaet-marker)) 40%",
-    );
+    expect(brush).toContain("var(--marker-bg, var(--color-primary)) 40%");
     expect(brush).toContain('url("./marker-brush.svg")');
     expect(brush).toContain("z-index: -1;");
     expect(css).toMatch(
-      /\.start-titel__mark\s*\{[^}]*--marker-bg:\s*var\(--color-season-3\)/s,
+      /\.start-titel__mark\s*\{[^}]*--marker-bg:\s*var\(--color-primary\)/s,
     );
     expect(css).toMatch(/^\.marker-link\s*\{[^}]*font-weight:\s*400/m);
     expect(brush).toContain("mask-size: 128% 100%");
@@ -163,23 +166,6 @@ describe("EintragsKarte theming", () => {
     expect(svg).not.toContain('fill-rule="nonzero"');
     expect(svg).toContain('preserveAspectRatio="none"');
     expect(svg).not.toContain("s2.svgbox.net");
-  });
-
-  it("outlines icon chips on tint cards with the marker-text token (WCAG 1.4.11 gated in assertSeasonPairs)", () => {
-    const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
-    const rule =
-      /\.entry-card__chips\s+\.category-icon-chip\s*\{([^}]*)\}/.exec(
-        css,
-      )?.[1] ?? "";
-
-    expect(rule).toContain("background: var(--color-paper, #fff);");
-    expect(rule).toContain(
-      "border: 2px solid var(--card-type-text, var(--color-type-aktivitaet-text));",
-    );
-    expect(rule).toContain("box-sizing: border-box;");
-    expect(rule).toContain(
-      "color: var(--card-type-text, var(--color-type-aktivitaet-text));",
-    );
   });
 
   it("drops the card lift when motion is reduced", () => {
@@ -240,162 +226,6 @@ describe("EintragsKarte theming", () => {
   });
 });
 
-describe("cardModel categoryIcons", () => {
-  const labels = new Map([
-    ["essen", "Essen"],
-    ["machen", "Machen"],
-    ["lernen", "Lernen"],
-    ["spielen", "Spielen"],
-    ["treffen", "Treffen"],
-  ]);
-  const assets = {
-    icons: {
-      essen: "theme/assets/icons/essen.svg",
-      machen: "theme/assets/icons/machen.svg",
-      lernen: "theme/assets/icons/lernen.svg",
-      spielen: "theme/assets/icons/spielen.svg",
-      treffen: "theme/assets/icons/treffen.svg",
-    },
-    fallbacks: {},
-  };
-
-  it("exposes the first three category icons with themed URLs", () => {
-    const multi = entity({
-      id: "ak_multi",
-      kategorien: ["essen", "machen", "lernen", "spielen"],
-    });
-    const model = cardModel(multi, [multi], labels, "/", null, assets);
-
-    expect(model.categoryIcons).toEqual([
-      { key: "essen", label: "Essen", src: "/theme-assets/icons/essen.svg" },
-      { key: "machen", label: "Machen", src: "/theme-assets/icons/machen.svg" },
-      { key: "lernen", label: "Lernen", src: "/theme-assets/icons/lernen.svg" },
-    ]);
-    expect(model.categories).toHaveLength(4);
-  });
-
-  it("returns null src when no icon is configured for a category key", () => {
-    const partialAssets = {
-      icons: { essen: "theme/assets/icons/essen.svg" },
-      fallbacks: {},
-    };
-    const mixed = entity({
-      id: "ak_mixed",
-      kategorien: ["essen", "spielen"],
-    });
-    const model = cardModel(mixed, [mixed], labels, "/", null, partialAssets);
-
-    expect(model.categoryIcons).toEqual([
-      { key: "essen", label: "Essen", src: "/theme-assets/icons/essen.svg" },
-      { key: "spielen", label: "Spielen", src: null },
-    ]);
-  });
-
-  it("puts the Ressourcenart icon ahead of class icons", () => {
-    const ressourceAssets = {
-      icons: {
-        raeume: "theme/assets/icons/raum_mieten.svg",
-        essen: "theme/assets/icons/essen.svg",
-        machen: "theme/assets/icons/machen.svg",
-        lernen: "theme/assets/icons/lernen.svg",
-      },
-      fallbacks: {},
-    };
-    const kueche = entity({
-      id: "rs_kueche",
-      entitaet: "ressource",
-      ressourcenart: "raeume",
-      kategorien: ["essen", "machen", "lernen"],
-    });
-    const model = cardModel(
-      kueche,
-      [kueche],
-      labels,
-      "/",
-      null,
-      ressourceAssets,
-    );
-
-    expect(model.categoryIcons).toEqual([
-      {
-        key: "raeume",
-        label: "Räume",
-        src: "/theme-assets/icons/raum_mieten.svg",
-      },
-      { key: "essen", label: "Essen", src: "/theme-assets/icons/essen.svg" },
-      { key: "machen", label: "Machen", src: "/theme-assets/icons/machen.svg" },
-    ]);
-    expect(model.categories.map((category) => category.key)).toEqual([
-      "essen",
-      "machen",
-      "lernen",
-    ]);
-  });
-
-  it("prefixes themed icon URLs with the site base", () => {
-    const one = entity({ id: "ak_one", kategorien: ["essen"] });
-    const model = cardModel(one, [one], labels, "/portal/", null, assets);
-
-    expect(model.categoryIcons[0]?.src).toBe(
-      "/portal/theme-assets/icons/essen.svg",
-    );
-  });
-
-  it("returns null src for off-origin configured icon URLs", () => {
-    const evilAssets = {
-      icons: {
-        essen: "https://evil.example/icon.svg",
-        machen: "//cdn.example/machen.svg",
-      },
-      fallbacks: {},
-    };
-    const mixed = entity({
-      id: "ak_evil",
-      kategorien: ["essen", "machen"],
-    });
-    const model = cardModel(mixed, [mixed], labels, "/", null, evilAssets);
-
-    expect(model.categoryIcons).toEqual([
-      { key: "essen", label: "Essen", src: null },
-      { key: "machen", label: "Machen", src: null },
-    ]);
-    expect(isLocalImageSrc("https://evil.example/icon.svg")).toBe(false);
-    expect(isLocalImageSrc("//cdn.example/machen.svg")).toBe(false);
-  });
-
-  it("gates categoryIcons with the local URL rule", () => {
-    const unsafeAssets = {
-      icons: {
-        essen: "https://evil.example/icon.svg",
-        machen: "//cdn.example/machen.svg",
-        lernen: "javascript:alert(1)",
-      },
-      fallbacks: {},
-    };
-    const unsafe = entity({
-      id: "ak_unsafe",
-      kategorien: ["essen", "machen", "lernen"],
-    });
-    const unsafeModel = cardModel(
-      unsafe,
-      [unsafe],
-      labels,
-      "/",
-      null,
-      unsafeAssets,
-    );
-
-    expect(unsafeModel.categoryIcons[0]?.src).toBeNull();
-
-    const safe = entity({ id: "ak_safe", kategorien: ["essen"] });
-    const safeModel = cardModel(safe, [safe], labels, "/portal/", null, assets);
-
-    expect(safeModel.categoryIcons[0]?.src).toBe(
-      "/portal/theme-assets/icons/essen.svg",
-    );
-  });
-});
-
 describe("card circle layout", () => {
   it("keeps one of two layouts for the same entity", () => {
     expect(cardCircleLayout("ak_meal")).toBe(cardCircleLayout("ak_meal"));
@@ -445,7 +275,7 @@ describe("cardModel category illustrations", () => {
     expect(model.illustrationSrc).toBeNull();
   });
 
-  it("leaves detail heroes on the plain tint", () => {
+  it("masks the category drawing on a detail hero with no photo", () => {
     const meal = entity({ id: "ak_detail", kategorien: ["essen"] });
     const model = cardModel(
       meal,
@@ -458,7 +288,7 @@ describe("cardModel category illustrations", () => {
     );
 
     expect(model.image).toEqual({ kind: "tint" });
-    expect(model.illustrationSrc).toBeNull();
+    expect(model.illustrationSrc).toBe("/theme-assets/illustrations/essen.svg");
   });
 
   it("picks one Spielen drawing stably from the entity id", () => {

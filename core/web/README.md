@@ -9,15 +9,14 @@ English Astro component names replace the earlier German filenames:
 | Component | Role |
 |---|---|
 | `Header.astro` | Site header, navigation, search disclosure |
-| `LogoMark.astro` | Layered logo with dynamic accent circle |
-| `CategoryIconChip.astro` | Round category icon on card media |
+| `LogoMark.astro` | Two-line logo image, or the text fallback `chreisplus` |
+| `CategoryIconChip.astro` | Round category icon in the filter bar |
 | `EntryCard.astro` | List/agenda card (replaces `EintragsKarte.astro`) |
 
 **`Header` `activeType` contract.** List, map, agenda, and detail pages pass a single
 filter or entity type (`aktivitaet`, `ressource`, `treffpunkt`) or `null` for mixed
-hubs, search, and diagnosis. `LogoMark` tints the accent circle from
-`--color-type-<typ>` when set; `null` uses brand blue (`--color-brand-logo`). Opening
-a menu column does not change the logo colour.
+hubs, search, and diagnosis. The logo is not tinted by type. Opening
+a menu column does not change the logo.
 
 **Portal type links.** Aktivitäten, Ressourcen, and Treffpunkte in the header
 are overview links (Agenda, Liste, Karte). There is no category submenu.
@@ -26,19 +25,17 @@ are overview links (Agenda, Liste, Karte). There is no category submenu.
 and Liste/Karte/Agenda view controls ship at least `2.75rem` (44 CSS px) tall on
 mobile without horizontal overflow.
 
-**Logo layer assets** (instance `theme.yml`, served via `themeAssetUrl`):
+**Logo assets** (instance `theme.yml`, served via `themeAssetUrl`):
 
-- `logo-full.png` — static fallback when mask layers are missing
-- `logo-wordmark.png` — wordmark and black mark (unchanged)
-- `logo-accent-mask.png` — alpha mask for the circle; filled with the active accent
+- `logo.svg` — standard mark, used in the header and footer
+- `logo-paper.svg` — paper letters for a dark ground
 
-When both wordmark and mask resolve, `LogoMark` renders the layered mark; otherwise
-it falls back to `logo-full.png`, then to the text label `chreisplus`.
+`LogoMark` renders that file with `<img>`. If the file is missing, the fallback
+is the single-line text `chreisplus`.
 
-**Category icon chips.** `CardModel.categoryIcons` carries up to three entries in data
-order. Each icon URL is resolved through `themeAssetUrl` and must stay same-origin.
-`CategoryIconChip` paints icons with a CSS mask (`--category-icon-mask`); missing
-icons show a neutral SVG mark instead of a broken `<img>`.
+**Category icon chips.** Filter bars still use `CategoryIconChip`. Entry cards
+do not. Icons are a CSS mask (`--category-icon-mask`); a missing icon shows a
+neutral mark instead of a broken `<img>`.
 
 **Card grid contract.** `.eintrags-liste` uses three columns from 64rem, two columns
 from 40–64rem, and one column below 40rem. Each card has a 3:2 media window

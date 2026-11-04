@@ -8,6 +8,7 @@ import Karte from "../../../components/Karte.astro";
 import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
+import TypeFallback from "../../../components/TypeFallback.astro";
 import {
   beschreibungDe,
   slugOf,
@@ -86,8 +87,10 @@ const detailModel = cardModel(
 );
 const detailStyles = [
   "--card-type: var(--color-type-aktivitaet)",
-  "--marker-bg: var(--color-season-3)",
-  "--marker-text: var(--color-ink)",
+  "--card-circle-lg: var(--color-type-aktivitaet-circle-lg)",
+  "--card-circle-md: var(--color-type-aktivitaet-circle-md)",
+  "--card-circle-sm: var(--color-type-aktivitaet-circle-sm)",
+  "--marker-bg: var(--color-primary)",
 ].join(";");
 const rawBeschreibung = beschreibungDe(entity);
 const capped =
@@ -119,7 +122,10 @@ const treffpunktOk =
     ? treffpunkt
     : null;
 const pin = resolveMapPin(entity, byId, base);
-const pins = pinColorsForEntity(entity.entitaet, theme.types);
+const pins = pinColorsForEntity(entity.entitaet, {
+  primary: theme.primary,
+  ink: theme.neutrals.ink,
+});
 const org = resolveRef(entity.organisation_id, byId);
 const orgName = org !== null ? stringField(org, "name") : null;
 const adresse = stringField(entity, "adresse");
@@ -264,11 +270,11 @@ const description = entityMetaDescription({
                 </div>
               )}
               {detailModel.image.kind === "tint" && (
-                <div
+                <TypeFallback
+                  entityId={detailModel.id}
+                  illustrationSrc={detailModel.illustrationSrc}
                   class="detail-hero__bild detail-hero__bild--tint aktivitaet__bild"
-                  aria-hidden="true"
-                >
-                </div>
+                />
               )}
               {showTime && (
                 <div class="detail-when aktivitaet__when">

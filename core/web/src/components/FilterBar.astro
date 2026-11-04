@@ -58,8 +58,8 @@ const ZEIT_LABELS: { value: ZeitFacette; label: string }[] = [
 ];
 const typeVars =
   state.typ === null
-    ? "--filter-type: var(--color-ink); --filter-on: var(--color-paper); --filter-ink: var(--color-ink);"
-    : `--filter-type: var(--color-type-${state.typ}); --filter-on: var(--color-type-${state.typ}-marker-text); --filter-ink: var(--color-type-${state.typ}-text);`;
+    ? "--filter-type: var(--color-ink);"
+    : `--filter-type: var(--color-type-${state.typ});`;
 const unten = current === "karte" || current === "agenda";
 ---
 
