@@ -392,8 +392,8 @@ kreis:
 
 **Abnahme:**
 - [ ] Screenshot nahe an `05` / `06`.
-- [ ] SSR-Test: «ab heute», `von`-Varianten.
-- [ ] `agenda-ssr.test.ts` angepasst.
+- [x] SSR-Test: «ab heute», `von`-Varianten.
+- [x] `agenda-ssr.test.ts` angepasst.
 
 ### T11: Start-Hero
 

@@ -376,11 +376,11 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(heuteAgendaResponse.status).toBe(200);
       const heuteAgenda = await heuteAgendaResponse.text();
-      expectHiddenFilterHeading(heuteAgenda, "Aktivitäten");
+      expect(heuteAgenda).toMatch(/<h1 class="satz-titel"/);
+      expect(heuteAgenda).toContain("ab heute");
+      expect(heuteAgenda).not.toContain('aria-label="Ansicht"');
       expect(heuteAgenda).toContain(">Kurs</a>");
       expect(heuteAgenda).not.toContain("Deutsche Reihe ohne Start");
-      expect(ansichtHtml(heuteAgenda)).not.toContain("Liste");
-      expect(ansichtHtml(heuteAgenda)).toContain("Karte");
       expect(heuteAgenda).toContain('href="/de/karte/aktivitaet/"');
 
       const heuteListeResponse = await fetchSsr(

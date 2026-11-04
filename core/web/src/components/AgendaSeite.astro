@@ -31,8 +31,11 @@ import AgendaDayGroups from "./AgendaDayGroups.astro";
 import AgendaDayRail from "./AgendaDayRail.astro";
 import DetailHead from "./DetailHead.astro";
 import FilterBar from "./FilterBar.astro";
+import FilterBlatt from "./FilterBlatt.astro";
+import FilterLeiste from "./FilterLeiste.astro";
 import Header from "./Header.astro";
 import KategorieLeiste from "./KategorieLeiste.astro";
+import SatzTitel from "./SatzTitel.astro";
 import SiteFuss from "./SiteFuss.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
@@ -109,6 +112,7 @@ const listJsonLd = buildListJsonLd({
 });
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
 const noindex = rows.length === 0 || !filterIsIndexable(state, "agenda");
+const aktivitaet = state.typ === "aktivitaet";
 
 const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   timeZone: "Europe/Zurich",
@@ -134,21 +138,36 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   <body>
     <a class="skip-link" href="#inhalt">Zum Inhalt</a>
     <div class="page-shell page-shell--wide">
-      <Header base={base} filterState={state} view="agenda" />
+      <Header
+        base={base}
+        filterState={state}
+        view="agenda"
+        ansichtImKopf={aktivitaet ? false : undefined}
+      />
       <main id="inhalt" tabindex="-1">
-        {heading.length === 0 ? (
+        {aktivitaet ? (
+          <SatzTitel
+            mount="agenda"
+            count={null}
+            von={von}
+            state={state}
+            today={todayKey}
+          />
+        ) : heading.length === 0 ? (
           <h1>Agenda</h1>
         ) : (
           <h1 class="visually-hidden">{heading}</h1>
         )}
-        <FilterBar
-          state={state}
-          base={base}
-          current="agenda"
-          agendaVon={von}
-          agendaToday={todayKey}
-          agendaWeekStart={weekStart}
-        />
+        {!aktivitaet && (
+          <FilterBar
+            state={state}
+            base={base}
+            current="agenda"
+            agendaVon={von}
+            agendaToday={todayKey}
+            agendaWeekStart={weekStart}
+          />
+        )}
         <AgendaDayRail
           days={week}
           prevHref={prevWeek === null
@@ -179,12 +198,25 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
           quartierNameBySlug={quartierNameBySlug}
           empty={rows.length === 0}
         />
-        <KategorieLeiste
-          state={state}
-          base={base}
-          current="agenda"
-          agendaVon={von}
-        />
+        {aktivitaet ? (
+          <>
+            <FilterBlatt
+              state={state}
+              base={base}
+              mount="agenda"
+              von={von}
+              today={todayKey}
+            />
+            <FilterLeiste mount="agenda" state={state} von={von} />
+          </>
+        ) : (
+          <KategorieLeiste
+            state={state}
+            base={base}
+            current="agenda"
+            agendaVon={von}
+          />
+        )}
       </main>
       <SiteFuss base={base} />
     </div>

@@ -108,8 +108,8 @@ describe("reference layout", () => {
     expect(read("components/KarteSeite.astro")).toMatch(
       /<Header\s+base=\{base\}\s+filterState=\{state\}/,
     );
-    expect(read("components/AgendaSeite.astro")).toContain(
-      "<Header base={base} filterState={state}",
+    expect(read("components/AgendaSeite.astro")).toMatch(
+      /<Header\s+base=\{base\}\s+filterState=\{state\}/,
     );
 
     expect(read("pages/de/aktivitaet/[slug].astro")).toContain(

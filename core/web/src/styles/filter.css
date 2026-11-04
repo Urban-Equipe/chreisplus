@@ -35,8 +35,21 @@ html:has(.filter-leiste :focus) {
   text-wrap: balance;
 }
 
+.page-shell:has(> main > .satz-titel[data-mount="agenda"]) > .site-header {
+  margin-block-end: 0;
+}
+
 .satz-titel[data-mount="agenda"] {
   font-size: 1.5rem;
+  margin-top: calc(
+    112px -
+    1.5rem -
+    0.75rem -
+    env(safe-area-inset-top, 0px) -
+    8.5rem *
+    96 / 175
+  );
+  margin-bottom: calc(184px - 112px - 1lh);
 }
 
 .satz-titel a {
@@ -363,6 +376,18 @@ html:has(.filter-leiste :focus) {
   .satz-titel[data-mount="agenda"] {
     font-size: 2.25rem;
     line-height: 1.05;
+  }
+
+  .satz-titel[data-mount="agenda"] {
+    margin-top: calc(
+      136px -
+      1.5rem -
+      0.75rem -
+      env(safe-area-inset-top, 0px) -
+      8rem *
+      96 / 175
+    );
+    margin-bottom: calc(204px - 136px - 1lh);
   }
 
   .filter-leiste__text,

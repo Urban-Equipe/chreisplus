@@ -17,6 +17,7 @@ interface Props {
   filterState?: FilterState | null;
   searchFormId?: string;
   view?: "liste" | "karte" | "agenda";
+  /** `false` hides AnsichtNav. Omitted keeps today's rule. */
   ansichtImKopf?: boolean;
 }
 
