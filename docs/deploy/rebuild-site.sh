@@ -37,7 +37,6 @@ rebuild_once() {
   export PB_API_TOKEN
   export PB_URL="${PB_HOST_URL:-http://127.0.0.1:8090}"
   uv run --project "$STAGED/core" chreisplus quellen-aktiv --instance "$STAGED/instance"
-  uv run --project "$STAGED/core" chreisplus saison --instance "$STAGED/instance"
 
   cd "$STAGED/core/web"
   npm ci

@@ -102,40 +102,14 @@ JSON files under `data/` stay on disk.
 
 ## Season (`saison`)
 
-Admin-only collection with one row per instance directory name. The select
-`saison` is `fruehling`, `sommer`, `herbst`, or `winter`. Colors stay in
-`theme.yml`. The first sync creates the row from `active_season` and never
-overwrites `saison` after that. Creating a row does not rebuild.
-Restart PocketBase so migration `1790583780_saison.js` applies before the next pipeline run or rebuild.
-
-The first field, `hinweis`, is always:
-
-Vorsicht: Das Ändern der Saison startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.
-
-Changing `saison` POSTs the same `QUELLEN_REBUILD_URL` (and optional
-`QUELLEN_REBUILD_TOKEN`) as a Quellen `aktiv` toggle. The receiver runs
-[`docs/deploy/rebuild-site.sh`](../../docs/deploy/rebuild-site.sh), which
-runs `chreisplus saison` and then the site build. Until the new release is
-live, the previous site stays visible.
-
-After a season change, `rebuild_status` is `gestartet` when the rebuild POST
-returns 2xx, and `fehlgeschlagen` otherwise. `rebuild_hinweis` is
-`Neuaufbau wurde angefordert. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.`
-when it started, and
+The `saison` collection and its hook are still applied. The November 2026
+brand has one palette in `theme.yml`, and the site build does not read a
+season. Editing `saison` can still POST
+`QUELLEN_REBUILD_URL`, because that hook was not removed. The rebuild no
+longer changes colours. `rebuild_status` is `gestartet` when that POST
+returns 2xx, and `fehlgeschlagen` otherwise. When `QUELLEN_REBUILD_URL` is
+missing, `rebuild_hinweis` is
 `Neuaufbau nicht gestartet: QUELLEN_REBUILD_URL ist nicht gesetzt.`
-when `QUELLEN_REBUILD_URL` is missing. The season still saves. The build reads
-`state/saison.json`. Without `PB_API_TOKEN`, that file is removed and
-`theme.yml` `active_season` is used.
-
-Operator smoke (not part of `pytest` / `npm test`): restart PocketBase,
-confirm the migration added `rebuild_status` and `rebuild_hinweis`, then
-change the season once with `QUELLEN_REBUILD_URL` unset and once with it set,
-and confirm one status write per change. Set Sommer, wait for the rebuild,
-confirm the public type colors match the Sommer row in `theme.yml`, set
-Herbst, and confirm the colors match Herbst again. For Docker Compose, put
-`QUELLEN_REBUILD_URL` and `QUELLEN_REBUILD_TOKEN` in the shell or
-`core/pocketbase/.env` before `docker compose up -d`, and recreate the
-container after those variables change.
 
 `abos` fields:
 

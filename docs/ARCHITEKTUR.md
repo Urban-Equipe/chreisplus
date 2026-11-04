@@ -67,11 +67,12 @@ Caddy: statische Datei zuerst; für die betroffenen Prefixe bei Fehltreffer
 [`docs/deploy/caddy-node.example.caddyfile`](deploy/caddy-node.example.caddyfile).
 
 PocketBase (`/pb/`) ist der beschreibbare Admin-/API-Pfad für Meldungen, Abos,
-das Pipeline-Laufprotokoll `quellen_laeufe`, den Ein-/Aus-Schalter für Quellen
-(`quellen`) und die aktive Saison (`saison`); Entitätsdaten und die öffentliche
-Website bleiben dateibasiert. `state/quellen_aktiv.json` ist der veröffentlichte
-Stand des Quellenschalters. `state/saison.json` ist die veröffentlichte Saison;
-die Farbpaletten bleiben in `theme.yml`.
+das Pipeline-Laufprotokoll `quellen_laeufe` und den Ein-/Aus-Schalter für Quellen
+(`quellen`); Entitätsdaten und die öffentliche Website bleiben dateibasiert.
+`state/quellen_aktiv.json` ist der veröffentlichte Stand des Quellenschalters.
+Die öffentliche Farbpalette steht allein in `theme.yml`. Die Sammlung `saison`
+bleibt aus früheren Ständen; ein Eintrag kann weiterhin einen Neuaufbau anstossen,
+ändert aber keine Farben mehr.
 
 ## Medien (adapter-unabhängig)
 

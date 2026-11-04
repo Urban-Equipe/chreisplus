@@ -25,9 +25,6 @@ const pocketbaseCompose = readFileSync(
 
 const HINWEIS =
   "Vorsicht: Das Umschalten von «aktiv» startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
-const SAISON_HINWEIS =
-  "Vorsicht: Das Ändern der Saison startet einen Neuaufbau der gesamten Website. Das kann einige Minuten dauern. Bis der neue Stand live ist, bleibt die bisherige Version sichtbar.";
-
 describe("rebuild-site.sh", () => {
   it("rebuilds without crawling", () => {
     expect(script).toContain("quellen-aktiv");
@@ -48,13 +45,12 @@ describe("rebuild-site.sh", () => {
     );
   });
 
-  it("syncs the season after quellen and before npm ci", () => {
+  it("runs npm ci after quellen-aktiv and does not sync a season", () => {
     const quellenAt = script.indexOf("quellen-aktiv");
-    const saisonAt = script.indexOf("chreisplus saison");
     const npmCiAt = script.indexOf("npm ci");
     expect(quellenAt).toBeGreaterThan(0);
-    expect(saisonAt).toBeGreaterThan(quellenAt);
-    expect(npmCiAt).toBeGreaterThan(saisonAt);
+    expect(npmCiAt).toBeGreaterThan(quellenAt);
+    expect(script).not.toContain("chreisplus saison");
     expect(script).not.toMatch(/chreisplus run/);
   });
 
@@ -93,11 +89,9 @@ describe("operator docs", () => {
     expect(arch).toMatch(/quellen/);
     expect(rootReadme).toContain("rebuild-site.sh");
     expect(rootReadme).toContain("quellen-aktiv");
-    expect(pocketbaseReadme).toContain("saison");
-    expect(pocketbaseReadme).toContain(SAISON_HINWEIS);
-    expect(pocketbaseReadme).toContain("QUELLEN_REBUILD_URL");
-    expect(arch).toContain("state/saison.json");
-    expect(rootReadme).toContain("chreisplus saison");
+    expect(pocketbaseReadme).not.toContain("chreisplus saison");
+    expect(arch).not.toContain("state/saison.json");
+    expect(rootReadme).not.toContain("chreisplus saison");
   });
 
   it("passes the rebuild URL into PocketBase and records a missing URL on the season row", () => {
@@ -114,7 +108,7 @@ describe("operator docs", () => {
       "Neuaufbau nicht gestartet: QUELLEN_REBUILD_URL ist nicht gesetzt.",
     );
     expect(rootReadme).toContain(
-      "the season stays saved and `rebuild_status`\nis `fehlgeschlagen`.",
+      "the toggle stays saved and `rebuild_status` is `fehlgeschlagen`",
     );
   });
 });
