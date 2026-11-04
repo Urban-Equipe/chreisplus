@@ -8,6 +8,22 @@ function readSrc(relativePath: string): string {
   return readFileSync(join(webRoot, "src", relativePath), "utf8");
 }
 
+function mediaBlock(css: string, minWidth: string): string {
+  const re = new RegExp(`@media\\s*\\(min-width:\\s*${minWidth}\\)\\s*\\{`);
+  const match = re.exec(css);
+  if (!match) return "";
+  const open = match.index + match[0].length - 1;
+  let depth = 0;
+  for (let i = open; i < css.length; i++) {
+    if (css[i] === "{") depth += 1;
+    else if (css[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return css.slice(open + 1, i);
+    }
+  }
+  return "";
+}
+
 describe("SiteFuss", () => {
   it("lists the wordmark, three groups, partners, and the meta row", () => {
     const fuss = readSrc("components/SiteFuss.astro");
@@ -113,20 +129,75 @@ describe("SiteFuss", () => {
     expect(css).toMatch(
       /\.site-fuss__meta\s*\{[^}]*color-mix\(in srgb, var\(--color-ink, #000000\) 22%, transparent\)/s,
     );
-    const desktop = /@media\s*\(min-width:\s*64rem\)\s*\{([\s\S]*)\}\s*$/.exec(
-      css,
-    )?.[1];
+    const desktop = mediaBlock(css, "64rem");
     expect(desktop).toBeTruthy();
     expect(desktop).toMatch(/margin-block-start:\s*4rem/);
     expect(desktop).toMatch(/padding-block-start:\s*4rem/);
     expect(desktop).toMatch(/column-gap:\s*2\.5rem/);
     expect(desktop).toMatch(/inline-size:\s*10\.5rem/);
-    expect(desktop).toMatch(/inline-size:\s*20rem/);
     expect(desktop).toMatch(/17\.5rem/);
     expect(desktop).toMatch(/7\.5rem/);
+    expect(desktop).not.toMatch(
+      /\.site-fuss__partners\s*\{[^}]*inline-size:\s*20rem/s,
+    );
     expect(css).toMatch(
       /grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/,
     );
+  });
+
+  it("keeps one footer row only from 82rem, with a shared heading line from 64rem", () => {
+    const css = readSrc("styles/fuss.css");
+    const mid = mediaBlock(css, "64rem");
+    const wide = mediaBlock(css, "82rem");
+    expect(mid).toMatch(
+      /grid-template-columns:\s*auto minmax\(0, 1fr\) minmax\(0, 1fr\) minmax\(0, 1fr\);/,
+    );
+    expect(mid).not.toMatch(
+      /grid-template-columns:\s*auto minmax\(0, 1fr\) minmax\(0, 1fr\) minmax\(0, 1fr\) auto/,
+    );
+    expect(mid).toMatch(/column-gap:\s*2\.5rem/);
+    expect(mid).toMatch(/\.site-fuss__partners\s*\{[^}]*justify-self:\s*end/s);
+    expect(mid).toMatch(
+      /\.site-fuss__partners\s*\{[^}]*inline-size:\s*17\.5rem/s,
+    );
+    expect(mid).toMatch(
+      /\.site-fuss__nav\s*\{[^}]*min-block-size:\s*calc\(1\.2 \* 0\.875rem \+ 0\.25rem \+ 3 \* 2\.75rem\)/s,
+    );
+    expect(css).toMatch(/\.site-fuss__nav\s*\{[^}]*align-content:\s*start/s);
+    expect(wide).toMatch(
+      /grid-template-columns:\s*auto minmax\(0, 1fr\) minmax\(0, 1fr\) minmax\(0, 1fr\) auto/,
+    );
+    expect(wide).toMatch(
+      /\.site-fuss__partners\s*\{[^}]*inline-size:\s*20rem/s,
+    );
+    expect(wide).toMatch(/\.site-fuss__partners\s*\{[^}]*grid-column:\s*auto/s);
+    expect(wide).toMatch(
+      /\.site-fuss__partners\s*\{[^}]*justify-self:\s*center/s,
+    );
+  });
+
+  it("lets the filter bar rest on the footer without changing the search footer", () => {
+    const liste = readSrc("styles/liste.css");
+    expect(liste).toMatch(
+      /\.page-shell:has\(> \.site-fuss\):has\(\.kategorie-leiste\) > \.site-fuss\s*\{[^}]*margin-block-start:\s*0/s,
+    );
+    const suche = readSrc("styles/suche.css");
+    expect(suche).toMatch(
+      /\.suche-scroll > \.site-fuss\s*\{[^}]*margin-block-end:\s*0/s,
+    );
+    expect(suche).not.toMatch(
+      /\.suche-scroll > \.site-fuss\s*\{[^}]*margin-block-start/s,
+    );
+  });
+
+  it("draws the CC glyph as outlines, not a third font weight", () => {
+    const fuss = readSrc("components/SiteFuss.astro");
+    const svg = fuss.slice(fuss.indexOf("<svg"), fuss.indexOf("</svg>") + 6);
+    expect(svg).toContain("<circle");
+    expect(svg).toContain("<path");
+    expect(svg).not.toContain("<text");
+    expect(svg).not.toContain("font-weight");
+    expect(svg).not.toContain("font-family");
   });
 
   it("sticks to the viewport bottom when the page is shorter than the viewport", () => {
