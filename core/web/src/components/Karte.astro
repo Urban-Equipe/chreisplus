@@ -16,6 +16,8 @@ interface Props {
   styleUrl: string;
   containerId?: string;
   initialBounds?: [[number, number], [number, number]];
+  /** Zoom-out limit. Defaults to initialBounds. The Kreis hero passes the city. */
+  zoomOutBounds?: [[number, number], [number, number]];
   pinColor?: string;
   pinStrokeColor?: string;
   mode?: "browse" | "locator" | "area";
@@ -30,6 +32,7 @@ const {
   featuresJson,
   styleUrl,
   initialBounds,
+  zoomOutBounds,
   pinColor,
   pinStrokeColor,
   mode = "browse",
@@ -133,6 +136,7 @@ const hinweis =
     data-pin-color={pinColor}
     data-pin-stroke-color={pinStrokeColor}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
+    data-zoom-bounds={zoomOutBounds ? JSON.stringify(zoomOutBounds) : undefined}
     data-quartier={quartierJson}
     role="application"
     aria-label={mapAriaLabel}
@@ -150,7 +154,7 @@ const hinweis =
           type="button"
           data-karte-neigung
           aria-pressed="false"
-          aria-label="Neigung ausschalten"
+          aria-label="2D, Neigung ausschalten"
         >2D</button>
       </div>
     )}
@@ -177,12 +181,17 @@ const hinweis =
         Karte vergrössern
       </button>
     )}
-  <p class="karte-attribution">
-    <span class="karte-attribution__lang">
-      Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps
-    </span>
-    <span class="karte-attribution__kurz">© OSM · Protomaps</span>
-  </p>
+  <details class="karte-attribution">
+    <summary class="karte-attribution__info" aria-label="i, Kartenquellen">
+      i
+    </summary>
+    <p class="karte-attribution__text">
+      <span class="karte-attribution__lang">
+        Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps
+      </span>
+      <span class="karte-attribution__kurz">© OSM · Protomaps</span>
+    </p>
+  </details>
   <slot name="filter" />
 </div>
 
@@ -198,12 +207,10 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
     element.dataset.features ?? '{"type":"FeatureCollection","features":[]}',
   ) as FeatureCollection;
   const styleUrl = element.dataset.styleUrl ?? "";
-  const initialBounds = element.dataset.initialBounds
-    ? (JSON.parse(element.dataset.initialBounds) as [
-        [number, number],
-        [number, number],
-      ])
-    : undefined;
+  const readBounds = (raw: string | undefined) =>
+    raw ? (JSON.parse(raw) as [[number, number], [number, number]]) : undefined;
+  const initialBounds = readBounds(element.dataset.initialBounds);
+  const zoomOutBounds = readBounds(element.dataset.zoomBounds);
   const mode = karteModeFromDataset(element.dataset.karteMode);
   const kreisRaw = element.dataset.kreis;
   const kreis =
@@ -224,6 +231,7 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       features,
       styleUrl,
       initialBounds,
+      zoomOutBounds,
       list,
       emptyNote,
       back,

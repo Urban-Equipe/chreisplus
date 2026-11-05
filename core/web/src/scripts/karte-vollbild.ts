@@ -72,6 +72,30 @@ export function vollbildFitMaxZoom(open: boolean): number {
   return open ? 15 : 16;
 }
 
+/** Visible label is “2D”. The rest names the action that aria-pressed will take. */
+export function neigungToggleName(flat: boolean): string {
+  return flat ? "2D, Neigung einschalten" : "2D, Neigung ausschalten";
+}
+
+/** Covered page regions leave the tab order while the map fills the viewport. */
+export const FULLSCREEN_COVERED_SELECTOR =
+  "[data-karte-liste], [data-karte-zurueck], .abo-panel, .site-fuss, .activity-day, .kreis-more, .highlight";
+
+type InertHost = {
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+};
+
+export function setCoveredInert(
+  elements: Iterable<InertHost>,
+  open: boolean,
+): void {
+  for (const el of elements) {
+    if (open) el.setAttribute("inert", "");
+    else el.removeAttribute("inert");
+  }
+}
+
 /** Closed strip ignores pins. Fullscreen names the type in the popup. */
 export function pinClickAction(args: {
   strip: boolean;
@@ -102,6 +126,7 @@ export function bindKarteVollbild(args: {
   map: VollbildMap;
   cameraFor: (context: "streifen" | "vollbild") => VollbildCamera;
   bounds: () => unknown;
+  onOpenChange?: (open: boolean) => void;
   toggleGestures: boolean;
   reducedMotion: () => boolean;
 }): { isOpen(): boolean; frame(animate: boolean): void } {
@@ -164,6 +189,10 @@ export function bindKarteVollbild(args: {
   function apply(next: boolean, animate: boolean): void {
     if (next === open) return;
     open = next;
+    setCoveredInert(
+      win.document.querySelectorAll(FULLSCREEN_COVERED_SELECTOR),
+      open,
+    );
     if (next) {
       if (!scrollLocked) {
         savedScroll = win.scrollY;
@@ -171,6 +200,8 @@ export function bindKarteVollbild(args: {
       }
       wrap.classList.add("karte-wrap--vollbild");
       container.setAttribute("data-karte-vollbild", "true");
+      // The limit uses the fullscreen canvas. Setting it on the closed strip clamps that camera.
+      args.onOpenChange?.(true);
       setToggleLabel(button, true);
       if (args.toggleGestures) setMapGestures(map, true);
       // The page script sets tabindex 0 after mount. Remember that, then
@@ -187,6 +218,7 @@ export function bindKarteVollbild(args: {
       });
       return;
     }
+    args.onOpenChange?.(false);
     wrap.classList.remove("karte-wrap--vollbild");
     container.removeAttribute("data-karte-vollbild");
     setToggleLabel(button, false);

@@ -33,6 +33,36 @@ export function quartierGroupKreis(
   return null;
 }
 
+/** A filled custom day selects the “Anderes Datum” radio, which is a separate label. */
+export function shouldCheckCustomDate(input: {
+  type: string;
+  value: string;
+}): boolean {
+  return input.type === "date" && input.value.length > 0;
+}
+
+/**
+ * Filling the date selects the custom radio. Choosing Heute, Morgen, or
+ * Wochenende clears the date so a later submit cannot treat the old day as chosen.
+ */
+export function customDateAction(input: {
+  type: string;
+  name: string;
+  value: string;
+}): "check-custom" | "clear-date" | "none" {
+  if (
+    input.name === "datum" &&
+    input.type === "date" &&
+    input.value.length > 0
+  ) {
+    return "check-custom";
+  }
+  if (input.name === "von" && input.type === "radio" && input.value !== "") {
+    return "clear-date";
+  }
+  return "none";
+}
+
 export function syncQuartierGroups(form: HTMLFormElement): void {
   const checked = form.querySelector<HTMLInputElement>(
     'input[name="ort"]:checked',
@@ -279,7 +309,22 @@ function mountFilterBlatt(doc: Document): void {
     }
   });
 
+  const applyCustomDate = (action: "check-custom" | "clear-date" | "none") => {
+    if (action === "check-custom") {
+      const custom = form.querySelector<HTMLInputElement>(
+        'input[name="von"][value=""]',
+      );
+      if (custom) custom.checked = true;
+    }
+    if (action === "clear-date") {
+      const date = form.querySelector<HTMLInputElement>('input[name="datum"]');
+      if (date) date.value = "";
+    }
+  };
+
   form.addEventListener("submit", (event) => {
+    const date = form.querySelector<HTMLInputElement>('input[name="datum"]');
+    if (date) applyCustomDate(customDateAction(date));
     event.preventDefault();
     const view = doc.defaultView;
     if (view === null) {
@@ -288,8 +333,11 @@ function mountFilterBlatt(doc: Document): void {
     view.location.assign(filterSheetPath(form, view.location.search));
   });
 
-  form.addEventListener("change", () => {
+  form.addEventListener("change", (event) => {
     syncQuartierGroups(form);
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    applyCustomDate(customDateAction(target));
   });
 
   const submit = form.querySelector("button[type='submit']");

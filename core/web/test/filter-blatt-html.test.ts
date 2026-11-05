@@ -18,8 +18,8 @@ function bare(over: Partial<FilterState> = {}): FilterState {
 }
 
 function headings(html: string): string[] {
-  return [...html.matchAll(/<h2\b[^>]*>([^<]*)<\/h2>/g)].map((match) =>
-    (match[1] ?? "").trim(),
+  return [...html.matchAll(/<h([23])\b[^>]*>([^<]*)<\/h\1>/g)].map((match) =>
+    (match[2] ?? "").trim(),
   );
 }
 
@@ -75,7 +75,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       mitWas: true,
     });
 
-    // why: the sheet title is a heading, so it leads the section headings.
+    // why: the sheet title is a heading, and the sections sit under it as h3.
     expect(headings(html)).toEqual([
       "Filter",
       "Was",
@@ -84,6 +84,9 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       "Ort",
       "Was möchtest du machen?",
     ]);
+    expect(html).toContain('<h2 class="filter-blatt__titel">Filter</h2>');
+    expect(html).toContain("<h3>Ort</h3>");
+    expect(html).not.toContain("<h2>Ort</h2>");
     expect(html).toContain('id="filter-blatt"');
     expect(html).toContain('method="get"');
     expect(html).toContain('action="/de/filter/"');
@@ -97,6 +100,16 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(html).toContain('value="morgen"');
     expect(html).toContain('value="wochenende"');
     expect(html).toContain('type="date"');
+    // why: the date field shared the radio’s label, so both controls had one name.
+    expect(html).toMatch(
+      /<label class="filter-blatt__datum">[\s\S]*type="date"[\s\S]*?<\/label>/,
+    );
+    const wahlLabels = [
+      ...html.matchAll(/<label class="filter-blatt__wahl">[\s\S]*?<\/label>/g),
+    ];
+    expect(wahlLabels.some((match) => match[0].includes('type="date"'))).toBe(
+      false,
+    );
     expect(html).toContain('name="datum"');
     expect(html).toContain('min="2026-11-04"');
     expect(html).not.toMatch(/type="date"[^>]*name="von"/);

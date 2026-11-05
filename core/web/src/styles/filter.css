@@ -244,7 +244,7 @@ html:has(.filter-leiste :focus) {
   padding: 0.75rem 1rem 1rem;
 }
 
-.filter-blatt__abschnitt h2,
+.filter-blatt__abschnitt h3,
 .filter-blatt__quartiere p {
   font-size: 0.875rem;
   font-weight: 900;
@@ -296,6 +296,10 @@ html:has(.filter-leiste :focus) {
   cursor: pointer;
   display: inline-flex;
   position: relative;
+}
+
+.filter-blatt__datum {
+  display: inline-flex;
 }
 
 .filter-blatt__wahl--quadrat .filter-blatt__face {

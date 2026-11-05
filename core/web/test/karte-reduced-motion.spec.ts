@@ -29,7 +29,7 @@ const html = `<!doctype html>
       <div class="karte-streifen__steuerung" data-karte-steuerung>
         <button type="button" data-karte-zoom="in" aria-label="Hineinzoomen">+</button>
         <button type="button" data-karte-zoom="out" aria-label="Herauszoomen">−</button>
-        <button type="button" data-karte-neigung aria-pressed="false" aria-label="Neigung ausschalten">2D</button>
+        <button type="button" data-karte-neigung aria-pressed="false" aria-label="2D, Neigung ausschalten">2D</button>
       </div>
       <button type="button" class="karte-streifen__weit" data-karte-vergroessern>
         Karte vergrössern
@@ -102,8 +102,10 @@ test("reduced motion starts the map in 2D and runs no transitions", async ({
   await page.goto(`${origin}/`);
   await page.waitForFunction(() => window.__karteReady === true);
   expect(await page.evaluate(() => window.__kartePitch)).toBe(0);
+  // The column is hidden until the map is fullscreen, so the name is checked there.
+  await page.getByRole("button", { name: "Karte vergrössern" }).click();
   await expect(
-    page.getByRole("button", { name: "Neigung ausschalten" }),
+    page.getByRole("button", { name: "2D, Neigung einschalten" }),
   ).toHaveAttribute("aria-pressed", "true");
 
   const durations = await page.evaluate(() => {

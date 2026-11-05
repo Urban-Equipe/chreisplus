@@ -34,7 +34,12 @@ import {
   viewportRing,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
-import { bindKarteVollbild, pinClickAction } from "./karte-vollbild";
+import {
+  bindKarteVollbild,
+  neigungToggleName,
+  pinClickAction,
+  vollbildFitMaxZoom,
+} from "./karte-vollbild";
 import { SITE_HEADER_REVEAL } from "./site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -84,8 +89,120 @@ export function transformStyleWithLocalPmtiles(
     ...next,
     glyphs,
     sources,
-    layers: [...next.layers, ...runtimeLayers],
+    // Neighbourhood names (Escher Wyss, City, Seebach) are basemap labels. The product does not use them.
+    layers: [
+      ...next.layers.filter((layer) => layer.id !== "places_subplace"),
+      ...runtimeLayers,
+    ],
   };
+}
+
+const TILE_SIZE = 512;
+
+function mercatorX(lng: number): number {
+  return (lng + 180) / 360;
+}
+
+function mercatorY(lat: number): number {
+  const rad = (lat * Math.PI) / 180;
+  return (1 - Math.log(Math.tan(Math.PI / 4 + rad / 2)) / Math.PI) / 2;
+}
+
+function longitudeFromMercator(x: number): number {
+  return x * 360 - 180;
+}
+
+function latitudeFromMercator(y: number): number {
+  return (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+}
+
+function rotateMercator(
+  x: number,
+  y: number,
+  cx: number,
+  cy: number,
+  degrees: number,
+): [number, number] {
+  const rad = (degrees * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = x - cx;
+  const dy = y - cy;
+  return [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
+}
+
+/**
+ * Geographic viewport of one padded city fit. fitBounds picks a single zoom,
+ * the tighter axis, so the other axis is wider than padding / inner.
+ * Bearing rotates that viewport; the limit is its box. A tiny inner box
+ * would blow the limit out to the next cities, so it falls back to a tenth.
+ */
+export function zoomOutLimit(
+  bounds: [[number, number], [number, number]],
+  viewport: { width: number; height: number },
+  padding: { top: number; right: number; bottom: number; left: number },
+  bearing = 0,
+): [[number, number], [number, number]] {
+  const [[west, south], [east, north]] = bounds;
+  const spanX = east - west;
+  const spanY = north - south;
+  const innerW = viewport.width - padding.left - padding.right;
+  const innerH = viewport.height - padding.top - padding.bottom;
+  const tenth = (): [[number, number], [number, number]] => [
+    [west - spanX * 0.12, south - spanY * 0.12],
+    [east + spanX * 0.12, north + spanY * 0.12],
+  ];
+  if (innerW < 80 || innerH < 80 || spanX <= 0 || spanY <= 0) return tenth();
+
+  const cx = (mercatorX(west) + mercatorX(east)) / 2;
+  const cy = (mercatorY(north) + mercatorY(south)) / 2;
+  const corners: [number, number][] = [
+    [mercatorX(west), mercatorY(north)],
+    [mercatorX(east), mercatorY(north)],
+    [mercatorX(east), mercatorY(south)],
+    [mercatorX(west), mercatorY(south)],
+  ].map(([x, y]) => rotateMercator(x, y, cx, cy, -bearing));
+  const xs = corners.map(([x]) => x);
+  const ys = corners.map(([, y]) => y);
+  const fittedW = Math.max(...xs) - Math.min(...xs);
+  const fittedH = Math.max(...ys) - Math.min(...ys);
+  const zoom = Math.min(
+    Math.log2(innerW / (fittedW * TILE_SIZE)),
+    Math.log2(innerH / (fittedH * TILE_SIZE)),
+    vollbildFitMaxZoom(true),
+  );
+  const world = TILE_SIZE * 2 ** zoom;
+  const [shiftX, shiftY] = rotateMercator(
+    (padding.left - padding.right) / 2 / world,
+    (padding.top - padding.bottom) / 2 / world,
+    0,
+    0,
+    bearing,
+  );
+  const viewCx = cx - shiftX;
+  const viewCy = cy - shiftY;
+  const halfW = viewport.width / 2 / world;
+  const halfH = viewport.height / 2 / world;
+  const view = [
+    [-halfW, -halfH],
+    [halfW, -halfH],
+    [halfW, halfH],
+    [-halfW, halfH],
+  ].map(([x, y]) =>
+    rotateMercator(viewCx + x, viewCy + y, viewCx, viewCy, bearing),
+  );
+  const viewXs = view.map(([x]) => x);
+  const viewYs = view.map(([, y]) => y);
+  return [
+    [
+      longitudeFromMercator(Math.min(...viewXs)),
+      latitudeFromMercator(Math.max(...viewYs)),
+    ],
+    [
+      longitudeFromMercator(Math.max(...viewXs)),
+      latitudeFromMercator(Math.min(...viewYs)),
+    ],
+  ];
 }
 
 function archiveFileName(sourceUrl: string | undefined): string {
@@ -208,6 +325,9 @@ export const CLUSTER_COUNT_FONT = "Roboto Black";
 
 export const UNCLUSTERED_PIN_RADIUS = 9;
 
+/** Invisible hit circle. The drawn pin stays 18px; the target is 24px. */
+export const PIN_HIT_RADIUS = 12;
+
 export function clusterPinLayerSpec(
   type: EntityTypeKey,
   fill: string,
@@ -265,6 +385,26 @@ export function unclusteredPinLayerSpec(
   };
 }
 
+/** Query box around a click so an 18px pin is reachable across a 24px target. */
+export function pinHitQueryBox(point: {
+  x: number;
+  y: number;
+}): [[number, number], [number, number]] {
+  const pad = PIN_HIT_RADIUS - UNCLUSTERED_PIN_RADIUS;
+  return [
+    [point.x - pad, point.y - pad],
+    [point.x + pad, point.y + pad],
+  ];
+}
+
+/** Drop layer ids the style has not added yet. Querying a missing layer throws. */
+export function presentLayerIds(
+  ids: readonly string[],
+  hasLayer: (id: string) => boolean,
+): string[] {
+  return ids.filter((id) => hasLayer(id));
+}
+
 /** Pin points are always circle layers; only cluster counts stay on symbol layers. */
 export function pinPointUsesSymbolLayer(): boolean {
   return false;
@@ -305,6 +445,22 @@ export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
     if (pinPointLayerId(type) === layerId) return type;
   }
   return null;
+}
+
+/** The canvas keeps the German name of its wrapper. MapLibre’s default is “Map”. */
+export function mapCanvasName(containerName: string | null): string | null {
+  const name = containerName?.trim() ?? "";
+  return name.length > 0 ? name : null;
+}
+
+/** Cluster expansion jumps when the reader asked for reduced motion. */
+export function revealCluster(
+  map: { easeTo(camera: object): void; jumpTo(camera: object): void },
+  camera: { center: [number, number]; zoom: number },
+  reducedMotion: boolean,
+): void {
+  if (reducedMotion) map.jumpTo(camera);
+  else map.easeTo(camera);
 }
 
 /**
@@ -409,6 +565,7 @@ export function mountKarte(opts: {
   styleUrl: string;
   attribution?: string;
   initialBounds?: [[number, number], [number, number]];
+  zoomOutBounds?: [[number, number], [number, number]];
   list?: HTMLElement | null;
   emptyNote?: HTMLElement | null;
   back?: HTMLElement | null;
@@ -518,6 +675,30 @@ export function mountKarte(opts: {
     jumpToDefaultBounds(map, opts.initialBounds, mode);
   }
 
+  const zoomLimit = opts.zoomOutBounds ?? opts.initialBounds;
+  // After the map is fullscreen-sized. The closed strip is shorter and would be clamped.
+  const limitZoomOut = (open: boolean) => {
+    if (!zoomLimit) return;
+    if (!open) {
+      map.setMaxBounds(null);
+      return;
+    }
+    map.resize();
+    const canvas = map.getContainer();
+    const camera = vollbildCamera();
+    map.setMaxBounds(
+      zoomOutLimit(
+        zoomLimit,
+        {
+          width: canvas.clientWidth || window.innerWidth,
+          height: Math.max(canvas.clientHeight, window.innerHeight),
+        },
+        camera.padding,
+        camera.bearing,
+      ),
+    );
+  };
+
   map.setStyle(opts.styleUrl, {
     transformStyle: styleWithLocalPmtiles(opts.styleUrl),
   });
@@ -566,9 +747,11 @@ export function mountKarte(opts: {
     );
     if (neigung) {
       neigung.setAttribute("aria-pressed", flat ? "true" : "false");
+      neigung.setAttribute("aria-label", neigungToggleName(flat));
       neigung.addEventListener("click", () => {
         flat = neigung.getAttribute("aria-pressed") !== "true";
         neigung.setAttribute("aria-pressed", flat ? "true" : "false");
+        neigung.setAttribute("aria-label", neigungToggleName(flat));
         const closed = hero ? heroCamera() : stripCamera();
         const pitch = (vollbild?.isOpen() ? vollbildCamera() : closed).pitch;
         if (reducedMotion) map.jumpTo({ pitch });
@@ -593,6 +776,7 @@ export function mountKarte(opts: {
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : stripCamera(),
         bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
+        onOpenChange: limitZoomOut,
         toggleGestures: strip,
         reducedMotion: () =>
           window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -623,6 +807,7 @@ export function mountKarte(opts: {
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : heroCamera(),
         bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
+        onOpenChange: limitZoomOut,
         toggleGestures: true,
         reducedMotion: () =>
           window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -671,6 +856,8 @@ export function mountKarte(opts: {
       : null;
 
   map.on("load", () => {
+    const canvasName = mapCanvasName(opts.container.getAttribute("aria-label"));
+    if (canvasName) map.getCanvas().setAttribute("aria-label", canvasName);
     if (hero) opts.container.dataset.karteGeladen = "true";
     const quartierRaw = opts.container.dataset.quartier;
     if (quartierRaw) {
@@ -893,75 +1080,87 @@ export function mountKarte(opts: {
 
         const source = map.getSource(sourceId) as GeoJSONSource;
         const zoom = await source.getClusterExpansionZoom(clusterId);
-        map.easeTo({
-          center: feature.geometry.coordinates as [number, number],
-          zoom,
-        });
-      });
-    }
-
-    for (const layerId of pointLayerIds) {
-      map.on("click", layerId, (event) => {
-        if (openingPopup) return;
-        openingPopup = true;
-        queueMicrotask(() => {
-          openingPopup = false;
-        });
-        const clicked = event.features?.find(
-          (candidate) => candidate.geometry.type === "Point",
-        );
-        if (clicked?.geometry.type !== "Point") return;
-        const [lon, lat] = clicked.geometry.coordinates;
-        if (typeof lon !== "number" || typeof lat !== "number") return;
-
-        const pinId = clicked.properties?.id;
-        const action = pinClickAction({
-          strip: strip || hero,
-          fullscreen: fullscreenNow(),
-          hasCardTarget: Boolean(list && back && typeof pinId === "string"),
-        });
-        if (action === "ignore") return;
-        if (action === "card" && list && back && typeof pinId === "string") {
-          const card = revealPinnedCard({ list, id: pinId, back });
-          if (!card) return;
-          scrollMapTarget(card);
-          card.querySelector("a")?.focus({ preventScroll: true });
-          return;
-        }
-
-        const hits = map.queryRenderedFeatures(event.point, {
-          layers: pointLayerIds,
-        });
-        const entries = popupEntries(hits);
-        if (entries.length === 0) return;
-        const popup = document.createElement("div");
-        const popupList = document.createElement("ul");
-        for (const entry of entries) {
-          const item = document.createElement("li");
-          const link = document.createElement("a");
-          link.href = entry.href;
-          link.textContent = entry.titel;
-          item.append(link);
-          popupList.append(item);
-        }
-        popup.append(popupList);
-
-        const type = typeFromPointLayer(layerId);
-        const anchor = offsetLngLat(
-          [lon, lat],
-          type === null ? [0, 0] : viewPinOffset(type, mode, sole),
-          (lngLat) => map.project(lngLat),
-          (point) => {
-            const lngLat = map.unproject([point.x, point.y]);
-            return { lng: lngLat.lng, lat: lngLat.lat };
+        revealCluster(
+          map,
+          {
+            center: feature.geometry.coordinates as [number, number],
+            zoom,
           },
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         );
-        new maplibregl.Popup()
-          .setLngLat(anchor)
-          .setDOMContent(popup)
-          .addTo(map);
       });
     }
+
+    map.on("click", (event) => {
+      if (openingPopup) return;
+      const hasLayer = (id: string) => map.getLayer(id) !== undefined;
+      const clusters = presentLayerIds(clusterLayerIds, hasLayer);
+      const points = presentLayerIds(pointLayerIds, hasLayer);
+      if (points.length === 0) return;
+      if (
+        clusters.length > 0 &&
+        map.queryRenderedFeatures(event.point, { layers: clusters }).length > 0
+      ) {
+        return;
+      }
+      const hits = map.queryRenderedFeatures(pinHitQueryBox(event.point), {
+        layers: points,
+      });
+      const clicked = hits.find(
+        (candidate) => candidate.geometry.type === "Point",
+      );
+      if (clicked?.geometry.type !== "Point") return;
+      openingPopup = true;
+      queueMicrotask(() => {
+        openingPopup = false;
+      });
+      const [lon, lat] = clicked.geometry.coordinates;
+      if (typeof lon !== "number" || typeof lat !== "number") return;
+
+      const pinId = clicked.properties?.id;
+      const layerId = clicked.layer?.id;
+      const action = pinClickAction({
+        strip: strip || hero,
+        fullscreen: fullscreenNow(),
+        hasCardTarget: Boolean(list && back && typeof pinId === "string"),
+      });
+      if (action === "ignore") return;
+      if (action === "card" && list && back && typeof pinId === "string") {
+        const card = revealPinnedCard({ list, id: pinId, back });
+        if (!card) return;
+        scrollMapTarget(card);
+        card.querySelector("a")?.focus({ preventScroll: true });
+        return;
+      }
+
+      const type = typeFromPointLayer(
+        typeof layerId === "string" ? layerId : "",
+      );
+      const entries = popupEntries(hits);
+      if (entries.length === 0) return;
+      const popup = document.createElement("div");
+      const popupList = document.createElement("ul");
+      for (const entry of entries) {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = entry.href;
+        link.textContent = entry.titel;
+        item.append(link);
+        popupList.append(item);
+      }
+      popup.append(popupList);
+
+      const anchor = offsetLngLat(
+        [lon, lat],
+        type === null ? [0, 0] : viewPinOffset(type, mode, sole),
+        (lngLat) => map.project(lngLat),
+        (point) => {
+          const lngLat = map.unproject([point.x, point.y]);
+          return { lng: lngLat.lng, lat: lngLat.lat };
+        },
+      );
+      new maplibregl.Popup().setLngLat(anchor).setDOMContent(popup).addTo(map);
+    });
 
     for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
       map.on("mouseenter", layer, () => {

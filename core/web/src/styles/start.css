@@ -633,3 +633,8 @@
       );
   }
 }
+
+html:has(.karte-wrap--vollbild) .start-page .start-hero__copy,
+html:has(.karte-wrap--vollbild) .start-page .start-legende {
+  display: none;
+}

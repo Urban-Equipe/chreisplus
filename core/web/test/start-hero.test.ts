@@ -138,6 +138,9 @@ describe("start hero page", () => {
     expect(karteCss).toMatch(
       /\.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*height:\s*100dvh/s,
     );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.start-page\s+\.start-hero__copy,\s*html:has\(\.karte-wrap--vollbild\)\s+\.start-page\s+\.start-legende\s*\{[^}]*display:\s*none/s,
+    );
     expect(karteCss).toMatch(
       /\.karte-wrap--hero:not\(\.karte-wrap--vollbild\) > \.filter-leiste,[\s\S]*?\.karte-wrap--hero:not\(\.karte-wrap--vollbild\) > \.filter-blatt\s*\{[^}]*display:\s*none/s,
     );

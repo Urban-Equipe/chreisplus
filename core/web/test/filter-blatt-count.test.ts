@@ -3,7 +3,9 @@ import type { FilterState } from "../src/lib/filter/state";
 import {
   countFilterIndex,
   countSheetMatches,
+  customDateAction,
   quartierGroupKreis,
+  shouldCheckCustomDate,
   withKarteVoll,
 } from "../src/scripts/filter-blatt-client";
 
@@ -134,5 +136,32 @@ describe("countFilterIndex", () => {
     expect(quartierGroupKreis("quartier-enge", kreisBySlug)).toBe(2);
     expect(quartierGroupKreis("stadt", kreisBySlug)).toBeNull();
     expect(quartierGroupKreis("quartier-unbekannt", kreisBySlug)).toBeNull();
+  });
+
+  it("selects Anderes Datum when the date field has a day", () => {
+    // why: the date input is its own label, so filling it has to check that radio.
+    expect(shouldCheckCustomDate({ type: "date", value: "2026-11-12" })).toBe(
+      true,
+    );
+    expect(shouldCheckCustomDate({ type: "date", value: "" })).toBe(false);
+    expect(shouldCheckCustomDate({ type: "radio", value: "heute" })).toBe(
+      false,
+    );
+  });
+
+  it("selects the custom day on submit and drops it when a preset is chosen", () => {
+    // why: a native submit was still sending the previously checked von radio.
+    expect(
+      customDateAction({ type: "date", name: "datum", value: "2026-11-12" }),
+    ).toBe("check-custom");
+    expect(customDateAction({ type: "date", name: "datum", value: "" })).toBe(
+      "none",
+    );
+    expect(
+      customDateAction({ type: "radio", name: "von", value: "heute" }),
+    ).toBe("clear-date");
+    expect(customDateAction({ type: "radio", name: "von", value: "" })).toBe(
+      "none",
+    );
   });
 });
