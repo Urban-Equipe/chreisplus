@@ -442,7 +442,7 @@ Decided 2026-11-04; replaces “every map marker is primary”.
 
 #### Map selection (pin card and Ort-Stapel)
 
-Decided 2026-11-05 on the canvas “Treffpunkte-Karte · Varianten”, row “Marker angeklickt”. Not built yet. It replaces the MapLibre text popup and the jump to the pinned card in the list.
+Decided 2026-11-05 on the canvas “Treffpunkte-Karte · Varianten”, row “Marker angeklickt”. Built 2026-11-05. It replaces the MapLibre text popup and the jump to the pinned card in the list.
 
 - **Where it happens:** in full screen. On the closed strip and the closed hero, a tap on a pin or a stack opens full screen with that selection already open. The strip itself still takes no gestures. A cluster of different places zooms in, as before.
 - **Selected marker:** 28px, 3px ink ring, and a 4px ring in `{colors.primary}` outside it (current choice is primary). The other markers stay as they are.
