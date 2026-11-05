@@ -422,6 +422,78 @@ export function unclusteredPinLayerSpec(
   };
 }
 
+/** Coincident pins often never cluster (that starts above 40). One point per shared ort. */
+export function stackPoints(
+  features: readonly {
+    geometry?: { type?: string; coordinates?: unknown } | null;
+    properties?: { ort?: unknown; entitaet?: unknown } | null;
+  }[],
+): FeatureCollection {
+  const groups = new Map<string, (typeof features)[number][]>();
+  for (const feature of features) {
+    const ort = feature.properties?.ort;
+    if (typeof ort !== "string" || ort.length === 0) continue;
+    const group = groups.get(ort);
+    if (group) group.push(feature);
+    else groups.set(ort, [feature]);
+  }
+  const points: FeatureCollection["features"] = [];
+  for (const [ort, group] of groups) {
+    if (group.length < 2) continue;
+    const head =
+      group.find((feature) => feature.properties?.entitaet === "treffpunkt") ??
+      group[0];
+    const geometry = head?.geometry;
+    if (geometry?.type !== "Point" || !Array.isArray(geometry.coordinates)) {
+      continue;
+    }
+    const [lon, lat] = geometry.coordinates;
+    if (typeof lon !== "number" || typeof lat !== "number") continue;
+    const entitaet = head.properties?.entitaet;
+    points.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [lon, lat] },
+      properties: {
+        ort,
+        anzahl: group.length,
+        ...(typeof entitaet === "string" ? { entitaet } : {}),
+      },
+    });
+  }
+  return { type: "FeatureCollection", features: points };
+}
+
+const STACK_RING_TRANSLATES: readonly [number, number][] = [
+  [4, -4],
+  [8, -8],
+];
+
+/** Offset rings behind the front circle. Not the selected primary ring. */
+export function stackRingLayers(
+  fill: string | ExpressionSpecification,
+  stroke: string,
+): [maplibregl.CircleLayerSpecification, maplibregl.CircleLayerSpecification] {
+  const [near, far] = STACK_RING_TRANSLATES;
+  const layer = (
+    id: string,
+    translate: [number, number],
+  ): maplibregl.CircleLayerSpecification => ({
+    id,
+    type: "circle",
+    source: "stacks",
+    paint: {
+      "circle-color": fill,
+      "circle-radius": UNCLUSTERED_PIN_RADIUS,
+      "circle-stroke-color": stroke,
+      "circle-stroke-width": 2,
+      "circle-translate": translate,
+      "circle-translate-anchor": "viewport",
+      "circle-pitch-alignment": "viewport",
+    },
+  });
+  return [layer("stack-ring-4", near), layer("stack-ring-8", far)];
+}
+
 /** Primary circle behind the pin and the cluster. Opacity hides it until selected. */
 export function selectedRingLayerSpec(
   type: EntityTypeKey,
@@ -1103,6 +1175,7 @@ export function mountKarte(opts: {
         // A bad embed leaves the basemap in place.
       }
     }
+    let stackBeforeId: string | undefined;
     for (const type of PIN_DRAW_ORDER) {
       const sourceId = pinSourceId(type);
       map.addSource(
@@ -1117,13 +1190,42 @@ export function mountKarte(opts: {
       );
       map.addLayer(selectedRingLayerSpec(type, primary, offset));
       if (clustered) {
-        map.addLayer(clusterPinLayerSpec(type, fill, stroke, offset));
+        const cluster = clusterPinLayerSpec(type, fill, stroke, offset);
+        if (stackBeforeId === undefined) stackBeforeId = cluster.id;
+        map.addLayer(cluster);
         map.addLayer(clusterCountLayer(type, stroke, offset));
       }
-      map.addLayer(
-        unclusteredPinLayerSpec(type, fill, stroke, offset, clustered),
+      const pins = unclusteredPinLayerSpec(
+        type,
+        fill,
+        stroke,
+        offset,
+        clustered,
       );
+      if (stackBeforeId === undefined) stackBeforeId = pins.id;
+      map.addLayer(pins);
     }
+    map.addSource("stacks", {
+      type: "geojson",
+      data: stackPoints(opts.features.features),
+    });
+    const [nearRing, farRing] = stackRingLayers(
+      [
+        "match",
+        ["get", "entitaet"],
+        "aktivitaet",
+        markerColors.aktivitaet.fill,
+        "ressource",
+        markerColors.ressource.fill,
+        "treffpunkt",
+        markerColors.treffpunkt.fill,
+        markerColors.treffpunkt.fill,
+      ],
+      markerColors.treffpunkt.stroke,
+    );
+    // Farther ring first: both insert under the front pin, near ring in front.
+    map.addLayer(farRing, stackBeforeId);
+    map.addLayer(nearRing, stackBeforeId);
 
     const pins: Array<[number, number]> = [];
     const bounds = new maplibregl.LngLatBounds();

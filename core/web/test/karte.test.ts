@@ -26,6 +26,8 @@ import {
   queryStackCluster,
   revealCluster,
   selectedRingLayerSpec,
+  stackPoints,
+  stackRingLayers,
   unclusteredPinLayerSpec,
 } from "../src/scripts/karte-client";
 import { webRoot } from "./helpers/build-harness";
@@ -531,6 +533,72 @@ describe("typed circle pin layers", () => {
   it("keeps cluster counts on symbol layers but not pin points", () => {
     expect(clusterCountLayer("treffpunkt", ink, offset).type).toBe("symbol");
     expect(pinPointUsesSymbolLayer()).toBe(false);
+  });
+
+  it("draws two offset rings behind a stack, not the selected primary ring", () => {
+    // why: coincident pins are often not a cluster, so the rings are their own layers.
+    const layers = stackRingLayers(fill, ink);
+    expect(layers.map((layer) => layer.paint?.["circle-translate"])).toEqual([
+      [4, -4],
+      [8, -8],
+    ]);
+    expect(
+      layers.map((layer) => layer.paint?.["circle-translate-anchor"]),
+    ).toEqual(["viewport", "viewport"]);
+    for (const layer of layers) {
+      expect(layer.paint?.["circle-stroke-width"]).toBe(2);
+      expect(layer.paint?.["circle-color"]).toBe(fill);
+      expect(layer.paint?.["circle-stroke-color"]).toBe(ink);
+      expect(layer.paint?.["circle-radius"]).toBe(9);
+    }
+    expect(JSON.stringify(layers)).not.toContain("feature-state");
+  });
+});
+
+describe("stackPoints", () => {
+  function pin(ort: string, entitaet: string, coordinates: [number, number]) {
+    return {
+      type: "Feature" as const,
+      geometry: { type: "Point" as const, coordinates },
+      properties: { ort, entitaet },
+    };
+  }
+
+  it("returns one stack point when several pins share an ort", () => {
+    // why: the rings follow the data, and a Treffpunkt is the front of the stack.
+    expect(
+      stackPoints([
+        pin("gz", "aktivitaet", [8.1, 47.1]),
+        pin("gz", "treffpunkt", [8.2, 47.2]),
+      ]).features,
+    ).toEqual([
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [8.2, 47.2] },
+        properties: { ort: "gz", anzahl: 2, entitaet: "treffpunkt" },
+      },
+    ]);
+    expect(
+      stackPoints([pin("gz", "treffpunkt", [8.2, 47.2])]).features,
+    ).toEqual([]);
+    expect(
+      stackPoints([
+        pin("a", "treffpunkt", [8.2, 47.2]),
+        pin("b", "aktivitaet", [8.3, 47.3]),
+      ]).features,
+    ).toEqual([]);
+    expect(
+      stackPoints([
+        pin("geo", "aktivitaet", [8.4, 47.4]),
+        pin("geo", "ressource", [8.5, 47.5]),
+      ]).features,
+    ).toEqual([
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [8.4, 47.4] },
+        properties: { ort: "geo", anzahl: 2, entitaet: "aktivitaet" },
+      },
+    ]);
   });
 });
 
