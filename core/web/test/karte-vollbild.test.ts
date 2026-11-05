@@ -4,15 +4,21 @@ import { describe, expect, it } from "vitest";
 import type { CameraConfig } from "../src/lib/karte/camera";
 import { vollbildCameraFor } from "../src/lib/karte/layout";
 import {
+  auswahlValue,
   fullscreenFrameShouldWait,
   hrefOpensKarteVoll,
   needsFullscreenRefit,
   neigungToggleName,
+  parseAuswahl,
   pinClickAction,
+  readAuswahl,
+  sameAuswahl,
   setCoveredInert,
   setMapGestures,
+  swipeClosesAuswahl,
   VOLLBILD_GESTURES,
   vollbildFitMaxZoom,
+  withAuswahlParam,
   withKarteVollParam,
 } from "../src/scripts/karte-vollbild";
 import { webRoot } from "./helpers/build-harness";
@@ -133,6 +139,77 @@ describe("fullscreen url", () => {
   });
 });
 
+describe("auswahl url", () => {
+  it("writes a pin id and an ort key, encoded", () => {
+    expect(
+      withAuswahlParam("/de/karte/?karte=voll", { kind: "pin", id: "ab12" }),
+    ).toBe("/de/karte/?karte=voll&auswahl=ab12");
+    expect(
+      withAuswahlParam("/de/karte/?karte=voll", { kind: "ort", ort: "tp1" }),
+    ).toBe("/de/karte/?karte=voll&auswahl=ort-tp1");
+    expect(
+      withAuswahlParam("/k/?karte=voll#satz", {
+        kind: "ort",
+        ort: "geo:47.31,8.52",
+      }),
+    ).toBe("/k/?karte=voll&auswahl=ort-geo%3A47.31%2C8.52#satz");
+  });
+
+  it("replaces and drops only auswahl", () => {
+    const url = "/k/?foo=1&karte=voll&auswahl=a#satz";
+    expect(withAuswahlParam(url, { kind: "pin", id: "b" })).toBe(
+      "/k/?foo=1&karte=voll&auswahl=b#satz",
+    );
+    expect(withAuswahlParam(url, null)).toBe("/k/?foo=1&karte=voll#satz");
+  });
+
+  it("reads the same refs back, geo: keys included", () => {
+    for (const ref of [
+      { kind: "pin", id: "ab12" },
+      { kind: "ort", ort: "tp1" },
+      { kind: "ort", ort: "geo:47.31,8.52" },
+    ] as const) {
+      const href = withAuswahlParam("/k/?karte=voll", ref);
+      expect(readAuswahl(href)).toEqual(ref);
+      expect(parseAuswahl(auswahlValue(ref))).toEqual(ref);
+    }
+  });
+
+  it("reads nothing from an empty or bare value", () => {
+    expect(readAuswahl("/k/?karte=voll")).toBeNull();
+    expect(readAuswahl("/k/?karte=voll&auswahl=")).toBeNull();
+    expect(parseAuswahl("ort-")).toBeNull();
+    expect(parseAuswahl(null)).toBeNull();
+  });
+
+  it("compares refs by their value", () => {
+    expect(sameAuswahl(null, null)).toBe(true);
+    expect(sameAuswahl({ kind: "pin", id: "a" }, null)).toBe(false);
+    expect(
+      sameAuswahl({ kind: "ort", ort: "a" }, { kind: "ort", ort: "a" }),
+    ).toBe(true);
+    expect(
+      sameAuswahl({ kind: "ort", ort: "a" }, { kind: "pin", id: "a" }),
+    ).toBe(false);
+  });
+
+  it("drops auswahl with karte when the map closes", () => {
+    // why: a card only exists on the fullscreen map.
+    expect(withKarteVollParam("/k/?karte=voll&auswahl=a#satz", false)).toBe(
+      "/k/#satz",
+    );
+  });
+});
+
+describe("swipe to close", () => {
+  it("closes from 60px down on a narrow screen only", () => {
+    expect(swipeClosesAuswahl({ dy: 60, narrow: true })).toBe(true);
+    expect(swipeClosesAuswahl({ dy: 59, narrow: true })).toBe(false);
+    expect(swipeClosesAuswahl({ dy: -80, narrow: true })).toBe(false);
+    expect(swipeClosesAuswahl({ dy: 200, narrow: false })).toBe(false);
+  });
+});
+
 describe("fullscreen gestures and pins", () => {
   it("turns the strip gestures back on, and off again when closed", () => {
     expect([...VOLLBILD_GESTURES]).toEqual([
@@ -167,10 +244,15 @@ describe("fullscreen gestures and pins", () => {
     expect(Object.values(state).some(Boolean)).toBe(false);
   });
 
-  it("ignores strip pin clicks until fullscreen, then opens the typed popup", () => {
+  it("opens fullscreen from a strip pin click, then the typed popup", () => {
+    // why: a tap on the closed strip used to be ignored. It now opens the
+    // fullscreen map with the selection, so the action is no longer "ignore".
     expect(
       pinClickAction({ strip: true, fullscreen: false, hasCardTarget: true }),
-    ).toBe("ignore");
+    ).toBe("vollbild");
+    expect(
+      pinClickAction({ strip: true, fullscreen: false, hasCardTarget: false }),
+    ).toBe("vollbild");
     expect(
       pinClickAction({ strip: true, fullscreen: true, hasCardTarget: true }),
     ).toBe("popup");

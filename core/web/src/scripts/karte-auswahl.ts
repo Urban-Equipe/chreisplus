@@ -22,6 +22,7 @@ import {
   viewportFadePx,
 } from "../lib/karte/viewport-cards";
 import { TYPE_LABEL } from "../lib/liste/constants";
+import { bindSwipeDown, NARROW_QUERY } from "./karte-vollbild";
 
 export const TITLE_ID = "karte-auswahl-titel";
 
@@ -142,13 +143,74 @@ export function stemStyle(
   };
 }
 
+type LngLat = { lng: number; lat: number };
+
 export type AuswahlMap = {
   project(lngLat: [number, number]): { x: number; y: number };
   getCanvas(): ViewportCanvas;
-  panBy(offset: [number, number], options?: { duration: number }): unknown;
+  getCenter(): LngLat;
+  unproject(point: [number, number]): LngLat;
+  easeTo(camera: { center: LngLat; duration: number }): unknown;
+  jumpTo(camera: { center: LngLat }): unknown;
 };
 
+/** The paper fade over the fullscreen map: 200px from 64rem, 222px below. */
+const VOLLBILD_FADE_WIDE = 200;
+const VOLLBILD_FADE_NARROW = 222;
+
+/**
+ * Space at the top the card keeps clear. `viewportFadePx` is 0 in fullscreen
+ * because it also counts the viewport ring there. The card still has to stay
+ * out from under the paper fade of the fullscreen header.
+ */
+export function auswahlTopInset(widthPx: number, fullscreen: boolean): number {
+  if (!fullscreen) return viewportFadePx(widthPx, false);
+  return widthPx >= 1024 ? VOLLBILD_FADE_WIDE : VOLLBILD_FADE_NARROW;
+}
+
+/**
+ * Moves the camera so the marker shifts by `pan` on screen: one easeTo, or a
+ * jumpTo when the user asked for less motion. Null pan: stay put.
+ */
+export function shiftCamera(
+  map: Pick<
+    AuswahlMap,
+    "project" | "getCenter" | "unproject" | "easeTo" | "jumpTo"
+  >,
+  pan: AuswahlPlacement["pan"],
+  reducedMotion: boolean,
+): void {
+  const offset = panOffset(pan);
+  if (offset === null) return;
+  const c = map.project([map.getCenter().lng, map.getCenter().lat]);
+  const center = map.unproject([c.x + offset[0], c.y + offset[1]]);
+  if (reducedMotion) map.jumpTo({ center });
+  else map.easeTo({ center, duration: 300 });
+}
+
+const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+
+/** The live line: «Muraltengut, Treffpunkt» or «GZ Wollishofen, 66 Aktivitäten». */
+export function pinAnsage(titel: string, typLabel: string): string {
+  return typLabel === "" ? titel : `${titel}, ${typLabel}`;
+}
+
+export function ortAnsage(titel: string, anzahl: number): string {
+  return `${titel}, ${anzahl} Aktivitäten`;
+}
+
+/** The `aria-live="polite"` line in the map container. */
+function announcer(container: HTMLElement): (text: string) => void {
+  const line = container.querySelector<HTMLElement>(
+    "[data-karte-auswahl-ansage]",
+  );
+  return (text) => {
+    if (line) line.textContent = text;
+  };
+}
+
 export type AuswahlHandle = {
+  isOpen(): boolean;
   open(
     props: Record<string, unknown> | null | undefined,
     lngLat: [number, number],
@@ -161,8 +223,11 @@ export function bindAuswahl(args: {
   map: AuswahlMap;
   container: HTMLElement;
   list: HTMLElement | null;
+  /** The user closes the card (button, swipe). Defaults to closing it. */
+  onDismiss?: () => void;
 }): AuswahlHandle | null {
   const { map, container, list } = args;
+  const announce = announcer(container);
   const dialog = container.querySelector<HTMLElement>("[data-karte-auswahl]");
   if (dialog === null) return null;
   const stem = container.querySelector<HTMLElement>(
@@ -177,14 +242,20 @@ export function bindAuswahl(args: {
     dialog.replaceChildren();
     dialog.removeAttribute("aria-labelledby");
     if (stem) stem.hidden = true;
+    announce("");
   };
+  const dismiss = () => (args.onDismiss ?? close)();
   dialog.addEventListener("click", (event) => {
     if (
       event.target instanceof Element &&
       event.target.closest(".karte-auswahl__zu")
     ) {
-      close();
+      dismiss();
     }
+  });
+  bindSwipeDown(dialog, {
+    narrow: () => window.matchMedia(NARROW_QUERY).matches,
+    onSwipe: dismiss,
   });
 
   const filterLeisteInset = () => {
@@ -198,6 +269,7 @@ export function bindAuswahl(args: {
 
   return {
     close,
+    isOpen: () => !dialog.hidden,
     open(props, lngLat, offset) {
       const id = props?.id;
       const entitaet = props?.entitaet;
@@ -233,7 +305,7 @@ export function bindAuswahl(args: {
         card: { w: dialog.offsetWidth, h: dialog.offsetHeight },
         viewport: { w: viewport.width, h: viewport.height },
         insets: {
-          top: viewportFadePx(viewport.width, fullscreen),
+          top: auswahlTopInset(viewport.width, fullscreen),
           bottom: filterLeisteInset(),
         },
         wide,
@@ -250,34 +322,40 @@ export function bindAuswahl(args: {
           stem.style.width = `${line.width}px`;
         }
       }
-      const pan = panOffset(placement.pan);
-      if (pan) {
-        const still = window.matchMedia(
-          "(prefers-reduced-motion: reduce)",
-        ).matches;
-        map.panBy(pan, still ? { duration: 0 } : undefined);
-      }
+      shiftCamera(map, placement.pan, window.matchMedia(REDUCED_QUERY).matches);
+      announce(
+        pinAnsage(
+          typeof props?.titel === "string"
+            ? props.titel
+            : (title?.textContent?.trim() ?? ""),
+          label,
+        ),
+      );
+      const link = title?.querySelector("a") ?? dialog.querySelector("a");
+      link?.focus({ preventScroll: true });
     },
   };
 }
 
 export type OrtKarte = {
   /**
-   * Opens the card for the stack the pin `pinId` belongs to. False unless two
-   * or more pins of the same `type` share its spot. Rendered features are
+   * The ort key of the stack the pin `pinId` belongs to. Null unless two or
+   * more pins of the same `type` share its spot. Rendered features are
    * quantised to the tile grid, so the spot comes from the source features.
    */
-  openPin(args: {
-    pinId: string;
-    type: string | null;
-    offset: readonly [number, number];
-  }): boolean;
-  /** Opens the card if the cluster holds only pins at one spot. */
-  openCluster(args: {
+  ortOfPin(args: { pinId: string; type: string | null }): string | null;
+  /** The ort key if the cluster holds only pins at one spot. */
+  ortOfCluster(args: {
     source: GeoJSONSource;
     clusterId: number;
+  }): Promise<string | null>;
+  /** Shows the card of the stack with this ort key. False if no pin has it. */
+  openOrt(args: {
+    ort: string;
     offset: readonly [number, number];
-  }): Promise<boolean>;
+    radius: "pin" | "stapel";
+  }): boolean;
+  isOpen(): boolean;
   close(): void;
 };
 
@@ -321,8 +399,11 @@ export function bindOrtKarte(args: {
   map: MapLibreMap;
   container: HTMLElement;
   features: FeatureCollection;
+  /** The user closes the card (button, swipe). Defaults to closing it. */
+  onDismiss?: () => void;
 }): OrtKarte | null {
   const { map, container, features } = args;
+  const announce = announcer(container);
   const template = container.querySelector<HTMLTemplateElement>(
     "template[data-ort-karte-template]",
   );
@@ -338,7 +419,9 @@ export function bindOrtKarte(args: {
   function close(): void {
     for (const el of shown) el.remove();
     shown = [];
+    announce("");
   }
+  const dismiss = () => (args.onDismiss ?? close)();
 
   function leisteInset(): number {
     const leiste = document.querySelector(".filter-leiste");
@@ -416,7 +499,19 @@ export function bindOrtKarte(args: {
     setText(card, "[data-ort-alle-text]", model.fuss.label);
     card
       .querySelector("[data-auswahl-schliessen]")
-      ?.addEventListener("click", close);
+      ?.addEventListener("click", dismiss);
+    bindSwipeDown(card, {
+      narrow: () => window.matchMedia(NARROW_QUERY).matches,
+      onSwipe: dismiss,
+      // A list that scrolls keeps its own swipe.
+      ignore: (target) => {
+        const scroll =
+          target instanceof Element
+            ? target.closest("[data-ort-scroll]")
+            : null;
+        return scroll !== null && scroll.scrollHeight > scroll.clientHeight;
+      },
+    });
 
     const wide = window.matchMedia(WIDE_QUERY).matches;
     const size = canvasCssSize(map.getCanvas());
@@ -437,7 +532,7 @@ export function bindOrtKarte(args: {
       card: { w: cardWidth, h: height },
       viewport,
       insets: {
-        top: viewportFadePx(viewport.w, fullscreen),
+        top: auswahlTopInset(viewport.w, fullscreen),
         bottom: leisteInset(),
       },
       wide,
@@ -454,51 +549,61 @@ export function bindOrtKarte(args: {
       container.append(steg);
       shown.push(steg);
     }
-    if (placement.pan) {
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      map.panBy([-placement.pan.dx, -placement.pan.dy], {
-        duration: reduced ? 0 : 300,
-      });
-    }
+    shiftCamera(map, placement.pan, window.matchMedia(REDUCED_QUERY).matches);
+    announce(ortAnsage(model.titel, model.anzahl));
+    const firstRow = card.querySelector<HTMLElement>(".ort-karte__link");
+    const target =
+      firstRow ?? card.querySelector<HTMLElement>("[data-ort-alle]");
+    target?.focus({ preventScroll: true });
   }
 
   return {
     close,
-    openPin({ pinId, type, offset }) {
+    isOpen: () => shown.length > 0,
+    ortOfPin({ pinId, type }) {
       const pin = features.features.find((f) => f.properties?.id === pinId);
-      if (pin?.geometry.type !== "Point") return false;
-      const coordinates = pin.geometry.coordinates;
-      const stack = stapelBei(features.features, coordinates);
+      if (pin?.geometry.type !== "Point") return null;
+      const stack = stapelBei(features.features, pin.geometry.coordinates);
       const sameType =
         type === null
           ? stack
           : stack.filter((f) => f.properties?.entitaet === type);
-      if (sameType.length < 2) return false;
-      show(stapelEintraege(stack), coordinates, offset, SINGLE_RADIUS);
-      return true;
+      if (sameType.length < 2) return null;
+      return stapelEintraege(stack)[0]?.ort || null;
     },
-    async openCluster({ source, clusterId, offset }) {
+    async ortOfCluster({ source, clusterId }) {
       const leaves = await source.getClusterLeaves(
         clusterId,
         Number.MAX_SAFE_INTEGER,
         0,
       );
       const spot = leaves[0]?.geometry;
-      if (spot?.type !== "Point") return false;
+      if (spot?.type !== "Point") return null;
       const coordinates = spot.coordinates;
       const together = leaves.every(
         (leaf) =>
           leaf.geometry.type === "Point" &&
           gleicherOrt(leaf.geometry.coordinates, coordinates),
       );
-      if (!together) return false;
+      if (!together) return null;
+      return (
+        stapelEintraege(stapelBei(features.features, coordinates))[0]?.ort ||
+        null
+      );
+    },
+    openOrt({ ort, offset, radius }) {
+      const at = features.features.find(
+        (f) => f.properties?.ort === ort && f.geometry.type === "Point",
+      );
+      if (at?.geometry.type !== "Point") return false;
+      const coordinates = at.geometry.coordinates;
+      const stack = stapelEintraege(stapelBei(features.features, coordinates));
+      if (stack.length === 0) return false;
       show(
-        stapelEintraege(stapelBei(features.features, coordinates)),
+        stack,
         coordinates,
         offset,
-        STACK_RADIUS,
+        radius === "pin" ? SINGLE_RADIUS : STACK_RADIUS,
       );
       return true;
     },

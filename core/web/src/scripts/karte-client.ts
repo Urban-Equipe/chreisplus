@@ -36,7 +36,9 @@ import {
 import type { EntityTypeKey } from "../lib/theme/types";
 import { bindAuswahl, bindOrtKarte, isSinglePin } from "./karte-auswahl";
 import {
+  type AuswahlRef,
   bindKarteVollbild,
+  bindLeereKarteSchliesst,
   neigungToggleName,
   pinClickAction,
   vollbildFitMaxZoom,
@@ -464,6 +466,51 @@ export function revealCluster(
   else map.easeTo(camera);
 }
 
+export function typeFromPinSource(sourceId: string): EntityTypeKey | null {
+  for (const type of PIN_DRAW_ORDER) {
+    if (pinSourceId(type) === sourceId) return type;
+  }
+  return null;
+}
+
+/**
+ * Which marker the Ort-Karte anchors on. A tap says it (`radius` is set).
+ * A ref from the URL does not, so it falls back to the first type drawn at
+ * the ort and a stack radius when that type clusters and the map is zoomed out.
+ */
+export function ortAnchor(args: {
+  ref: { type?: EntityTypeKey | null; radius?: "pin" | "stapel" };
+  spotTypes: ReadonlySet<unknown>;
+  clusters: (type: EntityTypeKey) => boolean;
+  zoom: number;
+}): { type: EntityTypeKey | null; radius: "pin" | "stapel" } {
+  const { ref } = args;
+  if (ref.radius !== undefined) {
+    return { type: ref.type ?? null, radius: ref.radius };
+  }
+  const type =
+    PIN_DRAW_ORDER.find((candidate) => args.spotTypes.has(candidate)) ?? null;
+  const stapel = type !== null && args.clusters(type) && args.zoom <= 14;
+  return { type, radius: stapel ? "stapel" : "pin" };
+}
+
+/**
+ * Closing a card on a map without fullscreen has no handle that moves focus.
+ * The card's title link is gone by then, so the container takes it.
+ */
+export function dismissCards(args: {
+  vollbild: { closeAuswahl(): void } | null;
+  container: { focus(options?: FocusOptions): void };
+  closeCards: () => void;
+}): void {
+  if (args.vollbild) {
+    args.vollbild.closeAuswahl();
+    return;
+  }
+  args.closeCards();
+  args.container.focus({ preventScroll: true });
+}
+
 /**
  * `circle-translate` moves the painted pin in screen pixels. The popup has to
  * follow that point, not the geographic coordinate underneath.
@@ -624,6 +671,8 @@ export function mountKarte(opts: {
     });
   let areaBounds: maplibregl.LngLatBounds | null = null;
   let vollbild: ReturnType<typeof bindKarteVollbild> | null = null;
+  /** Set where the cards are bound. The fullscreen map calls it once it is framed. */
+  let showAuswahl: (ref: AuswahlRef | null) => void = () => {};
   const sole = soleEntityType(opts.features.features);
   maplibregl.setWorkerUrl(workerUrl);
   registerPmtilesProtocol();
@@ -781,6 +830,9 @@ export function mountKarte(opts: {
         toggleGestures: strip,
         reducedMotion: () =>
           window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        onAuswahl: (ref) => {
+          showAuswahl(ref);
+        },
       });
     }
     map.getCanvasContainer().addEventListener(
@@ -812,6 +864,9 @@ export function mountKarte(opts: {
         toggleGestures: true,
         reducedMotion: () =>
           window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        onAuswahl: (ref) => {
+          showAuswahl(ref);
+        },
       });
     }
     map.getCanvasContainer().addEventListener(
@@ -1032,15 +1087,93 @@ export function mountKarte(opts: {
     );
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
     let openingPopup = false;
+    const dismiss = () =>
+      dismissCards({
+        vollbild,
+        container: opts.container,
+        closeCards: () => {
+          auswahl?.close();
+          ortKarte?.close();
+        },
+      });
     const auswahl = bindAuswahl({
       map,
       container: opts.container,
       list: list ?? null,
+      onDismiss: dismiss,
     });
     const ortKarte = bindOrtKarte({
       map,
       container: opts.container,
       features: opts.features,
+      onDismiss: dismiss,
+    });
+    const cardOpen = () =>
+      vollbild
+        ? vollbild.auswahl() !== null
+        : Boolean(auswahl?.isOpen() || ortKarte?.isOpen());
+    const markerOffset = (type: EntityTypeKey | null): [number, number] =>
+      type ? viewPinOffset(type, mode, sole) : [0, 0];
+    const entityTypeOf = (value: unknown): EntityTypeKey | null =>
+      PIN_DRAW_ORDER.find((type) => type === value) ?? null;
+
+    showAuswahl = (ref) => {
+      if (ref === null) {
+        auswahl?.close();
+        ortKarte?.close();
+        return;
+      }
+      if (ref.kind === "ort") {
+        const spot = opts.features.features.filter(
+          (feature) => feature.properties?.ort === ref.ort,
+        );
+        const { type, radius } = ortAnchor({
+          ref,
+          spotTypes: new Set(spot.map((f) => f.properties?.entitaet)),
+          clusters: (candidate) =>
+            karteAddsClusterUi(
+              mode,
+              featuresOfType(opts.features, candidate).features.length,
+            ),
+          zoom: map.getZoom(),
+        });
+        auswahl?.close();
+        ortKarte?.openOrt({
+          ort: ref.ort,
+          offset: markerOffset(type),
+          radius,
+        });
+        return;
+      }
+      const pin = opts.features.features.find(
+        (feature) => feature.properties?.id === ref.id,
+      );
+      if (pin?.geometry.type !== "Point") return;
+      const [lon, lat] = pin.geometry.coordinates;
+      if (typeof lon !== "number" || typeof lat !== "number") return;
+      ortKarte?.close();
+      auswahl?.open(
+        pin.properties,
+        [lon, lat],
+        markerOffset(entityTypeOf(pin.properties?.entitaet)),
+      );
+    };
+    /** In fullscreen the URL follows the card. Elsewhere the card just shows. */
+    const selectAuswahl = (ref: AuswahlRef) => {
+      if (vollbild) vollbild.selectAuswahl(ref);
+      else showAuswahl(ref);
+    };
+
+    if (!vollbild) {
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && cardOpen()) dismiss();
+      });
+    }
+    bindLeereKarteSchliesst({
+      map,
+      layerIds: [...clusterLayerIds, ...pointLayerIds],
+      cardOpen,
+      dismiss,
     });
 
     if (list && back) {
@@ -1067,15 +1200,12 @@ export function mountKarte(opts: {
 
     for (const layerId of clusterLayerIds) {
       map.on("click", layerId, async (event) => {
-        if (
-          pinClickAction({
-            strip: strip || hero,
-            fullscreen: fullscreenNow(),
-            hasCardTarget: false,
-          }) === "ignore"
-        ) {
-          return;
-        }
+        const action = pinClickAction({
+          strip: strip || hero,
+          fullscreen: fullscreenNow(),
+          hasCardTarget: false,
+        });
+        if (action === "vollbild" && !vollbild) return;
         const feature = event.features?.find(
           (candidate) => candidate.geometry.type === "Point",
         );
@@ -1091,18 +1221,19 @@ export function mountKarte(opts: {
 
         const source = map.getSource(sourceId) as GeoJSONSource;
         // A cluster of pins at one spot never splits: it is a stack.
-        const stackType = PIN_DRAW_ORDER.find(
-          (type) => pinSourceId(type) === sourceId,
-        );
-        const stacked = await ortKarte?.openCluster({
-          source,
-          clusterId,
-          offset: stackType ? viewPinOffset(stackType, mode, sole) : [0, 0],
-        });
-        if (stacked) {
-          auswahl?.close();
+        const ort = await ortKarte?.ortOfCluster({ source, clusterId });
+        if (ort) {
+          selectAuswahl({
+            kind: "ort",
+            ort,
+            type: typeFromPinSource(sourceId),
+            radius: "stapel",
+          });
           return;
         }
+        // The closed strip has no gesture for a cluster of different places.
+        if (action === "vollbild") return;
+        if (cardOpen()) dismiss();
         const zoom = await source.getClusterExpansionZoom(clusterId);
         revealCluster(
           map,
@@ -1148,29 +1279,22 @@ export function mountKarte(opts: {
         fullscreen: fullscreenNow(),
         hasCardTarget: Boolean(list && back && typeof pinId === "string"),
       });
-      if (action === "ignore") return;
+      if (action === "vollbild" && !vollbild) return;
       const pinType = typeFromPointLayer(
         typeof layerId === "string" ? layerId : "",
       );
-      if (
-        typeof pinId === "string" &&
-        ortKarte?.openPin({
-          pinId,
-          type: pinType,
-          offset: pinType ? viewPinOffset(pinType, mode, sole) : [0, 0],
-        })
-      ) {
-        auswahl?.close();
-        return;
+      if (typeof pinId === "string") {
+        const ort = ortKarte?.ortOfPin({ pinId, type: pinType });
+        if (ort) {
+          selectAuswahl({ kind: "ort", ort, type: pinType, radius: "pin" });
+          return;
+        }
+        if (auswahl && isSinglePin(clicked.properties)) {
+          selectAuswahl({ kind: "pin", id: pinId });
+          return;
+        }
       }
-      if (auswahl && isSinglePin(clicked.properties)) {
-        ortKarte?.close();
-        const shift: [number, number] = pinType
-          ? viewPinOffset(pinType, mode, sole)
-          : [0, 0];
-        auswahl.open(clicked.properties, [lon, lat], shift);
-        return;
-      }
+      if (action === "vollbild") return;
       if (action === "card" && list && back && typeof pinId === "string") {
         const card = revealPinnedCard({ list, id: pinId, back });
         if (!card) return;
@@ -1211,11 +1335,12 @@ export function mountKarte(opts: {
     for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
       map.on("mouseenter", layer, () => {
         if (
+          clusterLayerIds.includes(layer) &&
           pinClickAction({
             strip: strip || hero,
             fullscreen: fullscreenNow(),
             hasCardTarget: false,
-          }) === "ignore"
+          }) === "vollbild"
         ) {
           return;
         }

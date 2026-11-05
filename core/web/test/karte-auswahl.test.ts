@@ -2,11 +2,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  auswahlTopInset,
   decoratePinCard,
   fallbackCard,
   isSinglePin,
+  ortAnsage,
   panOffset,
   pickSourceCard,
+  pinAnsage,
+  shiftCamera,
   stemStyle,
   TITLE_ID,
 } from "../src/scripts/karte-auswahl";
@@ -305,6 +309,92 @@ describe("panOffset and stemStyle", () => {
   });
 });
 
+describe("shiftCamera", () => {
+  /** Flat map: 1px is 0.001 degrees, the center sits at 500/400. */
+  function fakeMap() {
+    const calls: Array<{ type: string; center: unknown; duration?: number }> =
+      [];
+    return {
+      calls,
+      project: ([lng, lat]: [number, number]) => ({
+        x: 500 + (lng - 8) * 1000,
+        y: 400 - (lat - 47) * 1000,
+      }),
+      getCenter: () => ({ lng: 8, lat: 47 }),
+      unproject: ([x, y]: [number, number]) => ({
+        lng: 8 + (x - 500) / 1000,
+        lat: 47 - (y - 400) / 1000,
+      }),
+      easeTo(camera: { center: unknown; duration: number }) {
+        calls.push({ type: "easeTo", ...camera });
+      },
+      jumpTo(camera: { center: unknown }) {
+        calls.push({ type: "jumpTo", ...camera });
+      },
+    };
+  }
+
+  it("eases once by the pan, against the marker shift", () => {
+    const map = fakeMap();
+    shiftCamera(map, { dx: 0, dy: 40 }, false);
+    expect(map.calls).toEqual([
+      { type: "easeTo", center: { lng: 8, lat: 47.04 }, duration: 300 },
+    ]);
+  });
+
+  it("jumps instead when the user wants less motion", () => {
+    const map = fakeMap();
+    shiftCamera(map, { dx: 12, dy: -30 }, true);
+    expect(map.calls).toEqual([
+      { type: "jumpTo", center: { lng: 7.988, lat: 46.97 } },
+    ]);
+  });
+
+  it("stays put without a pan", () => {
+    const map = fakeMap();
+    shiftCamera(map, undefined, false);
+    expect(map.calls).toEqual([]);
+  });
+});
+
+describe("auswahlTopInset", () => {
+  it("keeps clear of the paper fade over the fullscreen map", () => {
+    // why: viewportFadePx is 0 in fullscreen, but the header fade is 200/222px there.
+    expect(auswahlTopInset(1440, true)).toBe(200);
+    expect(auswahlTopInset(1024, true)).toBe(200);
+    expect(auswahlTopInset(1023, true)).toBe(222);
+    expect(auswahlTopInset(390, true)).toBe(222);
+  });
+
+  it("keeps the strip's fade when the map is not fullscreen", () => {
+    expect(auswahlTopInset(1440, false)).toBe(246);
+    expect(auswahlTopInset(390, false)).toBe(262);
+  });
+});
+
+describe("live announcement", () => {
+  it("names the pin and its type", () => {
+    expect(pinAnsage("Muraltengut", "Treffpunkt")).toBe(
+      "Muraltengut, Treffpunkt",
+    );
+    expect(pinAnsage("Muraltengut", "")).toBe("Muraltengut");
+  });
+
+  it("names the place and the count of its Aktivitäten", () => {
+    expect(ortAnsage("GZ Wollishofen", 66)).toBe(
+      "GZ Wollishofen, 66 Aktivitäten",
+    );
+  });
+
+  it("ships a polite live line next to the pin dialog", () => {
+    const markup = readFileSync(
+      join(webRoot, "src/components/KartenAuswahl.astro"),
+      "utf8",
+    );
+    expect(markup).toMatch(/aria-live="polite"[^>]*data-karte-auswahl-ansage/);
+  });
+});
+
 describe("pin card markup and wiring", () => {
   const read = (path: string) => readFileSync(join(webRoot, path), "utf8");
 
@@ -406,5 +496,14 @@ describe("pin card markup and wiring", () => {
     const client = read("src/scripts/karte-client.ts");
     expect(client).toContain("bindAuswahl");
     expect(client).toContain("isSinglePin");
+  });
+
+  it("routes every pin tap through the fullscreen selection and closes on bare map", () => {
+    const client = read("src/scripts/karte-client.ts");
+    expect(client).toContain("vollbild.selectAuswahl");
+    expect(client).toContain("bindLeereKarteSchliesst");
+    // why: the card moves the camera once, with easeTo or jumpTo, never panBy.
+    expect(client).not.toContain("panBy");
+    expect(read("src/scripts/karte-auswahl.ts")).not.toContain("panBy");
   });
 });
