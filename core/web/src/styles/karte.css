@@ -131,6 +131,10 @@
   }
 }
 
+.karte-attribution__kurz {
+  display: none;
+}
+
 .karte-attribution {
   margin-block: 0.4rem 0;
   color: color-mix(
@@ -234,6 +238,14 @@
   }
 }
 
+body:has(.karte-wrap--streifen) {
+  margin-block-start: 0;
+}
+
+body:has(.karte-wrap--vollbild) {
+  margin-block-start: 0;
+}
+
 .page-shell:has(.karte-wrap--streifen) {
   position: relative;
 }
@@ -298,11 +310,15 @@
   z-index: 3;
   top: 0.75rem;
   inset-inline-end: 16px;
-  display: flex;
+  display: none;
   flex-direction: column;
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
+}
+
+.karte-wrap--vollbild .karte-streifen__steuerung {
+  display: flex;
 }
 
 .karte-streifen__steuerung button {
@@ -355,6 +371,15 @@
 }
 
 @media (max-width: 63.999rem) {
+  .karte-attribution__lang {
+    display: none;
+  }
+
+  .karte-attribution__kurz {
+    display: inline;
+    white-space: nowrap;
+  }
+
   .karte-wrap--streifen .karte-attribution {
     left: 12px;
     bottom: 12px;
@@ -520,7 +545,7 @@ html:has(.karte-wrap--vollbild) {
 }
 
 html:has(.karte-wrap--vollbild) .satz-titel {
-  position: relative;
+  position: absolute;
   z-index: 5;
 }
 
@@ -542,8 +567,29 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
   touch-action: none;
 }
 
-.karte-wrap--streifen.karte-wrap--vollbild::before {
-  content: none;
+.karte-wrap--streifen.karte-wrap--vollbild::before,
+.karte-wrap--hero.karte-wrap--vollbild::before {
+  content: "";
+  background: linear-gradient(
+    to bottom,
+    var(--color-paper, #fff) 0,
+    var(--color-paper, #fff) 222px,
+    color-mix(in srgb, var(--color-paper, #fff) 55%, transparent) 240px,
+    transparent 262px
+  );
+}
+
+@media (min-width: 64rem) {
+  .karte-wrap--streifen.karte-wrap--vollbild::before,
+  .karte-wrap--hero.karte-wrap--vollbild::before {
+    background: linear-gradient(
+      to bottom,
+      var(--color-paper, #fff) 0,
+      var(--color-paper, #fff) 200px,
+      color-mix(in srgb, var(--color-paper, #fff) 55%, transparent) 222px,
+      transparent 246px
+    );
+  }
 }
 
 .karte-wrap--streifen.karte-wrap--vollbild .karte-canvas {
@@ -593,10 +639,6 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
   margin: 0;
   transform: none;
   touch-action: none;
-}
-
-.karte-wrap--hero.karte-wrap--vollbild::before {
-  content: none;
 }
 
 .karte-wrap--hero.karte-wrap--vollbild .karte-canvas,

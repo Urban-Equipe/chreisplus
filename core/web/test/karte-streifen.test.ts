@@ -13,6 +13,7 @@ import {
   stripFitBoundsOptions,
   stripForwardsTouchMove,
 } from "../src/lib/karte/layout";
+import { viewportFadePx } from "../src/lib/karte/viewport-cards";
 import { webRoot } from "./helpers/build-harness";
 
 const zurichCamera: CameraConfig = {
@@ -71,7 +72,7 @@ describe("strip camera", () => {
     ).toEqual({
       bearing: 78,
       pitch: 62,
-      padding: { top: 200, right: 24, bottom: 24, left: 24 },
+      padding: { top: 255, right: 24, bottom: 24, left: 24 },
     });
     expect(
       stripCameraFor({
@@ -83,7 +84,7 @@ describe("strip camera", () => {
     ).toEqual({
       bearing: -12,
       pitch: 55,
-      padding: { top: 250, right: 24, bottom: 24, left: 24 },
+      padding: { top: 271, right: 24, bottom: 24, left: 24 },
     });
   });
 
@@ -126,6 +127,26 @@ describe("strip camera", () => {
     ).toBe(0);
   });
 
+  it("keeps a projected pin below the fade plus its radius", () => {
+    // why: padding stopped inside the paper fade, so the top pin was half covered, and the body margin started the strip at 24px.
+    const pinRadius = 9;
+    for (const width of [1440, 390]) {
+      const camera = stripCameraFor({
+        kreis: 2,
+        canvasPx: width,
+        config: zurichCamera,
+        reducedMotion: false,
+      });
+      expect(camera.padding.top).toBeGreaterThanOrEqual(
+        viewportFadePx(width, false) + pinRadius,
+      );
+    }
+    const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
+    expect(css).toMatch(
+      /body:has\(\.karte-wrap--streifen\)\s*\{[^}]*margin-block-start:\s*0/s,
+    );
+  });
+
   it("passes that camera into fitBounds without animating the first frame", () => {
     const camera = stripCameraFor({
       kreis: 2,
@@ -136,8 +157,8 @@ describe("strip camera", () => {
     expect(stripFitBoundsOptions(camera)).toEqual({
       bearing: 78,
       pitch: 62,
-      padding: { top: 200, right: 24, bottom: 24, left: 24 },
-      maxZoom: 15,
+      padding: { top: 255, right: 24, bottom: 24, left: 24 },
+      maxZoom: 16,
       duration: 0,
     });
   });
@@ -269,6 +290,31 @@ describe("strip markup and CSS", () => {
     );
   });
 
+  it("shows the zoom column only in fullscreen", () => {
+    // why: the closed strip takes no gestures, and the column covered the sentence.
+    expect(css).toMatch(
+      /\.karte-streifen__steuerung\s*\{[^}]*display:\s*none/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--vollbild \.karte-streifen__steuerung\s*\{[^}]*display:\s*flex/s,
+    );
+    expect(client.match(/bindSteuerung\(wrap\)/g)).toHaveLength(2);
+  });
+
+  it("shortens the attribution to one line below 64rem", () => {
+    expect(astro).toContain(
+      "Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps",
+    );
+    expect(astro).toContain("© OSM · Protomaps");
+    expect(css).toMatch(/\.karte-attribution__kurz\s*\{[^}]*display:\s*none/s);
+    expect(css).toMatch(
+      /@media \(max-width:\s*63\.999rem\)\s*\{[\s\S]*?\.karte-attribution__lang\s*\{[^}]*display:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*63\.999rem\)\s*\{[\s\S]*?\.karte-attribution__kurz\s*\{[^}]*white-space:\s*nowrap/,
+    );
+  });
+
   it("frames the zoom column in ink on paper with square corners", () => {
     expect(css).toMatch(
       /\.karte-streifen__steuerung\s*\{[^}]*border:\s*2px solid var\(--color-ink/s,
@@ -327,5 +373,11 @@ describe("strip markup and CSS", () => {
   it("passes the Kreis into the map and keeps the filter bar", () => {
     expect(seite).toContain("kreis={state.kreis}");
     expect(seite).toContain("<FilterBar");
+  });
+
+  it("draws the filtered Kreis or Quartier on the strip", () => {
+    // why: the outline used to exist only on the Kreis hero.
+    expect(seite).toContain("loadAreaOutline");
+    expect(seite).toContain("quartierJson={outline");
   });
 });

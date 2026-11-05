@@ -138,10 +138,10 @@ test("opens from the button and from the URL, and Escape returns focus", async (
   expect(stacked).toEqual({ header: true, title: true, bar: true });
   const fitted = await page.evaluate(() => window.__karteCalls);
   expect(
-    fitted.some((call) => call.type === "fit" && call.paddingTop === 290),
-  ).toBe(true);
-  expect(
-    fitted.some((call) => call.type === "easeTo" && call.pitch === 45),
+    fitted.some(
+      (call) =>
+        call.type === "fit" && call.paddingTop === 290 && call.pitch === 45,
+    ),
   ).toBe(true);
   expect(
     await page.evaluate(
@@ -213,9 +213,10 @@ test("reduced motion jumps the fullscreen camera", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`${origin}/`);
   await page.getByRole("button", { name: "Karte vergrössern" }).click();
-  const calls = await page.evaluate(() =>
-    window.__karteCalls.map((call) => call.type),
+  const calls = await page.evaluate(() => window.__karteCalls);
+  // why: fullscreen fits the pins in place; reduced motion does that without an ease.
+  expect(calls.some((call) => call.type === "fit" && call.duration === 0)).toBe(
+    true,
   );
-  expect(calls).toContain("jumpTo");
-  expect(calls).not.toContain("easeTo");
+  expect(calls.map((call) => call.type)).not.toContain("easeTo");
 });

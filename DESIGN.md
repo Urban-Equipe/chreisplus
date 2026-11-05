@@ -421,15 +421,14 @@ Decided 2026-11-04 on the canvas “Treffpunkte-Karte · Varianten” (chosen: C
 
 Shipped beside the canvas, on purpose:
 
-- The closed strip keeps the zoom and 2D column from Map controls. Canvas image 01 leaves that column out.
-- A Quartier outline is the Kreis hero, not a polygon on the filtered Karte strip. Canvas image 01 draws one on Enge.
 - `?karte=voll` fits the pins once the canvas is the viewport. The map is created inside the closed strip, and the fullscreen padding does not fit that strip.
 
+- **Area outline:** a filtered Kreis or Quartier draws its boundary on the strip and in full screen, the same paint as the Kreis hero: fill `{colors.primary-light}` at 40%, line ink at 1.6px. The whole city has no outline.
 - **Strip, closed:** the map runs full-bleed from the top of the page, behind the header, with no frame. Height 440px from 64rem (first card row at about 464px), 430px below (cards at about 446px). A paper fade lies over the top so the header and the filter sentence stay legible: solid paper to 200px, 55% at 222px, clear at 246px (below 64rem: 222 / 240 / 262px). The fade is a CSS gradient on an overlay, not a MapLibre layer.
 - **Tilt:** the strip is a tilted view: pitch 62° from 64rem, 55° below. The bearing turns the area across the strip (Kreis 2: 78° wide, −12° narrow). `fitBounds` gets `padding.top` 200 (narrow 250) so no pin sits under the fade. Closed, the map takes no gestures (no drag, scroll zoom or touch pan): it shows where, and it cannot trap the page scroll on mobile.
 - **Strip chrome:** “Karte vergrössern” (secondary button with the expand glyph) bottom-right, the attribution (Regular 0.75rem on paper at 85%) bottom-left, both 16px (narrow 12px) from the edges.
 - **Full screen:** “Karte vergrössern” makes the map fill the viewport (`100dvh`). Header and filter sentence stay on top, the Filterleiste stays at the bottom and now filters the pins directly. Pitch drops to 45° (narrow 38°), camera padding top about 290 and bottom about 230 (narrow 230 / 190). All gestures work. The page scroll is locked, focus moves into the map, and the state is in the URL (`?karte=voll`) so Back and shared links work. Escape and “Karte verkleinern” close it and return focus to the button.
-- **Map controls:** one column with a 2px ink frame, paper, square, top-right under the header: zoom in, zoom out, and a “2D” toggle (`aria-pressed`, accessible name “Neigung ausschalten”) that sets the pitch to 0. `prefers-reduced-motion: reduce` starts in 2D and swaps camera states without animation. The old season frame on the zoom control goes.
+- **Map controls:** one column with a 2px ink frame, paper, square: zoom in, zoom out, and a “2D” toggle (`aria-pressed`, accessible name “Neigung ausschalten”) that sets the pitch to 0. It is absent on the closed strip and the closed hero, which take no gestures. In full screen it sits top-right, below the header, clear of the logo and the menu. `prefers-reduced-motion: reduce` starts in 2D and swaps camera states without animation. The old season frame on the zoom control goes.
 - **Cards follow the view:** the cards below list what is visible on the map. With a tilted map, take the polygon of the four unprojected canvas corners instead of `getBounds()` (its bounding box covers far too much) and leave out the faded top band.
 
 #### Map markers
@@ -447,7 +446,7 @@ Decided 2026-11-04: the map moves from the end of the start page and the Kreis l
 - **Wide (64rem+):** the map is 620px high, full-bleed behind the header. The text column sits left on paper (start 700px wide, title at 176px; Kreis 480px, title at 226px) and the map shows through on the right. Three fades: top, solid paper to 110px and clear at 190px; bottom, clear from 540px into paper at 620px; sideways, solid paper to 700px (Kreis 640px), 60% at +80px, clear at +180px. The camera uses `padding.left` 760 so the pins sit right of the text. Start shows the whole city (pitch 52°), Kreis its Quartiere outlined (pitch 58°).
 - **Narrow:** text on top, the map under it as a 480px strip with the top fade solid to 272px (Kreis 214px), clear 44px later.
 - **Hero title on one line:** see Hero in Typography (`white-space: nowrap`, at most 3.5rem from 64rem, 1.75rem at the narrowest). The start title keeps its primary-light marker; the Kreis chooser (“Was läuft im”, select, Weiter) stays under the text.
-- **Legend:** under the text, 556px from the top (narrow 494px): a 20px type-colour dot with a 2px ink ring, the type name in Black 0.875rem and the count in Regular. Start lists all three types, Kreis the types present.
+- **Legend:** under the text, 556px from the top (narrow 494px): a 20px type-colour dot with a 2px ink ring, the type name in Black 0.875rem and the count in Regular. Start and Kreis list only the types that have pins on the map, and the number is that pin count.
 - “Karte vergrössern” opens the same full screen; there the Filter-Blatt gains the “Was” section.
 - **Open data issues:** one Aktivität is geocoded at 47.948° N, about 60 km north of the city; at city zoom the three cluster sets overlap heavily (clustering per Kreis at low zoom is worth testing).
 
@@ -459,8 +458,7 @@ Shipped beside the canvas, on purpose:
 
 - The sentence says «im Kreis N». The canvas says «in Kreis N». Quartier stays «in Enge», no place stays «in ganz Zürich».
 - Ansicht on Aktivitäten is Karte, Agenda, and Liste. The canvas shows Karte and Agenda only. Liste is there because the header no longer carries the view switch.
-- The sheet has no close control. Escape closes it and returns focus.
-- Categories are the 44px circles in this section, not icons.
+- Escape, the close control, and a click on the backdrop close the sheet and return focus.
 - The badge counts filter groups (place, categories, time, search text). Enge plus one category is 2. The canvas counts each label, so the same state is 3.
 
 - **Filter sentence:** directly under the header, the page says what it shows, as one sentence, and that sentence is the visible `h1`:
@@ -476,7 +474,7 @@ Shipped beside the canvas, on purpose:
   2. **Ansicht** (Aktivitäten only): Karte | Agenda, with icons
   3. **Ab wann** (Agenda only): Heute · Morgen · Wochenende · Anderes Datum … (native date input, `min` = today)
   4. **Ort:** Ganze Stadt; Kreis 1–12 as a 12-column grid of square options; then “Quartier im Kreis N” with the Quartiere of the chosen Kreis (new)
-  5. **Was möchtest du machen?:** the category circles (44px, ink ring; selected takes the type fill), multiple choice
+  5. **Was möchtest du machen?:** the category circles (44px, ink ring, the category icon in ink, the name underneath; selected takes the type fill), multiple choice
 
   Options are 2.75rem rectangles with a 2px ink frame, Black 0.875rem uppercase; pressed is primary fill (`aria-pressed`). Footer row under a 2px ink rule: “Alles zurücksetzen” (narrow: “Zurücksetzen”) as a text link on the left, the primary “Anzeigen” on the right, which with JS counts live (“18 Treffpunkte anzeigen”). Choices apply only on Anzeigen. Without JS the form submits to today's filter URLs. Escape closes the sheet and returns focus to the button or sentence link that opened it.
 - **Narrow header on Karte and Agenda:** logo and menu only; AnsichtNav leaves the header because the view switch is in the Filter-Blatt.

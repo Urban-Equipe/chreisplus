@@ -30,7 +30,8 @@ const pins = {
 const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 describe("locator vs browse map mode", () => {
-  it("disables clustering for locator and keeps browse cluster radius", () => {
+  it("disables clustering for locator and for a strip of 40 pins or fewer", () => {
+    // why: 17 Treffpunkte in Enge were one cluster; a closed strip clusters only above 40 pins.
     expect(pinSourceOptions(empty, "locator")).toEqual({
       type: "geojson",
       data: empty,
@@ -39,16 +40,40 @@ describe("locator vs browse map mode", () => {
     expect(pinSourceOptions(empty, "browse")).toEqual({
       type: "geojson",
       data: empty,
+      cluster: false,
+    });
+    const many: FeatureCollection = {
+      type: "FeatureCollection",
+      features: Array.from({ length: 41 }, (_, index) => ({
+        type: "Feature",
+        properties: { id: String(index) },
+        geometry: { type: "Point", coordinates: [8.5, 47.3] },
+      })),
+    };
+    expect(pinSourceOptions(many, "browse")).toMatchObject({
       cluster: true,
       clusterMaxZoom: 14,
       clusterRadius: 40,
     });
   });
 
+  it("keeps pin clicks when a strip does not cluster", () => {
+    // why: the 40-pin gate also skipped popups, so Enge pins did nothing in fullscreen.
+    const client = readFileSync(
+      join(webRoot, "src/scripts/karte-client.ts"),
+      "utf8",
+    );
+    expect(client).toContain(
+      'if (mode !== "locator" && (kartePinsClickable(layout) || strip || hero))',
+    );
+    expect(client).toMatch(/clusterLayerIds = PIN_DRAW_ORDER\.flatMap/);
+  });
+
   it("skips cluster layers and pin popups in locator mode", () => {
-    expect(karteAddsClusterUi("locator")).toBe(false);
-    expect(karteAddsClusterUi("browse")).toBe(true);
-    expect(karteAddsClusterUi("area")).toBe(true);
+    expect(karteAddsClusterUi("locator", 80)).toBe(false);
+    expect(karteAddsClusterUi("browse", 17)).toBe(false);
+    expect(karteAddsClusterUi("browse", 41)).toBe(true);
+    expect(karteAddsClusterUi("area", 41)).toBe(true);
   });
 
   it("prints the full count in marker text, shifted with the circle", () => {

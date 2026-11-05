@@ -220,7 +220,7 @@ void Astro.request.url;
             </form>
           </div>
           <ul class="start-legende">
-            {ENTITY_TYPE_KEYS.map((type) => (
+            {ENTITY_TYPE_KEYS.filter((type) => typeCounts[type] > 0).map((type) => (
               <li>
                 <span
                   class:list={[

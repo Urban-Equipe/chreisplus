@@ -2,6 +2,7 @@ export type CameraBearing = { breit: number; schmal: number };
 export type CameraConfig = {
   stadt: CameraBearing | null;
   kreis: Map<number, CameraBearing>;
+  kreisByQuartier?: ReadonlyMap<string, number>;
 };
 export type CameraPadding = {
   top: number;
@@ -22,8 +23,9 @@ const PITCH: Record<CameraContext, Record<CameraWidth, number>> = {
 
 const PADDING: Record<CameraContext, Record<CameraWidth, CameraPadding>> = {
   streifen: {
-    breit: { top: 200, right: 24, bottom: 24, left: 24 },
-    schmal: { top: 250, right: 24, bottom: 24, left: 24 },
+    // Fade ends at 246 / 262. The 9px pin radius must sit below that line.
+    breit: { top: 255, right: 24, bottom: 24, left: 24 },
+    schmal: { top: 271, right: 24, bottom: 24, left: 24 },
   },
   vollbild: {
     breit: { top: 290, right: 160, bottom: 230, left: 160 },
@@ -34,22 +36,28 @@ const PADDING: Record<CameraContext, Record<CameraWidth, CameraPadding>> = {
     schmal: { top: 230, right: 0, bottom: 0, left: 0 },
   },
   "hero-kreis": {
-    breit: { top: 170, right: 0, bottom: 0, left: 760 },
+    // Right padding keeps the eastern Quartiere (Leimbach) inside the frame.
+    breit: { top: 170, right: 48, bottom: 0, left: 760 },
     schmal: { top: 230, right: 0, bottom: 0, left: 0 },
   },
 };
 
 function bearingFor(
-  area: { kreis: number | null },
+  area: { kreis: number | null; quartier?: string | null },
   context: CameraContext,
   width: CameraWidth,
   config: CameraConfig,
 ): number {
+  const fromQuartier =
+    area.quartier != null && area.quartier !== ""
+      ? config.kreisByQuartier?.get(area.quartier)
+      : undefined;
+  const kreis = area.kreis ?? fromQuartier ?? null;
   let source: CameraBearing | null | undefined;
-  if (context === "hero-start" || area.kreis === null) {
+  if (context === "hero-start" || kreis === null) {
     source = config.stadt;
   } else {
-    source = config.kreis.get(area.kreis);
+    source = config.kreis.get(kreis);
   }
   if (source === null || source === undefined) {
     return 0;
@@ -58,7 +66,7 @@ function bearingFor(
 }
 
 export function cameraFor(
-  area: { kreis: number | null },
+  area: { kreis: number | null; quartier?: string | null },
   context: CameraContext,
   width: CameraWidth,
   config: CameraConfig,

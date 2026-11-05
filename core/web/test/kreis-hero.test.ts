@@ -2,7 +2,10 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadQuartierFeatures } from "../src/lib/export/load-config";
+import {
+  loadAreaOutline,
+  loadQuartierFeatures,
+} from "../src/lib/export/load-config";
 import { quartierOutlinePaint } from "../src/scripts/karte-client";
 import { webRoot } from "./helpers/build-harness";
 
@@ -56,6 +59,47 @@ describe("loadQuartierFeatures", () => {
     ).toBe("Eins");
     expect(loadQuartierFeatures(dir, 2).features).toHaveLength(1);
     expect(loadQuartierFeatures(dir, 9).features).toHaveLength(0);
+  });
+
+  it("returns the filtered Kreis or Quartier outline and nothing for the city", () => {
+    const dir = mkdtempSync(join(tmpdir(), "area-geo-"));
+    const geo = join(dir, "geo");
+    mkdirSync(geo, { recursive: true });
+    writeFileSync(
+      join(geo, "quartiere.geojson"),
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { name: "Enge", kreis: 2 },
+            geometry: { type: "Polygon", coordinates: [] },
+          },
+          {
+            type: "Feature",
+            properties: { name: "Wollishofen", kreis: 2 },
+            geometry: { type: "Polygon", coordinates: [] },
+          },
+          {
+            type: "Feature",
+            properties: { name: "Rathaus", kreis: 1 },
+            geometry: { type: "Polygon", coordinates: [] },
+          },
+        ],
+      }),
+      "utf8",
+    );
+    const enge = loadAreaOutline(dir, { kreis: null, quartier: "enge" });
+    expect(enge).not.toBeNull();
+    if (enge === null) return;
+    expect(enge.features).toHaveLength(1);
+    expect(
+      (enge.features[0] as { properties: { name: string } }).properties.name,
+    ).toBe("Enge");
+    expect(
+      loadAreaOutline(dir, { kreis: 2, quartier: null })?.features,
+    ).toHaveLength(2);
+    expect(loadAreaOutline(dir, { kreis: null, quartier: null })).toBeNull();
   });
 });
 
@@ -114,12 +158,25 @@ describe("Kreis hero page", () => {
     expect(css).toMatch(/font-weight:\s*400/);
   });
 
-  it("uses the narrow Kreis fade of 214px, not the start page's 272px", () => {
-    expect(css).toMatch(/height:\s*480px/);
-    expect(css).toMatch(/214px/);
-    expect(css).toMatch(/258px/);
-    expect(css).toMatch(/top:\s*494px/);
-    expect(css).not.toMatch(/272px/);
+  it("lays the narrow map out as a full-width strip under the text", () => {
+    // why: the strip sits under the title, so left 50% plus a second full-bleed shift and a 214px fade put the map at left -60 and the legend on the pins.
+    const narrow = css.slice(0, css.indexOf("@media (min-width: 64rem)"));
+    expect(narrow).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*left:\s*0/s,
+    );
+    expect(narrow).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*transform:\s*none/s,
+    );
+    expect(narrow).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*width:\s*100vw/s,
+    );
+    expect(narrow).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*height:\s*480px/s,
+    );
+    expect(narrow).not.toMatch(/left:\s*50%/);
+    expect(narrow).not.toMatch(/214px/);
+    expect(narrow).toMatch(/\.kreis-legende\s*\{[^}]*position:\s*static/s);
+    expect(narrow).not.toMatch(/top:\s*494px/);
   });
 
   it("fills the viewport when the Kreis hero is fullscreen", () => {
@@ -131,6 +188,31 @@ describe("Kreis hero page", () => {
     );
     expect(css).toMatch(
       /\.kreis-hero \.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*transform:\s*none/s,
+    );
+  });
+
+  it("collapses the Kreis title and legend onto one line in fullscreen", () => {
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.start-hero\.kreis-hero\s*\{[^}]*display:\s*flex/s,
+    );
+    // why: a z-index on the hero lifted the map over the header, so the logo vanished.
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.start-hero\.kreis-hero\s*\{[^}]*z-index:\s*auto/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.start-hero\.kreis-hero\s*\{[^}]*top:\s*calc\(112px/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.kreis-hero__copy\s*\{[^}]*z-index:\s*6/s,
+    );
+    expect(karteCss).toMatch(
+      /body:has\(\.karte-wrap--vollbild\)\s*\{[^}]*margin-block-start:\s*0/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.kreis-hero\s+\.start-hero__lead\s*\{[^}]*display:\s*none/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.kreis-legende\s*\{[^}]*position:\s*static/s,
     );
   });
 
@@ -154,7 +236,7 @@ describe("shared hero map branch", () => {
     expect(
       readFileSync(join(webRoot, "src/lib/karte/layout.ts"), "utf8"),
     ).toMatch(
-      /cameraFor\(\s*\{\s*kreis:\s*args\.kreis\s*\},\s*args\.layout,\s*cameraWidthFor\(args\.canvasPx\)/,
+      /cameraFor\(\s*\{\s*kreis:\s*args\.kreis,\s*quartier:\s*args\.quartier\s*\},\s*args\.layout,\s*cameraWidthFor\(args\.canvasPx\)/,
     );
     expect(client).toContain("STRIP_MAP_GESTURES");
     expect(client).toContain("STRIP_MAX_PITCH");

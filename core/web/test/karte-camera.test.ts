@@ -36,12 +36,28 @@ describe("cameraFor", () => {
     });
   });
 
+  it("Kreis hero wide keeps at least 48px on the right", () => {
+    // why: desktop Kreis 2 clipped Leimbach against the right edge.
+    const result = cameraFor({ kreis: 2 }, "hero-kreis", "breit", zurichCamera);
+    expect(result.padding.right).toBeGreaterThanOrEqual(48);
+  });
+
+  it("uses the Quartier Kreis bearing when no Kreis is selected", () => {
+    const result = cameraFor(
+      { kreis: null, quartier: "enge" },
+      "streifen",
+      "breit",
+      { ...zurichCamera, kreisByQuartier: new Map([["enge", 2]]) },
+    );
+    expect(result.bearing).toBe(78);
+  });
+
   it("Kreis 2 narrow streifen uses kreis bearing and streifen padding", () => {
     const result = cameraFor({ kreis: 2 }, "streifen", "schmal", zurichCamera);
     expect(result).toEqual({
       bearing: -12,
       pitch: 55,
-      padding: { top: 250, right: 24, bottom: 24, left: 24 },
+      padding: { top: 271, right: 24, bottom: 24, left: 24 },
     });
   });
 

@@ -37,14 +37,9 @@ Geprüft 2026-11-05 auf `feat/karte-filter`, Instanz Zürich (`CHREISPLUS_INSTAN
 
 Abweichungen von der Leinwand, jeweils mit Grund (auch in `DESIGN.md`, Map und Filters):
 
-- Geschlossener Streifen zeigt +/− und 2D. Bild 01 lässt die Spalte weg. `DESIGN.md` verlangt sie.
 - «im Kreis N», nicht «in Kreis N» (Festlegung 1). Quartier bleibt «in Enge».
 - Ansicht ist Karte, Agenda und Liste (Festlegung 2). Die Leinwand zeigt nur Karte und Agenda.
-- Kein Schliessen-Kreuz. Escape schliesst das Blatt.
-- Kategorien sind Kreise, keine Icons.
 - Die Badge zählt Filtergruppen (Ort, Kategorien, Zeit, Suchtext). Enge plus eine Kategorie ist 2, die Leinwand zählt 3 Labels.
-- Die Quartierfläche liegt auf dem Kreis-Hero, nicht auf dem gefilterten Kartenstreifen. Bild 01 zeichnet Enge als Polygon.
-- `?karte=voll` passt die Pins erst, wenn die Canvas die Viewport-Höhe hat. Beim Erzeugen ist sie noch der geschlossene Streifen; die Vollbild-Polsterung passt dort nicht, der erste Fit landete auf der Welt. Der Frame wartet auf `idle` und wiederholt einen leeren Fit.
 
 Fotos gegen Illustrationen, die eine Karte in der Agenda-Spalte und die Schrift sind Daten und Fonts, kein Layoutfehler.
 
@@ -65,3 +60,33 @@ Dazu aus dem Bau:
 
 - Wischen auf dem schmalen Streifen ist nur als Unit-Vertrag geprüft (Gesten aus, `touch-action: pan-y`, `touchmove` ruft `preventDefault` nicht). Kein Browser-Swipe.
 - Einträge ohne Quartier stehen mit leerem `q` im Index, damit der Zähler im Blatt mit der Liste übereinstimmt. Ein Ortsfilter zählt sie nicht.
+
+## Audit-Nachbesserung
+
+Gegen `5ac8065` (Baum identisch mit dem Squash `6db7865` auf `main`, PR #208 ist gemergt). Jeder Punkt ein Commit auf `feat/karte-filter`. Nachweis ist der Test; die 16 Zustände liegen danach erneut unter `core/web/test-results/karte-filter/` (nicht eingecheckt).
+
+| Punkt | Commit | Nachweis |
+|---|---|---|
+| 1 Kreis-Hero mobil, Karte unter dem Text, `left === 0` | `23c65e1` | `test/kreis-hero.test.ts`, `test/kreis-hero-mobil.spec.ts` |
+| 2 Vollbild: Verlauf, Satz bleibt, kompakte Kreiszeile, `fitBounds` auf die Pins | `d9d5610` | `test/karte-vollbild.test.ts`, `test/karte-vollbild.spec.ts`. Nachtrag `f4c345d`: die Kreiszeile lag in einem Stapel über dem Header, das Logo verschwand. Der Header bleibt darüber (`test/kreis-hero.test.ts`). |
+| 3 Schliessen-Kreuz und Backdrop, Fokus zurück | `76c2254` | `test/filter-css.test.ts`, `test/filter-blatt.spec.ts` |
+| 4 Blatt öffnet ohne Scrollsprung; ohne JS bleibt der Anker | `3929de5` | `test/filter-css.test.ts`, `test/filter-blatt.spec.ts` |
+| 5 Pins unter dem Verlauf, Karte bei Viewport 0 | `94b853c` | `test/karte-streifen.test.ts`, `test/karte-camera.test.ts` |
+| 6 Quartier-Bearing, Fit auf die Pins, Cluster erst ab 41 | `42cdfc6` | `test/karte-camera.test.ts`, `test/karte-streifen.test.ts`, `test/karte-locator.test.ts` |
+| 7 Kreis-Hero desktop, rechts mindestens 48 | `f7b1d27` | `test/karte-camera.test.ts` |
+| 8 Umriss auf Streifen und im Vollbild | `17702e6` | `test/kreis-hero.test.ts`, `test/karte-streifen.test.ts`; Abweichung in `DESIGN.md` und oben gestrichen |
+| 9 Steuerung nur im Vollbild | `2be0f73` | `test/karte-streifen.test.ts`, `test/start-hero.test.ts`; `DESIGN.md` Map controls |
+| 10 Filter und Anzeigen versal, Badge im Knopf, Titel als Überschrift | `9f10115` | `test/filter-css.test.ts`, `test/filter-blatt-html.test.ts` |
+| 11 Kategorie-Icon im Kreis, Name darunter | `0d55e9c` | `test/filter-css.test.ts` |
+| 12 Kreiswahl schmal: 6 Spalten | `ad8d9f2` | `test/filter-css.test.ts` |
+| 13 Attribution schmal: «© OSM · Protomaps» | `47a5d53` | `test/karte-streifen.test.ts` |
+| 14 Start-Legende ohne Typen mit 0 Pins | `bd41ed1` | `test/start-hero.test.ts` |
+| 15 Satz-Pfeil aus dem Entwurf | `001407d` | `test/filter-css.test.ts` |
+
+Offen geblieben, nicht Teil dieses Audits:
+
+- Aktivität bei 47.948° N, Clustern pro Kreis auf Stadt-Zoom, Kamerawerte nur für die Stadt und Kreis 2 (ein Quartier übernimmt den Bearing seines Kreises), Ressourcen-Liste auf FilterBar.
+- Wischen auf dem schmalen Streifen nur als Unit-Vertrag. Einträge ohne Quartier bleiben mit leerem `q` im Index.
+- «im Kreis N», die Ansicht Liste und die Badge als Gruppenzähler bleiben Festlegungen in `DESIGN.md`.
+- Der Vollbild-Fit deckelt bei Zoom 15. Schliessen stellt den Streifen mit Zoom 16 wieder her. Pin-Klicks hängen nicht mehr am Cluster-Schwellwert.
+- `test/kreis-hero-mobil.spec.ts` prüft `/de/kreis/1/`, weil beispiel nur Kreis 1 hat. Die Zürich-Fotos von Kreis 2 liegen bei den Vergleichsbildern.

@@ -102,7 +102,7 @@
   outline-offset: 2px;
 }
 
-/* The hero map is the page ground. Text and legend sit on the paper fade. */
+/* Narrow: title, then a full-bleed 480px strip, then the legend. Wide: the map is the page ground. */
 .page-shell:has(.kreis-hero) {
   position: relative;
 }
@@ -138,19 +138,18 @@
 
 .kreis-hero .karte-wrap--hero {
   height: 480px;
-  margin: 0;
+  left: 0;
   margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
   position: relative;
+  top: auto;
+  transform: none;
   width: 100vw;
   z-index: 1;
 }
 
 .kreis-hero .karte-wrap--hero::before {
-  background: linear-gradient(
-    to bottom,
-    var(--color-paper, #fff) 214px,
-    transparent 258px
-  );
+  background: none;
   content: "";
   inset: 0;
   pointer-events: none;
@@ -162,12 +161,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
-  left: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-left, 0px));
   list-style: none;
-  margin: 0;
+  margin: 0.75rem 0 0;
   padding: 0;
-  position: absolute;
-  top: 494px;
+  position: static;
   z-index: 4;
 }
 
@@ -238,6 +235,7 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
     height: 620px;
     left: 50%;
     margin-left: 0;
+    margin-right: 0;
     position: absolute;
     top: 0;
     transform: translateX(-50%);
@@ -263,10 +261,6 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
       );
   }
 
-  .kreis-hero .karte-wrap--hero.karte-wrap--vollbild::before {
-    content: none;
-  }
-
   .kreis-hero__copy {
     left: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-left, 0px));
     position: absolute;
@@ -276,7 +270,56 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
 
   /* Title at 226px plus the quartier line ends above 556px, so the legend stays there. */
   .kreis-legende {
+    left: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-left, 0px));
+    margin: 0;
+    position: absolute;
     top: 556px;
+  }
+}
+
+html:has(.karte-wrap--vollbild) .start-hero.kreis-hero {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  gap: 0.75rem;
+  left: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-left, 0px));
+  margin: 0;
+  min-height: 0;
+  pointer-events: none;
+  position: fixed;
+  top: calc(112px + env(safe-area-inset-top, 0px));
+  width: max-content;
+  z-index: auto;
+}
+
+html:has(.karte-wrap--vollbild) .kreis-hero__copy {
+  align-items: center;
+  display: flex;
+  gap: 0.6rem;
+  order: 0;
+  position: relative;
+  width: auto;
+  z-index: 6;
+}
+
+html:has(.karte-wrap--vollbild) .kreis-hero .start-hero__lead {
+  display: none;
+}
+
+html:has(.karte-wrap--vollbild) .start-hero.kreis-hero h1 {
+  font-size: 1.25rem;
+}
+
+html:has(.karte-wrap--vollbild) .kreis-legende {
+  left: auto;
+  margin: 0;
+  position: static;
+  top: auto;
+}
+
+@media (min-width: 64rem) {
+  html:has(.karte-wrap--vollbild) .start-hero.kreis-hero {
+    top: calc(136px + env(safe-area-inset-top, 0px));
   }
 }
 

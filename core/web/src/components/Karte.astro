@@ -1,6 +1,6 @@
 ---
 import type { FeatureCollection } from "geojson";
-import { loadKamera } from "../lib/export/load-config";
+import { loadKamera, loadQuartiere } from "../lib/export/load-config";
 import { cameraConfigToJson, resolveKarteLayout } from "../lib/karte/layout";
 import {
   mapContainerAriaLabel,
@@ -21,6 +21,7 @@ interface Props {
   mode?: "browse" | "locator" | "area";
   layout?: "streifen" | "hero-start" | "hero-kreis" | "locator";
   kreis?: number | null;
+  quartier?: string | null;
   listHint?: boolean;
   quartierJson?: string;
 }
@@ -34,6 +35,7 @@ const {
   mode = "browse",
   layout: layoutProp,
   kreis = null,
+  quartier = null,
   listHint = true,
   quartierJson,
 } = Astro.props;
@@ -69,8 +71,13 @@ const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
 );
-const kameraJson =
-  strip || hero ? cameraConfigToJson(loadKamera(instanceDir)) : undefined;
+const kamera = loadKamera(instanceDir);
+kamera.kreisByQuartier = new Map(
+  loadQuartiere(instanceDir).flatMap((entry) =>
+    entry.kreis === null ? [] : [[entry.slug, entry.kreis] as const],
+  ),
+);
+const kameraJson = strip || hero ? cameraConfigToJson(kamera) : undefined;
 const features = parseFeatures(featuresJson);
 const typeCounts = typeCountsFromFeatures(features);
 const legend = mode === "locator" ? [] : legendTypes(featuresJson);
@@ -119,6 +126,7 @@ const hinweis =
     data-karte-mode={mode === "browse" ? undefined : mode}
     data-karte-layout={layout ?? "none"}
     data-kreis={typeof kreis === "number" ? String(kreis) : undefined}
+    data-ort-quartier={quartier ?? undefined}
     data-kamera={kameraJson}
     data-style-url={styleUrl}
     data-features={featuresJson}
@@ -130,7 +138,7 @@ const hinweis =
     aria-label={mapAriaLabel}
   ></div>
   <slot />
-  {strip && (
+  {(strip || hero) && (
       <div class="karte-streifen__steuerung" data-karte-steuerung>
         <button type="button" data-karte-zoom="in" aria-label="Hineinzoomen">
           +
@@ -170,7 +178,10 @@ const hinweis =
       </button>
     )}
   <p class="karte-attribution">
-    Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps
+    <span class="karte-attribution__lang">
+      Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps
+    </span>
+    <span class="karte-attribution__kurz">© OSM · Protomaps</span>
   </p>
   <slot name="filter" />
 </div>
@@ -219,6 +230,7 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       mode,
       layout: element.dataset.karteLayout,
       kreis,
+      quartier: element.dataset.ortQuartier ?? null,
       kamera: cameraConfigFromJson(element.dataset.kamera),
     });
     element.tabIndex = 0;
