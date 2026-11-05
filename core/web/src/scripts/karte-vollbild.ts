@@ -248,6 +248,15 @@ export function pinClickAction(args: {
   return "card";
 }
 
+/** A closed strip ignores a mixed cluster. A stack still opens the Ort-Karte. */
+export function clusterHoverPointer(args: {
+  action: "vollbild" | "card" | "popup";
+  stack: boolean;
+}): boolean {
+  if (args.action !== "vollbild") return true;
+  return args.stack;
+}
+
 function setToggleLabel(button: HTMLElement, open: boolean): void {
   const label = open ? "Karte verkleinern" : "Karte vergrössern";
   const text = [...button.childNodes].find(

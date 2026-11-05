@@ -44,6 +44,7 @@ import {
   type AuswahlRef,
   bindKarteVollbild,
   bindLeereKarteSchliesst,
+  clusterHoverPointer,
   featureCollectionBounds,
   fullscreenFrameBounds,
   neigungToggleName,
@@ -1807,21 +1808,40 @@ export function mountKarte(opts: {
       new maplibregl.Popup().setLngLat(anchor).setDOMContent(popup).addTo(map);
     });
 
+    let pointerToken = 0;
     for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
-      map.on("mouseenter", layer, () => {
+      map.on("mouseenter", layer, (event) => {
+        const token = ++pointerToken;
+        const action = pinClickAction({
+          strip: strip || hero,
+          fullscreen: fullscreenNow(),
+          hasCardTarget: false,
+        });
+        if (!clusterLayerIds.includes(layer) || action !== "vollbild") {
+          map.getCanvas().style.cursor = "pointer";
+          return;
+        }
+        const feature = event.features?.find(
+          (item) => typeof item.properties?.cluster_id === "number",
+        );
+        const clusterId = feature?.properties?.cluster_id;
+        const sourceId = feature?.source;
         if (
-          clusterLayerIds.includes(layer) &&
-          pinClickAction({
-            strip: strip || hero,
-            fullscreen: fullscreenNow(),
-            hasCardTarget: false,
-          }) === "vollbild"
+          typeof clusterId !== "number" ||
+          typeof sourceId !== "string" ||
+          ortKarte === null
         ) {
           return;
         }
-        map.getCanvas().style.cursor = "pointer";
+        const source = map.getSource(sourceId) as GeoJSONSource;
+        void ortKarte.ortOfCluster({ source, clusterId }).then((ort) => {
+          if (pointerToken !== token) return;
+          if (!clusterHoverPointer({ action, stack: ort !== null })) return;
+          map.getCanvas().style.cursor = "pointer";
+        });
       });
       map.on("mouseleave", layer, () => {
+        pointerToken += 1;
         map.getCanvas().style.cursor = "";
       });
     }

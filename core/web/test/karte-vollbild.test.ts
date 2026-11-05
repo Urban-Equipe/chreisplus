@@ -6,6 +6,7 @@ import { vollbildCameraFor } from "../src/lib/karte/layout";
 import {
   auswahlValue,
   bindKarteVollbild,
+  clusterHoverPointer,
   featureCollectionBounds,
   fullscreenFrameBounds,
   fullscreenFrameShouldWait,
@@ -348,6 +349,15 @@ describe("fullscreen gestures and pins", () => {
     expect(
       pinClickAction({ strip: false, fullscreen: false, hasCardTarget: false }),
     ).toBe("popup");
+  });
+
+  it("shows a pointer on a closed-strip stack and not on a mixed cluster", () => {
+    // why: mouseenter skipped every cluster, so a stack that opens the Ort-Karte kept the default cursor.
+    expect(clusterHoverPointer({ action: "vollbild", stack: true })).toBe(true);
+    expect(clusterHoverPointer({ action: "vollbild", stack: false })).toBe(
+      false,
+    );
+    expect(clusterHoverPointer({ action: "popup", stack: false })).toBe(true);
   });
 });
 
