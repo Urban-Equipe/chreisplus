@@ -179,7 +179,7 @@ describe("shared hero map branch", () => {
     expect(
       readFileSync(join(webRoot, "src/lib/karte/layout.ts"), "utf8"),
     ).toMatch(
-      /cameraFor\(\s*\{\s*kreis:\s*args\.kreis\s*\},\s*args\.layout,\s*cameraWidthFor\(args\.canvasPx\)/,
+      /cameraFor\(\s*\{\s*kreis:\s*args\.kreis,\s*quartier:\s*args\.quartier\s*\},\s*args\.layout,\s*cameraWidthFor\(args\.canvasPx\)/,
     );
     expect(client).toContain("STRIP_MAP_GESTURES");
     expect(client).toContain("STRIP_MAX_PITCH");

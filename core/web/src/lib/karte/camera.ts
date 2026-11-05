@@ -2,6 +2,7 @@ export type CameraBearing = { breit: number; schmal: number };
 export type CameraConfig = {
   stadt: CameraBearing | null;
   kreis: Map<number, CameraBearing>;
+  kreisByQuartier?: ReadonlyMap<string, number>;
 };
 export type CameraPadding = {
   top: number;
@@ -41,16 +42,21 @@ const PADDING: Record<CameraContext, Record<CameraWidth, CameraPadding>> = {
 };
 
 function bearingFor(
-  area: { kreis: number | null },
+  area: { kreis: number | null; quartier?: string | null },
   context: CameraContext,
   width: CameraWidth,
   config: CameraConfig,
 ): number {
+  const fromQuartier =
+    area.quartier != null && area.quartier !== ""
+      ? config.kreisByQuartier?.get(area.quartier)
+      : undefined;
+  const kreis = area.kreis ?? fromQuartier ?? null;
   let source: CameraBearing | null | undefined;
-  if (context === "hero-start" || area.kreis === null) {
+  if (context === "hero-start" || kreis === null) {
     source = config.stadt;
   } else {
-    source = config.kreis.get(area.kreis);
+    source = config.kreis.get(kreis);
   }
   if (source === null || source === undefined) {
     return 0;
@@ -59,7 +65,7 @@ function bearingFor(
 }
 
 export function cameraFor(
-  area: { kreis: number | null },
+  area: { kreis: number | null; quartier?: string | null },
   context: CameraContext,
   width: CameraWidth,
   config: CameraConfig,

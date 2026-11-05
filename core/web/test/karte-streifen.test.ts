@@ -158,7 +158,7 @@ describe("strip camera", () => {
       bearing: 78,
       pitch: 62,
       padding: { top: 255, right: 24, bottom: 24, left: 24 },
-      maxZoom: 15,
+      maxZoom: 16,
       duration: 0,
     });
   });

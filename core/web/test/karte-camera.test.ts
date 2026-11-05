@@ -36,6 +36,16 @@ describe("cameraFor", () => {
     });
   });
 
+  it("uses the Quartier Kreis bearing when no Kreis is selected", () => {
+    const result = cameraFor(
+      { kreis: null, quartier: "enge" },
+      "streifen",
+      "breit",
+      { ...zurichCamera, kreisByQuartier: new Map([["enge", 2]]) },
+    );
+    expect(result.bearing).toBe(78);
+  });
+
   it("Kreis 2 narrow streifen uses kreis bearing and streifen padding", () => {
     const result = cameraFor({ kreis: 2 }, "streifen", "schmal", zurichCamera);
     expect(result).toEqual({

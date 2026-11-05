@@ -65,13 +65,14 @@ export const STRIP_MAP_GESTURES = {
 
 export function vollbildCameraFor(args: {
   kreis: number | null;
+  quartier?: string | null;
   canvasPx: number;
   config: CameraConfig;
   reducedMotion: boolean;
   flat?: boolean;
 }): { bearing: number; pitch: number; padding: CameraPadding } {
   return cameraFor(
-    { kreis: args.kreis },
+    { kreis: args.kreis, quartier: args.quartier },
     "vollbild",
     cameraWidthFor(args.canvasPx),
     args.config,
@@ -81,13 +82,14 @@ export function vollbildCameraFor(args: {
 
 export function stripCameraFor(args: {
   kreis: number | null;
+  quartier?: string | null;
   canvasPx: number;
   config: CameraConfig;
   reducedMotion: boolean;
   flat?: boolean;
 }): { bearing: number; pitch: number; padding: CameraPadding } {
   return cameraFor(
-    { kreis: args.kreis },
+    { kreis: args.kreis, quartier: args.quartier },
     "streifen",
     cameraWidthFor(args.canvasPx),
     args.config,
@@ -98,13 +100,14 @@ export function stripCameraFor(args: {
 export function heroCameraFor(args: {
   layout: "hero-start" | "hero-kreis";
   kreis: number | null;
+  quartier?: string | null;
   canvasPx: number;
   config: CameraConfig;
   reducedMotion: boolean;
   flat?: boolean;
 }): { bearing: number; pitch: number; padding: CameraPadding } {
   return cameraFor(
-    { kreis: args.kreis },
+    { kreis: args.kreis, quartier: args.quartier },
     args.layout,
     cameraWidthFor(args.canvasPx),
     args.config,
@@ -127,7 +130,7 @@ export function stripFitBoundsOptions(camera: {
     bearing: camera.bearing,
     pitch: camera.pitch,
     padding: { ...camera.padding },
-    maxZoom: 15,
+    maxZoom: 16,
     duration: 0,
   };
 }
@@ -146,7 +149,11 @@ export function cameraConfigFromJson(raw: string | undefined): CameraConfig {
   const empty: CameraConfig = { stadt: null, kreis: new Map() };
   if (raw === undefined || raw === "") return empty;
   try {
-    const parsed = JSON.parse(raw) as { stadt?: unknown; kreis?: unknown };
+    const parsed = JSON.parse(raw) as {
+      stadt?: unknown;
+      kreis?: unknown;
+      quartiere?: unknown;
+    };
     const kreis = new Map<number, CameraBearing>();
     if (
       parsed.kreis !== null &&
@@ -159,7 +166,23 @@ export function cameraConfigFromJson(raw: string | undefined): CameraConfig {
         if (Number.isInteger(id) && bearing) kreis.set(id, bearing);
       }
     }
-    return { stadt: bearingEntry(parsed.stadt), kreis };
+    const kreisByQuartier = new Map<string, number>();
+    if (
+      parsed.quartiere !== null &&
+      typeof parsed.quartiere === "object" &&
+      !Array.isArray(parsed.quartiere)
+    ) {
+      for (const [slug, value] of Object.entries(parsed.quartiere)) {
+        if (typeof value === "number" && Number.isInteger(value)) {
+          kreisByQuartier.set(slug, value);
+        }
+      }
+    }
+    return {
+      stadt: bearingEntry(parsed.stadt),
+      kreis,
+      kreisByQuartier,
+    };
   } catch {
     return empty;
   }
@@ -168,7 +191,9 @@ export function cameraConfigFromJson(raw: string | undefined): CameraConfig {
 export function cameraConfigToJson(config: CameraConfig): string {
   const kreis: Record<string, CameraBearing> = {};
   for (const [id, bearing] of config.kreis) kreis[String(id)] = bearing;
-  return JSON.stringify({ stadt: config.stadt, kreis });
+  const quartiere: Record<string, number> = {};
+  for (const [slug, id] of config.kreisByQuartier ?? []) quartiere[slug] = id;
+  return JSON.stringify({ stadt: config.stadt, kreis, quartiere });
 }
 
 /** A strip touch scrolls the window. Do not cancel it. */

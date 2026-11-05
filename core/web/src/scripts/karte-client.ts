@@ -123,6 +123,9 @@ export function karteModeFromDataset(value: string | undefined): KarteMode {
   return "browse";
 }
 
+/** A closed strip of 40 pins or fewer stays as single circles. */
+export const STRIP_CLUSTER_ABOVE = 40;
+
 export function pinSourceOptions(
   features: FeatureCollection,
   mode: KarteMode,
@@ -133,7 +136,7 @@ export function pinSourceOptions(
   clusterMaxZoom?: number;
   clusterRadius?: number;
 } {
-  if (mode === "locator") {
+  if (!karteAddsClusterUi(mode, features.features.length)) {
     return { type: "geojson", data: features, cluster: false };
   }
   return {
@@ -145,8 +148,8 @@ export function pinSourceOptions(
   };
 }
 
-export function karteAddsClusterUi(mode: KarteMode): boolean {
-  return mode !== "locator";
+export function karteAddsClusterUi(mode: KarteMode, count: number): boolean {
+  return mode !== "locator" && count > STRIP_CLUSTER_ABOVE;
 }
 
 /** Treffpunkte sit at the coordinate. Aktivitäten and Ressourcen step aside so a shared Ort shows every type. */
@@ -412,6 +415,7 @@ export function mountKarte(opts: {
   mode?: KarteMode;
   layout?: string;
   kreis?: number | null;
+  quartier?: string | null;
   kamera?: CameraConfig;
 }): maplibregl.Map {
   const mode: KarteMode = opts.mode ?? "browse";
@@ -425,11 +429,13 @@ export function mountKarte(opts: {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let flat = reducedMotion;
   const kreis = opts.kreis ?? null;
+  const quartier = opts.quartier ?? null;
   const kamera = opts.kamera ?? { stadt: null, kreis: new Map() };
   const canvasPx = () => opts.container.clientWidth || window.innerWidth;
   const stripCamera = () =>
     stripCameraFor({
       kreis,
+      quartier,
       canvasPx: canvasPx(),
       config: kamera,
       reducedMotion: false,
@@ -442,6 +448,7 @@ export function mountKarte(opts: {
     return heroCameraFor({
       layout: heroLayout,
       kreis,
+      quartier,
       canvasPx: canvasPx(),
       config: kamera,
       reducedMotion,
@@ -451,6 +458,7 @@ export function mountKarte(opts: {
   const vollbildCamera = () =>
     vollbildCameraFor({
       kreis,
+      quartier,
       canvasPx: canvasPx(),
       config: kamera,
       reducedMotion: false,
@@ -708,7 +716,10 @@ export function mountKarte(opts: {
       );
       const offset = viewPinOffset(type, mode, sole);
       const { fill, stroke } = markerColors[type];
-      const clustered = karteAddsClusterUi(mode);
+      const clustered = karteAddsClusterUi(
+        mode,
+        featuresOfType(opts.features, type).features.length,
+      );
       if (clustered) {
         map.addLayer(clusterPinLayerSpec(type, fill, stroke, offset));
         map.addLayer(clusterCountLayer(type, stroke, offset));
@@ -816,7 +827,12 @@ export function mountKarte(opts: {
   });
 
   if (
-    karteAddsClusterUi(mode) &&
+    PIN_DRAW_ORDER.some((type) =>
+      karteAddsClusterUi(
+        mode,
+        featuresOfType(opts.features, type).features.length,
+      ),
+    ) &&
     (kartePinsClickable(layout) || strip || hero)
   ) {
     const fullscreenNow = () =>
