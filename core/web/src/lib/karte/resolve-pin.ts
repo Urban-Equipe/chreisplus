@@ -22,7 +22,7 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-function titelDeOrEmpty(entity: JoinedEntity): string {
+export function titelDeOrEmpty(entity: JoinedEntity): string {
   const titel = entity.titel;
   if (
     typeof titel === "object" &&
@@ -35,7 +35,7 @@ function titelDeOrEmpty(entity: JoinedEntity): string {
   return "";
 }
 
-function slugString(entity: JoinedEntity): string {
+export function slugString(entity: JoinedEntity): string {
   return typeof entity.slug === "string" ? entity.slug : "";
 }
 
