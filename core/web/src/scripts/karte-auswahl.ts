@@ -66,6 +66,8 @@ export function decoratePinCard(
   const media = card.querySelector(".entry-card__media");
   const title = card.querySelector(HEADING);
   if (media === null) return { title: null };
+  const foot = card.querySelector(".entry-card__foot");
+  foot?.querySelector(".marker-link")?.closest("p")?.remove();
   const chip = doc.createElement("span");
   chip.className = "karte-auswahl__typ";
   chip.textContent = label;
@@ -108,7 +110,6 @@ export function fallbackCard(
   if (typeof entitaet === "string") {
     card.setAttribute("style", typeStyle(entitaet));
   }
-  card.querySelector("[data-auswahl-quartier]")?.remove();
   const wann = props?.wann as
     | { tag?: string; zeit?: string; start?: string }
     | undefined;

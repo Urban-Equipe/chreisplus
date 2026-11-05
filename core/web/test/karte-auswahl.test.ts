@@ -24,6 +24,7 @@ class FakeEl {
   hidden = false;
   id = "";
   children: FakeEl[] = [];
+  parent: FakeEl | null = null;
   attrs = new Map<string, string>();
   constructor(
     public tag: string,
@@ -45,12 +46,25 @@ class FakeEl {
     return this.attrs.get(name) ?? null;
   }
   append(...nodes: FakeEl[]) {
+    for (const node of nodes) node.parent = this;
     this.children.push(...nodes);
   }
   prepend(...nodes: FakeEl[]) {
+    for (const node of nodes) node.parent = this;
     this.children.unshift(...nodes);
   }
-  remove() {}
+  remove() {
+    this.parent?.children.splice(this.parent.children.indexOf(this), 1);
+    this.parent = null;
+  }
+  closest(selector: string): FakeEl | null {
+    let node: FakeEl | null = this;
+    while (node) {
+      if (node.matches(selector)) return node;
+      node = node.parent;
+    }
+    return null;
+  }
   cloneNode(): FakeEl {
     const copy = new FakeEl(
       this.tag,
@@ -59,7 +73,11 @@ class FakeEl {
     );
     copy.textContent = this.textContent;
     copy.hidden = this.hidden;
-    copy.children = this.children.map((child) => child.cloneNode());
+    copy.children = this.children.map((child) => {
+      const cloned = child.cloneNode();
+      cloned.parent = copy;
+      return cloned;
+    });
     return copy;
   }
   private matches(selector: string): boolean {
@@ -118,7 +136,7 @@ describe("decoratePinCard", () => {
       .allClasses()
       .filter((name) => !source.allClasses().includes(name));
     expect(added.sort()).toEqual(["karte-auswahl__typ", "karte-auswahl__zu"]);
-    const kept = source.allClasses();
+    const kept = source.allClasses().filter((name) => name !== "marker-link");
     expect(clone.allClasses().filter((name) => kept.includes(name))).toEqual(
       kept,
     );
@@ -133,6 +151,13 @@ describe("decoratePinCard", () => {
     expect(close?.tag).toBe("button");
     expect(close?.getAttribute("type")).toBe("button");
     expect(close?.getAttribute("aria-label")).toBe("Karte schliessen");
+  });
+
+  it("drops the neighbourhood marker from a cloned grid card", () => {
+    const clone = rasterCard();
+    decoratePinCard(clone as unknown as Element, "Treffpunkt", doc);
+    expect(clone.querySelector(".marker-link")).toBeNull();
+    expect(clone.querySelector(".entry-card__arrow")).not.toBeNull();
   });
 
   it("keeps the time box and gives the title the id the dialog points at", () => {
@@ -401,19 +426,24 @@ describe("pin card markup and wiring", () => {
   it("ships the fallback template with the classes of EntryCard.astro", () => {
     const card = read("src/components/EntryCard.astro");
     const auswahl = read("src/components/KartenAuswahl.astro");
-    const classes = [
+    const pinVorlage =
+      /<template data-karte-auswahl-vorlage>[\s\S]*?<\/template>/.exec(
+        auswahl,
+      )?.[0] ?? "";
+    const shared = [
       "entry-card",
       "entry-card__media",
       "entry-card__body",
       "entry-card__foot",
       "entry-card__arrow",
-      "marker-link",
       "entry-card__time",
     ];
-    for (const name of classes) {
+    for (const name of shared) {
       expect(card).toContain(name);
-      expect(auswahl).toContain(name);
+      expect(pinVorlage).toContain(name);
     }
+    expect(card).toContain("marker-link");
+    expect(pinVorlage).not.toContain("marker-link");
     expect(auswahl).toContain("<template");
     expect(auswahl).toContain('role="dialog"');
     expect(auswahl).not.toContain("aria-modal");
