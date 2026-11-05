@@ -17,7 +17,10 @@ import type { JoinedEntity } from "../src/lib/types";
 import {
   clusterCountLayer,
   clusterPinLayerSpec,
+  mapCanvasName,
+  pinHitQueryBox,
   pinPointUsesSymbolLayer,
+  revealCluster,
   unclusteredPinLayerSpec,
 } from "../src/scripts/karte-client";
 import { webRoot } from "./helpers/build-harness";
@@ -295,6 +298,17 @@ describe("typed circle pin layers", () => {
     ).not.toHaveProperty("layout");
   });
 
+  it("gives each pin a 24px hit target without growing the drawn circle", () => {
+    // why: the 18px circle is the drawing; the click target was the same size.
+    expect(pinHitQueryBox({ x: 10, y: 20 })).toEqual([
+      [7, 17],
+      [13, 23],
+    ]);
+    expect(
+      unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
+    ).toMatchObject({ paint: { "circle-radius": 9 } });
+  });
+
   it("steps cluster radius with point_count in type colour", () => {
     expect(
       clusterPinLayerSpec("aktivitaet", "#FFF0A0", ink, [30, -22]),
@@ -323,6 +337,26 @@ describe("typed circle pin layers", () => {
         "circle-pitch-alignment": "viewport",
       },
     });
+  });
+
+  it("names the canvas in German and jumps a cluster when motion is reduced", () => {
+    // why: the canvas announced “Map”, and opening a cluster always animated.
+    expect(mapCanvasName("Karte: 21 Treffpunkte")).toBe(
+      "Karte: 21 Treffpunkte",
+    );
+    expect(mapCanvasName("  ")).toBeNull();
+    const calls: string[] = [];
+    const map = {
+      easeTo() {
+        calls.push("ease");
+      },
+      jumpTo() {
+        calls.push("jump");
+      },
+    };
+    revealCluster(map, { center: [8.5, 47.3], zoom: 14 }, false);
+    revealCluster(map, { center: [8.5, 47.3], zoom: 14 }, true);
+    expect(calls).toEqual(["ease", "jump"]);
   });
 
   it("keeps cluster counts on symbol layers but not pin points", () => {

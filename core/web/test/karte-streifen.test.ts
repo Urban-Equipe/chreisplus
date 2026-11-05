@@ -343,7 +343,8 @@ describe("strip markup and CSS", () => {
     );
     expect(astro).toContain("loadKamera");
     expect(astro).toContain("karte-wrap--streifen");
-    expect(astro).toContain('aria-label="Neigung ausschalten"');
+    // why: the accessible name has to contain the visible “2D”.
+    expect(astro).toContain('aria-label="2D, Neigung ausschalten"');
     expect(astro).toContain("Karte vergrössern");
     expect(astro).toContain("data-karte-vergroessern");
     expect(astro).toContain(">2D<");

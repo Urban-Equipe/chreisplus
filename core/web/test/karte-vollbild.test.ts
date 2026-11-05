@@ -7,7 +7,9 @@ import {
   fullscreenFrameShouldWait,
   hrefOpensKarteVoll,
   needsFullscreenRefit,
+  neigungToggleName,
   pinClickAction,
+  setCoveredInert,
   setMapGestures,
   VOLLBILD_GESTURES,
   vollbildFitMaxZoom,
@@ -21,6 +23,30 @@ const zurichCamera: CameraConfig = {
 };
 
 describe("fullscreen camera", () => {
+  it("names the 2D control with its visible label and the next action", () => {
+    // why: the accessible name was only “Neigung ausschalten”, so it dropped the visible “2D”.
+    expect(neigungToggleName(false)).toBe("2D, Neigung ausschalten");
+    expect(neigungToggleName(true)).toBe("2D, Neigung einschalten");
+  });
+
+  it("takes covered results out of the tab order while the map is fullscreen", () => {
+    // why: Tab reached result links painted under the fullscreen canvas.
+    const attrs: string[] = [];
+    const removed: string[] = [];
+    const host = {
+      setAttribute(name: string, value: string) {
+        attrs.push(`${name}=${value}`);
+      },
+      removeAttribute(name: string) {
+        removed.push(name);
+      },
+    };
+    setCoveredInert([host], true);
+    setCoveredInert([host], false);
+    expect(attrs).toEqual(["inert="]);
+    expect(removed).toEqual(["inert"]);
+  });
+
   it("keeps zoom 16 when the strip closes and 15 while it is open", () => {
     // why: closing always fitted at 15, so a Quartier that opened at 16 jumped back out.
     expect(vollbildFitMaxZoom(true)).toBe(15);

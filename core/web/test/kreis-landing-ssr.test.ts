@@ -116,7 +116,8 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain("data-karte");
     expect(html).toContain('data-karte-layout="hero-kreis"');
     expect(html).toContain("data-karte-vergroessern");
-    expect(html).toContain("<h2>Was</h2>");
+    // why: the sheet sections sit under the Filter title.
+    expect(html).toContain("<h3>Was</h3>");
     expect(html).toContain('class="filter-leiste"');
     expect(html).toMatch(
       /value="kreis-1"[^>]*checked|checked[^>]*value="kreis-1"/,
@@ -149,18 +150,16 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('type="application/ld+json"');
     expect(html).not.toContain('class="filter-bar"');
     expect(html).not.toContain("abo-panel");
-    // why: "Alles in deinem Quartier" was the bottom map. The fullscreen sheet adds its headings.
+    // why: "Alles in deinem Quartier" was the bottom map. The sheet title stays an h2; its sections are h3.
     expect(headingText(html)).toEqual([
       "Empfohlen im Kreis 1",
       "Mittwoch, 02. September 2026",
       "Filter",
-      "Was",
-      "Ort",
-      "Was möchtest du machen?",
       "Entdecken",
       "Daten & Quellen",
       "Projekt",
     ]);
+    expect(html).toContain("<h3>Was</h3>");
     expect(html).toContain('aria-label="Hervorhebungen"');
     expect(html).toContain("Zufallstreffer");
     expect(html).toContain('href="/de/aktivitaet/woche/"');
@@ -251,12 +250,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).not.toContain("Demnächst");
       expect(html).toContain('id="stadt-heute"');
       expect(html).toContain('class="activity-day__date"');
-      // why: the sheet title is a heading and sits above Was.
+      // why: the sheet title is an h2 and the sections under it are h3.
       expect(headingText(html)).toEqual([
         "Filter",
-        "Was",
-        "Ort",
-        "Was möchtest du machen?",
         "Aktuell am Dienstag, 01. September 2026",
         "Mittwoch, 02. September 2026",
         "Donnerstag, 03. September 2026",
@@ -264,6 +260,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
         "Daten & Quellen",
         "Projekt",
       ]);
+      expect(html).toContain("<h3>Was</h3>");
       expect(html).toContain('aria-label="Hervorhebungen"');
       expect(html).toContain("Zufallstreffer");
       expect(html).toContain("/de/treffpunkt/park/");

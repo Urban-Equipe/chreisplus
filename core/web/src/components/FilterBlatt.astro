@@ -128,7 +128,7 @@ const meta = JSON.stringify({
     <h2 class="filter-blatt__titel">Filter</h2>
     {mitWas && (
         <section class="filter-blatt__abschnitt">
-          <h2>Was</h2>
+          <h3>Was</h3>
           <div class="filter-blatt__reihe">
             <a class="filter-blatt__link" href={aktivitaetenHref}>
               Aktivitäten
@@ -144,7 +144,7 @@ const meta = JSON.stringify({
       )}
     {state.typ === "aktivitaet" && (
         <section class="filter-blatt__abschnitt">
-          <h2>Ansicht</h2>
+          <h3>Ansicht</h3>
           <div class="filter-blatt__reihe">
             <a
               class="filter-blatt__link"
@@ -171,7 +171,7 @@ const meta = JSON.stringify({
       )}
     {mount === "agenda" && (
         <section class="filter-blatt__abschnitt" data-filter-section="datum">
-          <h2>Ab wann</h2>
+          <h3>Ab wann</h3>
           <div class="filter-blatt__reihe">
             <label class="filter-blatt__wahl">
               <input
@@ -212,6 +212,9 @@ const meta = JSON.stringify({
                 checked={vonChoice.choice === "datum"}
               />
               <span class="filter-blatt__face">Anderes Datum</span>
+            </label>
+            <label class="filter-blatt__datum">
+              <span class="visually-hidden">Datum</span>
               <input
                 type="date"
                 name="datum"
@@ -223,7 +226,7 @@ const meta = JSON.stringify({
         </section>
       )}
     <section class="filter-blatt__abschnitt" data-filter-section="ort">
-      <h2>Ort</h2>
+      <h3>Ort</h3>
       <div class="filter-blatt__reihe">
         <label class="filter-blatt__wahl">
           <input
@@ -281,7 +284,7 @@ const meta = JSON.stringify({
       })}
     </section>
     <section class="filter-blatt__abschnitt" data-filter-section="kategorie">
-      <h2>Was möchtest du machen?</h2>
+      <h3>Was möchtest du machen?</h3>
       <div class="filter-blatt__reihe">
         {kategorien.map((entry) => {
             const src = resolveConfiguredIconSrc(themeIcons[entry.key], base);

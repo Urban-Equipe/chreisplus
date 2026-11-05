@@ -34,7 +34,11 @@ import {
   viewportRing,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
-import { bindKarteVollbild, pinClickAction } from "./karte-vollbild";
+import {
+  bindKarteVollbild,
+  neigungToggleName,
+  pinClickAction,
+} from "./karte-vollbild";
 import { SITE_HEADER_REVEAL } from "./site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -208,6 +212,9 @@ export const CLUSTER_COUNT_FONT = "Roboto Black";
 
 export const UNCLUSTERED_PIN_RADIUS = 9;
 
+/** Invisible hit circle. The drawn pin stays 18px; the target is 24px. */
+export const PIN_HIT_RADIUS = 12;
+
 export function clusterPinLayerSpec(
   type: EntityTypeKey,
   fill: string,
@@ -265,6 +272,18 @@ export function unclusteredPinLayerSpec(
   };
 }
 
+/** Query box around a click so an 18px pin is reachable across a 24px target. */
+export function pinHitQueryBox(point: {
+  x: number;
+  y: number;
+}): [[number, number], [number, number]] {
+  const pad = PIN_HIT_RADIUS - UNCLUSTERED_PIN_RADIUS;
+  return [
+    [point.x - pad, point.y - pad],
+    [point.x + pad, point.y + pad],
+  ];
+}
+
 /** Pin points are always circle layers; only cluster counts stay on symbol layers. */
 export function pinPointUsesSymbolLayer(): boolean {
   return false;
@@ -305,6 +324,22 @@ export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
     if (pinPointLayerId(type) === layerId) return type;
   }
   return null;
+}
+
+/** The canvas keeps the German name of its wrapper. MapLibre’s default is “Map”. */
+export function mapCanvasName(containerName: string | null): string | null {
+  const name = containerName?.trim() ?? "";
+  return name.length > 0 ? name : null;
+}
+
+/** Cluster expansion jumps when the reader asked for reduced motion. */
+export function revealCluster(
+  map: { easeTo(camera: object): void; jumpTo(camera: object): void },
+  camera: { center: [number, number]; zoom: number },
+  reducedMotion: boolean,
+): void {
+  if (reducedMotion) map.jumpTo(camera);
+  else map.easeTo(camera);
 }
 
 /**
@@ -566,9 +601,11 @@ export function mountKarte(opts: {
     );
     if (neigung) {
       neigung.setAttribute("aria-pressed", flat ? "true" : "false");
+      neigung.setAttribute("aria-label", neigungToggleName(flat));
       neigung.addEventListener("click", () => {
         flat = neigung.getAttribute("aria-pressed") !== "true";
         neigung.setAttribute("aria-pressed", flat ? "true" : "false");
+        neigung.setAttribute("aria-label", neigungToggleName(flat));
         const closed = hero ? heroCamera() : stripCamera();
         const pitch = (vollbild?.isOpen() ? vollbildCamera() : closed).pitch;
         if (reducedMotion) map.jumpTo({ pitch });
@@ -671,6 +708,8 @@ export function mountKarte(opts: {
       : null;
 
   map.on("load", () => {
+    const canvasName = mapCanvasName(opts.container.getAttribute("aria-label"));
+    if (canvasName) map.getCanvas().setAttribute("aria-label", canvasName);
     if (hero) opts.container.dataset.karteGeladen = "true";
     const quartierRaw = opts.container.dataset.quartier;
     if (quartierRaw) {
@@ -893,75 +932,84 @@ export function mountKarte(opts: {
 
         const source = map.getSource(sourceId) as GeoJSONSource;
         const zoom = await source.getClusterExpansionZoom(clusterId);
-        map.easeTo({
-          center: feature.geometry.coordinates as [number, number],
-          zoom,
-        });
-      });
-    }
-
-    for (const layerId of pointLayerIds) {
-      map.on("click", layerId, (event) => {
-        if (openingPopup) return;
-        openingPopup = true;
-        queueMicrotask(() => {
-          openingPopup = false;
-        });
-        const clicked = event.features?.find(
-          (candidate) => candidate.geometry.type === "Point",
-        );
-        if (clicked?.geometry.type !== "Point") return;
-        const [lon, lat] = clicked.geometry.coordinates;
-        if (typeof lon !== "number" || typeof lat !== "number") return;
-
-        const pinId = clicked.properties?.id;
-        const action = pinClickAction({
-          strip: strip || hero,
-          fullscreen: fullscreenNow(),
-          hasCardTarget: Boolean(list && back && typeof pinId === "string"),
-        });
-        if (action === "ignore") return;
-        if (action === "card" && list && back && typeof pinId === "string") {
-          const card = revealPinnedCard({ list, id: pinId, back });
-          if (!card) return;
-          scrollMapTarget(card);
-          card.querySelector("a")?.focus({ preventScroll: true });
-          return;
-        }
-
-        const hits = map.queryRenderedFeatures(event.point, {
-          layers: pointLayerIds,
-        });
-        const entries = popupEntries(hits);
-        if (entries.length === 0) return;
-        const popup = document.createElement("div");
-        const popupList = document.createElement("ul");
-        for (const entry of entries) {
-          const item = document.createElement("li");
-          const link = document.createElement("a");
-          link.href = entry.href;
-          link.textContent = entry.titel;
-          item.append(link);
-          popupList.append(item);
-        }
-        popup.append(popupList);
-
-        const type = typeFromPointLayer(layerId);
-        const anchor = offsetLngLat(
-          [lon, lat],
-          type === null ? [0, 0] : viewPinOffset(type, mode, sole),
-          (lngLat) => map.project(lngLat),
-          (point) => {
-            const lngLat = map.unproject([point.x, point.y]);
-            return { lng: lngLat.lng, lat: lngLat.lat };
+        revealCluster(
+          map,
+          {
+            center: feature.geometry.coordinates as [number, number],
+            zoom,
           },
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         );
-        new maplibregl.Popup()
-          .setLngLat(anchor)
-          .setDOMContent(popup)
-          .addTo(map);
       });
     }
+
+    map.on("click", (event) => {
+      if (openingPopup) return;
+      if (
+        clusterLayerIds.length > 0 &&
+        map.queryRenderedFeatures(event.point, { layers: clusterLayerIds })
+          .length > 0
+      ) {
+        return;
+      }
+      const hits = map.queryRenderedFeatures(pinHitQueryBox(event.point), {
+        layers: pointLayerIds,
+      });
+      const clicked = hits.find(
+        (candidate) => candidate.geometry.type === "Point",
+      );
+      if (clicked?.geometry.type !== "Point") return;
+      openingPopup = true;
+      queueMicrotask(() => {
+        openingPopup = false;
+      });
+      const [lon, lat] = clicked.geometry.coordinates;
+      if (typeof lon !== "number" || typeof lat !== "number") return;
+
+      const pinId = clicked.properties?.id;
+      const layerId = clicked.layer?.id;
+      const action = pinClickAction({
+        strip: strip || hero,
+        fullscreen: fullscreenNow(),
+        hasCardTarget: Boolean(list && back && typeof pinId === "string"),
+      });
+      if (action === "ignore") return;
+      if (action === "card" && list && back && typeof pinId === "string") {
+        const card = revealPinnedCard({ list, id: pinId, back });
+        if (!card) return;
+        scrollMapTarget(card);
+        card.querySelector("a")?.focus({ preventScroll: true });
+        return;
+      }
+
+      const type = typeFromPointLayer(
+        typeof layerId === "string" ? layerId : "",
+      );
+      const entries = popupEntries(hits);
+      if (entries.length === 0) return;
+      const popup = document.createElement("div");
+      const popupList = document.createElement("ul");
+      for (const entry of entries) {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = entry.href;
+        link.textContent = entry.titel;
+        item.append(link);
+        popupList.append(item);
+      }
+      popup.append(popupList);
+
+      const anchor = offsetLngLat(
+        [lon, lat],
+        type === null ? [0, 0] : viewPinOffset(type, mode, sole),
+        (lngLat) => map.project(lngLat),
+        (point) => {
+          const lngLat = map.unproject([point.x, point.y]);
+          return { lng: lngLat.lng, lat: lngLat.lat };
+        },
+      );
+      new maplibregl.Popup().setLngLat(anchor).setDOMContent(popup).addTo(map);
+    });
 
     for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
       map.on("mouseenter", layer, () => {

@@ -33,6 +33,14 @@ export function quartierGroupKreis(
   return null;
 }
 
+/** A filled custom day selects the “Anderes Datum” radio, which is a separate label. */
+export function shouldCheckCustomDate(input: {
+  type: string;
+  value: string;
+}): boolean {
+  return input.type === "date" && input.value.length > 0;
+}
+
 export function syncQuartierGroups(form: HTMLFormElement): void {
   const checked = form.querySelector<HTMLInputElement>(
     'input[name="ort"]:checked',
@@ -288,8 +296,19 @@ function mountFilterBlatt(doc: Document): void {
     view.location.assign(filterSheetPath(form, view.location.search));
   });
 
-  form.addEventListener("change", () => {
+  form.addEventListener("change", (event) => {
     syncQuartierGroups(form);
+    const target = event.target;
+    if (
+      !(target instanceof HTMLInputElement) ||
+      !shouldCheckCustomDate(target)
+    ) {
+      return;
+    }
+    const custom = form.querySelector<HTMLInputElement>(
+      'input[name="von"][value=""]',
+    );
+    if (custom) custom.checked = true;
   });
 
   const submit = form.querySelector("button[type='submit']");

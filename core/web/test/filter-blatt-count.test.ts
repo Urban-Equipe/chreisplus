@@ -4,6 +4,7 @@ import {
   countFilterIndex,
   countSheetMatches,
   quartierGroupKreis,
+  shouldCheckCustomDate,
   withKarteVoll,
 } from "../src/scripts/filter-blatt-client";
 
@@ -134,5 +135,16 @@ describe("countFilterIndex", () => {
     expect(quartierGroupKreis("quartier-enge", kreisBySlug)).toBe(2);
     expect(quartierGroupKreis("stadt", kreisBySlug)).toBeNull();
     expect(quartierGroupKreis("quartier-unbekannt", kreisBySlug)).toBeNull();
+  });
+
+  it("selects Anderes Datum when the date field has a day", () => {
+    // why: the date input is its own label, so filling it has to check that radio.
+    expect(shouldCheckCustomDate({ type: "date", value: "2026-11-12" })).toBe(
+      true,
+    );
+    expect(shouldCheckCustomDate({ type: "date", value: "" })).toBe(false);
+    expect(shouldCheckCustomDate({ type: "radio", value: "heute" })).toBe(
+      false,
+    );
   });
 });
