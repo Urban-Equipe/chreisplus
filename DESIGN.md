@@ -446,14 +446,15 @@ Decided 2026-11-05 on the canvas “Treffpunkte-Karte · Varianten”, row “Ma
 
 - **Where it happens:** in full screen. On the closed strip and the closed hero, a tap on a pin or a stack opens full screen with that selection already open. The strip itself still takes no gestures. A cluster of different places zooms in, as before.
 - **Selected marker:** 28px, 3px ink ring, and a 4px ring in `{colors.primary}` outside it (current choice is primary). The other markers stay as they are.
-- **Pin card:** the same Eintrags-Karte as in the grid below: frame, photo or fallback, versal title, neighbourhood marker-link and arrow square. Two additions:
-  - a chip with the type (“Treffpunkt”, “Aktivität”, “Ressource”), top-left on the media, in the Chip face. On the map the type is otherwise colour only.
-  - a close button top-right on the media: 2.75rem, paper, 2px ink frame, ink cross, accessible name “Karte schliessen”.
+- **Pin card:** the same Eintrags-Karte as in the grid below: frame, photo or fallback, versal title, description and arrow square, but **without the neighbourhood marker-link** (revised 2026-11-05): the map already shows where it is, so the arrow square sits alone at the end of the footer row. On the media (revised 2026-11-05):
+  - top-left: the time chip, Aktivitäten only (the date and clock, as the Agenda time box);
+  - bottom-left: the type chip (“Treffpunkt”, “Aktivität”, “Ressource”). On the map the type is otherwise colour only;
+  - top-right: the close button, 2.75rem, paper, 2px ink frame, ink cross, accessible name “Karte schliessen”.
 
-  Aktivitäten keep their time box top-right on the media, below the close button.
+  Both chips use the Chip face exactly: paper ground, no frame and no outline, ink Roboto Black 0.875rem / 1.2, padding 0.15rem 0.4rem, square, 12px from the media edges, tabular figures in the time chip. Below 64rem the description is clamped to two lines.
 - **Ort-Stapel:** a cluster that does not split at the maximum zoom (all its points share one location, such as a GZ) becomes a stack. It is drawn as the cluster circle with two offset rings behind it (offset 4px and 8px up and right, same fill, 2px ink), and the count in Roboto Black. A click opens the Ort-Karte, never a zoom. Selected, the front circle takes the selected treatment above.
 - **Ort-Karte:** one card for every stack, whatever its size.
-  - Head: the place name (Black 1.5rem versal), the address and the neighbourhood marker-link, then “66 Aktivitäten an diesem Ort” in Black 0.875rem. The close button sits top-right. A 2px ink rule closes the head.
+  - Head: the place name (Black 1.5rem versal), the address as one line (“Bachstrasse 7, 8038 Zürich”, no neighbourhood marker-link), then “66 Aktivitäten an diesem Ort” in Black 0.875rem. The close button sits top-right. A 2px ink rule closes the head.
   - List: the next dates, sorted by start. Each row is at least 56px: a 6.25rem column with the date in Black and the time in Regular (0.875rem, tabular figures), the title in Black 1rem versal, a small ink arrow. Rows are divided by the 22% ink hairline. Hover and focus fill the row with `{colors.primary-light}`. The list scrolls inside the card; a paper fade at its bottom shows there is more.
   - Footer under a 2px ink rule: a primary button “Alle 66 im GZ Wollishofen” with the arrow, to the Treffpunkt detail page, which already lists every Aktivität at that place. When the place is not a Treffpunkt, the button leads to the list filtered to that place.
   - Mixed types at one place: the Treffpunkt is the head, the Aktivitäten are the rows.
