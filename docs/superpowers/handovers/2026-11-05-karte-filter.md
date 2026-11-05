@@ -37,7 +37,6 @@ Geprüft 2026-11-05 auf `feat/karte-filter`, Instanz Zürich (`CHREISPLUS_INSTAN
 
 Abweichungen von der Leinwand, jeweils mit Grund (auch in `DESIGN.md`, Map und Filters):
 
-- Geschlossener Streifen zeigt +/− und 2D. Bild 01 lässt die Spalte weg. `DESIGN.md` verlangt sie.
 - «im Kreis N», nicht «in Kreis N» (Festlegung 1). Quartier bleibt «in Enge».
 - Ansicht ist Karte, Agenda und Liste (Festlegung 2). Die Leinwand zeigt nur Karte und Agenda.
 - Kein Schliessen-Kreuz. Escape schliesst das Blatt.

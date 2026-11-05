@@ -302,11 +302,15 @@ body:has(.karte-wrap--streifen) {
   z-index: 3;
   top: 0.75rem;
   inset-inline-end: 16px;
-  display: flex;
+  display: none;
   flex-direction: column;
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #000000);
   border-radius: 0;
+}
+
+.karte-wrap--vollbild .karte-streifen__steuerung {
+  display: flex;
 }
 
 .karte-streifen__steuerung button {

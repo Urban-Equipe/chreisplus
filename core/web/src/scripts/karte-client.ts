@@ -538,10 +538,9 @@ export function mountKarte(opts: {
     }
   }
 
-  if (strip) {
-    const wrap = opts.container.closest("[data-karte-wrap]");
-    const header = wrap?.closest(".page-shell")?.querySelector(".site-header");
-    const controls = wrap?.querySelector<HTMLElement>("[data-karte-steuerung]");
+  const bindSteuerung = (wrap: Element) => {
+    const header = wrap.closest(".page-shell")?.querySelector(".site-header");
+    const controls = wrap.querySelector<HTMLElement>("[data-karte-steuerung]");
     if (header instanceof HTMLElement && controls) {
       const place = () => {
         controls.style.top = `${Math.round(header.getBoundingClientRect().height) + 12}px`;
@@ -553,16 +552,16 @@ export function mountKarte(opts: {
       }
     }
     wrap
-      ?.querySelector("[data-karte-zoom='in']")
+      .querySelector("[data-karte-zoom='in']")
       ?.addEventListener("click", () => {
         map.zoomIn();
       });
     wrap
-      ?.querySelector("[data-karte-zoom='out']")
+      .querySelector("[data-karte-zoom='out']")
       ?.addEventListener("click", () => {
         map.zoomOut();
       });
-    const neigung = wrap?.querySelector<HTMLButtonElement>(
+    const neigung = wrap.querySelector<HTMLButtonElement>(
       "[data-karte-neigung]",
     );
     if (neigung) {
@@ -570,12 +569,17 @@ export function mountKarte(opts: {
       neigung.addEventListener("click", () => {
         flat = neigung.getAttribute("aria-pressed") !== "true";
         neigung.setAttribute("aria-pressed", flat ? "true" : "false");
-        const pitch = (vollbild?.isOpen() ? vollbildCamera() : stripCamera())
-          .pitch;
+        const closed = hero ? heroCamera() : stripCamera();
+        const pitch = (vollbild?.isOpen() ? vollbildCamera() : closed).pitch;
         if (reducedMotion) map.jumpTo({ pitch });
         else map.easeTo({ pitch });
       });
     }
+  };
+
+  if (strip) {
+    const wrap = opts.container.closest("[data-karte-wrap]");
+    if (wrap) bindSteuerung(wrap);
     const vergroessern = wrap?.querySelector<HTMLButtonElement>(
       "[data-karte-vergroessern]",
     );
@@ -605,6 +609,7 @@ export function mountKarte(opts: {
 
   if (hero) {
     const wrap = opts.container.closest("[data-karte-wrap]");
+    if (wrap) bindSteuerung(wrap);
     const vergroessern = wrap?.querySelector<HTMLButtonElement>(
       "[data-karte-vergroessern]",
     );

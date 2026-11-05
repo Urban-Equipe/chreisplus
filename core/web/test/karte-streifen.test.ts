@@ -290,6 +290,17 @@ describe("strip markup and CSS", () => {
     );
   });
 
+  it("shows the zoom column only in fullscreen", () => {
+    // why: the closed strip takes no gestures, and the column covered the sentence.
+    expect(css).toMatch(
+      /\.karte-streifen__steuerung\s*\{[^}]*display:\s*none/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--vollbild \.karte-streifen__steuerung\s*\{[^}]*display:\s*flex/s,
+    );
+    expect(client.match(/bindSteuerung\(wrap\)/g)).toHaveLength(2);
+  });
+
   it("frames the zoom column in ink on paper with square corners", () => {
     expect(css).toMatch(
       /\.karte-streifen__steuerung\s*\{[^}]*border:\s*2px solid var\(--color-ink/s,

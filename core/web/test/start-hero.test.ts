@@ -53,9 +53,10 @@ describe("hero map markup", () => {
     expect(astro).toContain('slot name="filter"');
     const widen = astro.indexOf("data-karte-vergroessern");
     expect(astro.lastIndexOf("strip || hero", widen)).toBeGreaterThan(-1);
+    // why: fullscreen Kreis needs the same column; CSS hides it until then.
     const tilt = astro.indexOf("data-karte-neigung");
-    const tiltGate = astro.lastIndexOf("{strip &&", tilt);
-    expect(astro.slice(tiltGate, tilt)).not.toContain("hero");
+    const tiltGate = astro.lastIndexOf("(strip || hero)", tilt);
+    expect(tiltGate).toBeGreaterThan(-1);
   });
 });
 

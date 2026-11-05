@@ -138,7 +138,7 @@ const hinweis =
     aria-label={mapAriaLabel}
   ></div>
   <slot />
-  {strip && (
+  {(strip || hero) && (
       <div class="karte-streifen__steuerung" data-karte-steuerung>
         <button type="button" data-karte-zoom="in" aria-label="Hineinzoomen">
           +
