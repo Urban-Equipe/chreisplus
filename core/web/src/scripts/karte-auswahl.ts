@@ -27,14 +27,12 @@ import { bindSwipeDown, NARROW_QUERY } from "./karte-vollbild";
 export const TITLE_ID = "karte-auswahl-titel";
 
 const WIDE_QUERY = "(min-width: 64rem)";
-const MARKER_RADIUS = 14;
+/** Outer edge of the selected pin (matches SELECTED_RING_RADIUS in karte-client). */
+const AUSWAHL_MARKER_RADIUS = 21;
 const ORT_CARD_WIDTH = 400;
 const ORT_CARD_MAX_WIDE = 520;
 const ORT_CARD_MAX_NARROW = 400;
 const DOCK_MARGIN = 16;
-/** Cluster circle radius steps from clusterPinLayerSpec. */
-const STACK_RADIUS = 14;
-const SINGLE_RADIUS = 11;
 const HEADING = "h2, h3, h4";
 const CLOSE_CROSS =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>';
@@ -66,6 +64,8 @@ export function decoratePinCard(
   const media = card.querySelector(".entry-card__media");
   const title = card.querySelector(HEADING);
   if (media === null) return { title: null };
+  const foot = card.querySelector(".entry-card__foot");
+  foot?.querySelector(".marker-link")?.closest("p")?.remove();
   const chip = doc.createElement("span");
   chip.className = "karte-auswahl__typ";
   chip.textContent = label;
@@ -90,6 +90,48 @@ function typeStyle(entitaet: string): string {
   ].join(";");
 }
 
+type PinWann = { tag?: string; zeit?: string; start?: string };
+
+/**
+ * The map list does not render the Agenda time box, so a cloned Aktivität
+ * has none. The pin card still shows that next date, top-left. Anything
+ * else keeps the box hidden.
+ */
+export function ensureActivityTime(
+  card: Element,
+  props: PinProps,
+  doc: { createElement(tag: string): Element },
+): void {
+  const media = card.querySelector(".entry-card__media");
+  if (media === null) return;
+  const wann = props?.wann as PinWann | undefined;
+  const show =
+    props?.entitaet === "aktivitaet" &&
+    typeof wann?.tag === "string" &&
+    wann.tag.length > 0 &&
+    typeof wann.zeit === "string" &&
+    wann.zeit.length > 0;
+  let box = card.querySelector<HTMLElement>(".entry-card__time");
+  if (!show) {
+    if (box) box.hidden = true;
+    return;
+  }
+  if (box === null) {
+    box = doc.createElement("p") as HTMLElement;
+    box.className = "entry-card__time";
+    const time = doc.createElement("time");
+    time.setAttribute("data-auswahl-wann", "");
+    box.append(time);
+    media.append(box);
+  }
+  box.hidden = false;
+  const time =
+    box.querySelector("[data-auswahl-wann]") ?? box.querySelector("time");
+  if (time === null) return;
+  time.textContent = `${wann.tag} ${wann.zeit}`;
+  if (wann.start) time.setAttribute("datetime", wann.start);
+}
+
 /** No list entry: build the card from the feature properties. */
 export function fallbackCard(
   template: HTMLTemplateElement | null,
@@ -108,17 +150,9 @@ export function fallbackCard(
   if (typeof entitaet === "string") {
     card.setAttribute("style", typeStyle(entitaet));
   }
-  card.querySelector("[data-auswahl-quartier]")?.remove();
-  const wann = props?.wann as
-    | { tag?: string; zeit?: string; start?: string }
-    | undefined;
-  const time = card.querySelector("[data-auswahl-wann]");
-  const box = card.querySelector<HTMLElement>(".entry-card__time");
-  if (time && box && entitaet === "aktivitaet" && wann?.tag && wann.zeit) {
-    time.textContent = `${wann.tag} ${wann.zeit}`;
-    if (wann.start) time.setAttribute("datetime", wann.start);
-    box.hidden = false;
-  }
+  ensureActivityTime(card, props, {
+    createElement: (tag) => card.ownerDocument.createElement(tag),
+  });
   return card;
 }
 
@@ -154,9 +188,9 @@ export type AuswahlMap = {
   jumpTo(camera: { center: LngLat }): unknown;
 };
 
-/** The paper fade over the fullscreen map: 200px from 64rem, 222px below. */
-const VOLLBILD_FADE_WIDE = 200;
-const VOLLBILD_FADE_NARROW = 222;
+/** Fullscreen header fade ends at transparent: 246px from 64rem, 262px below. */
+const VOLLBILD_FADE_WIDE = 246;
+const VOLLBILD_FADE_NARROW = 262;
 
 /**
  * Space at the top the card keeps clear. `viewportFadePx` is 0 in fullscreen
@@ -283,6 +317,7 @@ export function bindAuswahl(args: {
         typeof entitaet === "string" && entitaet in TYPE_LABEL
           ? TYPE_LABEL[entitaet as keyof typeof TYPE_LABEL]
           : "";
+      ensureActivityTime(card, props, document);
       const { title } = decoratePinCard(card, label, document);
       dialog.replaceChildren(card);
       if (title) dialog.setAttribute("aria-labelledby", TITLE_ID);
@@ -298,7 +333,7 @@ export function bindAuswahl(args: {
       const marker = {
         x: point.x + offset[0],
         y: point.y + offset[1],
-        r: MARKER_RADIUS,
+        r: AUSWAHL_MARKER_RADIUS,
       };
       const placement = placeAuswahl({
         marker,
@@ -390,6 +425,23 @@ function setText(root: ParentNode, selector: string, text: string): void {
   if (el) el.textContent = text;
 }
 
+/** Place name, one address line, count — no neighbourhood marker in the head. */
+export function fillOrtKarteKopf(
+  card: Element,
+  model: Pick<
+    ReturnType<typeof ortKarteModel>,
+    "titel" | "adresse" | "zaehlzeile"
+  >,
+): void {
+  setText(card, "[data-ort-titel]", model.titel);
+  setText(card, "[data-ort-zaehlzeile]", model.zaehlzeile);
+  const adresse = card.querySelector<HTMLElement>("[data-ort-adresse]");
+  if (adresse && model.adresse !== null) {
+    adresse.textContent = model.adresse;
+    adresse.hidden = false;
+  }
+}
+
 /**
  * Null if the page has no Ort-Karte templates, so the caller keeps its old
  * behaviour. The templates sit next to the pin dialog, which is hidden; the
@@ -451,18 +503,7 @@ export function bindOrtKarte(args: {
     const fragment = template?.content.cloneNode(true) as DocumentFragment;
     const card = fragment.querySelector<HTMLElement>("[data-ort-karte]");
     if (!card) return;
-    setText(card, "[data-ort-titel]", model.titel);
-    setText(card, "[data-ort-zaehlzeile]", model.zaehlzeile);
-    const adresse = card.querySelector<HTMLElement>("[data-ort-adresse]");
-    if (adresse && model.adresse !== null) {
-      adresse.textContent = model.adresse;
-      adresse.hidden = false;
-    }
-    const quartier = card.querySelector<HTMLElement>("[data-ort-quartier]");
-    if (quartier && model.quartier !== null) {
-      setText(quartier, ".marker-link", model.quartier);
-      quartier.hidden = false;
-    }
+    fillOrtKarteKopf(card, model);
     const list = card.querySelector("[data-ort-liste]");
     for (const row of model.zeilen) {
       const item = document.createElement("li");
@@ -591,7 +632,7 @@ export function bindOrtKarte(args: {
         null
       );
     },
-    openOrt({ ort, offset, radius }) {
+    openOrt({ ort, offset, radius: _radius }) {
       const at = features.features.find(
         (f) => f.properties?.ort === ort && f.geometry.type === "Point",
       );
@@ -599,12 +640,7 @@ export function bindOrtKarte(args: {
       const coordinates = at.geometry.coordinates;
       const stack = stapelEintraege(stapelBei(features.features, coordinates));
       if (stack.length === 0) return false;
-      show(
-        stack,
-        coordinates,
-        offset,
-        radius === "pin" ? SINGLE_RADIUS : STACK_RADIUS,
-      );
+      show(stack, coordinates, offset, AUSWAHL_MARKER_RADIUS);
       return true;
     },
   };

@@ -649,6 +649,13 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
   .karte-wrap--streifen.karte-wrap--vollbild .karte-attribution {
     bottom: calc(var(--filter-leiste, 0px) + 12px);
   }
+
+  .karte-wrap--vollbild:has(.karte-auswahl:not([hidden])) .karte-attribution,
+  .karte-wrap--vollbild:has(.karte-auswahl:not([hidden])) .karte-streifen__weit,
+  .karte-wrap--vollbild:has([data-ort-karte]) .karte-attribution,
+  .karte-wrap--vollbild:has([data-ort-karte]) .karte-streifen__weit {
+    display: none;
+  }
 }
 
 .karte-hero__poster {

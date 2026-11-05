@@ -1,5 +1,9 @@
 import type { FeatureCollection } from "geojson";
-import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
+import type {
+  ExpressionSpecification,
+  GeoJSONSource,
+  StyleSpecification,
+} from "maplibre-gl";
 import * as maplibregl from "maplibre-gl";
 // MapLibre derives its worker URL from import.meta.url at runtime, which no
 // bundler can discover, so point it at a worker Vite actually emits.
@@ -20,6 +24,7 @@ import {
   stripForwardsTouchMove,
   vollbildCameraFor,
 } from "../lib/karte/layout";
+import { gleicherOrt } from "../lib/karte/ort-karte";
 import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
@@ -39,6 +44,8 @@ import {
   type AuswahlRef,
   bindKarteVollbild,
   bindLeereKarteSchliesst,
+  featureCollectionBounds,
+  fullscreenFrameBounds,
   neigungToggleName,
   pinClickAction,
   vollbildFitMaxZoom,
@@ -252,16 +259,18 @@ export function pinSourceOptions(
 ): {
   type: "geojson";
   data: FeatureCollection;
+  promoteId: "id";
   cluster: boolean;
   clusterMaxZoom?: number;
   clusterRadius?: number;
 } {
   if (!karteAddsClusterUi(mode, features.features.length)) {
-    return { type: "geojson", data: features, cluster: false };
+    return { type: "geojson", data: features, promoteId: "id", cluster: false };
   }
   return {
     type: "geojson",
     data: features,
+    promoteId: "id",
     cluster: true,
     clusterMaxZoom: 14,
     clusterRadius: 40,
@@ -328,8 +337,40 @@ export const CLUSTER_COUNT_FONT = "Roboto Black";
 
 export const UNCLUSTERED_PIN_RADIUS = 9;
 
+/** Selected marker is 28px, with a 3px ink stroke outside the fill. */
+export const SELECTED_PIN_RADIUS = 14;
+export const SELECTED_PIN_STROKE = 3;
+
+/** Ink sits outside the fill, then 4px of primary: 14 + 3 + 4. */
+export const SELECTED_RING_RADIUS =
+  SELECTED_PIN_RADIUS + SELECTED_PIN_STROKE + 4;
+
 /** Invisible hit circle. The drawn pin stays 18px; the target is 24px. */
 export const PIN_HIT_RADIUS = 12;
+
+const CLUSTER_RADIUS_STEP: ExpressionSpecification = [
+  "step",
+  ["get", "point_count"],
+  14,
+  10,
+  18,
+  50,
+  22,
+  200,
+  26,
+];
+
+function whenSelected(
+  selected: number,
+  rest: number | ExpressionSpecification,
+): ExpressionSpecification {
+  return [
+    "case",
+    ["boolean", ["feature-state", "selected"], false],
+    selected,
+    rest,
+  ];
+}
 
 export function clusterPinLayerSpec(
   type: EntityTypeKey,
@@ -344,19 +385,9 @@ export function clusterPinLayerSpec(
     filter: ["has", "point_count"],
     paint: {
       "circle-color": fill,
-      "circle-radius": [
-        "step",
-        ["get", "point_count"],
-        14,
-        10,
-        18,
-        50,
-        22,
-        200,
-        26,
-      ],
+      "circle-radius": whenSelected(SELECTED_PIN_RADIUS, CLUSTER_RADIUS_STEP),
       "circle-stroke-color": stroke,
-      "circle-stroke-width": 2,
+      "circle-stroke-width": whenSelected(SELECTED_PIN_STROKE, 2),
       "circle-translate": offset,
       "circle-translate-anchor": "viewport",
       "circle-pitch-alignment": "viewport",
@@ -378,14 +409,198 @@ export function unclusteredPinLayerSpec(
     ...(clustered ? { filter: ["!", ["has", "point_count"]] as const } : {}),
     paint: {
       "circle-color": fill,
-      "circle-radius": UNCLUSTERED_PIN_RADIUS,
-      "circle-stroke-width": 2,
+      "circle-radius": whenSelected(
+        SELECTED_PIN_RADIUS,
+        UNCLUSTERED_PIN_RADIUS,
+      ),
+      "circle-stroke-width": whenSelected(SELECTED_PIN_STROKE, 2),
       "circle-stroke-color": stroke,
       "circle-translate": offset,
       "circle-translate-anchor": "viewport",
       "circle-pitch-alignment": "viewport",
     },
   };
+}
+
+/** Coincident pins often never cluster (that starts above 40). One point per shared ort. */
+export function stackPoints(
+  features: readonly {
+    geometry?: { type?: string; coordinates?: unknown } | null;
+    properties?: { ort?: unknown; entitaet?: unknown } | null;
+  }[],
+): FeatureCollection {
+  const groups = new Map<string, (typeof features)[number][]>();
+  for (const feature of features) {
+    const ort = feature.properties?.ort;
+    if (typeof ort !== "string" || ort.length === 0) continue;
+    const group = groups.get(ort);
+    if (group) group.push(feature);
+    else groups.set(ort, [feature]);
+  }
+  const points: FeatureCollection["features"] = [];
+  for (const [ort, group] of groups) {
+    if (group.length < 2) continue;
+    const head =
+      group.find((feature) => feature.properties?.entitaet === "treffpunkt") ??
+      group[0];
+    const geometry = head?.geometry;
+    if (geometry?.type !== "Point" || !Array.isArray(geometry.coordinates)) {
+      continue;
+    }
+    const [lon, lat] = geometry.coordinates;
+    if (typeof lon !== "number" || typeof lat !== "number") continue;
+    const entitaet = head.properties?.entitaet;
+    points.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [lon, lat] },
+      properties: {
+        ort,
+        anzahl: group.length,
+        ...(typeof entitaet === "string" ? { entitaet } : {}),
+      },
+    });
+  }
+  return { type: "FeatureCollection", features: points };
+}
+
+const STACK_RING_TRANSLATES: readonly [number, number][] = [
+  [4, -4],
+  [8, -8],
+];
+
+/** Offset rings behind the front circle. Not the selected primary ring. */
+export function stackRingLayers(
+  fill: string | ExpressionSpecification,
+  stroke: string,
+): [maplibregl.CircleLayerSpecification, maplibregl.CircleLayerSpecification] {
+  const [near, far] = STACK_RING_TRANSLATES;
+  const layer = (
+    id: string,
+    translate: [number, number],
+  ): maplibregl.CircleLayerSpecification => ({
+    id,
+    type: "circle",
+    source: "stacks",
+    paint: {
+      "circle-color": fill,
+      "circle-radius": UNCLUSTERED_PIN_RADIUS,
+      "circle-stroke-color": stroke,
+      "circle-stroke-width": 2,
+      "circle-translate": translate,
+      "circle-translate-anchor": "viewport",
+      "circle-pitch-alignment": "viewport",
+    },
+  });
+  return [layer("stack-ring-4", near), layer("stack-ring-8", far)];
+}
+
+/** Primary circle behind the pin and the cluster. Opacity hides it until selected. */
+export function selectedRingLayerSpec(
+  type: EntityTypeKey,
+  primary: string,
+  offset: [number, number],
+): maplibregl.CircleLayerSpecification {
+  return {
+    id: selectedRingLayerId(type),
+    type: "circle",
+    source: pinSourceId(type),
+    paint: {
+      "circle-color": primary,
+      "circle-radius": SELECTED_RING_RADIUS,
+      "circle-stroke-width": 0,
+      "circle-opacity": whenSelected(1, 0),
+      "circle-translate": offset,
+      "circle-translate-anchor": "viewport",
+      "circle-pitch-alignment": "viewport",
+    },
+  };
+}
+
+export type MarkerFeatureRef = { source: string; id: string | number };
+
+/** Sets `selected` on the next feature and clears it on the previous one. */
+export function applyMarkerSelection(
+  map: {
+    setFeatureState(
+      feature: MarkerFeatureRef,
+      state: { selected: boolean },
+    ): void;
+  },
+  previous: MarkerFeatureRef | null,
+  next: MarkerFeatureRef | null,
+): MarkerFeatureRef | null {
+  const same =
+    previous !== null &&
+    next !== null &&
+    previous.source === next.source &&
+    previous.id === next.id;
+  if (previous && !same) {
+    map.setFeatureState(
+      { source: previous.source, id: previous.id },
+      { selected: false },
+    );
+  }
+  if (next && !same) {
+    map.setFeatureState(
+      { source: next.source, id: next.id },
+      { selected: true },
+    );
+  }
+  return next;
+}
+
+/**
+ * The marker for an ort opened without a click. A passed marker wins.
+ * Otherwise the Treffpunkt at that ort, or the first pin of `type`.
+ */
+export function markerForOrtLink(args: {
+  ort: string;
+  features: readonly {
+    properties?: { id?: unknown; entitaet?: unknown; ort?: unknown } | null;
+  }[];
+  type: EntityTypeKey | null;
+  marker?: MarkerFeatureRef | null;
+}): MarkerFeatureRef | null {
+  if (args.marker) return args.marker;
+  const atOrt = args.features.filter(
+    (feature) => feature.properties?.ort === args.ort,
+  );
+  const head =
+    atOrt.find((feature) => feature.properties?.entitaet === "treffpunkt") ??
+    atOrt.find((feature) => feature.properties?.entitaet === args.type);
+  const id = head?.properties?.id;
+  if (typeof id !== "string") return null;
+  const entitaet = head?.properties?.entitaet;
+  const type = PIN_DRAW_ORDER.find((candidate) => candidate === entitaet);
+  if (type === undefined) return null;
+  return { source: pinSourceId(type), id };
+}
+
+type StackRendered = {
+  id?: string | number;
+  geometry?: { type?: string; coordinates?: unknown } | null;
+  properties?: { cluster_id?: unknown } | null;
+};
+
+/** Cluster id drawn at the stack, or null when that layer is not on the map. */
+export function queryStackCluster(args: {
+  layerId: string;
+  hasLayer: (id: string) => boolean;
+  query: (layers: string[]) => readonly StackRendered[];
+  coordinates: readonly number[];
+}): number | null {
+  const layers = presentLayerIds([args.layerId], args.hasLayer);
+  if (layers.length === 0) return null;
+  for (const feature of args.query(layers)) {
+    if (feature.geometry?.type !== "Point") continue;
+    const coords = feature.geometry.coordinates;
+    if (!Array.isArray(coords)) continue;
+    if (!gleicherOrt(coords as number[], args.coordinates)) continue;
+    const clusterId = feature.properties?.cluster_id;
+    if (typeof clusterId === "number") return clusterId;
+    if (typeof feature.id === "number") return feature.id;
+  }
+  return null;
 }
 
 /** Query box around a click so an 18px pin is reachable across a 24px target. */
@@ -443,9 +658,43 @@ export function pinPointLayerId(type: EntityTypeKey): string {
   return `unclustered-${type}`;
 }
 
+/** The filled halo drawn behind a selected pin. Clicks on it are pin clicks. */
+export function selectedRingLayerId(type: EntityTypeKey): string {
+  return `selected-ring-${type}`;
+}
+
+/**
+ * An unselected halo is painted at opacity 0, but MapLibre still returns it
+ * from a hit query. Only the selected halo should count as the marker.
+ */
+export function markerClickKeepsCard(feature: unknown): boolean {
+  if (typeof feature !== "object" || feature === null) return true;
+  const layer = "layer" in feature ? feature.layer : undefined;
+  const id =
+    typeof layer === "object" &&
+    layer !== null &&
+    "id" in layer &&
+    typeof layer.id === "string"
+      ? layer.id
+      : "";
+  if (!id.startsWith("selected-ring-")) return true;
+  const state = "state" in feature ? feature.state : undefined;
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "selected" in state &&
+    state.selected === true
+  );
+}
+
 export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
   for (const type of PIN_DRAW_ORDER) {
-    if (pinPointLayerId(type) === layerId) return type;
+    if (
+      pinPointLayerId(type) === layerId ||
+      selectedRingLayerId(type) === layerId
+    ) {
+      return type;
+    }
   }
   return null;
 }
@@ -669,7 +918,7 @@ export function mountKarte(opts: {
       reducedMotion: false,
       flat,
     });
-  let areaBounds: maplibregl.LngLatBounds | null = null;
+  let areaBounds: [[number, number], [number, number]] | null = null;
   let vollbild: ReturnType<typeof bindKarteVollbild> | null = null;
   /** Set where the cards are bound. The fullscreen map calls it once it is framed. */
   let showAuswahl: (ref: AuswahlRef | null) => void = () => {};
@@ -689,6 +938,8 @@ export function mountKarte(opts: {
     pinFill,
     pinStroke,
   );
+  const primary =
+    rootStyle.getPropertyValue("--color-primary").trim() || "#7DC8E6";
 
   // The canvas is still the closed strip here. Fullscreen padding is taller
   // than that strip, so the first fit would miss and leave the world view.
@@ -825,7 +1076,7 @@ export function mountKarte(opts: {
         map,
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : stripCamera(),
-        bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
+        bounds: () => areaBounds,
         onOpenChange: limitZoomOut,
         toggleGestures: strip,
         reducedMotion: () =>
@@ -859,7 +1110,7 @@ export function mountKarte(opts: {
         map,
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : heroCamera(),
-        bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
+        bounds: () => areaBounds,
         onOpenChange: limitZoomOut,
         toggleGestures: true,
         reducedMotion: () =>
@@ -915,6 +1166,7 @@ export function mountKarte(opts: {
     const canvasName = mapCanvasName(opts.container.getAttribute("aria-label"));
     if (canvasName) map.getCanvas().setAttribute("aria-label", canvasName);
     if (hero) opts.container.dataset.karteGeladen = "true";
+    let outlineBounds: [[number, number], [number, number]] | null = null;
     const quartierRaw = opts.container.dataset.quartier;
     if (quartierRaw) {
       try {
@@ -923,6 +1175,7 @@ export function mountKarte(opts: {
           collection.type === "FeatureCollection" &&
           collection.features.length > 0
         ) {
+          outlineBounds = featureCollectionBounds(collection);
           const paint = quartierOutlinePaint({
             fill:
               rootStyle.getPropertyValue("--color-primary-light").trim() ||
@@ -956,6 +1209,7 @@ export function mountKarte(opts: {
         // A bad embed leaves the basemap in place.
       }
     }
+    let stackBeforeId: string | undefined;
     for (const type of PIN_DRAW_ORDER) {
       const sourceId = pinSourceId(type);
       map.addSource(
@@ -968,25 +1222,65 @@ export function mountKarte(opts: {
         mode,
         featuresOfType(opts.features, type).features.length,
       );
+      map.addLayer(selectedRingLayerSpec(type, primary, offset));
       if (clustered) {
-        map.addLayer(clusterPinLayerSpec(type, fill, stroke, offset));
+        const cluster = clusterPinLayerSpec(type, fill, stroke, offset);
+        if (stackBeforeId === undefined) stackBeforeId = cluster.id;
+        map.addLayer(cluster);
         map.addLayer(clusterCountLayer(type, stroke, offset));
       }
-      map.addLayer(
-        unclusteredPinLayerSpec(type, fill, stroke, offset, clustered),
+      const pins = unclusteredPinLayerSpec(
+        type,
+        fill,
+        stroke,
+        offset,
+        clustered,
       );
+      if (stackBeforeId === undefined) stackBeforeId = pins.id;
+      map.addLayer(pins);
     }
+    map.addSource("stacks", {
+      type: "geojson",
+      data: stackPoints(opts.features.features),
+    });
+    const [nearRing, farRing] = stackRingLayers(
+      [
+        "match",
+        ["get", "entitaet"],
+        "aktivitaet",
+        markerColors.aktivitaet.fill,
+        "ressource",
+        markerColors.ressource.fill,
+        "treffpunkt",
+        markerColors.treffpunkt.fill,
+        markerColors.treffpunkt.fill,
+      ],
+      markerColors.treffpunkt.stroke,
+    );
+    // Farther ring first: both insert under the front pin, near ring in front.
+    map.addLayer(farRing, stackBeforeId);
+    map.addLayer(nearRing, stackBeforeId);
 
+    const pins: Array<[number, number]> = [];
     const bounds = new maplibregl.LngLatBounds();
     for (const feature of opts.features.features) {
       if (feature.geometry?.type === "Point") {
         const [lon, lat] = feature.geometry.coordinates;
-        if (typeof lon === "number" && typeof lat === "number")
+        if (typeof lon === "number" && typeof lat === "number") {
+          pins.push([lon, lat]);
           bounds.extend([lon, lat]);
+        }
       }
     }
+    // Hero Kreis: the polygon passed as initialBounds. A drawn outline wins
+    // on a filtered strip. Otherwise the pins inside the zoom-out city.
+    areaBounds = fullscreenFrameBounds({
+      kreisBounds: hero && kreis !== null ? (opts.initialBounds ?? null) : null,
+      outlineBounds,
+      pins,
+      city: opts.zoomOutBounds ?? opts.initialBounds ?? null,
+    });
     if (!bounds.isEmpty()) {
-      areaBounds = bounds;
       if (strip && vollbild?.isOpen()) {
         vollbild.frame(false);
       } else if (strip) {
@@ -1086,14 +1380,73 @@ export function mountKarte(opts: {
         : [],
     );
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
+    const ringLayerIds = PIN_DRAW_ORDER.map((type) =>
+      selectedRingLayerId(type),
+    );
     let openingPopup = false;
+    let selectedMarker: MarkerFeatureRef | null = null;
+    let stackIdle: (() => void) | null = null;
+    const clearStackIdle = () => {
+      if (!stackIdle) return;
+      map.off("idle", stackIdle);
+      stackIdle = null;
+    };
+    const paintSelection = (next: MarkerFeatureRef | null) => {
+      selectedMarker = applyMarkerSelection(map, selectedMarker, next);
+    };
+    const paintOrtFromLink = (
+      marker: MarkerFeatureRef | null,
+      type: EntityTypeKey | null,
+      coordinates: [number, number] | null,
+    ) => {
+      const clustered =
+        type !== null &&
+        karteAddsClusterUi(
+          mode,
+          featuresOfType(opts.features, type).features.length,
+        );
+      if (!clustered || type === null || coordinates === null) {
+        paintSelection(marker);
+        return;
+      }
+      const layerId = pinClusterLayerId(type);
+      const read = () =>
+        queryStackCluster({
+          layerId,
+          hasLayer: (id) => map.getLayer(id) !== undefined,
+          query: (layers) => map.queryRenderedFeatures({ layers }),
+          coordinates,
+        });
+      const clusterId = read();
+      if (clusterId !== null) {
+        paintSelection({ source: pinSourceId(type), id: clusterId });
+        return;
+      }
+      paintSelection(marker);
+      const handler = () => {
+        stackIdle = null;
+        const stillFront =
+          marker === null
+            ? selectedMarker === null
+            : selectedMarker?.source === marker.source &&
+              selectedMarker?.id === marker.id;
+        if (!stillFront) return;
+        const later = read();
+        if (later === null) return;
+        paintSelection({ source: pinSourceId(type), id: later });
+      };
+      stackIdle = handler;
+      map.once("idle", handler);
+    };
     const dismiss = () =>
       dismissCards({
         vollbild,
         container: opts.container,
         closeCards: () => {
+          clearStackIdle();
           auswahl?.close();
           ortKarte?.close();
+          paintSelection(null);
         },
       });
     const auswahl = bindAuswahl({
@@ -1117,10 +1470,29 @@ export function mountKarte(opts: {
     const entityTypeOf = (value: unknown): EntityTypeKey | null =>
       PIN_DRAW_ORDER.find((type) => type === value) ?? null;
 
+    const pointOf = (
+      features: typeof opts.features.features,
+      id: string | number | undefined,
+    ): [number, number] | null => {
+      const match =
+        (id === undefined
+          ? undefined
+          : features.find((feature) => feature.properties?.id === id)) ??
+        features.find((feature) => feature.geometry?.type === "Point");
+      if (match?.geometry?.type !== "Point") return null;
+      const coords = match.geometry.coordinates;
+      if (!Array.isArray(coords)) return null;
+      const lon = coords[0];
+      const lat = coords[1];
+      if (typeof lon !== "number" || typeof lat !== "number") return null;
+      return [lon, lat];
+    };
     showAuswahl = (ref) => {
+      clearStackIdle();
       if (ref === null) {
         auswahl?.close();
         ortKarte?.close();
+        paintSelection(null);
         return;
       }
       if (ref.kind === "ort") {
@@ -1138,11 +1510,23 @@ export function mountKarte(opts: {
           zoom: map.getZoom(),
         });
         auswahl?.close();
-        ortKarte?.openOrt({
-          ort: ref.ort,
-          offset: markerOffset(type),
-          radius,
-        });
+        const opened =
+          ortKarte?.openOrt({
+            ort: ref.ort,
+            offset: markerOffset(type),
+            radius,
+          }) ?? false;
+        if (opened) {
+          if (ref.marker) paintSelection(ref.marker);
+          else {
+            const marker = markerForOrtLink({
+              ort: ref.ort,
+              features: spot,
+              type,
+            });
+            paintOrtFromLink(marker, type, pointOf(spot, marker?.id));
+          }
+        } else if (!ortKarte?.isOpen()) paintSelection(null);
         return;
       }
       const pin = opts.features.features.find(
@@ -1151,11 +1535,11 @@ export function mountKarte(opts: {
       if (pin?.geometry.type !== "Point") return;
       const [lon, lat] = pin.geometry.coordinates;
       if (typeof lon !== "number" || typeof lat !== "number") return;
+      const pinType = entityTypeOf(pin.properties?.entitaet);
       ortKarte?.close();
-      auswahl?.open(
-        pin.properties,
-        [lon, lat],
-        markerOffset(entityTypeOf(pin.properties?.entitaet)),
+      auswahl?.open(pin.properties, [lon, lat], markerOffset(pinType));
+      paintSelection(
+        pinType === null ? null : { source: pinSourceId(pinType), id: ref.id },
       );
     };
     /** In fullscreen the URL follows the card. Elsewhere the card just shows. */
@@ -1171,7 +1555,8 @@ export function mountKarte(opts: {
     }
     bindLeereKarteSchliesst({
       map,
-      layerIds: [...clusterLayerIds, ...pointLayerIds],
+      layerIds: [...clusterLayerIds, ...pointLayerIds, ...ringLayerIds],
+      hitKeepsCard: markerClickKeepsCard,
       cardOpen,
       dismiss,
     });
@@ -1228,6 +1613,7 @@ export function mountKarte(opts: {
             ort,
             type: typeFromPinSource(sourceId),
             radius: "stapel",
+            marker: { source: sourceId, id: clusterId },
           });
           return;
         }
@@ -1251,16 +1637,19 @@ export function mountKarte(opts: {
       const hasLayer = (id: string) => map.getLayer(id) !== undefined;
       const clusters = presentLayerIds(clusterLayerIds, hasLayer);
       const points = presentLayerIds(pointLayerIds, hasLayer);
-      if (points.length === 0) return;
+      const rings = presentLayerIds(ringLayerIds, hasLayer);
+      if (points.length === 0 && rings.length === 0) return;
       if (
         clusters.length > 0 &&
         map.queryRenderedFeatures(event.point, { layers: clusters }).length > 0
       ) {
         return;
       }
-      const hits = map.queryRenderedFeatures(pinHitQueryBox(event.point), {
-        layers: points,
-      });
+      const hits = map
+        .queryRenderedFeatures(pinHitQueryBox(event.point), {
+          layers: [...points, ...rings],
+        })
+        .filter(markerClickKeepsCard);
       const clicked = hits.find(
         (candidate) => candidate.geometry.type === "Point",
       );
@@ -1286,7 +1675,16 @@ export function mountKarte(opts: {
       if (typeof pinId === "string") {
         const ort = ortKarte?.ortOfPin({ pinId, type: pinType });
         if (ort) {
-          selectAuswahl({ kind: "ort", ort, type: pinType, radius: "pin" });
+          selectAuswahl({
+            kind: "ort",
+            ort,
+            type: pinType,
+            radius: "pin",
+            marker:
+              pinType === null
+                ? undefined
+                : { source: pinSourceId(pinType), id: pinId },
+          });
           return;
         }
         if (auswahl && isSinglePin(clicked.properties)) {

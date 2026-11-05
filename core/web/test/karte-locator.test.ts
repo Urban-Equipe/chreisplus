@@ -38,11 +38,14 @@ describe("locator vs browse map mode", () => {
       type: "geojson",
       data: empty,
       cluster: false,
+      // why: feature-state addresses a pin by properties.id.
+      promoteId: "id",
     });
     expect(pinSourceOptions(empty, "browse")).toEqual({
       type: "geojson",
       data: empty,
       cluster: false,
+      promoteId: "id",
     });
     const many: FeatureCollection = {
       type: "FeatureCollection",
@@ -56,6 +59,7 @@ describe("locator vs browse map mode", () => {
       cluster: true,
       clusterMaxZoom: 14,
       clusterRadius: 40,
+      promoteId: "id",
     });
   });
 

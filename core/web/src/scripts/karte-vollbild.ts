@@ -39,7 +39,7 @@ export type VollbildMap = VollbildGestureMap & {
 /**
  * A pin card (`id`) or the Ort-Karte of a place (`ort`, the key of the features).
  * An ort ref from a tap also says which marker was hit. The URL never carries
- * `type` or `radius`; a ref read from it has neither.
+ * `type`, `radius`, or `marker`; a ref read from it has none of them.
  */
 export type AuswahlRef =
   | { kind: "pin"; id: string }
@@ -48,6 +48,8 @@ export type AuswahlRef =
       ort: string;
       type?: EntityTypeKey | null;
       radius?: "pin" | "stapel";
+      /** Feature to paint. A pin id or a cluster id. Not written to the URL. */
+      marker?: { source: string; id: string | number };
     };
 
 const ORT_PREFIX = "ort-";
@@ -105,6 +107,82 @@ export function needsFullscreenRefit(
   fitted: object | null | undefined,
 ): boolean {
   return fitted === null || fitted === undefined;
+}
+
+export type LngLatBox = [[number, number], [number, number]];
+
+function boxOf(
+  points: ReadonlyArray<readonly [number, number]>,
+): LngLatBox | null {
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const [lon, lat] of points) {
+    if (lon < west) west = lon;
+    if (lat < south) south = lat;
+    if (lon > east) east = lon;
+    if (lat > north) north = lat;
+  }
+  if (!Number.isFinite(west)) return null;
+  return [
+    [west, south],
+    [east, north],
+  ];
+}
+
+function insideBox(box: LngLatBox, lon: number, lat: number): boolean {
+  const [[west, south], [east, north]] = box;
+  return lon >= west && lon <= east && lat >= south && lat <= north;
+}
+
+/**
+ * Fullscreen frames the filtered Kreis. A hero passes that polygon as
+ * `kreisBounds`. A filtered strip passes the drawn outline. With neither,
+ * only pins inside the zoom-out city count, so a point near 47.948° N
+ * stays out of the opening camera.
+ */
+export function fullscreenFrameBounds(args: {
+  kreisBounds: LngLatBox | null;
+  outlineBounds: LngLatBox | null;
+  pins: ReadonlyArray<readonly [number, number]>;
+  city: LngLatBox | null;
+}): LngLatBox | null {
+  if (args.kreisBounds) return args.kreisBounds;
+  if (args.outlineBounds) return args.outlineBounds;
+  const city = args.city;
+  const pins = city
+    ? args.pins.filter(([lon, lat]) => insideBox(city, lon, lat))
+    : args.pins;
+  return boxOf(pins);
+}
+
+function visitCoordinates(
+  value: unknown,
+  into: (lon: number, lat: number) => void,
+): void {
+  if (!Array.isArray(value)) return;
+  if (typeof value[0] === "number" && typeof value[1] === "number") {
+    into(value[0], value[1]);
+    return;
+  }
+  for (const child of value) visitCoordinates(child, into);
+}
+
+/** Bounds of an embedded Kreis or Quartier outline. The city embed is empty. */
+export function featureCollectionBounds(collection: {
+  features?: unknown[];
+}): LngLatBox | null {
+  const points: Array<[number, number]> = [];
+  for (const feature of collection.features ?? []) {
+    if (feature === null || typeof feature !== "object") continue;
+    const geometry = (feature as { geometry?: { coordinates?: unknown } })
+      .geometry;
+    visitCoordinates(geometry?.coordinates, (lon, lat) => {
+      points.push([lon, lat]);
+    });
+  }
+  return boxOf(points);
 }
 
 /** Pin sources added during load make loaded() false until the next idle. */
@@ -240,15 +318,18 @@ export function bindLeereKarteSchliesst(args: {
   layerIds: readonly string[];
   cardOpen: () => boolean;
   dismiss: () => void;
+  /** Drop hits that must not keep the card open, such as an unselected halo. */
+  hitKeepsCard?: (feature: unknown) => boolean;
 }): void {
   const { map } = args;
+  const keeps = args.hitKeepsCard ?? (() => true);
   map.on("click", (event) => {
     if (!args.cardOpen()) return;
     // Layers are added on load. A missing id makes the query throw.
     const layers = args.layerIds.filter((id) => map.getLayer(id));
     if (
       layers.length > 0 &&
-      map.queryRenderedFeatures(event.point, { layers }).length > 0
+      map.queryRenderedFeatures(event.point, { layers }).some(keeps)
     ) {
       return;
     }
@@ -353,9 +434,12 @@ export function bindKarteVollbild(args: {
       map.resize();
       const camera = args.cameraFor(open ? "vollbild" : "streifen");
       const area = args.bounds();
+      const canvasShort =
+        container.getBoundingClientRect().height < win.innerHeight - 1;
       if (
         open &&
-        wrap.getBoundingClientRect().height < win.innerHeight - 1 &&
+        (wrap.getBoundingClientRect().height < win.innerHeight - 1 ||
+          canvasShort) &&
         refit < 4
       ) {
         refit += 1;

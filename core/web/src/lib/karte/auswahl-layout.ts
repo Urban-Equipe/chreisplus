@@ -57,14 +57,14 @@ export function placeAuswahl(args: {
         side: "right",
         left,
         top,
-        stem: { x: x + r, w: STEM_LENGTH },
+        stem: { x: x + r, w: left - (x + r) },
       }
     : {
         mode: "anchored",
         side: "left",
         left,
         top,
-        stem: { x: x - r - STEM_LENGTH, w: STEM_LENGTH },
+        stem: { x: left + card.w, w: x - r - (left + card.w) },
       };
   return withPan(placement, 0, dy);
 }

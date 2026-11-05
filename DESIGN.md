@@ -442,18 +442,19 @@ Decided 2026-11-04; replaces “every map marker is primary”.
 
 #### Map selection (pin card and Ort-Stapel)
 
-Decided 2026-11-05 on the canvas “Treffpunkte-Karte · Varianten”, row “Marker angeklickt”. Not built yet. It replaces the MapLibre text popup and the jump to the pinned card in the list.
+Decided 2026-11-05 on the canvas “Treffpunkte-Karte · Varianten”, row “Marker angeklickt”. Built 2026-11-05. It replaces the MapLibre text popup and the jump to the pinned card in the list.
 
 - **Where it happens:** in full screen. On the closed strip and the closed hero, a tap on a pin or a stack opens full screen with that selection already open. The strip itself still takes no gestures. A cluster of different places zooms in, as before.
 - **Selected marker:** 28px, 3px ink ring, and a 4px ring in `{colors.primary}` outside it (current choice is primary). The other markers stay as they are.
-- **Pin card:** the same Eintrags-Karte as in the grid below: frame, photo or fallback, versal title, neighbourhood marker-link and arrow square. Two additions:
-  - a chip with the type (“Treffpunkt”, “Aktivität”, “Ressource”), top-left on the media, in the Chip face. On the map the type is otherwise colour only.
-  - a close button top-right on the media: 2.75rem, paper, 2px ink frame, ink cross, accessible name “Karte schliessen”.
+- **Pin card:** the same Eintrags-Karte as in the grid below: frame, photo or fallback, versal title, description and arrow square, but **without the neighbourhood marker-link** (revised 2026-11-05): the map already shows where it is, so the arrow square sits alone at the end of the footer row. On the media (revised 2026-11-05):
+  - top-left: the time chip, Aktivitäten only (the date and clock, as the Agenda time box);
+  - bottom-left: the type chip (“Treffpunkt”, “Aktivität”, “Ressource”). On the map the type is otherwise colour only;
+  - top-right: the close button, 2.75rem, paper, 2px ink frame, ink cross, accessible name “Karte schliessen”.
 
-  Aktivitäten keep their time box top-right on the media, below the close button.
+  Both chips use the Chip face exactly: paper ground, no frame and no outline, ink Roboto Black 0.875rem / 1.2, padding 0.15rem 0.4rem, square, 12px from the media edges, tabular figures in the time chip. Below 64rem the description is clamped to two lines.
 - **Ort-Stapel:** a cluster that does not split at the maximum zoom (all its points share one location, such as a GZ) becomes a stack. It is drawn as the cluster circle with two offset rings behind it (offset 4px and 8px up and right, same fill, 2px ink), and the count in Roboto Black. A click opens the Ort-Karte, never a zoom. Selected, the front circle takes the selected treatment above.
 - **Ort-Karte:** one card for every stack, whatever its size.
-  - Head: the place name (Black 1.5rem versal), the address and the neighbourhood marker-link, then “66 Aktivitäten an diesem Ort” in Black 0.875rem. The close button sits top-right. A 2px ink rule closes the head.
+  - Head: the place name (Black 1.5rem versal), the address as one line (“Bachstrasse 7, 8038 Zürich”, no neighbourhood marker-link), then “66 Aktivitäten an diesem Ort” in Black 0.875rem. The close button sits top-right. A 2px ink rule closes the head.
   - List: the next dates, sorted by start. Each row is at least 56px: a 6.25rem column with the date in Black and the time in Regular (0.875rem, tabular figures), the title in Black 1rem versal, a small ink arrow. Rows are divided by the 22% ink hairline. Hover and focus fill the row with `{colors.primary-light}`. The list scrolls inside the card; a paper fade at its bottom shows there is more.
   - Footer under a 2px ink rule: a primary button “Alle 66 im GZ Wollishofen” with the arrow, to the Treffpunkt detail page, which already lists every Aktivität at that place. When the place is not a Treffpunkt, the button leads to the list filtered to that place.
   - Mixed types at one place: the Treffpunkt is the head, the Aktivitäten are the rows.
@@ -507,7 +508,7 @@ Shipped beside the canvas, on purpose:
 
 ### Marker-link (signature)
 
-Text-marker swipe on **every** Eintrags-Karte, detail Quelle (and matching detail outbound links), and the start title. The brush is a layer behind the letters (`::before`, `z-index: -1`); the glyphs stay solid ink and are not masked. Fill is `--color-primary` at 40% opacity, everywhere: cards, detail Quelle and the start title. There is no per-neighbourhood colour assignment any more. The card mark is the neighbourhood name as text, Regular 400, and does not link to the Kreis page. The start title stays Black. Detail Quelle stays a real link. The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges. No underline at rest or hover. Hover: slight brightness lift. Focus on links: 2px ink outline (WCAG 1.4.1 — colour is not the only cue). Do not load brush artwork from a foreign host.
+Text-marker swipe on **every** Eintrags-Karte in the grid, detail Quelle (and matching detail outbound links), and the start title. The map pin card has none: the map already shows the place (see Map selection). The brush is a layer behind the letters (`::before`, `z-index: -1`); the glyphs stay solid ink and are not masked. Fill is `--color-primary` at 40% opacity, everywhere: cards, detail Quelle and the start title. There is no per-neighbourhood colour assignment any more. The card mark is the neighbourhood name as text, Regular 400, and does not link to the Kreis page. The start title stays Black. Detail Quelle stays a real link. The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges. No underline at rest or hover. Hover: slight brightness lift. Focus on links: 2px ink outline (WCAG 1.4.1 — colour is not the only cue). Do not load brush artwork from a foreign host.
 
 ### Logo
 
@@ -522,7 +523,7 @@ The two-line **chreis / plus** mark of November 2026 with the smiling plus circl
 - **Do** give every map with more than one type a visible legend, and name the type in text in popups and cards.
 - **Do** keep all filters of a Karte or Agenda in the one Filter-Blatt, reachable from the Filterleiste and from each value of the filter sentence.
 - **Do** put ink on every brand fill, and use ink wherever something must read on paper.
-- **Do** keep a marker-link (primary at 40%) on every card and on detail Quelle, with a focus outline, never an underline.
+- **Do** keep a marker-link (primary at 40%) on every grid card and on detail Quelle, with a focus outline, never an underline. The map pin card has no neighbourhood marker.
 - **Do** self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons, the logo SVG) on our hosts.
 - **Do** design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.
 - **Do** use ink `#000000`, paper white, and muted `{colors.muted}` as the neutrals.
