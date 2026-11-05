@@ -77,8 +77,10 @@ html:has(.filter-leiste :focus) {
 .satz-titel__pfeil {
   color: var(--color-ink, #000000);
   display: inline-block;
+  height: 0.6em;
   margin-inline-start: 0.12em;
-  vertical-align: 0.05em;
+  vertical-align: -0.05em;
+  width: auto;
 }
 
 .filter-leiste {

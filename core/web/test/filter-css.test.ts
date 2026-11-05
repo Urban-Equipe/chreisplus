@@ -7,6 +7,17 @@ import { webRoot } from "./helpers/build-harness";
 describe("filter.css", () => {
   const css = readFileSync(join(webRoot, "src/styles/filter.css"), "utf8");
 
+  it("draws the design down-arrow on the sentence", () => {
+    const satz = readFileSync(
+      join(webRoot, "src/components/SatzTitel.astro"),
+      "utf8",
+    );
+    expect(satz).toContain('d="M6 1v11 M1.5 7.5 6 12l4.5-4.5"');
+    expect(satz).toContain('stroke-width="2.4"');
+    expect(satz).toContain('stroke-linecap="square"');
+    expect(css).toMatch(/\.satz-titel__pfeil\s*\{[^}]*height:\s*0\.6em/s);
+  });
+
   it("keeps the bar sticky and clears scroll padding while it is focused", () => {
     expect(css).toMatch(/\.filter-leiste\s*\{[^}]*position:\s*sticky/s);
     expect(css).toMatch(/\.filter-leiste\s*\{[^}]*bottom:\s*0/s);
