@@ -514,8 +514,14 @@ describe("closed strip zoom", () => {
     handle.frame(true);
     expect(fitted).toBe(false);
     expect(moves).toEqual([
-      expect.objectContaining({ zoom: 10.5, duration: 300 }),
+      expect.objectContaining({
+        zoom: 10.5,
+        duration: 300,
+        bearing: -10,
+        pitch: 55,
+      }),
     ]);
+    expect(moves[0]).not.toHaveProperty("padding");
     const mount = readFileSync(
       join(webRoot, "src/scripts/karte-client.ts"),
       "utf8",

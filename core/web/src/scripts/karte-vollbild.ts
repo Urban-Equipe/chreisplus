@@ -468,14 +468,20 @@ export function bindKarteVollbild(args: {
             ? args.closedZoom?.(fitted.zoom)
             : undefined;
         // The floor has to be the end of the close, not a jump after fitBounds
-        // has already eased out past the city.
+        // has already eased out past the city. cameraForBounds already folded
+        // padding into center; passing it again offsets the strip and sticks.
         if (
           fitted &&
           typeof fitted.zoom === "number" &&
           zoom !== undefined &&
           zoom > fitted.zoom
         ) {
-          const target = { ...camera, center: fitted.center, zoom };
+          const target = {
+            center: fitted.center,
+            zoom,
+            bearing: camera.bearing,
+            pitch: camera.pitch,
+          };
           if (duration > 0) map.easeTo({ ...target, duration });
           else map.jumpTo(target);
         } else {
