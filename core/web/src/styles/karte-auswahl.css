@@ -190,11 +190,9 @@
 
 .ort-karte__adresse {
   font-size: 0.875rem;
-}
-
-.ort-karte__quartier {
-  font-size: 0.875rem;
-  padding-inline-start: 0.22em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ort-karte__kopf .ort-karte__zaehlzeile {
