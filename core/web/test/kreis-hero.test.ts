@@ -227,7 +227,10 @@ describe("shared hero map branch", () => {
     expect(client).toContain("STRIP_MAX_PITCH");
     expect(client).toContain("vollbildCameraFor");
     expect(client).toContain("bindKarteVollbild");
-    expect(client).toContain("stripFitBoundsOptions(heroCamera())");
+    expect(client).toContain("stripFitBoundsOptions(closedCamera())");
+    expect(client).toContain(
+      "const closedCamera = () => (hero ? heroCamera() : stripCamera())",
+    );
     expect(client).toContain("dataset.karteGeladen");
     expect(client).toContain("dataset.quartier");
     expect(client).toContain("quartierOutlinePaint");

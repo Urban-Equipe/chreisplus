@@ -151,7 +151,10 @@ export function ortKarteModel(args: {
     zaehlzeile: zaehlzeile(gezaehlte),
     zeilen,
     fuss: {
-      label: `Alle ${anzahl} im ${titel}`,
+      label:
+        titel === "Gleicher Ort"
+          ? `Alle ${anzahl} an diesem Ort`
+          : `Alle ${anzahl} im ${titel}`,
       href: ortFussHref({
         kopf,
         eintraege: zeilen,

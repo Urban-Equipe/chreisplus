@@ -244,27 +244,10 @@ describe("fullscreen gestures and pins", () => {
     expect(Object.values(state).some(Boolean)).toBe(false);
   });
 
-  it("opens fullscreen from a strip pin click, then the typed popup", () => {
-    // why: a tap on the closed strip used to be ignored. It now opens the
-    // fullscreen map with the selection, so the action is no longer "ignore".
-    expect(
-      pinClickAction({ strip: true, fullscreen: false, hasCardTarget: true }),
-    ).toBe("vollbild");
-    expect(
-      pinClickAction({ strip: true, fullscreen: false, hasCardTarget: false }),
-    ).toBe("vollbild");
-    expect(
-      pinClickAction({ strip: true, fullscreen: true, hasCardTarget: true }),
-    ).toBe("popup");
-    expect(
-      pinClickAction({ strip: false, fullscreen: false, hasCardTarget: true }),
-    ).toBe("card");
-    expect(
-      pinClickAction({ strip: false, fullscreen: true, hasCardTarget: true }),
-    ).toBe("popup");
-    expect(
-      pinClickAction({ strip: false, fullscreen: false, hasCardTarget: false }),
-    ).toBe("popup");
+  it("opens fullscreen only from a closed strip or hero", () => {
+    expect(pinClickAction({ strip: true, fullscreen: false })).toBe(true);
+    expect(pinClickAction({ strip: true, fullscreen: true })).toBe(false);
+    expect(pinClickAction({ strip: false, fullscreen: false })).toBe(false);
   });
 });
 

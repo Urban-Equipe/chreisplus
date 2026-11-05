@@ -41,12 +41,6 @@ const CLOSE_CROSS =
 
 type PinProps = Record<string, unknown> | null | undefined;
 
-/** A stack (anzahl above 1) opens the Ort-Karte, not this card. */
-export function isSinglePin(props: PinProps): boolean {
-  const anzahl = props?.anzahl;
-  return !(typeof anzahl === "number" && anzahl > 1);
-}
-
 /** The list card of an entity, also when the viewport filter hides its `li`. */
 export function pickSourceCard(list: HTMLElement, id: string): Element | null {
   for (const item of list.querySelectorAll<HTMLElement>("li[data-entity-id]")) {
@@ -540,12 +534,13 @@ export function bindOrtKarte(args: {
     card.style.left = `${placement.left}px`;
     card.style.top = `${placement.top}px`;
     shown = [card];
-    if (placement.stem) {
+    const line = stemStyle(placement, markerY, placement.pan?.dy);
+    if (line) {
       const steg = document.createElement("div");
       steg.className = "karte-auswahl__steg";
-      steg.style.left = `${placement.stem.x}px`;
-      steg.style.width = `${placement.stem.w}px`;
-      steg.style.top = `${markerY + (placement.pan?.dy ?? 0) - 1}px`;
+      steg.style.left = `${line.left}px`;
+      steg.style.top = `${line.top}px`;
+      steg.style.width = `${line.width}px`;
       container.append(steg);
       shown.push(steg);
     }

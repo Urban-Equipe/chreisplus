@@ -17,24 +17,18 @@ import {
   STRIP_MAX_PITCH,
   stripCameraFor,
   stripFitBoundsOptions,
-  stripForwardsTouchMove,
   vollbildCameraFor,
 } from "../lib/karte/layout";
 import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
-import { popupEntries } from "../lib/karte/popup";
 import {
   applyViewportCardFilter,
   canvasCssSize,
-  clickLeavesPinnedCard,
-  dismissPinnedCard,
-  dismissPinnedCardIfHidden,
   idsInPolygon,
-  revealPinnedCard,
   viewportFadePx,
   viewportRing,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
-import { bindAuswahl, bindOrtKarte, isSinglePin } from "./karte-auswahl";
+import { bindAuswahl, bindOrtKarte } from "./karte-auswahl";
 import {
   type AuswahlRef,
   bindKarteVollbild,
@@ -43,7 +37,6 @@ import {
   pinClickAction,
   vollbildFitMaxZoom,
 } from "./karte-vollbild";
-import { SITE_HEADER_REVEAL } from "./site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 let protocolRegistered = false;
@@ -511,25 +504,6 @@ export function dismissCards(args: {
   args.container.focus({ preventScroll: true });
 }
 
-/**
- * `circle-translate` moves the painted pin in screen pixels. The popup has to
- * follow that point, not the geographic coordinate underneath.
- */
-export function offsetLngLat(
-  coordinates: [number, number],
-  offset: [number, number],
-  project: (lngLat: [number, number]) => { x: number; y: number },
-  unproject: (point: { x: number; y: number }) => { lng: number; lat: number },
-): [number, number] {
-  if (offset[0] === 0 && offset[1] === 0) return coordinates;
-  const point = project(coordinates);
-  const shifted = unproject({
-    x: point.x + offset[0],
-    y: point.y + offset[1],
-  });
-  return [shifted.lng, shifted.lat];
-}
-
 export function zoomForDefaultView(fittedZoom: number): number {
   return Math.max(0, fittedZoom - DEFAULT_VIEW_ZOOM_PULLBACK);
 }
@@ -552,14 +526,6 @@ export function fitBoundsThenApplyModeZoom(
 ): void {
   map.fitBounds(bounds, { ...FIT_BOUNDS, duration: 0 });
   map.setZoom(zoomAfterFit(map.getZoom(), mode));
-}
-
-function scrollMapTarget(element: HTMLElement): void {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  element.scrollIntoView({
-    block: "start",
-    behavior: reduce ? "auto" : "smooth",
-  });
 }
 
 function jumpToDefaultBounds(
@@ -616,7 +582,6 @@ export function mountKarte(opts: {
   zoomOutBounds?: [[number, number], [number, number]];
   list?: HTMLElement | null;
   emptyNote?: HTMLElement | null;
-  back?: HTMLElement | null;
   mode?: KarteMode;
   layout?: string;
   kreis?: number | null;
@@ -669,6 +634,7 @@ export function mountKarte(opts: {
       reducedMotion: false,
       flat,
     });
+  const closedCamera = () => (hero ? heroCamera() : stripCamera());
   let areaBounds: maplibregl.LngLatBounds | null = null;
   let vollbild: ReturnType<typeof bindKarteVollbild> | null = null;
   /** Set where the cards are bound. The fullscreen map calls it once it is framed. */
@@ -802,15 +768,15 @@ export function mountKarte(opts: {
         flat = neigung.getAttribute("aria-pressed") !== "true";
         neigung.setAttribute("aria-pressed", flat ? "true" : "false");
         neigung.setAttribute("aria-label", neigungToggleName(flat));
-        const closed = hero ? heroCamera() : stripCamera();
-        const pitch = (vollbild?.isOpen() ? vollbildCamera() : closed).pitch;
+        const pitch = (vollbild?.isOpen() ? vollbildCamera() : closedCamera())
+          .pitch;
         if (reducedMotion) map.jumpTo({ pitch });
         else map.easeTo({ pitch });
       });
     }
   };
 
-  if (strip) {
+  if (strip || hero) {
     const wrap = opts.container.closest("[data-karte-wrap]");
     if (wrap) bindSteuerung(wrap);
     const vergroessern = wrap?.querySelector<HTMLButtonElement>(
@@ -824,41 +790,7 @@ export function mountKarte(opts: {
         button: vergroessern,
         map,
         cameraFor: (context) =>
-          context === "vollbild" ? vollbildCamera() : stripCamera(),
-        bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
-        onOpenChange: limitZoomOut,
-        toggleGestures: strip,
-        reducedMotion: () =>
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        onAuswahl: (ref) => {
-          showAuswahl(ref);
-        },
-      });
-    }
-    map.getCanvasContainer().addEventListener(
-      "touchmove",
-      (event) => {
-        stripForwardsTouchMove(event);
-      },
-      { passive: true },
-    );
-  }
-
-  if (hero) {
-    const wrap = opts.container.closest("[data-karte-wrap]");
-    if (wrap) bindSteuerung(wrap);
-    const vergroessern = wrap?.querySelector<HTMLButtonElement>(
-      "[data-karte-vergroessern]",
-    );
-    if (vergroessern && wrap instanceof HTMLElement) {
-      vollbild = bindKarteVollbild({
-        win: window,
-        wrap,
-        container: opts.container,
-        button: vergroessern,
-        map,
-        cameraFor: (context) =>
-          context === "vollbild" ? vollbildCamera() : heroCamera(),
+          context === "vollbild" ? vollbildCamera() : closedCamera(),
         bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
         onOpenChange: limitZoomOut,
         toggleGestures: true,
@@ -869,18 +801,10 @@ export function mountKarte(opts: {
         },
       });
     }
-    map.getCanvasContainer().addEventListener(
-      "touchmove",
-      (event) => {
-        stripForwardsTouchMove(event);
-      },
-      { passive: true },
-    );
   }
 
   const list = opts.list;
   const emptyNote = opts.emptyNote;
-  const back = opts.back;
   const bindViewportCards =
     list != null && emptyNote != null
       ? () => {
@@ -907,7 +831,6 @@ export function mountKarte(opts: {
             inBoundsIds: idsInPolygon(opts.features, ring),
             emptyNote,
           });
-          if (back) dismissPinnedCardIfHidden(list, back);
         }
       : null;
 
@@ -987,14 +910,12 @@ export function mountKarte(opts: {
     }
     if (!bounds.isEmpty()) {
       areaBounds = bounds;
-      if (strip && vollbild?.isOpen()) {
-        vollbild.frame(false);
-      } else if (strip) {
-        map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
-      } else if (hero) {
-        const area = opts.initialBounds ?? bounds;
+      if (strip || hero) {
         if (vollbild?.isOpen()) vollbild.frame(false);
-        else map.fitBounds(area, stripFitBoundsOptions(heroCamera()));
+        else {
+          const area = hero ? (opts.initialBounds ?? bounds) : bounds;
+          map.fitBounds(area, stripFitBoundsOptions(closedCamera()));
+        }
       } else {
         const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
         if (camera && typeof camera.zoom === "number") {
@@ -1004,16 +925,12 @@ export function mountKarte(opts: {
         }
       }
     } else if (opts.initialBounds) {
-      if (strip && vollbild?.isOpen()) {
-        vollbild.frame(false);
-      } else if (strip) {
-        map.fitBounds(opts.initialBounds, stripFitBoundsOptions(stripCamera()));
-      } else if (hero) {
+      if (strip || hero) {
         if (vollbild?.isOpen()) vollbild.frame(false);
         else {
           map.fitBounds(
             opts.initialBounds,
-            stripFitBoundsOptions(heroCamera()),
+            stripFitBoundsOptions(closedCamera()),
           );
         }
       } else {
@@ -1021,7 +938,7 @@ export function mountKarte(opts: {
       }
     }
 
-    if (strip) {
+    if (strip || hero) {
       let bucket = cameraWidthFor(
         opts.container.clientWidth || window.innerWidth,
       );
@@ -1035,33 +952,12 @@ export function mountKarte(opts: {
           vollbild.frame(false);
           return;
         }
-        if (!bounds.isEmpty()) {
-          map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
-        } else if (opts.initialBounds) {
-          map.fitBounds(
-            opts.initialBounds,
-            stripFitBoundsOptions(stripCamera()),
-          );
-        }
-      });
-    }
-
-    if (hero) {
-      let bucket = cameraWidthFor(
-        opts.container.clientWidth || window.innerWidth,
-      );
-      map.on("resize", () => {
-        const next = cameraWidthFor(
-          opts.container.clientWidth || window.innerWidth,
-        );
-        if (next === bucket) return;
-        bucket = next;
-        if (vollbild?.isOpen()) {
-          vollbild.frame(false);
-          return;
-        }
-        const area = opts.initialBounds ?? (bounds.isEmpty() ? null : bounds);
-        if (area) map.fitBounds(area, stripFitBoundsOptions(heroCamera()));
+        const area = hero
+          ? (opts.initialBounds ?? (bounds.isEmpty() ? null : bounds))
+          : !bounds.isEmpty()
+            ? bounds
+            : opts.initialBounds;
+        if (area) map.fitBounds(area, stripFitBoundsOptions(closedCamera()));
       });
     }
 
@@ -1086,7 +982,6 @@ export function mountKarte(opts: {
         : [],
     );
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
-    let openingPopup = false;
     const dismiss = () =>
       dismissCards({
         vollbild,
@@ -1176,36 +1071,12 @@ export function mountKarte(opts: {
       dismiss,
     });
 
-    if (list && back) {
-      back.querySelector("a")?.addEventListener("click", (event) => {
-        event.preventDefault();
-        dismissPinnedCard(list, back);
-        document.dispatchEvent(new Event(SITE_HEADER_REVEAL));
-        scrollMapTarget(opts.container);
-        opts.container.focus({ preventScroll: true });
-      });
-      list.addEventListener("click", (event) => {
-        const target = event.target;
-        const clickTarget =
-          target instanceof Element
-            ? target
-            : target instanceof Node
-              ? target.parentElement
-              : null;
-        if (!clickLeavesPinnedCard(list, clickTarget)) return;
-        event.preventDefault();
-        dismissPinnedCard(list, back);
-      });
-    }
+    const closedStrip = () =>
+      pinClickAction({ strip: strip || hero, fullscreen: fullscreenNow() });
 
     for (const layerId of clusterLayerIds) {
       map.on("click", layerId, async (event) => {
-        const action = pinClickAction({
-          strip: strip || hero,
-          fullscreen: fullscreenNow(),
-          hasCardTarget: false,
-        });
-        if (action === "vollbild" && !vollbild) return;
+        if (closedStrip() && !vollbild) return;
         const feature = event.features?.find(
           (candidate) => candidate.geometry.type === "Point",
         );
@@ -1232,7 +1103,7 @@ export function mountKarte(opts: {
           return;
         }
         // The closed strip has no gesture for a cluster of different places.
-        if (action === "vollbild") return;
+        if (closedStrip()) return;
         if (cardOpen()) dismiss();
         const zoom = await source.getClusterExpansionZoom(clusterId);
         revealCluster(
@@ -1247,7 +1118,6 @@ export function mountKarte(opts: {
     }
 
     map.on("click", (event) => {
-      if (openingPopup) return;
       const hasLayer = (id: string) => map.getLayer(id) !== undefined;
       const clusters = presentLayerIds(clusterLayerIds, hasLayer);
       const points = presentLayerIds(pointLayerIds, hasLayer);
@@ -1258,92 +1128,27 @@ export function mountKarte(opts: {
       ) {
         return;
       }
-      const hits = map.queryRenderedFeatures(pinHitQueryBox(event.point), {
-        layers: points,
-      });
-      const clicked = hits.find(
-        (candidate) => candidate.geometry.type === "Point",
-      );
+      const clicked = map
+        .queryRenderedFeatures(pinHitQueryBox(event.point), { layers: points })
+        .find((candidate) => candidate.geometry.type === "Point");
       if (clicked?.geometry.type !== "Point") return;
-      openingPopup = true;
-      queueMicrotask(() => {
-        openingPopup = false;
-      });
-      const [lon, lat] = clicked.geometry.coordinates;
-      if (typeof lon !== "number" || typeof lat !== "number") return;
-
+      if (closedStrip() && !vollbild) return;
       const pinId = clicked.properties?.id;
-      const layerId = clicked.layer?.id;
-      const action = pinClickAction({
-        strip: strip || hero,
-        fullscreen: fullscreenNow(),
-        hasCardTarget: Boolean(list && back && typeof pinId === "string"),
-      });
-      if (action === "vollbild" && !vollbild) return;
+      if (typeof pinId !== "string") return;
       const pinType = typeFromPointLayer(
-        typeof layerId === "string" ? layerId : "",
+        typeof clicked.layer?.id === "string" ? clicked.layer.id : "",
       );
-      if (typeof pinId === "string") {
-        const ort = ortKarte?.ortOfPin({ pinId, type: pinType });
-        if (ort) {
-          selectAuswahl({ kind: "ort", ort, type: pinType, radius: "pin" });
-          return;
-        }
-        if (auswahl && isSinglePin(clicked.properties)) {
-          selectAuswahl({ kind: "pin", id: pinId });
-          return;
-        }
-      }
-      if (action === "vollbild") return;
-      if (action === "card" && list && back && typeof pinId === "string") {
-        const card = revealPinnedCard({ list, id: pinId, back });
-        if (!card) return;
-        scrollMapTarget(card);
-        card.querySelector("a")?.focus({ preventScroll: true });
+      const ort = ortKarte?.ortOfPin({ pinId, type: pinType });
+      if (ort) {
+        selectAuswahl({ kind: "ort", ort, type: pinType, radius: "pin" });
         return;
       }
-
-      const type = typeFromPointLayer(
-        typeof layerId === "string" ? layerId : "",
-      );
-      const entries = popupEntries(hits);
-      if (entries.length === 0) return;
-      const popup = document.createElement("div");
-      const popupList = document.createElement("ul");
-      for (const entry of entries) {
-        const item = document.createElement("li");
-        const link = document.createElement("a");
-        link.href = entry.href;
-        link.textContent = entry.titel;
-        item.append(link);
-        popupList.append(item);
-      }
-      popup.append(popupList);
-
-      const anchor = offsetLngLat(
-        [lon, lat],
-        type === null ? [0, 0] : viewPinOffset(type, mode, sole),
-        (lngLat) => map.project(lngLat),
-        (point) => {
-          const lngLat = map.unproject([point.x, point.y]);
-          return { lng: lngLat.lng, lat: lngLat.lat };
-        },
-      );
-      new maplibregl.Popup().setLngLat(anchor).setDOMContent(popup).addTo(map);
+      if (auswahl) selectAuswahl({ kind: "pin", id: pinId });
     });
 
     for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
       map.on("mouseenter", layer, () => {
-        if (
-          clusterLayerIds.includes(layer) &&
-          pinClickAction({
-            strip: strip || hero,
-            fullscreen: fullscreenNow(),
-            hasCardTarget: false,
-          }) === "vollbild"
-        ) {
-          return;
-        }
+        if (clusterLayerIds.includes(layer) && closedStrip()) return;
         map.getCanvas().style.cursor = "pointer";
       });
       map.on("mouseleave", layer, () => {

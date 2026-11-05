@@ -5,7 +5,6 @@ import {
   auswahlTopInset,
   decoratePinCard,
   fallbackCard,
-  isSinglePin,
   ortAnsage,
   panOffset,
   pickSourceCard,
@@ -194,18 +193,6 @@ describe("pickSourceCard", () => {
   it("returns null when the list has no such entity", () => {
     const { list } = fakeList([{ id: "tp_a", hidden: false }]);
     expect(pickSourceCard(list, "missing")).toBeNull();
-  });
-});
-
-describe("isSinglePin", () => {
-  it("is a single pin when anzahl is missing or 1", () => {
-    expect(isSinglePin({ id: "tp_a" })).toBe(true);
-    expect(isSinglePin({ id: "tp_a", anzahl: 1 })).toBe(true);
-    expect(isSinglePin(null)).toBe(true);
-  });
-
-  it("is a stack when anzahl is above 1", () => {
-    expect(isSinglePin({ id: "tp_a", anzahl: 2 })).toBe(false);
   });
 });
 
@@ -492,10 +479,10 @@ describe("pin card markup and wiring", () => {
     expect(css).toMatch(/\.karte-auswahl__zu\s*\{[^}]*border:\s*2px solid/);
   });
 
-  it("opens the pin card from the client for single pins only", () => {
+  it("opens the pin card from the client", () => {
     const client = read("src/scripts/karte-client.ts");
     expect(client).toContain("bindAuswahl");
-    expect(client).toContain("isSinglePin");
+    expect(client).toContain('kind: "pin"');
   });
 
   it("routes every pin tap through the fullscreen selection and closes on bare map", () => {

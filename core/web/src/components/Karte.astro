@@ -237,7 +237,6 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
   const emptyNote = document.querySelector<HTMLElement>(
     "[data-karte-leerer-ausschnitt]",
   );
-  const back = document.querySelector<HTMLElement>("[data-karte-zurueck]");
   const wrap = element.closest("[data-karte-wrap]");
   try {
     mountKarte({
@@ -248,7 +247,6 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       zoomOutBounds,
       list,
       emptyNote,
-      back,
       mode,
       layout: element.dataset.karteLayout,
       kreis,

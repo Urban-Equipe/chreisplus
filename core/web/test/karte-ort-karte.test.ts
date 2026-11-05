@@ -311,7 +311,7 @@ describe("ortKarteModel", () => {
       base: "/",
     });
     expect(model.titel).toBe("Gleicher Ort");
-    expect(model.fuss.label).toBe("Alle 2 im Gleicher Ort");
+    expect(model.fuss.label).toBe("Alle 2 an diesem Ort");
   });
 
   it("uses the same count sentence when the rows are no Aktivitäten", () => {

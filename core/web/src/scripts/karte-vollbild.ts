@@ -133,7 +133,7 @@ export function neigungToggleName(flat: boolean): string {
 
 /** Covered page regions leave the tab order while the map fills the viewport. */
 export const FULLSCREEN_COVERED_SELECTOR =
-  "[data-karte-liste], [data-karte-zurueck], .abo-panel, .site-fuss, .activity-day, .kreis-more, .highlight";
+  "[data-karte-liste], .abo-panel, .site-fuss, .activity-day, .kreis-more, .highlight";
 
 type InertHost = {
   setAttribute(name: string, value: string): void;
@@ -150,18 +150,12 @@ export function setCoveredInert(
   }
 }
 
-/**
- * A tap on a closed strip or hero opens the fullscreen map with the selection.
- * Fullscreen and the plain map show the card, or the typed popup without one.
- */
+/** A closed strip or hero opens fullscreen. A mixed cluster stays put until then. */
 export function pinClickAction(args: {
   strip: boolean;
   fullscreen: boolean;
-  hasCardTarget: boolean;
-}): "vollbild" | "card" | "popup" {
-  if (args.strip && !args.fullscreen) return "vollbild";
-  if (args.fullscreen || !args.hasCardTarget) return "popup";
-  return "card";
+}): boolean {
+  return args.strip && !args.fullscreen;
 }
 
 function setToggleLabel(button: HTMLElement, open: boolean): void {

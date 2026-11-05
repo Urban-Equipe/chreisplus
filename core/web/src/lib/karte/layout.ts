@@ -195,8 +195,3 @@ export function cameraConfigToJson(config: CameraConfig): string {
   for (const [slug, id] of config.kreisByQuartier ?? []) quartiere[slug] = id;
   return JSON.stringify({ stadt: config.stadt, kreis, quartiere });
 }
-
-/** A strip touch scrolls the window. Do not cancel it. */
-export function stripForwardsTouchMove(_event: {
-  preventDefault(): void;
-}): void {}
