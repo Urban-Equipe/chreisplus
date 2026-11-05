@@ -68,7 +68,7 @@ Gegen `5ac8065` (Baum identisch mit dem Squash `6db7865` auf `main`, PR #208 ist
 | Punkt | Commit | Nachweis |
 |---|---|---|
 | 1 Kreis-Hero mobil, Karte unter dem Text, `left === 0` | `23c65e1` | `test/kreis-hero.test.ts`, `test/kreis-hero-mobil.spec.ts` |
-| 2 Vollbild: Verlauf, Satz bleibt, kompakte Kreiszeile, `fitBounds` auf die Pins | `d9d5610` | `test/karte-vollbild.test.ts`, `test/karte-vollbild.spec.ts` |
+| 2 Vollbild: Verlauf, Satz bleibt, kompakte Kreiszeile, `fitBounds` auf die Pins | `d9d5610` | `test/karte-vollbild.test.ts`, `test/karte-vollbild.spec.ts`. Nachtrag: die Kreiszeile lag in einem Stapel über dem Header, das Logo verschwand. Der Header bleibt darüber. |
 | 3 Schliessen-Kreuz und Backdrop, Fokus zurück | `76c2254` | `test/filter-css.test.ts`, `test/filter-blatt.spec.ts` |
 | 4 Blatt öffnet ohne Scrollsprung; ohne JS bleibt der Anker | `3929de5` | `test/filter-css.test.ts`, `test/filter-blatt.spec.ts` |
 | 5 Pins unter dem Verlauf, Karte bei Viewport 0 | `94b853c` | `test/karte-streifen.test.ts`, `test/karte-camera.test.ts` |

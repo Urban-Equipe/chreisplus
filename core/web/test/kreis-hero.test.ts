@@ -195,6 +195,19 @@ describe("Kreis hero page", () => {
     expect(css).toMatch(
       /html:has\(\.karte-wrap--vollbild\)\s+\.start-hero\.kreis-hero\s*\{[^}]*display:\s*flex/s,
     );
+    // why: a z-index on the hero lifted the map over the header, so the logo vanished.
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.start-hero\.kreis-hero\s*\{[^}]*z-index:\s*auto/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.start-hero\.kreis-hero\s*\{[^}]*top:\s*calc\(112px/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.kreis-hero__copy\s*\{[^}]*z-index:\s*6/s,
+    );
+    expect(karteCss).toMatch(
+      /body:has\(\.karte-wrap--vollbild\)\s*\{[^}]*margin-block-start:\s*0/s,
+    );
     expect(css).toMatch(
       /html:has\(\.karte-wrap--vollbild\)\s+\.kreis-hero\s+\.start-hero__lead\s*\{[^}]*display:\s*none/s,
     );

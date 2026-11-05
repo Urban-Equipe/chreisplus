@@ -287,15 +287,9 @@ html:has(.karte-wrap--vollbild) .start-hero.kreis-hero {
   min-height: 0;
   pointer-events: none;
   position: fixed;
-  top: calc(
-    0.75rem +
-    env(safe-area-inset-top, 0px) +
-    8.5rem *
-    96.19 / 175.45 +
-    0.35rem
-  );
+  top: calc(112px + env(safe-area-inset-top, 0px));
   width: max-content;
-  z-index: 6;
+  z-index: auto;
 }
 
 html:has(.karte-wrap--vollbild) .kreis-hero__copy {
@@ -303,8 +297,9 @@ html:has(.karte-wrap--vollbild) .kreis-hero__copy {
   display: flex;
   gap: 0.6rem;
   order: 0;
-  position: static;
+  position: relative;
   width: auto;
+  z-index: 6;
 }
 
 html:has(.karte-wrap--vollbild) .kreis-hero .start-hero__lead {
@@ -324,13 +319,7 @@ html:has(.karte-wrap--vollbild) .kreis-legende {
 
 @media (min-width: 64rem) {
   html:has(.karte-wrap--vollbild) .start-hero.kreis-hero {
-    top: calc(
-      0.75rem +
-      env(safe-area-inset-top, 0px) +
-      8rem *
-      96.19 / 175.45 +
-      0.35rem
-    );
+    top: calc(136px + env(safe-area-inset-top, 0px));
   }
 }
 
