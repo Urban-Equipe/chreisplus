@@ -90,6 +90,48 @@ function typeStyle(entitaet: string): string {
   ].join(";");
 }
 
+type PinWann = { tag?: string; zeit?: string; start?: string };
+
+/**
+ * The map list does not render the Agenda time box, so a cloned Aktivität
+ * has none. The pin card still shows that next date, top-left. Anything
+ * else keeps the box hidden.
+ */
+export function ensureActivityTime(
+  card: Element,
+  props: PinProps,
+  doc: { createElement(tag: string): Element },
+): void {
+  const media = card.querySelector(".entry-card__media");
+  if (media === null) return;
+  const wann = props?.wann as PinWann | undefined;
+  const show =
+    props?.entitaet === "aktivitaet" &&
+    typeof wann?.tag === "string" &&
+    wann.tag.length > 0 &&
+    typeof wann.zeit === "string" &&
+    wann.zeit.length > 0;
+  let box = card.querySelector<HTMLElement>(".entry-card__time");
+  if (!show) {
+    if (box) box.hidden = true;
+    return;
+  }
+  if (box === null) {
+    box = doc.createElement("p") as HTMLElement;
+    box.className = "entry-card__time";
+    const time = doc.createElement("time");
+    time.setAttribute("data-auswahl-wann", "");
+    box.append(time);
+    media.append(box);
+  }
+  box.hidden = false;
+  const time =
+    box.querySelector("[data-auswahl-wann]") ?? box.querySelector("time");
+  if (time === null) return;
+  time.textContent = `${wann.tag} ${wann.zeit}`;
+  if (wann.start) time.setAttribute("datetime", wann.start);
+}
+
 /** No list entry: build the card from the feature properties. */
 export function fallbackCard(
   template: HTMLTemplateElement | null,
@@ -108,16 +150,9 @@ export function fallbackCard(
   if (typeof entitaet === "string") {
     card.setAttribute("style", typeStyle(entitaet));
   }
-  const wann = props?.wann as
-    | { tag?: string; zeit?: string; start?: string }
-    | undefined;
-  const time = card.querySelector("[data-auswahl-wann]");
-  const box = card.querySelector<HTMLElement>(".entry-card__time");
-  if (time && box && entitaet === "aktivitaet" && wann?.tag && wann.zeit) {
-    time.textContent = `${wann.tag} ${wann.zeit}`;
-    if (wann.start) time.setAttribute("datetime", wann.start);
-    box.hidden = false;
-  }
+  ensureActivityTime(card, props, {
+    createElement: (tag) => card.ownerDocument.createElement(tag),
+  });
   return card;
 }
 
@@ -282,6 +317,7 @@ export function bindAuswahl(args: {
         typeof entitaet === "string" && entitaet in TYPE_LABEL
           ? TYPE_LABEL[entitaet as keyof typeof TYPE_LABEL]
           : "";
+      ensureActivityTime(card, props, document);
       const { title } = decoratePinCard(card, label, document);
       dialog.replaceChildren(card);
       if (title) dialog.setAttribute("aria-labelledby", TITLE_ID);

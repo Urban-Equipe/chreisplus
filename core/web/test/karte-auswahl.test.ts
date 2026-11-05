@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   auswahlTopInset,
   decoratePinCard,
+  ensureActivityTime,
   fallbackCard,
   fillOrtKarteKopf,
   isSinglePin,
@@ -232,6 +233,44 @@ describe("isSinglePin", () => {
 
   it("is a stack when anzahl is above 1", () => {
     expect(isSinglePin({ id: "tp_a", anzahl: 2 })).toBe(false);
+  });
+});
+
+describe("ensureActivityTime", () => {
+  it("adds the next date when the map card has no time box", () => {
+    const card = new FakeEl("article", "entry-card");
+    card.append(new FakeEl("div", "entry-card__media"));
+    ensureActivityTime(
+      card as unknown as Element,
+      {
+        entitaet: "aktivitaet",
+        wann: {
+          tag: "Di 1.12.",
+          zeit: "14:00–16:00",
+          start: "2026-12-01T13:00",
+        },
+      },
+      doc,
+    );
+    const time = card.querySelector("[data-auswahl-wann]");
+    expect(time?.textContent).toBe("Di 1.12. 14:00–16:00");
+    expect(time?.getAttribute("datetime")).toBe("2026-12-01T13:00");
+    expect(card.querySelector(".entry-card__time")?.hidden).toBe(false);
+  });
+
+  it("keeps a Treffpunkt clone without a time chip", () => {
+    const card = new FakeEl("article", "entry-card");
+    const media = new FakeEl("div", "entry-card__media");
+    const box = new FakeEl("p", "entry-card__time");
+    box.hidden = false;
+    media.append(box);
+    card.append(media);
+    ensureActivityTime(
+      card as unknown as Element,
+      { entitaet: "treffpunkt" },
+      doc,
+    );
+    expect(card.querySelector(".entry-card__time")?.hidden).toBe(true);
   });
 });
 
