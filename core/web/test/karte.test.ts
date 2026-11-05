@@ -20,6 +20,7 @@ import {
   mapCanvasName,
   pinHitQueryBox,
   pinPointUsesSymbolLayer,
+  presentLayerIds,
   revealCluster,
   unclusteredPinLayerSpec,
 } from "../src/scripts/karte-client";
@@ -304,6 +305,11 @@ describe("typed circle pin layers", () => {
       [7, 17],
       [13, 23],
     ]);
+    // why: a click before the style load must not query layers that are not there yet.
+    expect(presentLayerIds(["pin", "cluster"], (id) => id === "pin")).toEqual([
+      "pin",
+    ]);
+    expect(presentLayerIds(["pin"], () => false)).toEqual([]);
     expect(
       unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
     ).toMatchObject({ paint: { "circle-radius": 9 } });

@@ -3,6 +3,7 @@ import type { FilterState } from "../src/lib/filter/state";
 import {
   countFilterIndex,
   countSheetMatches,
+  customDateAction,
   quartierGroupKreis,
   shouldCheckCustomDate,
   withKarteVoll,
@@ -145,6 +146,22 @@ describe("countFilterIndex", () => {
     expect(shouldCheckCustomDate({ type: "date", value: "" })).toBe(false);
     expect(shouldCheckCustomDate({ type: "radio", value: "heute" })).toBe(
       false,
+    );
+  });
+
+  it("selects the custom day on submit and drops it when a preset is chosen", () => {
+    // why: a native submit was still sending the previously checked von radio.
+    expect(
+      customDateAction({ type: "date", name: "datum", value: "2026-11-12" }),
+    ).toBe("check-custom");
+    expect(customDateAction({ type: "date", name: "datum", value: "" })).toBe(
+      "none",
+    );
+    expect(
+      customDateAction({ type: "radio", name: "von", value: "heute" }),
+    ).toBe("clear-date");
+    expect(customDateAction({ type: "radio", name: "von", value: "" })).toBe(
+      "none",
     );
   });
 });

@@ -284,6 +284,14 @@ export function pinHitQueryBox(point: {
   ];
 }
 
+/** Drop layer ids the style has not added yet. Querying a missing layer throws. */
+export function presentLayerIds(
+  ids: readonly string[],
+  hasLayer: (id: string) => boolean,
+): string[] {
+  return ids.filter((id) => hasLayer(id));
+}
+
 /** Pin points are always circle layers; only cluster counts stay on symbol layers. */
 export function pinPointUsesSymbolLayer(): boolean {
   return false;
@@ -945,15 +953,18 @@ export function mountKarte(opts: {
 
     map.on("click", (event) => {
       if (openingPopup) return;
+      const hasLayer = (id: string) => map.getLayer(id) !== undefined;
+      const clusters = presentLayerIds(clusterLayerIds, hasLayer);
+      const points = presentLayerIds(pointLayerIds, hasLayer);
+      if (points.length === 0) return;
       if (
-        clusterLayerIds.length > 0 &&
-        map.queryRenderedFeatures(event.point, { layers: clusterLayerIds })
-          .length > 0
+        clusters.length > 0 &&
+        map.queryRenderedFeatures(event.point, { layers: clusters }).length > 0
       ) {
         return;
       }
       const hits = map.queryRenderedFeatures(pinHitQueryBox(event.point), {
-        layers: pointLayerIds,
+        layers: points,
       });
       const clicked = hits.find(
         (candidate) => candidate.geometry.type === "Point",
