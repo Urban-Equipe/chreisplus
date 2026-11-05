@@ -131,6 +131,10 @@
   }
 }
 
+.karte-attribution__kurz {
+  display: none;
+}
+
 .karte-attribution {
   margin-block: 0.4rem 0;
   color: color-mix(
@@ -363,6 +367,15 @@ body:has(.karte-wrap--streifen) {
 }
 
 @media (max-width: 63.999rem) {
+  .karte-attribution__lang {
+    display: none;
+  }
+
+  .karte-attribution__kurz {
+    display: inline;
+    white-space: nowrap;
+  }
+
   .karte-wrap--streifen .karte-attribution {
     left: 12px;
     bottom: 12px;

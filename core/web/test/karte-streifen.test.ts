@@ -301,6 +301,20 @@ describe("strip markup and CSS", () => {
     expect(client.match(/bindSteuerung\(wrap\)/g)).toHaveLength(2);
   });
 
+  it("shortens the attribution to one line below 64rem", () => {
+    expect(astro).toContain(
+      "Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps",
+    );
+    expect(astro).toContain("© OSM · Protomaps");
+    expect(css).toMatch(/\.karte-attribution__kurz\s*\{[^}]*display:\s*none/s);
+    expect(css).toMatch(
+      /@media \(max-width:\s*63\.999rem\)\s*\{[\s\S]*?\.karte-attribution__lang\s*\{[^}]*display:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width:\s*63\.999rem\)\s*\{[\s\S]*?\.karte-attribution__kurz\s*\{[^}]*white-space:\s*nowrap/,
+    );
+  });
+
   it("frames the zoom column in ink on paper with square corners", () => {
     expect(css).toMatch(
       /\.karte-streifen__steuerung\s*\{[^}]*border:\s*2px solid var\(--color-ink/s,
