@@ -318,15 +318,18 @@ export function bindLeereKarteSchliesst(args: {
   layerIds: readonly string[];
   cardOpen: () => boolean;
   dismiss: () => void;
+  /** Drop hits that must not keep the card open, such as an unselected halo. */
+  hitKeepsCard?: (feature: unknown) => boolean;
 }): void {
   const { map } = args;
+  const keeps = args.hitKeepsCard ?? (() => true);
   map.on("click", (event) => {
     if (!args.cardOpen()) return;
     // Layers are added on load. A missing id makes the query throw.
     const layers = args.layerIds.filter((id) => map.getLayer(id));
     if (
       layers.length > 0 &&
-      map.queryRenderedFeatures(event.point, { layers }).length > 0
+      map.queryRenderedFeatures(event.point, { layers }).some(keeps)
     ) {
       return;
     }

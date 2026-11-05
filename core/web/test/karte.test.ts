@@ -19,15 +19,18 @@ import {
   clusterCountLayer,
   clusterPinLayerSpec,
   mapCanvasName,
+  markerClickKeepsCard,
   markerForOrtLink,
   pinHitQueryBox,
   pinPointUsesSymbolLayer,
   presentLayerIds,
   queryStackCluster,
   revealCluster,
+  selectedRingLayerId,
   selectedRingLayerSpec,
   stackPoints,
   stackRingLayers,
+  typeFromPointLayer,
   unclusteredPinLayerSpec,
 } from "../src/scripts/karte-client";
 import { webRoot } from "./helpers/build-harness";
@@ -325,6 +328,39 @@ describe("typed circle pin layers", () => {
     expect(
       unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
     ).not.toHaveProperty("layout");
+  });
+
+  it("treats a click on the selected ring as a hit on that pin", () => {
+    expect(selectedRingLayerId("treffpunkt")).toBe("selected-ring-treffpunkt");
+    expect(typeFromPointLayer("selected-ring-treffpunkt")).toBe("treffpunkt");
+    expect(typeFromPointLayer("unclustered-treffpunkt")).toBe("treffpunkt");
+    expect(
+      markerClickKeepsCard({
+        layer: { id: "selected-ring-treffpunkt" },
+        state: { selected: true },
+      }),
+    ).toBe(true);
+    expect(
+      markerClickKeepsCard({
+        layer: { id: "selected-ring-treffpunkt" },
+        state: { selected: false },
+      }),
+    ).toBe(false);
+    expect(
+      markerClickKeepsCard({ layer: { id: "unclustered-treffpunkt" } }),
+    ).toBe(true);
+    expect(
+      presentLayerIds(
+        ["unclustered-treffpunkt", "selected-ring-treffpunkt"],
+        (id) => id === "selected-ring-treffpunkt",
+      ),
+    ).toEqual(["selected-ring-treffpunkt"]);
+    const client = readFileSync(
+      join(webRoot, "src/scripts/karte-client.ts"),
+      "utf8",
+    );
+    expect(client).toContain("...ringLayerIds");
+    expect(client).toContain("...points, ...rings");
   });
 
   it("gives each pin a 24px hit target without growing the drawn circle", () => {

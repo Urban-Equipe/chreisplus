@@ -501,7 +501,7 @@ export function selectedRingLayerSpec(
   offset: [number, number],
 ): maplibregl.CircleLayerSpecification {
   return {
-    id: `selected-ring-${type}`,
+    id: selectedRingLayerId(type),
     type: "circle",
     source: pinSourceId(type),
     paint: {
@@ -658,9 +658,43 @@ export function pinPointLayerId(type: EntityTypeKey): string {
   return `unclustered-${type}`;
 }
 
+/** The filled halo drawn behind a selected pin. Clicks on it are pin clicks. */
+export function selectedRingLayerId(type: EntityTypeKey): string {
+  return `selected-ring-${type}`;
+}
+
+/**
+ * An unselected halo is painted at opacity 0, but MapLibre still returns it
+ * from a hit query. Only the selected halo should count as the marker.
+ */
+export function markerClickKeepsCard(feature: unknown): boolean {
+  if (typeof feature !== "object" || feature === null) return true;
+  const layer = "layer" in feature ? feature.layer : undefined;
+  const id =
+    typeof layer === "object" &&
+    layer !== null &&
+    "id" in layer &&
+    typeof layer.id === "string"
+      ? layer.id
+      : "";
+  if (!id.startsWith("selected-ring-")) return true;
+  const state = "state" in feature ? feature.state : undefined;
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "selected" in state &&
+    state.selected === true
+  );
+}
+
 export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
   for (const type of PIN_DRAW_ORDER) {
-    if (pinPointLayerId(type) === layerId) return type;
+    if (
+      pinPointLayerId(type) === layerId ||
+      selectedRingLayerId(type) === layerId
+    ) {
+      return type;
+    }
   }
   return null;
 }
@@ -1346,6 +1380,9 @@ export function mountKarte(opts: {
         : [],
     );
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
+    const ringLayerIds = PIN_DRAW_ORDER.map((type) =>
+      selectedRingLayerId(type),
+    );
     let openingPopup = false;
     let selectedMarker: MarkerFeatureRef | null = null;
     let stackIdle: (() => void) | null = null;
@@ -1518,7 +1555,8 @@ export function mountKarte(opts: {
     }
     bindLeereKarteSchliesst({
       map,
-      layerIds: [...clusterLayerIds, ...pointLayerIds],
+      layerIds: [...clusterLayerIds, ...pointLayerIds, ...ringLayerIds],
+      hitKeepsCard: markerClickKeepsCard,
       cardOpen,
       dismiss,
     });
@@ -1599,16 +1637,19 @@ export function mountKarte(opts: {
       const hasLayer = (id: string) => map.getLayer(id) !== undefined;
       const clusters = presentLayerIds(clusterLayerIds, hasLayer);
       const points = presentLayerIds(pointLayerIds, hasLayer);
-      if (points.length === 0) return;
+      const rings = presentLayerIds(ringLayerIds, hasLayer);
+      if (points.length === 0 && rings.length === 0) return;
       if (
         clusters.length > 0 &&
         map.queryRenderedFeatures(event.point, { layers: clusters }).length > 0
       ) {
         return;
       }
-      const hits = map.queryRenderedFeatures(pinHitQueryBox(event.point), {
-        layers: points,
-      });
+      const hits = map
+        .queryRenderedFeatures(pinHitQueryBox(event.point), {
+          layers: [...points, ...rings],
+        })
+        .filter(markerClickKeepsCard);
       const clicked = hits.find(
         (candidate) => candidate.geometry.type === "Point",
       );
