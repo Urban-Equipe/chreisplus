@@ -114,12 +114,25 @@ describe("Kreis hero page", () => {
     expect(css).toMatch(/font-weight:\s*400/);
   });
 
-  it("uses the narrow Kreis fade of 214px, not the start page's 272px", () => {
-    expect(css).toMatch(/height:\s*480px/);
-    expect(css).toMatch(/214px/);
-    expect(css).toMatch(/258px/);
-    expect(css).toMatch(/top:\s*494px/);
-    expect(css).not.toMatch(/272px/);
+  it("lays the narrow map out as a full-width strip under the text", () => {
+    // why: the strip sits under the title, so left 50% plus a second full-bleed shift and a 214px fade put the map at left -60 and the legend on the pins.
+    const narrow = css.slice(0, css.indexOf("@media (min-width: 64rem)"));
+    expect(narrow).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*left:\s*0/s,
+    );
+    expect(narrow).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*transform:\s*none/s,
+    );
+    expect(narrow).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*width:\s*100vw/s,
+    );
+    expect(narrow).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*height:\s*480px/s,
+    );
+    expect(narrow).not.toMatch(/left:\s*50%/);
+    expect(narrow).not.toMatch(/214px/);
+    expect(narrow).toMatch(/\.kreis-legende\s*\{[^}]*position:\s*static/s);
+    expect(narrow).not.toMatch(/top:\s*494px/);
   });
 
   it("fills the viewport when the Kreis hero is fullscreen", () => {
