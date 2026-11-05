@@ -980,6 +980,20 @@ export function mountKarte(opts: {
       flat,
     });
   let areaBounds: [[number, number], [number, number]] | null = null;
+  let cityBox: [[number, number], [number, number]] | null = null;
+  /** Narrow city strip: do not sit below the fullscreen city zoom. */
+  const closedStripZoom = (fittedZoom: number): number => {
+    if (kreis !== null || cityBox === null) return fittedZoom;
+    if (cameraWidthFor(canvasPx()) !== "schmal") return fittedZoom;
+    const full = vollbildCamera();
+    const floor = paddedFitZoom(
+      cityBox,
+      { width: window.innerWidth, height: window.innerHeight },
+      full.padding,
+      full.bearing,
+    );
+    return narrowCityZoom(fittedZoom, floor, true);
+  };
   let vollbild: ReturnType<typeof bindKarteVollbild> | null = null;
   /** Set where the cards are bound. The fullscreen map calls it once it is framed. */
   let showAuswahl: (ref: AuswahlRef | null) => void = () => {};
@@ -1138,6 +1152,7 @@ export function mountKarte(opts: {
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : stripCamera(),
         bounds: () => areaBounds,
+        closedZoom: closedStripZoom,
         onOpenChange: limitZoomOut,
         toggleGestures: strip,
         reducedMotion: () =>
@@ -1335,7 +1350,7 @@ export function mountKarte(opts: {
     }
     // Hero Kreis: the polygon passed as initialBounds. A drawn outline wins
     // on a filtered strip. Otherwise the pins inside the zoom-out city.
-    const cityBox = opts.zoomOutBounds ?? opts.initialBounds ?? null;
+    cityBox = opts.zoomOutBounds ?? opts.initialBounds ?? null;
     areaBounds = fullscreenFrameBounds({
       kreisBounds: hero && kreis !== null ? (opts.initialBounds ?? null) : null,
       outlineBounds,
@@ -1346,16 +1361,7 @@ export function mountKarte(opts: {
       const framed = areaBounds ?? opts.initialBounds;
       if (!framed) return;
       map.fitBounds(framed, stripFitBoundsOptions(stripCamera()));
-      if (kreis !== null || cityBox === null) return;
-      if (cameraWidthFor(canvasPx()) !== "schmal") return;
-      const full = vollbildCamera();
-      const floor = paddedFitZoom(
-        cityBox,
-        { width: window.innerWidth, height: window.innerHeight },
-        full.padding,
-        full.bearing,
-      );
-      const zoom = narrowCityZoom(map.getZoom(), floor, true);
+      const zoom = closedStripZoom(map.getZoom());
       if (zoom > map.getZoom()) map.jumpTo({ zoom });
     };
     if (!bounds.isEmpty()) {

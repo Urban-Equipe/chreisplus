@@ -5,6 +5,7 @@ import type { CameraConfig } from "../src/lib/karte/camera";
 import { vollbildCameraFor } from "../src/lib/karte/layout";
 import {
   auswahlValue,
+  bindKarteVollbild,
   featureCollectionBounds,
   fullscreenFrameBounds,
   fullscreenFrameShouldWait,
@@ -19,6 +20,7 @@ import {
   setMapGestures,
   swipeClosesAuswahl,
   VOLLBILD_GESTURES,
+  type VollbildMap,
   vollbildFitMaxZoom,
   withAuswahlParam,
   withKarteVollParam,
@@ -433,5 +435,115 @@ describe("fullscreen css", () => {
     expect(client).toContain('searchParams.set("karte", "voll")');
     expect(client).toContain("Karte verkleinern");
     expect(client).toContain("scrollTo");
+  });
+});
+
+describe("closed strip zoom", () => {
+  function closedHandle(args: {
+    map: Omit<VollbildMap, (typeof VOLLBILD_GESTURES)[number]>;
+    closedZoom?: (fittedZoom: number) => number;
+  }) {
+    const rect = () => ({
+      height: 800,
+      width: 390,
+      top: 0,
+      left: 0,
+      right: 390,
+      bottom: 800,
+    });
+    const gestures = Object.fromEntries(
+      VOLLBILD_GESTURES.map((name) => [name, { enable() {}, disable() {} }]),
+    );
+    return bindKarteVollbild({
+      win: {
+        innerHeight: 844,
+        innerWidth: 390,
+        scrollY: 0,
+        scrollTo() {},
+        location: { href: "https://example.test/de/karte/treffpunkt/" },
+        history: {
+          state: null,
+          pushState() {},
+          replaceState() {},
+          go() {},
+          back() {},
+        },
+        document: { querySelectorAll: () => [], querySelector: () => null },
+        addEventListener() {},
+      } as unknown as Window,
+      wrap: { getBoundingClientRect: rect } as unknown as HTMLElement,
+      container: { getBoundingClientRect: rect } as unknown as HTMLElement,
+      button: { addEventListener() {} } as unknown as HTMLButtonElement,
+      map: { ...gestures, ...args.map } as VollbildMap,
+      cameraFor: () => ({
+        bearing: -10,
+        pitch: 55,
+        padding: { top: 271, right: 24, bottom: 24, left: 24 },
+      }),
+      bounds: () => [
+        [8.45, 47.32],
+        [8.58, 47.43],
+      ],
+      toggleGestures: false,
+      reducedMotion: () => false,
+      closedZoom: args.closedZoom,
+    });
+  }
+
+  it("ends the close on the city zoom floor instead of easing past it", () => {
+    // why: frame() fitted the strip and skipped the floor, so Back zoomed out past the city.
+    const moves: Array<{ zoom?: number; duration?: number }> = [];
+    let fitted = false;
+    const handle = closedHandle({
+      map: {
+        loaded: () => true,
+        resize() {},
+        cameraForBounds: () => ({ center: { lng: 8.54, lat: 47.37 }, zoom: 9 }),
+        fitBounds() {
+          fitted = true;
+        },
+        easeTo(camera: { zoom?: number; duration?: number }) {
+          moves.push(camera);
+        },
+        jumpTo(camera: { zoom?: number }) {
+          moves.push(camera);
+        },
+      },
+      closedZoom: (zoom) => zoom + 1.5,
+    });
+    handle.frame(true);
+    expect(fitted).toBe(false);
+    expect(moves).toEqual([
+      expect.objectContaining({ zoom: 10.5, duration: 300 }),
+    ]);
+    const mount = readFileSync(
+      join(webRoot, "src/scripts/karte-client.ts"),
+      "utf8",
+    );
+    expect(mount).toContain("closedZoom: closedStripZoom");
+  });
+
+  it("keeps the plain strip fit when the floor is not higher", () => {
+    let fitted = false;
+    const jumps: number[] = [];
+    const handle = closedHandle({
+      map: {
+        loaded: () => true,
+        resize() {},
+        getZoom: () => 12,
+        cameraForBounds: () => ({ zoom: 12 }),
+        fitBounds() {
+          fitted = true;
+        },
+        easeTo() {},
+        jumpTo(camera: { zoom?: number }) {
+          if (typeof camera.zoom === "number") jumps.push(camera.zoom);
+        },
+      },
+      closedZoom: (zoom) => zoom,
+    });
+    handle.frame(false);
+    expect(fitted).toBe(true);
+    expect(jumps).toEqual([]);
   });
 });

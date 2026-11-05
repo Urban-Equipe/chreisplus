@@ -28,6 +28,12 @@ type VollbildCamera = {
 export type VollbildMap = VollbildGestureMap & {
   resize(): void;
   loaded?(): boolean;
+  getZoom?(): number;
+  /** Target camera for a fit, without moving. Closing uses it so the zoom floor is the animation's end. */
+  cameraForBounds?(
+    bounds: unknown,
+    options: VollbildCamera & { maxZoom: number },
+  ): { center?: unknown; zoom?: number } | null | undefined;
   fitBounds(
     bounds: unknown,
     options: VollbildCamera & { maxZoom: number; duration: number },
@@ -364,6 +370,8 @@ export function bindKarteVollbild(args: {
   map: VollbildMap;
   cameraFor: (context: "streifen" | "vollbild") => VollbildCamera;
   bounds: () => unknown;
+  /** Closed-strip zoom. Higher than the fit means the city floor. */
+  closedZoom?: (fittedZoom: number) => number;
   onOpenChange?: (open: boolean) => void;
   toggleGestures: boolean;
   reducedMotion: () => boolean;
@@ -451,11 +459,32 @@ export function bindKarteVollbild(args: {
       refit = 0;
       const duration = animate && !args.reducedMotion() ? 300 : 0;
       if (area) {
-        map.fitBounds(area, {
-          ...camera,
-          maxZoom: vollbildFitMaxZoom(open),
-          duration,
-        });
+        const maxZoom = vollbildFitMaxZoom(open);
+        const fitted = open
+          ? undefined
+          : map.cameraForBounds?.(area, { ...camera, maxZoom });
+        const zoom =
+          fitted && typeof fitted.zoom === "number"
+            ? args.closedZoom?.(fitted.zoom)
+            : undefined;
+        // The floor has to be the end of the close, not a jump after fitBounds
+        // has already eased out past the city.
+        if (
+          fitted &&
+          typeof fitted.zoom === "number" &&
+          zoom !== undefined &&
+          zoom > fitted.zoom
+        ) {
+          const target = { ...camera, center: fitted.center, zoom };
+          if (duration > 0) map.easeTo({ ...target, duration });
+          else map.jumpTo(target);
+        } else {
+          map.fitBounds(area, { ...camera, maxZoom, duration });
+          if (!open && args.closedZoom && map.getZoom) {
+            const raised = args.closedZoom(map.getZoom());
+            if (raised > map.getZoom()) map.jumpTo({ zoom: raised });
+          }
+        }
         settled = true;
         return;
       }
