@@ -436,8 +436,33 @@ Shipped beside the canvas, on purpose:
 Decided 2026-11-04; replaces “every map marker is primary”.
 
 - **Colour = type:** Treffpunkt `{colors.treffpunkt}`, Aktivität `{colors.aktivitaet}`, Ressource `{colors.ressource}`, each with a 2px ink ring. Single pins are 18px circles; clusters grow with their count and carry the count in Roboto Black ink (7.6–18.2:1 on the fills). One clustered source per type (cluster radius 40, drawn in `PIN_DRAW_ORDER`), so a cluster never mixes types. `circle-pitch-alignment: viewport` keeps markers round on the tilted map.
-- **No symbol:** markers carry no type icon. The types differ by colour alone on the map, so every map with more than one type has a visible legend (type name and count), and pin popups, the card list and the map's accessible description always name the type in text.
+- **No symbol:** markers carry no type icon. The types differ by colour alone on the map, so every map with more than one type has a visible legend (type name and count), and the pin card (its type chip), the card list and the map's accessible description always name the type in text.
+- **Selected and stacked:** see Map selection below.
 - **Known limit:** on the light basemap the yellow fill is about 1.15:1 and the green about 1.8:1; the ink ring carries the marker.
+
+#### Map selection (pin card and Ort-Stapel)
+
+Decided 2026-11-05 on the canvas “Treffpunkte-Karte · Varianten”, row “Marker angeklickt”. Not built yet. It replaces the MapLibre text popup and the jump to the pinned card in the list.
+
+- **Where it happens:** in full screen. On the closed strip and the closed hero, a tap on a pin or a stack opens full screen with that selection already open. The strip itself still takes no gestures. A cluster of different places zooms in, as before.
+- **Selected marker:** 28px, 3px ink ring, and a 4px ring in `{colors.primary}` outside it (current choice is primary). The other markers stay as they are.
+- **Pin card:** the same Eintrags-Karte as in the grid below: frame, photo or fallback, versal title, neighbourhood marker-link and arrow square. Two additions:
+  - a chip with the type (“Treffpunkt”, “Aktivität”, “Ressource”), top-left on the media, in the Chip face. On the map the type is otherwise colour only.
+  - a close button top-right on the media: 2.75rem, paper, 2px ink frame, ink cross, accessible name “Karte schliessen”.
+
+  Aktivitäten keep their time box top-right on the media, below the close button.
+- **Ort-Stapel:** a cluster that does not split at the maximum zoom (all its points share one location, such as a GZ) becomes a stack. It is drawn as the cluster circle with two offset rings behind it (offset 4px and 8px up and right, same fill, 2px ink), and the count in Roboto Black. A click opens the Ort-Karte, never a zoom. Selected, the front circle takes the selected treatment above.
+- **Ort-Karte:** one card for every stack, whatever its size.
+  - Head: the place name (Black 1.5rem versal), the address and the neighbourhood marker-link, then “66 Aktivitäten an diesem Ort” in Black 0.875rem. The close button sits top-right. A 2px ink rule closes the head.
+  - List: the next dates, sorted by start. Each row is at least 56px: a 6.25rem column with the date in Black and the time in Regular (0.875rem, tabular figures), the title in Black 1rem versal, a small ink arrow. Rows are divided by the 22% ink hairline. Hover and focus fill the row with `{colors.primary-light}`. The list scrolls inside the card; a paper fade at its bottom shows there is more.
+  - Footer under a 2px ink rule: a primary button “Alle 66 im GZ Wollishofen” with the arrow, to the Treffpunkt detail page, which already lists every Aktivität at that place. When the place is not a Treffpunkt, the button leads to the list filtered to that place.
+  - Mixed types at one place: the Treffpunkt is the head, the Aktivitäten are the rows.
+  - Considered and set aside: paging through full cards (“1 / 66”). It does not scale to the places that hold most Aktivitäten.
+- **Wide (64rem+):** the card hangs right of the marker, joined by a 2px ink stem, centred on the marker vertically. Pin card 340px wide, Ort-Karte 400px wide and at most 520px high. If the space right of the marker is narrower than the card plus 48px, it opens to the left. The camera eases the marker into view if the card would cover it, and never under the top fade or the Filterleiste.
+- **Narrow:** the card docks at the bottom above the Filterleiste, 16px from the sides; the Ort-Karte is at most 400px high. The camera moves the marker into the free map above the card. Swiping the card down closes it.
+- **Closing:** the close button, Escape, a click on empty map, or the Back button. A click on another marker replaces the card.
+- **Accessibility:** the card is a non-modal dialog (`role="dialog"`, `aria-labelledby` its title). On open, focus moves to the title link (pin card) or the first row (Ort-Karte); Escape and the close button return focus to the map container. An `aria-live="polite"` line announces “Muraltengut, Treffpunkt” or “GZ Wollishofen, 66 Aktivitäten”. The card list under the map stays the keyboard and screen-reader path to every entry.
+- **URL:** `?karte=voll&auswahl=<entity id>` for a pin, `&auswahl=ort-<treffpunkt id>` for a stack. A shared link opens full screen with the card, and Back closes the card first.
 
 #### Start and Kreis hero map
 
