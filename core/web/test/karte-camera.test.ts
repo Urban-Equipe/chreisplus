@@ -36,6 +36,12 @@ describe("cameraFor", () => {
     });
   });
 
+  it("Kreis hero wide keeps at least 48px on the right", () => {
+    // why: desktop Kreis 2 clipped Leimbach against the right edge.
+    const result = cameraFor({ kreis: 2 }, "hero-kreis", "breit", zurichCamera);
+    expect(result.padding.right).toBeGreaterThanOrEqual(48);
+  });
+
   it("uses the Quartier Kreis bearing when no Kreis is selected", () => {
     const result = cameraFor(
       { kreis: null, quartier: "enge" },

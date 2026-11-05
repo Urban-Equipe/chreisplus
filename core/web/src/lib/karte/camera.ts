@@ -36,7 +36,8 @@ const PADDING: Record<CameraContext, Record<CameraWidth, CameraPadding>> = {
     schmal: { top: 230, right: 0, bottom: 0, left: 0 },
   },
   "hero-kreis": {
-    breit: { top: 170, right: 0, bottom: 0, left: 760 },
+    // Right padding keeps the eastern Quartiere (Leimbach) inside the frame.
+    breit: { top: 170, right: 48, bottom: 0, left: 760 },
     schmal: { top: 230, right: 0, bottom: 0, left: 0 },
   },
 };
