@@ -67,6 +67,11 @@ export function setMapGestures(map: VollbildGestureMap, on: boolean): void {
   }
 }
 
+/** Fullscreen stays at 15. Closing restores the strip, which fits up to 16. */
+export function vollbildFitMaxZoom(open: boolean): number {
+  return open ? 15 : 16;
+}
+
 /** Closed strip ignores pins. Fullscreen names the type in the popup. */
 export function pinClickAction(args: {
   strip: boolean;
@@ -142,7 +147,11 @@ export function bindKarteVollbild(args: {
       refit = 0;
       const duration = animate && !args.reducedMotion() ? 300 : 0;
       if (area) {
-        map.fitBounds(area, { ...camera, maxZoom: 15, duration });
+        map.fitBounds(area, {
+          ...camera,
+          maxZoom: vollbildFitMaxZoom(open),
+          duration,
+        });
         return;
       }
       if (duration > 0) map.easeTo(camera);

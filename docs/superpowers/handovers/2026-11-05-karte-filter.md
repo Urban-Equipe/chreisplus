@@ -88,5 +88,5 @@ Offen geblieben, nicht Teil dieses Audits:
 - Aktivität bei 47.948° N, Clustern pro Kreis auf Stadt-Zoom, Kamerawerte nur für die Stadt und Kreis 2 (ein Quartier übernimmt den Bearing seines Kreises), Ressourcen-Liste auf FilterBar.
 - Wischen auf dem schmalen Streifen nur als Unit-Vertrag. Einträge ohne Quartier bleiben mit leerem `q` im Index.
 - «im Kreis N», die Ansicht Liste und die Badge als Gruppenzähler bleiben Festlegungen in `DESIGN.md`.
-- Der Vollbild-Fit deckelt bei Zoom 16 nicht; das gilt nur für den geschlossenen Streifen.
+- Der Vollbild-Fit deckelt bei Zoom 15. Schliessen stellt den Streifen mit Zoom 16 wieder her. Pin-Klicks hängen nicht mehr am Cluster-Schwellwert.
 - `test/kreis-hero-mobil.spec.ts` prüft `/de/kreis/1/`, weil beispiel nur Kreis 1 hat. Die Zürich-Fotos von Kreis 2 liegen bei den Vergleichsbildern.

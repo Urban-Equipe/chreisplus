@@ -10,6 +10,7 @@ import {
   pinClickAction,
   setMapGestures,
   VOLLBILD_GESTURES,
+  vollbildFitMaxZoom,
   withKarteVollParam,
 } from "../src/scripts/karte-vollbild";
 import { webRoot } from "./helpers/build-harness";
@@ -20,6 +21,12 @@ const zurichCamera: CameraConfig = {
 };
 
 describe("fullscreen camera", () => {
+  it("keeps zoom 16 when the strip closes and 15 while it is open", () => {
+    // why: closing always fitted at 15, so a Quartier that opened at 16 jumped back out.
+    expect(vollbildFitMaxZoom(true)).toBe(15);
+    expect(vollbildFitMaxZoom(false)).toBe(16);
+  });
+
   it("waits until idle when sources are still settling", () => {
     expect(fullscreenFrameShouldWait({ loaded: () => false })).toBe(true);
     expect(fullscreenFrameShouldWait({ loaded: () => true })).toBe(false);

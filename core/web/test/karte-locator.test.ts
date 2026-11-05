@@ -57,6 +57,18 @@ describe("locator vs browse map mode", () => {
     });
   });
 
+  it("keeps pin clicks when a strip does not cluster", () => {
+    // why: the 40-pin gate also skipped popups, so Enge pins did nothing in fullscreen.
+    const client = readFileSync(
+      join(webRoot, "src/scripts/karte-client.ts"),
+      "utf8",
+    );
+    expect(client).toContain(
+      'if (mode !== "locator" && (kartePinsClickable(layout) || strip || hero))',
+    );
+    expect(client).toMatch(/clusterLayerIds = PIN_DRAW_ORDER\.flatMap/);
+  });
+
   it("skips cluster layers and pin popups in locator mode", () => {
     expect(karteAddsClusterUi("locator", 80)).toBe(false);
     expect(karteAddsClusterUi("browse", 17)).toBe(false);

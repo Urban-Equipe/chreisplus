@@ -831,21 +831,17 @@ export function mountKarte(opts: {
     }
   });
 
-  if (
-    PIN_DRAW_ORDER.some((type) =>
+  if (mode !== "locator" && (kartePinsClickable(layout) || strip || hero)) {
+    const fullscreenNow = () =>
+      opts.container.getAttribute("data-karte-vollbild") === "true";
+    const clusterLayerIds = PIN_DRAW_ORDER.flatMap((type) =>
       karteAddsClusterUi(
         mode,
         featuresOfType(opts.features, type).features.length,
-      ),
-    ) &&
-    (kartePinsClickable(layout) || strip || hero)
-  ) {
-    const fullscreenNow = () =>
-      opts.container.getAttribute("data-karte-vollbild") === "true";
-    const clusterLayerIds = PIN_DRAW_ORDER.flatMap((type) => [
-      pinClusterLayerId(type),
-      pinClusterCountLayerId(type),
-    ]);
+      )
+        ? [pinClusterLayerId(type), pinClusterCountLayerId(type)]
+        : [],
+    );
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
     let openingPopup = false;
 
