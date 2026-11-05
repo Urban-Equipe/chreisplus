@@ -459,7 +459,6 @@ Shipped beside the canvas, on purpose:
 - The sentence says «im Kreis N». The canvas says «in Kreis N». Quartier stays «in Enge», no place stays «in ganz Zürich».
 - Ansicht on Aktivitäten is Karte, Agenda, and Liste. The canvas shows Karte and Agenda only. Liste is there because the header no longer carries the view switch.
 - Escape, the close control, and a click on the backdrop close the sheet and return focus.
-- Categories are the 44px circles in this section, not icons.
 - The badge counts filter groups (place, categories, time, search text). Enge plus one category is 2. The canvas counts each label, so the same state is 3.
 
 - **Filter sentence:** directly under the header, the page says what it shows, as one sentence, and that sentence is the visible `h1`:
@@ -475,7 +474,7 @@ Shipped beside the canvas, on purpose:
   2. **Ansicht** (Aktivitäten only): Karte | Agenda, with icons
   3. **Ab wann** (Agenda only): Heute · Morgen · Wochenende · Anderes Datum … (native date input, `min` = today)
   4. **Ort:** Ganze Stadt; Kreis 1–12 as a 12-column grid of square options; then “Quartier im Kreis N” with the Quartiere of the chosen Kreis (new)
-  5. **Was möchtest du machen?:** the category circles (44px, ink ring; selected takes the type fill), multiple choice
+  5. **Was möchtest du machen?:** the category circles (44px, ink ring, the category icon in ink, the name underneath; selected takes the type fill), multiple choice
 
   Options are 2.75rem rectangles with a 2px ink frame, Black 0.875rem uppercase; pressed is primary fill (`aria-pressed`). Footer row under a 2px ink rule: “Alles zurücksetzen” (narrow: “Zurücksetzen”) as a text link on the left, the primary “Anzeigen” on the right, which with JS counts live (“18 Treffpunkte anzeigen”). Choices apply only on Anzeigen. Without JS the form submits to today's filter URLs. Escape closes the sheet and returns focus to the button or sentence link that opened it.
 - **Narrow header on Karte and Agenda:** logo and menu only; AnsichtNav leaves the header because the view switch is in the Filter-Blatt.

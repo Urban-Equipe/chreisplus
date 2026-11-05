@@ -12,7 +12,10 @@ import { filterPagePath } from "../lib/filter/paths";
 import { agendaVonChoice } from "../lib/filter/redirect";
 import type { FilterState } from "../lib/filter/state";
 import { karteFilterPath } from "../lib/karte/paths";
+import { resolveConfiguredIconSrc } from "../lib/liste/card";
 import { resolveInstanceDir } from "../lib/paths";
+import { serializeCssUrl } from "../lib/theme/asset-url";
+import { loadTheme } from "../lib/theme/load-theme";
 import "../styles/filter.css";
 import AnsichtGlyph from "./AnsichtGlyph.astro";
 
@@ -39,6 +42,7 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const kategorien = loadKategorien(instanceDir);
+const themeIcons = loadTheme(instanceDir).assets.icons;
 const quartiere = loadQuartiere(instanceDir);
 const knrs = kreisNumbers(quartiere);
 const prefix = basePrefix(base);
@@ -279,7 +283,9 @@ const meta = JSON.stringify({
     <section class="filter-blatt__abschnitt" data-filter-section="kategorie">
       <h2>Was möchtest du machen?</h2>
       <div class="filter-blatt__reihe">
-        {kategorien.map((entry) => (
+        {kategorien.map((entry) => {
+            const src = resolveConfiguredIconSrc(themeIcons[entry.key], base);
+            return (
             <label class="filter-blatt__kat">
               <input
                 class="visually-hidden"
@@ -288,10 +294,32 @@ const meta = JSON.stringify({
                 value={entry.key}
                 checked={state.kategorien.includes(entry.key)}
               />
-              <span class="filter-blatt__punkt"></span>
+              <span class="filter-blatt__punkt">
+                {src ? (
+                  <span
+                    class="filter-blatt__glyph"
+                    style={`--category-icon-mask:url("${serializeCssUrl(src)}")`}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <svg
+                    class="filter-blatt__glyph"
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  >
+                    <path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18" />
+                  </svg>
+                )}
+              </span>
               <span class="filter-blatt__kat-name">{entry.labelDe}</span>
             </label>
-          ))}
+            );
+          })}
       </div>
     </section>
   </div>

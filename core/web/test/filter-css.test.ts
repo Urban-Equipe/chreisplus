@@ -48,6 +48,24 @@ describe("filter.css", () => {
     );
   });
 
+  it("puts the category icon in the circle and the name underneath", () => {
+    expect(css).toMatch(
+      /\.filter-blatt__kat\s*\{[^}]*flex-direction:\s*column/s,
+    );
+    expect(css).toMatch(
+      /\.filter-blatt__punkt\s*\{[^}]*color:\s*var\(--color-ink/s,
+    );
+    expect(css).toMatch(
+      /\.filter-blatt__glyph\s*\{[^}]*background-color:\s*currentColor/s,
+    );
+    const blatt = readFileSync(
+      join(webRoot, "src/components/FilterBlatt.astro"),
+      "utf8",
+    );
+    expect(blatt).toContain("filter-blatt__glyph");
+    expect(blatt).toContain("resolveConfiguredIconSrc");
+  });
+
   it("draws a 2.75rem close control on the sheet", () => {
     expect(css).toMatch(
       /\.filter-blatt__schliessen\s*\{[^}]*width:\s*2\.75rem/s,

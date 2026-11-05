@@ -313,9 +313,11 @@ html:has(.filter-leiste :focus) {
   align-items: center;
   cursor: pointer;
   display: inline-flex;
+  flex-direction: column;
   gap: 0.35rem;
   min-height: 2.75rem;
   position: relative;
+  text-align: center;
 }
 
 .filter-blatt__kat-name {
@@ -325,13 +327,40 @@ html:has(.filter-leiste :focus) {
 }
 
 .filter-blatt__punkt {
+  align-items: center;
   background: var(--color-paper, #fff);
   border: 2px solid var(--color-ink, #000000);
   border-radius: 50%;
   box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  display: inline-flex;
   flex: 0 0 auto;
   height: 2.75rem;
+  justify-content: center;
   width: 2.75rem;
+}
+
+.filter-blatt__glyph {
+  background-color: currentColor;
+  block-size: 22px;
+  display: block;
+  inline-size: 22px;
+  mask-image: var(--category-icon-mask);
+  mask-mode: alpha;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-image: var(--category-icon-mask);
+  -webkit-mask-mode: alpha;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+}
+
+.filter-blatt__punkt svg.filter-blatt__glyph {
+  background: none;
+  block-size: 22px;
+  inline-size: 22px;
 }
 
 .filter-blatt__kat:has(:checked) .filter-blatt__punkt {
