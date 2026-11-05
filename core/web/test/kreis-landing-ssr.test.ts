@@ -83,7 +83,8 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     const html = await response.text();
     expect(html).toContain("<h1>Kreis 1</h1>");
-    expect(html).toContain('class="start-hero"');
+    // why: the Kreis hero keeps the start-hero block and adds kreis-hero for the map.
+    expect(html).toContain('class="start-hero kreis-hero"');
     expect(html).toContain('class="start-hero__lead">Testquartier</p>');
     expect(html).toContain("Kreis wechseln");
     expect(html).toContain('<details class="kreis-switch">');
@@ -107,22 +108,54 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(dayCss).toMatch(
       /\.kreis-switch:not\(\[open\]\)\s*>\s*\.start-form\s*\{[^}]*display:\s*none;/,
     );
-    expect(html).toContain("Alles in deinem Quartier");
+    // why: the bottom GebietKarte left; the hero is the map, and its filter sheet links by type.
+    expect(html).not.toContain("Alles in deinem Quartier");
+    expect(html).not.toContain("Alle Treffpunkte ansehen");
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/1/"');
-    expect(html).toContain('href="/de/karte/kreis/1/"');
+    expect(html).not.toContain('href="/de/karte/kreis/1/"');
     expect(html).toContain("data-karte");
+    expect(html).toContain('data-karte-layout="hero-kreis"');
+    expect(html).toContain("data-karte-vergroessern");
+    expect(html).toContain("<h2>Was</h2>");
+    expect(html).toContain('class="filter-leiste"');
+    expect(html).toMatch(
+      /value="kreis-1"[^>]*checked|checked[^>]*value="kreis-1"/,
+    );
+    const quartierEmbed = html.match(/\bdata-quartier="([^"]*)"/);
+    expect(quartierEmbed).toBeTruthy();
+    const quartierJson = (quartierEmbed?.[1] ?? "")
+      .replaceAll("&#34;", '"')
+      .replaceAll("&quot;", '"')
+      .replaceAll("&#39;", "'")
+      .replaceAll("&lt;", "<")
+      .replaceAll("&gt;", ">")
+      .replaceAll("&amp;", "&");
+    const quartierFeatures = (
+      JSON.parse(quartierJson) as {
+        features: { properties?: { kreis?: number; name?: string } }[];
+      }
+    ).features;
+    expect(quartierFeatures.length).toBeGreaterThan(0);
+    expect(
+      quartierFeatures.every((feature) => feature.properties?.kreis === 1),
+    ).toBe(true);
+    expect(
+      quartierFeatures.some((feature) => feature.properties?.name === "Leer"),
+    ).toBe(false);
     expect(html).toContain("/de/aktivitaet/woche/");
     expect(html).toContain("Alle Aktivitäten ansehen");
-    expect(html).toContain("Alle Treffpunkte ansehen");
     expect(html).not.toContain("Alle anzeigen");
     expect(html).not.toContain('content="noindex"');
     expect(html).toContain('type="application/ld+json"');
     expect(html).not.toContain('class="filter-bar"');
     expect(html).not.toContain("abo-panel");
+    // why: "Alles in deinem Quartier" was the bottom map. The fullscreen sheet adds its headings.
     expect(headingText(html)).toEqual([
       "Empfohlen im Kreis 1",
       "Mittwoch, 02. September 2026",
-      "Alles in deinem Quartier",
+      "Was",
+      "Ort",
+      "Was möchtest du machen?",
       "Entdecken",
       "Daten & Quellen",
       "Projekt",
@@ -131,11 +164,21 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain("Zufallstreffer");
     expect(html).toContain('href="/de/aktivitaet/woche/"');
     expect(html).not.toContain('href="/de/treffpunkt/park/"');
+    // why: the fullscreen filter sheet brings its client and a JSON meta block onto this page.
     assertNoClientJsExceptLocatorKarte(
-      html.replace(
-        /<script\b[^>]*\bsrc="[^"]*(?:start-kreis|_knr_\.astro_astro_type_script)[^"]*"[^>]*>\s*<\/script>/gi,
-        "",
-      ),
+      html
+        .replace(
+          /<script\b[^>]*\bsrc="[^"]*(?:start-kreis|_knr_\.astro_astro_type_script)[^"]*"[^>]*>\s*<\/script>/gi,
+          "",
+        )
+        .replace(
+          /<script\b[^>]*\bsrc="[^"]*(?:filter-blatt-client|FilterBlatt)[^"]*"[^>]*>\s*<\/script>/gi,
+          "",
+        )
+        .replace(
+          /<script\b[^>]*\bid="filter-blatt-meta"[^>]*>[\s\S]*?<\/script>/gi,
+          "",
+        ),
     );
     expect(existsSync(join(clientDist, "de/kreis/1/index.html"))).toBe(false);
   });
@@ -153,8 +196,10 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).not.toContain("Empfohlen im Kreis 2");
     expect(html).not.toContain('type="application/ld+json"');
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/2/"');
-    expect(html).toContain('href="/de/karte/kreis/2/"');
-    expect(html).not.toContain("data-karte");
+    expect(html).not.toContain('href="/de/karte/kreis/2/"');
+    // why: the hero map stays up when the Kreis has no pins; the old bottom map was omitted then.
+    expect(html).toContain("data-karte");
+    expect(html).toContain('data-karte-layout="hero-kreis"');
   });
 
   it("404s a leading zero and an unknown number", async () => {

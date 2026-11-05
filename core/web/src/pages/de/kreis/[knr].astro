@@ -3,12 +3,13 @@ export const prerender = false;
 
 import DetailHead from "../../../components/DetailHead.astro";
 import EntryCard from "../../../components/EntryCard.astro";
-import GebietKarte from "../../../components/GebietKarte.astro";
+import FilterBlatt from "../../../components/FilterBlatt.astro";
+import FilterLeiste from "../../../components/FilterLeiste.astro";
 import Header from "../../../components/Header.astro";
+import Karte from "../../../components/Karte.astro";
 import KreisHighlight from "../../../components/KreisHighlight.astro";
 import KreisWahlForm from "../../../components/KreisWahlForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
-import StartHeroKreise from "../../../components/StartHeroKreise.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { agendaFilterPath } from "../../../lib/agenda/paths";
 import { canonicalUrl } from "../../../lib/detail/paths";
@@ -19,9 +20,10 @@ import {
   loadKategorien,
   loadQuartierBounds,
   loadQuartiere,
+  loadQuartierFeatures,
 } from "../../../lib/export/load-config";
 import { buildMapFeatures } from "../../../lib/karte/features";
-import { karteFilterPath } from "../../../lib/karte/paths";
+import { typeCountsFromFeatures } from "../../../lib/karte/pin-colors";
 import {
   kreisActivityState,
   kreisHeaderState,
@@ -35,11 +37,13 @@ import {
   selectMapEntities,
 } from "../../../lib/kreis/landing";
 import { cardModel } from "../../../lib/liste/card";
+import { LIST_HEADING } from "../../../lib/liste/constants";
 import { timeOverlayForOccurrence } from "../../../lib/liste/time-overlay";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
 import { heroMapSrc } from "../../../lib/start/hero-map";
 import { loadTheme } from "../../../lib/theme/load-theme";
+import { ENTITY_TYPE_KEYS } from "../../../lib/theme/types";
 import { resolveBuildInstant } from "../../../lib/zeit/build-instant";
 import { resolveNow } from "../../../lib/zeit/now";
 import { dayHeadingInstant } from "../../../lib/zeit/rows";
@@ -84,6 +88,10 @@ const mapFeatures = buildMapFeatures(
   base,
 );
 const mapBounds = loadQuartierBounds(instanceDir, knr);
+const poster = heroMapSrc(instanceDir, base, knr);
+const heroFilter = mapAreaState(knr);
+const typeCounts = typeCountsFromFeatures(mapFeatures);
+const legendTypes = ENTITY_TYPE_KEYS.filter((type) => typeCounts[type] > 0);
 const kategorien = loadKategorien(instanceDir);
 const labelByKey = new Map(
   kategorien.map((kategorie) => [kategorie.key, kategorie.labelDe]),
@@ -156,14 +164,43 @@ void Astro.request.url;
         </details>
       </Header>
       <main id="inhalt" tabindex="-1">
-        <div class="start-hero">
-          <div class="start-hero__copy">
+        <div class="start-hero kreis-hero">
+          <Karte
+            featuresJson={JSON.stringify(mapFeatures)}
+            styleUrl={`${base}karte/basemap-style.json`}
+            initialBounds={mapBounds}
+            mode="area"
+            layout="hero-kreis"
+            kreis={knr}
+            listHint={false}
+            quartierJson={JSON.stringify(
+              loadQuartierFeatures(instanceDir, knr),
+            )}
+          >
+            {poster !== null && (
+              <img class="karte-hero__poster" src={poster} alt="" />
+            )}
+          </Karte>
+          <div class="kreis-hero__copy">
             <h1>Kreis {knr}</h1>
             {quartierNames.length > 0 && (
               <p class="start-hero__lead">{quartierNames.join(", ")}</p>
             )}
           </div>
-          <StartHeroKreise mapSrc={heroMapSrc(instanceDir, base, knr)} />
+          {legendTypes.length > 0 && (
+            <ul class="kreis-legende">
+              {legendTypes.map((type) => (
+                <li>
+                  <span
+                    class="kreis-legende__punkt"
+                    style={`--punkt-farbe: var(--color-type-${type});`}
+                  />
+                  <span class="kreis-legende__name">{LIST_HEADING[type]}</span>
+                  <span class="kreis-legende__zahl">{typeCounts[type]}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <KreisHighlight kreis={knr} />
         <section
@@ -206,14 +243,14 @@ void Astro.request.url;
             Alle Aktivitäten ansehen
           </a>
         </section>
-        <GebietKarte
-          headingId="kreis-treffpunkte"
-          featuresJson={JSON.stringify(mapFeatures)}
-          styleUrl={`${base}karte/basemap-style.json`}
-          moreHref={karteFilterPath(mapAreaState(knr), base)}
-          hasPins={mapFeatures.features.length > 0}
-          initialBounds={mapBounds}
-        />
+        <div class="kreis-hero-filter">
+          <FilterBlatt state={heroFilter} base={base} mount="karte" mitWas />
+          <FilterLeiste
+            state={heroFilter}
+            mount="karte"
+            count={mapFeatures.features.length}
+          />
+        </div>
       </main>
       <SiteFuss base={base} />
     </div>

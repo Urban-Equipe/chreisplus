@@ -394,6 +394,21 @@ export function initialCameraOptions(
   return { center: [0, 0], zoom: 1 };
 }
 
+/** Quartier fill is primary-light at 40%. The line is ink at 1.6px. */
+export function quartierOutlinePaint(colors: { fill: string; line: string }): {
+  fillColor: string;
+  fillOpacity: number;
+  lineColor: string;
+  lineWidth: number;
+} {
+  return {
+    fillColor: colors.fill,
+    fillOpacity: 0.4,
+    lineColor: colors.line,
+    lineWidth: 1.6,
+  };
+}
+
 export function mountKarte(opts: {
   container: HTMLElement;
   features: FeatureCollection;
@@ -670,6 +685,47 @@ export function mountKarte(opts: {
 
   map.on("load", () => {
     if (hero) opts.container.dataset.karteGeladen = "true";
+    const quartierRaw = opts.container.dataset.quartier;
+    if (quartierRaw) {
+      try {
+        const collection = JSON.parse(quartierRaw) as FeatureCollection;
+        if (
+          collection.type === "FeatureCollection" &&
+          collection.features.length > 0
+        ) {
+          const paint = quartierOutlinePaint({
+            fill:
+              rootStyle.getPropertyValue("--color-primary-light").trim() ||
+              "#cbe9f5",
+            line: rootStyle.getPropertyValue("--color-ink").trim() || "#000000",
+          });
+          map.addSource("quartier-outline", {
+            type: "geojson",
+            data: collection,
+          });
+          map.addLayer({
+            id: "quartier-outline-fill",
+            type: "fill",
+            source: "quartier-outline",
+            paint: {
+              "fill-color": paint.fillColor,
+              "fill-opacity": paint.fillOpacity,
+            },
+          });
+          map.addLayer({
+            id: "quartier-outline-line",
+            type: "line",
+            source: "quartier-outline",
+            paint: {
+              "line-color": paint.lineColor,
+              "line-width": paint.lineWidth,
+            },
+          });
+        }
+      } catch {
+        // A bad embed leaves the basemap in place.
+      }
+    }
     for (const type of PIN_DRAW_ORDER) {
       const sourceId = pinSourceId(type);
       map.addSource(
@@ -702,10 +758,13 @@ export function mountKarte(opts: {
         vollbild.frame(false);
       } else if (strip) {
         map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
-      } else if (hero && vollbild?.isOpen()) {
-        vollbild.frame(false);
       } else if (hero) {
-        map.fitBounds(bounds, stripFitBoundsOptions(heroCamera()));
+        const area = opts.initialBounds ?? bounds;
+        if (opts.initialBounds) {
+          areaBounds = new maplibregl.LngLatBounds(opts.initialBounds);
+        }
+        if (vollbild?.isOpen()) vollbild.frame(false);
+        else map.fitBounds(area, stripFitBoundsOptions(heroCamera()));
       } else {
         const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
         if (camera && typeof camera.zoom === "number") {
@@ -719,10 +778,15 @@ export function mountKarte(opts: {
         vollbild.frame(false);
       } else if (strip) {
         map.fitBounds(opts.initialBounds, stripFitBoundsOptions(stripCamera()));
-      } else if (hero && vollbild?.isOpen()) {
-        vollbild.frame(false);
       } else if (hero) {
-        map.fitBounds(opts.initialBounds, stripFitBoundsOptions(heroCamera()));
+        areaBounds = new maplibregl.LngLatBounds(opts.initialBounds);
+        if (vollbild?.isOpen()) vollbild.frame(false);
+        else {
+          map.fitBounds(
+            opts.initialBounds,
+            stripFitBoundsOptions(heroCamera()),
+          );
+        }
       } else {
         jumpToDefaultBounds(map, opts.initialBounds, mode);
       }
@@ -767,14 +831,8 @@ export function mountKarte(opts: {
           vollbild.frame(false);
           return;
         }
-        if (!bounds.isEmpty()) {
-          map.fitBounds(bounds, stripFitBoundsOptions(heroCamera()));
-        } else if (opts.initialBounds) {
-          map.fitBounds(
-            opts.initialBounds,
-            stripFitBoundsOptions(heroCamera()),
-          );
-        }
+        const area = opts.initialBounds ?? (bounds.isEmpty() ? null : bounds);
+        if (area) map.fitBounds(area, stripFitBoundsOptions(heroCamera()));
       });
     }
 

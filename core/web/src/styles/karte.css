@@ -570,6 +570,20 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
   }
 }
 
+.karte-hero__poster {
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+  z-index: 1;
+}
+
+.karte-wrap--hero:has([data-karte-geladen]) .karte-hero__poster {
+  display: none;
+}
+
 .karte-wrap--hero.karte-wrap--vollbild {
   position: fixed;
   inset: 0;

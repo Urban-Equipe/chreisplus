@@ -215,6 +215,21 @@ export function loadQuartierBounds(
     : undefined;
 }
 
+/** Quartier polygons for one Kreis. The page embeds this; the map does not fetch it. */
+export function loadQuartierFeatures(
+  instanceDir: string,
+  kreis: number,
+): { type: "FeatureCollection"; features: unknown[] } {
+  const { parsed } = readQuartiereGeojson(instanceDir);
+  const features = parsed.features.filter((feature) => {
+    if (feature === null || typeof feature !== "object") return false;
+    const properties = (feature as { properties?: { kreis?: unknown } })
+      .properties;
+    return properties?.kreis === kreis;
+  });
+  return { type: "FeatureCollection", features };
+}
+
 function parseKameraBearing(
   entry: unknown,
   label: string,

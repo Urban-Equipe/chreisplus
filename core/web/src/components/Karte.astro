@@ -24,6 +24,7 @@ interface Props {
   layout?: "streifen" | "hero-start" | "hero-kreis" | "locator";
   kreis?: number | null;
   listHint?: boolean;
+  quartierJson?: string;
 }
 
 const {
@@ -36,6 +37,7 @@ const {
   layout: layoutProp,
   kreis = null,
   listHint = true,
+  quartierJson,
 } = Astro.props;
 const layout = resolveKarteLayout(mode, layoutProp);
 const strip = layout === "streifen";
@@ -140,9 +142,11 @@ const hinweis =
     data-entity-icons={JSON.stringify(entityIcons)}
     data-category-icons={JSON.stringify(categoryIcons)}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
+    data-quartier={quartierJson}
     role="application"
     aria-label={mapAriaLabel}
   ></div>
+  <slot />
   {strip && (
       <div class="karte-streifen__steuerung" data-karte-steuerung>
         <button type="button" data-karte-zoom="in" aria-label="Hineinzoomen">
