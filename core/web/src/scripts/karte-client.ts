@@ -24,6 +24,7 @@ import {
   stripForwardsTouchMove,
   vollbildCameraFor,
 } from "../lib/karte/layout";
+import { gleicherOrt } from "../lib/karte/ort-karte";
 import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
@@ -474,6 +475,60 @@ export function applyMarkerSelection(
     );
   }
   return next;
+}
+
+/**
+ * The marker for an ort opened without a click. A passed marker wins.
+ * Otherwise the Treffpunkt at that ort, or the first pin of `type`.
+ */
+export function markerForOrtLink(args: {
+  ort: string;
+  features: readonly {
+    properties?: { id?: unknown; entitaet?: unknown; ort?: unknown } | null;
+  }[];
+  type: EntityTypeKey | null;
+  marker?: MarkerFeatureRef | null;
+}): MarkerFeatureRef | null {
+  if (args.marker) return args.marker;
+  const atOrt = args.features.filter(
+    (feature) => feature.properties?.ort === args.ort,
+  );
+  const head =
+    atOrt.find((feature) => feature.properties?.entitaet === "treffpunkt") ??
+    atOrt.find((feature) => feature.properties?.entitaet === args.type);
+  const id = head?.properties?.id;
+  if (typeof id !== "string") return null;
+  const entitaet = head?.properties?.entitaet;
+  const type = PIN_DRAW_ORDER.find((candidate) => candidate === entitaet);
+  if (type === undefined) return null;
+  return { source: pinSourceId(type), id };
+}
+
+type StackRendered = {
+  id?: string | number;
+  geometry?: { type?: string; coordinates?: unknown } | null;
+  properties?: { cluster_id?: unknown } | null;
+};
+
+/** Cluster id drawn at the stack, or null when that layer is not on the map. */
+export function queryStackCluster(args: {
+  layerId: string;
+  hasLayer: (id: string) => boolean;
+  query: (layers: string[]) => readonly StackRendered[];
+  coordinates: readonly number[];
+}): number | null {
+  const layers = presentLayerIds([args.layerId], args.hasLayer);
+  if (layers.length === 0) return null;
+  for (const feature of args.query(layers)) {
+    if (feature.geometry?.type !== "Point") continue;
+    const coords = feature.geometry.coordinates;
+    if (!Array.isArray(coords)) continue;
+    if (!gleicherOrt(coords as number[], args.coordinates)) continue;
+    const clusterId = feature.properties?.cluster_id;
+    if (typeof clusterId === "number") return clusterId;
+    if (typeof feature.id === "number") return feature.id;
+  }
+  return null;
 }
 
 /** Query box around a click so an 18px pin is reachable across a 24px target. */
@@ -1191,14 +1246,65 @@ export function mountKarte(opts: {
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
     let openingPopup = false;
     let selectedMarker: MarkerFeatureRef | null = null;
+    let stackIdle: (() => void) | null = null;
+    const clearStackIdle = () => {
+      if (!stackIdle) return;
+      map.off("idle", stackIdle);
+      stackIdle = null;
+    };
     const paintSelection = (next: MarkerFeatureRef | null) => {
       selectedMarker = applyMarkerSelection(map, selectedMarker, next);
+    };
+    const paintOrtFromLink = (
+      marker: MarkerFeatureRef | null,
+      type: EntityTypeKey | null,
+      coordinates: [number, number] | null,
+    ) => {
+      const clustered =
+        type !== null &&
+        karteAddsClusterUi(
+          mode,
+          featuresOfType(opts.features, type).features.length,
+        );
+      if (!clustered || type === null || coordinates === null) {
+        paintSelection(marker);
+        return;
+      }
+      const layerId = pinClusterLayerId(type);
+      const read = () =>
+        queryStackCluster({
+          layerId,
+          hasLayer: (id) => map.getLayer(id) !== undefined,
+          query: (layers) => map.queryRenderedFeatures({ layers }),
+          coordinates,
+        });
+      const clusterId = read();
+      if (clusterId !== null) {
+        paintSelection({ source: pinSourceId(type), id: clusterId });
+        return;
+      }
+      paintSelection(marker);
+      const handler = () => {
+        stackIdle = null;
+        const stillFront =
+          marker === null
+            ? selectedMarker === null
+            : selectedMarker?.source === marker.source &&
+              selectedMarker?.id === marker.id;
+        if (!stillFront) return;
+        const later = read();
+        if (later === null) return;
+        paintSelection({ source: pinSourceId(type), id: later });
+      };
+      stackIdle = handler;
+      map.once("idle", handler);
     };
     const dismiss = () =>
       dismissCards({
         vollbild,
         container: opts.container,
         closeCards: () => {
+          clearStackIdle();
           auswahl?.close();
           ortKarte?.close();
           paintSelection(null);
@@ -1225,7 +1331,25 @@ export function mountKarte(opts: {
     const entityTypeOf = (value: unknown): EntityTypeKey | null =>
       PIN_DRAW_ORDER.find((type) => type === value) ?? null;
 
+    const pointOf = (
+      features: typeof opts.features.features,
+      id: string | number | undefined,
+    ): [number, number] | null => {
+      const match =
+        (id === undefined
+          ? undefined
+          : features.find((feature) => feature.properties?.id === id)) ??
+        features.find((feature) => feature.geometry?.type === "Point");
+      if (match?.geometry?.type !== "Point") return null;
+      const coords = match.geometry.coordinates;
+      if (!Array.isArray(coords)) return null;
+      const lon = coords[0];
+      const lat = coords[1];
+      if (typeof lon !== "number" || typeof lat !== "number") return null;
+      return [lon, lat];
+    };
     showAuswahl = (ref) => {
+      clearStackIdle();
       if (ref === null) {
         auswahl?.close();
         ortKarte?.close();
@@ -1253,8 +1377,17 @@ export function mountKarte(opts: {
             offset: markerOffset(type),
             radius,
           }) ?? false;
-        if (opened) paintSelection(ref.marker ?? null);
-        else if (!ortKarte?.isOpen()) paintSelection(null);
+        if (opened) {
+          if (ref.marker) paintSelection(ref.marker);
+          else {
+            const marker = markerForOrtLink({
+              ort: ref.ort,
+              features: spot,
+              type,
+            });
+            paintOrtFromLink(marker, type, pointOf(spot, marker?.id));
+          }
+        } else if (!ortKarte?.isOpen()) paintSelection(null);
         return;
       }
       const pin = opts.features.features.find(

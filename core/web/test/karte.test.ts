@@ -19,9 +19,11 @@ import {
   clusterCountLayer,
   clusterPinLayerSpec,
   mapCanvasName,
+  markerForOrtLink,
   pinHitQueryBox,
   pinPointUsesSymbolLayer,
   presentLayerIds,
+  queryStackCluster,
   revealCluster,
   selectedRingLayerSpec,
   unclusteredPinLayerSpec,
@@ -374,6 +376,81 @@ describe("typed circle pin layers", () => {
       whenSelected(14, clusterRadiusStep),
     );
     expect(cluster?.["circle-stroke-width"]).toEqual(whenSelected(3, 2));
+  });
+
+  it("resolves an ort link without a marker to the Treffpunkt", () => {
+    // why: ?auswahl=ort- does not carry the clicked feature, so the head pin is the marker.
+    const features = [
+      {
+        properties: { id: "ak-1", entitaet: "aktivitaet", ort: "gz-kopf" },
+      },
+      {
+        properties: { id: "gz-kopf", entitaet: "treffpunkt", ort: "gz-kopf" },
+      },
+    ];
+    expect(
+      markerForOrtLink({
+        ort: "gz-kopf",
+        features,
+        type: "treffpunkt",
+      }),
+    ).toEqual({ source: "pins-treffpunkt", id: "gz-kopf" });
+    expect(
+      markerForOrtLink({
+        ort: "geo:8.5,47.3",
+        features: [
+          {
+            properties: {
+              id: "ak-9",
+              entitaet: "aktivitaet",
+              ort: "geo:8.5,47.3",
+            },
+          },
+        ],
+        type: "aktivitaet",
+      }),
+    ).toEqual({ source: "pins-aktivitaet", id: "ak-9" });
+    expect(
+      markerForOrtLink({
+        ort: "gz-kopf",
+        features,
+        type: "treffpunkt",
+        marker: { source: "pins-aktivitaet", id: 4 },
+      }),
+    ).toEqual({ source: "pins-aktivitaet", id: 4 });
+  });
+
+  it("reads the cluster at the stack coordinate and does not query a missing layer", () => {
+    let queried = false;
+    expect(
+      queryStackCluster({
+        layerId: "clusters-treffpunkt",
+        hasLayer: () => false,
+        query: () => {
+          queried = true;
+          return [];
+        },
+        coordinates: [8.5, 47.3],
+      }),
+    ).toBeNull();
+    expect(queried).toBe(false);
+    expect(
+      queryStackCluster({
+        layerId: "clusters-treffpunkt",
+        hasLayer: () => true,
+        query: () => [
+          {
+            geometry: { type: "Point", coordinates: [8.51, 47.31] },
+            properties: { cluster_id: 3 },
+          },
+          {
+            geometry: { type: "Point", coordinates: [8.5, 47.3] },
+            properties: { cluster_id: 9 },
+          },
+        ],
+        coordinates: [8.5, 47.3],
+      }),
+    ).toBe(9);
   });
 
   it("clears the previous feature-state when another marker is selected or the card closes", () => {
