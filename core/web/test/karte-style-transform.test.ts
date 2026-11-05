@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   initialCameraOptions,
   transformStyleWithLocalPmtiles,
+  ZOOM_OUT_MARGIN,
   zoomForDefaultView,
+  zoomOutLimit,
 } from "../src/scripts/karte-client";
 
 describe("initialCameraOptions", () => {
@@ -60,6 +62,12 @@ describe("transformStyleWithLocalPmtiles", () => {
       layers: [
         { id: "background", type: "background" },
         { id: "land", type: "fill", source: "basemap", "source-layer": "land" },
+        {
+          id: "places_subplace",
+          type: "symbol",
+          source: "basemap",
+          "source-layer": "places",
+        },
       ],
     } satisfies StyleSpecification;
 
@@ -80,6 +88,7 @@ describe("transformStyleWithLocalPmtiles", () => {
       },
       pins: previous.sources.pins,
     });
+    // why: neighbourhood labels have no product role and painted as blue pills.
     expect(transformed.layers.map(({ id }) => id)).toEqual([
       "background",
       "land",
@@ -89,5 +98,23 @@ describe("transformStyleWithLocalPmtiles", () => {
     expect(new Set(transformed.layers.map(({ id }) => id)).size).toBe(
       transformed.layers.length,
     );
+  });
+});
+
+describe("zoomOutLimit", () => {
+  it("pads the city a little and leaves a far pin outside", () => {
+    const city: [[number, number], [number, number]] = [
+      [8.45, 47.32],
+      [8.58, 47.43],
+    ];
+    const [[west, south], [east, north]] = zoomOutLimit(city);
+    const padX = (8.58 - 8.45) * ZOOM_OUT_MARGIN;
+    const padY = (47.43 - 47.32) * ZOOM_OUT_MARGIN;
+    expect(west).toBeCloseTo(8.45 - padX);
+    expect(south).toBeCloseTo(47.32 - padY);
+    expect(east).toBeCloseTo(8.58 + padX);
+    expect(north).toBeCloseTo(47.43 + padY);
+    // The known mislocated Aktivität sits near 47.948° N.
+    expect(north).toBeLessThan(47.9);
   });
 });

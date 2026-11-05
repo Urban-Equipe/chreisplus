@@ -265,14 +265,25 @@ describe("strip markup and CSS", () => {
   });
 
   it("places attribution and the expand control 16px in, 12px below 64rem", () => {
+    // why: the credit sits behind an i at the same height as “Karte vergrössern”.
+    expect(astro).toContain('aria-label="i, Kartenquellen"');
     expect(css).toMatch(
-      /\.karte-wrap--streifen \.karte-attribution\s*\{[^}]*font-size:\s*0\.75rem/s,
+      /\.karte-attribution__info\s*\{[^}]*width:\s*2\.75rem/s,
     );
     expect(css).toMatch(
-      /\.karte-wrap--streifen \.karte-attribution\s*\{[^}]*font-weight:\s*400/s,
+      /\.karte-attribution__info\s*\{[^}]*height:\s*2\.75rem/s,
     );
     expect(css).toMatch(
-      /\.karte-wrap--streifen \.karte-attribution\s*\{[^}]*85%/s,
+      /\.karte-attribution__text\s*\{[^}]*font-size:\s*0\.75rem/s,
+    );
+    expect(css).toMatch(
+      /\.karte-attribution__text\s*\{[^}]*font-weight:\s*400/s,
+    );
+    expect(css).toMatch(
+      /\.karte-attribution:not\(\[open\]\) \.karte-attribution__text\s*\{[^}]*display:\s*none/s,
+    );
+    expect(css).toMatch(
+      /\.karte-wrap--streifen \.karte-attribution\[open\] \.karte-attribution__text,\s*\.karte-wrap--hero \.karte-attribution\[open\] \.karte-attribution__text\s*\{[^}]*85%/s,
     );
     expect(css).toMatch(
       /\.karte-wrap--streifen \.karte-attribution\s*\{[^}]*left:\s*16px/s,

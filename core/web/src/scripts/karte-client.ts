@@ -88,8 +88,27 @@ export function transformStyleWithLocalPmtiles(
     ...next,
     glyphs,
     sources,
-    layers: [...next.layers, ...runtimeLayers],
+    // Neighbourhood names (Escher Wyss, City, Seebach) are basemap labels. The product does not use them.
+    layers: [
+      ...next.layers.filter((layer) => layer.id !== "places_subplace"),
+      ...runtimeLayers,
+    ],
   };
+}
+
+/** Share of the city span added on every side. A mislocated pin stays outside. */
+export const ZOOM_OUT_MARGIN = 0.12;
+
+export function zoomOutLimit(
+  bounds: [[number, number], [number, number]],
+): [[number, number], [number, number]] {
+  const [[west, south], [east, north]] = bounds;
+  const padX = (east - west) * ZOOM_OUT_MARGIN;
+  const padY = (north - south) * ZOOM_OUT_MARGIN;
+  return [
+    [west - padX, south - padY],
+    [east + padX, north + padY],
+  ];
 }
 
 function archiveFileName(sourceUrl: string | undefined): string {
@@ -452,6 +471,7 @@ export function mountKarte(opts: {
   styleUrl: string;
   attribution?: string;
   initialBounds?: [[number, number], [number, number]];
+  zoomOutBounds?: [[number, number], [number, number]];
   list?: HTMLElement | null;
   emptyNote?: HTMLElement | null;
   back?: HTMLElement | null;
@@ -561,6 +581,13 @@ export function mountKarte(opts: {
     jumpToDefaultBounds(map, opts.initialBounds, mode);
   }
 
+  const zoomLimit = opts.zoomOutBounds ?? opts.initialBounds;
+  // Only while fullscreen. The closed fit uses tall padding and would be clamped.
+  const limitZoomOut = (open: boolean) => {
+    if (!zoomLimit) return;
+    map.setMaxBounds(open ? zoomOutLimit(zoomLimit) : null);
+  };
+
   map.setStyle(opts.styleUrl, {
     transformStyle: styleWithLocalPmtiles(opts.styleUrl),
   });
@@ -638,6 +665,7 @@ export function mountKarte(opts: {
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : stripCamera(),
         bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
+        onOpenChange: limitZoomOut,
         toggleGestures: strip,
         reducedMotion: () =>
           window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -668,6 +696,7 @@ export function mountKarte(opts: {
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : heroCamera(),
         bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
+        onOpenChange: limitZoomOut,
         toggleGestures: true,
         reducedMotion: () =>
           window.matchMedia("(prefers-reduced-motion: reduce)").matches,

@@ -88,6 +88,7 @@ const mapFeatures = buildMapFeatures(
   base,
 );
 const mapBounds = loadQuartierBounds(instanceDir, knr);
+const cityBounds = loadQuartierBounds(instanceDir);
 const poster = heroMapSrc(instanceDir, base, knr);
 const heroFilter = mapAreaState(knr);
 const typeCounts = typeCountsFromFeatures(mapFeatures);
@@ -169,6 +170,7 @@ void Astro.request.url;
             featuresJson={JSON.stringify(mapFeatures)}
             styleUrl={`${base}karte/basemap-style.json`}
             initialBounds={mapBounds}
+            zoomOutBounds={cityBounds}
             mode="area"
             layout="hero-kreis"
             kreis={knr}

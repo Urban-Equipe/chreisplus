@@ -126,6 +126,7 @@ export function bindKarteVollbild(args: {
   map: VollbildMap;
   cameraFor: (context: "streifen" | "vollbild") => VollbildCamera;
   bounds: () => unknown;
+  onOpenChange?: (open: boolean) => void;
   toggleGestures: boolean;
   reducedMotion: () => boolean;
 }): { isOpen(): boolean; frame(animate: boolean): void } {
@@ -193,6 +194,7 @@ export function bindKarteVollbild(args: {
       open,
     );
     if (next) {
+      args.onOpenChange?.(true);
       if (!scrollLocked) {
         savedScroll = win.scrollY;
         scrollLocked = true;
@@ -215,6 +217,7 @@ export function bindKarteVollbild(args: {
       });
       return;
     }
+    args.onOpenChange?.(false);
     wrap.classList.remove("karte-wrap--vollbild");
     container.removeAttribute("data-karte-vollbild");
     setToggleLabel(button, false);
