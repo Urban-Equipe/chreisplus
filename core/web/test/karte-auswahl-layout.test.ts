@@ -13,6 +13,11 @@ const css = readFileSync(
   "utf8",
 );
 
+const karteCss = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "../src/styles/karte.css"),
+  "utf8",
+);
+
 const WIDE = {
   viewport: { w: 1200, h: 800 },
   insets: { top: 246, bottom: 120 },
@@ -96,6 +101,25 @@ describe("placeAuswahl", () => {
     });
   });
 
+  it("keeps a marker below the docked card in the free band above it", () => {
+    const viewport = { w: 390, h: 800 };
+    const insets = { top: 262, bottom: 72 };
+    const card = { w: 358, h: 200 };
+    const marker = { x: 180, y: 560, r: 9 };
+    const res = placeAuswahl({
+      marker,
+      card,
+      viewport,
+      insets,
+      wide: false,
+    });
+    expect(res.mode).toBe("docked");
+    expect(res.top).toBe(800 - insets.bottom - 16 - card.h);
+    const shiftedY = marker.y + (res.pan?.dy ?? 0);
+    expect(shiftedY).toBeGreaterThan(insets.top);
+    expect(shiftedY).toBeLessThan(res.top);
+  });
+
   it("joins the stem to the card on the right at the selected outer edge", () => {
     const marker = { x: 400, y: 400, r: 21 };
     const res = placeAuswahl({ ...WIDE, marker });
@@ -114,6 +138,42 @@ describe("placeAuswahl", () => {
     if (!stem) return;
     expect(stem.x + stem.w).toBe(marker.x - marker.r);
     expect(stem.x).toBe(res.left + WIDE.card.w);
+  });
+});
+
+describe("mobile map chrome while a card is open", () => {
+  it("hides attribution and enlarge below 64rem when a pin card is open", () => {
+    expect(karteCss).toMatch(
+      /@media\s*\(\s*max-width:\s*63\.999rem\s*\)[\s\S]*\.karte-wrap--vollbild:has\(\.karte-auswahl:not\(\[hidden\]\)\)[\s\S]*\.karte-attribution[\s\S]*display:\s*none/,
+    );
+    expect(karteCss).toMatch(
+      /@media\s*\(\s*max-width:\s*63\.999rem\s*\)[\s\S]*\.karte-wrap--vollbild:has\(\.karte-auswahl:not\(\[hidden\]\)\)[\s\S]*\.karte-streifen__weit[\s\S]*display:\s*none/,
+    );
+  });
+
+  it("hides attribution and enlarge below 64rem when an Ort-Karte is open", () => {
+    expect(karteCss).toMatch(
+      /@media\s*\(\s*max-width:\s*63\.999rem\s*\)[\s\S]*\.karte-wrap--vollbild:has\(\[data-ort-karte\]\)[\s\S]*\.karte-attribution[\s\S]*display:\s*none/,
+    );
+    expect(karteCss).toMatch(
+      /@media\s*\(\s*max-width:\s*63\.999rem\s*\)[\s\S]*\.karte-wrap--vollbild:has\(\[data-ort-karte\]\)[\s\S]*\.karte-streifen__weit[\s\S]*display:\s*none/,
+    );
+  });
+
+  it("does not hide attribution or enlarge from 64rem with a card open", () => {
+    const wideBlocks = [
+      ...karteCss.matchAll(
+        /@media\s*\(\s*min-width:\s*64rem\s*\)\s*\{([\s\S]*?)\n\}/g,
+      ),
+    ].map((m) => m[1] ?? "");
+    for (const block of wideBlocks) {
+      expect(block).not.toMatch(
+        /\.karte-wrap--vollbild:has\(\.karte-auswahl:not\(\[hidden\]\)\)/,
+      );
+      expect(block).not.toMatch(
+        /\.karte-wrap--vollbild:has\(\[data-ort-karte\]\)/,
+      );
+    }
   });
 });
 
