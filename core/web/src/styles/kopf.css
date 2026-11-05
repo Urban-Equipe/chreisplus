@@ -817,3 +817,14 @@
   background: transparent;
   box-shadow: none;
 }
+
+/* The hero fade is the header ground. The current type group keeps its paper chip. */
+.page-shell:has(.karte-wrap--hero) > .site-header:not(.site-header--overlay) {
+  background: transparent;
+}
+
+.page-shell:has(.karte-wrap--hero)
+  > .site-header:not(.site-header--overlay)::before {
+  background: transparent;
+  box-shadow: none;
+}

@@ -38,6 +38,8 @@ describe("sharp geometry", () => {
             context.includes("highlight-dot") ||
             context.includes("site-fuss") ||
             context.includes("karte-legende") ||
+            // why: the start-hero legend dot is a full circle, same as the map legend.
+            context.includes("start-legende") ||
             context.includes("filter-leiste__badge") ||
             context.includes("filter-blatt__punkt");
           expect(

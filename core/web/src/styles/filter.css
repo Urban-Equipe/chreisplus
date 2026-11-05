@@ -8,6 +8,10 @@ html:has(.filter-leiste) {
   scroll-padding-bottom: var(--filter-leiste);
 }
 
+html:has(.karte-wrap--hero):not(:has(.karte-wrap--vollbild)) {
+  scroll-padding-bottom: 0;
+}
+
 html:has(.filter-leiste :focus) {
   scroll-padding-bottom: 0;
 }
@@ -175,6 +179,18 @@ html:has(.filter-leiste :focus) {
 .page-shell:has(> .site-fuss):has(.filter-leiste) > .site-fuss {
   margin-block-start: 0;
   order: 3;
+}
+
+.page-shell:has(.karte-wrap--hero):not(:has(.karte-wrap--vollbild))
+  > .site-fuss {
+  margin-block-start: 3rem;
+}
+
+@media (min-width: 64rem) {
+  .page-shell:has(.karte-wrap--hero):not(:has(.karte-wrap--vollbild))
+    > .site-fuss {
+    margin-block-start: 4rem;
+  }
 }
 
 .filter-blatt {

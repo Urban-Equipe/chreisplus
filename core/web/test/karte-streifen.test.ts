@@ -42,7 +42,11 @@ describe("resolveKarteLayout", () => {
     expect(resolveKarteLayout("area", "nope")).toBeNull();
     expect(kartePinsClickable("streifen")).toBe(false);
     expect(kartePinsClickable("locator")).toBe(true);
-    expect(kartePinsClickable("hero-start")).toBe(true);
+    // why: a hero is a still map like the strip, so its pins and zoom control stay off.
+    expect(kartePinsClickable("hero-start")).toBe(false);
+    expect(kartePinsClickable("hero-kreis")).toBe(false);
+    expect(karteShowsNavigationControl("hero-start")).toBe(false);
+    expect(karteShowsNavigationControl("hero-kreis")).toBe(false);
     expect(kartePinsClickable(null)).toBe(true);
     expect(karteShowsNavigationControl("streifen")).toBe(false);
     expect(karteShowsNavigationControl("locator")).toBe(true);

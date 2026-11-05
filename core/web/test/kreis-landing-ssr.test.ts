@@ -171,7 +171,12 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html.indexOf('class="start-hero"')).toBeLessThan(
         html.indexOf('aria-label="Hervorhebungen"'),
       );
-      expect(html).toContain('class="start-hero__kreise"');
+      // why: the start hero is the city map, so the circle collage and the bottom GebietKarte are gone.
+      expect(html).not.toContain('class="start-hero__kreise"');
+      expect(html).toContain("karte-wrap--hero");
+      expect(html).toContain('data-karte-layout="hero-start"');
+      expect(html).toContain("Karte vergrössern");
+      expect(html).toContain('class="start-legende"');
       expect(html).toContain('<h1 id="start-was">Was läuft im</h1>');
       expect(html).not.toContain("start-qmark");
       expect(html).not.toContain("agenda-stand");
@@ -201,10 +206,12 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain('id="stadt-heute"');
       expect(html).toContain('class="activity-day__date"');
       expect(headingText(html)).toEqual([
+        "Was",
+        "Ort",
+        "Was möchtest du machen?",
         "Aktuell am Dienstag, 01. September 2026",
         "Mittwoch, 02. September 2026",
         "Donnerstag, 03. September 2026",
-        "Was läuft wo?",
         "Entdecken",
         "Daten & Quellen",
         "Projekt",
@@ -214,7 +221,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain("/de/treffpunkt/park/");
       expect(html).toContain("/de/ressource/kueche/");
       expect(html).toContain("data-karte");
-      expect(html).toContain('class="karte-legende"');
+      expect(html).not.toContain('class="karte-legende"');
       expect(html).toContain('href="/de/agenda/aktivitaet/"');
       expect(html).toContain('href="/de/karte/"');
       expect(html).not.toContain("/de/agenda/aktivitaet/kreis/");
@@ -229,6 +236,10 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       for (const match of scripts) {
         const attrs = match[1] ?? "";
         if (/application\/ld\+json/.test(attrs)) {
+          continue;
+        }
+        // why: the fullscreen filter sheet embeds option metadata as JSON, not as executable script.
+        if (/type="application\/json"/.test(attrs)) {
           continue;
         }
         expect(attrs, pathname).toMatch(/\bsrc="\/[^"]+"/);

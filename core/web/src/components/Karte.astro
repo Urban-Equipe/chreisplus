@@ -39,6 +39,7 @@ const {
 } = Astro.props;
 const layout = resolveKarteLayout(mode, layoutProp);
 const strip = layout === "streifen";
+const hero = layout === "hero-start" || layout === "hero-kreis";
 
 function legendTypes(json: string): EntityTypeKey[] {
   try {
@@ -70,9 +71,8 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const theme = loadTheme(instanceDir);
-const kameraJson = strip
-  ? cameraConfigToJson(loadKamera(instanceDir))
-  : undefined;
+const kameraJson =
+  strip || hero ? cameraConfigToJson(loadKamera(instanceDir)) : undefined;
 const entityIcons: Partial<Record<EntityTypeKey, string>> = {};
 const categoryIcons: Record<string, string> = {};
 for (const [key, path] of Object.entries(theme.assets.icons)) {
@@ -87,7 +87,7 @@ for (const [key, path] of Object.entries(theme.assets.icons)) {
 const features = parseFeatures(featuresJson);
 const typeCounts = typeCountsFromFeatures(features);
 const legend = mode === "locator" ? [] : legendTypes(featuresJson);
-const showLegend = legend.length > 1;
+const showLegend = !hero && legend.length > 1;
 const mapAriaLabel = mapContainerAriaLabel(typeCounts);
 const containerId =
   Astro.props.containerId ??
@@ -96,6 +96,7 @@ const wrapClass = [
   "karte-wrap",
   layout === "locator" ? "karte-wrap--locator" : "",
   strip ? "karte-wrap--streifen" : "",
+  hero ? "karte-wrap--hero" : "",
 ]
   .filter(Boolean)
   .join(" ");
@@ -106,6 +107,7 @@ const hinweis =
 ---
 
 <div class={wrapClass} data-karte-wrap>
+  <slot name="poster" />
   <p class="karte-js-hinweis">{hinweis}</p>
   {showLegend && (
     <ul class="karte-legende">
@@ -157,7 +159,7 @@ const hinweis =
         >2D</button>
       </div>
     )}
-  {strip && (
+  {(strip || hero) && (
       <button
         type="button"
         class="karte-streifen__weit"
@@ -183,6 +185,7 @@ const hinweis =
   <p class="karte-attribution">
     Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps
   </p>
+  <slot name="filter" />
 </div>
 
 <script>

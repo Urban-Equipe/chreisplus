@@ -13,6 +13,7 @@ import {
 } from "../lib/karte/entity-pin";
 import {
   cameraWidthFor,
+  heroCameraFor,
   kartePinsClickable,
   karteShowsNavigationControl,
   resolveKarteLayout,
@@ -412,8 +413,12 @@ export function mountKarte(opts: {
   const mode: KarteMode = opts.mode ?? "browse";
   const layout = resolveKarteLayout(mode, opts.layout);
   const strip = layout === "streifen";
+  const heroLayout =
+    layout === "hero-start" || layout === "hero-kreis" ? layout : null;
+  const hero = heroLayout !== null;
   const reducedMotion =
-    strip && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    (strip || hero) &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let flat = reducedMotion;
   const kreis = opts.kreis ?? null;
   const kamera = opts.kamera ?? { stadt: null, kreis: new Map() };
@@ -426,6 +431,19 @@ export function mountKarte(opts: {
       reducedMotion: false,
       flat,
     });
+  const heroCamera = () => {
+    if (heroLayout === null) {
+      throw new Error("hero camera");
+    }
+    return heroCameraFor({
+      layout: heroLayout,
+      kreis,
+      canvasPx: canvasPx(),
+      config: kamera,
+      reducedMotion,
+      flat,
+    });
+  };
   const vollbildCamera = () =>
     vollbildCameraFor({
       kreis,
@@ -457,11 +475,15 @@ export function mountKarte(opts: {
     ? hrefOpensKarteVoll(window.location.href)
       ? vollbildCamera()
       : stripCamera()
-    : null;
+    : hero
+      ? hrefOpensKarteVoll(window.location.href)
+        ? vollbildCamera()
+        : heroCamera()
+      : null;
   const map = new maplibregl.Map({
     container: opts.container,
     style: { version: 8, sources: {}, layers: [] },
-    ...(strip && openingCamera
+    ...((strip || hero) && openingCamera
       ? {
           ...(opts.initialBounds
             ? {
@@ -486,7 +508,7 @@ export function mountKarte(opts: {
         }),
   });
 
-  if (!strip && opts.initialBounds) {
+  if (!strip && !hero && opts.initialBounds) {
     jumpToDefaultBounds(map, opts.initialBounds, mode);
   }
 
@@ -578,6 +600,38 @@ export function mountKarte(opts: {
     );
   }
 
+  if (hero) {
+    const wrap = opts.container.closest("[data-karte-wrap]");
+    const vergroessern = wrap?.querySelector<HTMLButtonElement>(
+      "[data-karte-vergroessern]",
+    );
+    if (vergroessern && wrap instanceof HTMLElement) {
+      vollbild = bindKarteVollbild({
+        win: window,
+        wrap,
+        container: opts.container,
+        button: vergroessern,
+        map,
+        cameraFor: (context) =>
+          context === "vollbild" ? vollbildCamera() : heroCamera(),
+        bounds: () => {
+          if (areaBounds && !areaBounds.isEmpty()) return areaBounds;
+          return opts.initialBounds ?? null;
+        },
+        toggleGestures: true,
+        reducedMotion: () =>
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      });
+    }
+    map.getCanvasContainer().addEventListener(
+      "touchmove",
+      (event) => {
+        stripForwardsTouchMove(event);
+      },
+      { passive: true },
+    );
+  }
+
   const list = opts.list;
   const emptyNote = opts.emptyNote;
   const back = opts.back;
@@ -615,6 +669,7 @@ export function mountKarte(opts: {
       : null;
 
   map.on("load", () => {
+    if (hero) opts.container.dataset.karteGeladen = "true";
     for (const type of PIN_DRAW_ORDER) {
       const sourceId = pinSourceId(type);
       map.addSource(
@@ -647,6 +702,10 @@ export function mountKarte(opts: {
         vollbild.frame(false);
       } else if (strip) {
         map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
+      } else if (hero && vollbild?.isOpen()) {
+        vollbild.frame(false);
+      } else if (hero) {
+        map.fitBounds(bounds, stripFitBoundsOptions(heroCamera()));
       } else {
         const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
         if (camera && typeof camera.zoom === "number") {
@@ -660,6 +719,10 @@ export function mountKarte(opts: {
         vollbild.frame(false);
       } else if (strip) {
         map.fitBounds(opts.initialBounds, stripFitBoundsOptions(stripCamera()));
+      } else if (hero && vollbild?.isOpen()) {
+        vollbild.frame(false);
+      } else if (hero) {
+        map.fitBounds(opts.initialBounds, stripFitBoundsOptions(heroCamera()));
       } else {
         jumpToDefaultBounds(map, opts.initialBounds, mode);
       }
@@ -690,6 +753,31 @@ export function mountKarte(opts: {
       });
     }
 
+    if (hero) {
+      let bucket = cameraWidthFor(
+        opts.container.clientWidth || window.innerWidth,
+      );
+      map.on("resize", () => {
+        const next = cameraWidthFor(
+          opts.container.clientWidth || window.innerWidth,
+        );
+        if (next === bucket) return;
+        bucket = next;
+        if (vollbild?.isOpen()) {
+          vollbild.frame(false);
+          return;
+        }
+        if (!bounds.isEmpty()) {
+          map.fitBounds(bounds, stripFitBoundsOptions(heroCamera()));
+        } else if (opts.initialBounds) {
+          map.fitBounds(
+            opts.initialBounds,
+            stripFitBoundsOptions(heroCamera()),
+          );
+        }
+      });
+    }
+
     if (bindViewportCards) {
       map.once("idle", () => {
         bindViewportCards();
@@ -699,7 +787,10 @@ export function mountKarte(opts: {
     }
   });
 
-  if (karteAddsClusterUi(mode) && (kartePinsClickable(layout) || strip)) {
+  if (
+    karteAddsClusterUi(mode) &&
+    (kartePinsClickable(layout) || strip || hero)
+  ) {
     const fullscreenNow = () =>
       opts.container.getAttribute("data-karte-vollbild") === "true";
     const clusterLayerIds = PIN_DRAW_ORDER.flatMap((type) => [
@@ -735,7 +826,7 @@ export function mountKarte(opts: {
       map.on("click", layerId, async (event) => {
         if (
           pinClickAction({
-            strip,
+            strip: strip || hero,
             fullscreen: fullscreenNow(),
             hasCardTarget: false,
           }) === "ignore"
@@ -780,7 +871,7 @@ export function mountKarte(opts: {
 
         const pinId = clicked.properties?.id;
         const action = pinClickAction({
-          strip,
+          strip: strip || hero,
           fullscreen: fullscreenNow(),
           hasCardTarget: Boolean(list && back && typeof pinId === "string"),
         });
@@ -831,7 +922,7 @@ export function mountKarte(opts: {
       map.on("mouseenter", layer, () => {
         if (
           pinClickAction({
-            strip,
+            strip: strip || hero,
             fullscreen: fullscreenNow(),
             hasCardTarget: false,
           }) === "ignore"

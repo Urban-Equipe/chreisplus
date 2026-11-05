@@ -386,6 +386,93 @@
   }
 }
 
+.karte-wrap--hero {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  width: 100vw;
+  height: 480px;
+  margin: 0;
+  transform: translateX(-50%);
+  touch-action: pan-y;
+}
+
+.karte-wrap--hero::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.karte-wrap.karte-wrap--hero:not(.karte-wrap--streifen) .karte-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+
+.karte-wrap--hero .karte-canvas,
+.karte-wrap--hero .maplibregl-canvas-container,
+.karte-wrap--hero .maplibregl-canvas {
+  touch-action: pan-y;
+}
+
+.karte-wrap--hero [data-karte-poster] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.karte-wrap--hero:has([data-karte-geladen]) [data-karte-poster] {
+  display: none;
+}
+
+.karte-wrap--hero .karte-js-hinweis {
+  position: absolute;
+  z-index: 0;
+  margin: 0;
+}
+
+.karte-wrap--hero .karte-attribution {
+  position: absolute;
+  z-index: 3;
+  left: 16px;
+  bottom: 16px;
+  max-width: calc(100% - 12rem);
+  margin: 0;
+  padding: 0.15rem 0.35rem;
+  background: color-mix(in srgb, var(--color-paper, #fff) 85%, transparent);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.karte-wrap--hero:not(.karte-wrap--vollbild) > .filter-leiste,
+.karte-wrap--hero:not(.karte-wrap--vollbild) > .filter-blatt {
+  display: none;
+}
+
+@media (max-width: 63.999rem) {
+  .karte-wrap--hero .karte-attribution {
+    left: 12px;
+    bottom: 12px;
+  }
+}
+
+@media (min-width: 64rem) {
+  .karte-wrap--hero {
+    height: 620px;
+  }
+}
+
 @media (hover: hover) {
   .karte-streifen__steuerung button:hover,
   .karte-streifen__weit:hover {
@@ -479,6 +566,39 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
 @media (max-width: 63.999rem) {
   .karte-wrap--streifen.karte-wrap--vollbild .karte-streifen__weit,
   .karte-wrap--streifen.karte-wrap--vollbild .karte-attribution {
+    bottom: calc(var(--filter-leiste, 0px) + 12px);
+  }
+}
+
+.karte-wrap--hero.karte-wrap--vollbild {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: auto;
+  height: 100dvh;
+  margin: 0;
+  transform: none;
+  touch-action: none;
+}
+
+.karte-wrap--hero.karte-wrap--vollbild::before {
+  content: none;
+}
+
+.karte-wrap--hero.karte-wrap--vollbild .karte-canvas,
+.karte-wrap--hero.karte-wrap--vollbild .maplibregl-canvas-container,
+.karte-wrap--hero.karte-wrap--vollbild .maplibregl-canvas {
+  touch-action: none;
+}
+
+.karte-wrap--hero.karte-wrap--vollbild .karte-streifen__weit,
+.karte-wrap--hero.karte-wrap--vollbild .karte-attribution {
+  bottom: calc(var(--filter-leiste, 0px) + 16px);
+}
+
+@media (max-width: 63.999rem) {
+  .karte-wrap--hero.karte-wrap--vollbild .karte-streifen__weit,
+  .karte-wrap--hero.karte-wrap--vollbild .karte-attribution {
     bottom: calc(var(--filter-leiste, 0px) + 12px);
   }
 }

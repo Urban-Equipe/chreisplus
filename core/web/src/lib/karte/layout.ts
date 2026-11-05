@@ -30,14 +30,20 @@ export function resolveKarteLayout(
   return null;
 }
 
+function isHeroLayout(
+  layout: KarteLayout | null,
+): layout is "hero-start" | "hero-kreis" {
+  return layout === "hero-start" || layout === "hero-kreis";
+}
+
 export function kartePinsClickable(layout: KarteLayout | null): boolean {
-  return layout !== "streifen";
+  return layout !== "streifen" && !isHeroLayout(layout);
 }
 
 export function karteShowsNavigationControl(
   layout: KarteLayout | null,
 ): boolean {
-  return layout !== "streifen";
+  return layout !== "streifen" && !isHeroLayout(layout);
 }
 
 /** Wide from 1024 CSS pixels, the same cutoff as 64rem at a 16px root. */
@@ -83,6 +89,23 @@ export function stripCameraFor(args: {
   return cameraFor(
     { kreis: args.kreis },
     "streifen",
+    cameraWidthFor(args.canvasPx),
+    args.config,
+    { reducedMotion: args.reducedMotion, flat: args.flat },
+  );
+}
+
+export function heroCameraFor(args: {
+  layout: "hero-start" | "hero-kreis";
+  kreis: number | null;
+  canvasPx: number;
+  config: CameraConfig;
+  reducedMotion: boolean;
+  flat?: boolean;
+}): { bearing: number; pitch: number; padding: CameraPadding } {
+  return cameraFor(
+    { kreis: args.kreis },
+    args.layout,
     cameraWidthFor(args.canvasPx),
     args.config,
     { reducedMotion: args.reducedMotion, flat: args.flat },
