@@ -117,6 +117,11 @@ describe("start hero page", () => {
     expect(css).toMatch(/272px[\s\S]{0,80}316px/);
     expect(css).toMatch(/110px[\s\S]{0,120}190px/);
     expect(css).toMatch(/540px[\s\S]{0,80}620px/);
+    expect(
+      css.match(
+        /\.start-page \.karte-wrap--hero:not\(\.karte-wrap--vollbild\)::before/g,
+      ),
+    ).toHaveLength(2);
     expect(css).toMatch(/700px[\s\S]{0,160}780px[\s\S]{0,80}880px/);
     expect(css).toMatch(/60%/);
     expect(karteCss).toMatch(

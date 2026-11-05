@@ -44,6 +44,7 @@ import {
   type AuswahlRef,
   bindKarteVollbild,
   bindLeereKarteSchliesst,
+  clusterHoverPointer,
   featureCollectionBounds,
   fullscreenFrameBounds,
   neigungToggleName,
@@ -141,6 +142,83 @@ function rotateMercator(
   return [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
 }
 
+type LngLatBox = [[number, number], [number, number]];
+
+/**
+ * Zoom of one padded fit. Null when the canvas cannot hold the padding:
+ * the caller keeps the slightly widened city instead of the next cities.
+ */
+export function paddedFitZoom(
+  bounds: LngLatBox,
+  viewport: { width: number; height: number },
+  padding: { top: number; right: number; bottom: number; left: number },
+  bearing = 0,
+): number | null {
+  const [[west, south], [east, north]] = bounds;
+  const spanX = east - west;
+  const spanY = north - south;
+  const innerW = viewport.width - padding.left - padding.right;
+  const innerH = viewport.height - padding.top - padding.bottom;
+  if (innerW < 80 || innerH < 80 || spanX <= 0 || spanY <= 0) return null;
+
+  const cx = (mercatorX(west) + mercatorX(east)) / 2;
+  const cy = (mercatorY(north) + mercatorY(south)) / 2;
+  const corners: [number, number][] = [
+    [mercatorX(west), mercatorY(north)],
+    [mercatorX(east), mercatorY(north)],
+    [mercatorX(east), mercatorY(south)],
+    [mercatorX(west), mercatorY(south)],
+  ].map(([x, y]) => rotateMercator(x, y, cx, cy, -bearing));
+  const xs = corners.map(([x]) => x);
+  const ys = corners.map(([, y]) => y);
+  const fittedW = Math.max(...xs) - Math.min(...xs);
+  const fittedH = Math.max(...ys) - Math.min(...ys);
+  return Math.min(
+    Math.log2(innerW / (fittedW * TILE_SIZE)),
+    Math.log2(innerH / (fittedH * TILE_SIZE)),
+    vollbildFitMaxZoom(true),
+  );
+}
+
+/** Pins inside the city. A point near 47.948° N stays out. None inside: the city. */
+export function overviewFrame(
+  pins: ReadonlyArray<readonly [number, number]>,
+  city: LngLatBox | null,
+): LngLatBox | null {
+  const [[west, south], [east, north]] = city ?? [
+    [-Infinity, -Infinity],
+    [Infinity, Infinity],
+  ];
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+  for (const [lon, lat] of pins) {
+    if (city && (lon < west || lon > east || lat < south || lat > north)) {
+      continue;
+    }
+    if (lon < minLon) minLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lon > maxLon) maxLon = lon;
+    if (lat > maxLat) maxLat = lat;
+  }
+  if (!Number.isFinite(minLon)) return city;
+  return [
+    [minLon, minLat],
+    [maxLon, maxLat],
+  ];
+}
+
+/** The narrow city strip must not sit below the fullscreen city zoom. */
+export function narrowCityZoom(
+  fittedZoom: number,
+  cityZoom: number | null,
+  narrow: boolean,
+): number {
+  if (!narrow || cityZoom === null) return fittedZoom;
+  return Math.max(fittedZoom, cityZoom);
+}
+
 /**
  * Geographic viewport of one padded city fit. fitBounds picks a single zoom,
  * the tighter axis, so the other axis is wider than padding / inner.
@@ -156,31 +234,15 @@ export function zoomOutLimit(
   const [[west, south], [east, north]] = bounds;
   const spanX = east - west;
   const spanY = north - south;
-  const innerW = viewport.width - padding.left - padding.right;
-  const innerH = viewport.height - padding.top - padding.bottom;
   const tenth = (): [[number, number], [number, number]] => [
     [west - spanX * 0.12, south - spanY * 0.12],
     [east + spanX * 0.12, north + spanY * 0.12],
   ];
-  if (innerW < 80 || innerH < 80 || spanX <= 0 || spanY <= 0) return tenth();
+  const zoom = paddedFitZoom(bounds, viewport, padding, bearing);
+  if (zoom === null) return tenth();
 
   const cx = (mercatorX(west) + mercatorX(east)) / 2;
   const cy = (mercatorY(north) + mercatorY(south)) / 2;
-  const corners: [number, number][] = [
-    [mercatorX(west), mercatorY(north)],
-    [mercatorX(east), mercatorY(north)],
-    [mercatorX(east), mercatorY(south)],
-    [mercatorX(west), mercatorY(south)],
-  ].map(([x, y]) => rotateMercator(x, y, cx, cy, -bearing));
-  const xs = corners.map(([x]) => x);
-  const ys = corners.map(([, y]) => y);
-  const fittedW = Math.max(...xs) - Math.min(...xs);
-  const fittedH = Math.max(...ys) - Math.min(...ys);
-  const zoom = Math.min(
-    Math.log2(innerW / (fittedW * TILE_SIZE)),
-    Math.log2(innerH / (fittedH * TILE_SIZE)),
-    vollbildFitMaxZoom(true),
-  );
   const world = TILE_SIZE * 2 ** zoom;
   const [shiftX, shiftY] = rotateMercator(
     (padding.left - padding.right) / 2 / world,
@@ -919,6 +981,20 @@ export function mountKarte(opts: {
       flat,
     });
   let areaBounds: [[number, number], [number, number]] | null = null;
+  let cityBox: [[number, number], [number, number]] | null = null;
+  /** Narrow city strip: do not sit below the fullscreen city zoom. */
+  const closedStripZoom = (fittedZoom: number): number => {
+    if (kreis !== null || cityBox === null) return fittedZoom;
+    if (cameraWidthFor(canvasPx()) !== "schmal") return fittedZoom;
+    const full = vollbildCamera();
+    const floor = paddedFitZoom(
+      cityBox,
+      { width: window.innerWidth, height: window.innerHeight },
+      full.padding,
+      full.bearing,
+    );
+    return narrowCityZoom(fittedZoom, floor, true);
+  };
   let vollbild: ReturnType<typeof bindKarteVollbild> | null = null;
   /** Set where the cards are bound. The fullscreen map calls it once it is framed. */
   let showAuswahl: (ref: AuswahlRef | null) => void = () => {};
@@ -1077,6 +1153,7 @@ export function mountKarte(opts: {
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : stripCamera(),
         bounds: () => areaBounds,
+        closedZoom: closedStripZoom,
         onOpenChange: limitZoomOut,
         toggleGestures: strip,
         reducedMotion: () =>
@@ -1274,17 +1351,25 @@ export function mountKarte(opts: {
     }
     // Hero Kreis: the polygon passed as initialBounds. A drawn outline wins
     // on a filtered strip. Otherwise the pins inside the zoom-out city.
+    cityBox = opts.zoomOutBounds ?? opts.initialBounds ?? null;
     areaBounds = fullscreenFrameBounds({
       kreisBounds: hero && kreis !== null ? (opts.initialBounds ?? null) : null,
       outlineBounds,
       pins,
-      city: opts.zoomOutBounds ?? opts.initialBounds ?? null,
+      city: cityBox,
     });
+    const fitClosedStrip = () => {
+      const framed = areaBounds ?? opts.initialBounds;
+      if (!framed) return;
+      map.fitBounds(framed, stripFitBoundsOptions(stripCamera()));
+      const zoom = closedStripZoom(map.getZoom());
+      if (zoom > map.getZoom()) map.jumpTo({ zoom });
+    };
     if (!bounds.isEmpty()) {
       if (strip && vollbild?.isOpen()) {
         vollbild.frame(false);
       } else if (strip) {
-        map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
+        fitClosedStrip();
       } else if (hero) {
         const area = opts.initialBounds ?? bounds;
         if (vollbild?.isOpen()) vollbild.frame(false);
@@ -1301,7 +1386,7 @@ export function mountKarte(opts: {
       if (strip && vollbild?.isOpen()) {
         vollbild.frame(false);
       } else if (strip) {
-        map.fitBounds(opts.initialBounds, stripFitBoundsOptions(stripCamera()));
+        fitClosedStrip();
       } else if (hero) {
         if (vollbild?.isOpen()) vollbild.frame(false);
         else {
@@ -1329,14 +1414,7 @@ export function mountKarte(opts: {
           vollbild.frame(false);
           return;
         }
-        if (!bounds.isEmpty()) {
-          map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
-        } else if (opts.initialBounds) {
-          map.fitBounds(
-            opts.initialBounds,
-            stripFitBoundsOptions(stripCamera()),
-          );
-        }
+        fitClosedStrip();
       });
     }
 
@@ -1730,21 +1808,40 @@ export function mountKarte(opts: {
       new maplibregl.Popup().setLngLat(anchor).setDOMContent(popup).addTo(map);
     });
 
+    let pointerToken = 0;
     for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
-      map.on("mouseenter", layer, () => {
+      map.on("mouseenter", layer, (event) => {
+        const token = ++pointerToken;
+        const action = pinClickAction({
+          strip: strip || hero,
+          fullscreen: fullscreenNow(),
+          hasCardTarget: false,
+        });
+        if (!clusterLayerIds.includes(layer) || action !== "vollbild") {
+          map.getCanvas().style.cursor = "pointer";
+          return;
+        }
+        const feature = event.features?.find(
+          (item) => typeof item.properties?.cluster_id === "number",
+        );
+        const clusterId = feature?.properties?.cluster_id;
+        const sourceId = feature?.source;
         if (
-          clusterLayerIds.includes(layer) &&
-          pinClickAction({
-            strip: strip || hero,
-            fullscreen: fullscreenNow(),
-            hasCardTarget: false,
-          }) === "vollbild"
+          typeof clusterId !== "number" ||
+          typeof sourceId !== "string" ||
+          ortKarte === null
         ) {
           return;
         }
-        map.getCanvas().style.cursor = "pointer";
+        const source = map.getSource(sourceId) as GeoJSONSource;
+        void ortKarte.ortOfCluster({ source, clusterId }).then((ort) => {
+          if (pointerToken !== token) return;
+          if (!clusterHoverPointer({ action, stack: ort !== null })) return;
+          map.getCanvas().style.cursor = "pointer";
+        });
       });
       map.on("mouseleave", layer, () => {
+        pointerToken += 1;
         map.getCanvas().style.cursor = "";
       });
     }

@@ -202,6 +202,15 @@ export function auswahlTopInset(widthPx: number, fullscreen: boolean): number {
   return widthPx >= 1024 ? VOLLBILD_FADE_WIDE : VOLLBILD_FADE_NARROW;
 }
 
+/** A hidden or zero-height filter bar does not cover the map. */
+export function filterBarInset(
+  bar: { top: number; height: number } | null,
+  canvasBottom: number,
+): number {
+  if (bar === null || bar.height === 0) return 0;
+  return Math.max(0, canvasBottom - bar.top);
+}
+
 /**
  * Moves the camera so the marker shifts by `pan` on screen: one easeTo, or a
  * jumpTo when the user asked for less motion. Null pan: stay put.
@@ -294,11 +303,9 @@ export function bindAuswahl(args: {
 
   const filterLeisteInset = () => {
     const leiste = document.querySelector(".filter-leiste");
-    if (leiste === null) return 0;
-    const overlap =
-      container.getBoundingClientRect().bottom -
-      leiste.getBoundingClientRect().top;
-    return Math.max(0, overlap);
+    if (!(leiste instanceof HTMLElement)) return 0;
+    const rect = leiste.getBoundingClientRect();
+    return filterBarInset(rect, container.getBoundingClientRect().bottom);
   };
 
   return {

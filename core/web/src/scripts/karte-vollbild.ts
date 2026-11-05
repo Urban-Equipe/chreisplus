@@ -28,6 +28,18 @@ type VollbildCamera = {
 export type VollbildMap = VollbildGestureMap & {
   resize(): void;
   loaded?(): boolean;
+  getZoom?(): number;
+  getPadding?(): {
+    top?: number;
+    right?: number;
+    bottom?: number;
+    left?: number;
+  };
+  /** Target camera for a fit, without moving. Closing uses it so the zoom floor is the animation's end. */
+  cameraForBounds?(
+    bounds: unknown,
+    options: VollbildCamera & { maxZoom: number },
+  ): { center?: unknown; zoom?: number } | null | undefined;
   fitBounds(
     bounds: unknown,
     options: VollbildCamera & { maxZoom: number; duration: number },
@@ -242,6 +254,15 @@ export function pinClickAction(args: {
   return "card";
 }
 
+/** A closed strip ignores a mixed cluster. A stack still opens the Ort-Karte. */
+export function clusterHoverPointer(args: {
+  action: "vollbild" | "card" | "popup";
+  stack: boolean;
+}): boolean {
+  if (args.action !== "vollbild") return true;
+  return args.stack;
+}
+
 function setToggleLabel(button: HTMLElement, open: boolean): void {
   const label = open ? "Karte verkleinern" : "Karte vergrössern";
   const text = [...button.childNodes].find(
@@ -364,6 +385,8 @@ export function bindKarteVollbild(args: {
   map: VollbildMap;
   cameraFor: (context: "streifen" | "vollbild") => VollbildCamera;
   bounds: () => unknown;
+  /** Closed-strip zoom. Higher than the fit means the city floor. */
+  closedZoom?: (fittedZoom: number) => number;
   onOpenChange?: (open: boolean) => void;
   toggleGestures: boolean;
   reducedMotion: () => boolean;
@@ -381,6 +404,8 @@ export function bindKarteVollbild(args: {
   let selection: AuswahlRef | null = null;
   let awaitingFrame = false;
   let framed: Array<() => void> = [];
+  /** Steps already sent to history, one entry per call, dropped as each popstate lands. */
+  const pendingHistory: number[] = [];
 
   /** The card sits on projected pixels, so it waits for the fullscreen fit. */
   function whenFramed(run: () => void): void {
@@ -451,11 +476,51 @@ export function bindKarteVollbild(args: {
       refit = 0;
       const duration = animate && !args.reducedMotion() ? 300 : 0;
       if (area) {
-        map.fitBounds(area, {
-          ...camera,
-          maxZoom: vollbildFitMaxZoom(open),
-          duration,
-        });
+        const maxZoom = vollbildFitMaxZoom(open);
+        // cameraForBounds adds the current transform padding on top of the
+        // strip padding. Omitting it on easeTo keeps the fullscreen insets.
+        const noPadding = { top: 0, right: 0, bottom: 0, left: 0 };
+        const currentPadding = open ? undefined : map.getPadding?.();
+        if (
+          currentPadding &&
+          ((currentPadding.top ?? 0) !== 0 ||
+            (currentPadding.right ?? 0) !== 0 ||
+            (currentPadding.bottom ?? 0) !== 0 ||
+            (currentPadding.left ?? 0) !== 0)
+        ) {
+          map.jumpTo({ padding: noPadding });
+        }
+        const fitted = open
+          ? undefined
+          : map.cameraForBounds?.(area, { ...camera, maxZoom });
+        const zoom =
+          fitted && typeof fitted.zoom === "number"
+            ? args.closedZoom?.(fitted.zoom)
+            : undefined;
+        // The floor has to be the end of the close. The strip padding is
+        // already in the center, so the transform padding goes to zero.
+        if (
+          fitted &&
+          typeof fitted.zoom === "number" &&
+          zoom !== undefined &&
+          zoom > fitted.zoom
+        ) {
+          const target = {
+            center: fitted.center,
+            zoom,
+            bearing: camera.bearing,
+            pitch: camera.pitch,
+            padding: noPadding,
+          };
+          if (duration > 0) map.easeTo({ ...target, duration });
+          else map.jumpTo(target);
+        } else {
+          map.fitBounds(area, { ...camera, maxZoom, duration });
+          if (!open && args.closedZoom && map.getZoom) {
+            const raised = args.closedZoom(map.getZoom());
+            if (raised > map.getZoom()) map.jumpTo({ zoom: raised });
+          }
+        }
         settled = true;
         return;
       }
@@ -530,6 +595,19 @@ export function bindKarteVollbild(args: {
     return state.tief ?? (state.karteVoll === true ? 1 : 0);
   }
 
+  function pendingSteps(): number {
+    let sum = 0;
+    for (const steps of pendingHistory) sum += steps;
+    return sum;
+  }
+
+  /** history.back is async. A second close must not count those steps again. */
+  function requestHistory(steps: number): void {
+    pendingHistory.push(steps);
+    if (steps === 1) win.history.back();
+    else win.history.go(-steps);
+  }
+
   function openFromUi(): void {
     if (!hrefOpensKarteVoll(win.location.href)) {
       win.history.pushState(
@@ -542,11 +620,12 @@ export function bindKarteVollbild(args: {
   }
 
   function closeFromUi(): void {
-    const steps = depth();
+    const steps = depth() - pendingSteps();
     if (steps > 0) {
-      win.history.go(-steps);
+      requestHistory(steps);
       return;
     }
+    if (pendingHistory.length > 0) return;
     win.history.replaceState(
       win.history.state,
       "",
@@ -594,7 +673,7 @@ export function bindKarteVollbild(args: {
     hideSelection();
     if (open) container.focus({ preventScroll: true });
     if (pushed) {
-      win.history.back();
+      if (pendingHistory.length === 0) requestHistory(1);
       return;
     }
     win.history.replaceState(
@@ -609,6 +688,7 @@ export function bindKarteVollbild(args: {
     else openFromUi();
   });
   win.addEventListener("popstate", () => {
+    pendingHistory.shift();
     const next = hrefOpensKarteVoll(win.location.href);
     const ref = next ? readAuswahl(win.location.href) : null;
     if (next === open) {
