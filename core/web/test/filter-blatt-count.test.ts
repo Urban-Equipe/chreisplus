@@ -3,6 +3,7 @@ import type { FilterState } from "../src/lib/filter/state";
 import {
   countFilterIndex,
   countSheetMatches,
+  quartierGroupKreis,
   withKarteVoll,
 } from "../src/scripts/filter-blatt-client";
 
@@ -122,5 +123,16 @@ describe("countFilterIndex", () => {
         quartiere,
       ),
     ).resolves.toBe(1);
+  });
+
+  it("shows the Quartiere of the Kreis that was just chosen", () => {
+    const kreisBySlug = new Map([
+      ["enge", 2],
+      ["rathaus", 1],
+    ]);
+    expect(quartierGroupKreis("kreis-1", kreisBySlug)).toBe(1);
+    expect(quartierGroupKreis("quartier-enge", kreisBySlug)).toBe(2);
+    expect(quartierGroupKreis("stadt", kreisBySlug)).toBeNull();
+    expect(quartierGroupKreis("quartier-unbekannt", kreisBySlug)).toBeNull();
   });
 });

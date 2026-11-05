@@ -331,17 +331,51 @@ describe("filter count index", () => {
     }
   });
 
-  it("buildFilterIndex skips organisations and entities without quartier", () => {
+  it("buildFilterIndex skips organisations and keeps a row with no quartier", () => {
+    // why: the sheet counts the index, so a place-less row must stay or Anzeigen disagrees with the heading.
+    const placeLess = {
+      id: "tp_none",
+      external_id: "src:none",
+      source: "src",
+      last_seen: null,
+      first_seen: "2026-01-01T00:00:00Z",
+      entitaet: "treffpunkt" as const,
+      kategorien: ["meet"],
+    };
+    const byId = indexById([placeLess]);
+    const index = buildFilterIndex([placeLess], byId, now);
+    expect(index).toEqual([{ t: "treffpunkt", k: ["meet"], q: "" }]);
+    const open = {
+      typ: null,
+      kategorien: [] as string[],
+      quartier: null,
+      kreis: null,
+      zeit: null,
+      page: 1,
+    };
+    expect(countMatches(index, open, nowIso, [])).toBe(
+      applyFilter([placeLess], open, byId, { mount: "karte", now }).length,
+    );
+    expect(countMatches(index, { ...open, quartier: "enge" }, nowIso, [])).toBe(
+      0,
+    );
+    expect(
+      countMatches(index, { ...open, kreis: 2 }, nowIso, [
+        { slug: "enge", kreis: 2 },
+      ]),
+    ).toBe(0);
+
     const instanceDir = prepareParityFixture();
     try {
       const entities = loadEntities(instanceDir);
-      const byId = indexById(entities);
-      const index = buildFilterIndex(entities, byId, now);
-      const types = new Set(index.map((e) => e.t));
+      const indexed = buildFilterIndex(entities, indexById(entities), now);
+      const types = new Set(indexed.map((entry) => entry.t));
       expect(types.has("treffpunkt")).toBe(true);
       expect(types.has("aktivitaet")).toBe(true);
-      expect(index.every((e) => e.q.length > 0)).toBe(true);
-      expect(entities.some((e) => e.entitaet === "organisation")).toBe(true);
+      expect(entities.some((entry) => entry.entitaet === "organisation")).toBe(
+        true,
+      );
+      expect(indexed.some((entry) => entry.t === "treffpunkt")).toBe(true);
     } finally {
       rmSync(instanceDir, { recursive: true, force: true });
     }

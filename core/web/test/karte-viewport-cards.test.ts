@@ -162,6 +162,30 @@ describe("viewportRing", () => {
       [0, 6],
     ]);
   });
+
+  it("unprojects CSS pixels when the canvas buffer is device pixels", () => {
+    const calls: [number, number][] = [];
+    const map = {
+      getCanvas: () => ({
+        width: 1600,
+        height: 1200,
+        clientWidth: 800,
+        clientHeight: 600,
+      }),
+      unproject(point: [number, number]) {
+        calls.push(point);
+        const [x, y] = point;
+        return { lng: x / 100, lat: y / 100 };
+      },
+    };
+    viewportRing(map, viewportFadePx(800, false));
+    expect(calls).toEqual([
+      [0, 262],
+      [800, 262],
+      [800, 600],
+      [0, 600],
+    ]);
+  });
 });
 
 describe("idsInPolygon", () => {
@@ -537,6 +561,7 @@ describe("viewport card markup", () => {
     expect(client).toContain("idsInPolygon");
     expect(client).toContain("viewportRing");
     expect(client).toContain("viewportFadePx");
+    expect(client).toContain("canvasCssSize");
     expect(client).not.toContain("getBounds");
     expect(client).toContain("applyViewportCardFilter");
     expect(client).toContain("revealPinnedCard");

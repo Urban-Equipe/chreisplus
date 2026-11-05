@@ -47,12 +47,6 @@ const quartierDef =
     ? null
     : (quartiere.find((entry) => entry.slug === state.quartier) ?? null);
 const chosenKreis = state.kreis ?? quartierDef?.kreis ?? null;
-const quartiereImKreis =
-  chosenKreis === null
-    ? []
-    : quartiere
-        .filter((entry) => entry.kreis === chosenKreis)
-        .sort((a, b) => a.name.localeCompare(b.name, "de"));
 const vonChoice = agendaVonChoice(von, today);
 const typeStyle =
   state.typ === null
@@ -232,11 +226,20 @@ const meta = JSON.stringify({
             </label>
           ))}
       </div>
-      {chosenKreis !== null && (
-          <div class="filter-blatt__quartiere">
-            <p>Quartier im Kreis {chosenKreis}</p>
+      {knrs.map((n) => {
+        const imKreis = quartiere
+          .filter((entry) => entry.kreis === n)
+          .sort((a, b) => a.name.localeCompare(b.name, "de"));
+        if (imKreis.length === 0) return null;
+        return (
+          <div
+            class="filter-blatt__quartiere"
+            data-kreis={n}
+            hidden={n !== chosenKreis}
+          >
+            <p>Quartier im Kreis {n}</p>
             <div class="filter-blatt__reihe">
-              {quartiereImKreis.map((entry) => (
+              {imKreis.map((entry) => (
                 <label class="filter-blatt__wahl">
                   <input
                     class="visually-hidden"
@@ -250,7 +253,8 @@ const meta = JSON.stringify({
               ))}
             </div>
           </div>
-        )}
+        );
+      })}
     </section>
     <section class="filter-blatt__abschnitt" data-filter-section="kategorie">
       <h2>Was möchtest du machen?</h2>

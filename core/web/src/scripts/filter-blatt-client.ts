@@ -19,6 +19,53 @@ export type FilterQuartierRef = { slug: string; kreis: number | null };
 
 const countIndexLoaders = import.meta.glob("../lib/filter/count-index.ts");
 
+/** Which Kreis's Quartier list to show for the checked Ort radio. */
+export function quartierGroupKreis(
+  ortValue: string | null,
+  kreisByQuartierSlug: ReadonlyMap<string, number>,
+): number | null {
+  if (ortValue === null) return null;
+  const kreis = /^kreis-(\d+)$/.exec(ortValue);
+  if (kreis) return Number(kreis[1]);
+  if (ortValue.startsWith("quartier-")) {
+    return kreisByQuartierSlug.get(ortValue.slice("quartier-".length)) ?? null;
+  }
+  return null;
+}
+
+export function syncQuartierGroups(form: HTMLFormElement): void {
+  const checked = form.querySelector<HTMLInputElement>(
+    'input[name="ort"]:checked',
+  );
+  const kreisBySlug = new Map<string, number>();
+  const groups = [
+    ...form.querySelectorAll<HTMLElement>(".filter-blatt__quartiere"),
+  ];
+  for (const group of groups) {
+    const kreis = Number(group.dataset.kreis);
+    if (!Number.isInteger(kreis)) continue;
+    for (const input of group.querySelectorAll<HTMLInputElement>(
+      'input[name="ort"]',
+    )) {
+      if (input.value.startsWith("quartier-")) {
+        kreisBySlug.set(input.value.slice("quartier-".length), kreis);
+      }
+    }
+  }
+  const show = quartierGroupKreis(checked?.value ?? null, kreisBySlug);
+  for (const group of groups) {
+    const visible = show !== null && group.dataset.kreis === String(show);
+    group.hidden = !visible;
+    if (!visible) {
+      for (const input of group.querySelectorAll<HTMLInputElement>(
+        'input[name="ort"]',
+      )) {
+        input.checked = false;
+      }
+    }
+  }
+}
+
 export function countFilterIndex(
   entries: readonly FilterIndexEntry[],
   state: FilterState,
@@ -222,6 +269,10 @@ function mountFilterBlatt(doc: Document): void {
       return;
     }
     view.location.assign(filterSheetPath(form, view.location.search));
+  });
+
+  form.addEventListener("change", () => {
+    syncQuartierGroups(form);
   });
 
   const submit = form.querySelector("button[type='submit']");

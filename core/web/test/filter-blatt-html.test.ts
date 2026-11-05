@@ -103,7 +103,9 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(html).toContain('value="stadt"');
     expect(html).toContain('value="kreis-2"');
     expect(html).toContain('value="quartier-enge"');
-    expect(html).not.toContain('value="quartier-rathaus"');
+    // why: other Kreise stay in the form, hidden, so choosing one can list its Quartiere.
+    expect(html).toContain('value="quartier-rathaus"');
+    expect(html).toMatch(/data-kreis="1"[^>]*\bhidden\b/);
     expect(html).toContain("Quartier im Kreis 2");
     expect(html).toMatch(/name="kategorie"\s+value="spielen"/);
     expect(html).toContain("Alles zurücksetzen");
@@ -146,7 +148,11 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(plain).not.toContain(">Was<");
     expect(plain).toContain('value="quartier-enge"');
     expect(plain).toContain("Quartier im Kreis 2");
-    expect(plain).not.toContain('value="quartier-rathaus"');
+    // why: every Kreis is in the sheet so a radio change can show that Kreis's Quartiere.
+    expect(plain).toContain('value="quartier-rathaus"');
+    expect(plain).toMatch(/data-kreis="2"/);
+    expect(plain).not.toMatch(/data-kreis="2"[^>]*\bhidden\b/);
+    expect(plain).toMatch(/data-kreis="1"[^>]*\bhidden\b/);
     expect(plain).toContain('href="/de/karte/treffpunkt/"');
     expect(plain).toMatch(/name="zeit"\s+value="woche"/);
     expect(plain.match(/ansicht-toggle__icon/g)).toBeNull();
@@ -168,7 +174,9 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(withWas).toContain('href="/de/karte/aktivitaet/"');
     expect(withWas).toContain('href="/de/liste/ressource/"');
     expect(withWas).toContain('href="/de/karte/treffpunkt/"');
-    expect(withWas).not.toContain("Quartier im Kreis");
+    // why: with no Kreis chosen the groups stay in the form, hidden, until a Kreis radio is checked.
+    expect(withWas).toContain("Quartier im Kreis");
+    expect(withWas).toMatch(/data-kreis="2"[^>]*\bhidden\b/);
   });
 
   it("checks morgen and a custom datum without a von date input", async () => {

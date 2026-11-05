@@ -169,11 +169,8 @@ export function buildFilterIndex(
       continue;
     }
     const name = entityQuartier(entity, byId);
-    if (name === null) {
-      continue;
-    }
-    const q = slugifyQuartier(name);
-    if (q.length === 0) {
+    const q = name === null ? "" : slugifyQuartier(name);
+    if (name !== null && q.length === 0) {
       continue;
     }
     const t = entity.entitaet;

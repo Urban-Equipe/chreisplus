@@ -24,6 +24,7 @@ import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
   applyViewportCardFilter,
+  canvasCssSize,
   clickLeavesPinnedCard,
   dismissPinnedCard,
   dismissPinnedCardIfHidden,
@@ -638,11 +639,8 @@ export function mountKarte(opts: {
           const container = map.getContainer();
           const fullscreen =
             container.getAttribute("data-karte-vollbild") === "true";
-          const canvas = map.getCanvas();
-          const ring = viewportRing(
-            map,
-            viewportFadePx(canvas.width, fullscreen),
-          );
+          const cssWidth = canvasCssSize(map.getCanvas()).width;
+          const ring = viewportRing(map, viewportFadePx(cssWidth, fullscreen));
           if (
             !ring.every(
               ([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat),

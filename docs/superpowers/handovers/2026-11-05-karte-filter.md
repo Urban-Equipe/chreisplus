@@ -27,7 +27,7 @@ Geprüft 2026-11-05 auf `feat/karte-filter`, Instanz Zürich (`CHREISPLUS_INSTAN
 - Desktop 1440×900: 463.98 px (Ziel etwa 464; Viewport-Oberkante 487.98, Kartenbreite 426.66)
 - Mobil 390×844: 445.98 px (Ziel etwa 446; Viewport-Oberkante 469.98, Kartenbreite 310)
 
-**`dist/client/karte/filter-index.json`** nach dem Zürich-Build: 126352 Bytes roh, 10529 Bytes gzip (`gzip.compress` in Python, Stufe 9). Die Datei ist nicht eingecheckt.
+**`dist/client/karte/filter-index.json`** für Zürich, gemessen mit `serializeFilterIndex(buildFilterIndex(...))`: 269476 Bytes roh, 21873 Bytes gzip (`gzip.compress` in Python, Stufe 9). 1366 der 2645 Einträge haben ein leeres `q`. Die Datei ist nicht eingecheckt.
 
 **axe:** Inventar ergänzt um `/de/karte/treffpunkt/kategorie/food/`, `/de/karte/aktivitaet/kategorie/food/`, `/de/karte/treffpunkt/?karte=voll`, `/de/agenda/aktivitaet/`. Start (`/de/`) und Kreis 1 waren schon drin. Das offene Blatt prüft `axe.spec.ts` auf `/de/karte/treffpunkt/` (Touch ≥ 44 px und Fokus für Vergrössern, Filterleiste, Anzeigen, Ansicht-Fläche, Kategorie-Punkt), nicht eine eigene URL.
 
@@ -64,4 +64,4 @@ Nicht Teil dieses Plans, weiter offen:
 Dazu aus dem Bau:
 
 - Wischen auf dem schmalen Streifen ist nur als Unit-Vertrag geprüft (Gesten aus, `touch-action: pan-y`, `touchmove` ruft `preventDefault` nicht). Kein Browser-Swipe.
-- Einträge ohne Quartier (`entityQuartier` null) fehlen in `filter-index.json`. Der Zähler im Blatt sieht sie nicht.
+- Einträge ohne Quartier stehen mit leerem `q` im Index, damit der Zähler im Blatt mit der Liste übereinstimmt. Ein Ortsfilter zählt sie nicht.

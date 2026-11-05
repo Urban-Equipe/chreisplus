@@ -36,16 +36,40 @@ export function viewportFadePx(widthPx: number, fullscreen: boolean): number {
   return 262;
 }
 
+export type ViewportCanvas = {
+  width: number;
+  height: number;
+  clientWidth?: number;
+  clientHeight?: number;
+};
+
+/** MapLibre unproject uses CSS pixels. canvas.width is device pixels. */
+export function canvasCssSize(canvas: ViewportCanvas): {
+  width: number;
+  height: number;
+} {
+  return {
+    width:
+      canvas.clientWidth !== undefined && canvas.clientWidth > 0
+        ? canvas.clientWidth
+        : canvas.width,
+    height:
+      canvas.clientHeight !== undefined && canvas.clientHeight > 0
+        ? canvas.clientHeight
+        : canvas.height,
+  };
+}
+
 export type ViewportMapLike = {
   unproject(point: [number, number]): { lng: number; lat: number };
-  getCanvas(): { width: number; height: number };
+  getCanvas(): ViewportCanvas;
 };
 
 export function viewportRing(
   map: ViewportMapLike,
   fadePx: number,
 ): [number, number][] {
-  const { width, height } = map.getCanvas();
+  const { width, height } = canvasCssSize(map.getCanvas());
   const topLeft = map.unproject([0, fadePx]);
   const topRight = map.unproject([width, fadePx]);
   const bottomRight = map.unproject([width, height]);
