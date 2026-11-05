@@ -7,6 +7,7 @@ import {
   ensureActivityTime,
   fallbackCard,
   fillOrtKarteKopf,
+  filterBarInset,
   isSinglePin,
   ortAnsage,
   panOffset,
@@ -434,6 +435,16 @@ describe("auswahlTopInset", () => {
   it("keeps the strip's fade when the map is not fullscreen", () => {
     expect(auswahlTopInset(1440, false)).toBe(246);
     expect(auswahlTopInset(390, false)).toBe(262);
+  });
+});
+
+describe("filterBarInset", () => {
+  it("ignores a hidden filter bar and keeps a bar that covers the map", () => {
+    // why: a zero-height bar made the pin card inset the whole canvas, so the card docked off-screen.
+    expect(filterBarInset(null, 800)).toBe(0);
+    expect(filterBarInset({ top: 0, height: 0 }, 800)).toBe(0);
+    expect(filterBarInset({ top: 740, height: 60 }, 800)).toBe(60);
+    expect(filterBarInset({ top: 900, height: 60 }, 800)).toBe(0);
   });
 });
 
