@@ -22,8 +22,9 @@ const PITCH: Record<CameraContext, Record<CameraWidth, number>> = {
 
 const PADDING: Record<CameraContext, Record<CameraWidth, CameraPadding>> = {
   streifen: {
-    breit: { top: 200, right: 24, bottom: 24, left: 24 },
-    schmal: { top: 250, right: 24, bottom: 24, left: 24 },
+    // Fade ends at 246 / 262. The 9px pin radius must sit below that line.
+    breit: { top: 255, right: 24, bottom: 24, left: 24 },
+    schmal: { top: 271, right: 24, bottom: 24, left: 24 },
   },
   vollbild: {
     breit: { top: 290, right: 160, bottom: 230, left: 160 },

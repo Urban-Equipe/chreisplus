@@ -41,7 +41,7 @@ describe("cameraFor", () => {
     expect(result).toEqual({
       bearing: -12,
       pitch: 55,
-      padding: { top: 250, right: 24, bottom: 24, left: 24 },
+      padding: { top: 271, right: 24, bottom: 24, left: 24 },
     });
   });
 

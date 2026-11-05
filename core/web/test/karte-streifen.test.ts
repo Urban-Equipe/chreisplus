@@ -13,6 +13,7 @@ import {
   stripFitBoundsOptions,
   stripForwardsTouchMove,
 } from "../src/lib/karte/layout";
+import { viewportFadePx } from "../src/lib/karte/viewport-cards";
 import { webRoot } from "./helpers/build-harness";
 
 const zurichCamera: CameraConfig = {
@@ -71,7 +72,7 @@ describe("strip camera", () => {
     ).toEqual({
       bearing: 78,
       pitch: 62,
-      padding: { top: 200, right: 24, bottom: 24, left: 24 },
+      padding: { top: 255, right: 24, bottom: 24, left: 24 },
     });
     expect(
       stripCameraFor({
@@ -83,7 +84,7 @@ describe("strip camera", () => {
     ).toEqual({
       bearing: -12,
       pitch: 55,
-      padding: { top: 250, right: 24, bottom: 24, left: 24 },
+      padding: { top: 271, right: 24, bottom: 24, left: 24 },
     });
   });
 
@@ -126,6 +127,26 @@ describe("strip camera", () => {
     ).toBe(0);
   });
 
+  it("keeps a projected pin below the fade plus its radius", () => {
+    // why: padding stopped inside the paper fade, so the top pin was half covered, and the body margin started the strip at 24px.
+    const pinRadius = 9;
+    for (const width of [1440, 390]) {
+      const camera = stripCameraFor({
+        kreis: 2,
+        canvasPx: width,
+        config: zurichCamera,
+        reducedMotion: false,
+      });
+      expect(camera.padding.top).toBeGreaterThanOrEqual(
+        viewportFadePx(width, false) + pinRadius,
+      );
+    }
+    const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
+    expect(css).toMatch(
+      /body:has\(\.karte-wrap--streifen\)\s*\{[^}]*margin-block-start:\s*0/s,
+    );
+  });
+
   it("passes that camera into fitBounds without animating the first frame", () => {
     const camera = stripCameraFor({
       kreis: 2,
@@ -136,7 +157,7 @@ describe("strip camera", () => {
     expect(stripFitBoundsOptions(camera)).toEqual({
       bearing: 78,
       pitch: 62,
-      padding: { top: 200, right: 24, bottom: 24, left: 24 },
+      padding: { top: 255, right: 24, bottom: 24, left: 24 },
       maxZoom: 15,
       duration: 0,
     });

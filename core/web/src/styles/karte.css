@@ -234,6 +234,10 @@
   }
 }
 
+body:has(.karte-wrap--streifen) {
+  margin-block-start: 0;
+}
+
 .page-shell:has(.karte-wrap--streifen) {
   position: relative;
 }
