@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   initialCameraOptions,
   transformStyleWithLocalPmtiles,
-  ZOOM_OUT_MARGIN,
   zoomForDefaultView,
   zoomOutLimit,
 } from "../src/scripts/karte-client";
@@ -102,19 +101,37 @@ describe("transformStyleWithLocalPmtiles", () => {
 });
 
 describe("zoomOutLimit", () => {
-  it("pads the city a little and leaves a far pin outside", () => {
-    const city: [[number, number], [number, number]] = [
-      [8.45, 47.32],
-      [8.58, 47.43],
-    ];
-    const [[west, south], [east, north]] = zoomOutLimit(city);
-    const padX = (8.58 - 8.45) * ZOOM_OUT_MARGIN;
-    const padY = (47.43 - 47.32) * ZOOM_OUT_MARGIN;
-    expect(west).toBeCloseTo(8.45 - padX);
-    expect(south).toBeCloseTo(47.32 - padY);
-    expect(east).toBeCloseTo(8.58 + padX);
-    expect(north).toBeCloseTo(47.43 + padY);
+  const city: [[number, number], [number, number]] = [
+    [8.45, 47.32],
+    [8.58, 47.43],
+  ];
+  const padding = { top: 290, right: 160, bottom: 230, left: 160 };
+
+  it("matches the padded fullscreen view and leaves a far pin outside", () => {
+    const viewport = { width: 1440, height: 900 };
+    const [[west, south], [east, north]] = zoomOutLimit(
+      city,
+      viewport,
+      padding,
+    );
+    const spanX = 8.58 - 8.45;
+    const spanY = 47.43 - 47.32;
+    const innerW = viewport.width - padding.left - padding.right;
+    const innerH = viewport.height - padding.top - padding.bottom;
+    expect(west).toBeCloseTo(8.45 - spanX * (padding.left / innerW));
+    expect(east).toBeCloseTo(8.58 + spanX * (padding.right / innerW));
+    expect(south).toBeCloseTo(47.32 - spanY * (padding.bottom / innerH));
+    expect(north).toBeCloseTo(47.43 + spanY * (padding.top / innerH));
     // The known mislocated Aktivität sits near 47.948° N.
     expect(north).toBeLessThan(47.9);
+  });
+
+  it("does not explode when the viewport cannot hold the padding", () => {
+    const [[, south], [, north]] = zoomOutLimit(
+      city,
+      { width: 1440, height: 400 },
+      padding,
+    );
+    expect(north - south).toBeCloseTo((47.43 - 47.32) * 1.24);
   });
 });

@@ -96,18 +96,32 @@ export function transformStyleWithLocalPmtiles(
   };
 }
 
-/** Share of the city span added on every side. A mislocated pin stays outside. */
-export const ZOOM_OUT_MARGIN = 0.12;
-
+/**
+ * Geographic viewport of a padded city fit. The fullscreen camera leaves the
+ * header and the filter bar clear, so the limit is wider than the city.
+ * A mislocated pin stays outside. A tiny inner box would blow the limit out.
+ */
 export function zoomOutLimit(
   bounds: [[number, number], [number, number]],
+  viewport: { width: number; height: number },
+  padding: { top: number; right: number; bottom: number; left: number },
 ): [[number, number], [number, number]] {
   const [[west, south], [east, north]] = bounds;
-  const padX = (east - west) * ZOOM_OUT_MARGIN;
-  const padY = (north - south) * ZOOM_OUT_MARGIN;
+  const spanX = east - west;
+  const spanY = north - south;
+  const innerW = viewport.width - padding.left - padding.right;
+  const innerH = viewport.height - padding.top - padding.bottom;
+  const frac = (pad: number, inner: number) =>
+    inner >= 80 ? pad / inner : 0.12;
   return [
-    [west - padX, south - padY],
-    [east + padX, north + padY],
+    [
+      west - spanX * frac(padding.left, innerW),
+      south - spanY * frac(padding.bottom, innerH),
+    ],
+    [
+      east + spanX * frac(padding.right, innerW),
+      north + spanY * frac(padding.top, innerH),
+    ],
   ];
 }
 
@@ -582,10 +596,25 @@ export function mountKarte(opts: {
   }
 
   const zoomLimit = opts.zoomOutBounds ?? opts.initialBounds;
-  // Only while fullscreen. The closed fit uses tall padding and would be clamped.
+  // After the map is fullscreen-sized. The closed strip is shorter and would be clamped.
   const limitZoomOut = (open: boolean) => {
     if (!zoomLimit) return;
-    map.setMaxBounds(open ? zoomOutLimit(zoomLimit) : null);
+    if (!open) {
+      map.setMaxBounds(null);
+      return;
+    }
+    map.resize();
+    const canvas = map.getContainer();
+    map.setMaxBounds(
+      zoomOutLimit(
+        zoomLimit,
+        {
+          width: canvas.clientWidth || window.innerWidth,
+          height: Math.max(canvas.clientHeight, window.innerHeight),
+        },
+        vollbildCamera().padding,
+      ),
+    );
   };
 
   map.setStyle(opts.styleUrl, {

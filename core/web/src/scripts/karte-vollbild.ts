@@ -194,13 +194,14 @@ export function bindKarteVollbild(args: {
       open,
     );
     if (next) {
-      args.onOpenChange?.(true);
       if (!scrollLocked) {
         savedScroll = win.scrollY;
         scrollLocked = true;
       }
       wrap.classList.add("karte-wrap--vollbild");
       container.setAttribute("data-karte-vollbild", "true");
+      // The limit uses the fullscreen canvas. Setting it on the closed strip clamps that camera.
+      args.onOpenChange?.(true);
       setToggleLabel(button, true);
       if (args.toggleGestures) setMapGestures(map, true);
       // The page script sets tabindex 0 after mount. Remember that, then
