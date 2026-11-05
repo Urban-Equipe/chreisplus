@@ -260,9 +260,14 @@ html:has(.filter-leiste :focus) {
 .filter-blatt__kreise {
   display: grid;
   gap: 0.25rem;
-  grid-template-columns: repeat(12, minmax(2.75rem, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin-block-start: 0.5rem;
-  overflow-x: auto;
+}
+
+@media (min-width: 64rem) {
+  .filter-blatt__kreise {
+    grid-template-columns: repeat(12, minmax(2.75rem, 1fr));
+  }
 }
 
 .filter-blatt__face,

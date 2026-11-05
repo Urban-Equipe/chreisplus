@@ -124,6 +124,12 @@ describe("filter.css", () => {
       /@media \(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*transition:\s*none/s,
     );
     expect(css).toContain("repeat(12");
+    expect(css).toMatch(
+      /\.filter-blatt__kreise\s*\{[^}]*repeat\(6,\s*minmax\(0,\s*1fr\)\)/s,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*64rem\)\s*\{[^}]*\.filter-blatt__kreise\s*\{[^}]*repeat\(12/s,
+    );
   });
 
   it("places the agenda sentence at 136px wide and 112px narrow, with the rail under it", () => {
