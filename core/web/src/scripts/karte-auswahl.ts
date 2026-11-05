@@ -27,14 +27,12 @@ import { bindSwipeDown, NARROW_QUERY } from "./karte-vollbild";
 export const TITLE_ID = "karte-auswahl-titel";
 
 const WIDE_QUERY = "(min-width: 64rem)";
-const MARKER_RADIUS = 14;
+/** Outer edge of the selected pin (matches SELECTED_RING_RADIUS in karte-client). */
+const AUSWAHL_MARKER_RADIUS = 21;
 const ORT_CARD_WIDTH = 400;
 const ORT_CARD_MAX_WIDE = 520;
 const ORT_CARD_MAX_NARROW = 400;
 const DOCK_MARGIN = 16;
-/** Cluster circle radius steps from clusterPinLayerSpec. */
-const STACK_RADIUS = 14;
-const SINGLE_RADIUS = 11;
 const HEADING = "h2, h3, h4";
 const CLOSE_CROSS =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>';
@@ -299,7 +297,7 @@ export function bindAuswahl(args: {
       const marker = {
         x: point.x + offset[0],
         y: point.y + offset[1],
-        r: MARKER_RADIUS,
+        r: AUSWAHL_MARKER_RADIUS,
       };
       const placement = placeAuswahl({
         marker,
@@ -598,7 +596,7 @@ export function bindOrtKarte(args: {
         null
       );
     },
-    openOrt({ ort, offset, radius }) {
+    openOrt({ ort, offset, radius: _radius }) {
       const at = features.features.find(
         (f) => f.properties?.ort === ort && f.geometry.type === "Point",
       );
@@ -606,12 +604,7 @@ export function bindOrtKarte(args: {
       const coordinates = at.geometry.coordinates;
       const stack = stapelEintraege(stapelBei(features.features, coordinates));
       if (stack.length === 0) return false;
-      show(
-        stack,
-        coordinates,
-        offset,
-        radius === "pin" ? SINGLE_RADIUS : STACK_RADIUS,
-      );
+      show(stack, coordinates, offset, AUSWAHL_MARKER_RADIUS);
       return true;
     },
   };

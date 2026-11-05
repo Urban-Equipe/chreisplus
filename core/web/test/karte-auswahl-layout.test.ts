@@ -1,6 +1,17 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { placeAuswahl } from "../src/lib/karte/auswahl-layout";
+
+const css = readFileSync(
+  join(
+    dirname(fileURLToPath(import.meta.url)),
+    "../src/styles/karte-auswahl.css",
+  ),
+  "utf8",
+);
 
 const WIDE = {
   viewport: { w: 1200, h: 800 },
@@ -77,5 +88,33 @@ describe("placeAuswahl", () => {
       top: 304,
       pan: { dx: 0, dy: -205 },
     });
+  });
+
+  it("joins the stem to the card on the right at the selected outer edge", () => {
+    const marker = { x: 400, y: 400, r: 21 };
+    const res = placeAuswahl({ ...WIDE, marker });
+    const stem = res.stem;
+    expect(stem).toBeDefined();
+    if (!stem) return;
+    expect(stem.x).toBe(marker.x + marker.r);
+    expect(stem.x + stem.w).toBe(res.left);
+  });
+
+  it("joins the stem to the card on the left at the selected outer edge", () => {
+    const marker = { x: 1000, y: 400, r: 21 };
+    const res = placeAuswahl({ ...WIDE, marker });
+    const stem = res.stem;
+    expect(stem).toBeDefined();
+    if (!stem) return;
+    expect(stem.x + stem.w).toBe(marker.x - marker.r);
+    expect(stem.x).toBe(res.left + WIDE.card.w);
+  });
+});
+
+describe("karte-auswahl stem styles", () => {
+  it("draws the desktop stem as 2px ink", () => {
+    const block = /\.karte-auswahl__steg\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(block).toContain("block-size: 2px");
+    expect(block).toMatch(/background:\s*var\(--color-ink/);
   });
 });
