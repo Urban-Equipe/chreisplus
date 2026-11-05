@@ -107,6 +107,82 @@ export function needsFullscreenRefit(
   return fitted === null || fitted === undefined;
 }
 
+export type LngLatBox = [[number, number], [number, number]];
+
+function boxOf(
+  points: ReadonlyArray<readonly [number, number]>,
+): LngLatBox | null {
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const [lon, lat] of points) {
+    if (lon < west) west = lon;
+    if (lat < south) south = lat;
+    if (lon > east) east = lon;
+    if (lat > north) north = lat;
+  }
+  if (!Number.isFinite(west)) return null;
+  return [
+    [west, south],
+    [east, north],
+  ];
+}
+
+function insideBox(box: LngLatBox, lon: number, lat: number): boolean {
+  const [[west, south], [east, north]] = box;
+  return lon >= west && lon <= east && lat >= south && lat <= north;
+}
+
+/**
+ * Fullscreen frames the filtered Kreis. A hero passes that polygon as
+ * `kreisBounds`. A filtered strip passes the drawn outline. With neither,
+ * only pins inside the zoom-out city count, so a point near 47.948° N
+ * stays out of the opening camera.
+ */
+export function fullscreenFrameBounds(args: {
+  kreisBounds: LngLatBox | null;
+  outlineBounds: LngLatBox | null;
+  pins: ReadonlyArray<readonly [number, number]>;
+  city: LngLatBox | null;
+}): LngLatBox | null {
+  if (args.kreisBounds) return args.kreisBounds;
+  if (args.outlineBounds) return args.outlineBounds;
+  const city = args.city;
+  const pins = city
+    ? args.pins.filter(([lon, lat]) => insideBox(city, lon, lat))
+    : args.pins;
+  return boxOf(pins);
+}
+
+function visitCoordinates(
+  value: unknown,
+  into: (lon: number, lat: number) => void,
+): void {
+  if (!Array.isArray(value)) return;
+  if (typeof value[0] === "number" && typeof value[1] === "number") {
+    into(value[0], value[1]);
+    return;
+  }
+  for (const child of value) visitCoordinates(child, into);
+}
+
+/** Bounds of an embedded Kreis or Quartier outline. The city embed is empty. */
+export function featureCollectionBounds(collection: {
+  features?: unknown[];
+}): LngLatBox | null {
+  const points: Array<[number, number]> = [];
+  for (const feature of collection.features ?? []) {
+    if (feature === null || typeof feature !== "object") continue;
+    const geometry = (feature as { geometry?: { coordinates?: unknown } })
+      .geometry;
+    visitCoordinates(geometry?.coordinates, (lon, lat) => {
+      points.push([lon, lat]);
+    });
+  }
+  return boxOf(points);
+}
+
 /** Pin sources added during load make loaded() false until the next idle. */
 export function fullscreenFrameShouldWait(map: {
   loaded?: () => boolean;
@@ -353,9 +429,12 @@ export function bindKarteVollbild(args: {
       map.resize();
       const camera = args.cameraFor(open ? "vollbild" : "streifen");
       const area = args.bounds();
+      const canvasShort =
+        container.getBoundingClientRect().height < win.innerHeight - 1;
       if (
         open &&
-        wrap.getBoundingClientRect().height < win.innerHeight - 1 &&
+        (wrap.getBoundingClientRect().height < win.innerHeight - 1 ||
+          canvasShort) &&
         refit < 4
       ) {
         refit += 1;

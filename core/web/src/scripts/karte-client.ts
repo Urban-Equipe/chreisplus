@@ -39,6 +39,8 @@ import {
   type AuswahlRef,
   bindKarteVollbild,
   bindLeereKarteSchliesst,
+  featureCollectionBounds,
+  fullscreenFrameBounds,
   neigungToggleName,
   pinClickAction,
   vollbildFitMaxZoom,
@@ -669,7 +671,7 @@ export function mountKarte(opts: {
       reducedMotion: false,
       flat,
     });
-  let areaBounds: maplibregl.LngLatBounds | null = null;
+  let areaBounds: [[number, number], [number, number]] | null = null;
   let vollbild: ReturnType<typeof bindKarteVollbild> | null = null;
   /** Set where the cards are bound. The fullscreen map calls it once it is framed. */
   let showAuswahl: (ref: AuswahlRef | null) => void = () => {};
@@ -825,7 +827,7 @@ export function mountKarte(opts: {
         map,
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : stripCamera(),
-        bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
+        bounds: () => areaBounds,
         onOpenChange: limitZoomOut,
         toggleGestures: strip,
         reducedMotion: () =>
@@ -859,7 +861,7 @@ export function mountKarte(opts: {
         map,
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : heroCamera(),
-        bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
+        bounds: () => areaBounds,
         onOpenChange: limitZoomOut,
         toggleGestures: true,
         reducedMotion: () =>
@@ -915,6 +917,7 @@ export function mountKarte(opts: {
     const canvasName = mapCanvasName(opts.container.getAttribute("aria-label"));
     if (canvasName) map.getCanvas().setAttribute("aria-label", canvasName);
     if (hero) opts.container.dataset.karteGeladen = "true";
+    let outlineBounds: [[number, number], [number, number]] | null = null;
     const quartierRaw = opts.container.dataset.quartier;
     if (quartierRaw) {
       try {
@@ -923,6 +926,7 @@ export function mountKarte(opts: {
           collection.type === "FeatureCollection" &&
           collection.features.length > 0
         ) {
+          outlineBounds = featureCollectionBounds(collection);
           const paint = quartierOutlinePaint({
             fill:
               rootStyle.getPropertyValue("--color-primary-light").trim() ||
@@ -977,16 +981,26 @@ export function mountKarte(opts: {
       );
     }
 
+    const pins: Array<[number, number]> = [];
     const bounds = new maplibregl.LngLatBounds();
     for (const feature of opts.features.features) {
       if (feature.geometry?.type === "Point") {
         const [lon, lat] = feature.geometry.coordinates;
-        if (typeof lon === "number" && typeof lat === "number")
+        if (typeof lon === "number" && typeof lat === "number") {
+          pins.push([lon, lat]);
           bounds.extend([lon, lat]);
+        }
       }
     }
+    // Hero Kreis: the polygon passed as initialBounds. A drawn outline wins
+    // on a filtered strip. Otherwise the pins inside the zoom-out city.
+    areaBounds = fullscreenFrameBounds({
+      kreisBounds: hero && kreis !== null ? (opts.initialBounds ?? null) : null,
+      outlineBounds,
+      pins,
+      city: opts.zoomOutBounds ?? opts.initialBounds ?? null,
+    });
     if (!bounds.isEmpty()) {
-      areaBounds = bounds;
       if (strip && vollbild?.isOpen()) {
         vollbild.frame(false);
       } else if (strip) {
