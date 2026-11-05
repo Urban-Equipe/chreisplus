@@ -466,3 +466,56 @@ test.describe("selection in fullscreen", () => {
     await expect(pinCard(page)).toBeVisible();
   });
 });
+
+const KREIS_2 = {
+  west: 8.5006,
+  south: 47.3202,
+  east: 8.5539,
+  north: 47.3695,
+};
+
+async function expectKreisFrame(page: import("@playwright/test").Page) {
+  await expect
+    .poll(() =>
+      page.evaluate((kreis) => {
+        const fits = window.__karteCalls.filter((call) => call.type === "fit");
+        const fit = fits[fits.length - 1];
+        if (fit?.type !== "fit") return null;
+        const [[west, south], [east, north]] = fit.visible;
+        return {
+          bearing: fit.bearing,
+          pitch: fit.pitch,
+          tight: window.__karteMap.getZoom() > 13,
+          covers:
+            west <= kreis.west &&
+            south <= kreis.south &&
+            east >= kreis.east &&
+            north >= kreis.north,
+        };
+      }, KREIS_2),
+    )
+    .toEqual({ bearing: 78, pitch: 45, tight: true, covers: true });
+}
+
+test.describe("fullscreen frames the Kreis", () => {
+  test.use({ viewport: { width: 1440, height: 1600 } });
+
+  test("the expand button fits Kreis 2 once the canvas is the viewport", async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/`);
+    await page.getByRole("button", { name: "Karte vergrössern" }).click();
+    await expectKreisFrame(page);
+  });
+
+  test("a load with karte=voll fits Kreis 2", async ({ page }) => {
+    await page.goto(`${origin}/?karte=voll`);
+    await expectKreisFrame(page);
+  });
+
+  test("a load with karte=voll and auswahl fits Kreis 2", async ({ page }) => {
+    await page.goto(`${origin}/?karte=voll&auswahl=p1`);
+    await expect(pinCard(page)).toBeVisible();
+    await expectKreisFrame(page);
+  });
+});

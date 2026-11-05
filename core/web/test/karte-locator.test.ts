@@ -10,6 +10,7 @@ import {
   fitBoundsThenApplyModeZoom,
   karteAddsClusterUi,
   karteModeFromDataset,
+  offsetLngLat,
   ortAnchor,
   pinScreenOffset,
   pinSourceOptions,
@@ -37,11 +38,14 @@ describe("locator vs browse map mode", () => {
       type: "geojson",
       data: empty,
       cluster: false,
+      // why: feature-state addresses a pin by properties.id.
+      promoteId: "id",
     });
     expect(pinSourceOptions(empty, "browse")).toEqual({
       type: "geojson",
       data: empty,
       cluster: false,
+      promoteId: "id",
     });
     const many: FeatureCollection = {
       type: "FeatureCollection",
@@ -55,6 +59,7 @@ describe("locator vs browse map mode", () => {
       cluster: true,
       clusterMaxZoom: 14,
       clusterRadius: 40,
+      promoteId: "id",
     });
   });
 
@@ -169,6 +174,21 @@ describe("typed pin layers", () => {
     expect(pinScreenOffset("aktivitaet", "locator")).toEqual([0, 0]);
     expect(viewPinOffset("aktivitaet", "browse", "aktivitaet")).toEqual([0, 0]);
     expect(viewPinOffset("aktivitaet", "browse", null)).toEqual([30, -22]);
+  });
+
+  it("anchors an offset pin at its painted screen position", () => {
+    const project = ([lng, lat]: [number, number]) => ({
+      x: lng * 10,
+      y: lat * 10,
+    });
+    const unproject = ({ x, y }: { x: number; y: number }) => ({
+      lng: x / 10,
+      lat: y / 10,
+    });
+    expect(offsetLngLat([8, 47], [16, -12], project, unproject)).toEqual([
+      9.6, 45.8,
+    ]);
+    expect(offsetLngLat([8, 47], [0, 0], project, unproject)).toEqual([8, 47]);
   });
 });
 

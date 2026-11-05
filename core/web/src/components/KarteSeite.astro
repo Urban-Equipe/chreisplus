@@ -36,6 +36,7 @@ import Header from "./Header.astro";
 import Karte from "./Karte.astro";
 import KartenAuswahl from "./KartenAuswahl.astro";
 import KategorieLeiste from "./KategorieLeiste.astro";
+import NavArrow from "./NavArrow.astro";
 import SatzTitel from "./SatzTitel.astro";
 import SiteFuss from "./SiteFuss.astro";
 import ThemeStyles from "./ThemeStyles.astro";
@@ -172,6 +173,12 @@ const count = filtered.length;
               <p hidden data-karte-leerer-ausschnitt aria-live="polite">
                 Keine Einträge in diesem Kartenausschnitt.
               </p>
+              <div class="karte-zurueck" data-karte-zurueck hidden>
+                <a href="#chreisplus-karte">
+                  <NavArrow />
+                  Zurück zur Karte
+                </a>
+              </div>
               <ul
                 class:list={["eintrags-liste", satz && "karte-ergebnisse"]}
                 data-karte-liste

@@ -10,17 +10,27 @@ import {
   toggleKarteHref,
   toggleListeHref,
 } from "../src/lib/karte/paths";
+import { popupEntries } from "../src/lib/karte/popup";
 import { resolveMapPin } from "../src/lib/karte/resolve-pin";
 import { karteLocs } from "../src/lib/karte/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
 import {
+  applyMarkerSelection,
   clusterCountLayer,
   clusterPinLayerSpec,
   mapCanvasName,
+  markerClickKeepsCard,
+  markerForOrtLink,
   pinHitQueryBox,
   pinPointUsesSymbolLayer,
   presentLayerIds,
+  queryStackCluster,
   revealCluster,
+  selectedRingLayerId,
+  selectedRingLayerSpec,
+  stackPoints,
+  stackRingLayers,
+  typeFromPointLayer,
   unclusteredPinLayerSpec,
 } from "../src/scripts/karte-client";
 import { webRoot } from "./helpers/build-harness";
@@ -244,12 +254,63 @@ describe("buildMapFeatures", () => {
   });
 });
 
+describe("popupEntries", () => {
+  it("keeps every valid coincident pin with the type before the title", () => {
+    const entries = popupEntries([
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [8.54, 47.38] },
+        properties: {
+          href: "/de/treffpunkt/a/",
+          titel: "A",
+          entitaet: "treffpunkt",
+        },
+      },
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [8.54, 47.38] },
+        properties: {
+          href: "/de/aktivitaet/b/",
+          titel: "B",
+          entitaet: "aktivitaet",
+        },
+      },
+    ]);
+    expect(entries).toEqual([
+      { href: "/de/treffpunkt/a/", titel: "Treffpunkt: A" },
+      { href: "/de/aktivitaet/b/", titel: "Aktivität: B" },
+    ]);
+  });
+});
+
 describe("typed circle pin layers", () => {
   const fill = "#F9A70D";
   const ink = "#000000";
+  const primary = "#7DC8E6";
   const offset: [number, number] = [0, 0];
+  const clusterRadiusStep = [
+    "step",
+    ["get", "point_count"],
+    14,
+    10,
+    18,
+    50,
+    22,
+    200,
+    26,
+  ];
+
+  function whenSelected(selected: number, rest: unknown) {
+    return [
+      "case",
+      ["boolean", ["feature-state", "selected"], false],
+      selected,
+      rest,
+    ];
+  }
 
   it("draws unclustered pins as 18px type circles with an ink ring", () => {
+    // why: unselected stays radius 9 and stroke 2; selected is a feature-state case.
     expect(
       unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
     ).toMatchObject({
@@ -258,8 +319,8 @@ describe("typed circle pin layers", () => {
       filter: ["!", ["has", "point_count"]],
       paint: {
         "circle-color": fill,
-        "circle-radius": 9,
-        "circle-stroke-width": 2,
+        "circle-radius": whenSelected(14, 9),
+        "circle-stroke-width": whenSelected(3, 2),
         "circle-stroke-color": ink,
         "circle-pitch-alignment": "viewport",
       },
@@ -267,6 +328,39 @@ describe("typed circle pin layers", () => {
     expect(
       unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
     ).not.toHaveProperty("layout");
+  });
+
+  it("treats a click on the selected ring as a hit on that pin", () => {
+    expect(selectedRingLayerId("treffpunkt")).toBe("selected-ring-treffpunkt");
+    expect(typeFromPointLayer("selected-ring-treffpunkt")).toBe("treffpunkt");
+    expect(typeFromPointLayer("unclustered-treffpunkt")).toBe("treffpunkt");
+    expect(
+      markerClickKeepsCard({
+        layer: { id: "selected-ring-treffpunkt" },
+        state: { selected: true },
+      }),
+    ).toBe(true);
+    expect(
+      markerClickKeepsCard({
+        layer: { id: "selected-ring-treffpunkt" },
+        state: { selected: false },
+      }),
+    ).toBe(false);
+    expect(
+      markerClickKeepsCard({ layer: { id: "unclustered-treffpunkt" } }),
+    ).toBe(true);
+    expect(
+      presentLayerIds(
+        ["unclustered-treffpunkt", "selected-ring-treffpunkt"],
+        (id) => id === "selected-ring-treffpunkt",
+      ),
+    ).toEqual(["selected-ring-treffpunkt"]);
+    const client = readFileSync(
+      join(webRoot, "src/scripts/karte-client.ts"),
+      "utf8",
+    );
+    expect(client).toContain("...ringLayerIds");
+    expect(client).toContain("...points, ...rings");
   });
 
   it("gives each pin a 24px hit target without growing the drawn circle", () => {
@@ -281,8 +375,155 @@ describe("typed circle pin layers", () => {
     ]);
     expect(presentLayerIds(["pin"], () => false)).toEqual([]);
     expect(
-      unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
-    ).toMatchObject({ paint: { "circle-radius": 9 } });
+      unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true).paint?.[
+        "circle-radius"
+      ],
+    ).toEqual(whenSelected(14, 9));
+  });
+
+  it("draws the selected marker at radius 14 with a 3px ink stroke and a 21px primary ring", () => {
+    const pin = unclusteredPinLayerSpec(
+      "treffpunkt",
+      fill,
+      ink,
+      offset,
+      true,
+    ).paint;
+    expect(pin?.["circle-radius"]).toEqual(whenSelected(14, 9));
+    expect(pin?.["circle-stroke-width"]).toEqual(whenSelected(3, 2));
+    expect(selectedRingLayerSpec("treffpunkt", primary, offset)).toMatchObject({
+      id: "selected-ring-treffpunkt",
+      type: "circle",
+      source: "pins-treffpunkt",
+      paint: {
+        "circle-color": primary,
+        "circle-radius": 21,
+        "circle-stroke-width": 0,
+        "circle-opacity": whenSelected(1, 0),
+        "circle-translate": offset,
+        "circle-pitch-alignment": "viewport",
+      },
+    });
+    const cluster = clusterPinLayerSpec(
+      "aktivitaet",
+      "#FFF0A0",
+      ink,
+      [30, -22],
+    ).paint;
+    expect(cluster?.["circle-radius"]).toEqual(
+      whenSelected(14, clusterRadiusStep),
+    );
+    expect(cluster?.["circle-stroke-width"]).toEqual(whenSelected(3, 2));
+  });
+
+  it("resolves an ort link without a marker to the Treffpunkt", () => {
+    // why: ?auswahl=ort- does not carry the clicked feature, so the head pin is the marker.
+    const features = [
+      {
+        properties: { id: "ak-1", entitaet: "aktivitaet", ort: "gz-kopf" },
+      },
+      {
+        properties: { id: "gz-kopf", entitaet: "treffpunkt", ort: "gz-kopf" },
+      },
+    ];
+    expect(
+      markerForOrtLink({
+        ort: "gz-kopf",
+        features,
+        type: "treffpunkt",
+      }),
+    ).toEqual({ source: "pins-treffpunkt", id: "gz-kopf" });
+    expect(
+      markerForOrtLink({
+        ort: "geo:8.5,47.3",
+        features: [
+          {
+            properties: {
+              id: "ak-9",
+              entitaet: "aktivitaet",
+              ort: "geo:8.5,47.3",
+            },
+          },
+        ],
+        type: "aktivitaet",
+      }),
+    ).toEqual({ source: "pins-aktivitaet", id: "ak-9" });
+    expect(
+      markerForOrtLink({
+        ort: "gz-kopf",
+        features,
+        type: "treffpunkt",
+        marker: { source: "pins-aktivitaet", id: 4 },
+      }),
+    ).toEqual({ source: "pins-aktivitaet", id: 4 });
+  });
+
+  it("reads the cluster at the stack coordinate and does not query a missing layer", () => {
+    let queried = false;
+    expect(
+      queryStackCluster({
+        layerId: "clusters-treffpunkt",
+        hasLayer: () => false,
+        query: () => {
+          queried = true;
+          return [];
+        },
+        coordinates: [8.5, 47.3],
+      }),
+    ).toBeNull();
+    expect(queried).toBe(false);
+    expect(
+      queryStackCluster({
+        layerId: "clusters-treffpunkt",
+        hasLayer: () => true,
+        query: () => [
+          {
+            geometry: { type: "Point", coordinates: [8.51, 47.31] },
+            properties: { cluster_id: 3 },
+          },
+          {
+            geometry: { type: "Point", coordinates: [8.5, 47.3] },
+            properties: { cluster_id: 9 },
+          },
+        ],
+        coordinates: [8.5, 47.3],
+      }),
+    ).toBe(9);
+  });
+
+  it("clears the previous feature-state when another marker is selected or the card closes", () => {
+    const calls: Array<{
+      source: string;
+      id: string | number;
+      selected: boolean;
+    }> = [];
+    const map = {
+      setFeatureState(
+        feature: { source: string; id: string | number },
+        state: { selected: boolean },
+      ) {
+        calls.push({
+          source: feature.source,
+          id: feature.id,
+          selected: state.selected,
+        });
+      },
+    };
+    let current = applyMarkerSelection(map, null, {
+      source: "pins-treffpunkt",
+      id: "pin-a",
+    });
+    current = applyMarkerSelection(map, current, {
+      source: "pins-treffpunkt",
+      id: 7,
+    });
+    applyMarkerSelection(map, current, null);
+    expect(calls).toEqual([
+      { source: "pins-treffpunkt", id: "pin-a", selected: true },
+      { source: "pins-treffpunkt", id: "pin-a", selected: false },
+      { source: "pins-treffpunkt", id: 7, selected: true },
+      { source: "pins-treffpunkt", id: 7, selected: false },
+    ]);
   });
 
   it("steps cluster radius with point_count in type colour", () => {
@@ -295,19 +536,9 @@ describe("typed circle pin layers", () => {
       filter: ["has", "point_count"],
       paint: {
         "circle-color": "#FFF0A0",
-        "circle-radius": [
-          "step",
-          ["get", "point_count"],
-          14,
-          10,
-          18,
-          50,
-          22,
-          200,
-          26,
-        ],
+        "circle-radius": whenSelected(14, clusterRadiusStep),
         "circle-stroke-color": ink,
-        "circle-stroke-width": 2,
+        "circle-stroke-width": whenSelected(3, 2),
         "circle-translate": [30, -22],
         "circle-translate-anchor": "viewport",
         "circle-pitch-alignment": "viewport",
@@ -338,6 +569,72 @@ describe("typed circle pin layers", () => {
   it("keeps cluster counts on symbol layers but not pin points", () => {
     expect(clusterCountLayer("treffpunkt", ink, offset).type).toBe("symbol");
     expect(pinPointUsesSymbolLayer()).toBe(false);
+  });
+
+  it("draws two offset rings behind a stack, not the selected primary ring", () => {
+    // why: coincident pins are often not a cluster, so the rings are their own layers.
+    const layers = stackRingLayers(fill, ink);
+    expect(layers.map((layer) => layer.paint?.["circle-translate"])).toEqual([
+      [4, -4],
+      [8, -8],
+    ]);
+    expect(
+      layers.map((layer) => layer.paint?.["circle-translate-anchor"]),
+    ).toEqual(["viewport", "viewport"]);
+    for (const layer of layers) {
+      expect(layer.paint?.["circle-stroke-width"]).toBe(2);
+      expect(layer.paint?.["circle-color"]).toBe(fill);
+      expect(layer.paint?.["circle-stroke-color"]).toBe(ink);
+      expect(layer.paint?.["circle-radius"]).toBe(9);
+    }
+    expect(JSON.stringify(layers)).not.toContain("feature-state");
+  });
+});
+
+describe("stackPoints", () => {
+  function pin(ort: string, entitaet: string, coordinates: [number, number]) {
+    return {
+      type: "Feature" as const,
+      geometry: { type: "Point" as const, coordinates },
+      properties: { ort, entitaet },
+    };
+  }
+
+  it("returns one stack point when several pins share an ort", () => {
+    // why: the rings follow the data, and a Treffpunkt is the front of the stack.
+    expect(
+      stackPoints([
+        pin("gz", "aktivitaet", [8.1, 47.1]),
+        pin("gz", "treffpunkt", [8.2, 47.2]),
+      ]).features,
+    ).toEqual([
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [8.2, 47.2] },
+        properties: { ort: "gz", anzahl: 2, entitaet: "treffpunkt" },
+      },
+    ]);
+    expect(
+      stackPoints([pin("gz", "treffpunkt", [8.2, 47.2])]).features,
+    ).toEqual([]);
+    expect(
+      stackPoints([
+        pin("a", "treffpunkt", [8.2, 47.2]),
+        pin("b", "aktivitaet", [8.3, 47.3]),
+      ]).features,
+    ).toEqual([]);
+    expect(
+      stackPoints([
+        pin("geo", "aktivitaet", [8.4, 47.4]),
+        pin("geo", "ressource", [8.5, 47.5]),
+      ]).features,
+    ).toEqual([
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [8.4, 47.4] },
+        properties: { ort: "geo", anzahl: 2, entitaet: "aktivitaet" },
+      },
+    ]);
   });
 });
 

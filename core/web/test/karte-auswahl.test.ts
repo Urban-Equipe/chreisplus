@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import {
   auswahlTopInset,
   decoratePinCard,
+  ensureActivityTime,
   fallbackCard,
+  fillOrtKarteKopf,
+  isSinglePin,
   ortAnsage,
   panOffset,
   pickSourceCard,
@@ -23,6 +26,7 @@ class FakeEl {
   hidden = false;
   id = "";
   children: FakeEl[] = [];
+  parent: FakeEl | null = null;
   attrs = new Map<string, string>();
   constructor(
     public tag: string,
@@ -44,12 +48,25 @@ class FakeEl {
     return this.attrs.get(name) ?? null;
   }
   append(...nodes: FakeEl[]) {
+    for (const node of nodes) node.parent = this;
     this.children.push(...nodes);
   }
   prepend(...nodes: FakeEl[]) {
+    for (const node of nodes) node.parent = this;
     this.children.unshift(...nodes);
   }
-  remove() {}
+  remove() {
+    this.parent?.children.splice(this.parent.children.indexOf(this), 1);
+    this.parent = null;
+  }
+  closest(selector: string): FakeEl | null {
+    let node: FakeEl | null = this;
+    while (node) {
+      if (node.matches(selector)) return node;
+      node = node.parent;
+    }
+    return null;
+  }
   cloneNode(): FakeEl {
     const copy = new FakeEl(
       this.tag,
@@ -58,7 +75,11 @@ class FakeEl {
     );
     copy.textContent = this.textContent;
     copy.hidden = this.hidden;
-    copy.children = this.children.map((child) => child.cloneNode());
+    copy.children = this.children.map((child) => {
+      const cloned = child.cloneNode();
+      cloned.parent = copy;
+      return cloned;
+    });
     return copy;
   }
   private matches(selector: string): boolean {
@@ -117,7 +138,7 @@ describe("decoratePinCard", () => {
       .allClasses()
       .filter((name) => !source.allClasses().includes(name));
     expect(added.sort()).toEqual(["karte-auswahl__typ", "karte-auswahl__zu"]);
-    const kept = source.allClasses();
+    const kept = source.allClasses().filter((name) => name !== "marker-link");
     expect(clone.allClasses().filter((name) => kept.includes(name))).toEqual(
       kept,
     );
@@ -132,6 +153,13 @@ describe("decoratePinCard", () => {
     expect(close?.tag).toBe("button");
     expect(close?.getAttribute("type")).toBe("button");
     expect(close?.getAttribute("aria-label")).toBe("Karte schliessen");
+  });
+
+  it("drops the neighbourhood marker from a cloned grid card", () => {
+    const clone = rasterCard();
+    decoratePinCard(clone as unknown as Element, "Treffpunkt", doc);
+    expect(clone.querySelector(".marker-link")).toBeNull();
+    expect(clone.querySelector(".entry-card__arrow")).not.toBeNull();
   });
 
   it("keeps the time box and gives the title the id the dialog points at", () => {
@@ -193,6 +221,56 @@ describe("pickSourceCard", () => {
   it("returns null when the list has no such entity", () => {
     const { list } = fakeList([{ id: "tp_a", hidden: false }]);
     expect(pickSourceCard(list, "missing")).toBeNull();
+  });
+});
+
+describe("isSinglePin", () => {
+  it("is a single pin when anzahl is missing or 1", () => {
+    expect(isSinglePin({ id: "tp_a" })).toBe(true);
+    expect(isSinglePin({ id: "tp_a", anzahl: 1 })).toBe(true);
+    expect(isSinglePin(null)).toBe(true);
+  });
+
+  it("is a stack when anzahl is above 1", () => {
+    expect(isSinglePin({ id: "tp_a", anzahl: 2 })).toBe(false);
+  });
+});
+
+describe("ensureActivityTime", () => {
+  it("adds the next date when the map card has no time box", () => {
+    const card = new FakeEl("article", "entry-card");
+    card.append(new FakeEl("div", "entry-card__media"));
+    ensureActivityTime(
+      card as unknown as Element,
+      {
+        entitaet: "aktivitaet",
+        wann: {
+          tag: "Di 1.12.",
+          zeit: "14:00–16:00",
+          start: "2026-12-01T13:00",
+        },
+      },
+      doc,
+    );
+    const time = card.querySelector("[data-auswahl-wann]");
+    expect(time?.textContent).toBe("Di 1.12. 14:00–16:00");
+    expect(time?.getAttribute("datetime")).toBe("2026-12-01T13:00");
+    expect(card.querySelector(".entry-card__time")?.hidden).toBe(false);
+  });
+
+  it("keeps a Treffpunkt clone without a time chip", () => {
+    const card = new FakeEl("article", "entry-card");
+    const media = new FakeEl("div", "entry-card__media");
+    const box = new FakeEl("p", "entry-card__time");
+    box.hidden = false;
+    media.append(box);
+    card.append(media);
+    ensureActivityTime(
+      card as unknown as Element,
+      { entitaet: "treffpunkt" },
+      doc,
+    );
+    expect(card.querySelector(".entry-card__time")?.hidden).toBe(true);
   });
 });
 
@@ -346,16 +424,67 @@ describe("shiftCamera", () => {
 
 describe("auswahlTopInset", () => {
   it("keeps clear of the paper fade over the fullscreen map", () => {
-    // why: viewportFadePx is 0 in fullscreen, but the header fade is 200/222px there.
-    expect(auswahlTopInset(1440, true)).toBe(200);
-    expect(auswahlTopInset(1024, true)).toBe(200);
-    expect(auswahlTopInset(1023, true)).toBe(222);
-    expect(auswahlTopInset(390, true)).toBe(222);
+    // why: fullscreen fade ends at transparent 246px (wide) / 262px (narrow), not solid paper at 200/222.
+    expect(auswahlTopInset(1440, true)).toBe(246);
+    expect(auswahlTopInset(1024, true)).toBe(246);
+    expect(auswahlTopInset(1023, true)).toBe(262);
+    expect(auswahlTopInset(390, true)).toBe(262);
   });
 
   it("keeps the strip's fade when the map is not fullscreen", () => {
     expect(auswahlTopInset(1440, false)).toBe(246);
     expect(auswahlTopInset(390, false)).toBe(262);
+  });
+});
+
+function ortKarteHeadCard(): FakeEl {
+  const card = new FakeEl("section", "ort-karte", { "data-ort-karte": "" });
+  const kopf = new FakeEl("header", "ort-karte__kopf");
+  kopf.append(
+    new FakeEl("p", "ort-karte__titel", { "data-ort-titel": "" }),
+    new FakeEl("p", "ort-karte__adresse", { "data-ort-adresse": "" }),
+    new FakeEl("p", "ort-karte__zaehlzeile", { "data-ort-zaehlzeile": "" }),
+  );
+  card.append(kopf);
+  const adresse = card.querySelector("[data-ort-adresse]") as FakeEl;
+  adresse.hidden = true;
+  return card;
+}
+
+describe("Ort-Karte head", () => {
+  const read = (path: string) => readFileSync(join(webRoot, path), "utf8");
+
+  it("ships the head without a neighbourhood marker in the template", () => {
+    // why: the visible head is place name, one address line, then the count — no quartier link.
+    const auswahl = read("src/components/KartenAuswahl.astro");
+    const ortTemplate =
+      /<template data-ort-karte-template>[\s\S]*?<\/template>/.exec(
+        auswahl,
+      )?.[0] ?? "";
+    expect(ortTemplate).toContain("data-ort-adresse");
+    expect(ortTemplate).not.toContain("data-ort-quartier");
+    expect(ortTemplate).not.toContain("marker-link");
+  });
+
+  it("fills the stored address on one line and leaves quartier out of the head", () => {
+    // why: adresse already includes the comma; the head must not add a second quartier row.
+    const card = ortKarteHeadCard();
+    fillOrtKarteKopf(card as unknown as Element, {
+      titel: "GZ Wollishofen",
+      adresse: "Bachstrasse 7, 8038 Zürich",
+      zaehlzeile: "66 Aktivitäten an diesem Ort",
+    });
+    expect(card.querySelector("[data-ort-titel]")?.textContent).toBe(
+      "GZ Wollishofen",
+    );
+    const adresse = card.querySelector("[data-ort-adresse]") as FakeEl;
+    expect(adresse.textContent).toBe("Bachstrasse 7, 8038 Zürich");
+    expect(adresse.hidden).toBe(false);
+    expect(card.querySelector("[data-ort-zaehlzeile]")?.textContent).toBe(
+      "66 Aktivitäten an diesem Ort",
+    );
+    expect(card.querySelector(".marker-link")).toBeNull();
+    expect(card.querySelector("[data-ort-quartier]")).toBeNull();
   });
 });
 
@@ -388,19 +517,24 @@ describe("pin card markup and wiring", () => {
   it("ships the fallback template with the classes of EntryCard.astro", () => {
     const card = read("src/components/EntryCard.astro");
     const auswahl = read("src/components/KartenAuswahl.astro");
-    const classes = [
+    const pinVorlage =
+      /<template data-karte-auswahl-vorlage>[\s\S]*?<\/template>/.exec(
+        auswahl,
+      )?.[0] ?? "";
+    const shared = [
       "entry-card",
       "entry-card__media",
       "entry-card__body",
       "entry-card__foot",
       "entry-card__arrow",
-      "marker-link",
       "entry-card__time",
     ];
-    for (const name of classes) {
+    for (const name of shared) {
       expect(card).toContain(name);
-      expect(auswahl).toContain(name);
+      expect(pinVorlage).toContain(name);
     }
+    expect(card).toContain("marker-link");
+    expect(pinVorlage).not.toContain("marker-link");
     expect(auswahl).toContain("<template");
     expect(auswahl).toContain('role="dialog"');
     expect(auswahl).not.toContain("aria-modal");
@@ -479,10 +613,43 @@ describe("pin card markup and wiring", () => {
     expect(css).toMatch(/\.karte-auswahl__zu\s*\{[^}]*border:\s*2px solid/);
   });
 
-  it("opens the pin card from the client", () => {
+  it("places time and type chips on the photo with the chip face", () => {
+    const css = read("src/styles/karte-auswahl.css");
+    const listeCss = read("src/styles/liste.css");
+    const gridTime =
+      /\.entry-card__time\s*\{([^}]*)\}/.exec(listeCss)?.[1] ?? "";
+    expect(gridTime).toContain("top: 0.75rem;");
+    expect(gridTime).toContain("right: 0.75rem;");
+
+    const typ = /\.karte-auswahl__typ\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const time =
+      /\.karte-auswahl \.entry-card__time\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+
+    expect(typ).toContain("background: var(--color-paper");
+    expect(typ).toContain("color: var(--color-ink");
+    expect(typ).toContain("font-size: 0.875rem");
+    expect(typ).toContain("font-weight: 900");
+    expect(typ).toContain("line-height: 1.2");
+    expect(typ).toContain("padding: 0.15rem 0.4rem");
+    expect(typ).toContain("border-radius: 0");
+    expect(typ).toContain("border: 0");
+    expect(typ).toContain("outline: none");
+    expect(typ).not.toMatch(/border:\s*1px/);
+    expect(typ).toContain("inset-block-end: 0.75rem");
+    expect(typ).toContain("inset-inline-start: 0.75rem");
+    expect(typ).not.toContain("inset-block-start:");
+
+    expect(time).toContain("inset-block-start: 0.75rem");
+    expect(time).toContain("inset-inline-start: 0.75rem");
+    expect(time).toContain("padding: 0.15rem 0.4rem");
+    expect(time).not.toContain("calc(0.75rem + 2.75rem");
+    expect(gridTime).toContain("font-variant-numeric: tabular-nums");
+  });
+
+  it("opens the pin card from the client for single pins only", () => {
     const client = read("src/scripts/karte-client.ts");
     expect(client).toContain("bindAuswahl");
-    expect(client).toContain('kind: "pin"');
+    expect(client).toContain("isSinglePin");
   });
 
   it("routes every pin tap through the fullscreen selection and closes on bare map", () => {
@@ -492,5 +659,24 @@ describe("pin card markup and wiring", () => {
     // why: the card moves the camera once, with easeTo or jumpTo, never panBy.
     expect(client).not.toContain("panBy");
     expect(read("src/scripts/karte-auswahl.ts")).not.toContain("panBy");
+  });
+
+  it("clamps the pin-card description to two lines below 64rem", () => {
+    const css = read("src/styles/karte-auswahl.css");
+    const listeCss = read("src/styles/liste.css");
+    const desc =
+      /@media\s*\(\s*max-width:\s*63\.999rem\s*\)[\s\S]*\.karte-auswahl\s+\.entry-card__body\s*>\s*p\s*\{([^}]*)\}/.exec(
+        css,
+      )?.[1] ?? "";
+    expect(desc).toContain("display: -webkit-box");
+    expect(desc).toContain("-webkit-box-orient: vertical");
+    expect(desc).toContain("-webkit-line-clamp: 2");
+    expect(desc).toContain("line-clamp: 2");
+    expect(desc).toContain("overflow: hidden");
+
+    const gridDesc =
+      /\.entry-card__body\s*>\s*p\s*\{([^}]*)\}/.exec(listeCss)?.[1] ?? "";
+    expect(gridDesc).not.toContain("line-clamp");
+    expect(gridDesc).not.toContain("-webkit-line-clamp");
   });
 });

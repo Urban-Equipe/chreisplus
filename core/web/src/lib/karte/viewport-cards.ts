@@ -1,5 +1,35 @@
 import type { FeatureCollection } from "geojson";
 
+export type ViewportBounds = {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+};
+
+export function idsInBounds(
+  features: FeatureCollection,
+  bounds: ViewportBounds,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const feature of features.features) {
+    if (feature.geometry?.type !== "Point") continue;
+    const id = feature.properties?.id;
+    if (typeof id !== "string") continue;
+    const [lon, lat] = feature.geometry.coordinates;
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    if (
+      bounds.west <= lon &&
+      lon <= bounds.east &&
+      bounds.south <= lat &&
+      lat <= bounds.north
+    ) {
+      ids.add(id);
+    }
+  }
+  return ids;
+}
+
 export function viewportFadePx(widthPx: number, fullscreen: boolean): number {
   if (fullscreen) return 0;
   if (widthPx >= 1024) return 246;
@@ -124,4 +154,69 @@ export function applyViewportCardFilter(opts: {
     item.hidden = opts.pinIds.has(id) && !opts.inBoundsIds.has(id);
   }
   opts.emptyNote.hidden = !items.every((item) => item.hidden);
+}
+
+const PINNED_CARD = "karte-ziel";
+
+export function revealPinnedCard(opts: {
+  list: HTMLElement;
+  id: string;
+  back: HTMLElement;
+}): HTMLElement | null {
+  const item = [
+    ...opts.list.querySelectorAll<HTMLElement>("li[data-entity-id]"),
+  ].find((entry) => entry.getAttribute("data-entity-id") === opts.id);
+  if (!item) return null;
+  for (const current of opts.list.querySelectorAll<HTMLElement>(
+    `.${PINNED_CARD}`,
+  )) {
+    current.classList.remove(PINNED_CARD);
+  }
+  item.hidden = false;
+  item.classList.add(PINNED_CARD);
+  item.inert = false;
+  for (const entry of opts.list.querySelectorAll<HTMLElement>(
+    "li[data-entity-id]",
+  )) {
+    if (entry !== item) entry.inert = true;
+  }
+  opts.back.hidden = false;
+  return item;
+}
+
+export function dismissPinnedCard(list: HTMLElement, back: HTMLElement): void {
+  for (const current of list.querySelectorAll<HTMLElement>(`.${PINNED_CARD}`)) {
+    current.classList.remove(PINNED_CARD);
+  }
+  for (const entry of list.querySelectorAll<HTMLElement>(
+    "li[data-entity-id]",
+  )) {
+    entry.inert = false;
+  }
+  back.hidden = true;
+}
+
+export function dismissPinnedCardIfHidden(
+  list: HTMLElement,
+  back: HTMLElement,
+): void {
+  const pinned = list.querySelector<HTMLElement>(`.${PINNED_CARD}`);
+  if (pinned?.hidden) dismissPinnedCard(list, back);
+}
+
+type PinClickTarget = {
+  closest(
+    selector: string,
+  ): { classList: { contains(name: string): boolean } } | null;
+};
+
+export function clickLeavesPinnedCard(
+  list: { querySelector(selector: string): unknown },
+  target: PinClickTarget | null,
+): boolean {
+  if (list.querySelector(`.${PINNED_CARD}`) === null || target === null) {
+    return false;
+  }
+  const item = target.closest("li");
+  return item === null || !item.classList.contains(PINNED_CARD);
 }

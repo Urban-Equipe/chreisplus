@@ -5,6 +5,8 @@ import type { CameraConfig } from "../src/lib/karte/camera";
 import { vollbildCameraFor } from "../src/lib/karte/layout";
 import {
   auswahlValue,
+  featureCollectionBounds,
+  fullscreenFrameBounds,
   fullscreenFrameShouldWait,
   hrefOpensKarteVoll,
   needsFullscreenRefit,
@@ -122,6 +124,85 @@ describe("fullscreen camera", () => {
         flat: true,
       }).pitch,
     ).toBe(0);
+  });
+});
+
+describe("fullscreen frame bounds", () => {
+  const kreis2: [[number, number], [number, number]] = [
+    [8.5006, 47.3202],
+    [8.5539, 47.3695],
+  ];
+  const city: [[number, number], [number, number]] = [
+    [8.45, 47.32],
+    [8.58, 47.43],
+  ];
+  const outlier: [number, number] = [8.52, 47.948];
+
+  it("frames the filtered Kreis, and otherwise only pins inside the city", () => {
+    // why: pin bounds pulled the opening camera out to a mislocated point, and the city box is wider than the Kreis.
+    expect(
+      fullscreenFrameBounds({
+        kreisBounds: kreis2,
+        outlineBounds: [
+          [8.51, 47.33],
+          [8.54, 47.36],
+        ],
+        pins: [[8.51, 47.34], outlier],
+        city,
+      }),
+    ).toEqual(kreis2);
+    expect(
+      fullscreenFrameBounds({
+        kreisBounds: null,
+        outlineBounds: [
+          [8.51, 47.33],
+          [8.54, 47.36],
+        ],
+        pins: [outlier],
+        city,
+      }),
+    ).toEqual([
+      [8.51, 47.33],
+      [8.54, 47.36],
+    ]);
+    expect(
+      fullscreenFrameBounds({
+        kreisBounds: null,
+        outlineBounds: null,
+        pins: [[8.51, 47.34], [8.56, 47.4], outlier],
+        city,
+      }),
+    ).toEqual([
+      [8.51, 47.34],
+      [8.56, 47.4],
+    ]);
+    expect(
+      fullscreenFrameBounds({
+        kreisBounds: null,
+        outlineBounds: null,
+        pins: [outlier],
+        city,
+      }),
+    ).toBeNull();
+    expect(
+      featureCollectionBounds({
+        features: [
+          {
+            geometry: {
+              coordinates: [
+                [
+                  [8.5006, 47.3202],
+                  [8.5539, 47.3202],
+                  [8.5539, 47.3695],
+                  [8.5006, 47.3695],
+                  [8.5006, 47.3202],
+                ],
+              ],
+            },
+          },
+        ],
+      }),
+    ).toEqual(kreis2);
   });
 });
 
@@ -244,10 +325,27 @@ describe("fullscreen gestures and pins", () => {
     expect(Object.values(state).some(Boolean)).toBe(false);
   });
 
-  it("opens fullscreen only from a closed strip or hero", () => {
-    expect(pinClickAction({ strip: true, fullscreen: false })).toBe(true);
-    expect(pinClickAction({ strip: true, fullscreen: true })).toBe(false);
-    expect(pinClickAction({ strip: false, fullscreen: false })).toBe(false);
+  it("opens fullscreen from a strip pin click, then the typed popup", () => {
+    // why: a tap on the closed strip used to be ignored. It now opens the
+    // fullscreen map with the selection, so the action is no longer "ignore".
+    expect(
+      pinClickAction({ strip: true, fullscreen: false, hasCardTarget: true }),
+    ).toBe("vollbild");
+    expect(
+      pinClickAction({ strip: true, fullscreen: false, hasCardTarget: false }),
+    ).toBe("vollbild");
+    expect(
+      pinClickAction({ strip: true, fullscreen: true, hasCardTarget: true }),
+    ).toBe("popup");
+    expect(
+      pinClickAction({ strip: false, fullscreen: false, hasCardTarget: true }),
+    ).toBe("card");
+    expect(
+      pinClickAction({ strip: false, fullscreen: true, hasCardTarget: true }),
+    ).toBe("popup");
+    expect(
+      pinClickAction({ strip: false, fullscreen: false, hasCardTarget: false }),
+    ).toBe("popup");
   });
 });
 

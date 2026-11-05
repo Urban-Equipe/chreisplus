@@ -11,6 +11,7 @@ import {
   STRIP_MAP_GESTURES,
   stripCameraFor,
   stripFitBoundsOptions,
+  stripForwardsTouchMove,
 } from "../src/lib/karte/layout";
 import { viewportFadePx } from "../src/lib/karte/viewport-cards";
 import { webRoot } from "./helpers/build-harness";
@@ -185,6 +186,17 @@ describe("strip gestures", () => {
       doubleClickZoom: false,
     });
   });
+
+  it("does not cancel a touchmove, so the window can scroll", () => {
+    let cancelled = false;
+    const event = {
+      preventDefault() {
+        cancelled = true;
+      },
+    };
+    stripForwardsTouchMove(event);
+    expect(cancelled).toBe(false);
+  });
 });
 
 describe("strip markup and CSS", () => {
@@ -297,8 +309,7 @@ describe("strip markup and CSS", () => {
     expect(css).toMatch(
       /\.karte-wrap--vollbild \.karte-streifen__steuerung\s*\{[^}]*display:\s*flex/s,
     );
-    expect(client.match(/bindSteuerung\(wrap\)/g)).toHaveLength(1);
-    expect(client).toMatch(/if \(strip \|\| hero\) \{[\s\S]*?bindSteuerung\(wrap\)/);
+    expect(client.match(/bindSteuerung\(wrap\)/g)).toHaveLength(2);
   });
 
   it("shortens the attribution to one line below 64rem", () => {

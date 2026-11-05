@@ -118,6 +118,26 @@ function zaehlzeile(gezaehlte: readonly StapelEintrag[]): string {
   return `${gezaehlte.length} Aktivitäten an diesem Ort`;
 }
 
+/**
+ * A place without a Treffpunkt head stores «Name, Street, PLZ City» in one
+ * field. Three or more comma parts become the name plus one address line.
+ * One comma stays the address itself («Bachstrasse 7, 8038 Zürich»).
+ */
+function headFromAddress(adresse: string | null): {
+  titel: string;
+  adresse: string | null;
+} {
+  if (adresse === null) return { titel: "Gleicher Ort", adresse: null };
+  const parts = adresse
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  if (parts.length >= 3) {
+    return { titel: parts[0] ?? adresse, adresse: parts.slice(1).join(", ") };
+  }
+  return { titel: adresse, adresse: null };
+}
+
 export function ortKarteModel(args: {
   ort: string;
   eintraege: readonly StapelEintrag[];
@@ -137,7 +157,8 @@ export function ortKarteModel(args: {
     typeof first?.adresse === "string" && first.adresse.length > 0
       ? first.adresse
       : null;
-  const titel = kopf?.titel ?? ersteAdresse ?? "Gleicher Ort";
+  const ohneKopf = headFromAddress(ersteAdresse);
+  const titel = kopf?.titel ?? ohneKopf.titel;
   const quartier =
     kopf !== null
       ? kopf.quartier
@@ -145,16 +166,13 @@ export function ortKarteModel(args: {
           ?.quartier ?? null);
   return {
     titel,
-    adresse: kopf?.adresse ?? null,
+    adresse: kopf?.adresse ?? ohneKopf.adresse,
     quartier,
     anzahl,
     zaehlzeile: zaehlzeile(gezaehlte),
     zeilen,
     fuss: {
-      label:
-        titel === "Gleicher Ort"
-          ? `Alle ${anzahl} an diesem Ort`
-          : `Alle ${anzahl} im ${titel}`,
+      label: `Alle ${anzahl} im ${titel}`,
       href: ortFussHref({
         kopf,
         eintraege: zeilen,

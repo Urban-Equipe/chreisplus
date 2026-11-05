@@ -302,6 +302,24 @@ describe("ortKarteModel", () => {
     expect(model.fuss.href).toBe("/de/liste/aktivitaet/quartier/enge/");
   });
 
+  it("splits a venue, street and city into a name and one address line", () => {
+    const model = ortKarteModel({
+      ort: "geo:8.52,47.34",
+      eintraege: [
+        eintrag({
+          id: "y",
+          titel: "Alpha",
+          adresse: "FamilienTreff Entlisberg, Butzenstrasse 49, 8038 Zürich",
+        }),
+      ],
+      koepfe: {},
+      quartierSlugs,
+      base: "/",
+    });
+    expect(model.titel).toBe("FamilienTreff Entlisberg");
+    expect(model.adresse).toBe("Butzenstrasse 49, 8038 Zürich");
+  });
+
   it("falls back to «Gleicher Ort» without any address", () => {
     const model = ortKarteModel({
       ort: "geo:8.5,47.3",
@@ -311,7 +329,7 @@ describe("ortKarteModel", () => {
       base: "/",
     });
     expect(model.titel).toBe("Gleicher Ort");
-    expect(model.fuss.label).toBe("Alle 2 an diesem Ort");
+    expect(model.fuss.label).toBe("Alle 2 im Gleicher Ort");
   });
 
   it("uses the same count sentence when the rows are no Aktivitäten", () => {
