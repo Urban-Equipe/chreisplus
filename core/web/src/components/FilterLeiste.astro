@@ -1,0 +1,76 @@
+---
+import { loadQuartiere } from "../lib/export/load-config";
+import { activeFilterCount, filterSummary } from "../lib/filter/sentence";
+import type { FilterState } from "../lib/filter/state";
+import { LIST_HEADING, TYPE_LABEL } from "../lib/liste/constants";
+import { resolveInstanceDir } from "../lib/paths";
+import "../styles/filter.css";
+
+interface Props {
+  state: FilterState;
+  mount: "karte" | "agenda";
+  von?: string | null;
+  count?: number | null;
+}
+
+const { state, mount, von = null, count = null } = Astro.props;
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const quartiere = loadQuartiere(instanceDir);
+const summary = filterSummary({
+  state,
+  mount,
+  count,
+  von,
+  today: "1970-01-01",
+  satzByKey: new Map(),
+  quartierNameBySlug: new Map(
+    quartiere.map((entry) => [entry.slug, entry.name]),
+  ),
+});
+const active = activeFilterCount(state, von);
+
+function resultLabel(n: number): string {
+  if (state.typ === null) {
+    return n === 1 ? "1 Eintrag" : `${n} Einträge`;
+  }
+  const noun = n === 1 ? TYPE_LABEL[state.typ] : LIST_HEADING[state.typ];
+  return `${n} ${noun}`;
+}
+---
+
+<div class="filter-leiste">
+  <a
+    id="filter-leiste-oeffnen"
+    class="filter-leiste__oeffnen"
+    href="#filter-blatt"
+    aria-label={active > 0 ? `${active} Filter aktiv` : undefined}
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M4 7h16M4 12h16M4 17h16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="square"
+      />
+      <circle cx="9" cy="7" r="2.2" fill="currentColor" />
+      <circle cx="15" cy="12" r="2.2" fill="currentColor" />
+      <circle cx="8" cy="17" r="2.2" fill="currentColor" />
+    </svg>
+    <span>Filter</span>
+    <span class="filter-leiste__badge" hidden={active === 0}>{active}</span>
+  </a>
+  <p class="filter-leiste__text">{summary}</p>
+  {mount === "karte" && count !== null && (
+      <p class="filter-leiste__zahl">{resultLabel(count)}</p>
+    )}
+</div>

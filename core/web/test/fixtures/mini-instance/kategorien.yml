@@ -1,9 +1,15 @@
 food:
   label:
     de: Essen
+  satz:
+    de: zum Essen
 make:
   label:
     de: Machen
+  satz:
+    de: zum Machen
 meet:
   label:
     de: Treffen
+  satz:
+    de: zum Treffen

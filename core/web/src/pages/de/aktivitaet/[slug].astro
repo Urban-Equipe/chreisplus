@@ -123,8 +123,8 @@ const treffpunktOk =
     : null;
 const pin = resolveMapPin(entity, byId, base);
 const pins = pinColorsForEntity(entity.entitaet, {
-  primary: theme.primary,
   ink: theme.neutrals.ink,
+  types: theme.types,
 });
 const org = resolveRef(entity.organisation_id, byId);
 const orgName = org !== null ? stringField(org, "name") : null;

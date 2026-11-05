@@ -537,7 +537,7 @@ describe("highlight card label", () => {
     const entity = place("park");
     const [card] = highlightCards(
       [{ entity, label: TIPP }],
-      [{ key: "meet", labelDe: "Treffen" }],
+      [{ key: "meet", labelDe: "Treffen", satzDe: "zum Treffen" }],
       "/",
     );
     expect(card?.label).toBe("Tipp");

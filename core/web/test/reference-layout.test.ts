@@ -104,11 +104,12 @@ describe("reference layout", () => {
     expect(read("components/ListeSeite.astro")).toContain(
       "<Header base={base} filterState={state}",
     );
-    expect(read("components/KarteSeite.astro")).toContain(
-      "<Header base={base} filterState={state}",
+    // why: the Karte header wraps once ansichtImKopf is set; base and filterState stay.
+    expect(read("components/KarteSeite.astro")).toMatch(
+      /<Header\s+base=\{base\}\s+filterState=\{state\}/,
     );
-    expect(read("components/AgendaSeite.astro")).toContain(
-      "<Header base={base} filterState={state}",
+    expect(read("components/AgendaSeite.astro")).toMatch(
+      /<Header\s+base=\{base\}\s+filterState=\{state\}/,
     );
 
     expect(read("pages/de/aktivitaet/[slug].astro")).toContain(

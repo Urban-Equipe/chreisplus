@@ -20,7 +20,7 @@
   line-height: 0.95;
   margin: 0;
   text-transform: uppercase;
-  text-wrap: balance;
+  white-space: nowrap;
 }
 
 .start-hero h1#start-was,
@@ -332,7 +332,7 @@
 
 @media (min-width: 64rem) {
   .start-hero h1 {
-    font-size: clamp(3rem, 4.2vw, 4.5rem);
+    font-size: clamp(3rem, 4.2vw, 3.5rem);
   }
 
   .start-hero__lead {
@@ -494,5 +494,142 @@
   .start-go {
     min-height: 3.5rem;
     min-width: 3.5rem;
+  }
+}
+
+.start-page:has(.karte-wrap--hero) > .site-header {
+  margin-block-end: 0;
+}
+
+.start-page:has(.karte-wrap--hero) {
+  --start-hero-head: calc(
+    0.75rem +
+    env(safe-area-inset-top, 0px) +
+    8.5rem *
+    96.19 / 175.45
+  );
+}
+
+.start-page:has(.karte-wrap--hero) > main {
+  margin-top: calc(-1 * var(--start-hero-head));
+}
+
+.start-page > main > .start-hero {
+  display: block;
+  min-height: calc(494px + 3rem);
+  position: relative;
+}
+
+.start-page .start-hero__copy {
+  position: relative;
+  z-index: 3;
+  padding-top: var(--start-hero-head);
+}
+
+.start-page .start-legende {
+  position: absolute;
+  z-index: 3;
+  top: 494px;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 100%;
+}
+
+.start-legende li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  color: var(--color-ink, #000000);
+}
+
+.start-legende__punkt {
+  align-self: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 50%;
+  background: var(--color-ink, #000000);
+  flex: 0 0 auto;
+}
+
+.start-legende__punkt--aktivitaet {
+  background: var(--color-type-aktivitaet);
+}
+
+.start-legende__punkt--ressource {
+  background: var(--color-type-ressource);
+}
+
+.start-legende__punkt--treffpunkt {
+  background: var(--color-type-treffpunkt);
+}
+
+.start-legende__name {
+  font-size: 0.875rem;
+  font-weight: 900;
+}
+
+.start-legende__zahl {
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+.start-page .karte-wrap--hero::before {
+  background: linear-gradient(
+    to bottom,
+    var(--color-paper, #fff) 0,
+    var(--color-paper, #fff) 272px,
+    transparent 316px
+  );
+}
+
+@media (min-width: 64rem) {
+  .start-page:has(.karte-wrap--hero) {
+    --start-hero-head: calc(
+      0.75rem +
+      env(safe-area-inset-top, 0px) +
+      8rem *
+      96.19 / 175.45
+    );
+  }
+
+  .start-page > main > .start-hero {
+    height: 620px;
+    min-height: 620px;
+  }
+
+  .start-page .start-hero__copy {
+    width: 700px;
+    max-width: 100%;
+    padding-top: 176px;
+  }
+
+  .start-page .start-legende {
+    top: 556px;
+  }
+
+  .start-page .karte-wrap--hero::before {
+    background:
+      linear-gradient(
+        to bottom,
+        var(--color-paper, #fff) 0,
+        var(--color-paper, #fff) 110px,
+        transparent 190px,
+        transparent 540px,
+        var(--color-paper, #fff) 620px
+      ),
+      linear-gradient(
+        to right,
+        var(--color-paper, #fff) 0,
+        var(--color-paper, #fff) 700px,
+        color-mix(in srgb, var(--color-paper, #fff) 60%, transparent) 780px,
+        transparent 880px
+      );
   }
 }

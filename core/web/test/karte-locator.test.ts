@@ -18,7 +18,14 @@ import {
 } from "../src/scripts/karte-client";
 import { webRoot } from "./helpers/build-harness";
 
-const pins = { primary: "#7DC8E6", ink: "#000000" };
+const pins = {
+  ink: "#000000",
+  types: {
+    aktivitaet: { fill: "#FFF0A0" },
+    ressource: { fill: "#AF91B8" },
+    treffpunkt: { fill: "#F9A70D" },
+  },
+};
 
 const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -155,13 +162,13 @@ describe("typed pin layers", () => {
 });
 
 describe("pinColorsForEntity", () => {
-  it("uses primary and ink for every entity type", () => {
+  it("uses each entity type fill with an ink ring", () => {
     expect(pinColorsForEntity("aktivitaet", pins)).toEqual({
-      pinColor: "#7DC8E6",
+      pinColor: "#FFF0A0",
       pinStrokeColor: "#000000",
     });
-    expect(pinColorsForEntity("ressource", pins).pinColor).toBe("#7DC8E6");
-    expect(pinColorsForEntity("treffpunkt", pins).pinColor).toBe("#7DC8E6");
+    expect(pinColorsForEntity("ressource", pins).pinColor).toBe("#AF91B8");
+    expect(pinColorsForEntity("treffpunkt", pins).pinColor).toBe("#F9A70D");
   });
 });
 
@@ -184,15 +191,17 @@ describe("Karte locator chrome", () => {
     expect(astro).toContain("mode");
   });
 
-  it("hides the locator canvas until JS mounts and does not change browse min-height", () => {
+  it("hides the locator canvas until JS mounts and keeps the framed locator height", () => {
     const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
-    expect(css).toMatch(/\.karte-canvas\s*\{[^}]*min-height:\s*28rem/s);
+    expect(css).toMatch(
+      /\.karte-wrap--locator \.karte-canvas\s*\{[^}]*min-height:\s*28rem/s,
+    );
     expect(css).toMatch(
       /\.karte-wrap--locator:not\(\.karte-ist-aktiv\)\s+\.karte-canvas\s*\{[^}]*display:\s*none/s,
     );
     expect(css).toMatch(/\.karte-wrap--locator\s*\{[^}]*margin-block:\s*0/s);
     expect(css).not.toMatch(
-      /\.karte-wrap--locator[^{]*\{[^}]*min-height:\s*28rem/s,
+      /\.karte-wrap--locator\s*\{[^}]*min-height:\s*28rem/s,
     );
   });
 });

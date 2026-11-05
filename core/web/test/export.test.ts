@@ -48,9 +48,9 @@ describe("slugifyQuartier", () => {
 describe("loadKategorien", () => {
   it("reads keys and label.de from the mini-instance", () => {
     expect(loadKategorien(mini)).toEqual([
-      { key: "food", labelDe: "Essen" },
-      { key: "make", labelDe: "Machen" },
-      { key: "meet", labelDe: "Treffen" },
+      { key: "food", labelDe: "Essen", satzDe: "zum Essen" },
+      { key: "make", labelDe: "Machen", satzDe: "zum Machen" },
+      { key: "meet", labelDe: "Treffen", satzDe: "zum Treffen" },
     ]);
   });
 

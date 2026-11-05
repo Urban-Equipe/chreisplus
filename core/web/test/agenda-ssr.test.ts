@@ -184,6 +184,55 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       /<p>Keine Einträge\.<\/p>\s*<section class="agenda-day"/,
     );
   });
+
+  it("uses the filter sentence on the activity agenda and keeps the hub title", async () => {
+    const aktiv = await fetchSsr(origin, "/de/agenda/aktivitaet/");
+    expect(aktiv.status).toBe(200);
+    const html = await aktiv.text();
+    expect(html).toContain("ab heute");
+    expect(html).toMatch(
+      /<h1 class="satz-titel"[^>]*data-mount="agenda"[\s\S]*?data-filter-section="datum"/,
+    );
+    expect(html).not.toMatch(/class="[^"]*\bfilter-bar\b/);
+    expect(html).not.toMatch(/class="[^"]*\bkategorie-leiste\b/);
+    expect(html).not.toContain('aria-label="Ansicht"');
+    expect(html).toContain('id="filter-blatt"');
+    expect(html).toContain('class="filter-leiste"');
+    expect(html).not.toContain('class="filter-leiste__zahl"');
+    expect(html).toContain("Ab wann");
+
+    const morgen = await fetchSsr(
+      origin,
+      "/de/agenda/aktivitaet/von/2026-09-02/",
+    );
+    expect(morgen.status).toBe(200);
+    expect(await morgen.text()).toContain("ab morgen");
+
+    const samstag = await fetchSsr(
+      origin,
+      "/de/agenda/aktivitaet/von/2026-09-05/",
+    );
+    expect(samstag.status).toBe(200);
+    expect(await samstag.text()).toContain("ab Samstag, 5.9.");
+
+    const donnerstag = await fetchSsr(
+      origin,
+      "/de/agenda/aktivitaet/von/2026-09-03/",
+    );
+    expect(donnerstag.status).toBe(200);
+    expect(await donnerstag.text()).toContain("ab Do, 3.9.");
+
+    const hub = await fetchSsr(origin, "/de/agenda/");
+    const hubHtml = await hub.text();
+    expect(hubHtml).toMatch(/<h1>Agenda<\/h1>/);
+    expect(hubHtml).not.toContain("satz-titel");
+
+    const hubVon = await fetchSsr(origin, "/de/agenda/von/2026-09-08/");
+    const hubVonHtml = await hubVon.text();
+    expect(hubVonHtml).toMatch(/<h1>Agenda<\/h1>/);
+    expect(hubVonHtml).not.toContain("satz-titel");
+    expect(hubVonHtml).toMatch(/class="[^"]*\bfilter-bar\b/);
+  });
 });
 
 describe("agenda SSR before the first event", {

@@ -10,7 +10,7 @@ import {
   loadQuartiere,
 } from "../lib/export/load-config";
 import { buildMapFeatures } from "../lib/karte/features";
-import { karteFilterPath } from "../lib/karte/paths";
+import { typeCountsFromFeatures } from "../lib/karte/pin-colors";
 import {
   CITY_START_NAME,
   cityActivityState,
@@ -18,27 +18,29 @@ import {
   cityLandingJsonLd,
   kreisChoiceLabel,
   kreisLandingPath,
-  mapAreaState,
   selectMapEntities,
   startPath,
 } from "../lib/kreis/landing";
 import { cardModel } from "../lib/liste/card";
+import { LIST_HEADING, type ListType } from "../lib/liste/constants";
 import { timeOverlayForOccurrence } from "../lib/liste/time-overlay";
 import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadStartCopy } from "../lib/start/copy";
 import { heroMapSrc } from "../lib/start/hero-map";
 import { loadTheme } from "../lib/theme/load-theme";
+import { ENTITY_TYPE_KEYS } from "../lib/theme/types";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
 import { resolveNow } from "../lib/zeit/now";
 import { dayHeadingInstant } from "../lib/zeit/rows";
 import DetailHead from "./DetailHead.astro";
 import EntryCard from "./EntryCard.astro";
-import GebietKarte from "./GebietKarte.astro";
+import FilterBlatt from "./FilterBlatt.astro";
+import FilterLeiste from "./FilterLeiste.astro";
 import Header from "./Header.astro";
+import Karte from "./Karte.astro";
 import NavArrow from "./NavArrow.astro";
 import SiteFuss from "./SiteFuss.astro";
-import StartHeroKreise from "./StartHeroKreise.astro";
 import StartHighlight from "./StartHighlight.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/kreis-landing.css";
@@ -78,6 +80,16 @@ const mapBounds = loadQuartierBounds(instanceDir);
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const canonical = canonicalUrl(startPath(base), site);
 const startCopy = loadStartCopy(instanceDir);
+const poster = heroMapSrc(instanceDir, base, null);
+const typeCounts = typeCountsFromFeatures(mapFeatures);
+const heroFilter = {
+  typ: null,
+  kategorien: [],
+  quartier: null,
+  kreis: null,
+  zeit: null,
+  page: 1,
+};
 const pageName = startCopy?.titel ?? CITY_START_NAME;
 const jsonLd = cityLandingJsonLd({
   landing,
@@ -127,6 +139,37 @@ void Astro.request.url;
       <Header base={base} activeType={null} />
       <main id="inhalt" tabindex="-1">
         <div class="start-hero">
+          <Karte
+            featuresJson={JSON.stringify(mapFeatures)}
+            styleUrl={`${base}karte/basemap-style.json`}
+            initialBounds={mapBounds}
+            mode="area"
+            layout="hero-start"
+            listHint={false}
+          >
+            {poster !== null && (
+              <img
+                slot="poster"
+                class="start-hero__poster"
+                data-karte-poster
+                src={poster}
+                alt=""
+                width="3360"
+                height="1890"
+                draggable="false"
+                decoding="async"
+                fetchpriority="high"
+              />
+            )}
+            <FilterBlatt
+              slot="filter"
+              state={heroFilter}
+              base={base}
+              mount="karte"
+              mitWas
+            />
+            <FilterLeiste slot="filter" state={heroFilter} mount="karte" />
+          </Karte>
           <div class="start-hero__copy">
             {startCopy !== null && (
             <>
@@ -176,7 +219,22 @@ void Astro.request.url;
               </button>
             </form>
           </div>
-          <StartHeroKreise mapSrc={heroMapSrc(instanceDir, base, null)} />
+          <ul class="start-legende">
+            {ENTITY_TYPE_KEYS.map((type) => (
+              <li>
+                <span
+                  class:list={[
+                    "start-legende__punkt",
+                    `start-legende__punkt--${type}`,
+                  ]}
+                ></span>
+                <span class="start-legende__name">
+                  {LIST_HEADING[type as ListType]}
+                </span>
+                <span class="start-legende__zahl">{typeCounts[type]}</span>
+              </li>
+            ))}
+          </ul>
         </div>
         <StartHighlight />
         <section
@@ -219,15 +277,6 @@ void Astro.request.url;
             Alle Aktivitäten ansehen
           </a>
         </section>
-        <GebietKarte
-          heading="Was läuft wo?"
-          headingId="stadt-treffpunkte"
-          featuresJson={JSON.stringify(mapFeatures)}
-          styleUrl={`${base}karte/basemap-style.json`}
-          moreHref={karteFilterPath(mapAreaState(null), base)}
-          hasPins={mapFeatures.features.length > 0}
-          initialBounds={mapBounds}
-        />
       </main>
       <SiteFuss base={base} />
     </div>

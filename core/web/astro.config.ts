@@ -6,6 +6,7 @@ import { defineConfig } from "astro/config";
 
 import { buildMeta } from "./src/integrations/build-meta";
 import { detailSeo } from "./src/integrations/detail-seo";
+import { filterIndex } from "./src/integrations/filter-index";
 import { filterPrerender } from "./src/integrations/filter-prerender";
 import { syncInstanceMedia } from "./src/integrations/instance-media";
 import { offeneExporte } from "./src/integrations/offene-exporte";
@@ -57,8 +58,26 @@ export default defineConfig({
       prefixDefaultLocale: true,
     },
   },
-  integrations: [offeneExporte(), detailSeo(), buildMeta(), filterPrerender()],
+  integrations: [
+    offeneExporte(),
+    detailSeo(),
+    buildMeta(),
+    filterIndex(),
+    filterPrerender(),
+  ],
   vite: {
+    resolve: {
+      // rrule's ESM build has no default export; Rolldown rejects `import rrule from "rrule"`.
+      // The CJS build is the same library object the default import already uses.
+      alias: [
+        {
+          find: /^rrule$/,
+          replacement: fileURLToPath(
+            new URL("./node_modules/rrule/dist/es5/rrule.js", import.meta.url),
+          ),
+        },
+      ],
+    },
     // MapLibre starts its worker with { type: "module" }, so the emitted
     // worker bundle has to be an ES module too.
     worker: { format: "es" },

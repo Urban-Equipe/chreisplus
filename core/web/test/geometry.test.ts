@@ -36,7 +36,14 @@ describe("sharp geometry", () => {
             context.includes("start-kreis") ||
             context.includes("highlight-step") ||
             context.includes("highlight-dot") ||
-            context.includes("site-fuss");
+            context.includes("site-fuss") ||
+            context.includes("karte-legende") ||
+            // why: the start-hero legend dot is a full circle, same as the map legend.
+            context.includes("start-legende") ||
+            // why: the Kreis hero legend uses the same 20px circular type dot.
+            context.includes("kreis-legende") ||
+            context.includes("filter-leiste__badge") ||
+            context.includes("filter-blatt__punkt");
           expect(
             allowed,
             `${file}: circle radius without category chip, start hero, or footer`,

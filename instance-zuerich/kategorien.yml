@@ -1,15 +1,25 @@
 essen:
   label:
     de: Essen
+  satz:
+    de: zum Essen
 machen:
   label:
     de: Machen
+  satz:
+    de: zum Machen
 lernen:
   label:
     de: Lernen
+  satz:
+    de: zum Lernen
 spielen:
   label:
     de: Spielen
+  satz:
+    de: zum Spielen
 treffen:
   label:
     de: Treffen
+  satz:
+    de: zum Treffen

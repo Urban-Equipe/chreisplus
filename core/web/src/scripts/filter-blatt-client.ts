@@ -1,0 +1,347 @@
+import { agendaFilterPath } from "../lib/agenda/paths";
+import { readFilterQuery } from "../lib/filter/redirect";
+import type { FilterState } from "../lib/filter/state";
+import { karteFilterPath } from "../lib/karte/paths";
+import {
+  LIST_HEADING,
+  type ListType,
+  TYPE_LABEL,
+} from "../lib/liste/constants";
+
+export type FilterIndexEntry = {
+  t: string;
+  k: readonly string[];
+  q: string;
+  e?: string;
+};
+
+export type FilterQuartierRef = { slug: string; kreis: number | null };
+
+const countIndexLoaders = import.meta.glob("../lib/filter/count-index.ts");
+
+/** Which Kreis's Quartier list to show for the checked Ort radio. */
+export function quartierGroupKreis(
+  ortValue: string | null,
+  kreisByQuartierSlug: ReadonlyMap<string, number>,
+): number | null {
+  if (ortValue === null) return null;
+  const kreis = /^kreis-(\d+)$/.exec(ortValue);
+  if (kreis) return Number(kreis[1]);
+  if (ortValue.startsWith("quartier-")) {
+    return kreisByQuartierSlug.get(ortValue.slice("quartier-".length)) ?? null;
+  }
+  return null;
+}
+
+export function syncQuartierGroups(form: HTMLFormElement): void {
+  const checked = form.querySelector<HTMLInputElement>(
+    'input[name="ort"]:checked',
+  );
+  const kreisBySlug = new Map<string, number>();
+  const groups = [
+    ...form.querySelectorAll<HTMLElement>(".filter-blatt__quartiere"),
+  ];
+  for (const group of groups) {
+    const kreis = Number(group.dataset.kreis);
+    if (!Number.isInteger(kreis)) continue;
+    for (const input of group.querySelectorAll<HTMLInputElement>(
+      'input[name="ort"]',
+    )) {
+      if (input.value.startsWith("quartier-")) {
+        kreisBySlug.set(input.value.slice("quartier-".length), kreis);
+      }
+    }
+  }
+  const show = quartierGroupKreis(checked?.value ?? null, kreisBySlug);
+  for (const group of groups) {
+    const visible = show !== null && group.dataset.kreis === String(show);
+    group.hidden = !visible;
+    if (!visible) {
+      for (const input of group.querySelectorAll<HTMLInputElement>(
+        'input[name="ort"]',
+      )) {
+        input.checked = false;
+      }
+    }
+  }
+}
+
+export function countFilterIndex(
+  entries: readonly FilterIndexEntry[],
+  state: FilterState,
+  nowIso: string,
+  quartiere: readonly FilterQuartierRef[],
+): number {
+  const kreisSlugs =
+    state.kreis === null
+      ? null
+      : new Set(
+          quartiere
+            .filter((quartier) => quartier.kreis === state.kreis)
+            .map((quartier) => quartier.slug),
+        );
+  const now = Date.parse(nowIso);
+  let count = 0;
+  for (const entry of entries) {
+    if (state.typ !== null && entry.t !== state.typ) {
+      continue;
+    }
+    if (
+      state.kategorien.length > 0 &&
+      !state.kategorien.some((key) => entry.k.includes(key))
+    ) {
+      continue;
+    }
+    if (state.quartier !== null && entry.q !== state.quartier) {
+      continue;
+    }
+    if (kreisSlugs !== null && !kreisSlugs.has(entry.q)) {
+      continue;
+    }
+    if (entry.t === "aktivitaet" && entry.e !== undefined) {
+      const end = Date.parse(entry.e);
+      if (Number.isFinite(end) && Number.isFinite(now) && end < now) {
+        continue;
+      }
+    }
+    count += 1;
+  }
+  return count;
+}
+
+type CountMatches = (
+  entries: readonly FilterIndexEntry[],
+  state: FilterState,
+  nowIso: string,
+  quartiere: readonly FilterQuartierRef[],
+) => number;
+
+export async function countSheetMatches(
+  entries: readonly FilterIndexEntry[],
+  state: FilterState,
+  nowIso: string,
+  quartiere: readonly FilterQuartierRef[],
+): Promise<number> {
+  const load = countIndexLoaders["../lib/filter/count-index.ts"];
+  if (typeof load === "function") {
+    try {
+      const mod = (await load()) as { countMatches?: CountMatches };
+      if (typeof mod.countMatches === "function") {
+        return mod.countMatches(entries, state, nowIso, quartiere);
+      }
+    } catch {
+      // Missing or broken index module: fall through to the local count.
+    }
+  }
+  return countFilterIndex(entries, state, nowIso, quartiere);
+}
+
+const SECTIONS = new Set(["ort", "datum", "kategorie"]);
+
+type SheetMeta = {
+  keys: string[];
+  quartiere: FilterQuartierRef[];
+  kreise: number[];
+};
+
+export function withKarteVoll(path: string, search: string): string {
+  const current = new URLSearchParams(search.replace(/^\?/, ""));
+  if (current.get("karte") !== "voll") {
+    return path;
+  }
+  const url = new URL(path, "http://local");
+  url.searchParams.set("karte", "voll");
+  return `${url.pathname}${url.search}`;
+}
+
+function sheetMeta(doc: Document): SheetMeta {
+  const raw = doc.getElementById("filter-blatt-meta")?.textContent;
+  if (raw === undefined || raw.trim() === "") {
+    return { keys: [], quartiere: [], kreise: [] };
+  }
+  const parsed = JSON.parse(raw) as SheetMeta;
+  return {
+    keys: parsed.keys ?? [],
+    quartiere: parsed.quartiere ?? [],
+    kreise: parsed.kreise ?? [],
+  };
+}
+
+function formParams(form: HTMLFormElement): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [key, value] of new FormData(form)) {
+    if (typeof value === "string") {
+      params.append(key, value);
+    }
+  }
+  return params;
+}
+
+function redirectContext(form: HTMLFormElement, meta: SheetMeta) {
+  return {
+    base: form.dataset.base ?? "/",
+    now: new Date(),
+    allowedKeys: new Set(meta.keys),
+    quartierSlugs: new Set(meta.quartiere.map((entry) => entry.slug)),
+    allowedKreis: new Set(meta.kreise),
+  };
+}
+
+export function filterSheetPath(form: HTMLFormElement, search: string): string {
+  const meta = sheetMeta(form.ownerDocument);
+  const query = readFilterQuery(formParams(form), redirectContext(form, meta));
+  const path =
+    query.mount === "agenda"
+      ? agendaFilterPath(query.state, form.dataset.base ?? "/", query.von)
+      : karteFilterPath(query.state, form.dataset.base ?? "/");
+  return withKarteVoll(path, search);
+}
+
+function submitLabel(typ: ListType | null, count: number): string {
+  if (count === 0) {
+    return "Keine Treffer";
+  }
+  if (typ === null) {
+    return count === 1 ? "1 Eintrag anzeigen" : `${count} Einträge anzeigen`;
+  }
+  const noun = count === 1 ? TYPE_LABEL[typ] : LIST_HEADING[typ];
+  return `${count} ${noun} anzeigen`;
+}
+
+function mountFilterBlatt(doc: Document): void {
+  const form = doc.getElementById("filter-blatt");
+  if (!(form instanceof HTMLFormElement) || form.closest("dialog") !== null) {
+    return;
+  }
+
+  const dialog = doc.createElement("dialog");
+  dialog.className = "filter-blatt-dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-label", "Filter");
+  form.replaceWith(dialog);
+  dialog.append(form);
+
+  let opener: HTMLElement | null = null;
+
+  const openFrom = (source: HTMLElement) => {
+    opener = source;
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    const section = source.getAttribute("data-filter-section");
+    if (section !== null && SECTIONS.has(section)) {
+      const target = form.querySelector(
+        `[data-filter-section="${CSS.escape(section)}"]`,
+      );
+      if (target instanceof HTMLElement) {
+        target.scrollIntoView({ block: "nearest" });
+      }
+    }
+  };
+
+  doc.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const link = target.closest(
+      "a[href='#filter-blatt'], a[href$='#filter-blatt']",
+    );
+    if (!(link instanceof HTMLElement) || dialog.contains(link)) {
+      return;
+    }
+    event.preventDefault();
+    openFrom(link);
+  });
+
+  dialog.addEventListener("close", () => {
+    const back = opener;
+    queueMicrotask(() => {
+      back?.focus();
+    });
+  });
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const view = doc.defaultView;
+    if (view === null) {
+      return;
+    }
+    view.location.assign(filterSheetPath(form, view.location.search));
+  });
+
+  form.addEventListener("change", () => {
+    syncQuartierGroups(form);
+  });
+
+  const submit = form.querySelector("button[type='submit']");
+  if (
+    !(submit instanceof HTMLButtonElement) ||
+    form.dataset.mount !== "karte"
+  ) {
+    return;
+  }
+
+  let index: FilterIndexEntry[] | null = null;
+  let failed = false;
+
+  const refresh = async () => {
+    if (failed) {
+      submit.textContent = "Anzeigen";
+      submit.disabled = false;
+      return;
+    }
+    if (index === null) {
+      try {
+        const base = form.dataset.base ?? "/";
+        const url = new URL(
+          "karte/filter-index.json",
+          new URL(base, doc.baseURI),
+        );
+        const response = await fetch(url);
+        if (!response.ok) {
+          failed = true;
+          submit.textContent = "Anzeigen";
+          submit.disabled = false;
+          return;
+        }
+        const body: unknown = await response.json();
+        if (!Array.isArray(body)) {
+          failed = true;
+          submit.textContent = "Anzeigen";
+          submit.disabled = false;
+          return;
+        }
+        index = body as FilterIndexEntry[];
+      } catch {
+        failed = true;
+        submit.textContent = "Anzeigen";
+        submit.disabled = false;
+        return;
+      }
+    }
+    const meta = sheetMeta(doc);
+    const query = readFilterQuery(
+      formParams(form),
+      redirectContext(form, meta),
+    );
+    const count = await countSheetMatches(
+      index,
+      query.state,
+      new Date().toISOString(),
+      meta.quartiere,
+    );
+    submit.textContent = submitLabel(query.state.typ, count);
+    submit.disabled = count === 0;
+  };
+
+  form.addEventListener("change", () => {
+    void refresh();
+  });
+  void refresh();
+}
+
+if (typeof document !== "undefined") {
+  mountFilterBlatt(document);
+}

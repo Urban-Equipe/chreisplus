@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { staticFilterPathsWithHits } from "../src/lib/filter/enumerate";
 import { buildMapFeatures } from "../src/lib/karte/features";
@@ -12,6 +14,13 @@ import { popupEntries } from "../src/lib/karte/popup";
 import { resolveMapPin } from "../src/lib/karte/resolve-pin";
 import { karteLocs } from "../src/lib/karte/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
+import {
+  clusterCountLayer,
+  clusterPinLayerSpec,
+  pinPointUsesSymbolLayer,
+  unclusteredPinLayerSpec,
+} from "../src/scripts/karte-client";
+import { webRoot } from "./helpers/build-harness";
 
 function ent(partial: Record<string, unknown>): JoinedEntity {
   return {
@@ -233,23 +242,108 @@ describe("buildMapFeatures", () => {
 });
 
 describe("popupEntries", () => {
-  it("keeps every valid coincident pin", () => {
+  it("keeps every valid coincident pin with the type before the title", () => {
     const entries = popupEntries([
       {
         type: "Feature",
         geometry: { type: "Point", coordinates: [8.54, 47.38] },
-        properties: { href: "/de/treffpunkt/a/", titel: "A" },
+        properties: {
+          href: "/de/treffpunkt/a/",
+          titel: "A",
+          entitaet: "treffpunkt",
+        },
       },
       {
         type: "Feature",
         geometry: { type: "Point", coordinates: [8.54, 47.38] },
-        properties: { href: "/de/aktivitaet/b/", titel: "B" },
+        properties: {
+          href: "/de/aktivitaet/b/",
+          titel: "B",
+          entitaet: "aktivitaet",
+        },
       },
     ]);
     expect(entries).toEqual([
-      { href: "/de/treffpunkt/a/", titel: "A" },
-      { href: "/de/aktivitaet/b/", titel: "B" },
+      { href: "/de/treffpunkt/a/", titel: "Treffpunkt: A" },
+      { href: "/de/aktivitaet/b/", titel: "Aktivität: B" },
     ]);
+  });
+});
+
+describe("typed circle pin layers", () => {
+  const fill = "#F9A70D";
+  const ink = "#000000";
+  const offset: [number, number] = [0, 0];
+
+  it("draws unclustered pins as 18px type circles with an ink ring", () => {
+    expect(
+      unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
+    ).toMatchObject({
+      id: "unclustered-treffpunkt",
+      type: "circle",
+      filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-color": fill,
+        "circle-radius": 9,
+        "circle-stroke-width": 2,
+        "circle-stroke-color": ink,
+        "circle-pitch-alignment": "viewport",
+      },
+    });
+    expect(
+      unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
+    ).not.toHaveProperty("layout");
+  });
+
+  it("steps cluster radius with point_count in type colour", () => {
+    expect(
+      clusterPinLayerSpec("aktivitaet", "#FFF0A0", ink, [30, -22]),
+    ).toEqual({
+      id: "clusters-aktivitaet",
+      type: "circle",
+      source: "pins-aktivitaet",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": "#FFF0A0",
+        "circle-radius": [
+          "step",
+          ["get", "point_count"],
+          14,
+          10,
+          18,
+          50,
+          22,
+          200,
+          26,
+        ],
+        "circle-stroke-color": ink,
+        "circle-stroke-width": 2,
+        "circle-translate": [30, -22],
+        "circle-translate-anchor": "viewport",
+        "circle-pitch-alignment": "viewport",
+      },
+    });
+  });
+
+  it("keeps cluster counts on symbol layers but not pin points", () => {
+    expect(clusterCountLayer("treffpunkt", ink, offset).type).toBe("symbol");
+    expect(pinPointUsesSymbolLayer()).toBe(false);
+  });
+});
+
+describe("Karte legend markup", () => {
+  it("shows a 20px type dot, plural heading, and count per present type", () => {
+    const astro = readFileSync(
+      join(webRoot, "src/components/Karte.astro"),
+      "utf8",
+    );
+    expect(astro).toContain("karte-legende__punkt--");
+    expect(astro).toContain("--color-type-");
+    expect(astro).toContain("LIST_HEADING");
+    expect(astro).toContain("mapContainerAriaLabel");
+    expect(astro).not.toContain("karte-legende__punkt--icon");
+    expect(astro).not.toContain("--color-primary");
+    expect(astro).not.toContain("({typeCounts");
   });
 });
 
@@ -297,7 +391,7 @@ describe("karteLocs", () => {
       [park],
       "/",
       null,
-      [{ key: "meet", labelDe: "Treffen" }],
+      [{ key: "meet", labelDe: "Treffen", satzDe: "zum Treffen" }],
       [{ name: "Testquartier", slug: "testquartier", kreis: 1 }],
     );
     expect(locs[0]).toBe("/de/karte/");

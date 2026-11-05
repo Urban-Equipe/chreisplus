@@ -2,9 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse } from "yaml";
 
+import type { CameraBearing, CameraConfig } from "../karte/camera";
 import { slugifyQuartier } from "./slug";
 
-export type KategorieDef = { key: string; labelDe: string };
+export type KategorieDef = { key: string; labelDe: string; satzDe: string };
 export type QuartierDef = { name: string; slug: string; kreis: number | null };
 
 export function kreisNumbers(quartiere: QuartierDef[]): number[] {
@@ -68,7 +69,15 @@ function loadKategorienUncached(instanceDir: string): KategorieDef[] {
         `kategorien.yml entry '${key}' needs label.de in ${path}`,
       );
     }
-    out.push({ key, labelDe: de });
+    const satz = (entry as { satz?: unknown }).satz;
+    if (satz === null || typeof satz !== "object" || Array.isArray(satz)) {
+      throw new Error(`kategorien.yml entry '${key}' needs satz.de in ${path}`);
+    }
+    const satzDe = (satz as { de?: unknown }).de;
+    if (typeof satzDe !== "string" || satzDe.length === 0) {
+      throw new Error(`kategorien.yml entry '${key}' needs satz.de in ${path}`);
+    }
+    out.push({ key, labelDe: de, satzDe });
   }
   return out;
 }
@@ -204,4 +213,87 @@ export function loadQuartierBounds(
         [maxLon, maxLat],
       ]
     : undefined;
+}
+
+/** Quartier polygons for one Kreis. The page embeds this; the map does not fetch it. */
+export function loadQuartierFeatures(
+  instanceDir: string,
+  kreis: number,
+): { type: "FeatureCollection"; features: unknown[] } {
+  const { parsed } = readQuartiereGeojson(instanceDir);
+  const features = parsed.features.filter((feature) => {
+    if (feature === null || typeof feature !== "object") return false;
+    const properties = (feature as { properties?: { kreis?: unknown } })
+      .properties;
+    return properties?.kreis === kreis;
+  });
+  return { type: "FeatureCollection", features };
+}
+
+function parseKameraBearing(
+  entry: unknown,
+  label: string,
+  path: string,
+): CameraBearing {
+  if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+    throw new Error(`${label} must be an object in ${path}`);
+  }
+  const bearing = (entry as { bearing?: unknown }).bearing;
+  if (
+    bearing === null ||
+    typeof bearing !== "object" ||
+    Array.isArray(bearing)
+  ) {
+    throw new Error(
+      `${label} needs bearing.breit and bearing.schmal in ${path}`,
+    );
+  }
+  const breit = (bearing as { breit?: unknown }).breit;
+  const schmal = (bearing as { schmal?: unknown }).schmal;
+  if (typeof breit !== "number" || typeof schmal !== "number") {
+    throw new Error(
+      `${label} needs numeric bearing.breit and bearing.schmal in ${path}`,
+    );
+  }
+  return { breit, schmal };
+}
+
+export function loadKamera(instanceDir: string): CameraConfig {
+  const path = join(resolve(instanceDir), "geo", "kamera.yml");
+  if (!existsSync(path)) {
+    return { stadt: null, kreis: new Map() };
+  }
+  const raw = parse(readFileSync(path, "utf8"));
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error(`kamera.yml must be a mapping: ${path}`);
+  }
+  const record = raw as Record<string, unknown>;
+  let stadt: CameraBearing | null = null;
+  if (record.stadt !== undefined && record.stadt !== null) {
+    stadt = parseKameraBearing(record.stadt, "kamera.yml stadt", path);
+  }
+  const kreis = new Map<number, CameraBearing>();
+  const kreisRaw = record.kreis;
+  if (kreisRaw !== undefined && kreisRaw !== null) {
+    if (typeof kreisRaw !== "object" || Array.isArray(kreisRaw)) {
+      throw new Error(`kamera.yml kreis must be a mapping: ${path}`);
+    }
+    for (const key of Object.keys(kreisRaw as object)) {
+      if (!/^(?:[1-9]\d*|0)$/.test(key) || key !== String(Number(key))) {
+        throw new Error(
+          `kamera.yml kreis key '${key}' must be an integer without a leading zero in ${path}`,
+        );
+      }
+      const num = Number(key);
+      kreis.set(
+        num,
+        parseKameraBearing(
+          (kreisRaw as Record<string, unknown>)[key],
+          `kamera.yml kreis.${key}`,
+          path,
+        ),
+      );
+    }
+  }
+  return { stadt, kreis };
 }

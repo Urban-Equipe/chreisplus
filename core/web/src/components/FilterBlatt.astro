@@ -1,0 +1,295 @@
+---
+import { agendaFilterPath } from "../lib/agenda/paths";
+import { todayDayKey } from "../lib/agenda/week";
+import { basePrefix } from "../lib/base-prefix";
+import {
+  kreisNumbers,
+  loadKategorien,
+  loadQuartiere,
+} from "../lib/export/load-config";
+import { withTyp } from "../lib/filter/hrefs";
+import { filterPagePath } from "../lib/filter/paths";
+import { agendaVonChoice } from "../lib/filter/redirect";
+import type { FilterState } from "../lib/filter/state";
+import { karteFilterPath } from "../lib/karte/paths";
+import { resolveInstanceDir } from "../lib/paths";
+import "../styles/filter.css";
+import AnsichtGlyph from "./AnsichtGlyph.astro";
+
+interface Props {
+  state: FilterState;
+  base: string;
+  mount: "karte" | "agenda";
+  von?: string | null;
+  today?: string;
+  mitWas?: boolean;
+}
+
+const {
+  state,
+  base,
+  mount,
+  von = null,
+  today = todayDayKey(new Date()),
+  mitWas = false,
+} = Astro.props;
+
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const knrs = kreisNumbers(quartiere);
+const prefix = basePrefix(base);
+const quartierDef =
+  state.quartier === null
+    ? null
+    : (quartiere.find((entry) => entry.slug === state.quartier) ?? null);
+const chosenKreis = state.kreis ?? quartierDef?.kreis ?? null;
+const vonChoice = agendaVonChoice(von, today);
+const typeStyle =
+  state.typ === null
+    ? "--filter-type: var(--color-primary);"
+    : `--filter-type: var(--color-type-${state.typ});`;
+
+const aktivitaetenHref =
+  mount === "agenda"
+    ? agendaFilterPath(withTyp(state, "aktivitaet"), base, von)
+    : karteFilterPath(withTyp(state, "aktivitaet"), base);
+const ressourcenHref = filterPagePath(withTyp(state, "ressource"), base);
+const treffpunkteHref = karteFilterPath(withTyp(state, "treffpunkt"), base);
+const karteHref = karteFilterPath(state, base);
+const agendaHref = agendaFilterPath(state, base, von);
+const listeHref = filterPagePath(state, base);
+
+function resetHref(): string {
+  const cleared: FilterState = {
+    typ: state.typ,
+    kategorien: [],
+    quartier: null,
+    kreis: null,
+    zeit: null,
+    page: 1,
+  };
+  if (state.typ === "ressource") {
+    return filterPagePath(cleared, base);
+  }
+  if (mount === "agenda") {
+    return agendaFilterPath(cleared, base, null);
+  }
+  return karteFilterPath(cleared, base);
+}
+
+const meta = JSON.stringify({
+  keys: kategorien.map((entry) => entry.key),
+  quartiere: quartiere.map((entry) => ({
+    slug: entry.slug,
+    kreis: entry.kreis,
+  })),
+  kreise: knrs,
+});
+---
+
+<form
+  id="filter-blatt"
+  class="filter-blatt"
+  method="get"
+  action={`${prefix}de/filter/`}
+  data-mount={mount}
+  data-base={prefix}
+  style={typeStyle}
+>
+  <div class="filter-blatt__body">
+    <p class="filter-blatt__titel">Filter</p>
+    {mitWas && (
+        <section class="filter-blatt__abschnitt">
+          <h2>Was</h2>
+          <div class="filter-blatt__reihe">
+            <a class="filter-blatt__link" href={aktivitaetenHref}>
+              Aktivitäten
+            </a>
+            <a class="filter-blatt__link" href={ressourcenHref}>
+              Ressourcen
+            </a>
+            <a class="filter-blatt__link" href={treffpunkteHref}>
+              Treffpunkte
+            </a>
+          </div>
+        </section>
+      )}
+    {state.typ === "aktivitaet" && (
+        <section class="filter-blatt__abschnitt">
+          <h2>Ansicht</h2>
+          <div class="filter-blatt__reihe">
+            <a
+              class="filter-blatt__link"
+              href={karteHref}
+              aria-current={mount === "karte" ? "page" : undefined}
+            >
+              <AnsichtGlyph name="karte" />
+              Karte
+            </a>
+            <a
+              class="filter-blatt__link"
+              href={agendaHref}
+              aria-current={mount === "agenda" ? "page" : undefined}
+            >
+              <AnsichtGlyph name="agenda" />
+              Agenda
+            </a>
+            <a class="filter-blatt__link" href={listeHref}>
+              <AnsichtGlyph name="liste" />
+              Liste
+            </a>
+          </div>
+        </section>
+      )}
+    {mount === "agenda" && (
+        <section class="filter-blatt__abschnitt" data-filter-section="datum">
+          <h2>Ab wann</h2>
+          <div class="filter-blatt__reihe">
+            <label class="filter-blatt__wahl">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="von"
+                value="heute"
+                checked={vonChoice.choice === "heute"}
+              />
+              <span class="filter-blatt__face">Heute</span>
+            </label>
+            <label class="filter-blatt__wahl">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="von"
+                value="morgen"
+                checked={vonChoice.choice === "morgen"}
+              />
+              <span class="filter-blatt__face">Morgen</span>
+            </label>
+            <label class="filter-blatt__wahl">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="von"
+                value="wochenende"
+                checked={vonChoice.choice === "wochenende"}
+              />
+              <span class="filter-blatt__face">Wochenende</span>
+            </label>
+            <label class="filter-blatt__wahl">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="von"
+                value=""
+                checked={vonChoice.choice === "datum"}
+              />
+              <span class="filter-blatt__face">Anderes Datum</span>
+              <input
+                type="date"
+                name="datum"
+                min={today}
+                value={vonChoice.datum === "" ? undefined : vonChoice.datum}
+              />
+            </label>
+          </div>
+        </section>
+      )}
+    <section class="filter-blatt__abschnitt" data-filter-section="ort">
+      <h2>Ort</h2>
+      <div class="filter-blatt__reihe">
+        <label class="filter-blatt__wahl">
+          <input
+            class="visually-hidden"
+            type="radio"
+            name="ort"
+            value="stadt"
+            checked={state.kreis === null && state.quartier === null}
+          >
+          <span class="filter-blatt__face">Ganze Stadt</span>
+        </label>
+      </div>
+      <div class="filter-blatt__kreise">
+        {knrs.map((n) => (
+            <label class="filter-blatt__wahl filter-blatt__wahl--quadrat">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="ort"
+                value={`kreis-${n}`}
+                checked={state.kreis === n}
+              />
+              <span class="filter-blatt__face">{n}</span>
+            </label>
+          ))}
+      </div>
+      {knrs.map((n) => {
+        const imKreis = quartiere
+          .filter((entry) => entry.kreis === n)
+          .sort((a, b) => a.name.localeCompare(b.name, "de"));
+        if (imKreis.length === 0) return null;
+        return (
+          <div
+            class="filter-blatt__quartiere"
+            data-kreis={n}
+            hidden={n !== chosenKreis}
+          >
+            <p>Quartier im Kreis {n}</p>
+            <div class="filter-blatt__reihe">
+              {imKreis.map((entry) => (
+                <label class="filter-blatt__wahl">
+                  <input
+                    class="visually-hidden"
+                    type="radio"
+                    name="ort"
+                    value={`quartier-${entry.slug}`}
+                    checked={state.quartier === entry.slug}
+                  />
+                  <span class="filter-blatt__face">{entry.name}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </section>
+    <section class="filter-blatt__abschnitt" data-filter-section="kategorie">
+      <h2>Was möchtest du machen?</h2>
+      <div class="filter-blatt__reihe">
+        {kategorien.map((entry) => (
+            <label class="filter-blatt__kat">
+              <input
+                class="visually-hidden"
+                type="checkbox"
+                name="kategorie"
+                value={entry.key}
+                checked={state.kategorien.includes(entry.key)}
+              />
+              <span class="filter-blatt__punkt"></span>
+              <span class="filter-blatt__kat-name">{entry.labelDe}</span>
+            </label>
+          ))}
+      </div>
+    </section>
+  </div>
+  <div class="filter-blatt__fuss">
+    <a class="filter-blatt__reset" href={resetHref()}>
+      <span class="filter-blatt__reset-lang">Alles zurücksetzen</span>
+      <span class="filter-blatt__reset-kurz">Zurücksetzen</span>
+    </a>
+    <button class="filter-blatt__anzeigen" type="submit">Anzeigen</button>
+  </div>
+  <input type="hidden" name="mount" value={mount}>
+  {state.typ !== null && <input type="hidden" name="typ" value={state.typ} />}
+  {state.zeit !== null && <input type="hidden" name="zeit" value={state.zeit} />}
+</form>
+<script
+  id="filter-blatt-meta"
+  is:inline
+  type="application/json"
+  set:html={meta}
+/>
+<script src="../scripts/filter-blatt-client.ts"></script>

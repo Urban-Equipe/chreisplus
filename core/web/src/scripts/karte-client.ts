@@ -5,31 +5,36 @@ import * as maplibregl from "maplibre-gl";
 // bundler can discover, so point it at a worker Vite actually emits.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
+import type { CameraConfig } from "../lib/karte/camera";
+import { soleEntityType } from "../lib/karte/entity-pin";
 import {
-  categoryPinImageId,
-  circlePinImageId,
-  ENTITY_PIN_CSS_PX,
-  ENTITY_PIN_PIXEL_RATIO,
-  entityPinImageId,
-  entityPinSymbolLayer,
-  layerAboveId,
-  parseCategoryIconUrls,
-  parseEntityIconUrls,
-  pinImageIdFor,
-  recolorEntitySvg,
-  soleEntityType,
-} from "../lib/karte/entity-pin";
+  cameraWidthFor,
+  heroCameraFor,
+  kartePinsClickable,
+  karteShowsNavigationControl,
+  resolveKarteLayout,
+  STRIP_MAP_GESTURES,
+  STRIP_MAX_PITCH,
+  stripCameraFor,
+  stripFitBoundsOptions,
+  stripForwardsTouchMove,
+  vollbildCameraFor,
+} from "../lib/karte/layout";
 import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
   applyViewportCardFilter,
+  canvasCssSize,
   clickLeavesPinnedCard,
   dismissPinnedCard,
   dismissPinnedCardIfHidden,
-  idsInBounds,
+  idsInPolygon,
   revealPinnedCard,
+  viewportFadePx,
+  viewportRing,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
+import { bindKarteVollbild, pinClickAction } from "./karte-vollbild";
 import { SITE_HEADER_REVEAL } from "./site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -198,6 +203,70 @@ export function pinClusterCountLayerId(type: EntityTypeKey): string {
 /** Marker-text on the marker fill. The count is the label; Black matches other labels. */
 export const CLUSTER_COUNT_FONT = "Roboto Black";
 
+export const UNCLUSTERED_PIN_RADIUS = 9;
+
+export function clusterPinLayerSpec(
+  type: EntityTypeKey,
+  fill: string,
+  stroke: string,
+  offset: [number, number],
+): maplibregl.CircleLayerSpecification {
+  return {
+    id: pinClusterLayerId(type),
+    type: "circle",
+    source: pinSourceId(type),
+    filter: ["has", "point_count"],
+    paint: {
+      "circle-color": fill,
+      "circle-radius": [
+        "step",
+        ["get", "point_count"],
+        14,
+        10,
+        18,
+        50,
+        22,
+        200,
+        26,
+      ],
+      "circle-stroke-color": stroke,
+      "circle-stroke-width": 2,
+      "circle-translate": offset,
+      "circle-translate-anchor": "viewport",
+      "circle-pitch-alignment": "viewport",
+    },
+  };
+}
+
+export function unclusteredPinLayerSpec(
+  type: EntityTypeKey,
+  fill: string,
+  stroke: string,
+  offset: [number, number],
+  clustered: boolean,
+): maplibregl.CircleLayerSpecification {
+  return {
+    id: pinPointLayerId(type),
+    type: "circle",
+    source: pinSourceId(type),
+    ...(clustered ? { filter: ["!", ["has", "point_count"]] as const } : {}),
+    paint: {
+      "circle-color": fill,
+      "circle-radius": UNCLUSTERED_PIN_RADIUS,
+      "circle-stroke-width": 2,
+      "circle-stroke-color": stroke,
+      "circle-translate": offset,
+      "circle-translate-anchor": "viewport",
+      "circle-pitch-alignment": "viewport",
+    },
+  };
+}
+
+/** Pin points are always circle layers; only cluster counts stay on symbol layers. */
+export function pinPointUsesSymbolLayer(): boolean {
+  return false;
+}
+
 export function clusterCountLayer(
   type: EntityTypeKey,
   textColor: string,
@@ -226,259 +295,6 @@ export function clusterCountLayer(
 
 export function pinPointLayerId(type: EntityTypeKey): string {
   return `unclustered-${type}`;
-}
-
-export { parseCategoryIconUrls, parseEntityIconUrls };
-
-function loadSvgImage(svg: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-    const image = new Image();
-    const timer = window.setTimeout(() => {
-      URL.revokeObjectURL(url);
-      reject(new Error("svg timeout"));
-    }, 2000);
-    image.onload = () => {
-      window.clearTimeout(timer);
-      URL.revokeObjectURL(url);
-      resolve(image);
-    };
-    image.onerror = () => {
-      window.clearTimeout(timer);
-      URL.revokeObjectURL(url);
-      reject(new Error("svg"));
-    };
-    image.src = url;
-  });
-}
-
-/** Primary pin with an ink ring so the silhouette stays readable on the basemap. */
-export async function rasterEntityPin(
-  svg: string,
-  fill: string,
-  halo: string,
-): Promise<ImageData> {
-  const fillImage = await loadSvgImage(recolorEntitySvg(svg, fill));
-  const haloImage = await loadSvgImage(recolorEntitySvg(svg, halo));
-  const px = ENTITY_PIN_CSS_PX * ENTITY_PIN_PIXEL_RATIO;
-  const canvas = document.createElement("canvas");
-  canvas.width = px;
-  canvas.height = px;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (ctx === null) throw new Error("canvas");
-  const inset = ENTITY_PIN_PIXEL_RATIO;
-  const size = px - inset * 2;
-  ctx.drawImage(haloImage, 0, 0, px, px);
-  ctx.drawImage(fillImage, inset, inset, size, size);
-  return ctx.getImageData(0, 0, px, px);
-}
-
-/** Same 7px circle the vector layer paints, for pins with no icon at all. */
-export function circlePinImage(fill: string, stroke: string): ImageData {
-  const px = ENTITY_PIN_CSS_PX * ENTITY_PIN_PIXEL_RATIO;
-  const canvas = document.createElement("canvas");
-  canvas.width = px;
-  canvas.height = px;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (ctx === null) throw new Error("canvas");
-  const radius = 7 * ENTITY_PIN_PIXEL_RATIO;
-  const line = 2 * ENTITY_PIN_PIXEL_RATIO;
-  ctx.beginPath();
-  ctx.arc(px / 2, px / 2, radius, 0, Math.PI * 2);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.lineWidth = line;
-  ctx.strokeStyle = stroke;
-  ctx.stroke();
-  return ctx.getImageData(0, 0, px, px);
-}
-
-async function loadRecoloredIcon(
-  map: maplibregl.Map,
-  id: string,
-  url: string,
-  fill: string,
-  stroke: string,
-): Promise<boolean> {
-  const response = await fetch(url);
-  if (!response.ok) return false;
-  const svg = await response.text();
-  if (!svg.includes("<svg")) return false;
-  const image = await rasterEntityPin(svg, fill, stroke);
-  if (map.hasImage(id)) map.removeImage(id);
-  map.addImage(id, image, { pixelRatio: ENTITY_PIN_PIXEL_RATIO });
-  return true;
-}
-
-function installSymbolPin(
-  map: maplibregl.Map,
-  type: EntityTypeKey,
-  sourceId: string,
-  offset: [number, number],
-  clustered: boolean,
-  iconImage: string | ["get", "pin"],
-): void {
-  if (!map.getLayer(pinPointLayerId(type))) return;
-  const beforeId = layerAboveId(
-    (map.getStyle().layers ?? []).map((layer) => layer.id),
-    pinPointLayerId(type),
-  );
-  map.removeLayer(pinPointLayerId(type));
-  map.addLayer(
-    entityPinSymbolLayer(type, sourceId, offset, clustered, iconImage),
-    beforeId,
-  );
-}
-
-async function swapCategoryPins(
-  map: maplibregl.Map,
-  args: {
-    type: EntityTypeKey;
-    sourceId: string;
-    offset: [number, number];
-    fill: string;
-    stroke: string;
-    iconUrl: string | undefined;
-    categoryIcons: Readonly<Record<string, string>>;
-    features: FeatureCollection;
-    clustered: boolean;
-  },
-): Promise<boolean> {
-  const slice = featuresOfType(args.features, args.type);
-  const keys = new Set<string>();
-  for (const feature of slice.features) {
-    const key = feature.properties?.kategorie;
-    if (typeof key === "string" && args.categoryIcons[key] !== undefined) {
-      keys.add(key);
-    }
-  }
-  const loaded = new Set<string>();
-  await Promise.all(
-    [...keys].map(async (key) => {
-      const url = args.categoryIcons[key];
-      if (url === undefined) return;
-      try {
-        const ok = await loadRecoloredIcon(
-          map,
-          categoryPinImageId(key),
-          url,
-          args.fill,
-          args.stroke,
-        );
-        if (ok) loaded.add(key);
-      } catch {
-        /* this category stays on the fallback mark */
-      }
-    }),
-  );
-  if (loaded.size === 0 || !map.getLayer(pinPointLayerId(args.type))) {
-    return false;
-  }
-
-  let fallbackId: string | null = null;
-  if (args.iconUrl !== undefined) {
-    try {
-      const ready = await addEntityPinImage(
-        map,
-        args.type,
-        args.iconUrl,
-        args.fill,
-        args.stroke,
-      );
-      if (ready) fallbackId = entityPinImageId(args.type);
-    } catch {
-      fallbackId = null;
-    }
-  }
-  const uncovered = slice.features.some(
-    (feature) =>
-      pinImageIdFor(feature.properties?.kategorie, loaded, fallbackId) === null,
-  );
-  if (uncovered) {
-    fallbackId = circlePinImageId(args.type);
-    if (map.hasImage(fallbackId)) map.removeImage(fallbackId);
-    map.addImage(fallbackId, circlePinImage(args.fill, args.stroke), {
-      pixelRatio: ENTITY_PIN_PIXEL_RATIO,
-    });
-  }
-
-  const source = map.getSource(args.sourceId) as GeoJSONSource | undefined;
-  if (source === undefined || !map.getLayer(pinPointLayerId(args.type))) {
-    return false;
-  }
-  source.setData({
-    type: "FeatureCollection",
-    features: slice.features.map((feature) => ({
-      ...feature,
-      properties: {
-        ...feature.properties,
-        pin: pinImageIdFor(feature.properties?.kategorie, loaded, fallbackId),
-      },
-    })),
-  });
-  installSymbolPin(map, args.type, args.sourceId, args.offset, args.clustered, [
-    "get",
-    "pin",
-  ]);
-  return true;
-}
-
-async function replacePointLayer(
-  map: maplibregl.Map,
-  args: {
-    type: EntityTypeKey;
-    sourceId: string;
-    offset: [number, number];
-    fill: string;
-    stroke: string;
-    iconUrl: string | undefined;
-    useCategories: boolean;
-    categoryIcons: Readonly<Record<string, string>>;
-    features: FeatureCollection;
-    clustered: boolean;
-  },
-): Promise<void> {
-  try {
-    if (args.useCategories && (await swapCategoryPins(map, args))) return;
-    if (args.iconUrl === undefined) return;
-    const ready = await addEntityPinImage(
-      map,
-      args.type,
-      args.iconUrl,
-      args.fill,
-      args.stroke,
-    );
-    if (!ready) return;
-    installSymbolPin(
-      map,
-      args.type,
-      args.sourceId,
-      args.offset,
-      args.clustered,
-      entityPinImageId(args.type),
-    );
-  } catch {
-    /* keep the circle pin */
-  }
-}
-
-async function addEntityPinImage(
-  map: maplibregl.Map,
-  type: EntityTypeKey,
-  url: string | undefined,
-  fill: string,
-  halo: string,
-): Promise<boolean> {
-  if (url === undefined) return false;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`icon ${response.status}`);
-  const svg = await response.text();
-  if (!svg.includes("<svg")) throw new Error("icon not svg");
-  const image = await rasterEntityPin(svg, fill, halo);
-  const id = entityPinImageId(type);
-  if (map.hasImage(id)) map.removeImage(id);
-  map.addImage(id, image, { pixelRatio: ENTITY_PIN_PIXEL_RATIO });
-  return true;
 }
 
 export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
@@ -569,6 +385,21 @@ export function initialCameraOptions(
   return { center: [0, 0], zoom: 1 };
 }
 
+/** Quartier fill is primary-light at 40%. The line is ink at 1.6px. */
+export function quartierOutlinePaint(colors: { fill: string; line: string }): {
+  fillColor: string;
+  fillOpacity: number;
+  lineColor: string;
+  lineWidth: number;
+} {
+  return {
+    fillColor: colors.fill,
+    fillOpacity: 0.4,
+    lineColor: colors.line,
+    lineWidth: 1.6,
+  };
+}
+
 export function mountKarte(opts: {
   container: HTMLElement;
   features: FeatureCollection;
@@ -579,12 +410,55 @@ export function mountKarte(opts: {
   emptyNote?: HTMLElement | null;
   back?: HTMLElement | null;
   mode?: KarteMode;
-  entityIcons?: Partial<Record<EntityTypeKey, string>>;
-  categoryIcons?: Readonly<Record<string, string>>;
+  layout?: string;
+  kreis?: number | null;
+  kamera?: CameraConfig;
 }): maplibregl.Map {
   const mode: KarteMode = opts.mode ?? "browse";
+  const layout = resolveKarteLayout(mode, opts.layout);
+  const strip = layout === "streifen";
+  const heroLayout =
+    layout === "hero-start" || layout === "hero-kreis" ? layout : null;
+  const hero = heroLayout !== null;
+  const reducedMotion =
+    (strip || hero) &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let flat = reducedMotion;
+  const kreis = opts.kreis ?? null;
+  const kamera = opts.kamera ?? { stadt: null, kreis: new Map() };
+  const canvasPx = () => opts.container.clientWidth || window.innerWidth;
+  const stripCamera = () =>
+    stripCameraFor({
+      kreis,
+      canvasPx: canvasPx(),
+      config: kamera,
+      reducedMotion: false,
+      flat,
+    });
+  const heroCamera = () => {
+    if (heroLayout === null) {
+      throw new Error("hero camera");
+    }
+    return heroCameraFor({
+      layout: heroLayout,
+      kreis,
+      canvasPx: canvasPx(),
+      config: kamera,
+      reducedMotion,
+      flat,
+    });
+  };
+  const vollbildCamera = () =>
+    vollbildCameraFor({
+      kreis,
+      canvasPx: canvasPx(),
+      config: kamera,
+      reducedMotion: false,
+      flat,
+    });
+  let areaBounds: maplibregl.LngLatBounds | null = null;
+  let vollbild: ReturnType<typeof bindKarteVollbild> | null = null;
   const sole = soleEntityType(opts.features.features);
-  const categoryIcons = opts.categoryIcons ?? {};
   maplibregl.setWorkerUrl(workerUrl);
   registerPmtilesProtocol();
 
@@ -592,7 +466,7 @@ export function mountKarte(opts: {
   const { fill: pinFill, stroke: pinStroke } = resolveMapPinColors(
     opts.container.dataset.pinColor,
     opts.container.dataset.pinStrokeColor,
-    rootStyle.getPropertyValue("--color-primary"),
+    rootStyle.getPropertyValue("--color-type-treffpunkt"),
     rootStyle.getPropertyValue("--color-ink"),
   );
   const markerColors = typeMarkerColors(
@@ -601,34 +475,159 @@ export function mountKarte(opts: {
     pinStroke,
   );
 
+  // The canvas is still the closed strip here. Fullscreen padding is taller
+  // than that strip, so the first fit would miss and leave the world view.
+  const openingCamera = strip ? stripCamera() : hero ? heroCamera() : null;
   const map = new maplibregl.Map({
     container: opts.container,
     style: { version: 8, sources: {}, layers: [] },
-    ...initialCameraOptions(opts.initialBounds),
-    attributionControl: {
-      compact: true,
-      customAttribution: opts.attribution,
-    },
+    ...((strip || hero) && openingCamera
+      ? {
+          ...(opts.initialBounds
+            ? {
+                bounds: opts.initialBounds,
+                fitBoundsOptions: stripFitBoundsOptions(openingCamera),
+              }
+            : { center: [0, 0] as [number, number], zoom: 1 }),
+          // MapLibre clamps pitch to 60 unless maxPitch is raised. The wide strip is 62.
+          maxPitch: STRIP_MAX_PITCH,
+          ...STRIP_MAP_GESTURES,
+          boxZoom: false,
+          dragRotate: false,
+          touchPitch: false,
+          attributionControl: false,
+        }
+      : {
+          ...initialCameraOptions(opts.initialBounds),
+          attributionControl: {
+            compact: true,
+            customAttribution: opts.attribution,
+          },
+        }),
   });
 
-  if (opts.initialBounds) jumpToDefaultBounds(map, opts.initialBounds, mode);
+  if (!strip && !hero && opts.initialBounds) {
+    jumpToDefaultBounds(map, opts.initialBounds, mode);
+  }
 
   map.setStyle(opts.styleUrl, {
     transformStyle: styleWithLocalPmtiles(opts.styleUrl),
   });
-  map.addControl(new maplibregl.NavigationControl(), "top-right");
-  const controlLabels: Record<string, string> = {
-    "maplibregl-ctrl-zoom-in": "Hineinzoomen",
-    "maplibregl-ctrl-zoom-out": "Herauszoomen",
-    "maplibregl-ctrl-compass": "Norden",
-  };
-  for (const [className, label] of Object.entries(controlLabels)) {
-    const button = map.getContainer().querySelector(`.${className}`);
-    if (!(button instanceof HTMLElement)) {
-      continue;
+  if (karteShowsNavigationControl(layout)) {
+    map.addControl(new maplibregl.NavigationControl(), "top-right");
+    const controlLabels: Record<string, string> = {
+      "maplibregl-ctrl-zoom-in": "Hineinzoomen",
+      "maplibregl-ctrl-zoom-out": "Herauszoomen",
+      "maplibregl-ctrl-compass": "Norden",
+    };
+    for (const [className, label] of Object.entries(controlLabels)) {
+      const button = map.getContainer().querySelector(`.${className}`);
+      if (!(button instanceof HTMLElement)) {
+        continue;
+      }
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
     }
-    button.setAttribute("aria-label", label);
-    button.setAttribute("title", label);
+  }
+
+  if (strip) {
+    const wrap = opts.container.closest("[data-karte-wrap]");
+    const header = wrap?.closest(".page-shell")?.querySelector(".site-header");
+    const controls = wrap?.querySelector<HTMLElement>("[data-karte-steuerung]");
+    if (header instanceof HTMLElement && controls) {
+      const place = () => {
+        controls.style.top = `${Math.round(header.getBoundingClientRect().height) + 12}px`;
+      };
+      place();
+      window.addEventListener("resize", place);
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(place).observe(header);
+      }
+    }
+    wrap
+      ?.querySelector("[data-karte-zoom='in']")
+      ?.addEventListener("click", () => {
+        map.zoomIn();
+      });
+    wrap
+      ?.querySelector("[data-karte-zoom='out']")
+      ?.addEventListener("click", () => {
+        map.zoomOut();
+      });
+    const neigung = wrap?.querySelector<HTMLButtonElement>(
+      "[data-karte-neigung]",
+    );
+    if (neigung) {
+      neigung.setAttribute("aria-pressed", flat ? "true" : "false");
+      neigung.addEventListener("click", () => {
+        flat = neigung.getAttribute("aria-pressed") !== "true";
+        neigung.setAttribute("aria-pressed", flat ? "true" : "false");
+        const pitch = (vollbild?.isOpen() ? vollbildCamera() : stripCamera())
+          .pitch;
+        if (reducedMotion) map.jumpTo({ pitch });
+        else map.easeTo({ pitch });
+      });
+    }
+    const vergroessern = wrap?.querySelector<HTMLButtonElement>(
+      "[data-karte-vergroessern]",
+    );
+    if (vergroessern && wrap instanceof HTMLElement) {
+      vollbild = bindKarteVollbild({
+        win: window,
+        wrap,
+        container: opts.container,
+        button: vergroessern,
+        map,
+        cameraFor: (context) =>
+          context === "vollbild" ? vollbildCamera() : stripCamera(),
+        bounds: () => {
+          if (areaBounds && !areaBounds.isEmpty()) return areaBounds;
+          return opts.initialBounds ?? null;
+        },
+        toggleGestures: strip,
+        reducedMotion: () =>
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      });
+    }
+    map.getCanvasContainer().addEventListener(
+      "touchmove",
+      (event) => {
+        stripForwardsTouchMove(event);
+      },
+      { passive: true },
+    );
+  }
+
+  if (hero) {
+    const wrap = opts.container.closest("[data-karte-wrap]");
+    const vergroessern = wrap?.querySelector<HTMLButtonElement>(
+      "[data-karte-vergroessern]",
+    );
+    if (vergroessern && wrap instanceof HTMLElement) {
+      vollbild = bindKarteVollbild({
+        win: window,
+        wrap,
+        container: opts.container,
+        button: vergroessern,
+        map,
+        cameraFor: (context) =>
+          context === "vollbild" ? vollbildCamera() : heroCamera(),
+        bounds: () => {
+          if (areaBounds && !areaBounds.isEmpty()) return areaBounds;
+          return opts.initialBounds ?? null;
+        },
+        toggleGestures: true,
+        reducedMotion: () =>
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      });
+    }
+    map.getCanvasContainer().addEventListener(
+      "touchmove",
+      (event) => {
+        stripForwardsTouchMove(event);
+      },
+      { passive: true },
+    );
   }
 
   const list = opts.list;
@@ -637,16 +636,15 @@ export function mountKarte(opts: {
   const bindViewportCards =
     list != null && emptyNote != null
       ? () => {
-          const box = map.getBounds();
-          const west = box.getWest();
-          const south = box.getSouth();
-          const east = box.getEast();
-          const north = box.getNorth();
+          const container = map.getContainer();
+          const fullscreen =
+            container.getAttribute("data-karte-vollbild") === "true";
+          const cssWidth = canvasCssSize(map.getCanvas()).width;
+          const ring = viewportRing(map, viewportFadePx(cssWidth, fullscreen));
           if (
-            !Number.isFinite(west) ||
-            !Number.isFinite(south) ||
-            !Number.isFinite(east) ||
-            !Number.isFinite(north)
+            !ring.every(
+              ([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat),
+            )
           ) {
             return;
           }
@@ -658,12 +656,7 @@ export function mountKarte(opts: {
           applyViewportCardFilter({
             list,
             pinIds,
-            inBoundsIds: idsInBounds(opts.features, {
-              west,
-              south,
-              east,
-              north,
-            }),
+            inBoundsIds: idsInPolygon(opts.features, ring),
             emptyNote,
           });
           if (back) dismissPinnedCardIfHidden(list, back);
@@ -671,6 +664,48 @@ export function mountKarte(opts: {
       : null;
 
   map.on("load", () => {
+    if (hero) opts.container.dataset.karteGeladen = "true";
+    const quartierRaw = opts.container.dataset.quartier;
+    if (quartierRaw) {
+      try {
+        const collection = JSON.parse(quartierRaw) as FeatureCollection;
+        if (
+          collection.type === "FeatureCollection" &&
+          collection.features.length > 0
+        ) {
+          const paint = quartierOutlinePaint({
+            fill:
+              rootStyle.getPropertyValue("--color-primary-light").trim() ||
+              "#cbe9f5",
+            line: rootStyle.getPropertyValue("--color-ink").trim() || "#000000",
+          });
+          map.addSource("quartier-outline", {
+            type: "geojson",
+            data: collection,
+          });
+          map.addLayer({
+            id: "quartier-outline-fill",
+            type: "fill",
+            source: "quartier-outline",
+            paint: {
+              "fill-color": paint.fillColor,
+              "fill-opacity": paint.fillOpacity,
+            },
+          });
+          map.addLayer({
+            id: "quartier-outline-line",
+            type: "line",
+            source: "quartier-outline",
+            paint: {
+              "line-color": paint.lineColor,
+              "line-width": paint.lineWidth,
+            },
+          });
+        }
+      } catch {
+        // A bad embed leaves the basemap in place.
+      }
+    }
     for (const type of PIN_DRAW_ORDER) {
       const sourceId = pinSourceId(type);
       map.addSource(
@@ -679,63 +714,14 @@ export function mountKarte(opts: {
       );
       const offset = viewPinOffset(type, mode, sole);
       const { fill, stroke } = markerColors[type];
-      if (karteAddsClusterUi(mode)) {
-        map.addLayer({
-          id: pinClusterLayerId(type),
-          type: "circle",
-          source: sourceId,
-          filter: ["has", "point_count"],
-          paint: {
-            "circle-color": fill,
-            "circle-radius": [
-              "step",
-              ["get", "point_count"],
-              18,
-              10,
-              24,
-              40,
-              30,
-            ],
-            "circle-stroke-color": stroke,
-            "circle-stroke-width": 2,
-            "circle-translate": offset,
-            "circle-translate-anchor": "viewport",
-          },
-        });
+      const clustered = karteAddsClusterUi(mode);
+      if (clustered) {
+        map.addLayer(clusterPinLayerSpec(type, fill, stroke, offset));
         map.addLayer(clusterCountLayer(type, stroke, offset));
       }
-      const pointLayer: maplibregl.CircleLayerSpecification = {
-        id: pinPointLayerId(type),
-        type: "circle",
-        source: sourceId,
-        paint: {
-          "circle-color": fill,
-          "circle-radius": 7,
-          "circle-stroke-width": 2,
-          "circle-stroke-color": stroke,
-          "circle-translate": offset,
-          "circle-translate-anchor": "viewport",
-        },
-      };
-      if (karteAddsClusterUi(mode)) {
-        pointLayer.filter = ["!", ["has", "point_count"]];
-      }
-      map.addLayer(pointLayer);
-      const iconUrl = opts.entityIcons?.[type];
-      const useCategories = sole === type;
-      if (!useCategories && iconUrl === undefined) continue;
-      void replacePointLayer(map, {
-        type,
-        sourceId,
-        offset,
-        fill,
-        stroke,
-        iconUrl,
-        useCategories,
-        categoryIcons,
-        features: opts.features,
-        clustered: karteAddsClusterUi(mode),
-      });
+      map.addLayer(
+        unclusteredPinLayerSpec(type, fill, stroke, offset, clustered),
+      );
     }
 
     const bounds = new maplibregl.LngLatBounds();
@@ -747,14 +733,87 @@ export function mountKarte(opts: {
       }
     }
     if (!bounds.isEmpty()) {
-      const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
-      if (camera && typeof camera.zoom === "number") {
-        map.easeTo({ ...camera, zoom: zoomAfterFit(camera.zoom, mode) });
+      areaBounds = bounds;
+      if (strip && vollbild?.isOpen()) {
+        vollbild.frame(false);
+      } else if (strip) {
+        map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
+      } else if (hero) {
+        const area = opts.initialBounds ?? bounds;
+        if (opts.initialBounds) {
+          areaBounds = new maplibregl.LngLatBounds(opts.initialBounds);
+        }
+        if (vollbild?.isOpen()) vollbild.frame(false);
+        else map.fitBounds(area, stripFitBoundsOptions(heroCamera()));
       } else {
-        fitBoundsThenApplyModeZoom(map, bounds, mode);
+        const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
+        if (camera && typeof camera.zoom === "number") {
+          map.easeTo({ ...camera, zoom: zoomAfterFit(camera.zoom, mode) });
+        } else {
+          fitBoundsThenApplyModeZoom(map, bounds, mode);
+        }
       }
     } else if (opts.initialBounds) {
-      jumpToDefaultBounds(map, opts.initialBounds, mode);
+      if (strip && vollbild?.isOpen()) {
+        vollbild.frame(false);
+      } else if (strip) {
+        map.fitBounds(opts.initialBounds, stripFitBoundsOptions(stripCamera()));
+      } else if (hero) {
+        areaBounds = new maplibregl.LngLatBounds(opts.initialBounds);
+        if (vollbild?.isOpen()) vollbild.frame(false);
+        else {
+          map.fitBounds(
+            opts.initialBounds,
+            stripFitBoundsOptions(heroCamera()),
+          );
+        }
+      } else {
+        jumpToDefaultBounds(map, opts.initialBounds, mode);
+      }
+    }
+
+    if (strip) {
+      let bucket = cameraWidthFor(
+        opts.container.clientWidth || window.innerWidth,
+      );
+      map.on("resize", () => {
+        const next = cameraWidthFor(
+          opts.container.clientWidth || window.innerWidth,
+        );
+        if (next === bucket) return;
+        bucket = next;
+        if (vollbild?.isOpen()) {
+          vollbild.frame(false);
+          return;
+        }
+        if (!bounds.isEmpty()) {
+          map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
+        } else if (opts.initialBounds) {
+          map.fitBounds(
+            opts.initialBounds,
+            stripFitBoundsOptions(stripCamera()),
+          );
+        }
+      });
+    }
+
+    if (hero) {
+      let bucket = cameraWidthFor(
+        opts.container.clientWidth || window.innerWidth,
+      );
+      map.on("resize", () => {
+        const next = cameraWidthFor(
+          opts.container.clientWidth || window.innerWidth,
+        );
+        if (next === bucket) return;
+        bucket = next;
+        if (vollbild?.isOpen()) {
+          vollbild.frame(false);
+          return;
+        }
+        const area = opts.initialBounds ?? (bounds.isEmpty() ? null : bounds);
+        if (area) map.fitBounds(area, stripFitBoundsOptions(heroCamera()));
+      });
     }
 
     if (bindViewportCards) {
@@ -766,7 +825,12 @@ export function mountKarte(opts: {
     }
   });
 
-  if (karteAddsClusterUi(mode)) {
+  if (
+    karteAddsClusterUi(mode) &&
+    (kartePinsClickable(layout) || strip || hero)
+  ) {
+    const fullscreenNow = () =>
+      opts.container.getAttribute("data-karte-vollbild") === "true";
     const clusterLayerIds = PIN_DRAW_ORDER.flatMap((type) => [
       pinClusterLayerId(type),
       pinClusterCountLayerId(type),
@@ -798,6 +862,15 @@ export function mountKarte(opts: {
 
     for (const layerId of clusterLayerIds) {
       map.on("click", layerId, async (event) => {
+        if (
+          pinClickAction({
+            strip: strip || hero,
+            fullscreen: fullscreenNow(),
+            hasCardTarget: false,
+          }) === "ignore"
+        ) {
+          return;
+        }
         const feature = event.features?.find(
           (candidate) => candidate.geometry.type === "Point",
         );
@@ -835,7 +908,13 @@ export function mountKarte(opts: {
         if (typeof lon !== "number" || typeof lat !== "number") return;
 
         const pinId = clicked.properties?.id;
-        if (list && back && typeof pinId === "string") {
+        const action = pinClickAction({
+          strip: strip || hero,
+          fullscreen: fullscreenNow(),
+          hasCardTarget: Boolean(list && back && typeof pinId === "string"),
+        });
+        if (action === "ignore") return;
+        if (action === "card" && list && back && typeof pinId === "string") {
           const card = revealPinnedCard({ list, id: pinId, back });
           if (!card) return;
           scrollMapTarget(card);
@@ -879,6 +958,15 @@ export function mountKarte(opts: {
 
     for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
       map.on("mouseenter", layer, () => {
+        if (
+          pinClickAction({
+            strip: strip || hero,
+            fullscreen: fullscreenNow(),
+            hasCardTarget: false,
+          }) === "ignore"
+        ) {
+          return;
+        }
         map.getCanvas().style.cursor = "pointer";
       });
       map.on("mouseleave", layer, () => {

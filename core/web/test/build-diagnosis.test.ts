@@ -246,7 +246,14 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "utf8",
       );
       expectSiteKopf(treffKarte);
-      expectHiddenFilterHeading(treffKarte, "Treffpunkte");
+      // why: Treffpunkte-Karte uses the visible sentence as its only h1.
+      expect(treffKarte).toMatch(/<h1 class="satz-titel"/);
+      expect(treffKarte).toContain("ganz Zürich");
+      expect(treffKarte).toContain('href="#filter-blatt"');
+      expect(treffKarte).not.toMatch(
+        /<h1 class="visually-hidden">\s*Treffpunkte\s*<\/h1>/,
+      );
+      expect(treffKarte).not.toContain('class="filter-bar"');
       expect(treffKarte).not.toContain('aria-label="Ansicht"');
       expect(treffKarte).not.toContain('href="/de/liste/treffpunkt/"');
       expect(treffKarte).toContain(
@@ -369,11 +376,11 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(heuteAgendaResponse.status).toBe(200);
       const heuteAgenda = await heuteAgendaResponse.text();
-      expectHiddenFilterHeading(heuteAgenda, "Aktivitäten");
+      expect(heuteAgenda).toMatch(/<h1 class="satz-titel"/);
+      expect(heuteAgenda).toContain("ab heute");
+      expect(heuteAgenda).not.toContain('aria-label="Ansicht"');
       expect(heuteAgenda).toContain(">Kurs</a>");
       expect(heuteAgenda).not.toContain("Deutsche Reihe ohne Start");
-      expect(ansichtHtml(heuteAgenda)).not.toContain("Liste");
-      expect(ansichtHtml(heuteAgenda)).toContain("Karte");
       expect(heuteAgenda).toContain('href="/de/karte/aktivitaet/"');
 
       const heuteListeResponse = await fetchSsr(
@@ -397,12 +404,12 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         /no-store/,
       );
       const treffZeit = await treffZeitResponse.text();
-      expectHiddenFilterHeading(treffZeit, "Treffpunkte");
+      // why: Treffpunkte-Karte no longer has a hidden heading or FilterBar time chips.
+      expect(treffZeit).toMatch(/<h1 class="satz-titel"/);
+      expect(treffZeit).toContain("ganz Zürich");
+      expect(treffZeit).not.toContain('class="filter-bar"');
+      expect(treffZeit).not.toContain(">Heute<");
       expect(treffZeit).toContain('href="/de/treffpunkt/park/"');
-      const treffZeitFilter = treffZeit.slice(
-        treffZeit.indexOf('aria-label="Filter"'),
-      );
-      expect(treffZeitFilter).not.toContain("Heute");
       expect(treffZeit).not.toContain('aria-label="Ansicht"');
       const treffZeitPortal = portalNavHtml(treffZeit);
       expect(treffZeitPortal).toContain('href="/de/agenda/aktivitaet/"');
@@ -433,8 +440,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(heuteKarteResponse.status).toBe(200);
       const heuteKarte = await heuteKarteResponse.text();
-      expect(ansichtHtml(heuteKarte)).not.toContain("Liste");
-      expect(ansichtHtml(heuteKarte)).toContain("Karte");
+      // why: Aktivitäten-Karte drops Ansicht from the header; the sheet still links to Agenda.
+      const heuteKarteHeader = heuteKarte.slice(
+        heuteKarte.indexOf("<header"),
+        heuteKarte.indexOf("</header>"),
+      );
+      expect(heuteKarteHeader).not.toContain('aria-label="Ansicht"');
+      expect(heuteKarte).not.toContain('class="filter-bar"');
       expect(heuteKarte).toContain('href="/de/agenda/aktivitaet/"');
 
       for (const rel of [

@@ -1,0 +1,284 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import type { FilterState } from "../src/lib/filter/state";
+import { webRoot } from "./helpers/build-harness";
+
+function bare(over: Partial<FilterState> = {}): FilterState {
+  return {
+    typ: null,
+    kategorien: [],
+    quartier: null,
+    kreis: null,
+    zeit: null,
+    page: 1,
+    ...over,
+  };
+}
+
+function headings(html: string): string[] {
+  return [...html.matchAll(/<h2\b[^>]*>([^<]*)<\/h2>/g)].map((match) =>
+    (match[1] ?? "").trim(),
+  );
+}
+
+describe("Filter sheet, bar, and sentence HTML", () => {
+  let renderBlatt: (props: Record<string, unknown>) => Promise<string>;
+  let renderLeiste: (props: Record<string, unknown>) => Promise<string>;
+  let renderSatz: (props: Record<string, unknown>) => Promise<string>;
+  let closeServer: (() => Promise<void>) | null = null;
+
+  beforeAll(async () => {
+    process.env.CHREISPLUS_INSTANCE = join(webRoot, "../../instance-zuerich");
+    const { getViteConfig } = await import("astro/config");
+    const { experimental_AstroContainer: AstroContainer } = await import(
+      "astro/container"
+    );
+    const { createServer } = await import("vite");
+    const viteConfig = await getViteConfig(
+      {},
+      { configFile: false, root: webRoot, srcDir: "./src" },
+    )({ mode: "test", command: "serve" });
+    const server = await createServer(viteConfig);
+    await server.pluginContainer.buildStart({});
+    const blatt = (
+      await server.ssrLoadModule("/src/components/FilterBlatt.astro")
+    ).default;
+    const leiste = (
+      await server.ssrLoadModule("/src/components/FilterLeiste.astro")
+    ).default;
+    const satz = (await server.ssrLoadModule("/src/components/SatzTitel.astro"))
+      .default;
+    const container = await AstroContainer.create();
+    renderBlatt = (props) => container.renderToString(blatt, { props });
+    renderLeiste = (props) => container.renderToString(leiste, { props });
+    renderSatz = (props) => container.renderToString(satz, { props });
+    closeServer = () => server.close();
+  });
+
+  afterAll(async () => {
+    await closeServer?.();
+  });
+
+  it("renders the agenda activity sheet with Was, Ansicht, and Ab wann", async () => {
+    const html = await renderBlatt({
+      state: bare({
+        typ: "aktivitaet",
+        kategorien: ["spielen"],
+        kreis: 2,
+      }),
+      base: "/",
+      mount: "agenda",
+      von: null,
+      today: "2026-11-04",
+      mitWas: true,
+    });
+
+    expect(headings(html)).toEqual([
+      "Was",
+      "Ansicht",
+      "Ab wann",
+      "Ort",
+      "Was möchtest du machen?",
+    ]);
+    expect(html).toContain('id="filter-blatt"');
+    expect(html).toContain('method="get"');
+    expect(html).toContain('action="/de/filter/"');
+    expect(html).toMatch(/name="mount"\s+value="agenda"/);
+    expect(html).toMatch(/name="typ"\s+value="aktivitaet"/);
+    expect(html).not.toMatch(/name="zeit"/);
+    expect(html).toContain('data-filter-section="datum"');
+    expect(html).toContain('data-filter-section="ort"');
+    expect(html).toContain('data-filter-section="kategorie"');
+    expect(html).toContain('value="heute"');
+    expect(html).toContain('value="morgen"');
+    expect(html).toContain('value="wochenende"');
+    expect(html).toContain('type="date"');
+    expect(html).toContain('name="datum"');
+    expect(html).toContain('min="2026-11-04"');
+    expect(html).not.toMatch(/type="date"[^>]*name="von"/);
+    expect(html).not.toMatch(/name="von"[^>]*type="date"/);
+    expect(html).toContain("Ganze Stadt");
+    expect(html).toContain('value="stadt"');
+    expect(html).toContain('value="kreis-2"');
+    expect(html).toContain('value="quartier-enge"');
+    // why: other Kreise stay in the form, hidden, so choosing one can list its Quartiere.
+    expect(html).toContain('value="quartier-rathaus"');
+    expect(html).toMatch(/data-kreis="1"[^>]*\bhidden\b/);
+    expect(html).toContain("Quartier im Kreis 2");
+    expect(html).toMatch(/name="kategorie"\s+value="spielen"/);
+    expect(html).toContain("Alles zurücksetzen");
+    expect(html).toContain("Zurücksetzen");
+    expect(html).toContain(">Anzeigen<");
+    expect(html).toContain('href="/de/agenda/aktivitaet/"');
+    expect(html).toContain(
+      'href="/de/karte/aktivitaet/kategorie/spielen/kreis/2/"',
+    );
+    expect(html).toContain(
+      'href="/de/agenda/aktivitaet/kategorie/spielen/kreis/2/"',
+    );
+    expect(html).toContain(
+      'href="/de/liste/aktivitaet/kategorie/spielen/kreis/2/"',
+    );
+    expect(html).toContain(
+      'href="/de/liste/ressource/kategorie/spielen/kreis/2/"',
+    );
+    expect(html).toContain(
+      'href="/de/karte/treffpunkt/kategorie/spielen/kreis/2/"',
+    );
+    expect(html.match(/ansicht-toggle__icon/g)).toHaveLength(3);
+    expect(html).toMatch(/<script\b[^>]*type="module"/);
+    expect(
+      readFileSync(join(webRoot, "src/components/FilterBlatt.astro"), "utf8"),
+    ).toContain('src="../scripts/filter-blatt-client.ts"');
+  });
+
+  it("drops Ansicht and Ab wann for Treffpunkte and adds Was only when asked", async () => {
+    const plain = await renderBlatt({
+      state: bare({ typ: "treffpunkt", quartier: "enge", zeit: "woche" }),
+      base: "/",
+      mount: "karte",
+      von: null,
+      today: "2026-11-04",
+    });
+    expect(headings(plain)).toEqual(["Ort", "Was möchtest du machen?"]);
+    expect(plain).not.toContain("Ab wann");
+    expect(plain).not.toContain(">Ansicht<");
+    expect(plain).not.toContain(">Was<");
+    expect(plain).toContain('value="quartier-enge"');
+    expect(plain).toContain("Quartier im Kreis 2");
+    // why: every Kreis is in the sheet so a radio change can show that Kreis's Quartiere.
+    expect(plain).toContain('value="quartier-rathaus"');
+    expect(plain).toMatch(/data-kreis="2"/);
+    expect(plain).not.toMatch(/data-kreis="2"[^>]*\bhidden\b/);
+    expect(plain).toMatch(/data-kreis="1"[^>]*\bhidden\b/);
+    expect(plain).toContain('href="/de/karte/treffpunkt/"');
+    expect(plain).toMatch(/name="zeit"\s+value="woche"/);
+    expect(plain.match(/ansicht-toggle__icon/g)).toBeNull();
+
+    const withWas = await renderBlatt({
+      state: bare({ typ: null }),
+      base: "/",
+      mount: "karte",
+      today: "2026-11-04",
+      mitWas: true,
+    });
+    expect(headings(withWas)).toEqual([
+      "Was",
+      "Ort",
+      "Was möchtest du machen?",
+    ]);
+    expect(withWas).not.toMatch(/name="typ"/);
+    expect(withWas).toContain('href="/de/karte/"');
+    expect(withWas).toContain('href="/de/karte/aktivitaet/"');
+    expect(withWas).toContain('href="/de/liste/ressource/"');
+    expect(withWas).toContain('href="/de/karte/treffpunkt/"');
+    // why: with no Kreis chosen the groups stay in the form, hidden, until a Kreis radio is checked.
+    expect(withWas).toContain("Quartier im Kreis");
+    expect(withWas).toMatch(/data-kreis="2"[^>]*\bhidden\b/);
+  });
+
+  it("checks morgen and a custom datum without a von date input", async () => {
+    const morgen = await renderBlatt({
+      state: bare({ typ: "aktivitaet" }),
+      base: "/",
+      mount: "agenda",
+      von: "2026-11-05",
+      today: "2026-11-04",
+    });
+    expect(morgen).toMatch(
+      /name="von"[^>]*value="morgen"[^>]*checked|value="morgen"[^>]*checked/,
+    );
+    expect(morgen).not.toMatch(/value="heute"[^>]*checked/);
+
+    const custom = await renderBlatt({
+      state: bare({ typ: "aktivitaet" }),
+      base: "/",
+      mount: "agenda",
+      von: "2026-11-12",
+      today: "2026-11-04",
+    });
+    expect(custom).toContain('value="2026-11-12"');
+    expect(custom).toMatch(/name="von"[^>]*value=""/);
+  });
+
+  it("sends Ressourcen reset to the Liste hub", async () => {
+    const html = await renderBlatt({
+      state: bare({ typ: "ressource", kategorien: ["essen"] }),
+      base: "/",
+      mount: "karte",
+      today: "2026-11-04",
+    });
+    expect(headings(html)).toEqual(["Ort", "Was möchtest du machen?"]);
+    expect(html).toContain('href="/de/liste/ressource/"');
+  });
+
+  it("renders the sentence values as dialog links", async () => {
+    const html = await renderSatz({
+      state: bare({
+        typ: "treffpunkt",
+        quartier: "enge",
+        kategorien: ["spielen"],
+      }),
+      mount: "karte",
+      count: 18,
+      von: null,
+      today: "2026-11-04",
+    });
+    expect(html).toContain('<h1 class="satz-titel"');
+    expect(html).toContain('data-mount="karte"');
+    expect(html).toContain("18 Treffpunkte");
+    expect(html).toContain('href="#filter-blatt"');
+    expect(html).toContain('data-filter-section="ort"');
+    expect(html).toContain('data-filter-section="kategorie"');
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toContain('aria-label="Ort ändern: Enge, Kreis 2"');
+    expect(html).toContain(">Enge<");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain('data-filter-section="datum"');
+  });
+
+  it("shows the filter count on the bar and hides the result count on Agenda", async () => {
+    const karte = await renderLeiste({
+      state: bare({
+        typ: "treffpunkt",
+        quartier: "enge",
+        kategorien: ["spielen"],
+      }),
+      mount: "karte",
+      von: null,
+      count: 18,
+    });
+    expect(karte).toContain('class="filter-leiste"');
+    expect(karte).toContain('href="#filter-blatt"');
+    expect(karte).toContain(">Filter<");
+    expect(karte).toContain('aria-label="2 Filter aktiv"');
+    expect(karte).toContain("Karte · Enge · spielen");
+    expect(karte).toContain("18 Treffpunkte");
+    expect(karte).toContain("filter-leiste__zahl");
+
+    const agenda = await renderLeiste({
+      state: bare({ typ: "aktivitaet", kreis: 2 }),
+      mount: "agenda",
+      von: null,
+      count: 142,
+    });
+    expect(agenda).toContain("Agenda · Kreis 2");
+    expect(agenda).toContain('aria-label="1 Filter aktiv"');
+    expect(agenda).not.toContain("filter-leiste__zahl");
+    expect(agenda).not.toContain("142");
+
+    const empty = await renderLeiste({
+      state: bare({ typ: "treffpunkt" }),
+      mount: "karte",
+      von: null,
+      count: 0,
+    });
+    expect(empty).not.toContain("Filter aktiv");
+    expect(empty).toContain("0 Treffpunkte");
+    expect(empty).toMatch(
+      /filter-leiste__badge[^>]*hidden|hidden[^>]*filter-leiste__badge/,
+    );
+  });
+});

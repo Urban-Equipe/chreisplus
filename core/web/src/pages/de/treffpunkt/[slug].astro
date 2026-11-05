@@ -143,8 +143,8 @@ const quelleLinks =
       : [{ href: sourceUrl, text: quelleLinkText(sourceUrl) }];
 const pin = resolveMapPin(entity, byId, base);
 const pins = pinColorsForEntity(entity.entitaet, {
-  primary: theme.primary,
   ink: theme.neutrals.ink,
+  types: theme.types,
 });
 const relatedAk = relatedAktivitaeten(entity.id, entities);
 const remainingAk = relatedAktivitaetenRemaining(

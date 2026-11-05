@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  mapContainerAriaLabel,
+  pinColorsForEntity,
   resolveMapPinColors,
+  typeCountsFromFeatures,
   unclusteredPinPaint,
 } from "../src/lib/karte/pin-colors";
+
+const themeTypes = {
+  aktivitaet: { fill: "#FFF0A0" },
+  ressource: { fill: "#AF91B8" },
+  treffpunkt: { fill: "#F9A70D" },
+};
 
 describe("resolveMapPinColors", () => {
   it("prefers data attributes from Astro over CSS vars", () => {
@@ -28,11 +37,31 @@ describe("resolveMapPinColors", () => {
   });
 });
 
+describe("pinColorsForEntity", () => {
+  it("uses each entity type fill with an ink ring", () => {
+    const colors = { ink: "#000000", types: themeTypes };
+    expect(pinColorsForEntity("aktivitaet", colors)).toEqual({
+      pinColor: "#FFF0A0",
+      pinStrokeColor: "#000000",
+    });
+    expect(pinColorsForEntity("ressource", colors)).toEqual({
+      pinColor: "#AF91B8",
+      pinStrokeColor: "#000000",
+    });
+    expect(pinColorsForEntity("treffpunkt", colors)).toEqual({
+      pinColor: "#F9A70D",
+      pinStrokeColor: "#000000",
+    });
+  });
+});
+
 describe("unclusteredPinPaint", () => {
-  it("paints every entity type primary with an ink ring", () => {
+  it("paints every entity type in its type token with an ink ring", () => {
     const read = (property: string) =>
       ({
-        "--color-primary": "#7DC8E6",
+        "--color-type-aktivitaet": "#FFF0A0",
+        "--color-type-ressource": "#AF91B8",
+        "--color-type-treffpunkt": "#F9A70D",
         "--color-ink": "#000000",
       })[property] ?? "";
     expect(unclusteredPinPaint(read, "#000000", "#FFFFFF")).toEqual({
@@ -40,11 +69,11 @@ describe("unclusteredPinPaint", () => {
         "match",
         ["get", "entitaet"],
         "aktivitaet",
-        "#7DC8E6",
+        "#FFF0A0",
         "ressource",
-        "#7DC8E6",
+        "#AF91B8",
         "treffpunkt",
-        "#7DC8E6",
+        "#F9A70D",
         "#000000",
       ],
       "circle-stroke-color": [
@@ -65,5 +94,47 @@ describe("unclusteredPinPaint", () => {
     const paint = unclusteredPinPaint(() => "  ", "#111111", "#EEEEEE");
     expect(paint["circle-color"]).toContain("#111111");
     expect(paint["circle-stroke-color"]).toContain("#EEEEEE");
+  });
+});
+
+describe("map accessibility labels", () => {
+  it("counts features per type from GeoJSON", () => {
+    expect(
+      typeCountsFromFeatures({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [0, 0] },
+            properties: { entitaet: "treffpunkt" },
+          },
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [0, 0] },
+            properties: { entitaet: "treffpunkt" },
+          },
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [0, 0] },
+            properties: { entitaet: "aktivitaet" },
+          },
+        ],
+      }),
+    ).toEqual({ treffpunkt: 2, aktivitaet: 1, ressource: 0 });
+  });
+
+  it("names types and counts in German with singular forms", () => {
+    expect(
+      mapContainerAriaLabel({ treffpunkt: 12, aktivitaet: 3, ressource: 0 }),
+    ).toBe("Karte: 12 Treffpunkte, 3 Aktivitäten");
+    expect(
+      mapContainerAriaLabel({ treffpunkt: 1, aktivitaet: 1, ressource: 1 }),
+    ).toBe("Karte: 1 Treffpunkt, 1 Aktivität, 1 Ressource");
+  });
+
+  it("falls back to Karte when there are no features", () => {
+    expect(
+      mapContainerAriaLabel({ treffpunkt: 0, aktivitaet: 0, ressource: 0 }),
+    ).toBe("Karte");
   });
 });

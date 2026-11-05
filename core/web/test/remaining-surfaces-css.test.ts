@@ -13,7 +13,8 @@ describe("remaining themed surfaces", () => {
     const start = source("src/styles/start.css");
     const theme = source("src/styles/theme.css");
     expect(start).toContain("font-size: clamp(1.75rem, 4vw, 2.75rem);");
-    expect(start).toContain("font-size: clamp(3rem, 4.2vw, 4.5rem);");
+    // why: the hero title stays on one line, so the wide cap is 3.5rem.
+    expect(start).toContain("font-size: clamp(3rem, 4.2vw, 3.5rem);");
     expect(start).not.toContain("clamp(2rem, 4.5vw, 3.25rem)");
     expect(start).not.toContain("clamp(3.5rem, 4.8vw, 5.25rem)");
     expect(start).toMatch(
