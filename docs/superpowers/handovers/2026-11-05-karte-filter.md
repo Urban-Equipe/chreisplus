@@ -4,9 +4,9 @@
 
 Der Plan `docs/superpowers/plans/2026-11-04-karte-filter-umsetzung.md` nennt `docs/superpowers/handovers/TEMPLATE.md`. Diese Datei ist im Repo als veraltet markiert. Diese Übergabe folgt den Abschnitten 0–4 von `_vorlage.md`.
 
-Paste this into a **new** Cursor chat on repo `Urban-Equipe/chreisplus`, branch `feat/karte-filter`.
+Der Stand liegt auf `feat/karte-filter` im Repo `Urban-Equipe/chreisplus`. Ein Draft-PR nach `main` folgt. Nicht mergen.
 
-**Abgrenzung:** kein Push, kein Merge. Daten, `dist/` und `test-results/` bleiben lokal.
+**Abgrenzung:** Daten, `dist/` und `test-results/` bleiben lokal.
 
 ---
 
