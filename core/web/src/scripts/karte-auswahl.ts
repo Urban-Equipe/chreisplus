@@ -153,9 +153,9 @@ export type AuswahlMap = {
   jumpTo(camera: { center: LngLat }): unknown;
 };
 
-/** The paper fade over the fullscreen map: 200px from 64rem, 222px below. */
-const VOLLBILD_FADE_WIDE = 200;
-const VOLLBILD_FADE_NARROW = 222;
+/** Fullscreen header fade ends at transparent: 246px from 64rem, 262px below. */
+const VOLLBILD_FADE_WIDE = 246;
+const VOLLBILD_FADE_NARROW = 262;
 
 /**
  * Space at the top the card keeps clear. `viewportFadePx` is 0 in fullscreen

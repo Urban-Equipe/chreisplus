@@ -385,11 +385,11 @@ describe("shiftCamera", () => {
 
 describe("auswahlTopInset", () => {
   it("keeps clear of the paper fade over the fullscreen map", () => {
-    // why: viewportFadePx is 0 in fullscreen, but the header fade is 200/222px there.
-    expect(auswahlTopInset(1440, true)).toBe(200);
-    expect(auswahlTopInset(1024, true)).toBe(200);
-    expect(auswahlTopInset(1023, true)).toBe(222);
-    expect(auswahlTopInset(390, true)).toBe(222);
+    // why: fullscreen fade ends at transparent 246px (wide) / 262px (narrow), not solid paper at 200/222.
+    expect(auswahlTopInset(1440, true)).toBe(246);
+    expect(auswahlTopInset(1024, true)).toBe(246);
+    expect(auswahlTopInset(1023, true)).toBe(262);
+    expect(auswahlTopInset(390, true)).toBe(262);
   });
 
   it("keeps the strip's fade when the map is not fullscreen", () => {
