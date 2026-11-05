@@ -261,10 +261,6 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
       );
   }
 
-  .kreis-hero .karte-wrap--hero.karte-wrap--vollbild::before {
-    content: none;
-  }
-
   .kreis-hero__copy {
     left: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-left, 0px));
     position: absolute;
@@ -278,6 +274,63 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
     margin: 0;
     position: absolute;
     top: 556px;
+  }
+}
+
+html:has(.karte-wrap--vollbild) .start-hero.kreis-hero {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  gap: 0.75rem;
+  left: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-left, 0px));
+  margin: 0;
+  min-height: 0;
+  pointer-events: none;
+  position: fixed;
+  top: calc(
+    0.75rem +
+    env(safe-area-inset-top, 0px) +
+    8.5rem *
+    96.19 / 175.45 +
+    0.35rem
+  );
+  width: max-content;
+  z-index: 6;
+}
+
+html:has(.karte-wrap--vollbild) .kreis-hero__copy {
+  align-items: center;
+  display: flex;
+  gap: 0.6rem;
+  order: 0;
+  position: static;
+  width: auto;
+}
+
+html:has(.karte-wrap--vollbild) .kreis-hero .start-hero__lead {
+  display: none;
+}
+
+html:has(.karte-wrap--vollbild) .start-hero.kreis-hero h1 {
+  font-size: 1.25rem;
+}
+
+html:has(.karte-wrap--vollbild) .kreis-legende {
+  left: auto;
+  margin: 0;
+  position: static;
+  top: auto;
+}
+
+@media (min-width: 64rem) {
+  html:has(.karte-wrap--vollbild) .start-hero.kreis-hero {
+    top: calc(
+      0.75rem +
+      env(safe-area-inset-top, 0px) +
+      8rem *
+      96.19 / 175.45 +
+      0.35rem
+    );
   }
 }
 

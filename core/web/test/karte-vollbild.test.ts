@@ -188,12 +188,23 @@ describe("fullscreen css", () => {
     expect(css).toMatch(
       /\.karte-wrap--streifen\.karte-wrap--vollbild \.karte-canvas\s*\{[^}]*touch-action:\s*none/s,
     );
+    // why: the strip's paper fade also covers the fullscreen header, measured from the viewport top.
     expect(css).toMatch(
+      /\.karte-wrap--streifen\.karte-wrap--vollbild::before[\s\S]*?\{[^}]*222px/,
+    );
+    expect(css).toMatch(
+      /@media \(min-width:\s*64rem\)[\s\S]*\.karte-wrap--streifen\.karte-wrap--vollbild::before[\s\S]*?\{[^}]*200px/,
+    );
+    expect(css).not.toMatch(
       /\.karte-wrap--streifen\.karte-wrap--vollbild::before\s*\{[^}]*content:\s*none/s,
     );
   });
 
   it("keeps the sentence and the filter bar above the map", () => {
+    // why: fullscreen used to switch the sentence to position relative, so it jumped onto the pins.
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.satz-titel\s*\{[^}]*position:\s*absolute/s,
+    );
     expect(css).toMatch(
       /html:has\(\.karte-wrap--vollbild\)\s+\.satz-titel\s*\{[^}]*z-index:\s*[5-9]/s,
     );
@@ -205,6 +216,19 @@ describe("fullscreen css", () => {
     );
     expect(css).toMatch(
       /\.karte-wrap--streifen\.karte-wrap--vollbild \.karte-streifen__weit\s*\{[^}]*--filter-leiste/s,
+    );
+  });
+
+  it("fits the fullscreen camera to the pin bounds after the canvas is the viewport", () => {
+    // why: cameraForBounds on the closed strip framed the wider region, and heroes replaced pin bounds with initialBounds.
+    expect(client).toContain("fitBounds");
+    expect(client).toContain("getBoundingClientRect().height");
+    const mount = readFileSync(
+      join(webRoot, "src/scripts/karte-client.ts"),
+      "utf8",
+    );
+    expect(mount).not.toContain(
+      "areaBounds = new maplibregl.LngLatBounds(opts.initialBounds)",
     );
   });
 

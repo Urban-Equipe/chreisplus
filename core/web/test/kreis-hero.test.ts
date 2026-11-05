@@ -147,6 +147,18 @@ describe("Kreis hero page", () => {
     );
   });
 
+  it("collapses the Kreis title and legend onto one line in fullscreen", () => {
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.start-hero\.kreis-hero\s*\{[^}]*display:\s*flex/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.kreis-hero\s+\.start-hero__lead\s*\{[^}]*display:\s*none/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\)\s+\.kreis-legende\s*\{[^}]*position:\s*static/s,
+    );
+  });
+
   it("shows the filter sheet only while the map is fullscreen", () => {
     expect(css).toMatch(
       /\.kreis-hero-filter\s*>\s*\.filter-leiste[\s\S]*display:\s*none/,

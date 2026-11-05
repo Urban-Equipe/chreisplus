@@ -27,10 +27,10 @@ type VollbildCamera = {
 export type VollbildMap = VollbildGestureMap & {
   resize(): void;
   loaded?(): boolean;
-  cameraForBounds(
+  fitBounds(
     bounds: unknown,
-    options: VollbildCamera & { maxZoom: number },
-  ): { bearing?: number; pitch?: number } | null | undefined;
+    options: VollbildCamera & { maxZoom: number; duration: number },
+  ): void;
   easeTo(camera: object): void;
   jumpTo(camera: object): void;
 };
@@ -128,12 +128,11 @@ export function bindKarteVollbild(args: {
       map.resize();
       const camera = args.cameraFor(open ? "vollbild" : "streifen");
       const area = args.bounds();
-      let target: object = camera;
-      const fitted = area
-        ? map.cameraForBounds(area, { ...camera, maxZoom: 15 })
-        : null;
-      if (fitted) target = fitted;
-      if (needsFullscreenRefit(fitted) && refit < 4) {
+      if (
+        open &&
+        wrap.getBoundingClientRect().height < win.innerHeight - 1 &&
+        refit < 4
+      ) {
         refit += 1;
         wrap.ownerDocument.defaultView?.requestAnimationFrame(() => {
           frame(false);
@@ -141,8 +140,13 @@ export function bindKarteVollbild(args: {
         return;
       }
       refit = 0;
-      if (animate && !args.reducedMotion()) map.easeTo(target);
-      else map.jumpTo(target);
+      const duration = animate && !args.reducedMotion() ? 300 : 0;
+      if (area) {
+        map.fitBounds(area, { ...camera, maxZoom: 15, duration });
+        return;
+      }
+      if (duration > 0) map.easeTo(camera);
+      else map.jumpTo(camera);
     } finally {
       framing = false;
     }

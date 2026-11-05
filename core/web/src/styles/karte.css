@@ -520,7 +520,7 @@ html:has(.karte-wrap--vollbild) {
 }
 
 html:has(.karte-wrap--vollbild) .satz-titel {
-  position: relative;
+  position: absolute;
   z-index: 5;
 }
 
@@ -542,8 +542,29 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
   touch-action: none;
 }
 
-.karte-wrap--streifen.karte-wrap--vollbild::before {
-  content: none;
+.karte-wrap--streifen.karte-wrap--vollbild::before,
+.karte-wrap--hero.karte-wrap--vollbild::before {
+  content: "";
+  background: linear-gradient(
+    to bottom,
+    var(--color-paper, #fff) 0,
+    var(--color-paper, #fff) 222px,
+    color-mix(in srgb, var(--color-paper, #fff) 55%, transparent) 240px,
+    transparent 262px
+  );
+}
+
+@media (min-width: 64rem) {
+  .karte-wrap--streifen.karte-wrap--vollbild::before,
+  .karte-wrap--hero.karte-wrap--vollbild::before {
+    background: linear-gradient(
+      to bottom,
+      var(--color-paper, #fff) 0,
+      var(--color-paper, #fff) 200px,
+      color-mix(in srgb, var(--color-paper, #fff) 55%, transparent) 222px,
+      transparent 246px
+    );
+  }
 }
 
 .karte-wrap--streifen.karte-wrap--vollbild .karte-canvas {
@@ -593,10 +614,6 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
   margin: 0;
   transform: none;
   touch-action: none;
-}
-
-.karte-wrap--hero.karte-wrap--vollbild::before {
-  content: none;
 }
 
 .karte-wrap--hero.karte-wrap--vollbild .karte-canvas,

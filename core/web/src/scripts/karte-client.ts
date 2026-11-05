@@ -580,10 +580,7 @@ export function mountKarte(opts: {
         map,
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : stripCamera(),
-        bounds: () => {
-          if (areaBounds && !areaBounds.isEmpty()) return areaBounds;
-          return opts.initialBounds ?? null;
-        },
+        bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
         toggleGestures: strip,
         reducedMotion: () =>
           window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -612,10 +609,7 @@ export function mountKarte(opts: {
         map,
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : heroCamera(),
-        bounds: () => {
-          if (areaBounds && !areaBounds.isEmpty()) return areaBounds;
-          return opts.initialBounds ?? null;
-        },
+        bounds: () => (areaBounds && !areaBounds.isEmpty() ? areaBounds : null),
         toggleGestures: true,
         reducedMotion: () =>
           window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -740,9 +734,6 @@ export function mountKarte(opts: {
         map.fitBounds(bounds, stripFitBoundsOptions(stripCamera()));
       } else if (hero) {
         const area = opts.initialBounds ?? bounds;
-        if (opts.initialBounds) {
-          areaBounds = new maplibregl.LngLatBounds(opts.initialBounds);
-        }
         if (vollbild?.isOpen()) vollbild.frame(false);
         else map.fitBounds(area, stripFitBoundsOptions(heroCamera()));
       } else {
@@ -759,7 +750,6 @@ export function mountKarte(opts: {
       } else if (strip) {
         map.fitBounds(opts.initialBounds, stripFitBoundsOptions(stripCamera()));
       } else if (hero) {
-        areaBounds = new maplibregl.LngLatBounds(opts.initialBounds);
         if (vollbild?.isOpen()) vollbild.frame(false);
         else {
           map.fitBounds(
