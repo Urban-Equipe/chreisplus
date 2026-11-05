@@ -7,6 +7,7 @@ import FilterBlatt from "../../../components/FilterBlatt.astro";
 import FilterLeiste from "../../../components/FilterLeiste.astro";
 import Header from "../../../components/Header.astro";
 import Karte from "../../../components/Karte.astro";
+import KartenAuswahl from "../../../components/KartenAuswahl.astro";
 import KreisHighlight from "../../../components/KreisHighlight.astro";
 import KreisWahlForm from "../../../components/KreisWahlForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
@@ -182,6 +183,7 @@ void Astro.request.url;
             {poster !== null && (
               <img class="karte-hero__poster" src={poster} alt="" />
             )}
+            <KartenAuswahl slot="auswahl" />
           </Karte>
           <div class="kreis-hero__copy">
             <h1>Kreis {knr}</h1>

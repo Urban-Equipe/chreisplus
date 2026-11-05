@@ -34,6 +34,7 @@ import FilterBlatt from "./FilterBlatt.astro";
 import FilterLeiste from "./FilterLeiste.astro";
 import Header from "./Header.astro";
 import Karte from "./Karte.astro";
+import KartenAuswahl from "./KartenAuswahl.astro";
 import KategorieLeiste from "./KategorieLeiste.astro";
 import NavArrow from "./NavArrow.astro";
 import SatzTitel from "./SatzTitel.astro";
@@ -137,7 +138,9 @@ const count = filtered.length;
             kreis={state.kreis}
             quartier={state.quartier}
             quartierJson={outline ? JSON.stringify(outline) : undefined}
-          />
+          >
+            <KartenAuswahl slot="auswahl" />
+          </Karte>
         ) : (
           <>
             <h1 class="visually-hidden">{heading}</h1>
@@ -151,7 +154,9 @@ const count = filtered.length;
               kreis={state.kreis}
             quartier={state.quartier}
             quartierJson={outline ? JSON.stringify(outline) : undefined}
-            />
+            >
+              <KartenAuswahl slot="auswahl" />
+            </Karte>
           </>
         )}
         {satz && (

@@ -140,7 +140,9 @@ const hinweis =
     data-quartier={quartierJson}
     role="application"
     aria-label={mapAriaLabel}
-  ></div>
+  >
+    {mode !== "locator" && <slot name="auswahl" />}
+  </div>
   <slot />
   {(strip || hero) && (
       <div class="karte-streifen__steuerung" data-karte-steuerung>

@@ -39,6 +39,7 @@ import FilterBlatt from "./FilterBlatt.astro";
 import FilterLeiste from "./FilterLeiste.astro";
 import Header from "./Header.astro";
 import Karte from "./Karte.astro";
+import KartenAuswahl from "./KartenAuswahl.astro";
 import NavArrow from "./NavArrow.astro";
 import SiteFuss from "./SiteFuss.astro";
 import StartHighlight from "./StartHighlight.astro";
@@ -169,6 +170,7 @@ void Astro.request.url;
               mitWas
             />
             <FilterLeiste slot="filter" state={heroFilter} mount="karte" />
+            <KartenAuswahl slot="auswahl" />
           </Karte>
           <div class="start-hero__copy">
             {startCopy !== null && (

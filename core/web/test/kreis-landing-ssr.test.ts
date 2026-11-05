@@ -21,7 +21,9 @@ import {
 } from "./helpers/build-harness";
 import { fetchSsr, startSsrServer } from "./helpers/ssr-handler";
 
-function headingText(html: string): string[] {
+function headingText(source: string): string[] {
+  // why: a <template> is inert (the map's pin card fallback), not page structure.
+  const html = source.replace(/<template\b[\s\S]*?<\/template>/g, "");
   return [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((match) =>
     (match[1] ?? "")
       .replace(/<[^>]+>/g, "")

@@ -1,0 +1,96 @@
+/* Pin card of the map. It lives inside the map container, so its pixels are
+   map pixels. The card itself is the Eintrags-Karte (liste.css). */
+.karte-auswahl {
+  box-sizing: border-box;
+  display: flex;
+  inline-size: calc(100% - 32px);
+  position: absolute;
+  z-index: 3;
+}
+
+/* A display rule beats the hidden attribute, so say it again. */
+.karte-auswahl[hidden],
+.karte-auswahl__steg[hidden] {
+  display: none;
+}
+
+.karte-auswahl > .entry-card {
+  max-inline-size: 100%;
+}
+
+@media (min-width: 64rem) {
+  .karte-auswahl {
+    inline-size: 340px;
+  }
+}
+
+.karte-auswahl__steg {
+  background: var(--color-ink, #000000);
+  block-size: 2px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+}
+
+/* The card's stretched link (liste.css) covers the whole card at z-index 1.
+   The media sits above it so the close button takes the click. The media
+   itself ignores the pointer, so a click on the photo reaches the link. */
+.karte-auswahl .entry-card__media {
+  pointer-events: none;
+  z-index: 2;
+}
+
+.karte-auswahl__typ {
+  background: var(--color-paper, #fff);
+  border: 1px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  font-size: 0.875rem;
+  font-weight: 900;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  line-height: 1.2;
+  padding: 0.35rem 0.7rem;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+.karte-auswahl__zu {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  block-size: 2.75rem;
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 0;
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  cursor: pointer;
+  display: inline-flex;
+  inline-size: 2.75rem;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  justify-content: center;
+  padding: 0;
+  pointer-events: auto;
+  position: absolute;
+  z-index: 2;
+}
+
+.karte-auswahl__zu svg {
+  block-size: 1.25rem;
+  inline-size: 1.25rem;
+}
+
+.karte-auswahl__zu:hover {
+  background: var(--color-primary, #000000);
+}
+
+.karte-auswahl__zu:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+/* The time box moves under the close button. */
+.karte-auswahl .entry-card__time {
+  inset-block-start: calc(0.75rem + 2.75rem + 0.5rem);
+}

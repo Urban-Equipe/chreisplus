@@ -34,6 +34,7 @@ import {
   viewportRing,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
+import { bindAuswahl, isSinglePin } from "./karte-auswahl";
 import {
   bindKarteVollbild,
   neigungToggleName,
@@ -1031,6 +1032,11 @@ export function mountKarte(opts: {
     );
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
     let openingPopup = false;
+    const auswahl = bindAuswahl({
+      map,
+      container: opts.container,
+      list: list ?? null,
+    });
 
     if (list && back) {
       back.querySelector("a")?.addEventListener("click", (event) => {
@@ -1125,6 +1131,16 @@ export function mountKarte(opts: {
         hasCardTarget: Boolean(list && back && typeof pinId === "string"),
       });
       if (action === "ignore") return;
+      if (auswahl && isSinglePin(clicked.properties)) {
+        const pinType = typeFromPointLayer(
+          typeof layerId === "string" ? layerId : "",
+        );
+        const shift: [number, number] = pinType
+          ? viewPinOffset(pinType, mode, sole)
+          : [0, 0];
+        auswahl.open(clicked.properties, [lon, lat], shift);
+        return;
+      }
       if (action === "card" && list && back && typeof pinId === "string") {
         const card = revealPinnedCard({ list, id: pinId, back });
         if (!card) return;
