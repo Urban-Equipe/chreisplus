@@ -2,7 +2,10 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadQuartierFeatures } from "../src/lib/export/load-config";
+import {
+  loadAreaOutline,
+  loadQuartierFeatures,
+} from "../src/lib/export/load-config";
 import { quartierOutlinePaint } from "../src/scripts/karte-client";
 import { webRoot } from "./helpers/build-harness";
 
@@ -56,6 +59,47 @@ describe("loadQuartierFeatures", () => {
     ).toBe("Eins");
     expect(loadQuartierFeatures(dir, 2).features).toHaveLength(1);
     expect(loadQuartierFeatures(dir, 9).features).toHaveLength(0);
+  });
+
+  it("returns the filtered Kreis or Quartier outline and nothing for the city", () => {
+    const dir = mkdtempSync(join(tmpdir(), "area-geo-"));
+    const geo = join(dir, "geo");
+    mkdirSync(geo, { recursive: true });
+    writeFileSync(
+      join(geo, "quartiere.geojson"),
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { name: "Enge", kreis: 2 },
+            geometry: { type: "Polygon", coordinates: [] },
+          },
+          {
+            type: "Feature",
+            properties: { name: "Wollishofen", kreis: 2 },
+            geometry: { type: "Polygon", coordinates: [] },
+          },
+          {
+            type: "Feature",
+            properties: { name: "Rathaus", kreis: 1 },
+            geometry: { type: "Polygon", coordinates: [] },
+          },
+        ],
+      }),
+      "utf8",
+    );
+    const enge = loadAreaOutline(dir, { kreis: null, quartier: "enge" });
+    expect(enge).not.toBeNull();
+    if (enge === null) return;
+    expect(enge.features).toHaveLength(1);
+    expect(
+      (enge.features[0] as { properties: { name: string } }).properties.name,
+    ).toBe("Enge");
+    expect(
+      loadAreaOutline(dir, { kreis: 2, quartier: null })?.features,
+    ).toHaveLength(2);
+    expect(loadAreaOutline(dir, { kreis: null, quartier: null })).toBeNull();
   });
 });
 

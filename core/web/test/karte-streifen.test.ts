@@ -349,4 +349,10 @@ describe("strip markup and CSS", () => {
     expect(seite).toContain("kreis={state.kreis}");
     expect(seite).toContain("<FilterBar");
   });
+
+  it("draws the filtered Kreis or Quartier on the strip", () => {
+    // why: the outline used to exist only on the Kreis hero.
+    expect(seite).toContain("loadAreaOutline");
+    expect(seite).toContain("quartierJson={outline");
+  });
 });

@@ -422,9 +422,9 @@ Decided 2026-11-04 on the canvas “Treffpunkte-Karte · Varianten” (chosen: C
 Shipped beside the canvas, on purpose:
 
 - The closed strip keeps the zoom and 2D column from Map controls. Canvas image 01 leaves that column out.
-- A Quartier outline is the Kreis hero, not a polygon on the filtered Karte strip. Canvas image 01 draws one on Enge.
 - `?karte=voll` fits the pins once the canvas is the viewport. The map is created inside the closed strip, and the fullscreen padding does not fit that strip.
 
+- **Area outline:** a filtered Kreis or Quartier draws its boundary on the strip and in full screen, the same paint as the Kreis hero: fill `{colors.primary-light}` at 40%, line ink at 1.6px. The whole city has no outline.
 - **Strip, closed:** the map runs full-bleed from the top of the page, behind the header, with no frame. Height 440px from 64rem (first card row at about 464px), 430px below (cards at about 446px). A paper fade lies over the top so the header and the filter sentence stay legible: solid paper to 200px, 55% at 222px, clear at 246px (below 64rem: 222 / 240 / 262px). The fade is a CSS gradient on an overlay, not a MapLibre layer.
 - **Tilt:** the strip is a tilted view: pitch 62° from 64rem, 55° below. The bearing turns the area across the strip (Kreis 2: 78° wide, −12° narrow). `fitBounds` gets `padding.top` 200 (narrow 250) so no pin sits under the fade. Closed, the map takes no gestures (no drag, scroll zoom or touch pan): it shows where, and it cannot trap the page scroll on mobile.
 - **Strip chrome:** “Karte vergrössern” (secondary button with the expand glyph) bottom-right, the attribution (Regular 0.75rem on paper at 85%) bottom-left, both 16px (narrow 12px) from the edges.

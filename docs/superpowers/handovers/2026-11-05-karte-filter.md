@@ -43,7 +43,6 @@ Abweichungen von der Leinwand, jeweils mit Grund (auch in `DESIGN.md`, Map und F
 - Kein Schliessen-Kreuz. Escape schliesst das Blatt.
 - Kategorien sind Kreise, keine Icons.
 - Die Badge zählt Filtergruppen (Ort, Kategorien, Zeit, Suchtext). Enge plus eine Kategorie ist 2, die Leinwand zählt 3 Labels.
-- Die Quartierfläche liegt auf dem Kreis-Hero, nicht auf dem gefilterten Kartenstreifen. Bild 01 zeichnet Enge als Polygon.
 - `?karte=voll` passt die Pins erst, wenn die Canvas die Viewport-Höhe hat. Beim Erzeugen ist sie noch der geschlossene Streifen; die Vollbild-Polsterung passt dort nicht, der erste Fit landete auf der Welt. Der Frame wartet auf `idle` und wiederholt einen leeren Fit.
 
 Fotos gegen Illustrationen, die eine Karte in der Agenda-Spalte und die Schrift sind Daten und Fonts, kein Layoutfehler.

@@ -230,6 +230,31 @@ export function loadQuartierFeatures(
   return { type: "FeatureCollection", features };
 }
 
+/** Boundary of a filtered Kreis or Quartier. The city has none. */
+export function loadAreaOutline(
+  instanceDir: string,
+  area: { kreis: number | null; quartier: string | null },
+): { type: "FeatureCollection"; features: unknown[] } | null {
+  if (area.quartier !== null && area.quartier !== "") {
+    const { parsed } = readQuartiereGeojson(instanceDir);
+    const features = parsed.features.filter((feature) => {
+      if (feature === null || typeof feature !== "object") return false;
+      const properties = (feature as { properties?: { name?: unknown } })
+        .properties;
+      const name = properties?.name;
+      return (
+        typeof name === "string" && slugifyQuartier(name) === area.quartier
+      );
+    });
+    return features.length > 0 ? { type: "FeatureCollection", features } : null;
+  }
+  if (area.kreis !== null) {
+    const collection = loadQuartierFeatures(instanceDir, area.kreis);
+    return collection.features.length > 0 ? collection : null;
+  }
+  return null;
+}
+
 function parseKameraBearing(
   entry: unknown,
   label: string,

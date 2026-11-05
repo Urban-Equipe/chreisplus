@@ -3,6 +3,7 @@ import { canonicalUrl } from "../lib/detail/paths";
 import { indexById } from "../lib/detail/related";
 import { parseSiteOrigin } from "../lib/detail/site";
 import {
+  loadAreaOutline,
   loadKategorien,
   loadQuartierBounds,
   loadQuartiere,
@@ -57,6 +58,10 @@ const byId = indexById(entities);
 const kategorien = loadKategorien(instanceDir);
 const quartiere = loadQuartiere(instanceDir);
 const initialBounds = loadQuartierBounds(instanceDir);
+const outline = loadAreaOutline(instanceDir, {
+  kreis: state.kreis,
+  quartier: state.quartier,
+});
 const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
 const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
 const now = resolveNow();
@@ -131,6 +136,7 @@ const count = filtered.length;
             pinStrokeColor={clusterPins?.pinStrokeColor}
             kreis={state.kreis}
             quartier={state.quartier}
+            quartierJson={outline ? JSON.stringify(outline) : undefined}
           />
         ) : (
           <>
@@ -144,6 +150,7 @@ const count = filtered.length;
               pinStrokeColor={clusterPins?.pinStrokeColor}
               kreis={state.kreis}
             quartier={state.quartier}
+            quartierJson={outline ? JSON.stringify(outline) : undefined}
             />
           </>
         )}
