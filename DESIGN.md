@@ -459,7 +459,7 @@ Shipped beside the canvas, on purpose:
 
 - The sentence says «im Kreis N». The canvas says «in Kreis N». Quartier stays «in Enge», no place stays «in ganz Zürich».
 - Ansicht on Aktivitäten is Karte, Agenda, and Liste. The canvas shows Karte and Agenda only. Liste is there because the header no longer carries the view switch.
-- The sheet has no close control. Escape closes it and returns focus.
+- Escape, the close control, and a click on the backdrop close the sheet and return focus.
 - Categories are the 44px circles in this section, not icons.
 - The badge counts filter groups (place, categories, time, search text). Enge plus one category is 2. The canvas counts each label, so the same state is 3.
 

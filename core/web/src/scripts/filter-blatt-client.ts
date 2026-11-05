@@ -262,6 +262,18 @@ function mountFilterBlatt(doc: Document): void {
     });
   });
 
+  form
+    .querySelector(".filter-blatt__schliessen")
+    ?.addEventListener("click", () => {
+      dialog.close();
+    });
+
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const view = doc.defaultView;

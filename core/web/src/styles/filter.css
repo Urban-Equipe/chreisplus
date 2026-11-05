@@ -199,6 +199,30 @@ html:has(.filter-leiste :focus) {
   display: flex;
   flex-direction: column;
   margin: 0;
+  position: relative;
+}
+
+.filter-blatt__schliessen {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 0;
+  color: var(--color-ink, #000000);
+  cursor: pointer;
+  display: inline-flex;
+  height: 2.75rem;
+  justify-content: center;
+  padding: 0;
+  position: absolute;
+  inset-block-start: 0.35rem;
+  inset-inline-end: 0.35rem;
+  width: 2.75rem;
+  z-index: 1;
+}
+
+.filter-blatt__schliessen:focus-visible {
+  outline: 3px solid var(--color-ink, #000000);
+  outline-offset: 2px;
 }
 
 .filter-blatt__body {

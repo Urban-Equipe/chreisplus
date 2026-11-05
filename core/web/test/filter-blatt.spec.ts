@@ -154,6 +154,14 @@ test("opens, returns focus on Escape, and Anzeigen goes to the path", async ({
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();
   await opener.click();
+  await page.getByRole("button", { name: "Filter schliessen" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await page.mouse.click(8, 8);
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  await opener.click();
   await page.getByText("Enge", { exact: true }).click();
   await page.getByText("Spielen", { exact: true }).click();
   await page.getByRole("button", { name: "Anzeigen" }).click();

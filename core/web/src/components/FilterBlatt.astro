@@ -101,6 +101,26 @@ const meta = JSON.stringify({
   style={typeStyle}
 >
   <div class="filter-blatt__body">
+    <button
+      type="button"
+      class="filter-blatt__schliessen"
+      aria-label="Filter schliessen"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 18 18"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M2 2l14 14M16 2L2 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        ></path>
+      </svg>
+    </button>
     <p class="filter-blatt__titel">Filter</p>
     {mitWas && (
         <section class="filter-blatt__abschnitt">

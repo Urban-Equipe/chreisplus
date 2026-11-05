@@ -22,6 +22,29 @@ describe("filter.css", () => {
     expect(css).toMatch(/\.filter-leiste\s*\{[^}]*box-shadow:\s*none/s);
   });
 
+  it("draws a 2.75rem close control on the sheet", () => {
+    expect(css).toMatch(
+      /\.filter-blatt__schliessen\s*\{[^}]*width:\s*2\.75rem/s,
+    );
+    expect(css).toMatch(
+      /\.filter-blatt__schliessen\s*\{[^}]*height:\s*2\.75rem/s,
+    );
+    expect(css).toMatch(
+      /\.filter-blatt__schliessen\s*\{[^}]*border:\s*2px solid var\(--color-ink/s,
+    );
+    const astro = readFileSync(
+      join(webRoot, "src/components/FilterBlatt.astro"),
+      "utf8",
+    );
+    const client = readFileSync(
+      join(webRoot, "src/scripts/filter-blatt-client.ts"),
+      "utf8",
+    );
+    expect(astro).toContain('aria-label="Filter schliessen"');
+    expect(client).toContain("dialog.close()");
+    expect(client).toContain("event.target === dialog");
+  });
+
   it("styles the sentence, the sheet, and reduced motion", () => {
     expect(css).toContain("text-wrap: balance");
     expect(css).toContain("2.25rem");
