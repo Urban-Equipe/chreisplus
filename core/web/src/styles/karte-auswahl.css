@@ -153,6 +153,14 @@
 }
 
 @media (max-width: 63.999rem) {
+  .karte-auswahl .entry-card__body > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
   .ort-karte {
     inline-size: calc(100% - 2rem);
     max-block-size: 400px;

@@ -569,4 +569,23 @@ describe("pin card markup and wiring", () => {
     expect(client).not.toContain("panBy");
     expect(read("src/scripts/karte-auswahl.ts")).not.toContain("panBy");
   });
+
+  it("clamps the pin-card description to two lines below 64rem", () => {
+    const css = read("src/styles/karte-auswahl.css");
+    const listeCss = read("src/styles/liste.css");
+    const desc =
+      /@media\s*\(\s*max-width:\s*63\.999rem\s*\)[\s\S]*\.karte-auswahl\s+\.entry-card__body\s*>\s*p\s*\{([^}]*)\}/.exec(
+        css,
+      )?.[1] ?? "";
+    expect(desc).toContain("display: -webkit-box");
+    expect(desc).toContain("-webkit-box-orient: vertical");
+    expect(desc).toContain("-webkit-line-clamp: 2");
+    expect(desc).toContain("line-clamp: 2");
+    expect(desc).toContain("overflow: hidden");
+
+    const gridDesc =
+      /\.entry-card__body\s*>\s*p\s*\{([^}]*)\}/.exec(listeCss)?.[1] ?? "";
+    expect(gridDesc).not.toContain("line-clamp");
+    expect(gridDesc).not.toContain("-webkit-line-clamp");
+  });
 });
