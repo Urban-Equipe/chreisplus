@@ -22,6 +22,32 @@ describe("filter.css", () => {
     expect(css).toMatch(/\.filter-leiste\s*\{[^}]*box-shadow:\s*none/s);
   });
 
+  it("sets Filter and Anzeigen in Black uppercase with the badge inside the button", () => {
+    expect(css).toMatch(
+      /\.filter-leiste__oeffnen,\s*\n\s*\.filter-blatt__anzeigen\s*\{[^}]*font-size:\s*0\.875rem/s,
+    );
+    expect(css).toMatch(
+      /\.filter-leiste__oeffnen,\s*\n\s*\.filter-blatt__anzeigen\s*\{[^}]*font-weight:\s*900/s,
+    );
+    expect(css).toMatch(
+      /\.filter-leiste__oeffnen,\s*\n\s*\.filter-blatt__anzeigen\s*\{[^}]*text-transform:\s*uppercase/s,
+    );
+    const badge = css.match(/\.filter-leiste__badge\s*\{[^}]*\}/s)?.[0] ?? "";
+    expect(badge).toContain("width: 24px");
+    expect(badge).toContain("border: 2px solid");
+    expect(badge).not.toContain("position: absolute");
+    const blatt = readFileSync(
+      join(webRoot, "src/components/FilterBlatt.astro"),
+      "utf8",
+    );
+    expect(blatt).toContain('<h2 class="filter-blatt__titel">Filter</h2>');
+    expect(css).toMatch(/\.filter-blatt__titel\s*\{[^}]*font-size:\s*1\.5rem/s);
+    expect(css).toMatch(/\.filter-blatt__titel\s*\{[^}]*font-weight:\s*900/s);
+    expect(css).toMatch(
+      /\.filter-blatt__titel\s*\{[^}]*text-transform:\s*uppercase/s,
+    );
+  });
+
   it("draws a 2.75rem close control on the sheet", () => {
     expect(css).toMatch(
       /\.filter-blatt__schliessen\s*\{[^}]*width:\s*2\.75rem/s,

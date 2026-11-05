@@ -153,6 +153,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(headingText(html)).toEqual([
       "Empfohlen im Kreis 1",
       "Mittwoch, 02. September 2026",
+      "Filter",
       "Was",
       "Ort",
       "Was möchtest du machen?",
@@ -250,7 +251,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).not.toContain("Demnächst");
       expect(html).toContain('id="stadt-heute"');
       expect(html).toContain('class="activity-day__date"');
+      // why: the sheet title is a heading and sits above Was.
       expect(headingText(html)).toEqual([
+        "Filter",
         "Was",
         "Ort",
         "Was möchtest du machen?",

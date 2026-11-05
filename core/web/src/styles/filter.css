@@ -108,9 +108,10 @@ html:has(.filter-leiste :focus) {
   color: var(--color-ink, #000000);
   cursor: pointer;
   display: inline-flex;
-  font: inherit;
+  font-size: 0.875rem;
   font-weight: 900;
   gap: 0.35rem;
+  text-transform: uppercase;
   justify-content: center;
   min-height: 2.75rem;
   min-width: 2.75rem;
@@ -150,9 +151,6 @@ html:has(.filter-leiste :focus) {
   height: 24px;
   justify-content: center;
   line-height: 1;
-  position: absolute;
-  inset-block-start: -0.45rem;
-  inset-inline-end: -0.45rem;
   width: 24px;
 }
 
@@ -231,10 +229,10 @@ html:has(.filter-leiste :focus) {
 }
 
 .filter-blatt__titel {
-  font-size: 0.875rem;
+  font-size: 1.5rem;
   font-weight: 900;
   margin: 0;
-  padding: 0.75rem 1rem 0;
+  padding: 0.75rem 3.5rem 0 1rem;
   text-transform: uppercase;
 }
 

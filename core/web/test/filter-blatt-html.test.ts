@@ -75,7 +75,9 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       mitWas: true,
     });
 
+    // why: the sheet title is a heading, so it leads the section headings.
     expect(headings(html)).toEqual([
+      "Filter",
       "Was",
       "Ansicht",
       "Ab wann",
@@ -142,7 +144,11 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       von: null,
       today: "2026-11-04",
     });
-    expect(headings(plain)).toEqual(["Ort", "Was möchtest du machen?"]);
+    expect(headings(plain)).toEqual([
+      "Filter",
+      "Ort",
+      "Was möchtest du machen?",
+    ]);
     expect(plain).not.toContain("Ab wann");
     expect(plain).not.toContain(">Ansicht<");
     expect(plain).not.toContain(">Was<");
@@ -165,6 +171,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       mitWas: true,
     });
     expect(headings(withWas)).toEqual([
+      "Filter",
       "Was",
       "Ort",
       "Was möchtest du machen?",
@@ -210,7 +217,11 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       mount: "karte",
       today: "2026-11-04",
     });
-    expect(headings(html)).toEqual(["Ort", "Was möchtest du machen?"]);
+    expect(headings(html)).toEqual([
+      "Filter",
+      "Ort",
+      "Was möchtest du machen?",
+    ]);
     expect(html).toContain('href="/de/liste/ressource/"');
   });
 
