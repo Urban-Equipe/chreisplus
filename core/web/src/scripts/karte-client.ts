@@ -38,6 +38,7 @@ import {
   bindKarteVollbild,
   neigungToggleName,
   pinClickAction,
+  vollbildFitMaxZoom,
 } from "./karte-vollbild";
 import { SITE_HEADER_REVEAL } from "./site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -96,31 +97,110 @@ export function transformStyleWithLocalPmtiles(
   };
 }
 
+const TILE_SIZE = 512;
+
+function mercatorX(lng: number): number {
+  return (lng + 180) / 360;
+}
+
+function mercatorY(lat: number): number {
+  const rad = (lat * Math.PI) / 180;
+  return (1 - Math.log(Math.tan(Math.PI / 4 + rad / 2)) / Math.PI) / 2;
+}
+
+function longitudeFromMercator(x: number): number {
+  return x * 360 - 180;
+}
+
+function latitudeFromMercator(y: number): number {
+  return (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+}
+
+function rotateMercator(
+  x: number,
+  y: number,
+  cx: number,
+  cy: number,
+  degrees: number,
+): [number, number] {
+  const rad = (degrees * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = x - cx;
+  const dy = y - cy;
+  return [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
+}
+
 /**
- * Geographic viewport of a padded city fit. The fullscreen camera leaves the
- * header and the filter bar clear, so the limit is wider than the city.
- * A mislocated pin stays outside. A tiny inner box would blow the limit out.
+ * Geographic viewport of one padded city fit. fitBounds picks a single zoom,
+ * the tighter axis, so the other axis is wider than padding / inner.
+ * Bearing rotates that viewport; the limit is its box. A tiny inner box
+ * would blow the limit out to the next cities, so it falls back to a tenth.
  */
 export function zoomOutLimit(
   bounds: [[number, number], [number, number]],
   viewport: { width: number; height: number },
   padding: { top: number; right: number; bottom: number; left: number },
+  bearing = 0,
 ): [[number, number], [number, number]] {
   const [[west, south], [east, north]] = bounds;
   const spanX = east - west;
   const spanY = north - south;
   const innerW = viewport.width - padding.left - padding.right;
   const innerH = viewport.height - padding.top - padding.bottom;
-  const frac = (pad: number, inner: number) =>
-    inner >= 80 ? pad / inner : 0.12;
+  const tenth = (): [[number, number], [number, number]] => [
+    [west - spanX * 0.12, south - spanY * 0.12],
+    [east + spanX * 0.12, north + spanY * 0.12],
+  ];
+  if (innerW < 80 || innerH < 80 || spanX <= 0 || spanY <= 0) return tenth();
+
+  const cx = (mercatorX(west) + mercatorX(east)) / 2;
+  const cy = (mercatorY(north) + mercatorY(south)) / 2;
+  const corners: [number, number][] = [
+    [mercatorX(west), mercatorY(north)],
+    [mercatorX(east), mercatorY(north)],
+    [mercatorX(east), mercatorY(south)],
+    [mercatorX(west), mercatorY(south)],
+  ].map(([x, y]) => rotateMercator(x, y, cx, cy, -bearing));
+  const xs = corners.map(([x]) => x);
+  const ys = corners.map(([, y]) => y);
+  const fittedW = Math.max(...xs) - Math.min(...xs);
+  const fittedH = Math.max(...ys) - Math.min(...ys);
+  const zoom = Math.min(
+    Math.log2(innerW / (fittedW * TILE_SIZE)),
+    Math.log2(innerH / (fittedH * TILE_SIZE)),
+    vollbildFitMaxZoom(true),
+  );
+  const world = TILE_SIZE * 2 ** zoom;
+  const [shiftX, shiftY] = rotateMercator(
+    (padding.left - padding.right) / 2 / world,
+    (padding.top - padding.bottom) / 2 / world,
+    0,
+    0,
+    bearing,
+  );
+  const viewCx = cx - shiftX;
+  const viewCy = cy - shiftY;
+  const halfW = viewport.width / 2 / world;
+  const halfH = viewport.height / 2 / world;
+  const view = [
+    [-halfW, -halfH],
+    [halfW, -halfH],
+    [halfW, halfH],
+    [-halfW, halfH],
+  ].map(([x, y]) =>
+    rotateMercator(viewCx + x, viewCy + y, viewCx, viewCy, bearing),
+  );
+  const viewXs = view.map(([x]) => x);
+  const viewYs = view.map(([, y]) => y);
   return [
     [
-      west - spanX * frac(padding.left, innerW),
-      south - spanY * frac(padding.bottom, innerH),
+      longitudeFromMercator(Math.min(...viewXs)),
+      latitudeFromMercator(Math.max(...viewYs)),
     ],
     [
-      east + spanX * frac(padding.right, innerW),
-      north + spanY * frac(padding.top, innerH),
+      longitudeFromMercator(Math.max(...viewXs)),
+      latitudeFromMercator(Math.min(...viewYs)),
     ],
   ];
 }
@@ -605,6 +685,7 @@ export function mountKarte(opts: {
     }
     map.resize();
     const canvas = map.getContainer();
+    const camera = vollbildCamera();
     map.setMaxBounds(
       zoomOutLimit(
         zoomLimit,
@@ -612,7 +693,8 @@ export function mountKarte(opts: {
           width: canvas.clientWidth || window.innerWidth,
           height: Math.max(canvas.clientHeight, window.innerHeight),
         },
-        vollbildCamera().padding,
+        camera.padding,
+        camera.bearing,
       ),
     );
   };
