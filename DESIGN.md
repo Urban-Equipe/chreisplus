@@ -508,7 +508,7 @@ Shipped beside the canvas, on purpose:
 
 ### Marker-link (signature)
 
-Text-marker swipe on **every** Eintrags-Karte, detail Quelle (and matching detail outbound links), and the start title. The brush is a layer behind the letters (`::before`, `z-index: -1`); the glyphs stay solid ink and are not masked. Fill is `--color-primary` at 40% opacity, everywhere: cards, detail Quelle and the start title. There is no per-neighbourhood colour assignment any more. The card mark is the neighbourhood name as text, Regular 400, and does not link to the Kreis page. The start title stays Black. Detail Quelle stays a real link. The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges. No underline at rest or hover. Hover: slight brightness lift. Focus on links: 2px ink outline (WCAG 1.4.1 — colour is not the only cue). Do not load brush artwork from a foreign host.
+Text-marker swipe on **every** Eintrags-Karte in the grid, detail Quelle (and matching detail outbound links), and the start title. The map pin card has none: the map already shows the place (see Map selection). The brush is a layer behind the letters (`::before`, `z-index: -1`); the glyphs stay solid ink and are not masked. Fill is `--color-primary` at 40% opacity, everywhere: cards, detail Quelle and the start title. There is no per-neighbourhood colour assignment any more. The card mark is the neighbourhood name as text, Regular 400, and does not link to the Kreis page. The start title stays Black. Detail Quelle stays a real link. The fill is a self-hosted fibrous brush mask (`marker-brush.svg`, SVGBox pen-brushes brush-1): even-odd bristle holes so paper shows through the stroke, rough edges. No underline at rest or hover. Hover: slight brightness lift. Focus on links: 2px ink outline (WCAG 1.4.1 — colour is not the only cue). Do not load brush artwork from a foreign host.
 
 ### Logo
 
@@ -523,7 +523,7 @@ The two-line **chreis / plus** mark of November 2026 with the smiling plus circl
 - **Do** give every map with more than one type a visible legend, and name the type in text in popups and cards.
 - **Do** keep all filters of a Karte or Agenda in the one Filter-Blatt, reachable from the Filterleiste and from each value of the filter sentence.
 - **Do** put ink on every brand fill, and use ink wherever something must read on paper.
-- **Do** keep a marker-link (primary at 40%) on every card and on detail Quelle, with a focus outline, never an underline.
+- **Do** keep a marker-link (primary at 40%) on every grid card and on detail Quelle, with a focus outline, never an underline. The map pin card has no neighbourhood marker.
 - **Do** self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons, the logo SVG) on our hosts.
 - **Do** design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.
 - **Do** use ink `#000000`, paper white, and muted `{colors.muted}` as the neutrals.
