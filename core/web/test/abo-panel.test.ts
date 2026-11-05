@@ -68,10 +68,11 @@ describe("AboPanel integration", () => {
 
   it("places panel after map results and before SiteFuss on karte treffpunkt", () => {
     const html = readDist("de/karte/treffpunkt/index.html");
+    // why: Treffpunkte-Karte adds karte-ergebnisse on the same list for the strip offset.
     expectAboPanelPlacement(html, {
       mount: "karte",
       filterPath: "/treffpunkt/",
-      afterMarkers: ['class="eintrags-liste"'],
+      afterMarkers: ['class="eintrags-liste karte-ergebnisse"'],
     });
     expectPresentedAboFields(
       html,

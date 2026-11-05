@@ -399,3 +399,30 @@
     transition: none;
   }
 }
+
+.page-shell:has(.satz-titel[data-mount="karte"]) > .site-header {
+  margin-block-end: 0;
+}
+
+.satz-titel[data-mount="karte"] {
+  position: absolute;
+  z-index: 2;
+  top: 112px;
+  right: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-right, 0px));
+  left: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-left, 0px));
+  margin: 0;
+}
+
+.page-shell:has(.satz-titel[data-mount="karte"]) > main > .karte-ergebnisse {
+  margin-top: calc(446px - 0.75rem - 8.5rem * 96.19 / 175.45);
+}
+
+@media (min-width: 64rem) {
+  .satz-titel[data-mount="karte"] {
+    top: 136px;
+  }
+
+  .page-shell:has(.satz-titel[data-mount="karte"]) > main > .karte-ergebnisse {
+    margin-top: calc(464px - 0.75rem - 8rem * 96.19 / 175.45 - 1px);
+  }
+}

@@ -66,6 +66,15 @@ export default defineConfig({
     filterPrerender(),
   ],
   vite: {
+    resolve: {
+      // rrule's ESM build has no default export; Rolldown rejects `import rrule from "rrule"`.
+      // The CJS build is the same library object the default import already uses.
+      alias: {
+        rrule: fileURLToPath(
+          new URL("./node_modules/rrule/dist/es5/rrule.js", import.meta.url),
+        ),
+      },
+    },
     // MapLibre starts its worker with { type: "module" }, so the emitted
     // worker bundle has to be an ES module too.
     worker: { format: "es" },

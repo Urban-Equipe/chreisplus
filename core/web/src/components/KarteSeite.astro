@@ -29,10 +29,13 @@ import AboPanel from "./AboPanel.astro";
 import DetailHead from "./DetailHead.astro";
 import EntryCard from "./EntryCard.astro";
 import FilterBar from "./FilterBar.astro";
+import FilterBlatt from "./FilterBlatt.astro";
+import FilterLeiste from "./FilterLeiste.astro";
 import Header from "./Header.astro";
 import Karte from "./Karte.astro";
 import KategorieLeiste from "./KategorieLeiste.astro";
 import NavArrow from "./NavArrow.astro";
+import SatzTitel from "./SatzTitel.astro";
 import SiteFuss from "./SiteFuss.astro";
 import ThemeStyles from "./ThemeStyles.astro";
 import "../styles/liste.css";
@@ -92,6 +95,8 @@ const clusterPins =
         types: theme.types,
       })
     : null;
+const satz = state.typ === "treffpunkt" || state.typ === "aktivitaet";
+const count = filtered.length;
 ---
 
 <!doctype html>
@@ -109,20 +114,42 @@ const clusterPins =
   <body>
     <a class="skip-link" href="#inhalt">Zum Inhalt</a>
     <div class="page-shell page-shell--wide">
-      <Header base={base} filterState={state} view="karte" />
+      <Header
+        base={base}
+        filterState={state}
+        view="karte"
+        ansichtImKopf={satz ? false : undefined}
+      />
       <main id="inhalt" tabindex="-1">
-        <h1 class="visually-hidden">{heading}</h1>
-        <FilterBar state={state} base={base} current="karte" />
-        <Karte
-          featuresJson={JSON.stringify(features)}
-          styleUrl={`${base}karte/basemap-style.json`}
-          initialBounds={initialBounds}
-          pinColor={clusterPins?.pinColor}
-          pinStrokeColor={clusterPins?.pinStrokeColor}
-          kreis={state.kreis}
-        />
+        {satz ? (
+          <Karte
+            layout="streifen"
+            featuresJson={JSON.stringify(features)}
+            styleUrl={`${base}karte/basemap-style.json`}
+            initialBounds={initialBounds}
+            pinColor={clusterPins?.pinColor}
+            pinStrokeColor={clusterPins?.pinStrokeColor}
+            kreis={state.kreis}
+          />
+        ) : (
+          <>
+            <h1 class="visually-hidden">{heading}</h1>
+            <FilterBar state={state} base={base} current="karte" />
+            <Karte
+              featuresJson={JSON.stringify(features)}
+              styleUrl={`${base}karte/basemap-style.json`}
+              initialBounds={initialBounds}
+              pinColor={clusterPins?.pinColor}
+              pinStrokeColor={clusterPins?.pinStrokeColor}
+              kreis={state.kreis}
+            />
+          </>
+        )}
+        {satz && (
+          <SatzTitel state={state} mount="karte" count={count} />
+        )}
         {filtered.length === 0 ? (
-            <p>Keine Einträge.</p>
+            <p class={satz ? "karte-ergebnisse" : undefined}>Keine Einträge.</p>
           ) : (
             <>
               {features.features.length === 0 && <p>Keine Einträge mit Ort.</p>}
@@ -135,7 +162,10 @@ const clusterPins =
                   Zurück zur Karte
                 </a>
               </div>
-              <ul class="eintrags-liste" data-karte-liste>
+              <ul
+                class:list={["eintrags-liste", satz && "karte-ergebnisse"]}
+                data-karte-liste
+              >
                 {filtered.map((entity) => (
                   <EntryCard
                     model={cardModel(entity, entities, labelByKey, base, state, themeAssets, "card", quartiere)}
@@ -153,7 +183,14 @@ const clusterPins =
           quartierNameBySlug={quartierNameBySlug}
           empty={filtered.length === 0}
         />
-        <KategorieLeiste state={state} base={base} current="karte" />
+        {satz ? (
+          <>
+            <FilterBlatt state={state} base={base} mount="karte" />
+            <FilterLeiste state={state} mount="karte" count={count} />
+          </>
+        ) : (
+          <KategorieLeiste state={state} base={base} current="karte" />
+        )}
       </main>
       <SiteFuss base={base} />
     </div>

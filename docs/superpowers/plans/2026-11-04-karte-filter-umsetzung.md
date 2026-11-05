@@ -352,7 +352,7 @@ kreis:
 - Der Satz steht bei `top: 136px` (breit) bzw. `112px` (schmal), über dem Verlauf.
 
 **Abnahme:**
-- [ ] SSR-Tests: sichtbares `h1` mit den Satz-Links, keine `.filter-bar` und keine `.kategorie-leiste` auf diesen Seiten. Ressourcen-Karte und Liste-Seiten sind unverändert.
+- [x] SSR-Tests: sichtbares `h1` mit den Satz-Links, keine `.filter-bar` und keine `.kategorie-leiste` auf diesen Seiten. Ressourcen-Karte und Liste-Seiten sind unverändert.
 
 ### T9: Vollbild
 

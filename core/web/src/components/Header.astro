@@ -17,6 +17,7 @@ interface Props {
   filterState?: FilterState | null;
   searchFormId?: string;
   view?: "liste" | "karte" | "agenda";
+  ansichtImKopf?: boolean;
 }
 
 const {
@@ -25,8 +26,11 @@ const {
   filterState = null,
   searchFormId,
   view,
+  ansichtImKopf: ansichtImKopfProp,
 } = Astro.props;
-const ansichtImKopf = filterState?.typ === "aktivitaet" && view !== undefined;
+const ansichtImKopf =
+  ansichtImKopfProp ??
+  (filterState?.typ === "aktivitaet" && view !== undefined);
 const activeType = filterState?.typ ?? activeTypeProp;
 type PortalType = "treffpunkt" | "aktivitaet" | "ressource";
 
