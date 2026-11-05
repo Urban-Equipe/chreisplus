@@ -580,7 +580,7 @@
   font-size: 0.875rem;
 }
 
-.start-page .karte-wrap--hero::before {
+.start-page .karte-wrap--hero:not(.karte-wrap--vollbild)::before {
   background: linear-gradient(
     to bottom,
     var(--color-paper, #fff) 0,
@@ -614,7 +614,7 @@
     top: 556px;
   }
 
-  .start-page .karte-wrap--hero::before {
+  .start-page .karte-wrap--hero:not(.karte-wrap--vollbild)::before {
     background:
       linear-gradient(
         to bottom,

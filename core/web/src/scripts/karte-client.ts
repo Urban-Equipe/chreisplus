@@ -127,6 +127,83 @@ function rotateMercator(
   return [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
 }
 
+type LngLatBox = [[number, number], [number, number]];
+
+/**
+ * Zoom of one padded fit. Null when the canvas cannot hold the padding:
+ * the caller keeps the slightly widened city instead of the next cities.
+ */
+export function paddedFitZoom(
+  bounds: LngLatBox,
+  viewport: { width: number; height: number },
+  padding: { top: number; right: number; bottom: number; left: number },
+  bearing = 0,
+): number | null {
+  const [[west, south], [east, north]] = bounds;
+  const spanX = east - west;
+  const spanY = north - south;
+  const innerW = viewport.width - padding.left - padding.right;
+  const innerH = viewport.height - padding.top - padding.bottom;
+  if (innerW < 80 || innerH < 80 || spanX <= 0 || spanY <= 0) return null;
+
+  const cx = (mercatorX(west) + mercatorX(east)) / 2;
+  const cy = (mercatorY(north) + mercatorY(south)) / 2;
+  const corners: [number, number][] = [
+    [mercatorX(west), mercatorY(north)],
+    [mercatorX(east), mercatorY(north)],
+    [mercatorX(east), mercatorY(south)],
+    [mercatorX(west), mercatorY(south)],
+  ].map(([x, y]) => rotateMercator(x, y, cx, cy, -bearing));
+  const xs = corners.map(([x]) => x);
+  const ys = corners.map(([, y]) => y);
+  const fittedW = Math.max(...xs) - Math.min(...xs);
+  const fittedH = Math.max(...ys) - Math.min(...ys);
+  return Math.min(
+    Math.log2(innerW / (fittedW * TILE_SIZE)),
+    Math.log2(innerH / (fittedH * TILE_SIZE)),
+    vollbildFitMaxZoom(true),
+  );
+}
+
+/** Pins inside the city. A point near 47.948° N stays out. None inside: the city. */
+export function overviewFrame(
+  pins: ReadonlyArray<readonly [number, number]>,
+  city: LngLatBox | null,
+): LngLatBox | null {
+  const [[west, south], [east, north]] = city ?? [
+    [-Infinity, -Infinity],
+    [Infinity, Infinity],
+  ];
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+  for (const [lon, lat] of pins) {
+    if (city && (lon < west || lon > east || lat < south || lat > north)) {
+      continue;
+    }
+    if (lon < minLon) minLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lon > maxLon) maxLon = lon;
+    if (lat > maxLat) maxLat = lat;
+  }
+  if (!Number.isFinite(minLon)) return city;
+  return [
+    [minLon, minLat],
+    [maxLon, maxLat],
+  ];
+}
+
+/** The narrow city strip must not sit below the fullscreen city zoom. */
+export function narrowCityZoom(
+  fittedZoom: number,
+  cityZoom: number | null,
+  narrow: boolean,
+): number {
+  if (!narrow || cityZoom === null) return fittedZoom;
+  return Math.max(fittedZoom, cityZoom);
+}
+
 /**
  * Geographic viewport of one padded city fit. fitBounds picks a single zoom,
  * the tighter axis, so the other axis is wider than padding / inner.
@@ -142,31 +219,15 @@ export function zoomOutLimit(
   const [[west, south], [east, north]] = bounds;
   const spanX = east - west;
   const spanY = north - south;
-  const innerW = viewport.width - padding.left - padding.right;
-  const innerH = viewport.height - padding.top - padding.bottom;
   const tenth = (): [[number, number], [number, number]] => [
     [west - spanX * 0.12, south - spanY * 0.12],
     [east + spanX * 0.12, north + spanY * 0.12],
   ];
-  if (innerW < 80 || innerH < 80 || spanX <= 0 || spanY <= 0) return tenth();
+  const zoom = paddedFitZoom(bounds, viewport, padding, bearing);
+  if (zoom === null) return tenth();
 
   const cx = (mercatorX(west) + mercatorX(east)) / 2;
   const cy = (mercatorY(north) + mercatorY(south)) / 2;
-  const corners: [number, number][] = [
-    [mercatorX(west), mercatorY(north)],
-    [mercatorX(east), mercatorY(north)],
-    [mercatorX(east), mercatorY(south)],
-    [mercatorX(west), mercatorY(south)],
-  ].map(([x, y]) => rotateMercator(x, y, cx, cy, -bearing));
-  const xs = corners.map(([x]) => x);
-  const ys = corners.map(([, y]) => y);
-  const fittedW = Math.max(...xs) - Math.min(...xs);
-  const fittedH = Math.max(...ys) - Math.min(...ys);
-  const zoom = Math.min(
-    Math.log2(innerW / (fittedW * TILE_SIZE)),
-    Math.log2(innerH / (fittedH * TILE_SIZE)),
-    vollbildFitMaxZoom(true),
-  );
   const world = TILE_SIZE * 2 ** zoom;
   const [shiftX, shiftY] = rotateMercator(
     (padding.left - padding.right) / 2 / world,
@@ -900,22 +961,42 @@ export function mountKarte(opts: {
       );
     }
 
+    const cityBox = opts.zoomOutBounds ?? opts.initialBounds ?? null;
+    const pinPoints: Array<[number, number]> = [];
     const bounds = new maplibregl.LngLatBounds();
     for (const feature of opts.features.features) {
       if (feature.geometry?.type === "Point") {
         const [lon, lat] = feature.geometry.coordinates;
-        if (typeof lon === "number" && typeof lat === "number")
+        if (typeof lon === "number" && typeof lat === "number") {
+          pinPoints.push([lon, lat]);
           bounds.extend([lon, lat]);
+        }
       }
     }
+    const frame = overviewFrame(pinPoints, cityBox);
+    if (frame) {
+      areaBounds = new maplibregl.LngLatBounds(frame[0], frame[1]);
+    }
+    const fitClosedOverview = () => {
+      const area = hero ? (opts.initialBounds ?? frame) : frame;
+      if (!area) return;
+      map.fitBounds(area, stripFitBoundsOptions(closedCamera()));
+      if (!strip || kreis !== null || cityBox === null) return;
+      if (cameraWidthFor(canvasPx()) !== "schmal") return;
+      const full = vollbildCamera();
+      const floor = paddedFitZoom(
+        cityBox,
+        { width: window.innerWidth, height: window.innerHeight },
+        full.padding,
+        full.bearing,
+      );
+      const zoom = narrowCityZoom(map.getZoom(), floor, true);
+      if (zoom > map.getZoom()) map.jumpTo({ zoom });
+    };
     if (!bounds.isEmpty()) {
-      areaBounds = bounds;
       if (strip || hero) {
         if (vollbild?.isOpen()) vollbild.frame(false);
-        else {
-          const area = hero ? (opts.initialBounds ?? bounds) : bounds;
-          map.fitBounds(area, stripFitBoundsOptions(closedCamera()));
-        }
+        else fitClosedOverview();
       } else {
         const camera = map.cameraForBounds(bounds, FIT_BOUNDS);
         if (camera && typeof camera.zoom === "number") {
@@ -952,12 +1033,7 @@ export function mountKarte(opts: {
           vollbild.frame(false);
           return;
         }
-        const area = hero
-          ? (opts.initialBounds ?? (bounds.isEmpty() ? null : bounds))
-          : !bounds.isEmpty()
-            ? bounds
-            : opts.initialBounds;
-        if (area) map.fitBounds(area, stripFitBoundsOptions(closedCamera()));
+        fitClosedOverview();
       });
     }
 
