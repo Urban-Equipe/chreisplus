@@ -78,7 +78,10 @@ describe("start hero page", () => {
     expect(page).toContain("heroMapSrc");
     expect(page).toContain("data-karte-poster");
     expect(page).toContain("start-legende");
-    expect(page).toContain("ENTITY_TYPE_KEYS.map");
+    // why: a type with no pins, such as Ressourcen 0, stays off the legend.
+    expect(page).toContain(
+      "ENTITY_TYPE_KEYS.filter((type) => typeCounts[type] > 0)",
+    );
     expect(page).toContain("LIST_HEADING");
     expect(page).toContain("mitWas");
     expect(page).toContain('mount="karte"');
