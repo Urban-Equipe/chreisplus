@@ -5,6 +5,7 @@ import {
   auswahlTopInset,
   decoratePinCard,
   fallbackCard,
+  fillOrtKarteKopf,
   isSinglePin,
   ortAnsage,
   panOffset,
@@ -394,6 +395,57 @@ describe("auswahlTopInset", () => {
   it("keeps the strip's fade when the map is not fullscreen", () => {
     expect(auswahlTopInset(1440, false)).toBe(246);
     expect(auswahlTopInset(390, false)).toBe(262);
+  });
+});
+
+function ortKarteHeadCard(): FakeEl {
+  const card = new FakeEl("section", "ort-karte", { "data-ort-karte": "" });
+  const kopf = new FakeEl("header", "ort-karte__kopf");
+  kopf.append(
+    new FakeEl("p", "ort-karte__titel", { "data-ort-titel": "" }),
+    new FakeEl("p", "ort-karte__adresse", { "data-ort-adresse": "" }),
+    new FakeEl("p", "ort-karte__zaehlzeile", { "data-ort-zaehlzeile": "" }),
+  );
+  card.append(kopf);
+  const adresse = card.querySelector("[data-ort-adresse]") as FakeEl;
+  adresse.hidden = true;
+  return card;
+}
+
+describe("Ort-Karte head", () => {
+  const read = (path: string) => readFileSync(join(webRoot, path), "utf8");
+
+  it("ships the head without a neighbourhood marker in the template", () => {
+    // why: the visible head is place name, one address line, then the count — no quartier link.
+    const auswahl = read("src/components/KartenAuswahl.astro");
+    const ortTemplate =
+      /<template data-ort-karte-template>[\s\S]*?<\/template>/.exec(
+        auswahl,
+      )?.[0] ?? "";
+    expect(ortTemplate).toContain("data-ort-adresse");
+    expect(ortTemplate).not.toContain("data-ort-quartier");
+    expect(ortTemplate).not.toContain("marker-link");
+  });
+
+  it("fills the stored address on one line and leaves quartier out of the head", () => {
+    // why: adresse already includes the comma; the head must not add a second quartier row.
+    const card = ortKarteHeadCard();
+    fillOrtKarteKopf(card as unknown as Element, {
+      titel: "GZ Wollishofen",
+      adresse: "Bachstrasse 7, 8038 Zürich",
+      zaehlzeile: "66 Aktivitäten an diesem Ort",
+    });
+    expect(card.querySelector("[data-ort-titel]")?.textContent).toBe(
+      "GZ Wollishofen",
+    );
+    const adresse = card.querySelector("[data-ort-adresse]") as FakeEl;
+    expect(adresse.textContent).toBe("Bachstrasse 7, 8038 Zürich");
+    expect(adresse.hidden).toBe(false);
+    expect(card.querySelector("[data-ort-zaehlzeile]")?.textContent).toBe(
+      "66 Aktivitäten an diesem Ort",
+    );
+    expect(card.querySelector(".marker-link")).toBeNull();
+    expect(card.querySelector("[data-ort-quartier]")).toBeNull();
   });
 });
 

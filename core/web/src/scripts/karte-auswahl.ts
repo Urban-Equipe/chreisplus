@@ -391,6 +391,23 @@ function setText(root: ParentNode, selector: string, text: string): void {
   if (el) el.textContent = text;
 }
 
+/** Place name, one address line, count — no neighbourhood marker in the head. */
+export function fillOrtKarteKopf(
+  card: Element,
+  model: Pick<
+    ReturnType<typeof ortKarteModel>,
+    "titel" | "adresse" | "zaehlzeile"
+  >,
+): void {
+  setText(card, "[data-ort-titel]", model.titel);
+  setText(card, "[data-ort-zaehlzeile]", model.zaehlzeile);
+  const adresse = card.querySelector<HTMLElement>("[data-ort-adresse]");
+  if (adresse && model.adresse !== null) {
+    adresse.textContent = model.adresse;
+    adresse.hidden = false;
+  }
+}
+
 /**
  * Null if the page has no Ort-Karte templates, so the caller keeps its old
  * behaviour. The templates sit next to the pin dialog, which is hidden; the
@@ -452,18 +469,7 @@ export function bindOrtKarte(args: {
     const fragment = template?.content.cloneNode(true) as DocumentFragment;
     const card = fragment.querySelector<HTMLElement>("[data-ort-karte]");
     if (!card) return;
-    setText(card, "[data-ort-titel]", model.titel);
-    setText(card, "[data-ort-zaehlzeile]", model.zaehlzeile);
-    const adresse = card.querySelector<HTMLElement>("[data-ort-adresse]");
-    if (adresse && model.adresse !== null) {
-      adresse.textContent = model.adresse;
-      adresse.hidden = false;
-    }
-    const quartier = card.querySelector<HTMLElement>("[data-ort-quartier]");
-    if (quartier && model.quartier !== null) {
-      setText(quartier, ".marker-link", model.quartier);
-      quartier.hidden = false;
-    }
+    fillOrtKarteKopf(card, model);
     const list = card.querySelector("[data-ort-liste]");
     for (const row of model.zeilen) {
       const item = document.createElement("li");
