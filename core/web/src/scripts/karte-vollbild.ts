@@ -1,4 +1,5 @@
 import type { CameraPadding } from "../lib/karte/camera";
+import type { EntityTypeKey } from "../lib/theme/types";
 
 export const VOLLBILD_GESTURES = [
   "dragPan",
@@ -35,10 +36,63 @@ export type VollbildMap = VollbildGestureMap & {
   jumpTo(camera: object): void;
 };
 
+/**
+ * A pin card (`id`) or the Ort-Karte of a place (`ort`, the key of the features).
+ * An ort ref from a tap also says which marker was hit. The URL never carries
+ * `type` or `radius`; a ref read from it has neither.
+ */
+export type AuswahlRef =
+  | { kind: "pin"; id: string }
+  | {
+      kind: "ort";
+      ort: string;
+      type?: EntityTypeKey | null;
+      radius?: "pin" | "stapel";
+    };
+
+const ORT_PREFIX = "ort-";
+
+/** The `auswahl` value: the entity id of a pin, or `ort-` plus the ort key. */
+export function auswahlValue(ref: AuswahlRef): string {
+  return ref.kind === "ort" ? `${ORT_PREFIX}${ref.ort}` : ref.id;
+}
+
+export function parseAuswahl(value: string | null): AuswahlRef | null {
+  if (value === null || value === "") return null;
+  if (value.startsWith(ORT_PREFIX)) {
+    const ort = value.slice(ORT_PREFIX.length);
+    return ort === "" ? null : { kind: "ort", ort };
+  }
+  return { kind: "pin", id: value };
+}
+
+export function readAuswahl(href: string): AuswahlRef | null {
+  return parseAuswahl(
+    new URL(href, "http://local").searchParams.get("auswahl"),
+  );
+}
+
+export function sameAuswahl(a: AuswahlRef | null, b: AuswahlRef | null) {
+  if (a === null || b === null) return a === b;
+  return auswahlValue(a) === auswahlValue(b);
+}
+
+/** Sets or drops `auswahl`. URLSearchParams does the encoding, `geo:…` included. */
+export function withAuswahlParam(href: string, ref: AuswahlRef | null): string {
+  const url = new URL(href, "http://local");
+  if (ref) url.searchParams.set("auswahl", auswahlValue(ref));
+  else url.searchParams.delete("auswahl");
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export function withKarteVollParam(href: string, open: boolean): string {
   const url = new URL(href, "http://local");
   if (open) url.searchParams.set("karte", "voll");
-  else url.searchParams.delete("karte");
+  else {
+    url.searchParams.delete("karte");
+    // why: a card only exists on the fullscreen map, so the URL loses it with the map.
+    url.searchParams.delete("auswahl");
+  }
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
@@ -96,13 +150,16 @@ export function setCoveredInert(
   }
 }
 
-/** Closed strip ignores pins. Fullscreen names the type in the popup. */
+/**
+ * A tap on a closed strip or hero opens the fullscreen map with the selection.
+ * Fullscreen and the plain map show the card, or the typed popup without one.
+ */
 export function pinClickAction(args: {
   strip: boolean;
   fullscreen: boolean;
   hasCardTarget: boolean;
-}): "ignore" | "card" | "popup" {
-  if (args.strip && !args.fullscreen) return "ignore";
+}): "vollbild" | "card" | "popup" {
+  if (args.strip && !args.fullscreen) return "vollbild";
   if (args.fullscreen || !args.hasCardTarget) return "popup";
   return "card";
 }
@@ -118,6 +175,106 @@ function setToggleLabel(button: HTMLElement, open: boolean): void {
   else button.append(` ${label}`);
 }
 
+/** A downward swipe closes a card on a narrow screen, from 60px of travel. */
+export const SWIPE_CLOSE_PX = 60;
+export const NARROW_QUERY = "(max-width: 63.999rem)";
+
+export function swipeClosesAuswahl(args: {
+  dy: number;
+  narrow: boolean;
+}): boolean {
+  return args.narrow && args.dy >= SWIPE_CLOSE_PX;
+}
+
+/** Touch only. `ignore` lets a scrolling list inside the card keep its own swipe. */
+export function bindSwipeDown(
+  el: HTMLElement,
+  args: {
+    narrow: () => boolean;
+    onSwipe: () => void;
+    ignore?: (target: EventTarget | null) => boolean;
+  },
+): void {
+  let startY: number | null = null;
+  el.addEventListener(
+    "touchstart",
+    (event) => {
+      const touch = event.touches[0];
+      startY =
+        event.touches.length === 1 &&
+        touch !== undefined &&
+        !args.ignore?.(event.target)
+          ? touch.clientY
+          : null;
+    },
+    { passive: true },
+  );
+  el.addEventListener("touchend", (event) => {
+    const touch = event.changedTouches[0];
+    const from = startY;
+    startY = null;
+    if (from === null || touch === undefined) return;
+    if (
+      swipeClosesAuswahl({ dy: touch.clientY - from, narrow: args.narrow() })
+    ) {
+      args.onSwipe();
+    }
+  });
+  el.addEventListener("touchcancel", () => {
+    startY = null;
+  });
+}
+
+type ClickMap = {
+  on(type: "click", listener: (event: { point: unknown }) => void): unknown;
+  getLayer(id: string): unknown;
+  queryRenderedFeatures(
+    point: unknown,
+    options: { layers: string[] },
+  ): unknown[];
+};
+
+/** A click on bare map closes the card. A click on a pin or cluster does not. */
+export function bindLeereKarteSchliesst(args: {
+  map: ClickMap;
+  layerIds: readonly string[];
+  cardOpen: () => boolean;
+  dismiss: () => void;
+}): void {
+  const { map } = args;
+  map.on("click", (event) => {
+    if (!args.cardOpen()) return;
+    // Layers are added on load. A missing id makes the query throw.
+    const layers = args.layerIds.filter((id) => map.getLayer(id));
+    if (
+      layers.length > 0 &&
+      map.queryRenderedFeatures(event.point, { layers }).length > 0
+    ) {
+      return;
+    }
+    args.dismiss();
+  });
+}
+
+export type VollbildHandle = {
+  isOpen(): boolean;
+  frame(animate: boolean): void;
+  /** The selection the URL and the cards stand for. */
+  auswahl(): AuswahlRef | null;
+  /** Opens the fullscreen map if needed, writes the URL and shows the card. */
+  selectAuswahl(ref: AuswahlRef): void;
+  /** Closes the card, the fullscreen map stays. Back does the same. */
+  closeAuswahl(): void;
+};
+
+type VollbildState = {
+  karteVoll?: boolean;
+  /** Entries pushed on top of the closed page. 0: none to go back to. */
+  tief?: number;
+  /** This entry holds a card that an earlier entry did not. */
+  auswahl?: boolean;
+};
+
 export function bindKarteVollbild(args: {
   win: Window;
   wrap: HTMLElement;
@@ -129,7 +286,9 @@ export function bindKarteVollbild(args: {
   onOpenChange?: (open: boolean) => void;
   toggleGestures: boolean;
   reducedMotion: () => boolean;
-}): { isOpen(): boolean; frame(animate: boolean): void } {
+  /** Show the card of `ref`, or close the cards on null. The map is framed by now. */
+  onAuswahl?: (ref: AuswahlRef | null) => void;
+}): VollbildHandle {
   const { win, wrap, container, button, map } = args;
   let open = false;
   let savedScroll = 0;
@@ -138,6 +297,38 @@ export function bindKarteVollbild(args: {
   let framing = false;
   let refit = 0;
   let idleWaits = 0;
+  let selection: AuswahlRef | null = null;
+  let awaitingFrame = false;
+  let framed: Array<() => void> = [];
+
+  /** The card sits on projected pixels, so it waits for the fullscreen fit. */
+  function whenFramed(run: () => void): void {
+    if (awaitingFrame) framed.push(run);
+    else run();
+  }
+
+  function flushFramed(): void {
+    awaitingFrame = false;
+    const runs = framed;
+    framed = [];
+    for (const run of runs) run();
+  }
+
+  function showSelection(): void {
+    const ref = selection;
+    if (ref === null) return;
+    whenFramed(() => {
+      if (open && selection !== null && sameAuswahl(selection, ref)) {
+        args.onAuswahl?.(ref);
+      }
+    });
+  }
+
+  function hideSelection(): void {
+    framed = [];
+    selection = null;
+    args.onAuswahl?.(null);
+  }
 
   function frame(animate: boolean): void {
     if (framing) return;
@@ -150,10 +341,14 @@ export function bindKarteVollbild(args: {
         listen.once("idle", () => {
           frame(false);
         });
+        return;
       }
+      // Giving up: the card still opens, on whatever the camera has.
+      flushFramed();
       return;
     }
     framing = true;
+    let settled = false;
     try {
       map.resize();
       const camera = args.cameraFor(open ? "vollbild" : "streifen");
@@ -177,12 +372,15 @@ export function bindKarteVollbild(args: {
           maxZoom: vollbildFitMaxZoom(open),
           duration,
         });
+        settled = true;
         return;
       }
       if (duration > 0) map.easeTo(camera);
       else map.jumpTo(camera);
+      settled = true;
     } finally {
       framing = false;
+      if (settled) flushFramed();
     }
   }
 
@@ -211,14 +409,19 @@ export function bindKarteVollbild(args: {
         container.tabIndex = -1;
         container.focus({ preventScroll: true });
       };
+      awaitingFrame = true;
+      showSelection();
       focusMap();
       frame(animate);
       win.queueMicrotask(() => {
-        if (open) focusMap();
+        // The card takes focus itself once it is up. Do not pull it back.
+        if (open && selection === null) focusMap();
       });
       return;
     }
     args.onOpenChange?.(false);
+    awaitingFrame = false;
+    hideSelection();
     wrap.classList.remove("karte-wrap--vollbild");
     container.removeAttribute("data-karte-vollbild");
     setToggleLabel(button, false);
@@ -233,15 +436,20 @@ export function bindKarteVollbild(args: {
     button.focus({ preventScroll: true });
   }
 
-  function historyMarksVollbild(): boolean {
-    const state = win.history.state as { karteVoll?: boolean } | null;
-    return state?.karteVoll === true;
+  function historyState(): VollbildState {
+    return (win.history.state as VollbildState | null) ?? {};
+  }
+
+  /** How many entries sit between here and the closed page. */
+  function depth(): number {
+    const state = historyState();
+    return state.tief ?? (state.karteVoll === true ? 1 : 0);
   }
 
   function openFromUi(): void {
     if (!hrefOpensKarteVoll(win.location.href)) {
       win.history.pushState(
-        { karteVoll: true },
+        { karteVoll: true, tief: 1 } satisfies VollbildState,
         "",
         withKarteVollParam(win.location.href, true),
       );
@@ -250,8 +458,9 @@ export function bindKarteVollbild(args: {
   }
 
   function closeFromUi(): void {
-    if (historyMarksVollbild()) {
-      win.history.back();
+    const steps = depth();
+    if (steps > 0) {
+      win.history.go(-steps);
       return;
     }
     win.history.replaceState(
@@ -262,20 +471,95 @@ export function bindKarteVollbild(args: {
     apply(false, true);
   }
 
+  function selectAuswahl(ref: AuswahlRef): void {
+    if (sameAuswahl(selection, ref) && open) return;
+    const wasOpen = open;
+    const before = depth();
+    const cardOpen = selection !== null;
+    selection = ref;
+    if (!wasOpen && !hrefOpensKarteVoll(win.location.href)) {
+      win.history.pushState(
+        { karteVoll: true, tief: 1 } satisfies VollbildState,
+        "",
+        withKarteVollParam(win.location.href, true),
+      );
+    }
+    const url = withAuswahlParam(win.location.href, ref);
+    if (cardOpen) {
+      // Another marker replaces the card, so one Back still closes it.
+      win.history.replaceState(win.history.state, "", url);
+    } else {
+      const base = wasOpen ? before : 1;
+      win.history.pushState(
+        {
+          karteVoll: true,
+          tief: base === 0 ? 0 : base + 1,
+          auswahl: true,
+        } satisfies VollbildState,
+        "",
+        url,
+      );
+    }
+    if (wasOpen) showSelection();
+    else apply(true, false);
+  }
+
+  function closeAuswahl(): void {
+    if (selection === null) return;
+    const pushed = historyState().auswahl === true;
+    hideSelection();
+    if (open) container.focus({ preventScroll: true });
+    if (pushed) {
+      win.history.back();
+      return;
+    }
+    win.history.replaceState(
+      win.history.state,
+      "",
+      withAuswahlParam(win.location.href, null),
+    );
+  }
+
   button.addEventListener("click", () => {
     if (open) closeFromUi();
     else openFromUi();
   });
   win.addEventListener("popstate", () => {
-    apply(hrefOpensKarteVoll(win.location.href), true);
+    const next = hrefOpensKarteVoll(win.location.href);
+    const ref = next ? readAuswahl(win.location.href) : null;
+    if (next === open) {
+      if (sameAuswahl(selection, ref)) return;
+      if (ref === null) {
+        hideSelection();
+        container.focus({ preventScroll: true });
+      } else {
+        selection = ref;
+        showSelection();
+      }
+      return;
+    }
+    // A card in the URL opens with the map, so set it before the map opens.
+    if (next) selection = ref;
+    apply(next, ref === null);
   });
   win.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !open) return;
     if (win.document.querySelector("dialog[open]")) return;
     event.preventDefault();
-    closeFromUi();
+    // Escape closes the card first and leaves the fullscreen map open.
+    if (selection !== null) closeAuswahl();
+    else closeFromUi();
   });
-  if (hrefOpensKarteVoll(win.location.href)) apply(true, false);
+  if (hrefOpensKarteVoll(win.location.href)) {
+    selection = readAuswahl(win.location.href);
+    apply(true, false);
+  }
 
-  return { isOpen: () => open, frame };
+  return {
+    isOpen: () => open,
+    frame,
+    auswahl: () => selection,
+    selectAuswahl,
+    closeAuswahl,
+  };
 }

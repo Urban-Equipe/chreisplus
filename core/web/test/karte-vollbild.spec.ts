@@ -1,7 +1,24 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { ViteDevServer } from "vite";
 
 import { webRoot } from "./helpers/build-harness";
+
+// The real markup of the pin card, the Ort-Karte templates and the live line.
+const auswahlMarkup = readFileSync(
+  join(webRoot, "src/components/KartenAuswahl.astro"),
+  "utf8",
+).replace(/^---[\s\S]*?---\n/, "");
+
+const ortKoepfe = JSON.stringify({
+  gz: {
+    titel: "GZ Wollishofen",
+    adresse: "Bachstrasse 1",
+    quartier: "Wollishofen",
+    href: "/de/treffpunkt/gz/",
+  },
+});
 
 const html = `<!doctype html>
 <html lang="de">
@@ -10,6 +27,7 @@ const html = `<!doctype html>
     <link rel="stylesheet" href="/src/styles/kopf.css" />
     <link rel="stylesheet" href="/src/styles/filter.css" />
     <link rel="stylesheet" href="/src/styles/karte.css" />
+    <link rel="stylesheet" href="/src/styles/karte-auswahl.css" />
   </head>
   <body>
     <div class="page-shell">
@@ -23,7 +41,8 @@ const html = `<!doctype html>
           role="application"
           aria-label="3 Treffpunkte"
           tabindex="0"
-        ></div>
+          data-ort-koepfe='${ortKoepfe}'
+        >${auswahlMarkup}</div>
         <button type="button" class="karte-streifen__weit" data-karte-vergroessern>
           <svg width="16" height="16" aria-hidden="true"></svg>
           Karte vergrössern
@@ -219,4 +238,231 @@ test("reduced motion jumps the fullscreen camera", async ({ page }) => {
     true,
   );
   expect(calls.map((call) => call.type)).not.toContain("easeTo");
+});
+
+const map = (page: import("@playwright/test").Page) =>
+  page.locator("[data-karte]");
+const pinCard = (page: import("@playwright/test").Page) =>
+  page.locator("[data-karte-auswahl]");
+const ortCard = (page: import("@playwright/test").Page) =>
+  page.locator("[data-ort-karte]");
+const live = (page: import("@playwright/test").Page) =>
+  page.locator("[data-karte-auswahl-ansage]");
+
+test.describe("selection in fullscreen", () => {
+  test("a tap on a pin of the closed strip opens fullscreen with its card", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => {
+      errors.push(error.message);
+    });
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
+    await expect(map(page)).toHaveAttribute("data-karte-vollbild", "true");
+    await expect(page).toHaveURL(/\?karte=voll&auswahl=p1$/);
+    await expect(pinCard(page)).toBeVisible();
+    await expect(pinCard(page).locator("a").first()).toHaveText("Muraltengut");
+    // why: the fullscreen focus microtask must not take the card title away.
+    await expect(pinCard(page).locator("a").first()).toBeFocused();
+    await expect(live(page)).toHaveText("Muraltengut, Treffpunkt");
+    expect(errors).toEqual([]);
+  });
+
+  test("a tap on a stack opens the Ort-Karte, focus on its first row", async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("a1", "aktivitaet"));
+    await expect(page).toHaveURL(/\?karte=voll&auswahl=ort-gz$/);
+    await expect(ortCard(page)).toBeVisible();
+    await expect(pinCard(page)).toBeHidden();
+    await expect(page.locator(".ort-karte__link").first()).toBeFocused();
+    await expect(live(page)).toHaveText("GZ Wollishofen, 2 Aktivitäten");
+  });
+
+  test("a place without a head keeps its geo: key in the URL", async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("g1", "ressource"));
+    await expect(page).toHaveURL(
+      /\?karte=voll&auswahl=ort-geo%3A47\.31%2C8\.52$/,
+    );
+    await expect(ortCard(page)).toBeVisible();
+    await page.reload();
+    await expect(ortCard(page)).toBeVisible();
+  });
+
+  test("Escape closes the card first and keeps fullscreen, a second Escape closes it", async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
+    await expect(pinCard(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(pinCard(page)).toBeHidden();
+    await expect(map(page)).toHaveAttribute("data-karte-vollbild", "true");
+    await expect(page).toHaveURL(/\?karte=voll$/);
+    await expect(map(page)).toBeFocused();
+    await expect(live(page)).toHaveText("");
+    await page.keyboard.press("Escape");
+    await expect(map(page)).not.toHaveAttribute("data-karte-vollbild", "true");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("button", { name: "Karte vergrössern" }),
+    ).toBeFocused();
+  });
+
+  test("the close button of either card closes it and keeps fullscreen", async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
+    await page.locator(".karte-auswahl__zu").click();
+    await expect(pinCard(page)).toBeHidden();
+    await expect(page).toHaveURL(/\?karte=voll$/);
+    await expect(map(page)).toBeFocused();
+
+    await page.evaluate(() => window.__tapPin("a1", "aktivitaet"));
+    await expect(ortCard(page)).toBeVisible();
+    await page.locator("[data-auswahl-schliessen]").click();
+    await expect(ortCard(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\?karte=voll$/);
+    await expect(map(page)).toBeFocused();
+    await expect(map(page)).toHaveAttribute("data-karte-vollbild", "true");
+  });
+
+  test("a click on bare map closes the card, a click on a pin does not", async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
+    await page.evaluate(() => window.__tapMap(true));
+    await expect(pinCard(page)).toBeVisible();
+    await page.evaluate(() => window.__tapMap(false));
+    await expect(pinCard(page)).toBeHidden();
+    await expect(page).toHaveURL(/\?karte=voll$/);
+    await expect(map(page)).toBeFocused();
+    await expect(map(page)).toHaveAttribute("data-karte-vollbild", "true");
+  });
+
+  test("Back closes the card first, then fullscreen", async ({ page }) => {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
+    await expect(pinCard(page)).toBeVisible();
+    await page.goBack();
+    await expect(pinCard(page)).toBeHidden();
+    await expect(page).toHaveURL(/\?karte=voll$/);
+    await expect(map(page)).toHaveAttribute("data-karte-vollbild", "true");
+    await page.goBack();
+    await expect(map(page)).not.toHaveAttribute("data-karte-vollbild", "true");
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("another marker replaces the card, so one Back still closes it", async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
+    await page.evaluate(() => window.__tapPin("p2", "ressource"));
+    await expect(page).toHaveURL(/auswahl=p2$/);
+    await expect(pinCard(page).locator("a").first()).toHaveText("Werkstatt");
+    await page.evaluate(() => window.__tapPin("a1", "aktivitaet"));
+    await expect(pinCard(page)).toBeHidden();
+    await expect(ortCard(page)).toHaveCount(1);
+    await page.goBack();
+    await expect(ortCard(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\?karte=voll$/);
+  });
+
+  test("shrinking the map with a card open goes back to the closed page", async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
+    await expect(pinCard(page)).toBeVisible();
+    await page
+      .getByRole("button", { name: "Karte verkleinern" })
+      .dispatchEvent("click");
+    await expect(map(page)).not.toHaveAttribute("data-karte-vollbild", "true");
+    await expect(pinCard(page)).toBeHidden();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("a URL with auswahl opens fullscreen with the card and the marker in view", async ({
+    page,
+  }) => {
+    await page.goto(`${origin}/?karte=voll&auswahl=p-top`);
+    await expect(map(page)).toHaveAttribute("data-karte-vollbild", "true");
+    await expect(pinCard(page)).toBeVisible();
+    await expect(pinCard(page).locator("a").first()).toBeFocused();
+    await expect(live(page)).toHaveText("Obenauf, Aktivität");
+    const calls = await page.evaluate(() => window.__karteCalls);
+    expect(calls.some((c) => c.type === "easeTo" && c.center)).toBe(true);
+    // why: the paper fade over the fullscreen header is 200px; marker radius 14.
+    const markerY = await page.evaluate(
+      () => window.__karteMap.project([8.5, 47.312]).y,
+    );
+    expect(markerY - 14).toBeCloseTo(200, 3);
+    // Closing a card the URL opened has no entry to go back to.
+    await page.keyboard.press("Escape");
+    await expect(pinCard(page)).toBeHidden();
+    await expect(page).toHaveURL(/\?karte=voll$/);
+  });
+
+  test("a URL with an ort opens the Ort-Karte", async ({ page }) => {
+    await page.goto(`${origin}/?karte=voll&auswahl=ort-gz`);
+    await expect(ortCard(page)).toBeVisible();
+    await expect(page.locator(".ort-karte__link").first()).toBeFocused();
+  });
+
+  test("reduced motion jumps the camera for the card", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`${origin}/?karte=voll&auswahl=p-top`);
+    await expect(pinCard(page)).toBeVisible();
+    const calls = await page.evaluate(() => window.__karteCalls);
+    expect(calls.some((c) => c.type === "jumpTo" && c.center)).toBe(true);
+    expect(calls.map((c) => c.type)).not.toContain("easeTo");
+  });
+
+  test("a swipe down of 60px closes the card on a narrow screen only", async ({
+    page,
+  }) => {
+    const swipe = (dy: number) =>
+      page.evaluate((travel) => {
+        const el = document.querySelector("[data-karte-auswahl]");
+        if (!el) throw new Error("no card");
+        const touch = (y: number) =>
+          new Touch({ identifier: 1, target: el, clientX: 100, clientY: y });
+        el.dispatchEvent(
+          new TouchEvent("touchstart", {
+            bubbles: true,
+            touches: [touch(300)],
+          }),
+        );
+        el.dispatchEvent(
+          new TouchEvent("touchend", {
+            bubbles: true,
+            changedTouches: [touch(300 + travel)],
+          }),
+        );
+      }, dy);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
+    await expect(pinCard(page)).toBeVisible();
+    await swipe(40);
+    await expect(pinCard(page)).toBeVisible();
+    await swipe(80);
+    await expect(pinCard(page)).toBeHidden();
+    await expect(page).toHaveURL(/\?karte=voll$/);
+    await expect(map(page)).toBeFocused();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
+    await expect(pinCard(page)).toBeVisible();
+    await swipe(120);
+    await expect(pinCard(page)).toBeVisible();
+  });
 });

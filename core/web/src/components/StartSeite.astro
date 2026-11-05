@@ -9,7 +9,7 @@ import {
   loadQuartierBounds,
   loadQuartiere,
 } from "../lib/export/load-config";
-import { buildMapFeatures } from "../lib/karte/features";
+import { buildMapFeatures, buildOrtKoepfe } from "../lib/karte/features";
 import { typeCountsFromFeatures } from "../lib/karte/pin-colors";
 import {
   CITY_START_NAME,
@@ -39,6 +39,7 @@ import FilterBlatt from "./FilterBlatt.astro";
 import FilterLeiste from "./FilterLeiste.astro";
 import Header from "./Header.astro";
 import Karte from "./Karte.astro";
+import KartenAuswahl from "./KartenAuswahl.astro";
 import NavArrow from "./NavArrow.astro";
 import SiteFuss from "./SiteFuss.astro";
 import StartHighlight from "./StartHighlight.astro";
@@ -65,17 +66,15 @@ const labelByKey = new Map(
 );
 const themeAssets = loadTheme(instanceDir).assets;
 const base = import.meta.env.BASE_URL;
-const mapFeatures = buildMapFeatures(
-  selectMapEntities({
-    entities,
-    byId,
-    quartiere,
-    kreis: null,
-    now,
-  }),
+const mapEntities = selectMapEntities({
+  entities,
   byId,
-  base,
-);
+  quartiere,
+  kreis: null,
+  now,
+});
+const mapFeatures = buildMapFeatures(mapEntities, byId, base);
+const ortKoepfeJson = JSON.stringify(buildOrtKoepfe(mapEntities, byId, base));
 const mapBounds = loadQuartierBounds(instanceDir);
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const canonical = canonicalUrl(startPath(base), site);
@@ -146,6 +145,7 @@ void Astro.request.url;
             mode="area"
             layout="hero-start"
             listHint={false}
+            ortKoepfeJson={ortKoepfeJson}
           >
             {poster !== null && (
               <img
@@ -169,6 +169,7 @@ void Astro.request.url;
               mitWas
             />
             <FilterLeiste slot="filter" state={heroFilter} mount="karte" />
+            <KartenAuswahl slot="auswahl" />
           </Karte>
           <div class="start-hero__copy">
             {startCopy !== null && (

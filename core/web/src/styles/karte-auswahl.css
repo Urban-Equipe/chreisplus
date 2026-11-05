@@ -1,0 +1,339 @@
+/* Pin card of the map. It lives inside the map container, so its pixels are
+   map pixels. The card itself is the Eintrags-Karte (liste.css). */
+.karte-auswahl {
+  box-sizing: border-box;
+  display: flex;
+  inline-size: calc(100% - 32px);
+  position: absolute;
+  z-index: 3;
+}
+
+/* A display rule beats the hidden attribute, so say it again. */
+.karte-auswahl[hidden],
+.karte-auswahl__steg[hidden] {
+  display: none;
+}
+
+.karte-auswahl > .entry-card {
+  max-inline-size: 100%;
+}
+
+@media (min-width: 64rem) {
+  .karte-auswahl {
+    inline-size: 340px;
+  }
+}
+
+.karte-auswahl__steg {
+  background: var(--color-ink, #000000);
+  block-size: 2px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+}
+
+/* The card's stretched link (liste.css) covers the whole card at z-index 1.
+   The media sits above it so the close button takes the click. The media
+   itself ignores the pointer, so a click on the photo reaches the link. */
+.karte-auswahl .entry-card__media {
+  pointer-events: none;
+  z-index: 2;
+}
+
+.karte-auswahl__typ {
+  background: var(--color-paper, #fff);
+  border: 1px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  font-size: 0.875rem;
+  font-weight: 900;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  line-height: 1.2;
+  padding: 0.35rem 0.7rem;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+.karte-auswahl__zu {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  block-size: 2.75rem;
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 0;
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  cursor: pointer;
+  display: inline-flex;
+  inline-size: 2.75rem;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  justify-content: center;
+  padding: 0;
+  pointer-events: auto;
+  position: absolute;
+  z-index: 2;
+}
+
+.karte-auswahl__zu svg {
+  block-size: 1.25rem;
+  inline-size: 1.25rem;
+}
+
+.karte-auswahl__zu:hover {
+  background: var(--color-primary, #000000);
+}
+
+.karte-auswahl__zu:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+/* The time box moves under the close button. */
+.karte-auswahl .entry-card__time {
+  inset-block-start: calc(0.75rem + 2.75rem + 0.5rem);
+}
+
+/* Ort-Karte. It sits in the map container next to the pin card, never inside
+   it: the pin dialog is hidden while the Ort-Karte is open. */
+.karte-auswahl__schliessen {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  block-size: 2.75rem;
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 0;
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  cursor: pointer;
+  display: inline-flex;
+  inline-size: 2.75rem;
+  justify-content: center;
+  padding: 0;
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+}
+
+.karte-auswahl__schliessen svg {
+  block-size: 1.25rem;
+  inline-size: 1.25rem;
+}
+
+.karte-auswahl__schliessen:hover {
+  background: var(--color-primary-light, #cbe9f5);
+}
+
+.karte-auswahl__schliessen:focus-visible,
+.ort-karte__alle:focus-visible {
+  outline: 3px solid var(--color-ink, #000000);
+  outline-offset: 2px;
+}
+
+/* Ort-Karte */
+.ort-karte {
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  display: flex;
+  flex-direction: column;
+  inline-size: 400px;
+  max-block-size: 520px;
+  max-inline-size: 100%;
+  position: absolute;
+  z-index: 3;
+}
+
+@media (max-width: 63.999rem) {
+  .ort-karte {
+    inline-size: calc(100% - 2rem);
+    max-block-size: 400px;
+  }
+}
+
+.ort-karte__kopf {
+  border-block-end: 2px solid var(--color-ink, #000000);
+  flex: none;
+  padding: 1rem 4rem 0.875rem 1rem;
+  position: relative;
+}
+
+.ort-karte__kopf > p {
+  margin: 0.5rem 0 0;
+}
+
+.ort-karte__titel {
+  font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 0.95;
+  margin: 0;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.ort-karte__adresse {
+  font-size: 0.875rem;
+}
+
+.ort-karte__quartier {
+  font-size: 0.875rem;
+  padding-inline-start: 0.22em;
+}
+
+.ort-karte__kopf .ort-karte__zaehlzeile {
+  font-size: 0.875rem;
+  font-weight: 900;
+  margin-block-start: 0.75rem;
+}
+
+.ort-karte__mitte {
+  display: flex;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  position: relative;
+}
+
+.ort-karte__scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ort-karte__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 1.5rem;
+}
+
+/* Paper fade at the bottom edge of the scroll area shows there is more. */
+.ort-karte__mitte::after {
+  background: linear-gradient(to bottom, transparent, var(--color-paper, #fff));
+  block-size: 2.5rem;
+  content: "";
+  inset-block-end: 0;
+  inset-inline: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.ort-karte__fuss {
+  border-block-start: 2px solid var(--color-ink, #000000);
+  flex: none;
+  padding: 0.75rem 1rem;
+}
+
+.ort-karte__zeile {
+  border-block-end: 1px solid
+    color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
+  margin: 0;
+}
+
+.ort-karte__link {
+  align-items: center;
+  color: var(--color-ink, #000000);
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 6.25rem minmax(0, 1fr) auto;
+  min-block-size: 56px;
+  padding: 0.5rem 1rem;
+  text-decoration: none;
+  transition: background-color 180ms ease;
+}
+
+.ort-karte__zeile--ohne-datum .ort-karte__link {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ort-karte__link:hover,
+.ort-karte__link:focus-visible {
+  background: var(--color-primary-light, #cbe9f5);
+}
+
+.ort-karte__link:focus-visible {
+  outline: 3px solid var(--color-ink, #000000);
+  outline-offset: -3px;
+}
+
+.ort-karte__datum {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.ort-karte__tag {
+  font-weight: 900;
+}
+
+.ort-karte__zeit {
+  font-weight: 400;
+}
+
+.ort-karte__zeilentitel {
+  font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.ort-karte__pfeil {
+  display: inline-flex;
+}
+
+.ort-karte__pfeil svg {
+  block-size: 1rem;
+  inline-size: 1rem;
+}
+
+.ort-karte__alle {
+  align-items: center;
+  background: var(--color-primary, #7ec8e6);
+  border: 2px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  display: flex;
+  font-size: 0.875rem;
+  font-weight: 900;
+  gap: 0.5rem;
+  justify-content: space-between;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 180ms ease;
+}
+
+.ort-karte__alle:hover {
+  background: var(--color-paper, #fff);
+}
+
+.ort-karte__alle svg {
+  block-size: 1.25rem;
+  flex: none;
+  inline-size: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ort-karte__link,
+  .ort-karte__alle {
+    transition: none;
+  }
+}
+
+/* The live line for screen readers: present in the DOM, never painted. */
+.karte-auswahl__ansage {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+}

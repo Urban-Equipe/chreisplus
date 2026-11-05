@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 import { pinColorsForEntity } from "../src/lib/karte/pin-colors";
 import {
   clusterCountLayer,
+  dismissCards,
   featuresOfType,
   fitBoundsThenApplyModeZoom,
   karteAddsClusterUi,
   karteModeFromDataset,
   offsetLngLat,
+  ortAnchor,
   pinScreenOffset,
   pinSourceOptions,
   viewPinOffset,
@@ -297,5 +299,61 @@ describe("DetailOrt", () => {
     expect(treffpunkt.indexOf("<KorrekturhinweisForm")).toBeGreaterThan(
       treffpunkt.indexOf('class="aktivitaet-ort"'),
     );
+  });
+});
+
+describe("ort card anchor", () => {
+  const spotTypes = new Set(["treffpunkt", "aktivitaet"]);
+  const clusters = () => false;
+
+  it("keeps the marker the tap hit", () => {
+    expect(
+      ortAnchor({
+        ref: { type: "aktivitaet", radius: "pin" },
+        spotTypes,
+        clusters,
+        zoom: 10,
+      }),
+    ).toEqual({ type: "aktivitaet", radius: "pin" });
+  });
+
+  it("guesses the first drawn type when the ref has no tap fields", () => {
+    expect(ortAnchor({ ref: {}, spotTypes, clusters, zoom: 16 })).toEqual({
+      type: "treffpunkt",
+      radius: "pin",
+    });
+    expect(
+      ortAnchor({ ref: {}, spotTypes, clusters: () => true, zoom: 14 }),
+    ).toEqual({ type: "treffpunkt", radius: "stapel" });
+  });
+});
+
+describe("dismissing a card", () => {
+  const spies = () => {
+    const calls: string[] = [];
+    return {
+      calls,
+      container: {
+        focus: (options?: FocusOptions) =>
+          calls.push(`focus:${JSON.stringify(options)}`),
+      },
+      closeCards: () => calls.push("closeCards"),
+    };
+  };
+
+  it("focuses the container after closing when there is no fullscreen handle", () => {
+    const { calls, container, closeCards } = spies();
+    dismissCards({ vollbild: null, container, closeCards });
+    expect(calls).toEqual(["closeCards", 'focus:{"preventScroll":true}']);
+  });
+
+  it("leaves focus to closeAuswahl when a fullscreen handle exists", () => {
+    const { calls, container, closeCards } = spies();
+    dismissCards({
+      vollbild: { closeAuswahl: () => calls.push("closeAuswahl") },
+      container,
+      closeCards,
+    });
+    expect(calls).toEqual(["closeAuswahl"]);
   });
 });

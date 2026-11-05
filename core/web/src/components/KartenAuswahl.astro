@@ -1,0 +1,117 @@
+---
+import "../styles/karte-auswahl.css";
+---
+
+<div class="karte-auswahl" role="dialog" hidden data-karte-auswahl></div>
+<div class="karte-auswahl__steg" hidden data-karte-auswahl-steg></div>
+<p
+  class="karte-auswahl__ansage"
+  aria-live="polite"
+  data-karte-auswahl-ansage
+></p>
+<template data-karte-auswahl-vorlage>
+  <article class="entry-card" data-layout="a">
+    <div class="entry-card__media">
+      <div class="entry-card__tint" data-layout="a" aria-hidden="true">
+        <span class="entry-card__circle entry-card__circle--lg"></span>
+        <span class="entry-card__circle entry-card__circle--md"></span>
+        <span class="entry-card__circle entry-card__circle--sm"></span>
+      </div>
+      <p class="entry-card__time" hidden>
+        <time data-auswahl-wann></time>
+      </p>
+    </div>
+    <div class="entry-card__body">
+      <h2><a href="/" data-auswahl-titel>Eintrag</a></h2>
+      <div class="entry-card__foot">
+        <p data-auswahl-quartier><span class="marker-link"></span></p>
+        <span class="entry-card__arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M4 12h14M13 6l6 6-6 6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="square"
+              stroke-linejoin="miter"
+            ></path>
+          </svg>
+        </span>
+      </div>
+    </div>
+  </article>
+</template>
+<template data-ort-karte-template>
+  <section
+    class="ort-karte"
+    role="dialog"
+    aria-labelledby="ort-karte-titel"
+    data-ort-karte
+  >
+    <header class="ort-karte__kopf">
+      <!-- biome-ignore lint/a11y/useSemanticElements: a real heading element in this template would count as a page heading in the SSR output -->
+      <p
+        class="ort-karte__titel"
+        id="ort-karte-titel"
+        role="heading"
+        aria-level="2"
+        data-ort-titel
+      >
+        Gleicher Ort
+      </p>
+      <p class="ort-karte__adresse" data-ort-adresse hidden></p>
+      <p class="ort-karte__quartier" data-ort-quartier hidden>
+        <span class="marker-link"></span>
+      </p>
+      <p class="ort-karte__zaehlzeile" data-ort-zaehlzeile></p>
+      <button
+        type="button"
+        class="karte-auswahl__schliessen"
+        data-auswahl-schliessen
+        aria-label="Karte schliessen"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="M5 5l14 14M19 5L5 19"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="square"
+          ></path>
+        </svg>
+      </button>
+    </header>
+    <div class="ort-karte__mitte">
+      <div class="ort-karte__scroll" data-ort-scroll>
+        <ul class="ort-karte__liste" data-ort-liste></ul>
+      </div>
+    </div>
+    <footer class="ort-karte__fuss">
+      <a class="ort-karte__alle" href="/" data-ort-alle>
+        <span data-ort-alle-text>Alle</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="M4 12h14M13 6l6 6-6 6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="square"
+            stroke-linejoin="miter"
+          ></path>
+        </svg>
+      </a>
+    </footer>
+  </section>
+</template>
+<template data-auswahl-pfeil>
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      d="M4 12h14M13 6l6 6-6 6"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3"
+      stroke-linecap="square"
+      stroke-linejoin="miter"
+    ></path>
+  </svg>
+</template>
