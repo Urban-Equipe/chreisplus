@@ -226,6 +226,8 @@ function mountFilterBlatt(doc: Document): void {
 
   const openFrom = (source: HTMLElement) => {
     opener = source;
+    const view = doc.defaultView;
+    const scrollY = view?.scrollY ?? 0;
     if (!dialog.open) {
       dialog.showModal();
     }
@@ -237,6 +239,9 @@ function mountFilterBlatt(doc: Document): void {
       if (target instanceof HTMLElement) {
         target.scrollIntoView({ block: "nearest" });
       }
+    }
+    if (view !== null && view.scrollY !== scrollY) {
+      view.scrollTo(0, scrollY);
     }
   };
 

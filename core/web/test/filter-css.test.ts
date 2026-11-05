@@ -45,6 +45,28 @@ describe("filter.css", () => {
     expect(client).toContain("event.target === dialog");
   });
 
+  it("keeps the page still when the sheet opens and leaves the anchor without JS", () => {
+    const client = readFileSync(
+      join(webRoot, "src/scripts/filter-blatt-client.ts"),
+      "utf8",
+    );
+    const leiste = readFileSync(
+      join(webRoot, "src/components/FilterLeiste.astro"),
+      "utf8",
+    );
+    const satz = readFileSync(
+      join(webRoot, "src/components/SatzTitel.astro"),
+      "utf8",
+    );
+    expect(client).toContain(
+      "a[href='#filter-blatt'], a[href$='#filter-blatt']",
+    );
+    expect(client).toContain("event.preventDefault()");
+    expect(client).toContain("scrollTo(0, scrollY)");
+    expect(leiste).toContain('href="#filter-blatt"');
+    expect(satz).toContain('href="#filter-blatt"');
+  });
+
   it("styles the sentence, the sheet, and reduced motion", () => {
     expect(css).toContain("text-wrap: balance");
     expect(css).toContain("2.25rem");

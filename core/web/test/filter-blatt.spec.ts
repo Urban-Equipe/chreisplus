@@ -67,6 +67,8 @@ async function fixtureHtml(): Promise<string> {
     <link rel="stylesheet" href="/src/styles/filter.css" />
   </head>
   <body>
+    <p><a id="satz-ort" href="#filter-blatt" data-filter-section="ort">Ort</a></p>
+    <div style="height: 1600px"></div>
     ${body}
     <script type="module" src="/src/scripts/filter-blatt-client.ts"></script>
   </body>
@@ -147,8 +149,23 @@ test("opens, returns focus on Escape, and Anzeigen goes to the path", async ({
   });
   await page.goto(`${origin}/`);
   const opener = page.locator("#filter-leiste-oeffnen");
-  await opener.click();
   const dialog = page.getByRole("dialog", { name: "Filter" });
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>("#filter-leiste-oeffnen")?.click();
+  });
+  await expect(dialog).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(page.url()).not.toContain("#filter-blatt");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>("#satz-ort")?.click();
+  });
+  await expect(dialog).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.keyboard.press("Escape");
+  await opener.click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -181,6 +198,9 @@ test("reaches the same path via 303 when JS is off", async () => {
         statuses.push(response.status());
       }
     });
+    await page.goto(`${origin}/`);
+    await page.locator("#filter-leiste-oeffnen").click();
+    expect(page.url()).toContain("#filter-blatt");
     await page.goto(`${origin}/`);
     await page.getByText("Enge", { exact: true }).click();
     await page.getByText("Spielen", { exact: true }).click();
