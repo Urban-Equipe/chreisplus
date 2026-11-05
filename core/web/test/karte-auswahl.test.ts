@@ -492,6 +492,39 @@ describe("pin card markup and wiring", () => {
     expect(css).toMatch(/\.karte-auswahl__zu\s*\{[^}]*border:\s*2px solid/);
   });
 
+  it("places time and type chips on the photo with the chip face", () => {
+    const css = read("src/styles/karte-auswahl.css");
+    const listeCss = read("src/styles/liste.css");
+    const gridTime =
+      /\.entry-card__time\s*\{([^}]*)\}/.exec(listeCss)?.[1] ?? "";
+    expect(gridTime).toContain("top: 0.75rem;");
+    expect(gridTime).toContain("right: 0.75rem;");
+
+    const typ = /\.karte-auswahl__typ\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const time =
+      /\.karte-auswahl \.entry-card__time\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+
+    expect(typ).toContain("background: var(--color-paper");
+    expect(typ).toContain("color: var(--color-ink");
+    expect(typ).toContain("font-size: 0.875rem");
+    expect(typ).toContain("font-weight: 900");
+    expect(typ).toContain("line-height: 1.2");
+    expect(typ).toContain("padding: 0.15rem 0.4rem");
+    expect(typ).toContain("border-radius: 0");
+    expect(typ).toContain("border: 0");
+    expect(typ).toContain("outline: none");
+    expect(typ).not.toMatch(/border:\s*1px/);
+    expect(typ).toContain("inset-block-end: 0.75rem");
+    expect(typ).toContain("inset-inline-start: 0.75rem");
+    expect(typ).not.toContain("inset-block-start:");
+
+    expect(time).toContain("inset-block-start: 0.75rem");
+    expect(time).toContain("inset-inline-start: 0.75rem");
+    expect(time).toContain("padding: 0.15rem 0.4rem");
+    expect(time).not.toContain("calc(0.75rem + 2.75rem");
+    expect(gridTime).toContain("font-variant-numeric: tabular-nums");
+  });
+
   it("opens the pin card from the client for single pins only", () => {
     const client = read("src/scripts/karte-client.ts");
     expect(client).toContain("bindAuswahl");

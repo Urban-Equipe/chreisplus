@@ -42,15 +42,17 @@
 
 .karte-auswahl__typ {
   background: var(--color-paper, #fff);
-  border: 1px solid var(--color-ink, #000000);
+  border: 0;
+  border-radius: 0;
   box-sizing: border-box;
   color: var(--color-ink, #000000);
   font-size: 0.875rem;
   font-weight: 900;
-  inset-block-start: 0.75rem;
+  inset-block-end: 0.75rem;
   inset-inline-start: 0.75rem;
   line-height: 1.2;
-  padding: 0.35rem 0.7rem;
+  outline: none;
+  padding: 0.15rem 0.4rem;
   pointer-events: none;
   position: absolute;
   z-index: 2;
@@ -90,9 +92,14 @@
   outline-offset: 2px;
 }
 
-/* The time box moves under the close button. */
+/* Time chip top-left on the photo (grid keeps top-right in liste.css). */
 .karte-auswahl .entry-card__time {
-  inset-block-start: calc(0.75rem + 2.75rem + 0.5rem);
+  inset-block-start: 0.75rem;
+  inset-inline-end: auto;
+  inset-inline-start: 0.75rem;
+  padding: 0.15rem 0.4rem;
+  right: auto;
+  z-index: 2;
 }
 
 /* Ort-Karte. It sits in the map container next to the pin card, never inside
