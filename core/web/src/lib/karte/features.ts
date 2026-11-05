@@ -25,8 +25,73 @@ declare namespace GeoJSON {
   }
 }
 
+import { stringField } from "../detail/accessors";
+import { entityPath } from "../detail/paths";
+import { resolveRef } from "../detail/related";
+import { effectiveQuartier } from "../geo/effective";
+import { timeOverlayForOccurrence } from "../liste/time-overlay";
 import type { JoinedEntity } from "../types";
-import { resolveMapPin } from "./resolve-pin";
+import { resolveNow } from "../zeit/now";
+import { occurrences } from "../zeit/occurrences";
+import { openRemainingWindow } from "../zeit/windows";
+import { getZurichParts } from "../zeit/zurich";
+import { resolveMapPin, slugString, titelDeOrEmpty } from "./resolve-pin";
+
+export type MapWann = { tag: string; zeit: string; start: string };
+
+export type OrtKopf = {
+  titel: string;
+  adresse: string | null;
+  quartier: string | null;
+  href: string;
+};
+
+// Same abbreviations as WEEKDAY_ABBREV in filter/sentence.ts (Mo first), keyed by getZurichParts.
+const WEEKDAY_BY_ZURICH: Record<string, string> = {
+  Mon: "Mo",
+  Tue: "Di",
+  Wed: "Mi",
+  Thu: "Do",
+  Fri: "Fr",
+  Sat: "Sa",
+  Sun: "So",
+};
+
+/** Key of the place a pin belongs to: treffpunkt id, else rounded pin coordinates. */
+function ortKey(
+  entity: JoinedEntity,
+  pin: { lon: number; lat: number },
+): string {
+  const treffpunktId = entity.treffpunkt_id;
+  if (typeof treffpunktId === "string" && treffpunktId.length > 0) {
+    return treffpunktId;
+  }
+  if (entity.entitaet === "treffpunkt") return entity.id;
+  return `geo:${pin.lon.toFixed(6)},${pin.lat.toFixed(6)}`;
+}
+
+/** Earliest occurrence starting at or after `now`; a running one does not count. */
+function nextWann(entity: JoinedEntity, now: Date): MapWann | null {
+  let next: { start: Date; ende: Date | null } | null = null;
+  for (const occurrence of occurrences(entity, openRemainingWindow(now))) {
+    if (occurrence.start.getTime() < now.getTime()) continue;
+    if (next === null || occurrence.start.getTime() < next.start.getTime()) {
+      next = occurrence;
+    }
+  }
+  if (next === null) return null;
+  const parts = getZurichParts(next.start);
+  const overlay = timeOverlayForOccurrence(next);
+  const abbrev = WEEKDAY_BY_ZURICH[parts.weekday] ?? "";
+  return {
+    tag: `${abbrev} ${parts.day}.${parts.month}.`,
+    zeit:
+      overlay.endeVisible === null
+        ? overlay.startVisible
+        : `${overlay.startVisible}–${overlay.endeVisible}`,
+    start: overlay.startIso,
+  };
+}
 
 /** First category. One pin can show one icon. */
 export function primaryKategorie(entity: JoinedEntity): string | null {
@@ -51,6 +116,7 @@ export function buildMapFeatures(
   entities: JoinedEntity[],
   byId: Map<string, JoinedEntity>,
   base: string,
+  now: Date = resolveNow(),
 ): GeoJSON.FeatureCollection {
   const sorted = [...entities].sort(compareEntities);
   const features: GeoJSON.Feature[] = [];
@@ -60,6 +126,8 @@ export function buildMapFeatures(
       continue;
     }
     const kategorie = primaryKategorie(entity);
+    const wann =
+      entity.entitaet === "aktivitaet" ? nextWann(entity, now) : null;
     features.push({
       type: "Feature",
       geometry: {
@@ -71,6 +139,8 @@ export function buildMapFeatures(
         href: pin.href,
         titel: pin.titel,
         entitaet: pin.entitaet,
+        ort: ortKey(entity, pin),
+        ...(wann === null ? {} : { wann }),
         ...(kategorie === null ? {} : { kategorie }),
       },
     });
@@ -79,4 +149,28 @@ export function buildMapFeatures(
     type: "FeatureCollection",
     features,
   };
+}
+
+/** One head per treffpunkt ort that at least one pin hangs on. `geo:` orte get none. */
+export function buildOrtKoepfe(
+  entities: JoinedEntity[],
+  byId: Map<string, JoinedEntity>,
+  base: string,
+): Record<string, OrtKopf> {
+  const koepfe: Record<string, OrtKopf> = {};
+  for (const entity of entities) {
+    const pin = resolveMapPin(entity, byId, base);
+    if (pin === null) continue;
+    const ort = ortKey(entity, pin);
+    if (ort.startsWith("geo:") || ort in koepfe) continue;
+    const treffpunkt = resolveRef(ort, byId);
+    if (treffpunkt === null || treffpunkt.entitaet !== "treffpunkt") continue;
+    koepfe[ort] = {
+      titel: titelDeOrEmpty(treffpunkt),
+      adresse: stringField(treffpunkt, "adresse"),
+      quartier: effectiveQuartier(treffpunkt, byId),
+      href: entityPath("treffpunkt", slugString(treffpunkt), base),
+    };
+  }
+  return koepfe;
 }
