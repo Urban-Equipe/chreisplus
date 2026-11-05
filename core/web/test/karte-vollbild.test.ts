@@ -531,12 +531,43 @@ describe("closed strip zoom", () => {
         pitch: 55,
       }),
     ]);
-    expect(moves[0]).not.toHaveProperty("padding");
+    expect(moves[0]).toMatchObject({
+      padding: { top: 0, right: 0, bottom: 0, left: 0 },
+    });
     const mount = readFileSync(
       join(webRoot, "src/scripts/karte-client.ts"),
       "utf8",
     );
     expect(mount).toContain("closedZoom: closedStripZoom");
+  });
+
+  it("clears fullscreen padding before the closed fit", () => {
+    // why: omitting padding left the fullscreen insets on the strip, and the fit counted them too.
+    const order: string[] = [];
+    let easedPadding: unknown;
+    const handle = closedHandle({
+      map: {
+        loaded: () => true,
+        resize() {},
+        getPadding: () => ({ top: 230, right: 50, bottom: 190, left: 50 }),
+        cameraForBounds() {
+          order.push("fit");
+          return { center: { lng: 8.54, lat: 47.37 }, zoom: 9 };
+        },
+        fitBounds() {},
+        easeTo(camera: { padding?: unknown }) {
+          order.push("ease");
+          easedPadding = camera.padding;
+        },
+        jumpTo() {
+          order.push("clear");
+        },
+      },
+      closedZoom: (zoom) => zoom + 1,
+    });
+    handle.frame(true);
+    expect(order).toEqual(["clear", "fit", "ease"]);
+    expect(easedPadding).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   });
 
   it("keeps the plain strip fit when the floor is not higher", () => {

@@ -29,6 +29,12 @@ export type VollbildMap = VollbildGestureMap & {
   resize(): void;
   loaded?(): boolean;
   getZoom?(): number;
+  getPadding?(): {
+    top?: number;
+    right?: number;
+    bottom?: number;
+    left?: number;
+  };
   /** Target camera for a fit, without moving. Closing uses it so the zoom floor is the animation's end. */
   cameraForBounds?(
     bounds: unknown,
@@ -471,6 +477,19 @@ export function bindKarteVollbild(args: {
       const duration = animate && !args.reducedMotion() ? 300 : 0;
       if (area) {
         const maxZoom = vollbildFitMaxZoom(open);
+        // cameraForBounds adds the current transform padding on top of the
+        // strip padding. Omitting it on easeTo keeps the fullscreen insets.
+        const noPadding = { top: 0, right: 0, bottom: 0, left: 0 };
+        const currentPadding = open ? undefined : map.getPadding?.();
+        if (
+          currentPadding &&
+          ((currentPadding.top ?? 0) !== 0 ||
+            (currentPadding.right ?? 0) !== 0 ||
+            (currentPadding.bottom ?? 0) !== 0 ||
+            (currentPadding.left ?? 0) !== 0)
+        ) {
+          map.jumpTo({ padding: noPadding });
+        }
         const fitted = open
           ? undefined
           : map.cameraForBounds?.(area, { ...camera, maxZoom });
@@ -478,9 +497,8 @@ export function bindKarteVollbild(args: {
           fitted && typeof fitted.zoom === "number"
             ? args.closedZoom?.(fitted.zoom)
             : undefined;
-        // The floor has to be the end of the close, not a jump after fitBounds
-        // has already eased out past the city. cameraForBounds already folded
-        // padding into center; passing it again offsets the strip and sticks.
+        // The floor has to be the end of the close. The strip padding is
+        // already in the center, so the transform padding goes to zero.
         if (
           fitted &&
           typeof fitted.zoom === "number" &&
@@ -492,6 +510,7 @@ export function bindKarteVollbild(args: {
             zoom,
             bearing: camera.bearing,
             pitch: camera.pitch,
+            padding: noPadding,
           };
           if (duration > 0) map.easeTo({ ...target, duration });
           else map.jumpTo(target);
