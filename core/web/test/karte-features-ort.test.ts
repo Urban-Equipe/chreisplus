@@ -105,6 +105,57 @@ describe("buildMapFeatures ort", () => {
   });
 });
 
+describe("buildMapFeatures adresse and quartier", () => {
+  const now = new Date("2026-11-03T12:00:00+01:00");
+
+  it("carries both on a geo ort, which has no head", () => {
+    const loose = ent({
+      id: "ak_loose",
+      slug: "loose",
+      lat: 47.1,
+      lon: 8.2,
+      treffpunkt_id: null,
+      adresse: "Seestrasse 1, 8002 Zürich",
+      quartier: "Enge",
+    });
+    const fc = buildMapFeatures(
+      [loose],
+      new Map([[loose.id, loose]]),
+      "/",
+      now,
+    );
+    expect(props(fc, "ak_loose")).toMatchObject({
+      adresse: "Seestrasse 1, 8002 Zürich",
+      quartier: "Enge",
+    });
+  });
+
+  it("leaves them off when the ort has a head", () => {
+    const fc = buildMapFeatures([park, weekly], byId, "/", now);
+    expect("adresse" in props(fc, "ak_weekly")).toBe(false);
+    expect("quartier" in props(fc, "ak_weekly")).toBe(false);
+    expect("adresse" in props(fc, "tp_park")).toBe(false);
+  });
+
+  it("omits what the entity does not have", () => {
+    const loose = ent({
+      id: "ak_bare",
+      slug: "bare",
+      lat: 47.1,
+      lon: 8.2,
+      treffpunkt_id: null,
+    });
+    const fc = buildMapFeatures(
+      [loose],
+      new Map([[loose.id, loose]]),
+      "/",
+      now,
+    );
+    expect("adresse" in props(fc, "ak_bare")).toBe(false);
+    expect("quartier" in props(fc, "ak_bare")).toBe(false);
+  });
+});
+
 describe("buildMapFeatures wann", () => {
   it("is the next occurrence, not the first of the series", () => {
     const fc = buildMapFeatures(

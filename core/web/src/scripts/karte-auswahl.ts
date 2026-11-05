@@ -1,11 +1,21 @@
 /**
- * Pin card of the map (DESIGN.md, «Map selection»): the Eintrags-Karte of the
- * grid, cloned, plus a type chip and a close button.
+ * Map selection (DESIGN.md, «Map selection»). Pin card: the Eintrags-Karte of
+ * the grid, cloned, plus a type chip and a close button. Ort-Karte: the card
+ * for a stack of pins at one place, modelled in lib/karte/ort-karte.ts.
  */
+import type { FeatureCollection } from "geojson";
+import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import {
   type AuswahlPlacement,
   placeAuswahl,
 } from "../lib/karte/auswahl-layout";
+import type { OrtKopf } from "../lib/karte/features";
+import {
+  gleicherOrt,
+  ortKarteModel,
+  stapelBei,
+  stapelEintraege,
+} from "../lib/karte/ort-karte";
 import {
   canvasCssSize,
   type ViewportCanvas,
@@ -17,6 +27,13 @@ export const TITLE_ID = "karte-auswahl-titel";
 
 const WIDE_QUERY = "(min-width: 64rem)";
 const MARKER_RADIUS = 14;
+const ORT_CARD_WIDTH = 400;
+const ORT_CARD_MAX_WIDE = 520;
+const ORT_CARD_MAX_NARROW = 400;
+const DOCK_MARGIN = 16;
+/** Cluster circle radius steps from clusterPinLayerSpec. */
+const STACK_RADIUS = 14;
+const SINGLE_RADIUS = 11;
 const HEADING = "h2, h3, h4";
 const CLOSE_CROSS =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>';
@@ -240,6 +257,250 @@ export function bindAuswahl(args: {
         ).matches;
         map.panBy(pan, still ? { duration: 0 } : undefined);
       }
+    },
+  };
+}
+
+export type OrtKarte = {
+  /**
+   * Opens the card for the stack the pin `pinId` belongs to. False unless two
+   * or more pins of the same `type` share its spot. Rendered features are
+   * quantised to the tile grid, so the spot comes from the source features.
+   */
+  openPin(args: {
+    pinId: string;
+    type: string | null;
+    offset: readonly [number, number];
+  }): boolean;
+  /** Opens the card if the cluster holds only pins at one spot. */
+  openCluster(args: {
+    source: GeoJSONSource;
+    clusterId: number;
+    offset: readonly [number, number];
+  }): Promise<boolean>;
+  close(): void;
+};
+
+function parseKoepfe(raw: string | undefined): Record<string, OrtKopf> {
+  if (raw === undefined || raw === "") return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed !== null && typeof parsed === "object"
+      ? (parsed as Record<string, OrtKopf>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function parseQuartierSlugs(raw: string | undefined): Record<string, string> {
+  if (raw === undefined || raw === "") return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed !== null &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed)
+      ? (parsed as Record<string, string>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function setText(root: ParentNode, selector: string, text: string): void {
+  const el = root.querySelector(selector);
+  if (el) el.textContent = text;
+}
+
+/**
+ * Null if the page has no Ort-Karte templates, so the caller keeps its old
+ * behaviour. The templates sit next to the pin dialog, which is hidden; the
+ * card and its stem go into the canvas as siblings of that dialog.
+ */
+export function bindOrtKarte(args: {
+  map: MapLibreMap;
+  container: HTMLElement;
+  features: FeatureCollection;
+}): OrtKarte | null {
+  const { map, container, features } = args;
+  const template = container.querySelector<HTMLTemplateElement>(
+    "template[data-ort-karte-template]",
+  );
+  const pfeil = container.querySelector<HTMLTemplateElement>(
+    "template[data-auswahl-pfeil]",
+  );
+  if (!template || !pfeil) return null;
+  const koepfe = parseKoepfe(container.dataset.ortKoepfe);
+  const quartierSlugs = parseQuartierSlugs(container.dataset.quartierSlugs);
+  const base = import.meta.env.BASE_URL;
+  let shown: HTMLElement[] = [];
+
+  function close(): void {
+    for (const el of shown) el.remove();
+    shown = [];
+  }
+
+  function leisteInset(): number {
+    const leiste = document.querySelector(".filter-leiste");
+    if (!(leiste instanceof HTMLElement)) return 0;
+    const rect = leiste.getBoundingClientRect();
+    if (rect.height === 0) return 0;
+    const box = container.getBoundingClientRect();
+    return Math.max(0, box.bottom - Math.max(rect.top, box.top));
+  }
+
+  function show(
+    stack: ReturnType<typeof stapelEintraege>,
+    coordinates: readonly number[],
+    offset: readonly [number, number],
+    radius: number,
+  ): void {
+    close();
+    const first = stack[0];
+    if (!first) return;
+    const model = ortKarteModel({
+      ort: first.ort,
+      eintraege: stack,
+      koepfe,
+      quartierSlugs,
+      base,
+    });
+    const fragment = template?.content.cloneNode(true) as DocumentFragment;
+    const card = fragment.querySelector<HTMLElement>("[data-ort-karte]");
+    if (!card) return;
+    setText(card, "[data-ort-titel]", model.titel);
+    setText(card, "[data-ort-zaehlzeile]", model.zaehlzeile);
+    const adresse = card.querySelector<HTMLElement>("[data-ort-adresse]");
+    if (adresse && model.adresse !== null) {
+      adresse.textContent = model.adresse;
+      adresse.hidden = false;
+    }
+    const quartier = card.querySelector<HTMLElement>("[data-ort-quartier]");
+    if (quartier && model.quartier !== null) {
+      setText(quartier, ".marker-link", model.quartier);
+      quartier.hidden = false;
+    }
+    const list = card.querySelector("[data-ort-liste]");
+    for (const row of model.zeilen) {
+      const item = document.createElement("li");
+      item.className = "ort-karte__zeile";
+      const link = document.createElement("a");
+      link.className = "ort-karte__link";
+      link.href = row.href;
+      if (row.wann) {
+        const datum = document.createElement("span");
+        datum.className = "ort-karte__datum";
+        const tag = document.createElement("span");
+        tag.className = "ort-karte__tag";
+        tag.textContent = row.wann.tag;
+        const zeit = document.createElement("span");
+        zeit.className = "ort-karte__zeit";
+        zeit.textContent = row.wann.zeit;
+        datum.append(tag, zeit);
+        link.append(datum);
+      } else {
+        item.classList.add("ort-karte__zeile--ohne-datum");
+      }
+      const titel = document.createElement("span");
+      titel.className = "ort-karte__zeilentitel";
+      titel.textContent = row.titel;
+      const arrow = document.createElement("span");
+      arrow.className = "ort-karte__pfeil";
+      arrow.append(pfeil?.content.cloneNode(true) as DocumentFragment);
+      link.append(titel, arrow);
+      item.append(link);
+      list?.append(item);
+    }
+    const alle = card.querySelector<HTMLAnchorElement>("[data-ort-alle]");
+    if (alle) alle.href = model.fuss.href;
+    setText(card, "[data-ort-alle-text]", model.fuss.label);
+    card
+      .querySelector("[data-auswahl-schliessen]")
+      ?.addEventListener("click", close);
+
+    const wide = window.matchMedia(WIDE_QUERY).matches;
+    const size = canvasCssSize(map.getCanvas());
+    const viewport = { w: size.width, h: size.height };
+    const cardWidth = wide ? ORT_CARD_WIDTH : viewport.w - 2 * DOCK_MARGIN;
+    card.style.width = `${cardWidth}px`;
+    container.append(card);
+    const height = Math.min(
+      card.offsetHeight,
+      wide ? ORT_CARD_MAX_WIDE : ORT_CARD_MAX_NARROW,
+    );
+
+    const point = map.project([coordinates[0] ?? 0, coordinates[1] ?? 0]);
+    const fullscreen = container.dataset.karteVollbild === "true";
+    const markerY = point.y + offset[1];
+    const placement = placeAuswahl({
+      marker: { x: point.x + offset[0], y: markerY, r: radius },
+      card: { w: cardWidth, h: height },
+      viewport,
+      insets: {
+        top: viewportFadePx(viewport.w, fullscreen),
+        bottom: leisteInset(),
+      },
+      wide,
+    });
+    card.style.left = `${placement.left}px`;
+    card.style.top = `${placement.top}px`;
+    shown = [card];
+    if (placement.stem) {
+      const steg = document.createElement("div");
+      steg.className = "karte-auswahl__steg";
+      steg.style.left = `${placement.stem.x}px`;
+      steg.style.width = `${placement.stem.w}px`;
+      steg.style.top = `${markerY + (placement.pan?.dy ?? 0) - 1}px`;
+      container.append(steg);
+      shown.push(steg);
+    }
+    if (placement.pan) {
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      map.panBy([-placement.pan.dx, -placement.pan.dy], {
+        duration: reduced ? 0 : 300,
+      });
+    }
+  }
+
+  return {
+    close,
+    openPin({ pinId, type, offset }) {
+      const pin = features.features.find((f) => f.properties?.id === pinId);
+      if (pin?.geometry.type !== "Point") return false;
+      const coordinates = pin.geometry.coordinates;
+      const stack = stapelBei(features.features, coordinates);
+      const sameType =
+        type === null
+          ? stack
+          : stack.filter((f) => f.properties?.entitaet === type);
+      if (sameType.length < 2) return false;
+      show(stapelEintraege(stack), coordinates, offset, SINGLE_RADIUS);
+      return true;
+    },
+    async openCluster({ source, clusterId, offset }) {
+      const leaves = await source.getClusterLeaves(
+        clusterId,
+        Number.MAX_SAFE_INTEGER,
+        0,
+      );
+      const spot = leaves[0]?.geometry;
+      if (spot?.type !== "Point") return false;
+      const coordinates = spot.coordinates;
+      const together = leaves.every(
+        (leaf) =>
+          leaf.geometry.type === "Point" &&
+          gleicherOrt(leaf.geometry.coordinates, coordinates),
+      );
+      if (!together) return false;
+      show(
+        stapelEintraege(stapelBei(features.features, coordinates)),
+        coordinates,
+        offset,
+        STACK_RADIUS,
+      );
+      return true;
     },
   };
 }

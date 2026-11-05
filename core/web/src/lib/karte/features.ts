@@ -128,6 +128,14 @@ export function buildMapFeatures(
     const kategorie = primaryKategorie(entity);
     const wann =
       entity.entitaet === "aktivitaet" ? nextWann(entity, now) : null;
+    const ort = ortKey(entity, pin);
+    // A geo ort has no head, so its rows carry what the Ort-Karte shows instead.
+    const adresse = ort.startsWith("geo:")
+      ? stringField(entity, "adresse")
+      : null;
+    const quartier = ort.startsWith("geo:")
+      ? effectiveQuartier(entity, byId)
+      : null;
     features.push({
       type: "Feature",
       geometry: {
@@ -139,7 +147,9 @@ export function buildMapFeatures(
         href: pin.href,
         titel: pin.titel,
         entitaet: pin.entitaet,
-        ort: ortKey(entity, pin),
+        ort,
+        ...(adresse === null ? {} : { adresse }),
+        ...(quartier === null ? {} : { quartier }),
         ...(wann === null ? {} : { wann }),
         ...(kategorie === null ? {} : { kategorie }),
       },

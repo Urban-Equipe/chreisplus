@@ -26,6 +26,8 @@ interface Props {
   quartier?: string | null;
   listHint?: boolean;
   quartierJson?: string;
+  /** `buildOrtKoepfe` as JSON. Only the browse and area maps pass it. */
+  ortKoepfeJson?: string;
 }
 
 const {
@@ -41,6 +43,7 @@ const {
   quartier = null,
   listHint = true,
   quartierJson,
+  ortKoepfeJson,
 } = Astro.props;
 const layout = resolveKarteLayout(mode, layoutProp);
 const strip = layout === "streifen";
@@ -75,11 +78,18 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const kamera = loadKamera(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
 kamera.kreisByQuartier = new Map(
-  loadQuartiere(instanceDir).flatMap((entry) =>
+  quartiere.flatMap((entry) =>
     entry.kreis === null ? [] : [[entry.slug, entry.kreis] as const],
   ),
 );
+const quartierSlugsJson =
+  mode === "locator"
+    ? undefined
+    : JSON.stringify(
+        Object.fromEntries(quartiere.map((q) => [q.name, q.slug])),
+      );
 const kameraJson = strip || hero ? cameraConfigToJson(kamera) : undefined;
 const features = parseFeatures(featuresJson);
 const typeCounts = typeCountsFromFeatures(features);
@@ -133,6 +143,8 @@ const hinweis =
     data-kamera={kameraJson}
     data-style-url={styleUrl}
     data-features={featuresJson}
+    data-ort-koepfe={ortKoepfeJson}
+    data-quartier-slugs={quartierSlugsJson}
     data-pin-color={pinColor}
     data-pin-stroke-color={pinStrokeColor}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}

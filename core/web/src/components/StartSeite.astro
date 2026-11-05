@@ -9,7 +9,7 @@ import {
   loadQuartierBounds,
   loadQuartiere,
 } from "../lib/export/load-config";
-import { buildMapFeatures } from "../lib/karte/features";
+import { buildMapFeatures, buildOrtKoepfe } from "../lib/karte/features";
 import { typeCountsFromFeatures } from "../lib/karte/pin-colors";
 import {
   CITY_START_NAME,
@@ -66,17 +66,15 @@ const labelByKey = new Map(
 );
 const themeAssets = loadTheme(instanceDir).assets;
 const base = import.meta.env.BASE_URL;
-const mapFeatures = buildMapFeatures(
-  selectMapEntities({
-    entities,
-    byId,
-    quartiere,
-    kreis: null,
-    now,
-  }),
+const mapEntities = selectMapEntities({
+  entities,
   byId,
-  base,
-);
+  quartiere,
+  kreis: null,
+  now,
+});
+const mapFeatures = buildMapFeatures(mapEntities, byId, base);
+const ortKoepfeJson = JSON.stringify(buildOrtKoepfe(mapEntities, byId, base));
 const mapBounds = loadQuartierBounds(instanceDir);
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const canonical = canonicalUrl(startPath(base), site);
@@ -147,6 +145,7 @@ void Astro.request.url;
             mode="area"
             layout="hero-start"
             listHint={false}
+            ortKoepfeJson={ortKoepfeJson}
           >
             {poster !== null && (
               <img

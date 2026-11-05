@@ -15,7 +15,7 @@ import {
   type FilterState,
   filterIsIndexable,
 } from "../lib/filter/state";
-import { buildMapFeatures } from "../lib/karte/features";
+import { buildMapFeatures, buildOrtKoepfe } from "../lib/karte/features";
 import { karteMetaDescription, kartePageTitle } from "../lib/karte/heading";
 import { karteFilterPath } from "../lib/karte/paths";
 import { pinColorsForEntity } from "../lib/karte/pin-colors";
@@ -94,6 +94,7 @@ const listJsonLd = buildListJsonLd({
 const jsonLd = { ...listJsonLd, "@id": canonical, url: canonical };
 const noindex = filtered.length === 0 || !filterIsIndexable(state, "karte");
 const features = buildMapFeatures(filtered, byId, base);
+const ortKoepfeJson = JSON.stringify(buildOrtKoepfe(filtered, byId, base));
 const clusterPins =
   state.typ !== null
     ? pinColorsForEntity(state.typ, {
@@ -138,6 +139,7 @@ const count = filtered.length;
             kreis={state.kreis}
             quartier={state.quartier}
             quartierJson={outline ? JSON.stringify(outline) : undefined}
+            ortKoepfeJson={ortKoepfeJson}
           >
             <KartenAuswahl slot="auswahl" />
           </Karte>
@@ -154,6 +156,7 @@ const count = filtered.length;
               kreis={state.kreis}
             quartier={state.quartier}
             quartierJson={outline ? JSON.stringify(outline) : undefined}
+            ortKoepfeJson={ortKoepfeJson}
             >
               <KartenAuswahl slot="auswahl" />
             </Karte>

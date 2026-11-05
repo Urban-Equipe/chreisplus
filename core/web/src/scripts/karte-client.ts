@@ -34,7 +34,7 @@ import {
   viewportRing,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
-import { bindAuswahl, isSinglePin } from "./karte-auswahl";
+import { bindAuswahl, bindOrtKarte, isSinglePin } from "./karte-auswahl";
 import {
   bindKarteVollbild,
   neigungToggleName,
@@ -1037,6 +1037,11 @@ export function mountKarte(opts: {
       container: opts.container,
       list: list ?? null,
     });
+    const ortKarte = bindOrtKarte({
+      map,
+      container: opts.container,
+      features: opts.features,
+    });
 
     if (list && back) {
       back.querySelector("a")?.addEventListener("click", (event) => {
@@ -1085,6 +1090,19 @@ export function mountKarte(opts: {
         }
 
         const source = map.getSource(sourceId) as GeoJSONSource;
+        // A cluster of pins at one spot never splits: it is a stack.
+        const stackType = PIN_DRAW_ORDER.find(
+          (type) => pinSourceId(type) === sourceId,
+        );
+        const stacked = await ortKarte?.openCluster({
+          source,
+          clusterId,
+          offset: stackType ? viewPinOffset(stackType, mode, sole) : [0, 0],
+        });
+        if (stacked) {
+          auswahl?.close();
+          return;
+        }
         const zoom = await source.getClusterExpansionZoom(clusterId);
         revealCluster(
           map,
@@ -1131,10 +1149,22 @@ export function mountKarte(opts: {
         hasCardTarget: Boolean(list && back && typeof pinId === "string"),
       });
       if (action === "ignore") return;
+      const pinType = typeFromPointLayer(
+        typeof layerId === "string" ? layerId : "",
+      );
+      if (
+        typeof pinId === "string" &&
+        ortKarte?.openPin({
+          pinId,
+          type: pinType,
+          offset: pinType ? viewPinOffset(pinType, mode, sole) : [0, 0],
+        })
+      ) {
+        auswahl?.close();
+        return;
+      }
       if (auswahl && isSinglePin(clicked.properties)) {
-        const pinType = typeFromPointLayer(
-          typeof layerId === "string" ? layerId : "",
-        );
+        ortKarte?.close();
         const shift: [number, number] = pinType
           ? viewPinOffset(pinType, mode, sole)
           : [0, 0];
