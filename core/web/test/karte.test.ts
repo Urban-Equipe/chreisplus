@@ -15,6 +15,7 @@ import { resolveMapPin } from "../src/lib/karte/resolve-pin";
 import { karteLocs } from "../src/lib/karte/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
 import {
+  applyMarkerSelection,
   clusterCountLayer,
   clusterPinLayerSpec,
   mapCanvasName,
@@ -22,6 +23,7 @@ import {
   pinPointUsesSymbolLayer,
   presentLayerIds,
   revealCluster,
+  selectedRingLayerSpec,
   unclusteredPinLayerSpec,
 } from "../src/scripts/karte-client";
 import { webRoot } from "./helpers/build-harness";
@@ -277,9 +279,31 @@ describe("popupEntries", () => {
 describe("typed circle pin layers", () => {
   const fill = "#F9A70D";
   const ink = "#000000";
+  const primary = "#7DC8E6";
   const offset: [number, number] = [0, 0];
+  const clusterRadiusStep = [
+    "step",
+    ["get", "point_count"],
+    14,
+    10,
+    18,
+    50,
+    22,
+    200,
+    26,
+  ];
+
+  function whenSelected(selected: number, rest: unknown) {
+    return [
+      "case",
+      ["boolean", ["feature-state", "selected"], false],
+      selected,
+      rest,
+    ];
+  }
 
   it("draws unclustered pins as 18px type circles with an ink ring", () => {
+    // why: unselected stays radius 9 and stroke 2; selected is a feature-state case.
     expect(
       unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
     ).toMatchObject({
@@ -288,8 +312,8 @@ describe("typed circle pin layers", () => {
       filter: ["!", ["has", "point_count"]],
       paint: {
         "circle-color": fill,
-        "circle-radius": 9,
-        "circle-stroke-width": 2,
+        "circle-radius": whenSelected(14, 9),
+        "circle-stroke-width": whenSelected(3, 2),
         "circle-stroke-color": ink,
         "circle-pitch-alignment": "viewport",
       },
@@ -311,8 +335,80 @@ describe("typed circle pin layers", () => {
     ]);
     expect(presentLayerIds(["pin"], () => false)).toEqual([]);
     expect(
-      unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true),
-    ).toMatchObject({ paint: { "circle-radius": 9 } });
+      unclusteredPinLayerSpec("treffpunkt", fill, ink, offset, true).paint?.[
+        "circle-radius"
+      ],
+    ).toEqual(whenSelected(14, 9));
+  });
+
+  it("draws the selected marker at radius 14 with a 3px ink stroke and a 21px primary ring", () => {
+    const pin = unclusteredPinLayerSpec(
+      "treffpunkt",
+      fill,
+      ink,
+      offset,
+      true,
+    ).paint;
+    expect(pin?.["circle-radius"]).toEqual(whenSelected(14, 9));
+    expect(pin?.["circle-stroke-width"]).toEqual(whenSelected(3, 2));
+    expect(selectedRingLayerSpec("treffpunkt", primary, offset)).toMatchObject({
+      id: "selected-ring-treffpunkt",
+      type: "circle",
+      source: "pins-treffpunkt",
+      paint: {
+        "circle-color": primary,
+        "circle-radius": 21,
+        "circle-stroke-width": 0,
+        "circle-opacity": whenSelected(1, 0),
+        "circle-translate": offset,
+        "circle-pitch-alignment": "viewport",
+      },
+    });
+    const cluster = clusterPinLayerSpec(
+      "aktivitaet",
+      "#FFF0A0",
+      ink,
+      [30, -22],
+    ).paint;
+    expect(cluster?.["circle-radius"]).toEqual(
+      whenSelected(14, clusterRadiusStep),
+    );
+    expect(cluster?.["circle-stroke-width"]).toEqual(whenSelected(3, 2));
+  });
+
+  it("clears the previous feature-state when another marker is selected or the card closes", () => {
+    const calls: Array<{
+      source: string;
+      id: string | number;
+      selected: boolean;
+    }> = [];
+    const map = {
+      setFeatureState(
+        feature: { source: string; id: string | number },
+        state: { selected: boolean },
+      ) {
+        calls.push({
+          source: feature.source,
+          id: feature.id,
+          selected: state.selected,
+        });
+      },
+    };
+    let current = applyMarkerSelection(map, null, {
+      source: "pins-treffpunkt",
+      id: "pin-a",
+    });
+    current = applyMarkerSelection(map, current, {
+      source: "pins-treffpunkt",
+      id: 7,
+    });
+    applyMarkerSelection(map, current, null);
+    expect(calls).toEqual([
+      { source: "pins-treffpunkt", id: "pin-a", selected: true },
+      { source: "pins-treffpunkt", id: "pin-a", selected: false },
+      { source: "pins-treffpunkt", id: 7, selected: true },
+      { source: "pins-treffpunkt", id: 7, selected: false },
+    ]);
   });
 
   it("steps cluster radius with point_count in type colour", () => {
@@ -325,19 +421,9 @@ describe("typed circle pin layers", () => {
       filter: ["has", "point_count"],
       paint: {
         "circle-color": "#FFF0A0",
-        "circle-radius": [
-          "step",
-          ["get", "point_count"],
-          14,
-          10,
-          18,
-          50,
-          22,
-          200,
-          26,
-        ],
+        "circle-radius": whenSelected(14, clusterRadiusStep),
         "circle-stroke-color": ink,
-        "circle-stroke-width": 2,
+        "circle-stroke-width": whenSelected(3, 2),
         "circle-translate": [30, -22],
         "circle-translate-anchor": "viewport",
         "circle-pitch-alignment": "viewport",

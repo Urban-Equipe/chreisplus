@@ -39,7 +39,7 @@ export type VollbildMap = VollbildGestureMap & {
 /**
  * A pin card (`id`) or the Ort-Karte of a place (`ort`, the key of the features).
  * An ort ref from a tap also says which marker was hit. The URL never carries
- * `type` or `radius`; a ref read from it has neither.
+ * `type`, `radius`, or `marker`; a ref read from it has none of them.
  */
 export type AuswahlRef =
   | { kind: "pin"; id: string }
@@ -48,6 +48,8 @@ export type AuswahlRef =
       ort: string;
       type?: EntityTypeKey | null;
       radius?: "pin" | "stapel";
+      /** Feature to paint. A pin id or a cluster id. Not written to the URL. */
+      marker?: { source: string; id: string | number };
     };
 
 const ORT_PREFIX = "ort-";
