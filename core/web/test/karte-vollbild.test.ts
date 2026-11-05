@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import type { CameraConfig } from "../src/lib/karte/camera";
 import { vollbildCameraFor } from "../src/lib/karte/layout";
 import {
+  fullscreenFrameShouldWait,
   hrefOpensKarteVoll,
+  needsFullscreenRefit,
   pinClickAction,
   setMapGestures,
   VOLLBILD_GESTURES,
@@ -18,6 +20,19 @@ const zurichCamera: CameraConfig = {
 };
 
 describe("fullscreen camera", () => {
+  it("waits until idle when sources are still settling", () => {
+    expect(fullscreenFrameShouldWait({ loaded: () => false })).toBe(true);
+    expect(fullscreenFrameShouldWait({ loaded: () => true })).toBe(false);
+    expect(fullscreenFrameShouldWait({})).toBe(false);
+  });
+
+  it("retries a null fit after the wrap is already viewport tall", () => {
+    // why: the wrap is 100dvh before the canvas is, so a tall wrap must still retry.
+    expect(needsFullscreenRefit(null)).toBe(true);
+    expect(needsFullscreenRefit({ zoom: 12 })).toBe(false);
+    expect(needsFullscreenRefit(undefined)).toBe(true);
+  });
+
   it("uses vollbild pitch and padding, and pitch 0 when reduced motion is on", () => {
     expect(
       vollbildCameraFor({

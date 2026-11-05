@@ -188,7 +188,7 @@ components:
 
 Visual authority is the brand guideline of November 2026 (new logo and colour sheet: one primary colour and three additional colours) together with the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026) for everything the guideline does not touch. Closed Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups. The reference implementation of every token and component below is the Claude Design System artifact "Chreisplus" (tokens, component previews, bundle); this file is the contract for the repository.
 
-**Changed 2026-11-04 (map and filters, designed, not built yet):** map markers take the type colour, without a symbol. On Karte the map runs full-bleed behind the header as a tilted strip that fades into paper and opens to full screen. On the start and Kreis pages the map moves to the top as the hero. Treffpunkte and Aktivitäten share one filter model: a filter sentence as the visible `h1`, a Filterleiste at the bottom and one Filter-Blatt. See Map and Filters.
+**Changed 2026-11-05 (map and filters, built):** map markers take the type colour, without a symbol. On Karte the map runs full-bleed behind the header as a tilted strip that fades into paper and opens to full screen. On the start and Kreis pages the map moves to the top as the hero. Treffpunkte and Aktivitäten share one filter model: a filter sentence as the visible `h1`, a Filterleiste at the bottom and one Filter-Blatt. See Map and Filters.
 
 **Changed 2026-11-04 (brand guideline):** the four seasonal palettes are gone, with no replacement and no rotation. There is one primary colour, `{colors.primary}`, and one colour per entity type. Ink is pure black. There are no darker "text on paper" variants of any colour. Entry Cards carry no category icons and no category chips, platform-wide. The new two-line logo replaces the raster wordmark and the accent mask.
 
@@ -417,7 +417,13 @@ Aktivität and Treffpunkt detail share the same secondary icon tools: calendar, 
 
 ### Map (Karte)
 
-Decided 2026-11-04 on the canvas “Treffpunkte-Karte · Varianten” (chosen: C2 with full screen, the Filter-Blatt and the filter sentence). Not built yet: the shipped Karte is still the framed 448px map with the chip bar above the footer.
+Decided 2026-11-04 on the canvas “Treffpunkte-Karte · Varianten” (chosen: C2 with full screen, the Filter-Blatt and the filter sentence). Built 2026-11-05.
+
+Shipped beside the canvas, on purpose:
+
+- The closed strip keeps the zoom and 2D column from Map controls. Canvas image 01 leaves that column out.
+- A Quartier outline is the Kreis hero, not a polygon on the filtered Karte strip. Canvas image 01 draws one on Enge.
+- `?karte=voll` fits the pins once the canvas is the viewport. The map is created inside the closed strip, and the fullscreen padding does not fit that strip.
 
 - **Strip, closed:** the map runs full-bleed from the top of the page, behind the header, with no frame. Height 440px from 64rem (first card row at about 464px), 430px below (cards at about 446px). A paper fade lies over the top so the header and the filter sentence stay legible: solid paper to 200px, 55% at 222px, clear at 246px (below 64rem: 222 / 240 / 262px). The fade is a CSS gradient on an overlay, not a MapLibre layer.
 - **Tilt:** the strip is a tilted view: pitch 62° from 64rem, 55° below. The bearing turns the area across the strip (Kreis 2: 78° wide, −12° narrow). `fitBounds` gets `padding.top` 200 (narrow 250) so no pin sits under the fade. Closed, the map takes no gestures (no drag, scroll zoom or touch pan): it shows where, and it cannot trap the page scroll on mobile.
@@ -447,7 +453,15 @@ Decided 2026-11-04: the map moves from the end of the start page and the Kreis l
 
 ### Filters (filter sentence, Filterleiste, Filter-Blatt)
 
-Decided 2026-11-04 on the same canvas. Treffpunkte and Aktivitäten (Karte and Agenda) filter the same way. On those pages this replaces FilterBar, the chip bar above the footer and AnsichtNav. Ressourcen Liste is not redesigned yet and keeps FilterBar for now. Not built yet.
+Decided 2026-11-04 on the same canvas. Treffpunkte and Aktivitäten (Karte and Agenda) filter the same way. On those pages this replaces FilterBar, the chip bar above the footer and AnsichtNav. Ressourcen Liste is not redesigned yet and keeps FilterBar for now. Built 2026-11-05.
+
+Shipped beside the canvas, on purpose:
+
+- The sentence says «im Kreis N». The canvas says «in Kreis N». Quartier stays «in Enge», no place stays «in ganz Zürich».
+- Ansicht on Aktivitäten is Karte, Agenda, and Liste. The canvas shows Karte and Agenda only. Liste is there because the header no longer carries the view switch.
+- The sheet has no close control. Escape closes it and returns focus.
+- Categories are the 44px circles in this section, not icons.
+- The badge counts filter groups (place, categories, time, search text). Enge plus one category is 2. The canvas counts each label, so the same state is 3.
 
 - **Filter sentence:** directly under the header, the page says what it shows, as one sentence, and that sentence is the visible `h1`:
   - Treffpunkte Karte: “18 Treffpunkte in [Enge] zum [Spielen]”

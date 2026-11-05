@@ -12,10 +12,6 @@ export function categoryPinImageId(key: string): string {
   return `category-pin-${key}`;
 }
 
-export function circlePinImageId(type: EntityTypeKey): string {
-  return `circle-pin-${type}`;
-}
-
 const ENTITY_TYPES = ["aktivitaet", "ressource", "treffpunkt"] as const;
 
 /** One type on the map, or null when the view mixes types or has no pins. */

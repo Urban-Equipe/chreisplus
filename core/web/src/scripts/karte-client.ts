@@ -6,11 +6,7 @@ import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import type { CameraConfig } from "../lib/karte/camera";
-import {
-  parseCategoryIconUrls,
-  parseEntityIconUrls,
-  soleEntityType,
-} from "../lib/karte/entity-pin";
+import { soleEntityType } from "../lib/karte/entity-pin";
 import {
   cameraWidthFor,
   heroCameraFor,
@@ -37,11 +33,7 @@ import {
   viewportRing,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
-import {
-  bindKarteVollbild,
-  hrefOpensKarteVoll,
-  pinClickAction,
-} from "./karte-vollbild";
+import { bindKarteVollbild, pinClickAction } from "./karte-vollbild";
 import { SITE_HEADER_REVEAL } from "./site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -304,8 +296,6 @@ export function pinPointLayerId(type: EntityTypeKey): string {
   return `unclustered-${type}`;
 }
 
-export { parseCategoryIconUrls, parseEntityIconUrls };
-
 export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
   for (const type of PIN_DRAW_ORDER) {
     if (pinPointLayerId(type) === layerId) return type;
@@ -422,8 +412,6 @@ export function mountKarte(opts: {
   layout?: string;
   kreis?: number | null;
   kamera?: CameraConfig;
-  entityIcons?: Partial<Record<EntityTypeKey, string>>;
-  categoryIcons?: Readonly<Record<string, string>>;
 }): maplibregl.Map {
   const mode: KarteMode = opts.mode ?? "browse";
   const layout = resolveKarteLayout(mode, opts.layout);
@@ -486,15 +474,9 @@ export function mountKarte(opts: {
     pinStroke,
   );
 
-  const openingCamera = strip
-    ? hrefOpensKarteVoll(window.location.href)
-      ? vollbildCamera()
-      : stripCamera()
-    : hero
-      ? hrefOpensKarteVoll(window.location.href)
-        ? vollbildCamera()
-        : heroCamera()
-      : null;
+  // The canvas is still the closed strip here. Fullscreen padding is taller
+  // than that strip, so the first fit would miss and leave the world view.
+  const openingCamera = strip ? stripCamera() : hero ? heroCamera() : null;
   const map = new maplibregl.Map({
     container: opts.container,
     style: { version: 8, sources: {}, layers: [] },

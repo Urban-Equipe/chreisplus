@@ -438,14 +438,14 @@ kreis:
 
 ### T13: Abnahme und Übergabe
 
-- [ ] `npm run test:a11y` grün. Neue Seiten in `test/a11y/inventory.ts` aufnehmen: Karte Treffpunkte/Aktivitäten mit Facetten, Agenda Aktivitäten, Start, Kreis 2, Vollbild per `?karte=voll`, Filter-Blatt offen.
-- [ ] Touch-Ziele ≥ 44px und Fokus-Stile prüfen, wie es `axe.spec.ts` schon tut.
-- [ ] Bildvergleich: Playwright-Screenshots aller Referenzzustände nach `test-results/karte-filter/`, nebeneinander mit dem Referenzbild (gleiche Grösse). Abweichungen, die nicht aus echten Daten oder Fonts kommen, beheben oder in der Übergabe begründen.
-- [ ] Reduced motion: Mit `emulateMedia({ reducedMotion: "reduce" })` startet die Karte in 2D und es laufen keine Transitions.
-- [ ] Ohne JS (`javaScriptEnabled: false`): Liste sichtbar, Filter-Blatt als Abschnitt, Formular führt über 303 zum Ziel.
-- [ ] Toten Code entfernen: Symbol-Pin-Code (T1), `StartHeroKreise.astro` und die Kategorieleisten-Styles, falls nichts mehr darauf verweist (`rg`). FilterBar und AnsichtNav bleiben (Liste und Ressourcen).
-- [ ] `DESIGN.md`: in den Abschnitten Map und Filters «Not built yet» durch «Built YYYY-MM-DD» ersetzen. Abweichungen vom Plan dort und in der Übergabe festhalten.
-- [ ] Übergabe `docs/superpowers/handovers/2026-11-05-karte-filter.md` (Vorlage `TEMPLATE.md`): was gebaut ist, was offen ist, Screenshots-Pfad, Grösse von `filter-index.json`, Messwerte (erste Kartenreihe in px auf Desktop und Mobil).
+- [x] `npm run test:a11y` grün. Neue Seiten in `test/a11y/inventory.ts` aufnehmen: Karte Treffpunkte/Aktivitäten mit Facetten, Agenda Aktivitäten, Start, Kreis 2, Vollbild per `?karte=voll`, Filter-Blatt offen.
+- [x] Touch-Ziele ≥ 44px und Fokus-Stile prüfen, wie es `axe.spec.ts` schon tut.
+- [x] Bildvergleich: Playwright-Screenshots aller Referenzzustände nach `test-results/karte-filter/`, nebeneinander mit dem Referenzbild (gleiche Grösse). Abweichungen, die nicht aus echten Daten oder Fonts kommen, beheben oder in der Übergabe begründen.
+- [x] Reduced motion: Mit `emulateMedia({ reducedMotion: "reduce" })` startet die Karte in 2D und es laufen keine Transitions.
+- [x] Ohne JS (`javaScriptEnabled: false`): Liste sichtbar, Filter-Blatt als Abschnitt, Formular führt über 303 zum Ziel.
+- [x] Toten Code entfernen: Symbol-Pin-Code (T1), `StartHeroKreise.astro` und die Kategorieleisten-Styles, falls nichts mehr darauf verweist (`rg`). FilterBar und AnsichtNav bleiben (Liste und Ressourcen).
+- [x] `DESIGN.md`: in den Abschnitten Map und Filters «Not built yet» durch «Built YYYY-MM-DD» ersetzen. Abweichungen vom Plan dort und in der Übergabe festhalten.
+- [x] Übergabe `docs/superpowers/handovers/2026-11-05-karte-filter.md` (Vorlage `TEMPLATE.md`): was gebaut ist, was offen ist, Screenshots-Pfad, Grösse von `filter-index.json`, Messwerte (erste Kartenreihe in px auf Desktop und Mobil).
 
 ## Nicht Teil dieses Plans (offen, für Lars)
 

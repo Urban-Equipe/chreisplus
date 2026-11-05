@@ -8,7 +8,11 @@ export function a11yPaths(base = "/"): string[] {
     `${b}de/liste/aktivitaet/`,
     `${b}de/liste/ressource/`,
     `${b}de/karte/`,
+    `${b}de/karte/treffpunkt/kategorie/food/`,
+    `${b}de/karte/aktivitaet/kategorie/food/`,
+    `${b}de/karte/treffpunkt/?karte=voll`,
     `${b}de/agenda/`,
+    `${b}de/agenda/aktivitaet/`,
     `${b}de/kreis/1/`,
     // Filtered list with Mail-Abo closing panel (no signed tokens)
     `${b}de/liste/aktivitaet/kategorie/food/`,

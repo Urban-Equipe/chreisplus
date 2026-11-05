@@ -279,3 +279,15 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
     top: 556px;
   }
 }
+
+.kreis-hero .karte-wrap--hero.karte-wrap--vollbild {
+  height: 100dvh;
+  inset: 0;
+  left: 0;
+  margin: 0;
+  position: fixed;
+  top: 0;
+  transform: none;
+  width: auto;
+  z-index: 2;
+}

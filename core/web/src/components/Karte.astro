@@ -6,10 +6,8 @@ import {
   mapContainerAriaLabel,
   typeCountsFromFeatures,
 } from "../lib/karte/pin-colors";
-import { resolveConfiguredIconSrc } from "../lib/liste/card";
 import { LIST_HEADING, type ListType } from "../lib/liste/constants";
 import { resolveInstanceDir } from "../lib/paths";
-import { loadTheme } from "../lib/theme/load-theme";
 import { ENTITY_TYPE_KEYS, type EntityTypeKey } from "../lib/theme/types";
 import "../styles/karte.css";
 
@@ -67,25 +65,12 @@ function parseFeatures(json: string): FeatureCollection {
   }
 }
 
-const base = import.meta.env.BASE_URL;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
 );
-const theme = loadTheme(instanceDir);
 const kameraJson =
   strip || hero ? cameraConfigToJson(loadKamera(instanceDir)) : undefined;
-const entityIcons: Partial<Record<EntityTypeKey, string>> = {};
-const categoryIcons: Record<string, string> = {};
-for (const [key, path] of Object.entries(theme.assets.icons)) {
-  const src = resolveConfiguredIconSrc(path, base);
-  if (src === null) continue;
-  if ((ENTITY_TYPE_KEYS as readonly string[]).includes(key)) {
-    entityIcons[key as EntityTypeKey] = src;
-  } else {
-    categoryIcons[key] = src;
-  }
-}
 const features = parseFeatures(featuresJson);
 const typeCounts = typeCountsFromFeatures(features);
 const legend = mode === "locator" ? [] : legendTypes(featuresJson);
@@ -139,8 +124,6 @@ const hinweis =
     data-features={featuresJson}
     data-pin-color={pinColor}
     data-pin-stroke-color={pinStrokeColor}
-    data-entity-icons={JSON.stringify(entityIcons)}
-    data-category-icons={JSON.stringify(categoryIcons)}
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
     data-quartier={quartierJson}
     role="application"
@@ -195,12 +178,7 @@ const hinweis =
 <script>
 import type { FeatureCollection } from "geojson";
 import { cameraConfigFromJson } from "../lib/karte/layout";
-import {
-  karteModeFromDataset,
-  mountKarte,
-  parseCategoryIconUrls,
-  parseEntityIconUrls,
-} from "../scripts/karte-client";
+import { karteModeFromDataset, mountKarte } from "../scripts/karte-client";
 
 for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
   if (element.dataset.karteMounted === "true") continue;
@@ -242,8 +220,6 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       layout: element.dataset.karteLayout,
       kreis,
       kamera: cameraConfigFromJson(element.dataset.kamera),
-      entityIcons: parseEntityIconUrls(element.dataset.entityIcons),
-      categoryIcons: parseCategoryIconUrls(element.dataset.categoryIcons),
     });
     element.tabIndex = 0;
     element.dataset.karteMounted = "true";

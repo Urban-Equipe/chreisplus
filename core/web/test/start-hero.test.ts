@@ -66,9 +66,10 @@ describe("start hero page", () => {
   const kopf = source("src/styles/kopf.css");
 
   it("replaces the collage and the bottom map with a city hero", () => {
+    // why: T13 deletes the unused circle collage. The start page already renders the city hero.
     expect(
       existsSync(join(webRoot, "src/components/StartHeroKreise.astro")),
-    ).toBe(true);
+    ).toBe(false);
     expect(page).not.toContain("StartHeroKreise");
     expect(page).not.toContain("GebietKarte");
     expect(page).toContain('layout="hero-start"');

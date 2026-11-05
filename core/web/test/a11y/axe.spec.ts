@@ -109,6 +109,42 @@ test("Ressourcen header group links to the type overview", async ({ page }) => {
   await expect(page.locator(".site-header__links")).toHaveCount(0);
 });
 
+test("mobile touch targets meet 44px for expand, filter bar, and sheet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(new URL("/de/karte/treffpunkt/", baseUrl).toString());
+
+  const expand = page.getByRole("button", { name: "Karte vergrössern" });
+  const filter = page.locator("#filter-leiste-oeffnen");
+  await expect(expand).toBeVisible();
+  await expect(filter).toBeVisible();
+  for (const target of [expand, filter]) {
+    const box = await target.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+  }
+  await expectKeyboardFocusVisible(page, expand);
+  await expectKeyboardFocusVisible(page, filter);
+
+  await filter.click();
+  const dialog = page.getByRole("dialog", { name: "Filter" });
+  await expect(dialog).toBeVisible();
+  const anzeigen = dialog.locator("button.filter-blatt__anzeigen");
+  const face = dialog.locator(".filter-blatt__face").first();
+  const punkt = dialog.locator(".filter-blatt__punkt").first();
+  for (const target of [anzeigen, face, punkt]) {
+    await expect(target).toBeVisible();
+    const box = await target.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
+  }
+  await expectKeyboardFocusVisible(page, anzeigen);
+
+  const results = await new AxeBuilder({ page }).withTags(tags).analyze();
+  expect(results.violations).toEqual([]);
+});
+
 test("mobile touch targets meet 44px for filter, view, and card links", async ({
   page,
 }) => {

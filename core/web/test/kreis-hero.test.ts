@@ -122,6 +122,18 @@ describe("Kreis hero page", () => {
     expect(css).not.toMatch(/272px/);
   });
 
+  it("fills the viewport when the Kreis hero is fullscreen", () => {
+    expect(css).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*position:\s*fixed/s,
+    );
+    expect(css).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*height:\s*100dvh/s,
+    );
+    expect(css).toMatch(
+      /\.kreis-hero \.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*transform:\s*none/s,
+    );
+  });
+
   it("shows the filter sheet only while the map is fullscreen", () => {
     expect(css).toMatch(
       /\.kreis-hero-filter\s*>\s*\.filter-leiste[\s\S]*display:\s*none/,

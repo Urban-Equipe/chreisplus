@@ -46,6 +46,20 @@ export function hrefOpensKarteVoll(href: string): boolean {
   return new URL(href, "http://local").searchParams.get("karte") === "voll";
 }
 
+/** A null fit means the canvas cannot hold the padding yet. Retry even if the wrap is already tall. */
+export function needsFullscreenRefit(
+  fitted: object | null | undefined,
+): boolean {
+  return fitted === null || fitted === undefined;
+}
+
+/** Pin sources added during load make loaded() false until the next idle. */
+export function fullscreenFrameShouldWait(map: {
+  loaded?: () => boolean;
+}): boolean {
+  return typeof map.loaded === "function" && !map.loaded();
+}
+
 export function setMapGestures(map: VollbildGestureMap, on: boolean): void {
   for (const name of VOLLBILD_GESTURES) {
     if (on) map[name].enable();
@@ -92,20 +106,41 @@ export function bindKarteVollbild(args: {
   let scrollLocked = false;
   let previousTab: string | null = null;
   let framing = false;
+  let refit = 0;
+  let idleWaits = 0;
 
   function frame(animate: boolean): void {
     if (framing) return;
-    if (map.loaded && !map.loaded()) return;
+    if (fullscreenFrameShouldWait(map)) {
+      const listen = map as VollbildMap & {
+        once?: (event: "idle", listener: () => void) => void;
+      };
+      if (idleWaits < 4 && listen.once) {
+        idleWaits += 1;
+        listen.once("idle", () => {
+          frame(false);
+        });
+      }
+      return;
+    }
     framing = true;
     try {
       map.resize();
       const camera = args.cameraFor(open ? "vollbild" : "streifen");
       const area = args.bounds();
       let target: object = camera;
-      if (area) {
-        const fitted = map.cameraForBounds(area, { ...camera, maxZoom: 15 });
-        if (fitted) target = fitted;
+      const fitted = area
+        ? map.cameraForBounds(area, { ...camera, maxZoom: 15 })
+        : null;
+      if (fitted) target = fitted;
+      if (needsFullscreenRefit(fitted) && refit < 4) {
+        refit += 1;
+        wrap.ownerDocument.defaultView?.requestAnimationFrame(() => {
+          frame(false);
+        });
+        return;
       }
+      refit = 0;
       if (animate && !args.reducedMotion()) map.easeTo(target);
       else map.jumpTo(target);
     } finally {
