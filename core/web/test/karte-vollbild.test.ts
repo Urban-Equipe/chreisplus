@@ -553,3 +553,119 @@ describe("closed strip zoom", () => {
     expect(jumps).toEqual([]);
   });
 });
+
+describe("map history", () => {
+  it("does not count a pending Back again when Escape closes the map", () => {
+    // why: the second Escape still saw the card entry and history.go walked off the page.
+    const deltas: number[] = [];
+    const popstates: Array<() => void> = [];
+    const keys: Array<
+      (event: { key: string; preventDefault(): void }) => void
+    > = [];
+    let onClick = () => {};
+    const start = "https://example.test/de/karte/treffpunkt/";
+    const stack: Array<{ state: object | null; url: string }> = [
+      { state: null, url: start },
+    ];
+    let index = 0;
+    const loc = { href: start };
+    const rect = () => ({
+      height: 900,
+      width: 390,
+      top: 0,
+      left: 0,
+      right: 390,
+      bottom: 900,
+    });
+    const gestures = Object.fromEntries(
+      VOLLBILD_GESTURES.map((name) => [name, { enable() {}, disable() {} }]),
+    );
+    const handle = bindKarteVollbild({
+      win: {
+        innerHeight: 900,
+        innerWidth: 390,
+        scrollY: 0,
+        scrollTo() {},
+        queueMicrotask,
+        location: loc,
+        history: {
+          get state() {
+            return stack[index]?.state ?? null;
+          },
+          pushState(state: object, _title: string, url: string) {
+            stack.splice(index + 1);
+            stack.push({ state, url });
+            index += 1;
+            loc.href = url;
+          },
+          replaceState(state: object, _title: string, url: string) {
+            const current = stack[index];
+            if (!current) return;
+            current.state = state ?? current.state;
+            current.url = url;
+            loc.href = url;
+          },
+          back() {
+            deltas.push(-1);
+          },
+          go(delta: number) {
+            deltas.push(delta);
+          },
+        },
+        document: {
+          querySelectorAll: () => [],
+          querySelector: () => null,
+        },
+        addEventListener(type: string, fn: () => void) {
+          if (type === "popstate") popstates.push(fn);
+          if (type === "keydown") keys.push(fn);
+        },
+      } as unknown as Window,
+      wrap: {
+        classList: { add() {}, remove() {} },
+        getBoundingClientRect: rect,
+      } as unknown as HTMLElement,
+      container: {
+        classList: { add() {}, remove() {} },
+        getBoundingClientRect: rect,
+        setAttribute() {},
+        removeAttribute() {},
+        getAttribute: () => "0",
+        focus() {},
+      } as unknown as HTMLElement,
+      button: {
+        childNodes: [],
+        append() {},
+        focus() {},
+        addEventListener(type: string, fn: () => void) {
+          if (type === "click") onClick = fn;
+        },
+      } as unknown as HTMLButtonElement,
+      map: {
+        ...gestures,
+        loaded: () => true,
+        resize() {},
+        fitBounds() {},
+        easeTo() {},
+        jumpTo() {},
+      } as unknown as VollbildMap,
+      cameraFor: () => ({
+        bearing: -10,
+        pitch: 55,
+        padding: { top: 271, right: 24, bottom: 24, left: 24 },
+      }),
+      bounds: () => [
+        [8.45, 47.32],
+        [8.58, 47.43],
+      ],
+      toggleGestures: false,
+      reducedMotion: () => false,
+    });
+    onClick();
+    handle.selectAuswahl({ kind: "pin", id: "tp-1" });
+    const keydown = { key: "Escape", preventDefault() {} };
+    for (const press of keys) press(keydown);
+    for (const press of keys) press(keydown);
+    expect(deltas).toEqual([-1, -1]);
+  });
+});

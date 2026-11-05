@@ -389,6 +389,8 @@ export function bindKarteVollbild(args: {
   let selection: AuswahlRef | null = null;
   let awaitingFrame = false;
   let framed: Array<() => void> = [];
+  /** Steps already sent to history, one entry per call, dropped as each popstate lands. */
+  const pendingHistory: number[] = [];
 
   /** The card sits on projected pixels, so it waits for the fullscreen fit. */
   function whenFramed(run: () => void): void {
@@ -565,6 +567,19 @@ export function bindKarteVollbild(args: {
     return state.tief ?? (state.karteVoll === true ? 1 : 0);
   }
 
+  function pendingSteps(): number {
+    let sum = 0;
+    for (const steps of pendingHistory) sum += steps;
+    return sum;
+  }
+
+  /** history.back is async. A second close must not count those steps again. */
+  function requestHistory(steps: number): void {
+    pendingHistory.push(steps);
+    if (steps === 1) win.history.back();
+    else win.history.go(-steps);
+  }
+
   function openFromUi(): void {
     if (!hrefOpensKarteVoll(win.location.href)) {
       win.history.pushState(
@@ -577,11 +592,12 @@ export function bindKarteVollbild(args: {
   }
 
   function closeFromUi(): void {
-    const steps = depth();
+    const steps = depth() - pendingSteps();
     if (steps > 0) {
-      win.history.go(-steps);
+      requestHistory(steps);
       return;
     }
+    if (pendingHistory.length > 0) return;
     win.history.replaceState(
       win.history.state,
       "",
@@ -629,7 +645,7 @@ export function bindKarteVollbild(args: {
     hideSelection();
     if (open) container.focus({ preventScroll: true });
     if (pushed) {
-      win.history.back();
+      if (pendingHistory.length === 0) requestHistory(1);
       return;
     }
     win.history.replaceState(
@@ -644,6 +660,7 @@ export function bindKarteVollbild(args: {
     else openFromUi();
   });
   win.addEventListener("popstate", () => {
+    pendingHistory.shift();
     const next = hrefOpensKarteVoll(win.location.href);
     const ref = next ? readAuswahl(win.location.href) : null;
     if (next === open) {
