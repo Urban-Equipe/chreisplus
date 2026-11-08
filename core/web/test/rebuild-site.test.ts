@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -75,6 +76,28 @@ describe("stage-release.sh", () => {
   it("points the host crawler at loopback PocketBase", () => {
     expect(stage).toContain('PB_URL="${PB_HOST_URL:-http://127.0.0.1:8090}"');
     expect(stage).not.toContain("chreisplus-pocketbase");
+  });
+
+  it("drops releases older than the one current replaced", () => {
+    expect(stage.indexOf("flock 9")).toBeLessThan(
+      stage.indexOf('STAMP="$(date -u'),
+    );
+    for (const text of [script, stage]) {
+      expect(text.indexOf("SCRIPT_DIR=")).toBeLessThan(
+        text.indexOf('cd "$STAGED/core/web"'),
+      );
+      expect(text).toContain('bash "$SCRIPT_DIR/prune-releases.sh"');
+      expect(text.indexOf('ln -sfn "$STAGED" "$CURRENT"')).toBeLessThan(
+        text.indexOf("prune-releases.sh"),
+      );
+      expect(text.indexOf("systemctl reload-or-restart")).toBeLessThan(
+        text.indexOf("prune-releases.sh"),
+      );
+    }
+    execFileSync("bash", [
+      join(repoRoot, "docs/deploy/prune-releases.sh"),
+      "--check",
+    ]);
   });
 });
 
