@@ -18,9 +18,11 @@ if ! flock -n 9; then
 fi
 
 rebuild_once() {
-  local STAMP STAGED
+  local STAMP STAGED PREVIOUS
   STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
   STAGED=/var/www/chreisplus/releases/$STAMP
+  # Partial tree is not current yet: drop it. After ln -sfn, keep it.
+  trap 'if [ -n "${STAGED:-}" ] && [ "$(readlink "$CURRENT" 2>/dev/null || true)" != "$STAGED" ]; then rm -rf "$STAGED"; fi' ERR
   mkdir -p "$STAGED/instance"
 
   if [ -L "$CURRENT" ] && [ -d "$CURRENT/instance" ]; then
@@ -53,8 +55,13 @@ rebuild_once() {
   test -x node_modules/.bin/tsx
   test -s dist/client/karte/basemap.pmtiles
 
+  PREVIOUS=""
+  if [ -d "$CURRENT" ]; then
+    PREVIOUS=$(readlink -f "$CURRENT")
+  fi
   ln -sfn "$STAGED" "$CURRENT"
   systemctl reload-or-restart chreisplus-node.service
+  bash "$(dirname "$0")/prune-releases.sh" "$STAGED" "$PREVIOUS"
 }
 
 while true; do
