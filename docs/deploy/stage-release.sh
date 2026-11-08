@@ -2,17 +2,22 @@
 set -euo pipefail
 IFS=$'\n\t'
 
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 SOURCE=/srv/chreisplus-source
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-STAGED=/var/www/chreisplus/releases/$STAMP
 CURRENT=/var/www/chreisplus/current
 LOCK=/var/www/chreisplus/rebuild-site.lock
-# Partial tree is not current yet: drop it. After ln -sfn, keep it.
-trap 'if [ -n "${STAGED:-}" ] && [ "$(readlink "$CURRENT" 2>/dev/null || true)" != "$STAGED" ]; then rm -rf "$STAGED"; fi' ERR
 # Same lock as rebuild-site.sh: prune must not delete a release still being built.
 mkdir -p /var/www/chreisplus
 exec 9>"$LOCK"
 flock 9
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+STAGED=/var/www/chreisplus/releases/$STAMP
+if [ -e "$STAGED" ]; then
+  echo "stage-release.sh: $STAGED already exists" >&2
+  exit 1
+fi
+# Partial tree is not current yet: drop it. After ln -sfn, keep it.
+trap 'if [ -n "${STAGED:-}" ] && [ "$(readlink "$CURRENT" 2>/dev/null || true)" != "$STAGED" ]; then rm -rf "$STAGED"; fi' ERR
 mkdir -p "$STAGED/instance"
 
 if [ -L "$CURRENT" ] && [ -d "$CURRENT/instance" ]; then
@@ -86,4 +91,4 @@ if [ -d "$CURRENT" ]; then
 fi
 ln -sfn "$STAGED" "$CURRENT"
 systemctl reload-or-restart chreisplus-node.service
-bash "$(dirname "$0")/prune-releases.sh" "$STAGED" "$PREVIOUS"
+bash "$SCRIPT_DIR/prune-releases.sh" "$STAGED" "$PREVIOUS"

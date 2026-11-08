@@ -2,6 +2,7 @@
 set -euo pipefail
 IFS=$'\n\t'
 
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 SOURCE=/srv/chreisplus-source
 CURRENT=/var/www/chreisplus/current
 LOCK=/var/www/chreisplus/rebuild-site.lock
@@ -61,7 +62,7 @@ rebuild_once() {
   fi
   ln -sfn "$STAGED" "$CURRENT"
   systemctl reload-or-restart chreisplus-node.service
-  bash "$(dirname "$0")/prune-releases.sh" "$STAGED" "$PREVIOUS"
+  bash "$SCRIPT_DIR/prune-releases.sh" "$STAGED" "$PREVIOUS"
 }
 
 while true; do

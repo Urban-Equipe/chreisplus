@@ -79,7 +79,14 @@ describe("stage-release.sh", () => {
   });
 
   it("drops releases older than the one current replaced", () => {
+    expect(stage.indexOf("flock 9")).toBeLessThan(
+      stage.indexOf('STAMP="$(date -u'),
+    );
     for (const text of [script, stage]) {
+      expect(text.indexOf("SCRIPT_DIR=")).toBeLessThan(
+        text.indexOf('cd "$STAGED/core/web"'),
+      );
+      expect(text).toContain('bash "$SCRIPT_DIR/prune-releases.sh"');
       expect(text.indexOf('ln -sfn "$STAGED" "$CURRENT"')).toBeLessThan(
         text.indexOf("prune-releases.sh"),
       );
