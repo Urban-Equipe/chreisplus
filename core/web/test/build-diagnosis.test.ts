@@ -59,10 +59,7 @@ function expectSiteKopf(html: string): void {
   expect(portalNav).not.toContain("/kategorie/");
   expect(portalNav).not.toContain('href="/de/liste/treffpunkt/"');
   expect(portalNav).not.toContain('href="/de/liste/aktivitaet/"');
-  const ressourcenBlock = html.slice(
-    html.indexOf("site-header__group--ressource"),
-    html.indexOf("site-header__group--treffpunkt"),
-  );
+  const ressourcenBlock = groupLink(portalNav, "ressource");
   expect(ressourcenBlock).not.toMatch(/räume|wissen|unterstützung/);
   expect(
     ressourcenBlock.match(/href="\/de\/liste\/ressource\/"/g)?.length,
