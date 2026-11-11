@@ -681,29 +681,9 @@ body:has(.detail-b2) {
   font-size: 0.875rem;
 }
 
-.detail-ort-band__brush {
-  display: inline-block;
+/* Plain bold Quartier name: no marker brush on detail pages. */
+.detail-ort-band__quartier-name {
   font-weight: 900;
-  isolation: isolate;
-  margin-inline-start: -10px;
-  padding: 3px 10px;
-  position: relative;
-}
-
-.detail-ort-band__brush::before {
-  background-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
-  content: "";
-  inset: 0;
-  mask-image: url("./marker-brush.svg");
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: 128% 100%;
-  -webkit-mask-image: url("./marker-brush.svg");
-  -webkit-mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size: 128% 100%;
-  position: absolute;
-  z-index: -1;
 }
 
 .detail-ort-band__route {

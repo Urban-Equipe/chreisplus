@@ -76,7 +76,7 @@ All framed 2px ink, paper, square, padding 20px, box heading `h2` Black 1.125rem
 
 - Wide: grid `minmax(0, 2fr) minmax(18rem, 1fr)`; map left, min-height 380px; info right with a 2px ink left rule. Narrow: map 4:3 on top, 2px ink rule, info below.
 - Map: existing locator, pin in type colour with 2px ink ring, "Karte vergrössern" square button top-right, attribution bottom-left.
-- Info: `h2` "Ort & Anreise"; place name Black 1.25rem (Treffpunkt name or Aktivität place); address; Quartier on the brush marker + "Kreis N". The brush must not indent the text: `margin-inline-start: -10px; padding: 3px 10px` so the word lines up with the lines above.
+- Info: `h2` "Ort & Anreise"; place name Black 1.25rem (Treffpunkt name or Aktivität place); address; Quartier in Black + "Kreis N". *Changed after review (2026-11-11): no brush marker behind the Quartier on the detail pages.*
 - **One** secondary button, full width: **Route planen** + external-link icon → `mapsRouteHref` (Google Maps), accessible suffix ", Google Maps, neues Fenster". No ÖV/Velo/zu Fuss buttons (Google Maps offers the mode).
 
 ## 6. Banner fallback (no photo)

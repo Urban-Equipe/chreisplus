@@ -217,9 +217,10 @@ describe("B2 CSS", () => {
     );
   });
 
-  it("does not indent the Quartier brush", () => {
+  it("shows the Quartier without a marker brush", () => {
+    expect(css).not.toContain("detail-ort-band__brush");
     expect(css).toMatch(
-      /\.detail-ort-band__brush \{[^}]*margin-inline-start: -10px;[^}]*padding: 3px 10px/s,
+      /\.detail-ort-band__quartier-name \{\s*font-weight: 900;\s*\}/,
     );
   });
 });

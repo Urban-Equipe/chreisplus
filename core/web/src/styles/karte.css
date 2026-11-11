@@ -190,9 +190,14 @@
   border-radius: 0;
 }
 
+/* Map buttons: a plain ink outline, no type colour and no MapLibre shadow. */
 .karte-canvas .maplibregl-ctrl-group {
   background: var(--color-paper, #fff);
-  border: 2px solid var(--color-primary, #000000);
+  border: 2px solid var(--color-ink, #000000);
+}
+
+.karte-canvas .maplibregl-ctrl-group:not(:empty) {
+  box-shadow: none;
 }
 
 .karte-canvas .maplibregl-ctrl-group > button {
@@ -201,7 +206,7 @@
 }
 
 .karte-canvas .maplibregl-ctrl-group > button + button {
-  border-top: 2px solid var(--color-primary, #000000);
+  border-top: 2px solid var(--color-ink, #000000);
 }
 
 .karte-canvas .maplibregl-ctrl-group > button:focus-visible {

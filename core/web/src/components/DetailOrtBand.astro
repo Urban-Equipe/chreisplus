@@ -59,7 +59,7 @@ const routeAttrs =
     {address !== "" && <p>{address}</p>}
     {shownQuartier !== null && (
       <p class="detail-ort-band__quartier">
-        <span class="detail-ort-band__brush">{shownQuartier}</span>
+        <span class="detail-ort-band__quartier-name">{shownQuartier}</span>
         {quartier?.kreis != null && <> Kreis {quartier.kreis}</>}
       </p>
     )}

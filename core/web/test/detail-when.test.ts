@@ -95,7 +95,7 @@ describe("detail pages B2 HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(woche).toContain('class="detail-aktionen__status"');
     expect(woche).toContain("data-copy-label>Teilen</span>");
     expect(woche).toMatch(
-      /aria-describedby="hervorheben-tipp-ak_woche"[\s\S]*?<span class="hervorheben-tipp" id="hervorheben-tipp-ak_woche" role="tooltip">Schlägt diesen Eintrag für die Startseite vor\./,
+      /aria-describedby="hervorheben-tipp-ak_woche"[\s\S]*?<span class="hervorheben-tipp" id="hervorheben-tipp-ak_woche" role="tooltip">Der Eintrag wird ab morgen für 3 Tage öffentlich auf der Start- und Kreisseite hervorgehoben\./,
     );
     expect(woche).toContain("Weitere Infos auf example.org");
 
@@ -113,7 +113,7 @@ describe("detail pages B2 HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(woche).toContain("Route planen");
     expect(woche).toContain(", Google Maps, neues Fenster");
     expect(woche).toContain(
-      'class="detail-ort-band__brush">Testquartier</span>',
+      'class="detail-ort-band__quartier-name">Testquartier</span>',
     );
     expect(woche).toContain("Kreis 1");
 
