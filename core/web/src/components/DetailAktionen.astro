@@ -1,0 +1,89 @@
+---
+import type { EntityTyp } from "../lib/hervorhebung/validate";
+import HervorhebenForm from "./HervorhebenForm.astro";
+
+// "Merken & teilen" box (spec 2026-11-11 «Detailseiten B2», §5.1).
+interface Props {
+  base: string;
+  eintragId: string;
+  entityTyp: EntityTyp;
+  calendarHref: string | null;
+  calendarLabel: string;
+  calendarDownload: string;
+  canonical: string;
+}
+
+const {
+  base,
+  eintragId,
+  entityTyp,
+  calendarHref,
+  calendarLabel,
+  calendarDownload,
+  canonical,
+} = Astro.props;
+---
+
+<section
+  class="detail-box detail-aktionen"
+  aria-labelledby="detail-aktionen-titel"
+>
+  <h2 id="detail-aktionen-titel">Merken &amp; teilen</h2>
+  {calendarHref !== null && (
+    <a class="detail-button detail-button--primary detail-aktionen__kalender" href={calendarHref} download={calendarDownload}>
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="4" y="5" width="16" height="15" fill="none" stroke="currentColor" stroke-width="2"></rect>
+        <path d="M8 3v4M16 3v4M4 10h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+      {calendarLabel}
+    </a>
+  )}
+  <div class="detail-aktionen__paar">
+    <HervorhebenForm
+      base={base}
+      eintragId={eintragId}
+      entityTyp={entityTyp}
+      compact
+      labelVisible
+    />
+    <button type="button" class="detail-button" data-copy-url={canonical}>
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M12 16V6M8 9l4-4 4 4M6 12v6h12v-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+      Teilen
+    </button>
+  </div>
+  <p class="visually-hidden" data-share-status aria-live="polite"></p>
+</section>
+
+<script>
+for (const button of document.querySelectorAll("[data-copy-url]")) {
+  if (!(button instanceof HTMLButtonElement)) continue;
+  button.addEventListener("click", async () => {
+    const url = button.dataset.copyUrl ?? "";
+    const status = button
+      .closest(".detail-aktionen")
+      ?.querySelector("[data-share-status]");
+    try {
+      await navigator.clipboard.writeText(url);
+      if (status instanceof HTMLElement) status.textContent = "Link kopiert.";
+    } catch {
+      if (status instanceof HTMLElement)
+        status.textContent = "Kopieren fehlgeschlagen.";
+    }
+  });
+}
+</script>

@@ -10,18 +10,35 @@ function readWeb(relativePath: string): string {
 }
 
 describe("highlight form on detail pages", () => {
-  it.each([
-    ["src/pages/de/treffpunkt/[slug].astro", "treffpunkt"],
-    ["src/pages/de/aktivitaet/[slug].astro", "aktivitaet"],
-    ["src/pages/de/ressource/[slug].astro", "ressource"],
-  ])("places the form before the correction form in %s", (page, entityTyp) => {
-    const astro = readWeb(page);
+  it("places the form before the correction form on the Ressource page", () => {
+    const astro = readWeb("src/pages/de/ressource/[slug].astro");
     const highlight = astro.indexOf("<HervorhebenForm");
     const korrektur = astro.indexOf("<KorrekturhinweisForm");
     expect(highlight).toBeGreaterThan(-1);
     expect(korrektur).toBeGreaterThan(highlight);
-    expect(astro).toContain(`entityTyp="${entityTyp}"`);
+    expect(astro).toContain('entityTyp="ressource"');
   });
+
+  it.each([
+    ["src/pages/de/treffpunkt/[slug].astro", "treffpunkt"],
+    ["src/pages/de/aktivitaet/[slug].astro", "aktivitaet"],
+  ])(
+    "puts Hervorheben in the Aktionen box before the source row in %s",
+    (page, entityTyp) => {
+      const astro = readWeb(page);
+      const aktionen = astro.indexOf("<DetailAktionen");
+      const quellen = astro.indexOf("<DetailQuellenZeile");
+      expect(aktionen).toBeGreaterThan(-1);
+      expect(quellen).toBeGreaterThan(aktionen);
+      expect(astro).toContain(`entityTyp="${entityTyp}"`);
+      expect(readWeb("src/components/DetailAktionen.astro")).toContain(
+        "<HervorhebenForm",
+      );
+      expect(readWeb("src/components/DetailQuellenZeile.astro")).toContain(
+        "<KorrekturhinweisForm",
+      );
+    },
+  );
 
   it("posts one click to the relay and keeps the counter private", () => {
     const component = readWeb("src/components/HervorhebenForm.astro");

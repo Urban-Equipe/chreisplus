@@ -721,18 +721,17 @@ describe("safeTelefon", () => {
 });
 
 describe("detail.css grid contract", () => {
-  it("uses valid minmax track sizes without nested minmax", () => {
-    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
-    expect(css).toContain(
-      "grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);",
+  it("gives Treffpunkt facts a 10rem term column", () => {
+    const css = readFileSync(join(webRoot, "src/styles/detail-b2.css"), "utf8");
+    expect(css).toMatch(
+      /\.detail-fakten__zeile\s*\{[^}]*grid-template-columns:\s*10rem minmax\(0, 1fr\);/su,
     );
-    expect(css).not.toMatch(/minmax\(\s*6rem\s*,\s*minmax\(/u);
   });
 
   it("preserves cleaned BR line breaks in detail values", () => {
-    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
+    const css = readFileSync(join(webRoot, "src/styles/detail-b2.css"), "utf8");
     expect(css).toMatch(
-      /\.detail-zusatz__value\s*\{[^}]*white-space:\s*pre-line;/su,
+      /\.detail-fakten dd\s*\{[^}]*white-space:\s*pre-line;/su,
     );
   });
 
@@ -749,7 +748,12 @@ describe("detail.css grid contract", () => {
       join(webRoot, "src/components/BeschreibungProse.astro"),
       "utf8",
     );
-    expect(page).toContain("<BeschreibungProse");
+    const abschnitte = readFileSync(
+      join(webRoot, "src/components/TreffpunktAbschnitte.astro"),
+      "utf8",
+    );
+    expect(page).toContain("<TreffpunktAbschnitte");
+    expect(abschnitte).toContain("<BeschreibungProse");
     expect(prose).toContain('class="detail-prose__beschreibung"');
     expect(prose).toContain('aria-expanded="false"');
     expect(prose).toContain("Weiterlesen");
@@ -837,21 +841,23 @@ describe("formatMerkmalValueParts", () => {
   });
 });
 
-describe("TreffpunktZusatzangaben component", () => {
-  it("renders semantic sections with grouped definition rows", () => {
+describe("TreffpunktAbschnitte component", () => {
+  it("renders closed native collapsibles with definition rows", () => {
     const component = readFileSync(
-      join(webRoot, "src/components/TreffpunktZusatzangaben.astro"),
+      join(webRoot, "src/components/TreffpunktAbschnitte.astro"),
       "utf8",
     );
-    expect(component).toContain(
-      '<section class="detail-zusatz detail-zusatz--kontakt">',
-    );
-    expect(component).toContain("<h2>Kontakt</h2>");
+    expect(component).toContain('<details class="detail-abschnitt">');
+    expect(component).not.toMatch(/<details[^>]*\sopen/);
+    expect(component).toContain("<h2>Beschreibung</h2>");
     expect(component).toContain("<h2>Öffnungszeiten</h2>");
-    expect(component).toContain("<h2>Zugänglichkeit</h2>");
-    expect(component).toContain("<h2>Ausstattung und Angebote</h2>");
-    expect(component).toContain('class="detail-zusatz__row"');
-    expect(component).toContain('class="detail-zusatz__value"');
+    expect(component).toContain('titel: "Ausstattung"');
+    expect(component).toContain('titel: "Zugänglichkeit"');
+    expect(component).toContain("<h2>Kontakt</h2>");
+    expect(component).toContain('class="detail-fakten__zeile"');
+    expect(component).toContain(
+      'class="detail-abschnitt__zeichen" aria-hidden="true"',
+    );
     expect(component).not.toContain('target="_blank"');
     expect(component).not.toContain('rel="noopener noreferrer"');
   });
@@ -906,11 +912,11 @@ describe("Treffpunkt detail build output", {
         join(clientDist, "de/treffpunkt/cluster/index.html"),
         "utf8",
       );
-      const hero = html.slice(0, html.indexOf("Stimmt etwas nicht?"));
-      expect(hero.match(/Quelle: <a class="marker-link"/g)).toEqual([
-        'Quelle: <a class="marker-link"',
-        'Quelle: <a class="marker-link"',
-      ]);
+      const stand = html.slice(
+        html.indexOf('class="detail-quellen__stand"'),
+        html.indexOf("Stimmt etwas nicht?"),
+      );
+      expect(stand.match(/<a class="marker-link"/g)).toHaveLength(2);
       expect(html).toContain('href="https://a.example/ds"');
       expect(html).toContain('href="https://b.example/ds"');
       expect(html).toContain(
@@ -962,7 +968,7 @@ describe("Treffpunkt detail build output", {
     expect(html).toContain("<h2>Kontakt</h2>");
     expect(html).toContain("<h2>Öffnungszeiten</h2>");
     expect(html).toContain("<h2>Zugänglichkeit</h2>");
-    expect(html).toContain("<h2>Ausstattung und Angebote</h2>");
+    expect(html).toContain("<h2>Ausstattung</h2>");
     expect(html).toContain('href="https://www.example.org/park-info"');
     expect(html).toContain("www.example.org/park-info</a>");
     expect(html).toContain('href="mailto:park@example.org"');
@@ -972,7 +978,7 @@ describe("Treffpunkt detail build output", {
     expect(html).toContain("example.org/barrierefreiheit");
     expect(html).toContain("www.zvv.ch/de/index.html");
     expect(html).not.toContain('href="javascript:');
-    expect(html).toContain('class="detail-zusatz__row"');
+    expect(html).toContain('class="detail-fakten__zeile"');
     expect(html).not.toMatch(/href="mailto:[^"]*javascript/);
   });
 });

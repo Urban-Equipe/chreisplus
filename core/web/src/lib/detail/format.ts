@@ -334,3 +334,13 @@ export function formatWallTime(iso: string): string {
   }
   return `${parts.hour}:${parts.minute}`;
 }
+
+/** Host for "Weitere Infos auf {host}": the hostname without a leading www. */
+export function sourceHost(sourceUrl: string): string | null {
+  try {
+    const hostname = new URL(sourceUrl).hostname;
+    return hostname === "" ? null : hostname.replace(/^www\./u, "");
+  } catch {
+    return null;
+  }
+}

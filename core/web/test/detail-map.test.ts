@@ -40,7 +40,7 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/aktivitaet/woche/index.html"),
       "utf8",
     );
-    const treffAt = woche.indexOf('class="aktivitaet-ort"');
+    const treffAt = woche.indexOf('class="detail-ort-band"');
     expect(treffAt).toBeGreaterThan(-1);
     const treffSection = woche.slice(treffAt);
     expect(treffSection).toContain('href="/de/treffpunkt/park/">Park</a>');
@@ -82,15 +82,18 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       join(clientDist, "de/treffpunkt/park/index.html"),
       "utf8",
     );
-    const ortAt = park.indexOf('class="aktivitaet-ort"');
-    const aktivitaetenAt = park.indexOf("<h2>Aktivitäten</h2>");
-    expect(ortAt).toBeGreaterThan(-1);
-    expect(aktivitaetenAt).toBeGreaterThan(ortAt);
-    const ort = park.slice(ortAt, aktivitaetenAt);
+    const ortAt = park.indexOf('class="detail-ort-band"');
+    const quellenAt = park.indexOf('class="detail-quellen"');
+    const aktivitaetenAt = park.indexOf("<h2>Aktivitäten an diesem Ort</h2>");
+    expect(aktivitaetenAt).toBeGreaterThan(-1);
+    expect(ortAt).toBeGreaterThan(aktivitaetenAt);
+    expect(quellenAt).toBeGreaterThan(ortAt);
+    const ort = park.slice(ortAt, quellenAt);
     expect(ort).not.toContain("detail-ort--solo");
     expect(ort).toContain('data-karte-mode="locator"');
     expect(ort).not.toContain('class="entry-card"');
-    expect(ort).toContain("<h2>Ort</h2>");
+    expect(ort).toContain(">Ort &amp; Anreise</h2>");
+    expect(ort).toContain('class="detail-ort-band__name">Park</p>');
     expect(mapFeatures(ort)[0]?.properties.href).toBe("/de/treffpunkt/park/");
     expect(park).toContain("aaaaaaaa");
 
@@ -99,7 +102,7 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "utf8",
     );
     expect(kurs).not.toContain("data-karte");
-    expect(kurs).not.toContain("<h2>Ort</h2>");
+    expect(kurs).not.toContain("Ort &amp; Anreise");
     expect(kurs).not.toContain("<h2>Treffpunkt</h2>");
 
     const browse = readFileSync(
@@ -119,9 +122,9 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
         join(clientDist, "de/aktivitaet/eigen/index.html"),
         "utf8",
       );
-      expect(html).toContain("<h2>Ort</h2>");
+      expect(html).toContain(">Ort &amp; Anreise</h2>");
       expect(html).not.toContain("<h2>Treffpunkt</h2>");
-      expect(html).toContain('class="aktivitaet-ort"');
+      expect(html).toContain('class="detail-ort-band"');
       expect(html).not.toContain("detail-ort--solo");
       expect(mapFeatures(html)[0]?.properties.href).toBe(
         "/de/aktivitaet/eigen/",
@@ -174,17 +177,19 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
         join(clientDist, "de/treffpunkt/park/index.html"),
         "utf8",
       );
-      expect(parkHtml).toContain("<h2>Ort</h2>");
+      expect(parkHtml).toContain(">Ort &amp; Anreise</h2>");
       expect(parkHtml).toContain("Teststrasse 1");
       expect(parkHtml).not.toContain("data-karte");
-      expect(parkHtml).toContain("<h2>Aktivitäten</h2>");
+      expect(parkHtml).toContain("detail-ort-band--ohne-karte");
+      expect(parkHtml).toContain("<h2>Aktivitäten an diesem Ort</h2>");
 
       const named = readFileSync(
         join(clientDist, "de/treffpunkt/nameplatz/index.html"),
         "utf8",
       );
-      expect(named).toContain("<h2>Lindenhof</h2>");
-      expect(named).toContain("aktivitaet-ort__route");
+      expect(named).toContain('class="detail-ort-band__name">Nameplatz</p>');
+      expect(named).toContain("<p>Lindenhof</p>");
+      expect(named).toContain("detail-ort-band__route");
       expect(named).toContain("destination=Lindenhof");
       expect(named).not.toContain("data-karte");
     } finally {
@@ -219,7 +224,7 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
         join(clientDist, "de/aktivitaet/verein/index.html"),
         "utf8",
       );
-      expect(verein).toContain("<h2>Quelle A</h2>");
+      expect(verein).toContain('class="detail-ort-band__name">Quelle A</p>');
       expect(verein).toContain("data-karte");
 
       const kurs = readFileSync(
@@ -233,7 +238,7 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "utf8",
       );
       expect(parkHtml).toContain("data-karte");
-      expect(parkHtml).toContain('class="aktivitaet-ort"');
+      expect(parkHtml).toContain('class="detail-ort-band"');
 
       const kueche = readFileSync(
         join(clientDist, "de/ressource/kueche/index.html"),

@@ -1,8 +1,6 @@
 :root {
   --content-max-inline: 90rem;
   --detail-prose-max-inline: 48rem;
-  --detail-when-inline: 9rem;
-  --detail-meta-inline: 14rem;
   --font-sans: "Roboto", system-ui, sans-serif;
 }
 
@@ -102,42 +100,6 @@ body {
   max-inline-size: min(var(--detail-prose-max-inline), 100%);
 }
 
-.page-shell--detail-prose:has(.treffpunkt__frame) {
-  max-inline-size: min(
-    calc(var(--detail-prose-max-inline) + 1rem + var(--detail-meta-inline)),
-    100%
-  );
-}
-
-.page-shell--aktivitaet {
-  inline-size: 100%;
-  max-inline-size: min(
-    calc(
-      var(--detail-when-inline) +
-      1rem +
-      var(--detail-prose-max-inline) +
-      1rem +
-      var(--detail-meta-inline)
-    ),
-    100%
-  );
-}
-
-.page-shell--detail-prose:has(.detail-when) {
-  max-inline-size: min(
-    calc(var(--detail-when-inline) + 1rem + var(--detail-prose-max-inline)),
-    100%
-  );
-}
-
-.page-shell--wide:has(.detail-when) > :is(.detail-ort, .detail-sheet),
-.page-shell--wide:has(.detail-when) > main > :is(.detail-ort, .detail-sheet) {
-  max-inline-size: min(
-    calc(var(--detail-when-inline) + 1rem + var(--detail-prose-max-inline)),
-    100%
-  );
-}
-
 h1,
 h2,
 h3,
@@ -172,7 +134,6 @@ a {
   .abo-form button,
   .hervorheben button,
   .kreis-more,
-  .aktivitaet__more,
   .filter-bar__datum > button,
   .filter-bar__quartier summary
 ) {
@@ -195,7 +156,6 @@ a {
   .abo-form button,
   .hervorheben button,
   .kreis-more,
-  .aktivitaet__more,
   .filter-bar__datum > button,
   .filter-bar__quartier summary
 ):hover:not(:disabled),
@@ -212,7 +172,6 @@ a {
   .abo-form button,
   .hervorheben button,
   .kreis-more,
-  .aktivitaet__more,
   .filter-bar__datum > button
 ):disabled {
   cursor: default;
@@ -226,7 +185,6 @@ a {
     .abo-form button,
     .hervorheben button,
     .kreis-more,
-    .aktivitaet__more,
     .filter-bar__datum > button,
     .filter-bar__quartier summary
   ) {

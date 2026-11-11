@@ -1,17 +1,15 @@
 ---
 import AgendaDayGroups from "../../../components/AgendaDayGroups.astro";
-import BeschreibungProse from "../../../components/BeschreibungProse.astro";
-import BildNachweis from "../../../components/BildNachweis.astro";
+import DetailAktionen from "../../../components/DetailAktionen.astro";
+import DetailBanner from "../../../components/DetailBanner.astro";
 import DetailHead from "../../../components/DetailHead.astro";
+import DetailOrtBand from "../../../components/DetailOrtBand.astro";
+import DetailQuellenZeile from "../../../components/DetailQuellenZeile.astro";
 import EntryCard from "../../../components/EntryCard.astro";
 import Header from "../../../components/Header.astro";
-import HervorhebenForm from "../../../components/HervorhebenForm.astro";
-import Karte from "../../../components/Karte.astro";
-import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
-import TreffpunktZusatzangaben from "../../../components/TreffpunktZusatzangaben.astro";
-import TypeFallback from "../../../components/TypeFallback.astro";
+import TreffpunktAbschnitte from "../../../components/TreffpunktAbschnitte.astro";
 import {
   beschreibungDe,
   slugOf,
@@ -22,6 +20,7 @@ import {
   activityAddressHeading,
   capBeschreibung,
   formatStandVisible,
+  formatSwissPlace,
   provenanceQuelleLinks,
   quelleLinkText,
 } from "../../../lib/detail/format";
@@ -34,6 +33,10 @@ import {
   staticPathsFor,
   treffpunktCalendarPath,
 } from "../../../lib/detail/paths";
+import {
+  quartierInfo,
+  weitereTreffpunkteHref,
+} from "../../../lib/detail/quartier-link";
 import { publicQuelleHref } from "../../../lib/detail/quelle-href";
 import {
   indexById,
@@ -46,9 +49,12 @@ import {
 } from "../../../lib/detail/related-agenda";
 import { sharePreviewImage } from "../../../lib/detail/share-image";
 import { parseSiteOrigin } from "../../../lib/detail/site";
+import {
+  TREFFPUNKT_ART_ICONS,
+  treffpunktArt,
+} from "../../../lib/detail/treffpunkt-art";
 import { treffpunktDetails } from "../../../lib/detail/treffpunkt-model";
 import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
-import { externalLinkAttrs } from "../../../lib/external-link";
 import { buildMapFeatures } from "../../../lib/karte/features";
 import { pinColorsForEntity } from "../../../lib/karte/pin-colors";
 import { resolveMapPin } from "../../../lib/karte/resolve-pin";
@@ -61,6 +67,7 @@ import { loadTheme } from "../../../lib/theme/load-theme";
 import { resolveBuildInstant } from "../../../lib/zeit/build-instant";
 import { agendaDayGroups } from "../../../lib/zeit/rows";
 import "../../../styles/detail.css";
+import "../../../styles/detail-b2.css";
 import "../../../styles/diagnose.css";
 import "../../../styles/liste.css";
 import "../../../styles/theme.css";
@@ -97,10 +104,9 @@ const detailModel = cardModel(
   "detail",
 );
 const detailStyles = [
-  "--card-type: var(--color-type-treffpunkt)",
-  "--card-circle-lg: var(--color-type-treffpunkt-circle-lg)",
-  "--card-circle-md: var(--color-type-treffpunkt-circle-md)",
-  "--card-circle-sm: var(--color-type-treffpunkt-circle-sm)",
+  "--detail-type: var(--color-type-treffpunkt)",
+  "--detail-smile: var(--color-type-treffpunkt-smile)",
+  "--detail-plus: var(--color-type-treffpunkt-plus)",
   "--marker-bg: var(--color-primary)",
 ].join(";");
 const rawBeschreibung = beschreibungDe(entity);
@@ -185,6 +191,8 @@ const calendarHref = relatedAk.some((item) => typeof item.start === "string")
   ? treffpunktCalendarPath(slugOf(entity), base)
   : null;
 const quellenHref = quelleVerzeichnisHref(base, entity.source);
+const art = treffpunktArt(entity);
+const quartierDef = quartierInfo(quartier, quartiere);
 const zeitLabel =
   zusatzangaben !== null && zusatzangaben.oeffnungszeiten.length > 0
     ? "Öffnungszeiten stimmen nicht"
@@ -209,226 +217,160 @@ const zeitLabel =
     <div class="page-shell page-shell--wide">
       <Header base={base} activeType="treffpunkt" />
       <main id="inhalt" tabindex="-1">
-        <div class="page-shell page-shell--detail-prose">
-          <div
-            class="detail-hero treffpunkt__frame"
-            style={detailStyles}
-            data-pagefind-body
-          >
-            {detailModel.image.kind === "url" && (
-              <div class="detail-hero__media treffpunkt__bild">
-                <img class="detail-hero__bild treffpunkt__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
-                <BildNachweis nachweis={detailModel.imageNachweis} pageUrl={Astro.url.href} />
+        <article
+          class="detail-b2 detail-b2--treffpunkt"
+          style={detailStyles}
+          data-pagefind-body
+        >
+          <DetailBanner
+            entityId={detailModel.id}
+            image={detailModel.image}
+            nachweis={detailModel.imageNachweis}
+            pageUrl={Astro.url.href}
+          />
+          <div class="detail-b2__shell">
+            <div class="detail-b2__spalten">
+              <div class="detail-b2__haupt">
+                <header class="detail-plate">
+                  <h1>
+                    <span class="visually-hidden">Treffpunkt: </span>{title}
+                  </h1>
+                  <!-- biome-ignore lint/a11y/useSemanticElements: the strip is one labelled group of facts, not a form; fieldset would be wrong here -->
+                  <p
+                    class="detail-strip"
+                    role="group"
+                    aria-label="Art des Treffpunkts"
+                  >
+                    <svg
+                      class="detail-strip__piktogramm"
+                      viewBox="0 0 48 48"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path
+                        d={TREFFPUNKT_ART_ICONS[art.key]}
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="3"
+                        stroke-linecap="square"
+                      ></path>
+                    </svg>
+                    <span class="detail-strip__art">{art.label}</span>
+                  </p>
+                </header>
+                {(rawBeschreibung !== null || zusatzangaben !== null) && (
+                  <TreffpunktAbschnitte beschreibung={rawBeschreibung} model={zusatzangaben} />
+                )}
+                {relatedAk.length > 0 && (
+                  <section class="detail-related">
+                    <h2>Aktivitäten an diesem Ort</h2>
+                    {remainingAk.length === 0 ? (
+                      <p>Keine Termine in den nächsten 4 Wochen.</p>
+                    ) : (
+                      <>
+                        <AgendaDayGroups
+                          groups={previewGroups}
+                          entities={entities}
+                          labelByKey={labelByKey}
+                          base={base}
+                          themeAssets={themeAssets}
+                          quartiere={quartiere}
+                          filter={null}
+                          dayFormatter={dayFormatter}
+                          dayHeading="h3"
+                        />
+                        {restAk.length > 0 && (
+                          <details class="detail-more">
+                            <summary>
+                              Alle Termine anzeigen ({restAk.length})
+                            </summary>
+                            <AgendaDayGroups
+                              groups={restGroups}
+                              entities={entities}
+                              labelByKey={labelByKey}
+                              base={base}
+                              themeAssets={themeAssets}
+                              quartiere={quartiere}
+                              filter={null}
+                              dayFormatter={dayFormatter}
+                              dayHeading="h3"
+                            />
+                          </details>
+                        )}
+                      </>
+                    )}
+                  </section>
+                )}
+                {ressourcen.length > 0 && (
+                  <section class="detail-related">
+                    <h2>Ressourcen</h2>
+                    <ul class="eintrags-liste">
+                      {ressourcen.map((item) => (
+                        <EntryCard
+                          model={cardModel(item, entities, labelByKey, base, null, themeAssets, "card", quartiere)}
+                          heading="h3"
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                )}
               </div>
-            )}
-            {detailModel.image.kind === "tint" && (
-              <TypeFallback
-                entityId={detailModel.id}
-                illustrationSrc={detailModel.illustrationSrc}
-                class="detail-hero__bild detail-hero__bild--tint treffpunkt__bild"
+              <aside
+                class="detail-b2__seite"
+                aria-label="Merken, teilen und weitere Treffpunkte"
+              >
+                <DetailAktionen
+                  base={base}
+                  eintragId={entity.id}
+                  entityTyp="treffpunkt"
+                  calendarHref={calendarHref}
+                  calendarLabel="Aktivitäten abonnieren"
+                  calendarDownload={`${slugOf(entity)}.ics`}
+                  canonical={canonical}
+                />
+                {quartierDef !== null && (
+                  <section class="detail-box detail-org" aria-label="Weitere Treffpunkte">
+                    <a class="detail-weiter" href={weitereTreffpunkteHref(quartierDef, base)}>
+                      Weitere Treffpunkte in {quartierDef.name}
+                      <span class="detail-weiter__pfeil" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                      </span>
+                    </a>
+                  </section>
+                )}
+              </aside>
+            </div>
+            {showPlace && (
+              <DetailOrtBand
+                base={base}
+                featuresJson={featuresJson}
+                pinColor={pins.pinColor}
+                pinStrokeColor={pins.pinStrokeColor}
+                placeName={title}
+                address={formatSwissPlace(adresse, null)}
+                quartier={quartierDef}
+                quartierName={quartier}
+                routeHref={routeHref}
               />
             )}
-            <div class="detail-hero__copy treffpunkt__copy">
-              <h1>{title}</h1>
-              {rawBeschreibung !== null && (
-                <BeschreibungProse text={rawBeschreibung} />
-              )}
-              {quelleLinks.map((link) => (
-                <p>
-                  Quelle: <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>
-                </p>
-              ))}
-              <p>
-                {entity.last_seen ? (
-                  <>
-                    Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
-                  </>
-                ) : (
-                  "Stand unbekannt"
-                )}
-              </p>
-              {zusatzangaben !== null && <TreffpunktZusatzangaben model={zusatzangaben} />}
-            </div>
-            <aside class="aktivitaet__meta" aria-label="Teilen">
-              <div class="aktivitaet__meta-actions">
-                <ul class="aktivitaet__tools">
-                  {calendarHref !== null && (
-                    <li>
-                      <a class="aktivitaet__tool" href={calendarHref} download={`${slugOf(entity)}.ics`}>
-                        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                          <rect x="4" y="5" width="16" height="15" fill="none" stroke="currentColor" stroke-width="2"></rect>
-                          <path d="M8 3v4M16 3v4M4 10h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
-                        </svg>
-                        <span class="visually-hidden">Zum Kalender hinzufügen</span>
-                      </a>
-                    </li>
-                  )}
-                  <li>
-                    <button
-                      type="button"
-                      class="aktivitaet__tool"
-                      data-copy-url={canonical}
-                    >
-                      <svg
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path
-                          d="M12 16V6M8 9l4-4 4 4"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></path>
-                        <path
-                          d="M6 12v6h12v-6"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        ></path>
-                      </svg>
-                      <span class="visually-hidden">Link kopieren</span>
-                    </button>
-                  </li>
-                  <li>
-                    <HervorhebenForm
-                      base={base}
-                      eintragId={entity.id}
-                      entityTyp="treffpunkt"
-                      compact
-                    />
-                  </li>
-                </ul>
-                <p
-                  class="visually-hidden"
-                  data-share-status
-                  aria-live="polite"
-                ></p>
-              </div>
-            </aside>
-            {showPlace && (
-              <section class="aktivitaet-ort">
-                {featuresJson !== null && (
-                  <div class="aktivitaet-ort__karte">
-                    <Karte
-                      mode="locator"
-                      featuresJson={featuresJson}
-                      styleUrl={`${base}karte/basemap-style.json`}
-                      pinColor={pins.pinColor}
-                      pinStrokeColor={pins.pinStrokeColor}
-                    />
-                  </div>
-                )}
-                <div class="aktivitaet-ort__text">
-                  <h2>{placeHeading.title}</h2>
-                  {placeHeading.line !== "" && <p>{placeHeading.line}</p>}
-                  {routeHref !== null && (
-                    <a class="aktivitaet-ort__route" href={routeHref} {...externalLinkAttrs(routeHref, Astro.url.href)}>
-                      Route
-                      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-                      </svg>
-                    </a>
-                  )}
-                </div>
-              </section>
-            )}
+            <DetailQuellenZeile
+              base={base}
+              eintragId={entity.id}
+              titel={title}
+              sourceLabel={entity.source}
+              sourceUrl={sourceUrl}
+              quelleLinks={quelleLinks}
+              lastSeen={entity.last_seen ?? null}
+              standVisible={standVisible}
+              quellenHref={quellenHref}
+              zeitLabel={zeitLabel}
+            />
           </div>
-        </div>
-        {relatedAk.length > 0 && (
-          <section class="detail-related">
-            <h2>Aktivitäten</h2>
-            {remainingAk.length === 0 ? (
-              <p>Keine Termine in den nächsten 4 Wochen.</p>
-            ) : (
-              <>
-                <AgendaDayGroups
-                  groups={previewGroups}
-                  entities={entities}
-                  labelByKey={labelByKey}
-                  base={base}
-                  themeAssets={themeAssets}
-                  quartiere={quartiere}
-                  filter={null}
-                  dayFormatter={dayFormatter}
-                  dayHeading="h3"
-                />
-                {restAk.length > 0 && (
-                  <details class="detail-more">
-                    <summary>
-                      Alle Termine anzeigen ({restAk.length})
-                    </summary>
-                    <AgendaDayGroups
-                      groups={restGroups}
-                      entities={entities}
-                      labelByKey={labelByKey}
-                      base={base}
-                      themeAssets={themeAssets}
-                      quartiere={quartiere}
-                      filter={null}
-                      dayFormatter={dayFormatter}
-                      dayHeading="h3"
-                    />
-                  </details>
-                )}
-              </>
-            )}
-          </section>
-        )}
-        {ressourcen.length > 0 && (
-            <section class="detail-related">
-              <h2>Ressourcen</h2>
-              <ul class="eintrags-liste">
-                {ressourcen.map((item) => (
-                  <EntryCard
-                    model={cardModel(item, entities, labelByKey, base, null, themeAssets, "card", quartiere)}
-                    heading="h3"
-                  />
-                ))}
-              </ul>
-            </section>
-          )}
-        <div class="aktivitaet__end">
-          <KorrekturhinweisForm
-            base={base}
-            eintragId={entity.id}
-            titel={title}
-            sourceLabel={entity.source}
-            sourceUrl={sourceUrl}
-            standVisible={standVisible}
-            zeitLabel={zeitLabel}
-          />
-          <a class="aktivitaet__quellen" href={quellenHref}
-            >Quellenverzeichnis</a
-          >
-        </div>
+        </article>
       </main>
       <SiteFuss base={base} />
     </div>
-    <script>
-    for (const button of document.querySelectorAll("[data-copy-url]")) {
-      if (!(button instanceof HTMLButtonElement)) continue;
-      button.addEventListener("click", async () => {
-        const url = button.dataset.copyUrl ?? "";
-        const status = button
-          .closest(".aktivitaet__meta-actions")
-          ?.querySelector("[data-share-status]");
-        try {
-          await navigator.clipboard.writeText(url);
-          if (status instanceof HTMLElement)
-            status.textContent = "Link kopiert.";
-        } catch {
-          if (status instanceof HTMLElement)
-            status.textContent = "Kopieren fehlgeschlagen.";
-        }
-      });
-    }
-    </script>
   </body>
 </html>

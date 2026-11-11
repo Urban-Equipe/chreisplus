@@ -291,17 +291,17 @@ describe("DetailOrt", () => {
       join(webRoot, "src/pages/de/aktivitaet/[slug].astro"),
       "utf8",
     );
-    expect(aktivitaet).not.toContain("<DetailOrt");
-    expect(aktivitaet.indexOf("<KorrekturhinweisForm")).toBeGreaterThan(
-      aktivitaet.indexOf("<Karte"),
+    expect(aktivitaet).not.toMatch(/<DetailOrt[\s>]/);
+    expect(aktivitaet.indexOf("<DetailQuellenZeile")).toBeGreaterThan(
+      aktivitaet.indexOf("<DetailOrtBand"),
     );
     const treffpunkt = readFileSync(
       join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
       "utf8",
     );
-    expect(treffpunkt).not.toContain("<DetailOrt");
-    expect(treffpunkt.indexOf("<KorrekturhinweisForm")).toBeGreaterThan(
-      treffpunkt.indexOf('class="aktivitaet-ort"'),
+    expect(treffpunkt).not.toMatch(/<DetailOrt[\s>]/);
+    expect(treffpunkt.indexOf("<DetailQuellenZeile")).toBeGreaterThan(
+      treffpunkt.indexOf("<DetailOrtBand"),
     );
   });
 });

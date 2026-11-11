@@ -1,0 +1,67 @@
+---
+import { externalLinkAttrs } from "../lib/external-link";
+import KorrekturhinweisForm from "./KorrekturhinweisForm.astro";
+
+// Source row (spec 2026-11-11 «Detailseiten B2», §3.5): Stand · Quelle, then
+// Korrektur melden and Quellenverzeichnis, unchanged.
+interface Props {
+  base: string;
+  eintragId: string;
+  titel: string;
+  sourceLabel: string;
+  sourceUrl: string | null;
+  quelleLinks: { href: string; text: string }[];
+  lastSeen: string | null;
+  standVisible: string;
+  quellenHref: string;
+  zeitLabel?: string | null;
+}
+
+const {
+  base,
+  eintragId,
+  titel,
+  sourceLabel,
+  sourceUrl,
+  quelleLinks,
+  lastSeen,
+  standVisible,
+  quellenHref,
+  zeitLabel,
+} = Astro.props;
+---
+
+<footer class="detail-quellen">
+  <p class="detail-quellen__stand">
+    {lastSeen ? (
+      <>Stand <time datetime={lastSeen}>{standVisible}</time></>
+    ) : (
+      "Stand unbekannt"
+    )}
+    {quelleLinks.length > 0 && (
+      <>
+        {" · Quelle "}
+        {quelleLinks.map((link, index) => (
+          <>
+            {index > 0 && ", "}
+            <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>
+          </>
+        ))}
+      </>
+    )}
+  </p>
+  <div class="detail-quellen__aktionen">
+    <KorrekturhinweisForm
+      base={base}
+      eintragId={eintragId}
+      titel={titel}
+      sourceLabel={sourceLabel}
+      sourceUrl={sourceUrl}
+      standVisible={standVisible}
+      zeitLabel={zeitLabel}
+    />
+    <a class="detail-quellen__verzeichnis" href={quellenHref}
+      >Quellenverzeichnis</a
+    >
+  </div>
+</footer>

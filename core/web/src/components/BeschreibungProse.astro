@@ -4,15 +4,19 @@ import BeschreibungBlock from "./BeschreibungBlock.astro";
 
 interface Props {
   text: string;
+  /** false inside a collapsible: the whole text, no Weiterlesen clamp. */
+  clamp?: boolean;
 }
 
-const blocks = beschreibungBlocks(Astro.props.text);
+const { text, clamp = true } = Astro.props;
+const blocks = beschreibungBlocks(text);
 ---
 
-<div class="detail-prose">
+<div class:list={["detail-prose", !clamp && "detail-prose--frei"]}>
   <div class="detail-prose__beschreibung" id="beschreibung-text">
     {blocks.map((block) => <BeschreibungBlock block={block} />)}
   </div>
+  {clamp && (
   <button
     type="button"
     class="detail-prose__toggle"
@@ -40,6 +44,7 @@ const blocks = beschreibungBlocks(Astro.props.text);
       ></path>
     </svg>
   </button>
+  )}
 </div>
 <noscript>
   <style>

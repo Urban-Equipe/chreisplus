@@ -11,9 +11,17 @@ interface Props {
   eintragId: string;
   entityTyp: EntityTyp;
   compact?: boolean;
+  /** Compact face with the label shown next to the icon (detail Aktionen box). */
+  labelVisible?: boolean;
 }
 
-const { base, eintragId, entityTyp, compact = false } = Astro.props;
+const {
+  base,
+  eintragId,
+  entityTyp,
+  compact = false,
+  labelVisible = false,
+} = Astro.props;
 const firmaId = `hervorheben-firma-${eintragId}`;
 ---
 
@@ -60,7 +68,7 @@ const firmaId = `hervorheben-firma-${eintragId}`;
               stroke-linejoin="round"></path>
           </svg>
         )}
-      <span class={compact ? "visually-hidden" : undefined}
+      <span class={compact && !labelVisible ? "visually-hidden" : undefined}
         >{HERVORHEBEN_BUTTON}</span
       >
     </button>
