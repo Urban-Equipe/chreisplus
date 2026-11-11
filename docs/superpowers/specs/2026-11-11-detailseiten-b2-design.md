@@ -1,7 +1,7 @@
 # Detail pages, variant B2
 
 **Date:** 2026-11-11
-**Status:** design accepted, ready to plan
+**Status:** built 2026-11-11 (plan: `docs/superpowers/plans/2026-11-11-detailseiten-b2.md`)
 **Branch / PR:** `feat/detailseiten-b2`, draft PR "Detail pages B2" (§11). All work for this spec goes there.
 **Amends:** `pages/de/aktivitaet/[slug].astro`, `pages/de/treffpunkt/[slug].astro`, `styles/detail.css`, `TypeFallback.astro` (detail hero), `TreffpunktZusatzangaben.astro`, `BildNachweis.astro`, DESIGN.md (Cards → detail hero fallback; new Detail Pages section)
 **Source of truth:** the Claude Design System "Chreisplus" (https://claude.ai/artifact/WQkXuUnS7brWqQDMMx3Pf9), component **Detail Page** (`components/DetailPage/README.md` + preview) and the README section "Detail Pages" (added 2026-11-11). This spec repeats its values so the work can start offline, and adds the implementation mapping and the open questions. If the two disagree, the design system wins.
@@ -109,15 +109,17 @@ Paths are the ones in `card-smiley.ts` (`SMILE_PATH`, `PLUS_PATH`). One arrangem
 - Then **Aktivitäten an diesem Ort** (existing agenda preview + "Alle Termine anzeigen", empty state "Keine Termine in den nächsten 4 Wochen.").
 - Ressourcen section, if any, stays after that.
 
-## 8. Open questions (decide before or during planning)
+## 8. Decisions (were open questions; decided with Lars on 2026-11-11)
 
-1. **Treffpunkt subtype.** There is no subtype field today. Proposal: map per Quelle (`stadt-zuerich-spielplaetze` → Spielplatz, `stadt-zuerich-park` → Park, `gz-zh-standorte` → Gemeinschaftszentrum, `stadt-zuerich-quartiertreff` → Quartiertreff, `stadt-zuerich-jugendtreff` → Jugendtreff), overridable per entry (Merkmal "Art der Anlage" or Grist). Without a subtype, show the strip with "Treffpunkt" only, or hide it. The qualifier ("in einer Parkanlage") has no data source yet; leave it out unless there is one. Each subtype needs a pictogram (only Spielplatz is drawn on the canvas).
-2. **"Weitere {Subtyp} in {Quartier}"** target. The filter model has category and place, no subtype. Either add subtype to the Treffpunkte filter, or link to Treffpunkte filtered by Quartier and word it "Weitere Treffpunkte in {Quartier}".
-3. **Öffnungszeiten and Kontakt** (today in `TreffpunktZusatzangaben`) are not on the canvas. Proposal: two more collapsibles in the same pattern, order Beschreibung, Öffnungszeiten, Ausstattung, Zugänglichkeit, Kontakt.
-4. **Aktivität with Wiederholung or a date range.** The strip shows one date and one time. Proposal: range as `Do 17.09. – Sa 19.09.2026`; Wiederholung as Regular text after the time, wrapping inside the strip.
-5. **"Alle Aktivitäten des Vereins"** needs a target (organisation page or Agenda filtered by organisation). Hide the row until one exists.
+1. **Treffpunkt subtype.** Mapped per Quelle, no per-entry override: `stadt-zuerich-spielplaetze` → Spielplatz, `stadt-zuerich-park` → Park, `gz-zh-standorte` → Gemeinschaftszentrum, `stadt-zuerich-quartiertreff` → Quartiertreff, `stadt-zuerich-jugendtreff` → Jugendtreff (`lib/detail/treffpunkt-art.ts`). Another Quelle shows "Treffpunkt" with a pin pictogram; the strip is never hidden. No qualifier line (no data source). Each of the six has a pictogram on the 48 grid; Spielplatz is the canvas one, the others follow it.
+2. **Link row target.** "Weitere Treffpunkte in {Quartier}", to the Treffpunkte map filtered by Quartier (`/de/karte/treffpunkt/quartier/{slug}/`). No subtype filter. Without a configured Quartier the box is left out.
+3. **Öffnungszeiten and Kontakt.** Two more collapsibles in the same pattern. Order: Beschreibung, Öffnungszeiten, Ausstattung, Zugänglichkeit, Kontakt. `TreffpunktZusatzangaben` is replaced by `TreffpunktAbschnitte`.
+4. **Range and Wiederholung.** A range reads `Do 17.09. – Sa 19.09.2026` (both years when they differ); the Wiederholung follows the time as Regular text and wraps inside the strip. Only written text is shown; a machine RRULE (`FREQ=…`) is in the .ics and is not printed.
+5. **"Alle Aktivitäten des Vereins".** Hidden until a target exists. The Organisation box falls back to the source's own organisation (`og_{source}`) when the Aktivität names none.
 6. *(decided in the design system: visually hidden type prefix on the `h1`, see §4)*
-7. **Fallback arrangement per entity** (one fixed arrangement vs. a hash-picked set, as on cards).
+7. **Fallback arrangement per entity.** A hash-picked set of three (same hash as the cards): the §6 arrangement plus two variations, all in the visible top area (`lib/detail/banner-smiley.ts`).
+
+Left open, outside these decisions: the "Karte vergrössern" button in the band (§5.3) needs a full-screen locator, which §2 keeps out of scope.
 
 ## 9. Accessibility
 

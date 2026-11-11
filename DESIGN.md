@@ -188,7 +188,9 @@ components:
 
 Visual authority is the brand guideline of November 2026 (new logo and colour sheet: one primary colour and three additional colours) together with the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026) for everything the guideline does not touch. Closed Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups. The reference implementation of every token and component below is the Claude Design System artifact "Chreisplus" (tokens, component previews, bundle); this file is the contract for the repository.
 
-**Changed 2026-11-11 (card fallback, built):** an Eintrags-Karte without a photo shows the smiley from the logo, smile and plus taken apart in one of six arrangements, instead of three circles. The detail hero keeps its circles and illustration. See Cards.
+**Changed 2026-11-11 (detail pages B2, built):** the Aktivität and Treffpunkt detail pages share one skeleton: a full-bleed banner, a title plate with a type strip pulled up over it, a sidebar with Merken & teilen and Organisation, and Ort & Anreise as a full-width band. Without a photo the banner shows the logo smiley, like the cards. The when-rail and the icon share tools are gone. See Detail Pages.
+
+**Changed 2026-11-11 (card fallback, built):** an Eintrags-Karte without a photo shows the smiley from the logo, smile and plus taken apart in one of six arrangements, instead of three circles. See Cards.
 
 **Changed 2026-11-05 (map and filters, built):** map markers take the type colour, without a symbol. On Karte the map runs full-bleed behind the header as a tilted strip that fades into paper and opens to full screen. On the start and Kreis pages the map moves to the top as the hero. Treffpunkte and Aktivitäten share one filter model: a filter sentence as the visible `h1`, a Filterleiste at the bottom and one Filter-Blatt. See Map and Filters.
 
@@ -220,7 +222,7 @@ One palette, all year. Build emits `--color-primary`, `--color-primary-light`, a
 | Ressource (lilac) | `{colors.ressource}` | #AF91B8 | 175 · 145 · 184 | 7.6:1 |
 | Treffpunkt (green) | `{colors.treffpunkt}` | #AFC89B | 175 · 200 · 155 | 11.6:1 |
 
-On paper the fills reach only 1.15:1 (yellow), 1.8–1.9:1 (green, blue) and 2.8:1 (lilac). They are never text and never an icon on paper. Where a fill sits on paper, a 2px ink edge or ink content carries it (buttons, cards, markers, when-box).
+On paper the fills reach only 1.15:1 (yellow), 1.8–1.9:1 (green, blue) and 2.8:1 (lilac). They are never text and never an icon on paper. Where a fill sits on paper, a 2px ink edge or ink content carries it (buttons, cards, markers, the detail type strip).
 
 ### Primary
 
@@ -234,7 +236,7 @@ The logo circle and the one action and emphasis colour. It takes every job the t
 
 ### Type colours
 
-Entity identity: header rules, card ground when there is no photo, FilterBar selected chip fill, the Aktivität when-box, agenda day rules, footer dots, map markers and the map legend dots (with a 2px ink ring). Not as text, not as an icon colour on paper. Arrows and labels in the header are ink.
+Entity identity: header rules, card ground when there is no photo, FilterBar selected chip fill, the detail banner and type strip, agenda day rules, footer dots, map markers and the map legend dots (with a 2px ink ring). Not as text, not as an icon colour on paper. Arrows and labels in the header are ink.
 
 | Type | Fill |
 | --- | --- |
@@ -294,7 +296,7 @@ Wordmark: the two-line **chreis / plus** SVG of November 2026 (see Logo). It is 
 
 Mobile-first. Logo and search sit above three stacked type overview links. Below 40rem, listing cards are one column; from 40rem to 64rem, two columns; from 64rem, three columns. From 64rem the header becomes a five-column grid: wordmark, three type columns (subgrid when supported), search. That desktop row is three overview links, not an accordion and not a mega-menu.
 
-Page chrome shares one column: `.page-shell--wide` and `.page-shell--diagnose` both use `--content-max-inline` (90rem) with `max-inline-size: min(var(--content-max-inline), 100% - 2rem)` and shell padding `clamp(1rem, 3vw, 1.5rem)`. Browse hubs, Diagnose, Danke/Fehler, 404, Abo, and Quelle-melden sit in that column so header, body, and footer align at every viewport. Nested `.page-shell--detail-prose` (`--detail-prose-max-inline`: 48rem) is the reading measure on entity detail pages and on Rechtliches, Open Data, and Quellenverzeichnis (wide outer shell, 48rem inner column). It is not a page-level main shell. That nested column is `inline-size: 100%` capped at 48rem, plus `--detail-when-inline` (9rem) and 1rem when `.detail-when` is present. Sparse blocks such as the detail locator map fill the same measure as the hero prose and do not shrink-wrap to the canvas. Aktivität detail hangs a 15rem when-box over the hero from a 9rem left column; below 64rem the box is a full-width bar under the image. From 64rem, Treffpunkt detail widens the nested shell by `--detail-meta-inline` (14rem) and 1rem so the share tools sit beside the title; the locator map spans that full frame. Below 64rem those tools stack above the map. Aktivität detail uses its own shell: when-rail, 48rem copy, and the same 14rem share column.
+Page chrome shares one column: `.page-shell--wide` and `.page-shell--diagnose` both use `--content-max-inline` (90rem) with `max-inline-size: min(var(--content-max-inline), 100% - 2rem)` and shell padding `clamp(1rem, 3vw, 1.5rem)`. Browse hubs, Diagnose, Danke/Fehler, 404, Abo, and Quelle-melden sit in that column so header, body, and footer align at every viewport. Nested `.page-shell--detail-prose` (`--detail-prose-max-inline`: 48rem) is the reading measure on entity detail pages and on Rechtliches, Open Data, and Quellenverzeichnis (wide outer shell, 48rem inner column). It is not a page-level main shell. That nested column is `inline-size: 100%` capped at 48rem. Sparse blocks such as the detail locator map fill the same measure as the hero prose and do not shrink-wrap to the canvas. Aktivität and Treffpunkt detail use their own 73rem shell over a full-bleed banner (see Detail Pages); only the Ressource detail page still uses the 48rem nested shell.
 
 Rhythm is a 0.25rem-based stack: 0.25 / 0.35 / 0.5 / 0.75 / 1 / 1.5 / 2rem, with header block-end `clamp(1.5rem, 4vw, 3rem)` and card grid gap `clamp(1.25rem, 2.4vw, 2rem)`. Interactive hits are at least 2.75rem (44px). Filter state is URL-native. The current header type group keeps its 10px type rule; label and arrow stay ink. On Treffpunkte and Aktivitäten every filter and the view switch sit in one Filter-Blatt, opened from the Filterleiste at the bottom or from the filter sentence (see Filters). Ressourcen Liste keeps FilterBar (icon categories, time links, quartier `<details>` overlay) until it follows. All views share the same URL filter dialect.
 
@@ -306,7 +308,7 @@ Below 52rem, the Kreis landing stylesheet sets the highlight carousel’s block-
 
 **The Mobile-First Rule.** Design the narrow viewport first. Do not treat desktop mockup mega-menu, three-column-only tiles, or FILTER dropdowns as the system.
 
-**The Shared Chrome Column Rule.** Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell for the Aktivität when-rail and the Treffpunkt share column, never by shrinking the 48rem copy.
+**The Shared Chrome Column Rule.** Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Aktivität and Treffpunkt detail use the 73rem detail shell instead (see Detail Pages); keep their description at most 44rem.
 
 **The Touch-44 Rule.** Controls, nav rows, chips, and Ansicht segments are at least 2.75rem in the hit axis.
 
@@ -314,7 +316,7 @@ Below 52rem, the Kreis landing stylesheet sets the highlight carousel’s block-
 
 ## Elevation & Depth
 
-Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: the Eintrags-Karte hover face (a hard 8px offset in `--color-primary`, no blur) and the decorative circles on the start page, on the detail-hero fallback and in the footer (`0 0.22rem 0.3rem`, ink at 28%). Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour rule under the header type titles. Type fill appears as the full-bleed media ground when there is no photo. On an Eintrags-Karte it carries the logo smiley, flat. The detail hero keeps three circles with the category illustration in ink on them. Marker-links are highlighter slabs, not lifted pills. The map has no frame: it runs full-bleed behind the header and fades into paper at the top (on the start and Kreis heroes also at the bottom and towards the text). Never a floating card.
+Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: the Eintrags-Karte hover face (a hard 8px offset in `--color-primary`, no blur) and the decorative circles on the start page, on the Ressource detail-hero fallback and in the footer (`0 0.22rem 0.3rem`, ink at 28%). Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour rule under the header type titles. Type fill appears as the full-bleed media ground when there is no photo. On an Eintrags-Karte and on the Aktivität and Treffpunkt detail banner it carries the logo smiley, flat. Only the Ressource detail hero still shows three circles with the category illustration in ink on them (not redesigned yet). Marker-links are highlighter slabs, not lifted pills. The map has no frame: it runs full-bleed behind the header and fades into paper at the top (on the start and Kreis heroes also at the bottom and towards the text). Never a floating card.
 
 ### Named Rules
 
@@ -330,7 +332,7 @@ Cards and media are square-cornered. Controls, inputs, buttons, overlays, map ch
 
 ## Components
 
-Ink-framed controls: primary blue fills action buttons inside a 2px ink frame. Type colour appears on identity (nav rule, card ground, selected filter chip, when-box), never as a button style.
+Ink-framed controls: primary blue fills action buttons inside a 2px ink frame. Type colour appears on identity (nav rule, card ground, selected filter chip, detail type strip), never as a button style.
 
 ### Buttons
 
@@ -376,7 +378,7 @@ The Eintrags-Karte (`EntryCard.astro`). Decided 2026-10-21 as variant C of the c
 
 **The Card Hover Colour Rule.** The card hover is primary: offset shadow and arrow fill. Primary is about 1.9:1 on paper; the ink frame and the filled arrow carry the hover edge.
 
-**The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback. Ressource: no image — always that fallback. Eintrags-Karten show the logo smiley, with no ink-masked illustration. The detail hero shows brand-colour circles and adds the category illustration in ink. Two-letter oversized graphics are dropped.
+**The Image Cascade Rule.** Treffpunkt: operator photo, else the type-colour fallback. Aktivität: source → Treffpunkt photo → the type-colour fallback. Ressource: no image — always that fallback. Eintrags-Karten and the Aktivität and Treffpunkt detail banner show the logo smiley, with no ink-masked illustration. The Ressource detail hero still shows brand-colour circles with the category illustration in ink. Two-letter oversized graphics are dropped.
 
 ### Inputs / Fields
 
@@ -410,13 +412,19 @@ Decided 2026-10-21 (structure), recoloured 2026-11-04 (brand guideline): the gro
 - **Copy to confirm:** the headings “Entdecken”, “Daten & Quellen”, “Projekt” and the licence sentence are new wording.
 - On Karte and Agenda the sticky Filterleiste rests directly above the footer.
 
-### Detail when-rail
+### Detail Pages
 
-Aktivität detail only. A type-colour box (`.detail-when.aktivitaet__when`, `{colors.aktivitaet}` fill, ink text 18.2:1). From 64rem it is 15rem, hanging from the 9rem left column over the hero. Below 64rem it is a full-width bar under the image (date 0.875rem, clock 1.125rem). The calendar date leads as `Montag, 2. Dezember 2026`. The clock span follows as `16:00 – 20:00` (Black, tabular). Recurrence sits under those, or Black 1.125rem when it is the only when-signal. Date and time do not appear in the prose shell. Treffpunkt and Ressource pages have no when-rail.
+Decided 2026-11-11 on the canvas "Chreis+ Detailseiten" (variant B2), built 2026-11-11. Mirrors the design system's README section "Detail Pages" and its Detail Page card; spec `docs/superpowers/specs/2026-11-11-detailseiten-b2-design.md`. Aktivität and Treffpunkt only; the Ressource detail page keeps its earlier layout.
 
-### Detail share tools
-
-Aktivität and Treffpunkt detail share the same secondary icon tools: calendar, copy link, compact Hervorheben. From 64rem they sit in the 14rem column beside the title. Treffpunkt’s calendar feed is every dated activity at that place. “Stimmt etwas nicht?” and Quellenverzeichnis sit at the end of the page, under the related activities, right-aligned. The Treffpunkt photo and the related-activity cards stay as they are.
+- **Skeleton (`detail-b2.css`):** a full-bleed banner (480px wide, 260px below 64rem, 2px ink rule below), then a shell of at most 73rem (gutter 24px, 16px below 64rem) pulled up 190px (64px) over it. Two columns from 64rem: main `flex: 999 1 560px`, aside `flex: 1 1 21rem`, at most 24rem, sticky 24px under the header. Then the Ort & Anreise band 56px below and the source row. Below 64rem one column in the order plate, Merken & teilen, main content, Organisation, Ort & Anreise, source row.
+- **Banner (`DetailBanner.astro`):** the photo (`object-fit: cover`) with the credit, or the fallback: the type colour with the logo smile and plus (stroke 3 in logo units, round caps, flat), coloured `--color-type-*-smile` / `-plus` like the cards. Three arrangements picked per entity with the card hash (`lib/detail/banner-smiley.ts`); the first is the design system's (wide `1000 110 −20° 14` / plus `560 120 9` on `0 0 1440 480`; narrow `250 66 −20° 6` / `88 70 4` on `0 0 390 260`). Every piece sits in the visible top area, never under the plate.
+- **Photo credit:** the existing `BildNachweis` with the design system's face: a 28px `i` square (paper, 2px ink, Black) in a 2.75rem hit area at the bottom-right, above the plate overlap; open, the caption (paper, 0.75rem) sits left of the square and the square turns primary.
+- **Title plate:** paper, 2px ink, padding 28px 32px 32px (18px 18px 22px). No type label and no Quartier above the title; a visually hidden "Aktivität: " / "Treffpunkt: " leads the `h1`. `h1` Black versal 3.5rem (2rem), `line-height: 0.95`, `letter-spacing: -0.02em`, balanced, `hyphens: auto` with `overflow-wrap: anywhere`.
+- **Type strip:** 2px ink rule above, type-colour ground, ink content, Black 1.5rem (1.25rem), tabular figures, padding 18px 32px (14px 18px), a labelled group. Aktivität ("Datum und Zeit"): `Do 17.09.2026`, a 2 × 32px ink divider, `18:00–20:00`; a range reads `Do 17.09. – Sa 19.09.2026`; a written Wiederholung follows in Regular 1rem, a machine RRULE is not printed. Treffpunkt ("Art des Treffpunkts"): a 40px (32px) ink pictogram and the type of place, versal. The type comes from the Quelle (`lib/detail/treffpunkt-art.ts`: Spielplatz, Park, Gemeinschaftszentrum, Quartiertreff, Jugendtreff), else "Treffpunkt" with a pin.
+- **Boxes:** paper, 2px ink, padding 20px, `h2` Black versal 1.125rem. **Merken & teilen:** a primary button across the width, 3.5rem, calendar icon ("In Kalender eintragen" for one .ics, "Aktivitäten abonnieren" for the Treffpunkt feed), then Hervorheben and Teilen as two secondary buttons with visible labels; no caption. **Organisation (Aktivität):** "Organisiert von", the name Black 1.25rem, a `dl` with Website; the source's own organisation counts when none is set; left out without one. "Alle Aktivitäten des Vereins" waits for a target. **Treffpunkt:** no operator, only the link row "Weitere Treffpunkte in {Quartier}" with the 2.75rem arrow square, to the Treffpunkte map filtered by that Quartier; left out without a configured Quartier.
+- **Main column:** Aktivität: the description (at most 44rem, inset 8px; first paragraph 1.375rem / 1.4, the rest 1.125rem / 1.5), then the secondary "Weitere Infos auf {host}" with the external arrow. Treffpunkt: native `<details>` sections, all closed, in the order Beschreibung, Öffnungszeiten, Ausstattung, Zugänglichkeit, Kontakt, empty ones left out (`TreffpunktAbschnitte.astro`). The whole summary row toggles: padding 16px 8px, `h2` Black versal 1.5rem (1.25rem), a 2.75rem plus square that becomes a minus. Hover with a fine pointer fills the row `primary-light` and the square `primary`, 180ms. 2px ink rules between and under the sections. Facts as a `dl` with a 10rem term column (stacked below 64rem), terms Black 0.875rem versal, 22%-ink hairlines. Then "Aktivitäten an diesem Ort" and Ressourcen.
+- **Ort & Anreise band (`DetailOrtBand.astro`):** 2px ink frame; from 64rem `minmax(0, 2fr) minmax(18rem, 1fr)`, the locator map left (at least 380px), the info right behind a 2px ink rule; below, the map 4:3 above. Info: `h2` "Ort & Anreise", the place Black 1.25rem, the address, the Quartier on the brush (`margin-inline-start: -10px; padding: 3px 10px`, so the word lines up) and "Kreis N". One secondary "Route planen" across the width to Google Maps (", Google Maps, neues Fenster"). The "Karte vergrössern" button of the design system is not built yet: the locator has no full screen.
+- **Source row (`DetailQuellenZeile.astro`):** a 22%-ink hairline, "Stand … · Quelle …", then "Stimmt etwas nicht?" and Quellenverzeichnis.
 
 ### Map (Karte)
 
@@ -531,8 +539,8 @@ The two-line **chreis / plus** mark of November 2026 with the smiling plus circl
 - **Do** design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.
 - **Do** use ink `#000000`, paper white, and muted `{colors.muted}` as the neutrals.
 - **Do** send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.
-- **Do** follow the Image Cascade Rule; Ressource always shows the type-colour fallback. Eintrags-Karten show the logo smiley; the detail hero shows circles and adds the illustration in ink.
-- **Do** put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.
+- **Do** follow the Image Cascade Rule; Ressource always shows the type-colour fallback. Eintrags-Karten and the Aktivität and Treffpunkt detail banner show the logo smiley; the Ressource detail hero still shows circles with the illustration in ink.
+- **Do** put Aktivität date, time and recurrence in the type strip of the title plate, not in the description paragraph.
 - **Do** keep a 2px ink frame on every action button face: primary is primary fill with ink content and hovers to paper fill; secondary is paper fill and hovers to primary. Cross-fade in 180ms.
 
 ### Don't:
