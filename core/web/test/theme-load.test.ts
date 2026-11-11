@@ -182,4 +182,19 @@ describe("themeToCssVars", () => {
       );
     }
   });
+
+  it("gives the card smile the highest-contrast fill and the plus the next", () => {
+    const snap = loadTheme(tmpInstance(PALETTE));
+    const css = themeToCssVars(snap);
+    for (const typeKey of ENTITY_TYPE_KEYS) {
+      const large = css.match(
+        new RegExp(`--color-type-${typeKey}-circle-lg:(var\\([^)]+\\))`),
+      )?.[1];
+      const middle = css.match(
+        new RegExp(`--color-type-${typeKey}-circle-md:(var\\([^)]+\\))`),
+      )?.[1];
+      expect(css).toContain(`--color-type-${typeKey}-smile:${large}`);
+      expect(css).toContain(`--color-type-${typeKey}-plus:${middle}`);
+    }
+  });
 });

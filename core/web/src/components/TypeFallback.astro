@@ -4,7 +4,7 @@ import { serializeCssUrl } from "../lib/theme/asset-url";
 
 interface Props {
   entityId: string;
-  /** Detail heroes only. Eintrags-Karten stay bubbles. */
+  /** Category illustration in ink on the circles. */
   illustrationSrc?: string | null;
   class?: string;
 }
@@ -12,6 +12,7 @@ interface Props {
 const { entityId, illustrationSrc = null, class: className = "" } = Astro.props;
 const layout = cardCircleLayout(entityId);
 const classes = ["entry-card__tint", className].filter(Boolean).join(" ");
+// Detail hero fallback only. Eintrags-Karten use CardSmiley (the logo smiley).
 ---
 
 <div class={classes} data-layout={layout} aria-hidden="true">

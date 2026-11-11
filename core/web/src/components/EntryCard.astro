@@ -1,8 +1,7 @@
 ---
 import type { CardModel } from "../lib/liste/card";
-import { cardCircleLayout } from "../lib/liste/card";
 import type { CardTimeOverlay } from "../lib/liste/time-overlay";
-import TypeFallback from "./TypeFallback.astro";
+import CardSmiley from "./CardSmiley.astro";
 
 interface Props {
   model: CardModel;
@@ -11,18 +10,16 @@ interface Props {
 }
 
 const { model, heading: Heading, timeOverlay = null } = Astro.props;
-const layout = cardCircleLayout(model.id);
 const typeStyles = [
   `--card-type: var(--color-type-${model.typeKey})`,
-  `--card-circle-lg: var(--color-type-${model.typeKey}-circle-lg)`,
-  `--card-circle-md: var(--color-type-${model.typeKey}-circle-md)`,
-  `--card-circle-sm: var(--color-type-${model.typeKey}-circle-sm)`,
+  `--card-smile: var(--color-type-${model.typeKey}-smile)`,
+  `--card-plus: var(--color-type-${model.typeKey}-plus)`,
   "--marker-bg: var(--color-primary)",
 ].join(";");
 ---
 
 <li data-entity-id={model.id}>
-  <article class="entry-card" data-layout={layout} style={typeStyles}>
+  <article class="entry-card" style={typeStyles}>
     <div class="entry-card__media">
       {model.image.kind === "url" && (
         <img
@@ -34,7 +31,7 @@ const typeStyles = [
         />
       )}
       {model.image.kind === "tint" && (
-        <TypeFallback entityId={model.id} />
+        <CardSmiley entityId={model.id} />
       )}
       {timeOverlay !== null && (
         <p class="entry-card__time">

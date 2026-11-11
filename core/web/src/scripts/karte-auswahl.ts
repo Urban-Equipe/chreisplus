@@ -21,6 +21,7 @@ import {
   type ViewportCanvas,
   viewportFadePx,
 } from "../lib/karte/viewport-cards";
+import { cardSmileyLayout, smileySvg } from "../lib/liste/card-smiley";
 import { TYPE_LABEL } from "../lib/liste/constants";
 import { bindSwipeDown, NARROW_QUERY } from "./karte-vollbild";
 
@@ -83,9 +84,8 @@ export function decoratePinCard(
 function typeStyle(entitaet: string): string {
   return [
     `--card-type: var(--color-type-${entitaet})`,
-    `--card-circle-lg: var(--color-type-${entitaet}-circle-lg)`,
-    `--card-circle-md: var(--color-type-${entitaet}-circle-md)`,
-    `--card-circle-sm: var(--color-type-${entitaet}-circle-sm)`,
+    `--card-smile: var(--color-type-${entitaet}-smile)`,
+    `--card-plus: var(--color-type-${entitaet}-plus)`,
     "--marker-bg: var(--color-primary)",
   ].join(";");
 }
@@ -132,6 +132,17 @@ export function ensureActivityTime(
   if (wann.start) time.setAttribute("datetime", wann.start);
 }
 
+/** The template carries arrangement 1; the entity's own id picks its arrangement, as in the grid. */
+function showCardSmiley(card: Element, props: PinProps): void {
+  const id = props?.id;
+  if (typeof id !== "string") return;
+  const tint = card.querySelector(".entry-card__tint");
+  if (tint === null) return;
+  const layout = cardSmileyLayout(id);
+  tint.setAttribute("data-smiley", String(layout));
+  tint.innerHTML = smileySvg(layout);
+}
+
 /** No list entry: build the card from the feature properties. */
 export function fallbackCard(
   template: HTMLTemplateElement | null,
@@ -141,6 +152,7 @@ export function fallbackCard(
   const titel = props?.titel;
   if (!source || typeof titel !== "string") return null;
   const card = source.cloneNode(true) as Element;
+  showCardSmiley(card, props);
   const link = card.querySelector("[data-auswahl-titel]");
   if (link === null) return null;
   link.textContent = titel;

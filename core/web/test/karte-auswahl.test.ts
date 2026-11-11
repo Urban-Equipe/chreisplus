@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { cardSmileyLayout, smileySvg } from "../src/lib/liste/card-smiley";
 import {
   auswahlTopInset,
   decoratePinCard,
@@ -282,7 +283,7 @@ describe("fallbackCard", () => {
     const time = new FakeEl("p", "entry-card__time", {});
     time.hidden = true;
     time.append(new FakeEl("time", "", { "data-auswahl-wann": "" }));
-    media.append(time);
+    media.append(new FakeEl("div", "entry-card__tint"), time);
     const link = new FakeEl("a", "", { "data-auswahl-titel": "" });
     const heading = new FakeEl("h2");
     heading.append(link);
@@ -307,6 +308,26 @@ describe("fallbackCard", () => {
       "--card-type: var(--color-type-treffpunkt)",
     );
     expect(card.querySelector(".entry-card__time")?.hidden).toBe(true);
+  });
+
+  it("draws the smiley arrangement of the entity and its colours", () => {
+    const card = fallbackCard(template(), {
+      id: "tp_a",
+      titel: "Muraltengut",
+      href: "/de/treffpunkt/muraltengut/",
+      entitaet: "treffpunkt",
+    }) as unknown as FakeEl;
+    const tint = card.querySelector(".entry-card__tint");
+    const layout = cardSmileyLayout("tp_a");
+    expect(tint?.getAttribute("data-smiley")).toBe(String(layout));
+    expect(tint?.innerHTML).toBe(smileySvg(layout));
+    expect(card.getAttribute("style")).toContain(
+      "--card-smile: var(--color-type-treffpunkt-smile)",
+    );
+    expect(card.getAttribute("style")).toContain(
+      "--card-plus: var(--color-type-treffpunkt-plus)",
+    );
+    expect(card.getAttribute("style")).not.toContain("--card-circle-");
   });
 
   it("shows tag and zeit of an Aktivität in the time box", () => {

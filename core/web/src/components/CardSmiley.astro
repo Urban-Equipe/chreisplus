@@ -1,0 +1,14 @@
+---
+import { cardSmileyLayout, smileySvg } from "../lib/liste/card-smiley";
+
+interface Props {
+  entityId: string;
+}
+
+const { entityId } = Astro.props;
+const layout = cardSmileyLayout(entityId);
+---
+
+<div class="entry-card__tint" data-smiley={layout} aria-hidden="true">
+  <Fragment set:html={smileySvg(layout)} />
+</div>
