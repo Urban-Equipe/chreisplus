@@ -78,6 +78,12 @@ describe("detail pages B2 HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
     );
     expect(woche).toContain("data-copy-url=");
     expect(woche).toContain("hervorheben--compact");
+    // Visible feedback for both buttons, and the Hervorheben tooltip.
+    expect(woche).toContain('class="detail-aktionen__status"');
+    expect(woche).toContain("data-copy-label>Teilen</span>");
+    expect(woche).toMatch(
+      /aria-describedby="hervorheben-tipp-ak_woche"[\s\S]*?<span class="hervorheben-tipp" id="hervorheben-tipp-ak_woche" role="tooltip">Schlägt diesen Eintrag für die Startseite vor\./,
+    );
     expect(woche).toContain("Weitere Infos auf example.org");
 
     // Organisation: name and website, no "Alle Aktivitäten des Vereins" (§8.5).

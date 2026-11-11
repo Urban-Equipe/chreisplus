@@ -893,3 +893,56 @@ body:has(.detail-b2) {
     transition: none;
   }
 }
+
+/* Merken & teilen: visible feedback and the Hervorheben tooltip ---------- */
+
+.detail-aktionen__status {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-aktionen__status:empty {
+  display: none;
+}
+
+.detail-button[data-state="kopiert"] {
+  background: var(--color-primary);
+}
+
+.detail-b2 .detail-aktionen .hervorheben-form {
+  position: relative;
+}
+
+.hervorheben-tipp {
+  background: var(--detail-ink);
+  color: var(--detail-paper);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  inline-size: max-content;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 0;
+  line-height: 1.4;
+  max-inline-size: min(18rem, calc(100vw - 2rem));
+  opacity: 0;
+  padding: 8px 10px;
+  pointer-events: none;
+  position: absolute;
+  transition: opacity 120ms ease;
+  visibility: hidden;
+  z-index: 5;
+}
+
+.hervorheben-form:not([data-tipp-zu])
+  button:is(:hover, :focus-visible):not(:disabled)
+  ~ .hervorheben-tipp {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hervorheben-tipp {
+    transition: none;
+  }
+}
