@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-
+import { devIndexText } from "../src/lib/suche/dev-index";
 import {
   filterBlurClose,
   hitInScope,
@@ -9,6 +9,7 @@ import {
 import { entitaetLabel } from "../src/lib/suche/labels";
 import { normalizeQuery } from "../src/lib/suche/query";
 import { movedPastTap } from "../src/lib/suche/tap";
+import type { JoinedEntity } from "../src/lib/types";
 
 describe("normalizeQuery", () => {
   it("trims and decodes", () => {
@@ -54,6 +55,66 @@ describe("search scope", () => {
     expect(hitInScope("aktivitaet", "aktivitaet")).toBe(true);
     expect(hitInScope("ressource", "aktivitaet")).toBe(false);
     expect(hitInScope(undefined, "treffpunkt")).toBe(false);
+  });
+});
+
+function entity(partial: Record<string, unknown>): JoinedEntity {
+  return {
+    id: "id",
+    external_id: "ext",
+    source: "src",
+    last_seen: null,
+    first_seen: "2026-01-01T00:00:00Z",
+    entitaet: "treffpunkt",
+    slug: "slug",
+    titel: { de: "Titel" },
+    ...partial,
+  };
+}
+
+describe("dev search text", () => {
+  it("includes the place title and the Gemeinschaftszentrum label", () => {
+    const place = entity({
+      id: "tp_qz",
+      source: "stadt-zuerich-quartiertreff",
+      slug: "quartierzentrum-schutze",
+      titel: { de: "Quartierzentrum Schütze" },
+    });
+    const gz = entity({
+      id: "tp_gz",
+      source: "gz-zh-standorte",
+      slug: "gz-wipkingen",
+      titel: { de: "GZ Wipkingen" },
+    });
+    const org = entity({
+      id: "og_gz",
+      entitaet: "organisation",
+      titel: null,
+      name: "Zürcher Gemeinschaftszentren",
+    });
+    const activity = entity({
+      id: "ak_1",
+      entitaet: "aktivitaet",
+      source: "gz-zh",
+      slug: "tierpaten",
+      titel: { de: "Tierpaten" },
+      treffpunkt_id: "tp_gz",
+      organisation_id: "og_gz",
+    });
+    const byId = new Map<string, JoinedEntity>([
+      [place.id, place],
+      [gz.id, gz],
+      [org.id, org],
+      [activity.id, activity],
+    ]);
+
+    expect(devIndexText(place, byId)).toContain("Quartierzentrum Schütze");
+    expect(devIndexText(gz, byId)).toContain("GZ Wipkingen");
+    expect(devIndexText(gz, byId)).toContain("Gemeinschaftszentrum");
+    expect(devIndexText(activity, byId)).toContain("GZ Wipkingen");
+    expect(devIndexText(activity, byId)).toContain(
+      "Zürcher Gemeinschaftszentren",
+    );
   });
 });
 

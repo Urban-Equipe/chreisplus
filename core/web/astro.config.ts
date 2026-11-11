@@ -14,6 +14,7 @@ import { assertUniqueSlugs } from "./src/lib/detail/collisions";
 import { allowedDomainsFromSite, parseSiteOrigin } from "./src/lib/detail/site";
 import { loadEntities } from "./src/lib/load-entities";
 import { resolveInstanceDir } from "./src/lib/paths";
+import { ensureDevPagefind, serveDevPagefind } from "./src/lib/suche/dev-index";
 
 const karteAssets = [
   "public/karte/basemap-style.json",
@@ -41,6 +42,11 @@ if (existsSync(themeAssetsDir)) {
 syncInstanceMedia(instanceDir, publicDir);
 assertUniqueSlugs(loadEntities(instanceDir));
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const webRoot = fileURLToPath(new URL(".", import.meta.url));
+const devServer = process.argv.includes("dev");
+const devPagefindDir = devServer
+  ? ensureDevPagefind(instanceDir, webRoot)
+  : null;
 
 export default defineConfig({
   site: site ?? undefined,
@@ -66,6 +72,17 @@ export default defineConfig({
     filterPrerender(),
   ],
   vite: {
+    plugins:
+      devPagefindDir === null
+        ? []
+        : [
+            {
+              name: "chreisplus-dev-pagefind",
+              configureServer(server) {
+                serveDevPagefind(server, devPagefindDir);
+              },
+            },
+          ],
     resolve: {
       // Dev must not alias this: Vite then evaluates the UMD file as ESM and
       // every page 500s. The production build (CHREISPLUS_BUILDING) still
