@@ -23,6 +23,7 @@ import {
 } from "../lib/karte/viewport-cards";
 import { cardSmileyLayout, smileySvg } from "../lib/liste/card-smiley";
 import { TYPE_LABEL } from "../lib/liste/constants";
+import { isLocalImageSrc } from "../lib/theme/resolve-image";
 import { bindSwipeDown, NARROW_QUERY } from "./karte-vollbild";
 
 export const TITLE_ID = "karte-auswahl-titel";
@@ -132,6 +133,23 @@ export function ensureActivityTime(
   if (wann.start) time.setAttribute("datetime", wann.start);
 }
 
+/** Photo when the feature has one, same as EntryCard. Otherwise the smiley stays. */
+function showPinBild(card: Element, props: PinProps): boolean {
+  const src = props?.bild;
+  if (!isLocalImageSrc(src)) return false;
+  const media = card.querySelector(".entry-card__media");
+  if (media === null) return false;
+  media.querySelector(".entry-card__tint")?.remove();
+  const img = card.ownerDocument.createElement("img");
+  img.setAttribute("src", src);
+  img.setAttribute("alt", typeof props?.titel === "string" ? props.titel : "");
+  img.setAttribute("width", "600");
+  img.setAttribute("height", "400");
+  img.setAttribute("loading", "lazy");
+  media.prepend(img);
+  return true;
+}
+
 /** The template carries arrangement 1; the entity's own id picks its arrangement, as in the grid. */
 function showCardSmiley(card: Element, props: PinProps): void {
   const id = props?.id;
@@ -152,7 +170,7 @@ export function fallbackCard(
   const titel = props?.titel;
   if (!source || typeof titel !== "string") return null;
   const card = source.cloneNode(true) as Element;
-  showCardSmiley(card, props);
+  if (!showPinBild(card, props)) showCardSmiley(card, props);
   const link = card.querySelector("[data-auswahl-titel]");
   if (link === null) return null;
   link.textContent = titel;

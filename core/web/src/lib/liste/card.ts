@@ -72,7 +72,7 @@ const EMPTY_THEME_ASSETS: CardThemeAssets = {
   illustrations: {},
 };
 
-function cardImageSrc(src: string, base: string): string | null {
+export function cardImageSrc(src: string, base: string): string | null {
   if (src.startsWith(ENTITY_MEDIA_PREFIX)) {
     return entityMediaUrl(src, base);
   }
