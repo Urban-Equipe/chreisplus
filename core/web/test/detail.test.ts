@@ -313,6 +313,42 @@ describe("activityAddressHeading", () => {
       line: "Teststrasse 1, Testquartier",
     });
   });
+
+  it("splits the place name from the street and drops a label", () => {
+    expect(
+      activityAddressHeading(
+        "Treffpunkt: Wilder Mann, Freiestrasse 221, 8032 Zürich",
+        null,
+      ),
+    ).toEqual({ title: "Wilder Mann", line: "Freiestrasse 221, 8032 Zürich" });
+    expect(
+      activityAddressHeading(
+        "(weitere Daten vorhanden) Quartierzentrum Bäckeranlage, Hohlstrasse 67, 8004 Zürich",
+        null,
+      ),
+    ).toEqual({
+      title: "Quartierzentrum Bäckeranlage",
+      line: "Hohlstrasse 67, 8004 Zürich",
+    });
+  });
+
+  it("names a place once and keeps a street without number as address", () => {
+    expect(
+      activityAddressHeading(
+        "Kanzleiareal, Kanzleiareal, Kanzleistrasse, 8004 Zürich",
+        null,
+      ),
+    ).toEqual({ title: "Kanzleiareal", line: "Kanzleistrasse, 8004 Zürich" });
+    expect(
+      activityAddressHeading(
+        "Start: Campusplatz der Pädagogischen Hochschule Zürich, Europaallee",
+        null,
+      ),
+    ).toEqual({
+      title: "Campusplatz der Pädagogischen Hochschule Zürich",
+      line: "Europaallee",
+    });
+  });
 });
 
 describe("quelleLinkText", () => {

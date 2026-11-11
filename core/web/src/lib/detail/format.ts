@@ -132,11 +132,47 @@ export function activityAddressHeading(
   adresse: string | null,
   quartier: string | null,
 ): { title: string; line: string } {
-  const name = adresse?.trim() ?? "";
-  if (name !== "" && !/\d/.test(name)) {
-    return { title: name, line: formatSwissPlace(null, quartier) };
+  const cleaned = cleanFreeAddress(adresse);
+  const parts = cleaned
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+  // "Wilder Mann, Freiestrasse 221, 8032 Zürich": the parts before the first
+  // street or postcode name the place, the rest is the address.
+  const firstStreet = parts.findIndex(looksLikeStreet);
+  const nameParts = parts.slice(0, firstStreet === -1 ? 1 : firstStreet);
+  const rest = parts.slice(nameParts.length).join(", ");
+  if (nameParts.length > 0 && !nameParts.some((part) => /\d/.test(part))) {
+    const title = nameParts
+      .filter(
+        (part, index) =>
+          nameParts.findIndex((p) => p.toLowerCase() === part.toLowerCase()) ===
+          index,
+      )
+      .join(", ");
+    return {
+      title,
+      line: formatSwissPlace(rest === "" ? null : rest, quartier),
+    };
   }
-  return { title: "Ort", line: formatSwissPlace(adresse, quartier) };
+  return {
+    title: "Ort",
+    line: formatSwissPlace(cleaned === "" ? null : cleaned, quartier),
+  };
+}
+
+/** Drop scraper notes and a leading label ("Treffpunkt:", "Start:") from a free-text address. */
+function cleanFreeAddress(adresse: string | null): string {
+  return (adresse ?? "")
+    .replace(/\(weitere Daten vorhanden\)/gi, "")
+    .replace(/^\s*(?:Treffpunkt|Start|Ort|Adresse|Wo)\s*:\s*/i, "")
+    .trim();
+}
+
+const STREET_SUFFIX = /(?:strasse|str\.|gasse|weg|allee|quai|rain|steig)$/i;
+
+function looksLikeStreet(part: string): boolean {
+  return /\d/.test(part) || STREET_SUFFIX.test(part);
 }
 
 /** Drop a trailing country and a repeated city, and join a Swiss postcode to its town. */
