@@ -67,17 +67,24 @@ export default defineConfig({
   ],
   vite: {
     resolve: {
-      // rrule's ESM build has no default export; Rolldown rejects `import rrule from "rrule"`.
-      // The CJS build is the same library object the default import already uses.
-      alias: [
-        {
-          find: /^rrule$/,
-          replacement: fileURLToPath(
-            new URL("./node_modules/rrule/dist/es5/rrule.js", import.meta.url),
-          ),
-        },
-      ],
+      // Dev must not alias this: Vite then evaluates the UMD file as ESM and
+      // every page 500s. The production build (CHREISPLUS_BUILDING) still
+      // needs the file, because the ESM build has no default export.
+      alias: process.env.CHREISPLUS_BUILDING
+        ? [
+            {
+              find: /^rrule$/,
+              replacement: fileURLToPath(
+                new URL(
+                  "./node_modules/rrule/dist/es5/rrule.js",
+                  import.meta.url,
+                ),
+              ),
+            },
+          ]
+        : [],
     },
+    ssr: { external: ["rrule"] },
     // MapLibre starts its worker with { type: "module" }, so the emitted
     // worker bundle has to be an ES module too.
     worker: { format: "es" },
