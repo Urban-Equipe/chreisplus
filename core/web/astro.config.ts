@@ -42,10 +42,11 @@ if (existsSync(themeAssetsDir)) {
 syncInstanceMedia(instanceDir, publicDir);
 assertUniqueSlugs(loadEntities(instanceDir));
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const siteBase = process.env.CHREISPLUS_BASE || "/";
 const webRoot = fileURLToPath(new URL(".", import.meta.url));
 const devServer = process.argv.includes("dev");
 const devPagefindDir = devServer
-  ? ensureDevPagefind(instanceDir, webRoot)
+  ? ensureDevPagefind(instanceDir, webRoot, siteBase)
   : null;
 
 export default defineConfig({
@@ -53,7 +54,7 @@ export default defineConfig({
   output: "static",
   adapter: node({ mode: "standalone" }),
   trailingSlash: "always",
-  base: process.env.CHREISPLUS_BASE || "/",
+  base: siteBase,
   security: {
     allowedDomains: allowedDomainsFromSite(site),
   },
@@ -79,7 +80,7 @@ export default defineConfig({
             {
               name: "chreisplus-dev-pagefind",
               configureServer(server) {
-                serveDevPagefind(server, devPagefindDir);
+                serveDevPagefind(server, devPagefindDir, siteBase);
               },
             },
           ],

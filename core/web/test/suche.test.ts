@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { devIndexText } from "../src/lib/suche/dev-index";
+import {
+  devIndexRel,
+  devIndexText,
+  pagefindRequestPath,
+} from "../src/lib/suche/dev-index";
 import {
   filterBlurClose,
   hitInScope,
@@ -114,6 +118,22 @@ describe("dev search text", () => {
     expect(devIndexText(activity, byId)).toContain("GZ Wipkingen");
     expect(devIndexText(activity, byId)).toContain(
       "Zürcher Gemeinschaftszentren",
+    );
+  });
+
+  it("keeps the site base on the index path and on result files", () => {
+    expect(pagefindRequestPath("/pagefind/pagefind.js", "/")).toBe(
+      "/pagefind/pagefind.js",
+    );
+    expect(
+      pagefindRequestPath("/portal/pagefind/pagefind.js", "/portal/"),
+    ).toBe("/pagefind/pagefind.js");
+    expect(pagefindRequestPath("/pagefind/pagefind.js", "/portal/")).toBe(null);
+    expect(devIndexRel("/", "treffpunkt", "gz-wipkingen")).toBe(
+      "de/treffpunkt/gz-wipkingen/index.html",
+    );
+    expect(devIndexRel("/portal/", "treffpunkt", "gz-wipkingen")).toBe(
+      "portal/de/treffpunkt/gz-wipkingen/index.html",
     );
   });
 });

@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { basePrefix } from "../base-prefix";
 import {
   beschreibungDe,
   slugOf,
@@ -74,12 +75,37 @@ function pageHtml(
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><meta data-pagefind-meta="entitaet[content]" content="${entity.entitaet}"></head><body><article data-pagefind-body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(devIndexText(entity, byId))}</p></article></body></html>`;
 }
 
-function dataStamp(instanceDir: string): string {
+/** Path under the Pagefind site dir, including a non-root `CHREISPLUS_BASE`. */
+export function devIndexRel(base: string, type: string, slug: string): string {
+  const segment = basePrefix(base).replace(/^\/|\/$/g, "");
+  const parts = segment === "" ? [] : [segment];
+  parts.push("de", type, slug, "index.html");
+  return parts.join("/");
+}
+
+/** `/pagefind/…` path after the site base, or null when the request is not the index. */
+export function pagefindRequestPath(raw: string, base: string): string | null {
+  const path = raw.split("?")[0] ?? "";
+  const prefix = basePrefix(base);
+  const rest =
+    prefix === "/"
+      ? path
+      : path.startsWith(prefix)
+        ? `/${path.slice(prefix.length)}`
+        : null;
+  if (rest === null || !rest.startsWith("/pagefind/")) return null;
+  return rest;
+}
+
+function dataStamp(instanceDir: string, base: string): string {
   const dataDir = join(instanceDir, "data");
   let max = 0;
   let count = 0;
   if (existsSync(dataDir)) {
-    for (const name of readdirSync(dataDir, { recursive: true })) {
+    for (const name of readdirSync(dataDir, {
+      recursive: true,
+      encoding: "utf8",
+    })) {
       const path = join(dataDir, name);
       if (!path.endsWith(".json") || !statSync(path).isFile()) continue;
       count += 1;
@@ -87,7 +113,7 @@ function dataStamp(instanceDir: string): string {
     }
   }
   const self = statSync(fileURLToPath(import.meta.url)).mtimeMs;
-  return `${count}:${max}:${self}`;
+  return `${count}:${max}:${self}:${base}`;
 }
 
 function contentType(file: string): string {
@@ -120,12 +146,13 @@ function cacheRoot(instanceDir: string): string {
 export function ensureDevPagefind(
   instanceDir: string,
   webRoot: string,
+  base: string,
 ): string {
   // Outside the project: Vite restarts if these files are written in core/web.
   const cache = cacheRoot(instanceDir);
   const outDir = join(cache, "out");
   const stampPath = join(cache, "stamp");
-  const stamp = dataStamp(instanceDir);
+  const stamp = dataStamp(instanceDir, base);
   if (
     existsSync(join(outDir, "pagefind.js")) &&
     existsSync(stampPath) &&
@@ -145,7 +172,7 @@ export function ensureDevPagefind(
     if (slug.includes("/") || slug.includes("\\") || slug.includes("..")) {
       throw new Error(`unsafe slug: ${slug}`);
     }
-    const file = join(htmlDir, "de", entity.entitaet, slug, "index.html");
+    const file = join(htmlDir, devIndexRel(base, entity.entitaet, slug));
     mkdirSync(join(file, ".."), { recursive: true });
     writeFileSync(file, pageHtml(entity, byId));
   }
@@ -157,7 +184,7 @@ export function ensureDevPagefind(
       "--output-path",
       outDir,
       "--glob",
-      "de/{treffpunkt,aktivitaet,ressource}/**/index.html",
+      "**/{treffpunkt,aktivitaet,ressource}/**/index.html",
       "--quiet",
     ],
     { stdio: "inherit" },
@@ -180,17 +207,18 @@ export function serveDevPagefind(
     };
   },
   dir: string,
+  base: string,
 ): void {
   const root = resolve(dir);
   server.middlewares.use((req, res, next) => {
-    const raw = req.url?.split("?")[0] ?? "";
-    if (!raw.startsWith("/pagefind/")) {
+    const stripped = pagefindRequestPath(req.url ?? "", base);
+    if (stripped === null) {
       next();
       return;
     }
     let rel: string;
     try {
-      rel = decodeURIComponent(raw.slice("/pagefind/".length)).replace(
+      rel = decodeURIComponent(stripped.slice("/pagefind/".length)).replace(
         /\/$/,
         "",
       );
