@@ -183,8 +183,8 @@ test("desktop portal groups are overview links with no drawers", async ({
   const groups = page.locator(".site-header__group");
   await expect(groups).toHaveCount(3);
   await expect(groups.nth(0)).toHaveAttribute("href", "/de/agenda/aktivitaet/");
-  await expect(groups.nth(1)).toHaveAttribute("href", "/de/liste/ressource/");
-  await expect(groups.nth(2)).toHaveAttribute("href", "/de/karte/treffpunkt/");
+  await expect(groups.nth(1)).toHaveAttribute("href", "/de/karte/treffpunkt/");
+  await expect(groups.nth(2)).toHaveAttribute("href", "/de/liste/ressource/");
   await expect(page.locator(".site-header__links")).toHaveCount(0);
 });
 
