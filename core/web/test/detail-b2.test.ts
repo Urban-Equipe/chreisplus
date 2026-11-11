@@ -203,6 +203,20 @@ describe("B2 CSS", () => {
     );
   });
 
+  it("keeps the status live region rendered while empty", () => {
+    expect(css).not.toMatch(
+      /\.detail-aktionen__status:empty \{[^}]*display: none/s,
+    );
+  });
+
+  it("keeps the Hervorheben tip open while it is hovered (WCAG 1.4.13)", () => {
+    expect(css).not.toMatch(/\.hervorheben-tipp \{[^}]*pointer-events: none/s);
+    expect(css).toMatch(/\.hervorheben-tipp::before \{[^}]*block-size: 8px/s);
+    expect(css).toMatch(
+      /\.hervorheben-form:not\(\[data-tipp-zu\]\) \.hervorheben-tipp:hover \{/,
+    );
+  });
+
   it("does not indent the Quartier brush", () => {
     expect(css).toMatch(
       /\.detail-ort-band__brush \{[^}]*margin-inline-start: -10px;[^}]*padding: 3px 10px/s,

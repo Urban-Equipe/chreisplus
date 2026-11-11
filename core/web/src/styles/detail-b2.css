@@ -919,8 +919,10 @@ body:has(.detail-b2) {
   overflow-wrap: anywhere;
 }
 
+/* Stays in the accessibility tree while empty, so screen readers announce
+   the first message; the negative margin only cancels the box gap. */
 .detail-aktionen__status:empty {
-  display: none;
+  margin-block-start: -12px;
 }
 
 .detail-button[data-state="kopiert"] {
@@ -943,16 +945,26 @@ body:has(.detail-b2) {
   max-inline-size: min(18rem, calc(100vw - 2rem));
   opacity: 0;
   padding: 8px 10px;
-  pointer-events: none;
   position: absolute;
   transition: opacity 120ms ease;
   visibility: hidden;
   z-index: 5;
 }
 
+/* Bridges the 8px gap, so the pointer can move from the button onto the
+   tip and the tip stays while it is hovered (WCAG 1.4.13). */
+.hervorheben-tipp::before {
+  block-size: 8px;
+  content: "";
+  inset-block-end: 100%;
+  inset-inline: 0;
+  position: absolute;
+}
+
 .hervorheben-form:not([data-tipp-zu])
   button:is(:hover, :focus-visible):not(:disabled)
-  ~ .hervorheben-tipp {
+  ~ .hervorheben-tipp,
+.hervorheben-form:not([data-tipp-zu]) .hervorheben-tipp:hover {
   opacity: 1;
   visibility: visible;
 }
