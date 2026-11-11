@@ -41,6 +41,19 @@ describe("detail pages B2 source", () => {
       '<span class="visually-hidden">Treffpunkt: </span>',
     );
     expect(aktivitaet).not.toContain("detail-when");
+    // Written recurrence alone still gets the strip.
+    expect(aktivitaet).toContain("(when !== null || wiederholung !== null) &&");
+  });
+
+  it("puts plate, aside and main content in DOM order", () => {
+    for (const page of [aktivitaet, treffpunkt]) {
+      const plate = page.indexOf('<header class="detail-plate">');
+      const aside = page.indexOf('class="detail-b2__seite"');
+      const haupt = page.indexOf('<div class="detail-b2__haupt">');
+      expect(plate).toBeGreaterThan(-1);
+      expect(plate).toBeLessThan(aside);
+      expect(aside).toBeLessThan(haupt);
+    }
   });
 });
 
@@ -89,6 +102,9 @@ describe("detail pages B2 HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
     // Organisation: name and website, no "Alle Aktivitäten des Vereins" (§8.5).
     expect(verein).toContain(">Organisiert von</h2>");
     expect(verein).toContain('class="detail-org__name">Quelle A</p>');
+    // Two copies, one per layout, with their own heading ids.
+    expect(verein).toContain('id="detail-org-titel-seite"');
+    expect(verein).toContain('id="detail-org-titel-haupt"');
     expect(verein).toContain(">Website</dt>");
     expect(verein).not.toContain("Alle Aktivitäten des Vereins");
 
@@ -117,6 +133,8 @@ describe("detail pages B2 HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(park).toContain(">Aktivitäten an diesem Ort</h2>");
     expect(park).toContain(">Aktivitäten abonnieren");
     expect(park).not.toContain("Betrieben von");
+    // A schedule keeps its own name as heading ("Gebäude", "Schalter").
+    expect(park).toContain("<h3>Gebäude</h3>");
 
     // Banner: no circles, the smiley when there is no photo.
     expect(park).toContain("detail-banner--smiley");

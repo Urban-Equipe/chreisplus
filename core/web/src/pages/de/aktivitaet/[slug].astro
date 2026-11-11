@@ -3,6 +3,7 @@ import BeschreibungProse from "../../../components/BeschreibungProse.astro";
 import DetailAktionen from "../../../components/DetailAktionen.astro";
 import DetailBanner from "../../../components/DetailBanner.astro";
 import DetailHead from "../../../components/DetailHead.astro";
+import DetailOrganisation from "../../../components/DetailOrganisation.astro";
 import DetailOrtBand from "../../../components/DetailOrtBand.astro";
 import DetailQuellenZeile from "../../../components/DetailQuellenZeile.astro";
 import Header from "../../../components/Header.astro";
@@ -301,23 +302,24 @@ const description = entityMetaDescription({
           />
           <div class="detail-b2__shell">
             <div class="detail-b2__spalten">
-              <div class="detail-b2__haupt">
-                <header class="detail-plate">
-                  <h1>
-                    <span class="visually-hidden">Aktivität: </span>{title}
-                  </h1>
-                  {when !== null && ( // biome-ignore lint/a11y/useSemanticElements: the strip is one labelled group of facts, not a form; fieldset would be wrong here
+              <header class="detail-plate">
+                <h1>
+                  <span class="visually-hidden">Aktivität: </span>{title}
+                </h1>
+                {(when !== null || wiederholung !== null) && ( // biome-ignore lint/a11y/useSemanticElements: the strip is one labelled group of facts, not a form; fieldset would be wrong here
                     <p class="detail-strip" role="group" aria-label="Datum und Zeit">
-                      <span>
-                        <time datetime={when.dateIso}>{when.date}</time>
-                        {when.endDate !== null && when.endIso !== null && (
-                          <>
-                            {" – "}
-                            <time datetime={when.endIso}>{when.endDate}</time>
-                          </>
-                        )}
-                      </span>
-                      {showTime && (
+                      {when !== null && (
+                        <span>
+                          <time datetime={when.dateIso}>{when.date}</time>
+                          {when.endDate !== null && when.endIso !== null && (
+                            <>
+                              {" – "}
+                              <time datetime={when.endIso}>{when.endDate}</time>
+                            </>
+                          )}
+                        </span>
+                      )}
+                      {when !== null && showTime && (
                         <>
                           <span class="detail-strip__trenner" aria-hidden="true"></span>
                           <span>
@@ -338,7 +340,25 @@ const description = entityMetaDescription({
                       )}
                     </p>
                   )}
-                </header>
+              </header>
+              <aside
+                class="detail-b2__seite"
+                aria-label="Merken, teilen und Organisation"
+              >
+                <DetailAktionen
+                  base={base}
+                  eintragId={entity.id}
+                  entityTyp="aktivitaet"
+                  calendarHref={calendarHref}
+                  calendarLabel="In Kalender eintragen"
+                  calendarDownload={`${slugOf(entity)}.ics`}
+                  canonical={canonical}
+                />
+                {orgName !== null && (
+                  <DetailOrganisation ort="seite" name={orgName} website={orgWebsite} />
+                )}
+              </aside>
+              <div class="detail-b2__haupt">
                 {rawBeschreibung !== null && (
                   <div class="detail-b2__beschreibung">
                     <BeschreibungProse text={rawBeschreibung} />
@@ -355,35 +375,10 @@ const description = entityMetaDescription({
                     </a>
                   </p>
                 )}
-              </div>
-              <aside
-                class="detail-b2__seite"
-                aria-label="Merken, teilen und Organisation"
-              >
-                <DetailAktionen
-                  base={base}
-                  eintragId={entity.id}
-                  entityTyp="aktivitaet"
-                  calendarHref={calendarHref}
-                  calendarLabel="In Kalender eintragen"
-                  calendarDownload={`${slugOf(entity)}.ics`}
-                  canonical={canonical}
-                />
                 {orgName !== null && (
-                  <section class="detail-box detail-org" aria-labelledby="detail-org-titel">
-                    <h2 id="detail-org-titel">Organisiert von</h2>
-                    <p class="detail-org__name">{orgName}</p>
-                    {orgWebsite !== null && (
-                      <dl class="detail-org__dl">
-                        <dt>Website</dt>
-                        <dd>
-                          <a class="marker-link" href={orgWebsite.href} {...externalLinkAttrs(orgWebsite.href, Astro.url.href)}>{orgWebsite.label}</a>
-                        </dd>
-                      </dl>
-                    )}
-                  </section>
+                  <DetailOrganisation ort="haupt" name={orgName} website={orgWebsite} />
                 )}
-              </aside>
+              </div>
             </div>
             {locationTitle !== null && (
               <DetailOrtBand

@@ -165,13 +165,23 @@ describe("B2 CSS", () => {
     expect(css).toMatch(
       /\.detail-b2__shell \{[^}]*max-inline-size: min\(73rem, 100%\)/s,
     );
-    expect(css).toMatch(/\.detail-b2__haupt \{[^}]*flex: 999 1 560px/s);
     expect(css).toMatch(
-      /\.detail-b2__seite \{[^}]*flex: 1 1 21rem;[^}]*max-inline-size: 24rem;[^}]*position: sticky/s,
+      /\.detail-b2__spalten \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(21rem, 24rem\)/s,
+    );
+    expect(css).toMatch(
+      /\.detail-b2__seite \{[^}]*grid-area: seite;[^}]*position: sticky/s,
     );
     expect(css).toMatch(
       /\.detail-ort-band \{[^}]*grid-template-columns: minmax\(0, 2fr\) minmax\(18rem, 1fr\)/s,
     );
+  });
+
+  it("keeps reading order equal to the visual order (no CSS reordering)", () => {
+    expect(css).not.toMatch(/display: contents/);
+    expect(css).not.toMatch(/\border: \d/);
+    expect(css).toMatch(/grid-template-areas:\s*"plate"\s*"seite"\s*"haupt";/);
+    expect(css).toMatch(/\.detail-b2 \.detail-org--haupt \{\s*display: none;/);
+    expect(css).toMatch(/\.detail-b2 \.detail-org--seite \{\s*display: none;/);
   });
 
   it("keeps long German titles inside the plate", () => {

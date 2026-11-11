@@ -131,29 +131,46 @@ body:has(.detail-b2) {
   position: relative;
 }
 
+/* DOM order is plate, aside, main content: the same order the narrow layout
+   shows, so reading and tab order follow what people see. Wide screens put
+   the aside in a second column next to both rows. */
 .detail-b2__spalten {
-  align-items: flex-start;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 32px;
+  align-items: start;
+  column-gap: 32px;
+  display: grid;
+  grid-template-areas:
+    "plate seite"
+    "haupt seite";
+  grid-template-columns: minmax(0, 1fr) minmax(21rem, 24rem);
+  grid-template-rows: auto 1fr;
+  row-gap: 28px;
+}
+
+.detail-b2__spalten > .detail-plate {
+  grid-area: plate;
 }
 
 .detail-b2__haupt {
   display: flex;
-  flex: 999 1 560px;
   flex-direction: column;
   gap: 28px;
+  grid-area: haupt;
   min-inline-size: 0;
 }
 
 .detail-b2__seite {
   display: flex;
-  flex: 1 1 21rem;
   flex-direction: column;
   gap: 20px;
-  max-inline-size: 24rem;
+  grid-area: seite;
   position: sticky;
   top: calc(var(--site-header-offset, 0px) + 24px);
+}
+
+/* The Organisation box sits in the aside on wide screens and after the main
+   content on narrow ones; both copies are in the HTML, one is shown. */
+.detail-b2 .detail-org--haupt {
+  display: none;
 }
 
 /* Title plate and type strip --------------------------------------------- */
@@ -793,32 +810,31 @@ body:has(.detail-b2) {
     display: block;
   }
 
-  /* One column: plate, Aktionen, main content, Organisation. */
+  /* One column in DOM order: plate, Aktionen, main content, Organisation. */
   .detail-b2__spalten {
-    flex-direction: column;
-    flex-wrap: nowrap;
+    grid-template-areas:
+      "plate"
+      "seite"
+      "haupt";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    row-gap: 24px;
+  }
+
+  .detail-b2__haupt {
     gap: 24px;
   }
 
-  .detail-b2__spalten > .detail-b2__haupt,
-  .detail-b2__spalten > .detail-b2__seite {
-    display: contents;
+  .detail-b2__seite {
+    position: static;
   }
 
-  .detail-plate {
-    order: 1;
+  .detail-b2 .detail-org--seite {
+    display: none;
   }
 
-  .detail-aktionen {
-    order: 2;
-  }
-
-  .detail-b2__haupt > :not(.detail-plate) {
-    order: 3;
-  }
-
-  .detail-org {
-    order: 4;
+  .detail-b2 .detail-org--haupt {
+    display: flex;
   }
 
   .detail-b2__spalten > * > * {

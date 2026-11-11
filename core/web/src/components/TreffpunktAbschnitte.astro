@@ -47,7 +47,8 @@ function parts(value: string): MerkmalValuePart[] {
       <div class="detail-abschnitt__inhalt">
         {oeffnungszeiten.map((plan) => (
           <div class="detail-abschnitt__gruppe">
-            {oeffnungszeiten.length > 1 && <h3>{plan.label}</h3>}
+            {(oeffnungszeiten.length > 1 ||
+              plan.label.toLowerCase() !== "öffnungszeiten") && <h3>{plan.label}</h3>}
             <dl class="detail-fakten">
               {plan.tage.map((tag) => (
                 <div class="detail-fakten__zeile">
