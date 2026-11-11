@@ -292,12 +292,12 @@ export function stripLocatorKarteModuleScripts(html: string): string {
 }
 
 const DETAIL_PAGE_SCRIPT =
-  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*_slug_\.astro_astro_type_script[^"]*"[^>]*>\s*<\/script>/gi;
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*(?:_slug_|DetailAktionen)\.astro_astro_type_script[^"]*"[^>]*>\s*<\/script>/gi;
 
 const BESCHREIBUNG_PROSE_SCRIPT =
   /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*BeschreibungProse[^"]*"[^>]*>\s*<\/script>/gi;
 
-/** Treffpunkt detail pages mount the locator Karte plus the copy-link page script. */
+/** Treffpunkt detail pages mount the locator Karte plus the copy-link script (DetailAktionen). */
 export function assertNoClientJsExceptLocatorKarte(html: string) {
   assertNoClientJs(
     stripLocatorKarteModuleScripts(html)

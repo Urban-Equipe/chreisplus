@@ -210,31 +210,30 @@ describe("EintragsKarte theming", () => {
   });
 
   it("gives every detail type a themed hero and marker link", () => {
-    for (const typeKey of ["ressource", "treffpunkt"]) {
-      const page = readFileSync(
-        join(webRoot, `src/pages/de/${typeKey}/[slug].astro`),
-        "utf8",
-      );
-
-      expect(page).toContain('class="detail-hero');
-      expect(page).toContain('class="marker-link"');
-      expect(page).toContain("<ThemeStyles />");
-    }
-
-    const aktivitaet = readFileSync(
-      join(webRoot, "src/pages/de/aktivitaet/[slug].astro"),
+    const ressource = readFileSync(
+      join(webRoot, "src/pages/de/ressource/[slug].astro"),
       "utf8",
     );
-    expect(aktivitaet).toContain('class="detail-hero__bild');
-    expect(aktivitaet).toContain("<ThemeStyles />");
+    expect(ressource).toContain('class="detail-hero');
+    expect(ressource).toContain('class="marker-link"');
+    expect(ressource).toContain("<ThemeStyles />");
+    expect(ressource).toContain("detail-hero__media");
+    expect(ressource).toContain("BildNachweis");
 
-    for (const typeKey of ["ressource", "treffpunkt", "aktivitaet"]) {
+    const banner = readFileSync(
+      join(webRoot, "src/components/DetailBanner.astro"),
+      "utf8",
+    );
+    expect(banner).toContain("<BildNachweis");
+    expect(banner).toContain("bannerSmileySvg");
+    for (const typeKey of ["treffpunkt", "aktivitaet"]) {
       const page = readFileSync(
         join(webRoot, `src/pages/de/${typeKey}/[slug].astro`),
         "utf8",
       );
-      expect(page).toContain("detail-hero__media");
-      expect(page).toContain("BildNachweis");
+      expect(page).toContain("<DetailBanner");
+      expect(page).toContain(`--detail-type: var(--color-type-${typeKey})`);
+      expect(page).toContain("<ThemeStyles />");
     }
   });
 

@@ -91,6 +91,11 @@ function expectDetailProseShell(html: string): void {
   expect(html).toMatch(/<div class="page-shell page-shell--detail-prose">/);
 }
 
+function expectDetailB2Shell(html: string): void {
+  expect(html).toMatch(/<article class="detail-b2 detail-b2--[a-z]+"/);
+  expect(html).toContain('<div class="detail-b2__shell">');
+}
+
 function expectEntryCardInSection(
   html: string,
   sectionHeading: string,
@@ -636,19 +641,21 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "utf8",
       );
       expectSiteKopf(parkHtml);
-      expectDetailProseShell(parkHtml);
+      expectDetailB2Shell(parkHtml);
       expect(parkHtml).toContain('lang="de"');
-      expect(parkHtml).toContain("<h1>Park</h1>");
+      expect(parkHtml).toContain(
+        '<h1><span class="visually-hidden">Treffpunkt: </span>Park</h1>',
+      );
       expect(parkHtml).toContain("https://example.org/park");
-      expect(parkHtml).toMatch(/<p>Quelle: <a class="marker-link"/);
+      expect(parkHtml).toMatch(/ · Quelle <a class="marker-link"/);
       expect(parkHtml).toContain(">example.org</a>");
       expect(parkHtml).not.toContain(">https://example.org/park</a>");
       expect(parkHtml).toContain("28.08.2026");
       expect(parkHtml).toContain("Stimmt etwas nicht?");
-      expect(parkHtml.indexOf("<h2>Aktivitäten</h2>")).toBeLessThan(
-        parkHtml.indexOf("Stimmt etwas nicht?"),
-      );
-      expect(parkHtml).toContain("aktivitaet__end");
+      expect(
+        parkHtml.indexOf("<h2>Aktivitäten an diesem Ort</h2>"),
+      ).toBeLessThan(parkHtml.indexOf("Stimmt etwas nicht?"));
+      expect(parkHtml).toContain('class="detail-quellen"');
       expect(parkHtml).toContain('href="/de/kalender/treffpunkt/park/"');
       const parkIcs = readFileSync(
         join(clientDist, "de/kalender/treffpunkt/park"),
@@ -688,16 +695,17 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(parkHead).not.toContain("XYZPARK");
       const parkBody = parkHtml.slice(parkHtml.indexOf("<body"));
       expect(parkBody).toContain(`${"a".repeat(160)}XYZPARK`);
-      expect(parkBody).toContain('class="detail-prose__toggle" hidden');
+      expect(parkBody).toContain("detail-prose--frei");
+      expect(parkBody).not.toContain('class="detail-prose__toggle"');
       expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
       expect(parkHtml).toContain('href="/de/ressource/kueche/"');
-      expectEntryCardInSection(parkHtml, "Aktivitäten", {
+      expectEntryCardInSection(parkHtml, "Aktivitäten an diesem Ort", {
         title: "Wöchentlich",
         href: "/de/aktivitaet/woche/",
         expectChipMask: false,
       });
       const aktivitaetenBlock = parkHtml.slice(
-        parkHtml.indexOf("<h2>Aktivitäten</h2>"),
+        parkHtml.indexOf("<h2>Aktivitäten an diesem Ort</h2>"),
         parkHtml.indexOf("<h2>Ressourcen</h2>"),
       );
       expect(aktivitaetenBlock).toContain('class="agenda-day"');
@@ -716,11 +724,13 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       });
       expect(parkHtml).not.toContain("detail-hero__bild--tint");
       expect(parkHtml).not.toMatch(/class="detail-hero__bild"/);
+      expect(parkHtml).toContain("detail-banner--smiley");
 
       const kuecheHtml = readFileSync(
         join(clientDist, "de/ressource/kueche/index.html"),
         "utf8",
       );
+      expectDetailProseShell(kuecheHtml);
       expect(kuecheHtml).toContain("detail-hero__bild--tint");
       expect(kuecheHtml).toContain("entry-card__circle--lg");
       expect(kuecheHtml).not.toMatch(/<img[^>]*class="detail-hero__bild"/);
@@ -752,15 +762,15 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "utf8",
       );
       expectSiteKopf(wocheHtml);
-      expect(wocheHtml).toContain('class="detail-when aktivitaet__when"');
-      expect(wocheHtml).toContain("Mittwoch, 2. September 2026");
+      expect(wocheHtml).toContain('aria-label="Datum und Zeit"');
+      expect(wocheHtml).toContain("Mi 02.09.2026");
       expect(wocheHtml).toContain("18:00");
       expect(wocheHtml).not.toContain("02.09.2026 18:00");
-      expect(wocheHtml).toContain("FREQ=WEEKLY;BYDAY=WE");
+      expect(wocheHtml).not.toContain("FREQ=WEEKLY;BYDAY=WE");
       expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
       expect(wocheHtml).toContain(">Park</a>");
       expect(wocheHtml).not.toContain("<h2>Treffpunkt</h2>");
-      expect(wocheHtml).toContain(">Weitere Infos<");
+      expect(wocheHtml).toContain(">Weitere Infos auf example.org<");
       expect(wocheHtml).toContain(
         `href="/de/quellen/#${quelleDomId("src-a")}"`,
       );

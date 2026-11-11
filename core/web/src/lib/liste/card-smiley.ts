@@ -29,13 +29,19 @@ export const SMILEY_ARRANGEMENTS: readonly SmileyArrangement[] = [
 
 export type SmileyLayout = 1 | 2 | 3 | 4 | 5 | 6;
 
-/** One of six arrangements, stable for an entity. Same hash as cardCircleLayout. */
-export function cardSmileyLayout(entityId: string): SmileyLayout {
+/** Stable 32-bit hash of an entity id. Same hash as cardCircleLayout. */
+export function smileyHash(entityId: string): number {
   let hash = 0;
   for (let index = 0; index < entityId.length; index++) {
     hash = (Math.imul(hash, 31) + entityId.charCodeAt(index)) >>> 0;
   }
-  return ((hash % SMILEY_ARRANGEMENTS.length) + 1) as SmileyLayout;
+  return hash;
+}
+
+/** One of six arrangements, stable for an entity. */
+export function cardSmileyLayout(entityId: string): SmileyLayout {
+  return ((smileyHash(entityId) % SMILEY_ARRANGEMENTS.length) +
+    1) as SmileyLayout;
 }
 
 /**

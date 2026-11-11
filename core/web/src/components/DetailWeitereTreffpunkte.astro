@@ -1,0 +1,39 @@
+---
+// "Weitere Treffpunkte in {Quartier}" box (spec 2026-11-11 «Detailseiten
+// B2», §5.2 and §8.2). Rendered twice like DetailOrganisation: in the aside on
+// wide screens and after the main content on narrow ones. CSS shows one.
+interface Props {
+  ort: "seite" | "haupt";
+  href: string;
+  quartierName: string;
+}
+
+const { ort, href, quartierName } = Astro.props;
+---
+
+<section
+  class:list={["detail-box", "detail-org", `detail-org--${ort}`]}
+  aria-label="Weitere Treffpunkte"
+>
+  <a class="detail-weiter" href={href}>
+    Weitere Treffpunkte in {quartierName}
+    <span class="detail-weiter__pfeil" aria-hidden="true">
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M5 12h12M13 6l6 6-6 6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+    </span>
+  </a>
+</section>

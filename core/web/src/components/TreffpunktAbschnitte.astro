@@ -1,0 +1,141 @@
+---
+import {
+  formatMerkmalValueParts,
+  type MerkmalValuePart,
+  merkmaleForSection,
+  type TelefonEntry,
+  type TreffpunktDetailModel,
+} from "../lib/detail/treffpunkt-model";
+import { externalLinkAttrs } from "../lib/external-link";
+import BeschreibungProse from "./BeschreibungProse.astro";
+
+// Treffpunkt main column (spec 2026-11-11 «Detailseiten B2», §7.2 and §8.3):
+// native <details>, all closed on load, the whole summary row toggles.
+// Order: Beschreibung, Öffnungszeiten, Ausstattung, Zugänglichkeit, Kontakt.
+interface Props {
+  beschreibung: string | null;
+  model: TreffpunktDetailModel | null;
+}
+
+const { beschreibung, model } = Astro.props;
+const ausstattung =
+  model === null ? [] : merkmaleForSection(model, "ausstattung-und-angebote");
+const zugaenglichkeit =
+  model === null ? [] : merkmaleForSection(model, "zugaenglichkeit");
+const oeffnungszeiten = model?.oeffnungszeiten ?? [];
+const kontakt = model?.kontakt ?? null;
+const pageUrl = Astro.url.href;
+
+function parts(value: string): MerkmalValuePart[] {
+  return formatMerkmalValueParts(value);
+}
+---
+
+<div class="detail-abschnitte">
+  {beschreibung !== null && (
+    <details class="detail-abschnitt">
+      <summary><h2>Beschreibung</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
+      <div class="detail-abschnitt__inhalt detail-abschnitt__inhalt--prosa">
+        <BeschreibungProse text={beschreibung} clamp={false} />
+      </div>
+    </details>
+  )}
+
+  {oeffnungszeiten.length > 0 && (
+    <details class="detail-abschnitt">
+      <summary><h2>Öffnungszeiten</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
+      <div class="detail-abschnitt__inhalt">
+        {oeffnungszeiten.map((plan) => (
+          <div class="detail-abschnitt__gruppe">
+            {(oeffnungszeiten.length > 1 ||
+              plan.label.toLowerCase() !== "öffnungszeiten") && <h3>{plan.label}</h3>}
+            <dl class="detail-fakten">
+              {plan.tage.map((tag) => (
+                <div class="detail-fakten__zeile">
+                  <dt>{tag.label}</dt>
+                  <dd>{tag.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+    </details>
+  )}
+
+  {[
+    { titel: "Ausstattung", merkmale: ausstattung },
+    { titel: "Zugänglichkeit", merkmale: zugaenglichkeit },
+  ].map(
+    (abschnitt) =>
+      abschnitt.merkmale.length > 0 && (
+        <details class="detail-abschnitt">
+          <summary><h2>{abschnitt.titel}</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
+          <div class="detail-abschnitt__inhalt">
+            <dl class="detail-fakten">
+              {abschnitt.merkmale.map((merkmal) => (
+                <div class="detail-fakten__zeile">
+                  <dt>{merkmal.label}</dt>
+                  <dd>
+                    <ul class="detail-fakten__werte">
+                      {merkmal.values.map((value) => (
+                        <li>
+                          {parts(value).map((part) =>
+                            part.kind === "text" ? (
+                              part.text
+                            ) : (
+                              <a class="marker-link" href={part.href} {...externalLinkAttrs(part.href, pageUrl)}>{part.label}</a>
+                            ),
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </details>
+      ),
+  )}
+
+  {kontakt !== null && (
+    <details class="detail-abschnitt">
+      <summary><h2>Kontakt</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
+      <div class="detail-abschnitt__inhalt">
+        <dl class="detail-fakten">
+          {kontakt.website !== null && (
+            <div class="detail-fakten__zeile">
+              <dt>Website</dt>
+              <dd><a class="marker-link" href={kontakt.website.href} {...externalLinkAttrs(kontakt.website.href, pageUrl)}>{kontakt.website.label}</a></dd>
+            </div>
+          )}
+          {kontakt.email !== null && (
+            <div class="detail-fakten__zeile">
+              <dt>E-Mail</dt>
+              <dd><a class="marker-link" href={kontakt.email.href}>{kontakt.email.label}</a></dd>
+            </div>
+          )}
+          {kontakt.telefone.length > 0 && (
+            <div class="detail-fakten__zeile">
+              <dt>{kontakt.telefone.length === 1 ? "Telefon" : "Telefonnummern"}</dt>
+              <dd>
+                <ul class="detail-fakten__werte">
+                  {kontakt.telefone.map((telefon: TelefonEntry) => (
+                    <li>
+                      {telefon.kind === "link" ? (
+                        <a class="marker-link" href={telefon.href}>{telefon.label}</a>
+                      ) : (
+                        telefon.text
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </details>
+  )}
+</div>

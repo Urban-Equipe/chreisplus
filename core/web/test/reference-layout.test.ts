@@ -283,7 +283,6 @@ describe("reference layout", () => {
       selector: ".page-shell--detail-prose",
       emit: 'class="page-shell page-shell--detail-prose"',
       pages: [
-        "pages/de/treffpunkt/[slug].astro",
         "pages/de/ressource/[slug].astro",
         "pages/de/rechtliches/index.astro",
         "pages/de/open-data/index.astro",
@@ -292,10 +291,13 @@ describe("reference layout", () => {
     });
 
     expectShellContract({
-      css: themeCss,
-      selector: ".page-shell--aktivitaet",
-      emit: 'class="page-shell page-shell--aktivitaet"',
-      pages: ["pages/de/aktivitaet/[slug].astro"],
+      css: read("styles/detail-b2.css"),
+      selector: ".detail-b2__shell",
+      emit: 'class="detail-b2__shell"',
+      pages: [
+        "pages/de/aktivitaet/[slug].astro",
+        "pages/de/treffpunkt/[slug].astro",
+      ],
     });
 
     for (const page of [

@@ -1,0 +1,956 @@
+/* Detail pages, variant B2 (spec 2026-11-11 «Detailseiten B2»; design system
+   «Chreisplus», component Detail Page). Aktivität and Treffpunkt share one
+   skeleton: banner, title plate, sidebar boxes, Ort & Anreise band. */
+
+body:has(.detail-b2) {
+  overflow-x: clip;
+}
+
+.detail-b2 {
+  --detail-ink: var(--color-ink, #000000);
+  --detail-paper: var(--color-paper, #ffffff);
+  --detail-hairline: color-mix(in srgb, var(--detail-ink) 22%, transparent);
+  --detail-overlap: 190px;
+  --detail-gutter: 24px;
+  margin-block-end: 2.5rem;
+}
+
+/* Banner ---------------------------------------------------------------- */
+
+.detail-banner {
+  background: var(--detail-type);
+  block-size: 480px;
+  border-block-end: 2px solid var(--detail-ink);
+  margin-inline: calc(50% - 50vw);
+  overflow: hidden;
+  position: relative;
+}
+
+.detail-banner__bild {
+  block-size: 100%;
+  display: block;
+  inline-size: 100%;
+  object-fit: cover;
+}
+
+.detail-banner__smiley {
+  block-size: 100%;
+  display: block;
+  inline-size: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.detail-banner__smiley--narrow {
+  display: none;
+}
+
+.detail-banner__smiley path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.detail-banner__smile {
+  stroke: var(--detail-smile, var(--color-primary));
+}
+
+.detail-banner__plus {
+  stroke: var(--detail-plus, var(--color-primary));
+}
+
+/* Photo credit: the design system's `i` square, above the plate overlap. */
+.detail-banner .bild-nachweis {
+  bottom: calc(var(--detail-overlap) + 0.5rem);
+  max-inline-size: min(26rem, calc(100% - 2rem));
+  right: 0.25rem;
+}
+
+.detail-banner .bild-nachweis > summary,
+.detail-banner .bild-nachweis[open] > summary {
+  background: none;
+  block-size: 2.75rem;
+  border: 0;
+  bottom: 0;
+  inline-size: 2.75rem;
+  padding: 0;
+  position: absolute;
+  right: 0;
+  top: auto;
+}
+
+.detail-banner .bild-nachweis > summary > span {
+  align-items: center;
+  background: var(--detail-paper);
+  block-size: 28px;
+  border: 2px solid var(--detail-ink);
+  box-sizing: border-box;
+  color: var(--detail-ink);
+  display: flex;
+  font-size: 0.875rem;
+  font-weight: 900;
+  inline-size: 28px;
+  justify-content: center;
+  line-height: 1;
+  transition: background-color 180ms ease;
+}
+
+.detail-banner .bild-nachweis > summary:hover > span,
+.detail-banner .bild-nachweis[open] > summary > span {
+  background: var(--color-primary);
+}
+
+.detail-banner .bild-nachweis > summary:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: -3px;
+}
+
+.detail-banner .bild-nachweis {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+}
+
+.detail-banner .bild-nachweis__panel {
+  background: var(--detail-paper);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  margin-block: 0.5rem;
+  margin-inline-end: calc(2.75rem - 0.5rem + 4px);
+  padding: 0.15rem 0.4rem;
+}
+
+/* Shell and columns ------------------------------------------------------ */
+
+.detail-b2__shell {
+  box-sizing: border-box;
+  margin-block-start: calc(var(--detail-overlap) * -1);
+  margin-inline: auto;
+  max-inline-size: min(73rem, 100%);
+  padding-inline: var(--detail-gutter);
+  position: relative;
+}
+
+/* DOM order is plate, aside, main content: the same order the narrow layout
+   shows, so reading and tab order follow what people see. Wide screens put
+   the aside in a second column next to both rows. */
+.detail-b2__spalten {
+  align-items: start;
+  column-gap: 32px;
+  display: grid;
+  grid-template-areas:
+    "plate seite"
+    "haupt seite";
+  grid-template-columns: minmax(0, 1fr) minmax(21rem, 24rem);
+  grid-template-rows: auto 1fr;
+  row-gap: 28px;
+}
+
+.detail-b2__spalten > .detail-plate {
+  grid-area: plate;
+}
+
+.detail-b2__haupt {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  grid-area: haupt;
+  min-inline-size: 0;
+}
+
+.detail-b2__seite {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  grid-area: seite;
+  position: sticky;
+  top: calc(var(--site-header-offset, 0px) + 24px);
+}
+
+/* The Organisation box sits in the aside on wide screens and after the main
+   content on narrow ones; both copies are in the HTML, one is shown. */
+.detail-b2 .detail-org--haupt {
+  display: none;
+}
+
+/* Title plate and type strip --------------------------------------------- */
+
+.detail-plate {
+  background: var(--detail-paper);
+  border: 2px solid var(--detail-ink);
+  color: var(--detail-ink);
+}
+
+.detail-plate h1 {
+  font-size: 3.5rem;
+  font-weight: 900;
+  hyphens: auto;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 28px 32px 32px;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.detail-strip {
+  align-items: center;
+  background: var(--detail-type);
+  border-block-start: 2px solid var(--detail-ink);
+  color: var(--detail-ink);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  gap: 10px 20px;
+  line-height: 1.1;
+  margin: 0;
+  padding: 18px 32px;
+}
+
+.detail-strip time {
+  white-space: nowrap;
+}
+
+.detail-strip__trenner {
+  align-self: center;
+  background: var(--detail-ink);
+  block-size: 32px;
+  flex: 0 0 2px;
+  inline-size: 2px;
+}
+
+.detail-strip__zusatz {
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.detail-strip__piktogramm {
+  block-size: 40px;
+  flex: 0 0 40px;
+  inline-size: 40px;
+}
+
+.detail-strip__art {
+  text-transform: uppercase;
+}
+
+/* Buttons ---------------------------------------------------------------- */
+
+.detail-button,
+.detail-b2 .detail-aktionen .hervorheben button {
+  align-items: center;
+  background: var(--detail-paper);
+  border: 2px solid var(--detail-ink);
+  border-radius: 0;
+  box-sizing: border-box;
+  color: var(--detail-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 900;
+  gap: 10px;
+  justify-content: center;
+  line-height: 1.2;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 1rem;
+  text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+.detail-button svg,
+.detail-b2 .detail-aktionen .hervorheben button svg {
+  block-size: 1.25rem;
+  flex: 0 0 auto;
+  inline-size: 1.25rem;
+}
+
+.detail-button:hover,
+.detail-b2 .detail-aktionen .hervorheben button:hover:not(:disabled) {
+  background: var(--color-primary);
+}
+
+.detail-button--primary {
+  background: var(--color-primary);
+  font-size: 1rem;
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+}
+
+.detail-button--primary:hover {
+  background: var(--detail-paper);
+}
+
+.detail-button:focus-visible,
+.detail-b2 .detail-aktionen .hervorheben button:focus-visible,
+.detail-weiter:focus-visible,
+.detail-quellen__verzeichnis:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+/* Boxes ------------------------------------------------------------------ */
+
+.detail-box {
+  background: var(--detail-paper);
+  border: 2px solid var(--detail-ink);
+  box-sizing: border-box;
+  color: var(--detail-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.detail-box h2 {
+  font-size: 1.125rem;
+  font-weight: 900;
+  line-height: 0.95;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.detail-aktionen__paar {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.detail-aktionen .hervorheben,
+.detail-aktionen .hervorheben-form {
+  margin: 0;
+}
+
+.detail-b2 .detail-aktionen .hervorheben button {
+  inline-size: 100%;
+}
+
+.detail-b2 .detail-aktionen .hervorheben button:disabled {
+  background: var(--color-primary);
+  cursor: default;
+}
+
+.detail-org__name {
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.detail-org__dl {
+  column-gap: 16px;
+  display: grid;
+  font-size: 0.875rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin: 0;
+}
+
+.detail-org__dl dt,
+.detail-org__dl dd {
+  border-block-start: 1px solid var(--detail-hairline);
+  margin: 0;
+  padding-block: 9px;
+}
+
+.detail-org__dl dt {
+  font-weight: 900;
+}
+
+.detail-org__dl dd {
+  overflow-wrap: anywhere;
+}
+
+.detail-weiter {
+  align-items: center;
+  color: var(--detail-ink);
+  display: flex;
+  font-size: 0.875rem;
+  font-weight: 900;
+  gap: 12px;
+  justify-content: space-between;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.detail-weiter__pfeil {
+  align-items: center;
+  block-size: 2.75rem;
+  border: 2px solid var(--detail-ink);
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 2.75rem;
+  inline-size: 2.75rem;
+  justify-content: center;
+  transition: background-color 180ms ease;
+}
+
+.detail-weiter:hover .detail-weiter__pfeil {
+  background: var(--color-primary);
+}
+
+/* Main column: Aktivität -------------------------------------------------- */
+
+.detail-b2__beschreibung {
+  box-sizing: border-box;
+  max-inline-size: 44rem;
+  padding-inline: 8px;
+}
+
+.detail-b2__beschreibung .detail-prose__beschreibung,
+.detail-abschnitt__inhalt--prosa .detail-prose__beschreibung {
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.detail-b2__beschreibung .detail-prose__beschreibung > p:first-child {
+  font-size: 1.375rem;
+  line-height: 1.4;
+}
+
+.detail-b2__mehr {
+  margin: 0;
+  padding-inline: 8px;
+}
+
+/* Main column: Treffpunkt collapsibles ------------------------------------ */
+
+.detail-abschnitte {
+  border-block-end: 2px solid var(--detail-ink);
+}
+
+.detail-abschnitt > summary {
+  align-items: center;
+  border-block-start: 2px solid var(--detail-ink);
+  cursor: pointer;
+  display: flex;
+  gap: 16px;
+  list-style: none;
+  padding: 16px 8px;
+  transition: background-color 180ms ease;
+}
+
+.detail-abschnitt > summary::-webkit-details-marker {
+  display: none;
+}
+
+.detail-abschnitt > summary h2 {
+  flex: 1 1 auto;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 0.95;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.detail-abschnitt__zeichen {
+  background: var(--detail-paper);
+  block-size: 2.75rem;
+  border: 2px solid var(--detail-ink);
+  box-sizing: border-box;
+  flex: 0 0 2.75rem;
+  inline-size: 2.75rem;
+  position: relative;
+  transition: background-color 180ms ease;
+}
+
+.detail-abschnitt__zeichen::before,
+.detail-abschnitt__zeichen::after {
+  background: var(--detail-ink);
+  content: "";
+  inset: 50% auto auto 50%;
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.detail-abschnitt__zeichen::before {
+  block-size: 2px;
+  inline-size: 16px;
+}
+
+.detail-abschnitt__zeichen::after {
+  block-size: 16px;
+  inline-size: 2px;
+}
+
+.detail-abschnitt[open] .detail-abschnitt__zeichen::after {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .detail-abschnitt > summary:hover {
+    background: var(--color-primary-light);
+  }
+
+  .detail-abschnitt > summary:hover .detail-abschnitt__zeichen {
+    background: var(--color-primary);
+  }
+}
+
+.detail-abschnitt > summary:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.detail-abschnitt__inhalt {
+  padding: 4px 8px 28px;
+}
+
+.detail-abschnitt__inhalt--prosa {
+  max-inline-size: 44rem;
+}
+
+.detail-prose--frei .detail-prose__beschreibung {
+  max-height: none;
+  overflow: visible;
+}
+
+.detail-abschnitt__gruppe + .detail-abschnitt__gruppe {
+  margin-block-start: 20px;
+}
+
+.detail-abschnitt__gruppe h3 {
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 0.95;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+}
+
+.detail-fakten {
+  margin: 0;
+}
+
+.detail-fakten__zeile {
+  border-block-start: 1px solid var(--detail-hairline);
+  column-gap: 16px;
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  padding-block: 10px;
+}
+
+.detail-fakten__zeile:last-child {
+  border-block-end: 1px solid var(--detail-hairline);
+}
+
+.detail-fakten dt {
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.detail-fakten dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.detail-fakten__werte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.detail-fakten__werte li + li {
+  margin-block-start: 4px;
+}
+
+.detail-b2 .detail-related {
+  margin-block-start: 12px;
+}
+
+/* Ort & Anreise band ------------------------------------------------------ */
+
+.detail-ort-band {
+  background: var(--detail-paper);
+  border: 2px solid var(--detail-ink);
+  color: var(--detail-ink);
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  margin-block-start: 56px;
+}
+
+.detail-ort-band--ohne-karte {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.detail-ort-band__karte {
+  background: color-mix(
+    in srgb,
+    var(--color-muted, #a7a5a6) 30%,
+    var(--detail-paper)
+  );
+  min-block-size: 380px;
+  min-inline-size: 0;
+  position: relative;
+}
+
+.detail-ort-band__karte .karte-wrap {
+  block-size: 100%;
+  margin: 0;
+}
+
+.detail-ort-band .karte-canvas {
+  block-size: 100%;
+  border: 0;
+  min-block-size: 380px;
+}
+
+.detail-ort-band .karte-attribution {
+  display: none;
+}
+
+.detail-ort-band .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+
+.detail-ort-band
+  .maplibregl-ctrl-attrib.maplibregl-compact-show
+  .maplibregl-ctrl-attrib-inner {
+  display: none;
+}
+
+.detail-ort-band
+  .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  background-color: var(--detail-paper);
+  border-radius: 0;
+  color: var(--detail-ink);
+  max-inline-size: min(18rem, 80%);
+  padding: 0.35rem 1.75rem 0.35rem 0.5rem;
+}
+
+.detail-ort-band
+  .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show)
+  .maplibregl-ctrl-attrib-inner {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.detail-ort-band__info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 20px;
+}
+
+.detail-ort-band__karte + .detail-ort-band__info {
+  border-inline-start: 2px solid var(--detail-ink);
+}
+
+.detail-ort-band__info h2 {
+  font-size: 1.125rem;
+  font-weight: 900;
+  line-height: 0.95;
+  margin: 0 0 4px;
+  text-transform: uppercase;
+}
+
+.detail-ort-band__info p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-ort-band__name {
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.detail-ort-band__name a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.16em;
+}
+
+.detail-ort-band__quartier {
+  font-size: 0.875rem;
+}
+
+/* Plain bold Quartier name: no marker brush on detail pages. */
+.detail-ort-band__quartier-name {
+  font-weight: 900;
+}
+
+.detail-ort-band__route {
+  inline-size: 100%;
+  margin-block-start: 12px;
+}
+
+/* Source row --------------------------------------------------------------- */
+
+.detail-quellen {
+  align-items: center;
+  border-block-start: 1px solid var(--detail-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  justify-content: space-between;
+  margin-block-start: 32px;
+  padding-block-start: 16px;
+}
+
+.detail-quellen__stand {
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.detail-quellen__aktionen {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-inline-start: auto;
+}
+
+.detail-quellen__aktionen:has(.meldung-details[open]) {
+  flex-basis: 100%;
+}
+
+.detail-quellen__aktionen:has(.meldung-details[open]) > :first-child {
+  flex-basis: 100%;
+}
+
+.detail-quellen .meldung-details {
+  margin: 0;
+}
+
+.detail-quellen .meldung-details > summary {
+  margin-block-end: 0;
+}
+
+.detail-quellen .meldung-details > summary::before,
+.detail-quellen .meldung-details[open] > summary::before {
+  content: none;
+}
+
+.detail-quellen .meldung-details > summary,
+.detail-quellen__verzeichnis {
+  text-decoration: underline;
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.16em;
+}
+
+.detail-quellen__verzeichnis {
+  align-items: center;
+  color: inherit;
+  display: inline-flex;
+  font-weight: 900;
+  min-block-size: 2.75rem;
+}
+
+/* Narrow (below 64rem) ------------------------------------------------------ */
+
+@media (max-width: 63.999rem) {
+  .detail-b2 {
+    --detail-overlap: 64px;
+    --detail-gutter: 16px;
+  }
+
+  /* The site shell insets more than 16px on phones; the detail page runs
+     from viewport edge to edge with its own 16px gutter, like the banner. */
+  .detail-b2__shell {
+    margin-inline: calc(50% - 50vw);
+    max-inline-size: none;
+  }
+
+  .detail-strip {
+    column-gap: 14px;
+  }
+
+  .detail-aktionen__paar .detail-button,
+  .detail-b2 .detail-aktionen__paar .hervorheben button {
+    gap: 6px;
+    padding-inline: 0.5rem;
+  }
+
+  .detail-banner {
+    block-size: 260px;
+  }
+
+  .detail-banner__smiley--wide {
+    display: none;
+  }
+
+  .detail-banner__smiley--narrow {
+    display: block;
+  }
+
+  /* One column in DOM order: plate, Aktionen, main content, Organisation. */
+  .detail-b2__spalten {
+    grid-template-areas:
+      "plate"
+      "seite"
+      "haupt";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    row-gap: 24px;
+  }
+
+  .detail-b2__haupt {
+    gap: 24px;
+  }
+
+  .detail-b2__seite {
+    position: static;
+  }
+
+  .detail-b2 .detail-org--seite {
+    display: none;
+  }
+
+  .detail-b2 .detail-org--haupt {
+    display: flex;
+  }
+
+  .detail-b2__spalten > * > * {
+    inline-size: 100%;
+    box-sizing: border-box;
+  }
+
+  .detail-b2__beschreibung {
+    max-inline-size: 44rem;
+  }
+
+  .detail-plate h1 {
+    font-size: 2rem;
+    padding: 18px 18px 22px;
+  }
+
+  .detail-strip {
+    font-size: 1.25rem;
+    padding: 14px 18px;
+  }
+
+  .detail-strip__trenner {
+    block-size: 24px;
+  }
+
+  .detail-strip__piktogramm {
+    block-size: 32px;
+    flex-basis: 32px;
+    inline-size: 32px;
+  }
+
+  .detail-abschnitt > summary {
+    padding: 14px 8px;
+  }
+
+  .detail-abschnitt > summary h2 {
+    font-size: 1.25rem;
+  }
+
+  .detail-fakten__zeile {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .detail-ort-band {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: 40px;
+  }
+
+  .detail-ort-band__karte {
+    aspect-ratio: 4 / 3;
+    min-block-size: 0;
+  }
+
+  .detail-ort-band .karte-canvas {
+    min-block-size: 0;
+  }
+
+  .detail-ort-band__karte + .detail-ort-band__info {
+    border-block-start: 2px solid var(--detail-ink);
+    border-inline-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-button,
+  .detail-b2 .detail-aktionen .hervorheben button,
+  .detail-banner .bild-nachweis > summary > span,
+  .detail-weiter__pfeil,
+  .detail-abschnitt > summary,
+  .detail-abschnitt__zeichen {
+    transition: none;
+  }
+}
+
+/* Merken & teilen: visible feedback and the Hervorheben tooltip ---------- */
+
+.detail-aktionen__status {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Stays in the accessibility tree while empty, so screen readers announce
+   the first message; the negative margin only cancels the box gap. */
+.detail-aktionen__status:empty {
+  margin-block-start: -12px;
+}
+
+.detail-button[data-state="kopiert"] {
+  background: var(--color-primary);
+}
+
+.detail-b2 .detail-aktionen .hervorheben-form {
+  position: relative;
+}
+
+.hervorheben-tipp {
+  background: var(--detail-ink);
+  color: var(--detail-paper);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  inline-size: max-content;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 0;
+  line-height: 1.4;
+  max-inline-size: min(18rem, calc(100vw - 2rem));
+  opacity: 0;
+  padding: 8px 10px;
+  position: absolute;
+  transition: opacity 120ms ease;
+  visibility: hidden;
+  z-index: 5;
+}
+
+/* Bridges the 8px gap, so the pointer can move from the button onto the
+   tip and the tip stays while it is hovered (WCAG 1.4.13). */
+.hervorheben-tipp::before {
+  block-size: 8px;
+  content: "";
+  inset-block-end: 100%;
+  inset-inline: 0;
+  position: absolute;
+}
+
+.hervorheben-form:not([data-tipp-zu])
+  button:is(:hover, :focus-visible):not(:disabled)
+  ~ .hervorheben-tipp,
+.hervorheben-form:not([data-tipp-zu]) .hervorheben-tipp:hover {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hervorheben-tipp {
+    transition: none;
+  }
+}

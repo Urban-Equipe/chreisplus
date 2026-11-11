@@ -2,6 +2,7 @@
 import {
   HERVORHEBEN_BUTTON,
   HERVORHEBEN_EINLEITUNG,
+  HERVORHEBEN_TOOLTIP,
 } from "../lib/hervorhebung/copy";
 import type { EntityTyp } from "../lib/hervorhebung/validate";
 import "../styles/hervorheben.css";
@@ -11,10 +12,19 @@ interface Props {
   eintragId: string;
   entityTyp: EntityTyp;
   compact?: boolean;
+  /** Compact face with the label shown next to the icon (detail Aktionen box). */
+  labelVisible?: boolean;
 }
 
-const { base, eintragId, entityTyp, compact = false } = Astro.props;
+const {
+  base,
+  eintragId,
+  entityTyp,
+  compact = false,
+  labelVisible = false,
+} = Astro.props;
 const firmaId = `hervorheben-firma-${eintragId}`;
+const tippId = `hervorheben-tipp-${eintragId}`;
 ---
 
 <section
@@ -42,7 +52,7 @@ const firmaId = `hervorheben-firma-${eintragId}`;
         autocomplete="off"
       >
     </div>
-    <button type="submit">
+    <button type="submit" aria-describedby={labelVisible ? tippId : undefined}>
       {compact && (
           <svg
             width="24"
@@ -60,10 +70,15 @@ const firmaId = `hervorheben-firma-${eintragId}`;
               stroke-linejoin="round"></path>
           </svg>
         )}
-      <span class={compact ? "visually-hidden" : undefined}
+      <span class={compact && !labelVisible ? "visually-hidden" : undefined}
         >{HERVORHEBEN_BUTTON}</span
       >
     </button>
+    {labelVisible && (
+      <span class="hervorheben-tipp" id={tippId} role="tooltip"
+        >{HERVORHEBEN_TOOLTIP}</span
+      >
+    )}
     <p
       class:list={["hervorheben-status", compact && "visually-hidden"]}
       data-hervorheben-live
@@ -81,9 +96,23 @@ import {
 
 for (const form of document.querySelectorAll("form[data-hervorheben]")) {
   if (!(form instanceof HTMLFormElement)) continue;
+  // The tooltip hides on Escape and comes back on the next hover or focus.
+  form.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") form.dataset.tippZu = "";
+  });
+  for (const type of ["pointerleave", "focusout"]) {
+    form.addEventListener(type, () => {
+      delete form.dataset.tippZu;
+    });
+  }
   form.addEventListener("submit", async (event) => {
     const button = form.querySelector("button[type='submit']");
-    const live = form.querySelector("[data-hervorheben-live]");
+    // The detail Aktionen box has one visible status line for both buttons.
+    const live =
+      form
+        .closest(".detail-aktionen")
+        ?.querySelector("[data-aktionen-status]") ??
+      form.querySelector("[data-hervorheben-live]");
     if (!(button instanceof HTMLButtonElement)) return;
     if (
       button.dataset.state === "vorgemerkt" ||

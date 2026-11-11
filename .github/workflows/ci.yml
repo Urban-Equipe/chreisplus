@@ -38,8 +38,13 @@ jobs:
         env:
           CHREISPLUS_INSTANCE: ${{ github.workspace }}/core/beispiel-stadt
           CHREISPLUS_BUILD_TIME: "2026-09-01T10:30:00+02:00"
-      - run: npx playwright install --with-deps chromium
+      # The runner image already has Chromium's system libraries. When apt
+      # cannot reach the Ubuntu mirrors, install the browser alone.
+      - run: |
+          npx playwright install --with-deps chromium \
+            || npx playwright install chromium
         working-directory: core/web
+        timeout-minutes: 15
       - run: npm run test:apca
         working-directory: core/web
       - run: |

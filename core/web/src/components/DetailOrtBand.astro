@@ -1,0 +1,76 @@
+---
+import type { QuartierInfo } from "../lib/detail/quartier-link";
+import { externalLinkAttrs } from "../lib/external-link";
+import Karte from "./Karte.astro";
+
+// Ort & Anreise band (spec 2026-11-11 «Detailseiten B2», §5.3).
+interface Props {
+  base: string;
+  featuresJson: string | null;
+  pinColor: string;
+  pinStrokeColor: string;
+  placeName: string | null;
+  placeHref?: string | null;
+  address: string;
+  quartier: QuartierInfo | null;
+  quartierName: string | null;
+  routeHref: string | null;
+}
+
+const {
+  base,
+  featuresJson,
+  pinColor,
+  pinStrokeColor,
+  placeName,
+  placeHref = null,
+  address,
+  quartier,
+  quartierName,
+  routeHref,
+} = Astro.props;
+const shownQuartier = quartier?.name ?? quartierName;
+const routeAttrs =
+  routeHref === null ? undefined : externalLinkAttrs(routeHref, Astro.url.href);
+---
+
+<section
+  class:list={["detail-ort-band", featuresJson === null && "detail-ort-band--ohne-karte"]}
+  aria-labelledby="detail-ort-titel"
+>
+  {featuresJson !== null && (
+    <div class="detail-ort-band__karte">
+      <Karte
+        mode="locator"
+        featuresJson={featuresJson}
+        styleUrl={`${base}karte/basemap-style.json`}
+        pinColor={pinColor}
+        pinStrokeColor={pinStrokeColor}
+      />
+    </div>
+  )}
+  <div class="detail-ort-band__info">
+    <h2 id="detail-ort-titel">Ort &amp; Anreise</h2>
+    {placeName !== null && (
+      <p class="detail-ort-band__name">
+        {placeHref !== null ? <a href={placeHref}>{placeName}</a> : placeName}
+      </p>
+    )}
+    {address !== "" && <p>{address}</p>}
+    {shownQuartier !== null && (
+      <p class="detail-ort-band__quartier">
+        <span class="detail-ort-band__quartier-name">{shownQuartier}</span>
+        {quartier?.kreis != null && <> Kreis {quartier.kreis}</>}
+      </p>
+    )}
+    {routeHref !== null && (
+      <a class="detail-button detail-ort-band__route" href={routeHref} {...routeAttrs}>
+        Route planen
+        <span class="visually-hidden">, Google Maps, neues Fenster</span>
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M9 5h10v10M19 5L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"></path>
+        </svg>
+      </a>
+    )}
+  </div>
+</section>
