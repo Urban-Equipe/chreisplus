@@ -57,6 +57,59 @@ function props(
   return feature?.properties ?? {};
 }
 
+describe("buildMapFeatures bild", () => {
+  it("carries the same local photo the Eintrags-Karte would show", () => {
+    const place = ent({
+      id: "tp_foto",
+      entitaet: "treffpunkt",
+      slug: "foto",
+      lat: 47.38,
+      lon: 8.54,
+      bilder: [{ bild_url: "/bilder/park.jpg" }],
+    });
+    const here = ent({
+      id: "ak_here",
+      slug: "here",
+      treffpunkt_id: "tp_foto",
+      bilder: [{ bild_url: "/bilder/kurs.jpg" }],
+    });
+    const guest = ent({
+      id: "ak_guest",
+      slug: "guest",
+      treffpunkt_id: "tp_foto",
+    });
+    const remote = ent({
+      id: "tp_remote",
+      entitaet: "treffpunkt",
+      slug: "remote",
+      lat: 47.39,
+      lon: 8.55,
+      bilder: [{ bild_url: "https://cdn.example/a.jpg" }],
+    });
+    const room = ent({
+      id: "rs_room",
+      entitaet: "ressource",
+      slug: "room",
+      lat: 47.37,
+      lon: 8.53,
+      bilder: [{ bild_url: "/bilder/room.jpg" }],
+    });
+    const ids = new Map(
+      [place, here, guest, remote, room].map((entity) => [entity.id, entity]),
+    );
+    const fc = buildMapFeatures(
+      [place, here, guest, remote, room],
+      ids,
+      "/app/",
+    );
+    expect(props(fc, "tp_foto").bild).toBe("/app/bilder/park.jpg");
+    expect(props(fc, "ak_here").bild).toBe("/app/bilder/kurs.jpg");
+    expect(props(fc, "ak_guest").bild).toBe("/app/bilder/park.jpg");
+    expect(props(fc, "tp_remote").bild).toBeUndefined();
+    expect(props(fc, "rs_room").bild).toBeUndefined();
+  });
+});
+
 describe("buildMapFeatures ort", () => {
   it("gives two aktivitaeten at the same treffpunkt the same ort", () => {
     const fc = buildMapFeatures(

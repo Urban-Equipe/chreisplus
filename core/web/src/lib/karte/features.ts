@@ -29,7 +29,13 @@ import { stringField } from "../detail/accessors";
 import { entityPath } from "../detail/paths";
 import { resolveRef } from "../detail/related";
 import { effectiveQuartier } from "../geo/effective";
+import { cardImageSrc } from "../liste/card";
 import { timeOverlayForOccurrence } from "../liste/time-overlay";
+import {
+  type Bild,
+  isLocalImageSrc,
+  resolveCardImage,
+} from "../theme/resolve-image";
 import type { JoinedEntity } from "../types";
 import { resolveNow } from "../zeit/now";
 import { occurrences } from "../zeit/occurrences";
@@ -93,6 +99,34 @@ function nextWann(entity: JoinedEntity, now: Date): MapWann | null {
   };
 }
 
+function bilderOf(entity: JoinedEntity | null): readonly Bild[] | null {
+  if (entity === null || !Array.isArray(entity.bilder)) return null;
+  return entity.bilder.filter(
+    (bild): bild is Bild =>
+      bild !== null && typeof bild === "object" && !Array.isArray(bild),
+  );
+}
+
+/** Same photo the Eintrags-Karte shows. Null when the card would use the smiley. */
+function pinBild(
+  entity: JoinedEntity,
+  byId: Map<string, JoinedEntity>,
+  base: string,
+): string | null {
+  if (entity.entitaet === "organisation") return null;
+  const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
+  const image = resolveCardImage({
+    typeKey: entity.entitaet,
+    bilder: bilderOf(entity),
+    treffpunktBilder:
+      treffpunkt?.entitaet === "treffpunkt" ? bilderOf(treffpunkt) : null,
+    alt: titelDeOrEmpty(entity),
+  });
+  if (image.kind !== "url") return null;
+  const src = cardImageSrc(image.src, base);
+  return src !== null && isLocalImageSrc(src) ? src : null;
+}
+
 /** First category. One pin can show one icon. */
 export function primaryKategorie(entity: JoinedEntity): string | null {
   if (!Array.isArray(entity.kategorien)) return null;
@@ -136,6 +170,7 @@ export function buildMapFeatures(
     const quartier = ort.startsWith("geo:")
       ? effectiveQuartier(entity, byId)
       : null;
+    const bild = pinBild(entity, byId, base);
     features.push({
       type: "Feature",
       geometry: {
@@ -152,6 +187,7 @@ export function buildMapFeatures(
         ...(quartier === null ? {} : { quartier }),
         ...(wann === null ? {} : { wann }),
         ...(kategorie === null ? {} : { kategorie }),
+        ...(bild === null ? {} : { bild }),
       },
     });
   }

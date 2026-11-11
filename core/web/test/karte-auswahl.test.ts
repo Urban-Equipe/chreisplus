@@ -114,6 +114,8 @@ const doc = {
   createElement: (tag: string) => new FakeEl(tag) as unknown as Element,
 };
 
+Object.defineProperty(FakeEl.prototype, "ownerDocument", { get: () => doc });
+
 /** The markup of one Eintrags-Karte, as EntryCard.astro renders it. */
 function rasterCard(): FakeEl {
   const card = new FakeEl("article", "entry-card", { "data-layout": "a" });
@@ -342,6 +344,32 @@ describe("fallbackCard", () => {
     expect(time?.textContent).toBe("Do 5.11. 14:00–16:00");
     expect(time?.getAttribute("datetime")).toBe("2026-11-05T14:00");
     expect(card.querySelector(".entry-card__time")?.hidden).toBe(false);
+  });
+
+  it("shows the photo and drops the smiley when the feature has a local image", () => {
+    const card = fallbackCard(template(), {
+      id: "tp_a",
+      titel: "Muraltengut",
+      href: "/de/treffpunkt/muraltengut/",
+      entitaet: "treffpunkt",
+      bild: "/bilder/muraltengut.jpg",
+    }) as unknown as FakeEl;
+    const img = card.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/bilder/muraltengut.jpg");
+    expect(img?.getAttribute("alt")).toBe("Muraltengut");
+    expect(card.querySelector(".entry-card__tint")).toBeNull();
+  });
+
+  it("keeps the smiley when the image is not a local path", () => {
+    const card = fallbackCard(template(), {
+      id: "tp_a",
+      titel: "Muraltengut",
+      href: "/de/treffpunkt/muraltengut/",
+      entitaet: "treffpunkt",
+      bild: "https://cdn.example/a.jpg",
+    }) as unknown as FakeEl;
+    expect(card.querySelector("img")).toBeNull();
+    expect(card.querySelector(".entry-card__tint")).not.toBeNull();
   });
 
   it("returns null without a template or without a title", () => {
