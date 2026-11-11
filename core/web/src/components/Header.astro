@@ -172,18 +172,18 @@ function groupClass(typ: PortalType): string {
         Aktivitäten<NavArrow />
       </a>
       <a
-        class={groupClass("ressource")}
-        href={typeHref("ressource")}
-        aria-current={activeType === "ressource" ? "true" : undefined}
-      >
-        Ressourcen<NavArrow />
-      </a>
-      <a
         class={groupClass("treffpunkt")}
         href={typeHref("treffpunkt")}
         aria-current={activeType === "treffpunkt" ? "true" : undefined}
       >
         Treffpunkte<NavArrow />
+      </a>
+      <a
+        class={groupClass("ressource")}
+        href={typeHref("ressource")}
+        aria-current={activeType === "ressource" ? "true" : undefined}
+      >
+        Ressourcen<NavArrow />
       </a>
     </nav>
   </div>
