@@ -688,6 +688,31 @@ describe("treffpunktDetails", () => {
     expect(details?.merkmale.zielgruppe[0]?.label).toBe("Zielgruppe");
   });
 
+  it("omits the open-data Anreise (ZVV) row", () => {
+    const details = treffpunktDetails(
+      entity({
+        merkmale: [
+          {
+            gruppe: "hinweis",
+            bezeichnung: { de: "Anreise (ZVV)" },
+            werte: [
+              "Heinrichstrasse 238",
+              "https://www.zvv.ch/de/fahrplan.html",
+            ],
+          },
+          {
+            gruppe: "hinweis",
+            bezeichnung: { de: "Hinweis" },
+            werte: ["sichtbar"],
+          },
+        ],
+      }),
+    );
+    expect(details?.merkmale.hinweis).toEqual([
+      { label: "Hinweis", values: ["sichtbar"] },
+    ]);
+  });
+
   it("returns null when all structures are empty", () => {
     expect(
       treffpunktDetails(

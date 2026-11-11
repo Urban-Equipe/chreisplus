@@ -277,7 +277,8 @@ function parseMerkmale(raw: unknown): TreffpunktDetailModel["merkmale"] {
       continue;
     }
     const label = labelDe(source.bezeichnung);
-    if (label === null) {
+    // Open-data treffpunkte ship a ZVV deep link under this label.
+    if (label === null || label === "Anreise (ZVV)") {
       continue;
     }
     const values = Array.isArray(source.werte)
