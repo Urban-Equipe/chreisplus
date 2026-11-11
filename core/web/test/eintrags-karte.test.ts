@@ -7,6 +7,13 @@ import {
   cardModel,
   pickIllustrationPath,
 } from "../src/lib/liste/card";
+import {
+  cardSmileyLayout,
+  PLUS_PATH,
+  SMILE_PATH,
+  SMILEY_ARRANGEMENTS,
+  smileySvg,
+} from "../src/lib/liste/card-smiley";
 import { serializeCssUrl } from "../src/lib/theme/asset-url";
 import { loadTheme, resetThemeCache } from "../src/lib/theme/load-theme";
 import type { JoinedEntity } from "../src/lib/types";
@@ -66,8 +73,18 @@ describe("EintragsKarte theming", () => {
     expect(component).not.toContain("model.quelleHref");
     expect(component).toContain("timeOverlay");
     expect(component).toContain('class="entry-card__time"');
-    expect(component).toContain("<TypeFallback");
+    expect(component).toContain("<CardSmiley");
+    expect(component).not.toContain("<TypeFallback");
+    expect(component).not.toContain("--card-circle-");
+    expect(component).toContain("--card-smile: var(--color-type-");
+    expect(component).toContain("--card-plus: var(--color-type-");
     expect(component).not.toContain("illustrationSrc");
+    const smiley = readFileSync(
+      join(webRoot, "src/components/CardSmiley.astro"),
+      "utf8",
+    );
+    expect(smiley).toContain('class="entry-card__tint"');
+    expect(smiley).toContain("smileySvg(layout)");
     const fallback = readFileSync(
       join(webRoot, "src/components/TypeFallback.astro"),
       "utf8",
@@ -225,6 +242,50 @@ describe("EintragsKarte theming", () => {
     const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
     expect(css).toMatch(/\.detail-hero__media\s*\{[^}]*position:\s*relative/s);
     expect(css).toMatch(/\.bild-nachweis\s*\{[^}]*position:\s*absolute/s);
+  });
+});
+
+describe("card smiley", () => {
+  it("keeps one of six arrangements for the same entity", () => {
+    expect(cardSmileyLayout("ak_meal")).toBe(cardSmileyLayout("ak_meal"));
+    expect([1, 2, 3, 4, 5, 6]).toContain(cardSmileyLayout("ak_meal"));
+    const seen = new Set(
+      Array.from({ length: 60 }, (_, i) => cardSmileyLayout(`rs_${i}`)),
+    );
+    expect(seen.size).toBe(SMILEY_ARRANGEMENTS.length);
+  });
+
+  it("draws the smile and the plus from the logo, flat and scaled whole", () => {
+    for (const layout of [1, 2, 3, 4, 5, 6] as const) {
+      const svg = smileySvg(layout);
+      expect(svg).toContain('viewBox="0 0 300 200"');
+      expect(svg).toContain('preserveAspectRatio="xMidYMid slice"');
+      expect(svg).toContain('aria-hidden="true"');
+      expect(svg).toContain(`class="entry-card__smile" d="${SMILE_PATH}"`);
+      expect(svg).toContain(`class="entry-card__plus" d="${PLUS_PATH}"`);
+      expect(svg).not.toContain("stroke-width");
+      expect(svg).not.toContain("circle");
+    }
+    expect(smileySvg(2)).toContain("translate(184 -19) scale(7.28)");
+  });
+
+  it("styles the smiley from the type tokens and keeps it still for reduced motion", () => {
+    const css = readFileSync(join(webRoot, "src/styles/liste.css"), "utf8");
+    expect(css).toMatch(
+      /\.entry-card__smile\s*\{[^}]*stroke:\s*var\(--card-smile/s,
+    );
+    expect(css).toMatch(
+      /\.entry-card__plus\s*\{[^}]*stroke:\s*var\(--card-plus/s,
+    );
+    expect(css).toMatch(
+      /\.entry-card__smiley path\s*\{[^}]*stroke-width:\s*3/s,
+    );
+    expect(css).not.toMatch(
+      /\.entry-card(\[data-layout="[ab]"\])?:hover \.entry-card__circle/,
+    );
+    expect(css).toMatch(
+      /prefers-reduced-motion: reduce\)\s*\{[\s\S]*\.entry-card:hover \.entry-card__smiley path[\s\S]*transform:\s*none/,
+    );
   });
 });
 

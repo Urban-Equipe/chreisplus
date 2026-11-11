@@ -67,6 +67,9 @@ export function themeToCssVars(snapshot: ThemeSnapshot): string {
     parts.push(`--color-type-${typeKey}-circle-lg:var(${large})`);
     parts.push(`--color-type-${typeKey}-circle-md:var(${middle})`);
     parts.push(`--color-type-${typeKey}-circle-sm:var(${small})`);
+    // Eintrags-Karte smiley: the smile takes the highest contrast, the plus the next.
+    parts.push(`--color-type-${typeKey}-smile:var(${large})`);
+    parts.push(`--color-type-${typeKey}-plus:var(${middle})`);
   }
   parts.push(`--focus-color:${ink}`);
   return `:root{${parts.join(";")};}`;

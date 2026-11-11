@@ -730,6 +730,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       const ressourcenBlock = parkHtml.slice(
         parkHtml.indexOf("<h2>Ressourcen</h2>"),
       );
+      expect(ressourcenBlock).toContain('class="entry-card__smiley"');
+      expect(ressourcenBlock).not.toContain("entry-card__circle");
       expect(ressourcenBlock).not.toContain('class="entry-card__time"');
       expect(ressourcenBlock).not.toMatch(/<a [^>]*href="[^"]*kategorie[^"]*"/);
       expect(parkHtml).not.toContain("fonts.googleapis.com");

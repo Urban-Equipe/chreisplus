@@ -188,6 +188,8 @@ components:
 
 Visual authority is the brand guideline of November 2026 (new logo and colour sheet: one primary colour and three additional colours) together with the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026) for everything the guideline does not touch. Closed Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups. The reference implementation of every token and component below is the Claude Design System artifact "Chreisplus" (tokens, component previews, bundle); this file is the contract for the repository.
 
+**Changed 2026-11-11 (card fallback, built):** an Eintrags-Karte without a photo shows the smiley from the logo, smile and plus taken apart in one of six arrangements, instead of three circles. The detail hero keeps its circles and illustration. See Cards.
+
 **Changed 2026-11-05 (map and filters, built):** map markers take the type colour, without a symbol. On Karte the map runs full-bleed behind the header as a tilted strip that fades into paper and opens to full screen. On the start and Kreis pages the map moves to the top as the hero. Treffpunkte and Aktivitäten share one filter model: a filter sentence as the visible `h1`, a Filterleiste at the bottom and one Filter-Blatt. See Map and Filters.
 
 **Changed 2026-11-04 (brand guideline):** the four seasonal palettes are gone, with no replacement and no rotation. There is one primary colour, `{colors.primary}`, and one colour per entity type. Ink is pure black. There are no darker "text on paper" variants of any colour. Entry Cards carry no category icons and no category chips, platform-wide. The new two-line logo replaces the raster wordmark and the accent mask.
@@ -244,7 +246,7 @@ The four brand colours sit close in lightness (primary and Treffpunkt green are 
 
 ### Decorative sets
 
-Carousel slides, hero bubbles, the start-page circle collage and the three circles on card fallbacks cycle through the four brand colours (primary plus the type colours). On a card fallback the circles are primary and the two other type colours (see Cards).
+Carousel slides, hero bubbles, the start-page circle collage and the detail-hero fallback circles cycle through the four brand colours (primary plus the type colours). On an Eintrags-Karte fallback the logo smiley takes two of primary and the two other type colours (see Cards).
 
 ### Neutral
 
@@ -312,7 +314,7 @@ Below 52rem, the Kreis landing stylesheet sets the highlight carousel’s block-
 
 ## Elevation & Depth
 
-Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: the Eintrags-Karte hover face (a hard 8px offset in `--color-primary`, no blur) and the decorative circles on the start page, on card fallbacks and in the footer (`0 0.22rem 0.3rem`, ink at 28%). Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour rule under the header type titles. Type fill appears as the full-bleed media ground when there is no photo, under three circles. On an Eintrags-Karte that is the whole fallback. The detail hero keeps the category illustration in ink on those circles. Marker-links are highlighter slabs, not lifted pills. The map has no frame: it runs full-bleed behind the header and fades into paper at the top (on the start and Kreis heroes also at the bottom and towards the text). Never a floating card.
+Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: the Eintrags-Karte hover face (a hard 8px offset in `--color-primary`, no blur) and the decorative circles on the start page, on the detail-hero fallback and in the footer (`0 0.22rem 0.3rem`, ink at 28%). Depth is a 1px hairline mixed from ink (about 18–36% into transparent) or a 4px solid type-colour rule under the header type titles. Type fill appears as the full-bleed media ground when there is no photo. On an Eintrags-Karte it carries the logo smiley, flat. The detail hero keeps three circles with the category illustration in ink on them. Marker-links are highlighter slabs, not lifted pills. The map has no frame: it runs full-bleed behind the header and fades into paper at the top (on the start and Kreis heroes also at the bottom and towards the text). Never a floating card.
 
 ### Named Rules
 
@@ -361,19 +363,20 @@ The Eintrags-Karte (`EntryCard.astro`). Decided 2026-10-21 as variant C of the c
 - **Body:** padding 1rem, stack gap 0.5rem. Black uppercase title (detail link, `line-height: 0.95`, `text-wrap: balance`), optional Regular description, then a footer row: the marker-link (see Marker-link) on the left, the arrow square on the right. Category text and times are not in the body.
 - **Arrow square:** 2.75rem, 2px ink frame, paper fill, ink right-arrow (3px stroke, square caps). Decorative (`aria-hidden`); the title link stays the hit target.
 - **Time box:** no category chips and no icons on the media (see Chips). On Agenda and on Treffpunkt related Aktivitäten, occurrence start/end clock times sit in a small square box on the media (top-right): paper fill, ink text, no border and no outline, so the time is not mistaken for a button. Liste, Karte, Ressourcen, and Treffpunkt cards have no time box.
-- **Fallback (no photo):** type fill as the ground and three circles in primary and the two other type colours. No icon and no ink-masked illustration. Circle diameters at a 23rem card: 150 / 96 / 58px (scale them with the media). Each circle carries the circle shadow (`0 0.22rem 0.3rem`, 28% ink).
-  - **Colour per type:** take `--color-primary` and the two type colours other than the card's own, and sort them by WCAG contrast against the card's type fill. The largest circle takes the highest-contrast colour, the middle one the next, the smallest the lowest. Compute it from the tokens; do not keep a lookup table, so a theme change follows.
-  - **Placement per entity:** pick one of two layouts from a stable hash of the entity id, like `pickIllustrationPath`. Layout A: large top-right, middle bottom-left, small bottom-right. Layout B: large bottom-left, middle top-right, small top-centre.
-  - **Known limits (accepted, decorative):** the brand colours are close in lightness. Best case about 2.4:1 (lilac on yellow); on Treffpunkt the primary circle is about 1.0:1 and reads by hue and its shadow alone.
-- **Hover (fine pointer):** the card moves `translate(-4px, -4px)` and gets `box-shadow: 8px 8px 0 0 var(--color-primary)` (hard, no blur). The arrow square fills with `--color-primary` and the arrow stays ink. A photo scales to 1.04. On a fallback the circles drift apart (large `translate(-12px, 10px)`, middle `translate(12px, -10px)`, small `translate(-8px, -12px) scale(1.15)`; mirrored for layout B). The title is not underlined.
-- **Timing:** translate, shadow and arrow 180ms `ease`; photo zoom 320ms `ease`; circles 420ms `cubic-bezier(0.3, 0.7, 0.2, 1)`.
+- **Fallback (no photo):** decided 2026-11-11 (sketch sheet of six variants), replacing the three circles. Type fill as the ground and the smiley from the logo taken apart: the smile (lower half circle) and the plus, large, often cropped by the media edge. Flat, no shadow. No icon and no ink-masked illustration. Built in `lib/liste/card-smiley.ts` and `CardSmiley.astro`; the map pin card uses the same markup.
+  - **Geometry:** the logo's own units: smile radius 15.5, plus arms 2 × 5.585, stroke 3, round caps, no fill. Each piece scales as a whole, so the stroke keeps the logo's proportion. One SVG per card, `viewBox` 300 × 200 (the 3:2 media), `preserveAspectRatio` slice, `aria-hidden`.
+  - **Colour per type:** take `--color-primary` and the two type colours other than the card's own, and sort them by WCAG contrast against the card's type fill. The smile takes the highest-contrast colour, the plus the next; the third stays out. Computed in `themeToCssVars` as `--color-type-*-smile` and `--color-type-*-plus` (the large and middle circle slots); no lookup table, so a theme change follows.
+  - **Placement per entity:** one of six arrangements from a stable hash of the entity id (`cardSmileyLayout`, same hash as `pickIllustrationPath`). Smile `[x, y, scale, rotation]`, plus `[x, y, scale]` on the 300 × 200 box: 1 `132,123,5.83,−40°` / `118,52,5.87`; 2 `144,59,7.28,0°` / `184,−19,7.28` (only the lower plus arm shows); 3 `167,139,7.28,41°` / `224,100,7.28`; 4 `231,136,8.16,51°` / `249,176,5.87`; 5 `199,101,7.28,0°` / `265,61,7.28`; 6 `134,92,5.78,−29°` / `80,57,5.24` (the whole smiley).
+  - **Known limits (accepted, decorative):** the brand colours are close in lightness. The smile reaches 1.6–2.4:1 against its ground, the plus about 1.5:1; both read by hue and size.
+- **Hover (fine pointer):** the card moves `translate(-4px, -4px)` and gets `box-shadow: 8px 8px 0 0 var(--color-primary)` (hard, no blur). The arrow square fills with `--color-primary` and the arrow stays ink. A photo scales to 1.04. On a fallback the smile tilts `rotate(-14deg)` around its circle centre and the plus turns `rotate(90deg) scale(1.12)` around its own centre. The title is not underlined.
+- **Timing:** translate, shadow and arrow 180ms `ease`; photo zoom 320ms `ease`; smile and plus 420ms `cubic-bezier(0.3, 0.7, 0.2, 1)`. Reduced motion: the smiley stays still.
 - **Focus:** `:focus-visible` on the title link draws a 3px ink outline (`--focus-color`), offset 2px, around the whole card (`:has(a:focus-visible)`). No movement.
 - **Reduced motion:** `prefers-reduced-motion: reduce` drops every transition, translate and scale. Hover still swaps the shadow and the arrow fill.
 - **Hit target:** the title link stretches across the article to open detail; the marker-link stays a separate layer above that overlay. Do not wrap the article in `<a>`.
 
 **The Card Hover Colour Rule.** The card hover is primary: offset shadow and arrow fill. Primary is about 1.9:1 on paper; the ink frame and the filled arrow carry the hover edge.
 
-**The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback with brand-colour circles. Ressource: no image — always that fallback. Eintrags-Karten show the circles only, with no ink-masked illustration. The detail hero adds the category illustration in ink. Two-letter oversized graphics are dropped.
+**The Image Cascade Rule.** Treffpunkt: operator photo, no fallback required. Aktivität: source → Treffpunkt photo → the type-colour fallback. Ressource: no image — always that fallback. Eintrags-Karten show the logo smiley, with no ink-masked illustration. The detail hero shows brand-colour circles and adds the category illustration in ink. Two-letter oversized graphics are dropped.
 
 ### Inputs / Fields
 
@@ -528,7 +531,7 @@ The two-line **chreis / plus** mark of November 2026 with the smiling plus circl
 - **Do** design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.
 - **Do** use ink `#000000`, paper white, and muted `{colors.muted}` as the neutrals.
 - **Do** send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.
-- **Do** follow the Image Cascade Rule; Ressource always shows the type-colour fallback. Eintrags-Karten show the circles only; the detail hero adds the illustration in ink.
+- **Do** follow the Image Cascade Rule; Ressource always shows the type-colour fallback. Eintrags-Karten show the logo smiley; the detail hero shows circles and adds the illustration in ink.
 - **Do** put Aktivität start/end/recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.
 - **Do** keep a 2px ink frame on every action button face: primary is primary fill with ink content and hovers to paper fill; secondary is paper fill and hovers to primary. Cross-fade in 180ms.
 

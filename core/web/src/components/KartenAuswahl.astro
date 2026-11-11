@@ -1,4 +1,5 @@
 ---
+import { smileySvg } from "../lib/liste/card-smiley";
 import "../styles/karte-auswahl.css";
 ---
 
@@ -10,12 +11,10 @@ import "../styles/karte-auswahl.css";
   data-karte-auswahl-ansage
 ></p>
 <template data-karte-auswahl-vorlage>
-  <article class="entry-card" data-layout="a">
+  <article class="entry-card">
     <div class="entry-card__media">
-      <div class="entry-card__tint" data-layout="a" aria-hidden="true">
-        <span class="entry-card__circle entry-card__circle--lg"></span>
-        <span class="entry-card__circle entry-card__circle--md"></span>
-        <span class="entry-card__circle entry-card__circle--sm"></span>
+      <div class="entry-card__tint" data-smiley="1" aria-hidden="true">
+        <Fragment set:html={smileySvg(1)} />
       </div>
       <p class="entry-card__time" hidden>
         <time data-auswahl-wann></time>
