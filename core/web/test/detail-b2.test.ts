@@ -186,6 +186,13 @@ describe("B2 CSS", () => {
     );
   });
 
+  it("pins the photo credit inside the banner, above the plate", () => {
+    expect(css).toMatch(/\.detail-banner \{[^}]*position: relative/s);
+    expect(css).toMatch(
+      /\.detail-banner \.bild-nachweis \{[^}]*bottom: calc\(var\(--detail-overlap\) \+ 0\.5rem\)/s,
+    );
+  });
+
   it("does not indent the Quartier brush", () => {
     expect(css).toMatch(
       /\.detail-ort-band__brush \{[^}]*margin-inline-start: -10px;[^}]*padding: 3px 10px/s,
