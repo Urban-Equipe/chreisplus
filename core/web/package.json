@@ -42,7 +42,7 @@
     "@js-temporal/polyfill": "^0.5.1",
     "ajv": "^8.20.0",
     "apca-w3": "^0.1.9",
-    "astro": "^7.3.2",
+    "astro": "^7.4.11",
     "imapflow": "^2.0.0",
     "mailparser": "^3.14.1",
     "maplibre-gl": "^6.9.0",
