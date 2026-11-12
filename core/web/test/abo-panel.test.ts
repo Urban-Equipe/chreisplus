@@ -94,7 +94,7 @@ describe("AboPanel integration", () => {
       aboPanelIdSuffix("agenda", "/aktivitaet/"),
       "/de/abo/anmelden/",
     );
-    expectCalendarLink(html, "/export/aktivitaeten.ics");
+    expectCalendarLink(html, "/de/kalender/filter/aktivitaet/");
   });
 
   it("places panel after hub links on root liste and karte hubs", () => {
@@ -119,11 +119,25 @@ describe("AboPanel integration", () => {
 
   describe("exact ICS matrix", () => {
     const positiveSsr: [string, string][] = [
-      ["/de/agenda/", "/export/aktivitaeten.ics"],
-      ["/de/agenda/aktivitaet/kategorie/food/", "/export/kategorie/food.ics"],
-      ["/de/liste/aktivitaet/", "/export/aktivitaeten.ics"],
-      ["/de/liste/aktivitaet/kategorie/food/", "/export/kategorie/food.ics"],
-      ["/de/karte/aktivitaet/", "/export/aktivitaeten.ics"],
+      ["/de/agenda/", "/de/kalender/filter/aktivitaet/"],
+      [
+        "/de/agenda/aktivitaet/kategorie/food/",
+        "/de/kalender/filter/aktivitaet/kategorie/food/",
+      ],
+      ["/de/liste/aktivitaet/", "/de/kalender/filter/aktivitaet/"],
+      [
+        "/de/liste/aktivitaet/kategorie/food/",
+        "/de/kalender/filter/aktivitaet/kategorie/food/",
+      ],
+      ["/de/karte/aktivitaet/", "/de/kalender/filter/aktivitaet/"],
+      [
+        "/de/liste/aktivitaet/kategorie/food+meet/",
+        "/de/kalender/filter/aktivitaet/kategorie/food+meet/",
+      ],
+      [
+        "/de/liste/aktivitaet/kategorie/meet/quartier/testquartier/",
+        "/de/kalender/filter/aktivitaet/kategorie/meet/quartier/testquartier/",
+      ],
     ];
 
     const suppressedDist: string[] = [
@@ -135,20 +149,8 @@ describe("AboPanel integration", () => {
       "de/karte/ressource/index.html",
     ];
 
-    const suppressedSsr: string[] = [
-      "/de/liste/quartier/testquartier/",
-      "/de/liste/aktivitaet/kategorie/food+meet/",
-      "/de/liste/aktivitaet/kategorie/meet/quartier/testquartier/",
-    ];
-
-    it("suppresses calendar on activity-only multi-category liste filter", async () => {
-      expectNoCalendarLink(
-        await readSsr(origin, "/de/liste/aktivitaet/kategorie/food+meet/"),
-      );
-    });
-
     it.each(positiveSsr)(
-      "shows exact calendar on %s",
+      "links the filter calendar on %s",
       async (pathname, href) => {
         expectCalendarLink(await readSsr(origin, pathname), href);
       },
@@ -158,13 +160,50 @@ describe("AboPanel integration", () => {
       expectNoCalendarLink(readDist(rel));
     });
 
-    it.each(suppressedSsr)("suppresses calendar on %s", async (pathname) => {
-      expectNoCalendarLink(await readSsr(origin, pathname));
+    it("suppresses calendar on a typeless quartier liste", async () => {
+      expectNoCalendarLink(
+        await readSsr(origin, "/de/liste/quartier/testquartier/"),
+      );
     });
 
     it("suppresses calendar on agenda treffpunkt", async () => {
       expectNoCalendarLink(await readSsr(origin, "/de/agenda/treffpunkt/"));
     });
+  });
+
+  describe("filter calendar route", () => {
+    it("serves the Aktivitäten of a filter as a calendar", async () => {
+      const response = await fetchSsr(
+        origin,
+        "/de/kalender/filter/aktivitaet/kategorie/food/",
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain("text/calendar");
+      const body = await response.text();
+      expect(body).toContain("BEGIN:VCALENDAR");
+      expect(body).toMatch(/X-WR-CALNAME:Chreis\+: Aktivitäten in ganz /);
+      const exported = readDist("export/kategorie/food.ics");
+      const count = (ics: string) => ics.match(/BEGIN:VEVENT/g)?.length ?? 0;
+      expect(count(body)).toBe(count(exported));
+    });
+
+    it.each([
+      "/de/kalender/filter/",
+      "/de/kalender/filter/treffpunkt/",
+      "/de/kalender/filter/aktivitaet/kategorie/unbekannt/",
+      "/de/kalender/filter/aktivitaet/zeit/heute/",
+    ])("answers 404 for %s", async (pathname) => {
+      const response = await fetchSsr(origin, pathname);
+      expect(response.status).toBe(404);
+    });
+  });
+
+  it("gives sentence pages the popover panel and the button", async () => {
+    const html = await readSsr(origin, "/de/agenda/aktivitaet/");
+    expect(html).toContain('class="satz-kopf"');
+    expect(html).toContain('href="#abo-blatt"');
+    expect(html).toMatch(/<section class="abo-panel"[^>]*id="abo-blatt"/);
+    expect(html).toContain("data-abo-blatt");
   });
 
   it("normalizes agenda zeit away in hidden filter path for food category", async () => {

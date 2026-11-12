@@ -411,10 +411,10 @@ describe("fullscreen css", () => {
   it("keeps the sentence and the filter bar above the map", () => {
     // why: fullscreen used to switch the sentence to position relative, so it jumped onto the pins.
     expect(css).toMatch(
-      /html:has\(\.karte-wrap--vollbild\)\s+\.satz-titel\s*\{[^}]*position:\s*absolute/s,
+      /html:has\(\.karte-wrap--vollbild\)\s+\.satz-kopf\s*\{[^}]*position:\s*absolute/s,
     );
     expect(css).toMatch(
-      /html:has\(\.karte-wrap--vollbild\)\s+\.satz-titel\s*\{[^}]*z-index:\s*[5-9]/s,
+      /html:has\(\.karte-wrap--vollbild\)\s+\.satz-kopf\s*\{[^}]*z-index:\s*[5-9]/s,
     );
     expect(css).toMatch(
       /html:has\(\.karte-wrap--vollbild\)\s+\.filter-leiste\s*\{[^}]*position:\s*fixed/s,

@@ -4,6 +4,7 @@ import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { filterSentence } from "../lib/filter/sentence";
 import type { FilterState } from "../lib/filter/state";
 import { resolveInstanceDir } from "../lib/paths";
+import "../styles/abo.css";
 import "../styles/filter.css";
 
 interface Props {
@@ -46,8 +47,9 @@ const parts = filterSentence({
 });
 ---
 
-<h1 class="satz-titel" data-mount={mount}>
-  {parts.map((part) =>
+<div class="satz-kopf" data-mount={mount}>
+  <h1 class="satz-titel" data-mount={mount}>
+    {parts.map((part) =>
       part.kind === "text" ? (
         part.text
       ) : (
@@ -74,4 +76,18 @@ const parts = filterSentence({
         </a>
       ),
     )}
-</h1>
+  </h1>
+  <a class="abo-knopf satz-kopf__abo" href="#abo-blatt" data-abo-oeffnen>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+      />
+    </svg>
+    Diese Auswahl abonnieren
+  </a>
+</div>
+
+<script src="../scripts/abo-blatt-client.ts"></script>

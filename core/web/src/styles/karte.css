@@ -555,7 +555,7 @@ body:has(.karte-wrap--vollbild) {
   margin-block-end: 0;
 }
 
-.satz-titel[data-mount="karte"] {
+.satz-kopf[data-mount="karte"] {
   position: absolute;
   z-index: 2;
   top: 112px;
@@ -569,7 +569,7 @@ body:has(.karte-wrap--vollbild) {
 }
 
 @media (min-width: 64rem) {
-  .satz-titel[data-mount="karte"] {
+  .satz-kopf[data-mount="karte"] {
     top: 136px;
   }
 
@@ -583,7 +583,7 @@ html:has(.karte-wrap--vollbild) {
   overflow: hidden;
 }
 
-html:has(.karte-wrap--vollbild) .satz-titel {
+html:has(.karte-wrap--vollbild) .satz-kopf {
   position: absolute;
   z-index: 5;
 }

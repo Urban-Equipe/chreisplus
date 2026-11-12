@@ -369,7 +369,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(agenda).toContain('class="abo-panel"');
       expect(agenda).toContain('class="site-fuss"');
-      expect(agenda).toContain('href="/export/aktivitaeten.ics"');
+      expect(agenda).toContain('href="/de/kalender/filter/aktivitaet/"');
       assertNoClientJs(agenda);
 
       const heuteAgendaResponse = await fetchSsr(

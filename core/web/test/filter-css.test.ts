@@ -149,19 +149,19 @@ describe("filter.css", () => {
     expect(css).toMatch(/136px/);
     expect(css).toMatch(/204px/);
     expect(css).toMatch(
-      /\.satz-titel\[data-mount="agenda"\]\s*\{[^}]*margin-top:[^;]*112px/s,
+      /\.satz-kopf\[data-mount="agenda"\]\s*\{[^}]*margin-top:[^;]*112px/s,
     );
     expect(css).toMatch(
-      /\.satz-titel\[data-mount="agenda"\]\s*\{[^}]*margin-bottom:[^;]*184px/s,
+      /\.satz-kopf\[data-mount="agenda"\]\s*\{[^}]*margin-bottom:[^;]*184px/s,
     );
     expect(css).toMatch(
-      /min-width:\s*64rem\)\s*\{[\s\S]*\.satz-titel\[data-mount="agenda"\]\s*\{[^}]*margin-top:[^;]*136px/s,
+      /min-width:\s*64rem\)\s*\{[\s\S]*\.satz-kopf\[data-mount="agenda"\]\s*\{[^}]*margin-top:[^;]*136px/s,
     );
     expect(css).toMatch(
-      /min-width:\s*64rem\)\s*\{[\s\S]*\.satz-titel\[data-mount="agenda"\]\s*\{[^}]*margin-bottom:[^;]*204px/s,
+      /min-width:\s*64rem\)\s*\{[\s\S]*\.satz-kopf\[data-mount="agenda"\]\s*\{[^}]*margin-bottom:[^;]*204px/s,
     );
     expect(css).toMatch(
-      /\.page-shell:has\(> main > \.satz-titel\[data-mount="agenda"\]\) > \.site-header\s*\{[^}]*margin-block-end:\s*0/s,
+      /\.page-shell:has\(> main > \.satz-kopf\[data-mount="agenda"\]\) > \.site-header\s*\{[^}]*margin-block-end:\s*0/s,
     );
   });
 });

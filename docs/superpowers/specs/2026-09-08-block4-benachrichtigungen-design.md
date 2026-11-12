@@ -66,16 +66,13 @@ Scope summaries reuse existing heading grammar, labels, and names. No Block 4 co
 
 A themed closing panel appears after content/pagination and before `SiteFuss` on List, Map, Agenda, unfiltered hubs, and valid zero-result pages. Zero-result copy invites notification when something is added.
 
-Mail-Abo is always offered. **«In den Kalender»** appears only when an existing ICS exactly represents the normalized activity scope:
+Mail-Abo is always offered. ~~«In den Kalender» appears only when an existing ICS exactly represents the normalized activity scope.~~
 
-- activity-only without category/quartier → `export/aktivitaeten.ics`;
-- activity-only with exactly one category and no quartier → `export/kategorie/<key>.ics`.
-
-Do not present a broader feed as exact. Combined, multi-category, whole-catalog, Treffpunkt, and Ressource scopes get no calendar action. Existing quartier ICS uses stored activity quartier while UI filtering can inherit it, so it is not exact and is not linked here.
+**Changed 2026-11-12 (Abo am Filtersatz):** every Aktivitäten scope gets a calendar. `GET /de/kalender/filter/<filter_pfad>` (server-rendered, `prerender = false`) parses the canonical v1 path with `parseAboFilter`, evaluates it with `applyFilter` (no time window, past included, like `export/aktivitaeten.ics`) and returns `text/calendar` named «Chreis+: <scope>» with `Cache-Control: public, max-age=3600`. Treffpunkt, Ressource, and whole-catalog scopes have no dates and answer 404; the panel offers only Mail there. The panel links the calendar with `webcal://` when `CHREISPLUS_SITE` is set, plus the https address for Google Kalender. Because the route reuses `applyFilter`, Kreis and inherited Quartier match the page exactly. The static `export/*.ics` files stay as open data but are no longer linked from the panel. This supersedes the non-goal “combined-filter or dynamic ICS” in §2.
 
 ### 3.3 Form and duplicate handling
 
-**«Neues dazu per Mail»** opens a native `<details>` disclosure without JavaScript. User-entered fields are exactly:
+The Mail form is always visible in the panel (changed 2026-11-12; it was a `<details>` disclosure «Neues dazu per Mail»). Weekly is preselected. User-entered fields are exactly:
 
 1. email;
 2. `frequenz`: `woechentlich` or `monatlich`.

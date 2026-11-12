@@ -10,34 +10,6 @@
   margin-block: 0.5rem 0.75rem;
 }
 
-.abo-panel__calendar {
-  margin-block: 0 1rem;
-}
-
-.abo-panel__details > summary {
-  cursor: pointer;
-  font-weight: 900;
-  list-style: none;
-  margin-block-end: 0.75rem;
-}
-
-.abo-panel__details > summary::-webkit-details-marker {
-  display: none;
-}
-
-.abo-panel__details > summary::before {
-  content: "+ ";
-}
-
-.abo-panel__details[open] > summary::before {
-  content: "− ";
-}
-
-.abo-panel__details > summary:focus-visible {
-  outline: 3px solid var(--focus-color, #000000);
-  outline-offset: 2px;
-}
-
 .abo-form {
   margin-block: 1rem 0;
 }
@@ -132,4 +104,287 @@
   flex-wrap: wrap;
   gap: 0.75rem 1.25rem;
   margin-block-start: 1.5rem;
+}
+
+/* Panel: scope, then one row per channel (Kalender, Mail). */
+.abo-panel__kopf {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.abo-panel__kopf h2 {
+  margin: 0;
+}
+
+.abo-panel__schliessen {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 0;
+  color: var(--color-ink, #000000);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  height: 2.75rem;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 180ms ease;
+  width: 2.75rem;
+}
+
+.abo-panel__schliessen[hidden] {
+  display: none;
+}
+
+.abo-panel__schliessen svg {
+  height: 0.875rem;
+  width: 0.875rem;
+}
+
+.abo-panel__schliessen:hover {
+  background: var(--color-primary, #7dc8e6);
+}
+
+.abo-panel__schliessen:focus-visible,
+.abo-knopf:focus-visible,
+.abo-kanal a:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+.abo-panel .abo-panel__scope {
+  margin-block: 0.5rem 0;
+  max-width: 40rem;
+}
+
+.abo-kanal {
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
+  display: flex;
+  gap: 0.875rem;
+  margin-block-start: 1rem;
+  max-width: 40rem;
+  padding-block-start: 1rem;
+}
+
+.abo-kanal__icon {
+  align-items: center;
+  border: 2px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  height: 2.75rem;
+  justify-content: center;
+  width: 2.75rem;
+}
+
+.abo-kanal__icon svg {
+  height: 1.375rem;
+  width: 1.375rem;
+}
+
+.abo-kanal__inhalt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.abo-kanal__inhalt h3 {
+  font-size: 0.875rem;
+  line-height: 1.2;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.abo-kanal__inhalt p {
+  margin: 0;
+}
+
+.abo-kanal__fein {
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.abo-kanal .abo-form {
+  margin: 0;
+}
+
+.abo-kanal .abo-form fieldset {
+  border: 0;
+  margin-block: 0 1rem;
+  padding: 0;
+}
+
+.abo-kanal .abo-form legend {
+  font-size: 0.875rem;
+  margin-block-end: 0.35rem;
+  padding: 0;
+}
+
+.abo-kanal .abo-optionen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 20rem;
+}
+
+.abo-kanal .abo-optionen label {
+  align-items: center;
+  display: inline-flex;
+  font-size: 0.875rem;
+  font-weight: 900;
+  gap: 0.35rem;
+  justify-content: center;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+}
+
+.abo-kanal .abo-optionen label:has(input:focus-visible) {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+.abo-kanal .abo-optionen input {
+  accent-color: var(--color-ink, #000000);
+  margin: 0;
+}
+
+.abo-knopf,
+.abo-kanal .abo-form button {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 0;
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 900;
+  gap: 0.5rem;
+  justify-content: center;
+  line-height: 1.2;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.abo-knopf--primaer,
+.abo-kanal .abo-form button {
+  background: var(--color-primary, #7dc8e6);
+}
+
+.abo-knopf:hover,
+.abo-knopf[aria-expanded="true"] {
+  background: var(--color-primary, #7dc8e6);
+}
+
+.abo-knopf--primaer:hover,
+.abo-kanal .abo-form button:hover {
+  background: var(--color-paper, #fff);
+}
+
+.abo-knopf svg {
+  flex: none;
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+/* With JS the panel becomes a popover under the button at the sentence. */
+.abo-blatt-dialog {
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 0;
+  box-shadow: none;
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 2rem);
+  overflow: visible;
+  padding: 0;
+  position: fixed;
+  width: 30rem;
+}
+
+.abo-blatt-dialog::backdrop {
+  background: transparent;
+}
+
+.abo-blatt-dialog::before {
+  background: var(--color-paper, #fff);
+  border-inline-start: 2px solid var(--color-ink, #000000);
+  border-block-start: 2px solid var(--color-ink, #000000);
+  content: "";
+  height: 1.125rem;
+  position: absolute;
+  right: var(--abo-nase-rechts, 2rem);
+  top: calc(-0.5625rem - 1px);
+  transform: rotate(45deg);
+  width: 1.125rem;
+}
+
+.abo-blatt-dialog .abo-panel {
+  border: 0;
+  margin: 0;
+  max-height: var(--abo-blatt-max-hoehe, calc(100dvh - 2rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem;
+}
+
+.abo-blatt-dialog .abo-panel h2 {
+  font-size: 1.125rem;
+  line-height: 0.95;
+}
+
+.abo-blatt-dialog .abo-kanal {
+  margin-block-start: 0.875rem;
+  padding-block-start: 0.875rem;
+}
+
+html:has(.abo-blatt-dialog[open]) {
+  overflow: hidden;
+}
+
+@media (max-width: 63.999rem) {
+  /* Narrow: a sheet from the bottom, like the Filter-Blatt. */
+  .abo-blatt-dialog {
+    border: 0;
+    border-block-start: 2px solid var(--color-ink, #000000);
+    bottom: 0;
+    inset-inline: 0;
+    max-width: none;
+    top: auto;
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    width: 100%;
+  }
+
+  @starting-style {
+    .abo-blatt-dialog[open] {
+      transform: translateY(16px);
+    }
+  }
+
+  .abo-blatt-dialog::before {
+    display: none;
+  }
+
+  .abo-blatt-dialog::backdrop {
+    background: color-mix(in srgb, var(--color-ink, #000000) 24%, transparent);
+  }
+
+  .abo-blatt-dialog .abo-panel {
+    max-height: calc(100dvh - 4rem);
+    padding: 1rem max(1rem, env(safe-area-inset-right, 0px))
+      max(1rem, env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+  }
 }
