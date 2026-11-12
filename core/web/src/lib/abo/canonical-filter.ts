@@ -1,6 +1,6 @@
-import { exportHref } from "../export/build";
 import { filterHeading } from "../filter/heading";
 import { parseFilterPath, serializeFilterPath } from "../filter/parse";
+import { filterSentence } from "../filter/sentence";
 import type { FilterState } from "../filter/state";
 import type { BrowseMount } from "../zeit/windows";
 
@@ -68,20 +68,34 @@ export function aboScopeHeading(
   return filterHeading(state, labels, quartiers) || "Alle neuen Einträge";
 }
 
-export function exactCalendarHref(
+export type AboScopeMaps = {
+  satzByKey: Map<string, string>;
+  quartierNameBySlug: Map<string, string>;
+  kreisByQuartierSlug: Map<string, number>;
+};
+
+/**
+ * The Abo scope as the filter sentence without its date: “Aktivitäten im
+ * Kreis 4 zum Spielen”. Time never belongs to an Abo.
+ */
+export function aboScopeSentence(
   state: FilterState,
-  base: string,
-): string | null {
-  if (
-    state.typ !== "aktivitaet" ||
-    state.quartier !== null ||
-    state.kreis !== null
-  )
-    return null;
-  if (state.kategorien.length === 0)
-    return exportHref(base, "export/aktivitaeten.ics");
-  if (state.kategorien.length === 1) {
-    return exportHref(base, `export/kategorie/${state.kategorien[0]}.ics`);
-  }
-  return null;
+  maps: AboScopeMaps,
+): string {
+  const parts = filterSentence({
+    state: { ...state, zeit: null },
+    mount: "agenda",
+    count: null,
+    von: null,
+    today: "1970-01-01",
+    ...maps,
+  });
+  return parts
+    .filter((part) =>
+      part.kind === "value" ? part.section !== "datum" : part.text !== " ab ",
+    )
+    .map((part) => part.text)
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
 }

@@ -85,7 +85,8 @@ Routes:
 - List hub: `/de/liste/` (the diagnosis **Seiten** link points here)
 - Type lists: `/de/liste/<typ>/` (page 1); further pages `/de/liste/<typ>/2/`
 - Filters (static HTML, no client JS): `/de/liste/<typ>/kategorie/<keys>/`, `/de/liste/quartier/<slug>/`, combinations in that order; mixed streams omit `<typ>`. Keys are `kategorien.yml` keys joined with `+` (sorted). Page 1 unnumbered.
-- **Mail-Abo panel (filtered scope):** `/de/liste/aktivitaet/kategorie/food/` — includes the closing `<details>` form; valid token states are covered in unit tests, not the live inventory
+- **Mail-Abo panel (filtered scope):** `/de/liste/aktivitaet/kategorie/food/` — includes the closing panel with the Mail form; on Karte and Agenda with the filter sentence the same panel opens as a popover from “Diese Auswahl abonnieren”. Valid token states are covered in unit tests, not the live inventory
+- **Filter calendars (Node SSR):** `/de/kalender/filter/<filter_pfad>/` — one `text/calendar` per Aktivitäten scope (for example `/de/kalender/filter/aktivitaet/kategorie/spielen/kreis/4/`); other types answer 404. With `CHREISPLUS_SITE` set, the panel links them as `webcal://`
 - Map hub: `/de/karte/`
 - Map filters use the same suffixes as lists, for example `/de/karte/<typ>/kategorie/<keys>/` and `/de/karte/quartier/<slug>/`. Map routes are never paginated and therefore have no page-number suffix.
 - List and map pages link to each other with the **Liste** / **Karte** toggle.

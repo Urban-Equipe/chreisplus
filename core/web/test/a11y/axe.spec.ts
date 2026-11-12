@@ -87,17 +87,6 @@ async function expectKeyboardFocusVisible(
   expect(focusIndicatorBecameVisible(before, after)).toBe(true);
 }
 
-async function expectTabFocusVisible(
-  page: Page,
-  locator: Locator,
-): Promise<void> {
-  const before = await snapshotFocusStyles(locator);
-  await page.keyboard.press("Tab");
-  await expect(locator).toBeFocused();
-  const after = await snapshotFocusStyles(locator);
-  expect(focusIndicatorBecameVisible(before, after)).toBe(true);
-}
-
 test("Ressourcen header group links to the type overview", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(new URL("/de/liste/", baseUrl).toString());
@@ -227,24 +216,19 @@ const ABO_TOKENLESS_ROUTES = [
   "/de/abo/beenden/",
 ] as const;
 
-test("Mail-Abo panel disclosure supports keyboard focus through form controls", async ({
+test("Mail-Abo panel supports keyboard focus through form controls", async ({
   page,
 }) => {
   await page.goto(new URL(ABO_PANEL_ROUTE, baseUrl).toString());
-  const details = page.locator(".abo-panel__details");
+  const details = page.locator(".abo-panel");
   await expect(details).toHaveCount(1);
-
-  const summary = details.locator("summary");
-  await expectKeyboardFocusVisible(page, summary);
-  await page.keyboard.press("Enter");
-  await expect(details).toHaveAttribute("open", "");
 
   const email = details.locator('input[type="email"]');
   const weekly = details.locator('input[value="woechentlich"]');
   const monthly = details.locator('input[value="monatlich"]');
   const submit = details.locator('button[type="submit"]');
 
-  await expectTabFocusVisible(page, email);
+  await expectKeyboardFocusVisible(page, email);
 
   const weeklyBefore = await snapshotFocusStyles(weekly);
   await page.keyboard.press("Tab");
@@ -270,6 +254,26 @@ test("Mail-Abo panel disclosure supports keyboard focus through form controls", 
       await snapshotFocusStyles(submit),
     ),
   ).toBe(true);
+});
+
+test("Abo button at the filter sentence opens and closes the popover", async ({
+  page,
+}) => {
+  await page.goto(new URL("/de/agenda/aktivitaet/", baseUrl).toString());
+  const trigger = page.getByRole("button", {
+    name: "Diese Auswahl abonnieren",
+  });
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await trigger.click();
+  const dialog = page.locator("dialog.abo-blatt-dialog");
+  await expect(dialog).toHaveAttribute("open", "");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    dialog.getByRole("link", { name: "Kalender abonnieren" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toHaveAttribute("open", "");
+  await expect(trigger).toBeFocused();
 });
 
 for (const path of ABO_TOKENLESS_ROUTES) {

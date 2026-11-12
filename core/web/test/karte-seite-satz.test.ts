@@ -143,16 +143,16 @@ describe("Karte sentence position", () => {
 
   it("places the sentence at 112px and 136px from 64rem, in the content column", () => {
     expect(css).toMatch(
-      /\.satz-titel\[data-mount="karte"\]\s*\{[^}]*top:\s*112px/s,
+      /\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*top:\s*112px/s,
     );
     expect(css).toMatch(
-      /@media \(min-width:\s*64rem\)[\s\S]*\.satz-titel\[data-mount="karte"\]\s*\{[^}]*top:\s*136px/s,
+      /@media \(min-width:\s*64rem\)[\s\S]*\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*top:\s*136px/s,
     );
     expect(css).toMatch(
-      /\.satz-titel\[data-mount="karte"\]\s*\{[^}]*z-index:\s*[2-5]/s,
+      /\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*z-index:\s*[2-5]/s,
     );
     expect(css).not.toMatch(
-      /\.satz-titel\[data-mount="karte"\]\s*\{[^}]*width:\s*100vw/s,
+      /\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*width:\s*100vw/s,
     );
   });
 

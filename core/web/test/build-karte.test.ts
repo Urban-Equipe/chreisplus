@@ -47,8 +47,8 @@ describe("astro build karte", { timeout: BUILD_TEST_TIMEOUT }, () => {
       ).toContain("rs_eigen");
       expect(aktivitaet).toContain('class="abo-panel"');
       expect(aktivitaet).toContain('class="site-fuss"');
-      expect(aktivitaet).toContain('href="/export/aktivitaeten.ics"');
-      expect(aktivitaet).toContain("Zu meinem Kalender hinzufügen");
+      expect(aktivitaet).toContain('href="/de/kalender/filter/aktivitaet/"');
+      expect(aktivitaet).toContain("Kalender abonnieren");
     } finally {
       await close?.();
       rmSync(dir, { recursive: true, force: true });

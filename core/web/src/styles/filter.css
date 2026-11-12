@@ -39,12 +39,35 @@ html:has(.filter-leiste :focus) {
   text-wrap: balance;
 }
 
-.page-shell:has(> main > .satz-titel[data-mount="agenda"]) > .site-header {
+.page-shell:has(> main > .satz-kopf[data-mount="agenda"]) > .site-header {
   margin-block-end: 0;
+}
+
+/* The sentence and its Abo button. The Agenda rhythm sits on the wrapper,
+   which carries the sentence size so 1lh is one sentence line. */
+.satz-kopf {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.satz-kopf > .satz-titel {
+  align-self: stretch;
+}
+
+.satz-kopf__abo {
+  flex: none;
+  white-space: nowrap;
 }
 
 .satz-titel[data-mount="agenda"] {
   font-size: 1.5rem;
+}
+
+.satz-kopf[data-mount="agenda"] {
+  font-size: 1.5rem;
+  line-height: 1.05;
   margin-top: calc(
     112px -
     1.5rem -
@@ -53,7 +76,12 @@ html:has(.filter-leiste :focus) {
     8.5rem *
     96 / 175
   );
-  margin-bottom: calc(184px - 112px - 1lh);
+  margin-bottom: max(0.75rem, calc(184px - 112px - 1lh - 3.5rem));
+}
+
+.satz-kopf[data-mount="agenda"] > .satz-titel,
+.satz-kopf[data-mount="agenda"] > .satz-kopf__abo {
+  margin: 0;
 }
 
 .satz-titel a {
@@ -451,12 +479,28 @@ html:has(.filter-leiste :focus) {
 
 @media (min-width: 64rem) {
   .satz-titel,
-  .satz-titel[data-mount="agenda"] {
+  .satz-titel[data-mount="agenda"],
+  .satz-kopf[data-mount="agenda"] {
     font-size: 2.25rem;
     line-height: 1.05;
   }
 
-  .satz-titel[data-mount="agenda"] {
+  .satz-kopf {
+    flex-direction: row;
+    gap: 1.5rem;
+  }
+
+  .satz-kopf > .satz-titel {
+    align-self: auto;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .satz-kopf__abo {
+    margin-block-end: 0.2rem;
+  }
+
+  .satz-kopf[data-mount="agenda"] {
     margin-top: calc(
       136px -
       1.5rem -

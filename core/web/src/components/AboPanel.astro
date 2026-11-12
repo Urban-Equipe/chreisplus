@@ -1,12 +1,15 @@
 ---
 import {
-  aboScopeHeading,
-  exactCalendarHref,
+  aboScopeSentence,
   normalizeAboState,
   serializeAboFilter,
 } from "../lib/abo/canonical-filter";
+import { filterKalenderHref, webcalHref } from "../lib/abo/filter-kalender";
 import { aboPanelIdSuffix } from "../lib/abo/panel-id";
+import { parseSiteOrigin } from "../lib/detail/site";
+import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import type { FilterState } from "../lib/filter/state";
+import { resolveInstanceDir } from "../lib/paths";
 import type { BrowseMount } from "../lib/zeit/windows";
 import "../styles/abo.css";
 
@@ -17,76 +20,185 @@ interface Props {
   labelByKey: Map<string, string>;
   quartierNameBySlug: Map<string, string>;
   empty: boolean;
+  /**
+   * The page shows the filter sentence with its Abo button: the panel gets
+   * the id the button points to and turns into the popover with JS.
+   */
+  satz?: boolean;
 }
 
-const normalized = normalizeAboState(Astro.props.state, Astro.props.mount);
-const saved = serializeAboFilter(Astro.props.state, Astro.props.mount);
-const scope = aboScopeHeading(
-  normalized,
-  Astro.props.labelByKey,
-  Astro.props.quartierNameBySlug,
+const {
+  state,
+  mount,
+  base,
+  quartierNameBySlug,
+  empty,
+  satz = false,
+} = Astro.props;
+
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
 );
-const calendarHref = exactCalendarHref(normalized, Astro.props.base);
-const action = `${Astro.props.base}de/abo/anmelden/`;
-const idSuffix = aboPanelIdSuffix(Astro.props.mount, saved.filterPath);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const normalized = normalizeAboState(state, mount);
+const saved = serializeAboFilter(state, mount);
+const scope = aboScopeSentence(normalized, {
+  satzByKey: new Map(kategorien.map((entry) => [entry.key, entry.satzDe])),
+  quartierNameBySlug,
+  kreisByQuartierSlug: new Map(
+    quartiere.flatMap((entry) =>
+      entry.kreis === null ? [] : [[entry.slug, entry.kreis] as const],
+    ),
+  ),
+});
+const siteOrigin = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const calendarHref = filterKalenderHref(state, mount, base);
+const calendarSubscribeHref =
+  calendarHref === null ? null : webcalHref(calendarHref, siteOrigin);
+const calendarCopyHref =
+  calendarHref === null || siteOrigin === null
+    ? calendarHref
+    : new URL(calendarHref, `${siteOrigin}/`).href;
+const action = `${base}de/abo/anmelden/`;
+const idSuffix = aboPanelIdSuffix(mount, saved.filterPath);
 const headingId = `abo-panel-heading-${idSuffix}`;
 const emailId = `abo-email-${idSuffix}`;
 const honeypotId = `abo-firma-${idSuffix}`;
 ---
 
-<section class="abo-panel" aria-labelledby={headingId}>
-  <h2 id={headingId}>
-    {Astro.props.empty
-      ? "Benachrichtige mich, wenn etwas dazukommt"
-      : "Keine Aktivität verpassen"}
-  </h2>
-  <p class="abo-panel__scope">Für: <strong>{scope}</strong></p>
+<section
+  class="abo-panel"
+  aria-labelledby={headingId}
+  id={satz ? "abo-blatt" : undefined}
+  data-abo-blatt={satz ? "" : undefined}
+>
+  <div class="abo-panel__kopf">
+    <h2 id={headingId}>
+      {empty ? "Benachrichtige mich, wenn etwas dazukommt" : "Nichts verpassen"}
+    </h2>
+    {satz && (
+      <button
+        type="button"
+        class="abo-panel__schliessen"
+        aria-label="Schliessen"
+        data-abo-schliessen
+        hidden
+      >
+        <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+          <path
+            d="M1 1l12 12M13 1 1 13"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+        </svg>
+      </button>
+    )}
+  </div>
+  <p class="abo-panel__scope">
+    Du abonnierst <strong>{scope}</strong>.
+    {satz
+      ? " Ändere den Satz oben, um etwas anderes zu abonnieren."
+      : " Ändere die Filter, um etwas anderes zu abonnieren."}
+  </p>
   {calendarHref && (
-    <p class="abo-panel__calendar">
-      <a href={calendarHref}>Zu meinem Kalender hinzufügen</a>
-    </p>
-  )}
-  <details class="abo-panel__details">
-    <summary>Neues dazu per Mail</summary>
-    <form class="abo-form" method="post" action={action}>
-      <input type="hidden" name="filter_pfad" value={saved.filterPath}>
-      <input
-        type="hidden"
-        name="filter_version"
-        value={String(saved.filterVersion)}
-      >
-      <label for={emailId}>E-Mail</label>
-      <input
-        id={emailId}
-        name="email"
-        type="email"
-        autocomplete="email"
-        required
-      >
-      <fieldset>
-        <legend>Wie oft?</legend>
-        <div class="abo-optionen">
-          <label>
-            <input name="frequenz" type="radio" value="woechentlich" required>
-            Wöchentlich
-          </label>
-          <label>
-            <input name="frequenz" type="radio" value="monatlich">
-            Monatlich
-          </label>
-        </div>
-      </fieldset>
-      <div class="abo-hp">
-        <label for={honeypotId}>Firma</label>
-        <input
-          id={honeypotId}
-          name="firma"
-          type="text"
-          tabindex="-1"
-          autocomplete="off"
-        >
+    <div class="abo-kanal abo-panel__calendar">
+      <span class="abo-kanal__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+        </svg>
+      </span>
+      <div class="abo-kanal__inhalt">
+        <h3>Im Kalender</h3>
+        <p>
+          Alle passenden Termine erscheinen in deinem Kalender und bleiben von
+          selbst aktuell.
+        </p>
+        <p class="abo-kanal__aktion">
+          <a class="abo-knopf abo-knopf--primaer" href={calendarSubscribeHref}>
+            Kalender abonnieren
+          </a>
+        </p>
+        <p class="abo-kanal__fein">
+          Google Kalender:{" "}
+          <a href={calendarCopyHref} data-abo-kopieren>Kalenderadresse</a>{" "}
+          kopieren und unter «Per URL hinzufügen» einfügen.
+        </p>
       </div>
-      <button type="submit">Bestätigungslink senden</button>
-    </form>
-  </details>
+    </div>
+  )}
+  <div class="abo-kanal">
+    <span class="abo-kanal__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M3 5h18v14H3zM3 6l9 7 9-7"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+      </svg>
+    </span>
+    <div class="abo-kanal__inhalt">
+      <h3>Per Mail</h3>
+      <p>Wir schreiben dir, wenn Neues dazukommt.</p>
+      <form class="abo-form" method="post" action={action}>
+        <input type="hidden" name="filter_pfad" value={saved.filterPath}>
+        <input
+          type="hidden"
+          name="filter_version"
+          value={String(saved.filterVersion)}
+        >
+        <label for={emailId}>E-Mail</label>
+        <input
+          id={emailId}
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+        >
+        <fieldset>
+          <legend>Wie oft?</legend>
+          <div class="abo-optionen">
+            <label>
+              <input
+                name="frequenz"
+                type="radio"
+                value="woechentlich"
+                required
+                checked
+              >
+              Wöchentlich
+            </label>
+            <label>
+              <input name="frequenz" type="radio" value="monatlich">
+              Monatlich
+            </label>
+          </div>
+        </fieldset>
+        <div class="abo-hp">
+          <label for={honeypotId}>Firma</label>
+          <input
+            id={honeypotId}
+            name="firma"
+            type="text"
+            tabindex="-1"
+            autocomplete="off"
+          >
+        </div>
+        <button type="submit" class="abo-knopf abo-knopf--primaer">
+          Bestätigungslink senden
+        </button>
+      </form>
+      <p class="abo-kanal__fein">
+        Kein Konto nötig. Jede Mail hat einen Link zum Abbestellen.
+      </p>
+    </div>
+  </div>
 </section>
