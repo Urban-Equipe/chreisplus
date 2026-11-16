@@ -8,4 +8,10 @@ DTEND:20260812T220000Z
 ORGANIZER;CN=KulturBox Höngg:mailto:info@kulturbox.example
 DESCRIPTION:Veranstalter: should not override CN
 END:VEVENT
+BEGIN:VEVENT
+UID:encoded-cn
+SUMMARY:Mamas Mitenand
+DTSTART:20260812T190000Z
+ORGANIZER;CN="Quartierzentrum Sch%C3%BCtze":mailto:qz@example.org
+END:VEVENT
 END:VCALENDAR

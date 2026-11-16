@@ -38,9 +38,12 @@ function pagefindScriptUrl(base: string): string {
 function loadPagefind(base: string): Promise<PagefindModule> {
   if (!pagefindPromise) {
     const url = pagefindScriptUrl(base);
-    pagefindPromise = import(/* @vite-ignore */ url).then(
-      (mod) => mod as PagefindModule,
-    );
+    pagefindPromise = import(/* @vite-ignore */ url)
+      .then((mod) => mod as PagefindModule)
+      .catch((err: unknown) => {
+        pagefindPromise = null;
+        throw err;
+      });
   }
   return pagefindPromise;
 }
@@ -136,17 +139,24 @@ export function mountSuche(opts: {
       renderResults(opts.results, opts.noneEl, opts.emptyEl, [], q);
       return;
     }
-    const pf = await loadPagefind(opts.base);
-    if (generation !== searchGeneration) return;
-    await pf.init();
-    if (generation !== searchGeneration) return;
-    const { results } = await pf.search(q);
-    if (generation !== searchGeneration) return;
-    const hits = (
-      await Promise.all(results.map(async (result) => result.data()))
-    ).filter((hit) => hitInScope(hit.meta.entitaet, scope));
-    if (generation !== searchGeneration) return;
-    renderResults(opts.results, opts.noneEl, opts.emptyEl, hits, q);
+    try {
+      const pf = await loadPagefind(opts.base);
+      if (generation !== searchGeneration) return;
+      await pf.init();
+      if (generation !== searchGeneration) return;
+      const { results } = await pf.search(q);
+      if (generation !== searchGeneration) return;
+      const hits = (
+        await Promise.all(results.map(async (result) => result.data()))
+      ).filter((hit) => hitInScope(hit.meta.entitaet, scope));
+      if (generation !== searchGeneration) return;
+      renderResults(opts.results, opts.noneEl, opts.emptyEl, hits, q);
+    } catch {
+      if (generation !== searchGeneration) return;
+      if (opts.results.childElementCount === 0 && opts.noneEl.hidden) {
+        opts.hintEl.closest("main")?.classList.remove("suche-ist-aktiv");
+      }
+    }
   }
 
   const params = new URLSearchParams(window.location.search);

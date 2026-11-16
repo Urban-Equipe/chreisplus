@@ -49,6 +49,7 @@ def test_ics_adapter_reads_organizer_cn():
         "name": "KulturBox Höngg",
         "email": "info@kulturbox.example",
     }
+    assert rows[1]["organizer"]["name"] == "Quartierzentrum Schütze"
 
 
 def test_resolver_maps_named_veranstalter_not_quelle(tmp_path: Path):

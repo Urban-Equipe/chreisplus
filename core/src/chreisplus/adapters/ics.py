@@ -5,6 +5,7 @@ import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 from icalendar import Calendar
 from icalendar.error import BrokenCalendarProperty
@@ -22,7 +23,8 @@ def _organizer(component: Any) -> dict[str, str] | None:
         return None
     params = getattr(prop, "params", None)
     cn = params.get("CN") if params is not None else None
-    name = str(cn).strip() if cn is not None else ""
+    # Some calendars percent-encode non-ASCII in CN (Sch%C3%BCtze).
+    name = unquote(str(cn)).strip() if cn is not None else ""
     if not name:
         raw = str(prop).strip()
         if raw.lower().startswith("mailto:"):
