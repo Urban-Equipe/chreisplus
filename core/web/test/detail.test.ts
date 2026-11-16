@@ -1486,8 +1486,7 @@ describe("buildSeoFiles", () => {
       "/de/open-data/",
       "/de/quellen/",
       "/de/aktivitaet/kurs/",
-      "/de/ressource/kueche/",
-      "/de/ressource/wissen/",
+      // Ressourcen URLs only forward to the website: not in the sitemap.
       "/de/treffpunkt/park/",
       "/export/treffpunkte.geojson",
       "/export/aktivitaeten.ics",

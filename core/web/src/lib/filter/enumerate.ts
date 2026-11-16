@@ -96,7 +96,7 @@ export function staticFilterPathsWithHits(
       paths.push({ params: { pfad: page1 } });
       seen.add(page1);
     }
-    if (mount === "liste") {
+    if (mount === "liste" && state.typ !== "ressource") {
       for (let n = 2; n <= totalPages; n += 1) {
         const pfad = serializeFilterPath({ ...state, page: n }).join("/");
         if (!seen.has(pfad)) {

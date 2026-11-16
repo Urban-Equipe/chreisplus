@@ -26,13 +26,6 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "Wöchentlich",
         "https://example.org/woche",
       ],
-      [
-        "ressource",
-        "kueche",
-        "rs_kueche",
-        "Küche",
-        "https://example.org/kueche",
-      ],
     ]) {
       const html = readFileSync(
         join(clientDist, "de", type, slug, "index.html"),

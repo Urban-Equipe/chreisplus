@@ -13,11 +13,8 @@ import { resolveNow } from "../zeit/now";
 import { slugOf } from "./accessors";
 import { canonicalUrl, entityPath, type RoutedType } from "./paths";
 
-const ROUTED_TYPES = new Set<RoutedType>([
-  "treffpunkt",
-  "aktivitaet",
-  "ressource",
-]);
+// Ressourcen are left out: their URL only forwards to their own website.
+const ROUTED_TYPES = new Set<RoutedType>(["treffpunkt", "aktivitaet"]);
 
 function escapeXml(value: string): string {
   return value

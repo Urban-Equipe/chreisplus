@@ -52,7 +52,9 @@ export function listLocs(
       continue;
     }
     const ofType = sortByTitelDe(entities.filter((e) => e.entitaet === type));
-    const { totalPages } = paginate(ofType, PAGE_SIZE, 1);
+    // Ressourcen are one page of sections.
+    const { totalPages } =
+      type === "ressource" ? { totalPages: 1 } : paginate(ofType, PAGE_SIZE, 1);
     for (let page = 1; page <= totalPages; page += 1) {
       locs.push(canonicalUrl(listPagePath(type, page, base), site));
     }
@@ -61,6 +63,10 @@ export function listLocs(
   const typs: (ListType | null)[] = [...LIST_TYPES, null];
   for (const kat of kategorien) {
     for (const typ of typs) {
+      // The Ressourcen page filters by Ort only.
+      if (typ === "ressource") {
+        continue;
+      }
       const state: FilterState = {
         typ,
         kategorien: [kat.key],

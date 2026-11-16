@@ -85,15 +85,6 @@ describe("EintragsKarte theming", () => {
     );
     expect(smiley).toContain('class="entry-card__tint"');
     expect(smiley).toContain("smileySvg(layout)");
-    const fallback = readFileSync(
-      join(webRoot, "src/components/TypeFallback.astro"),
-      "utf8",
-    );
-    expect(fallback).toContain(
-      'class="entry-card__circle entry-card__circle--lg"',
-    );
-    expect(fallback).toContain('class="entry-card__illustration"');
-    expect(fallback).toContain("illustrationSrc");
     expect(component).toContain("timeOverlay.startIso");
     expect(component).toContain("timeOverlay.endeIso");
   });
@@ -210,15 +201,15 @@ describe("EintragsKarte theming", () => {
   });
 
   it("gives every detail type a themed hero and marker link", () => {
+    // Ressourcen only forward to their website: a plain hero, no photo.
     const ressource = readFileSync(
       join(webRoot, "src/pages/de/ressource/[slug].astro"),
       "utf8",
     );
-    expect(ressource).toContain('class="detail-hero');
+    expect(ressource).toContain('class="detail-hero"');
     expect(ressource).toContain('class="marker-link"');
     expect(ressource).toContain("<ThemeStyles />");
-    expect(ressource).toContain("detail-hero__media");
-    expect(ressource).toContain("BildNachweis");
+    expect(ressource).toContain('http-equiv="refresh"');
 
     const banner = readFileSync(
       join(webRoot, "src/components/DetailBanner.astro"),

@@ -101,15 +101,19 @@ export function applyFilter(
     if (!matchesKategorien(entity, state.kategorien)) {
       return false;
     }
-    if (state.quartier !== null) {
-      const name = effectiveQuartier(entity, byId);
-      if (name === null || slugifyQuartier(name) !== state.quartier) {
+    const ortName =
+      state.quartier !== null || kreisSlugs !== null
+        ? effectiveQuartier(entity, byId)
+        : null;
+    // A Ressource with no Quartier serves the whole city: it stays in every Ort.
+    const citywide = entity.entitaet === "ressource" && ortName === null;
+    if (state.quartier !== null && !citywide) {
+      if (ortName === null || slugifyQuartier(ortName) !== state.quartier) {
         return false;
       }
     }
-    if (kreisSlugs !== null) {
-      const name = effectiveQuartier(entity, byId);
-      if (name === null || !kreisSlugs.has(slugifyQuartier(name))) {
+    if (kreisSlugs !== null && !citywide) {
+      if (ortName === null || !kreisSlugs.has(slugifyQuartier(ortName))) {
         return false;
       }
     }

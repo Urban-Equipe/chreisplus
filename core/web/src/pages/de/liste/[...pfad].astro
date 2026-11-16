@@ -1,6 +1,7 @@
 ---
 // Hit-path enumeration: filter-prerender integration (getStaticPaths ignored when prerender = false).
 import ListeSeite from "../../../components/ListeSeite.astro";
+import RessourcenSeite from "../../../components/RessourcenSeite.astro";
 import { indexById } from "../../../lib/detail/related";
 import {
   kreisNumbers,
@@ -9,6 +10,7 @@ import {
 } from "../../../lib/export/load-config";
 import { applyFilter } from "../../../lib/filter/apply";
 import { parseFilterPath } from "../../../lib/filter/parse";
+import { filterPagePath } from "../../../lib/filter/paths";
 import { PAGE_SIZE } from "../../../lib/liste/constants";
 import { paginate } from "../../../lib/liste/paginate";
 import { sortByTitelDe } from "../../../lib/liste/sort";
@@ -40,6 +42,14 @@ if (state === null) {
   return new Response(null, { status: 404, statusText: "Not Found" });
 }
 
+// Ressourcen are one page of sections: an old page number goes to page one.
+if (state.typ === "ressource" && state.page > 1) {
+  return Astro.redirect(
+    filterPagePath({ ...state, page: 1 }, import.meta.env.BASE_URL),
+    301,
+  );
+}
+
 const entities = loadEntities(instanceDir);
 const byId = indexById(entities);
 const now = resolveNow();
@@ -49,9 +59,13 @@ const filtered = applyFilter(entities, state, byId, {
   quartiere,
 });
 const slice = paginate(sortByTitelDe(filtered), PAGE_SIZE, state.page);
-if (state.page > slice.totalPages) {
+if (state.typ !== "ressource" && state.page > slice.totalPages) {
   return new Response(null, { status: 404, statusText: "Not Found" });
 }
 ---
 
-<ListeSeite state={state} />
+{state.typ === "ressource" ? (
+  <RessourcenSeite state={state} />
+) : (
+  <ListeSeite state={state} />
+)}

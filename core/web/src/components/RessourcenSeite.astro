@@ -1,0 +1,198 @@
+---
+import { canonicalUrl } from "../lib/detail/paths";
+import { indexById } from "../lib/detail/related";
+import { parseSiteOrigin } from "../lib/detail/site";
+import {
+  loadKategorien,
+  loadQuartierBounds,
+  loadQuartiere,
+} from "../lib/export/load-config";
+import { applyFilter } from "../lib/filter/apply";
+import {
+  filterHeading,
+  filterMetaDescription,
+  filterPageTitle,
+} from "../lib/filter/heading";
+import { filterPagePath } from "../lib/filter/paths";
+import { type FilterState, filterIsIndexable } from "../lib/filter/state";
+import { buildMapFeatures, buildOrtKoepfe } from "../lib/karte/features";
+import { buildListJsonLd } from "../lib/liste/jsonld";
+import { loadEntities } from "../lib/load-entities";
+import { resolveInstanceDir } from "../lib/paths";
+import { KARTE_AB, ressourcenAbschnitte } from "../lib/ressource/abschnitte";
+import { loadRessourcenarten } from "../lib/ressource/arten";
+import { ressourceHref } from "../lib/ressource/link";
+import { resolveNow } from "../lib/zeit/now";
+import AboPanel from "./AboPanel.astro";
+import DetailHead from "./DetailHead.astro";
+import FilterBlatt from "./FilterBlatt.astro";
+import Header from "./Header.astro";
+import Karte from "./Karte.astro";
+import RessourceKarte from "./RessourceKarte.astro";
+import SatzTitel from "./SatzTitel.astro";
+import SiteFuss from "./SiteFuss.astro";
+import ThemeStyles from "./ThemeStyles.astro";
+import "../styles/liste.css";
+import "../styles/theme.css";
+import "../styles/ressourcen.css";
+
+interface Props {
+  /** `typ` is `ressource`. */
+  state: FilterState;
+}
+
+const { state } = Astro.props;
+const instanceDir = resolveInstanceDir(
+  process.env.CHREISPLUS_INSTANCE,
+  process.cwd(),
+);
+const entities = loadEntities(instanceDir);
+const byId = indexById(entities);
+const kategorien = loadKategorien(instanceDir);
+const quartiere = loadQuartiere(instanceDir);
+const labelByKey = new Map(kategorien.map((k) => [k.key, k.labelDe]));
+const quartierNameBySlug = new Map(quartiere.map((q) => [q.slug, q.name]));
+const filtered = applyFilter(entities, state, byId, {
+  mount: "liste",
+  now: resolveNow(),
+  quartiere,
+});
+const abschnitte = ressourcenAbschnitte(
+  filtered,
+  loadRessourcenarten(instanceDir),
+);
+const shown = abschnitte.flatMap((abschnitt) => abschnitt.eintraege);
+const base = import.meta.env.BASE_URL;
+const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
+const heading = filterHeading(state, labelByKey, quartierNameBySlug);
+const title = filterPageTitle(state, labelByKey, quartierNameBySlug);
+const description = filterMetaDescription(
+  state,
+  labelByKey,
+  quartierNameBySlug,
+);
+const canonical = canonicalUrl(filterPagePath(state, base), site);
+const jsonLd = buildListJsonLd({
+  state,
+  heading,
+  totalItems: shown.length,
+  items: shown,
+  base,
+  site,
+  externalHref: (entity) => ressourceHref(entity, byId),
+});
+const noindex = shown.length === 0 || !filterIsIndexable(state, "liste");
+const mapBounds = loadQuartierBounds(instanceDir, state.kreis ?? undefined);
+
+const bands = abschnitte.map((abschnitt) => {
+  const features = buildMapFeatures(abschnitt.eintraege, byId, base);
+  const karte =
+    features.features.length >= KARTE_AB
+      ? {
+          featuresJson: JSON.stringify(features),
+          ortKoepfeJson: JSON.stringify(
+            buildOrtKoepfe(abschnitt.eintraege, byId, base),
+          ),
+        }
+      : null;
+  return { ...abschnitt, karte, headingId: `${abschnitt.anker}-titel` };
+});
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <DetailHead
+      title={title}
+      description={description}
+      canonical={canonical}
+      jsonLd={jsonLd}
+      noindex={noindex}
+    />
+    <ThemeStyles />
+  </head>
+  <body>
+    <a class="skip-link" href="#inhalt">Zum Inhalt</a>
+    <div class="page-shell page-shell--wide">
+      <Header base={base} filterState={state} view="liste" />
+      <main id="inhalt" tabindex="-1" class="ressourcen-seite">
+        <div class="ressourcen-kopf">
+          <SatzTitel state={state} mount="ressourcen" count={null} />
+          <p class="ressourcen-lead">
+            Räume, Material, Geld, Wissen und Hilfe: alles, was du brauchst, um
+            im Quartier etwas auf die Beine zu stellen.
+          </p>
+          {bands.length > 1 && (
+            <nav class="ressourcen-sprung" aria-label="Kategorien">
+              <ul>
+                {bands.map((band) => (
+                  <li>
+                    <a href={`#${band.anker}`}>
+                      {band.art.titelDe}
+                      <span class="ressourcen-sprung__zahl">
+                        {band.eintraege.length}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </div>
+        {bands.length === 0 && (
+          <p class="ressourcen-leer">Hier gibt es noch keine Ressourcen.</p>
+        )}
+        {bands.map((band) => (
+          <section
+            id={band.anker}
+            class:list={[
+              "ressourcen-band",
+              band.grund === "hell" && "ressourcen-band--hell",
+            ]}
+            aria-labelledby={band.headingId}
+            data-ressourcen-band
+          >
+            <div class="ressourcen-band__raster">
+              <div class="ressourcen-band__kopf">
+                <h2 id={band.headingId}>{band.art.titelDe}</h2>
+                <p>{band.art.beschreibungDe}</p>
+              </div>
+              <div class="ressourcen-band__inhalt">
+                {band.karte !== null && (
+                  <div class="ressourcen-band__karte">
+                    <Karte
+                      featuresJson={band.karte.featuresJson}
+                      styleUrl={`${base}karte/basemap-style.json`}
+                      containerId={`${band.anker}-karte`}
+                      initialBounds={mapBounds}
+                      mode="area"
+                      listHint={true}
+                      ortKoepfeJson={band.karte.ortKoepfeJson}
+                    />
+                  </div>
+                )}
+                <ul class="ressource-karten" data-ressource-karten>
+                  {band.eintraege.map((entity) => (
+                    <RessourceKarte entity={entity} byId={byId} />
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+        ))}
+        <AboPanel
+          state={state}
+          mount="liste"
+          base={base}
+          labelByKey={labelByKey}
+          quartierNameBySlug={quartierNameBySlug}
+          empty={shown.length === 0}
+          satz
+        />
+        <FilterBlatt state={state} base={base} mount="ressourcen" />
+      </main>
+      <SiteFuss base={base} />
+    </div>
+    <script src="../scripts/ressourcen-client.ts"></script>
+  </body>
+</html>

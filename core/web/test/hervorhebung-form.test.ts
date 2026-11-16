@@ -10,15 +10,6 @@ function readWeb(relativePath: string): string {
 }
 
 describe("highlight form on detail pages", () => {
-  it("places the form before the correction form on the Ressource page", () => {
-    const astro = readWeb("src/pages/de/ressource/[slug].astro");
-    const highlight = astro.indexOf("<HervorhebenForm");
-    const korrektur = astro.indexOf("<KorrekturhinweisForm");
-    expect(highlight).toBeGreaterThan(-1);
-    expect(korrektur).toBeGreaterThan(highlight);
-    expect(astro).toContain('entityTyp="ressource"');
-  });
-
   it.each([
     ["src/pages/de/treffpunkt/[slug].astro", "treffpunkt"],
     ["src/pages/de/aktivitaet/[slug].astro", "aktivitaet"],

@@ -13,9 +13,12 @@ export type SentencePart =
       ariaLabel: string;
     };
 
+/** `ressourcen`: the sectioned Ressourcen page, which filters by Ort only. */
+export type SentenceMount = "karte" | "agenda" | "ressourcen";
+
 export type FilterSentenceArgs = {
   state: FilterState;
-  mount: "karte" | "agenda";
+  mount: SentenceMount;
   count: number | null;
   von: string | null;
   today: string;
@@ -212,6 +215,9 @@ export function filterSentence(args: FilterSentenceArgs): SentencePart[] {
   const parts: SentencePart[] = [];
 
   const place = placeValue(state, quartierNameBySlug, kreisByQuartierSlug);
+  if (mount === "ressourcen") {
+    return ressourcenSentence(state, place, satzByKey, labelByKey);
+  }
   const head =
     mount === "karte"
       ? `${countPrefix(state.typ, count ?? 0, mount)}${place.mid} `
@@ -244,10 +250,45 @@ export function filterSentence(args: FilterSentenceArgs): SentencePart[] {
   return parts;
 }
 
+/**
+ * "Ressourcen in [ganz Zürich]": no count, since the page has no single number.
+ * The page filters by Ort only; an old category URL still names its category,
+ * as plain text because the Filter-Blatt has no category section there.
+ */
+function ressourcenSentence(
+  state: FilterState,
+  place: { mid: "im" | "in"; text: string; ariaLabel: string },
+  satzByKey: Map<string, string>,
+  labelByKey: Map<string, string>,
+): SentencePart[] {
+  const parts: SentencePart[] = [
+    { kind: "text", text: `${LIST_HEADING.ressource} ${place.mid} ` },
+    {
+      kind: "value",
+      text: place.text,
+      section: "ort",
+      ariaLabel: place.ariaLabel,
+    },
+  ];
+  if (state.kategorien.length > 0) {
+    const text = categoryParts(state.kategorien, satzByKey, labelByKey)
+      .map((part) => part.text)
+      .join("");
+    parts.push({ kind: "text", text });
+  }
+  return parts;
+}
+
 export function filterSummary(args: FilterSentenceArgs): string {
   const { state, mount, quartierNameBySlug } = args;
 
-  const pieces: string[] = [mount === "karte" ? "Karte" : "Agenda"];
+  const pieces: string[] = [
+    mount === "karte"
+      ? "Karte"
+      : mount === "agenda"
+        ? "Agenda"
+        : LIST_HEADING.ressource,
+  ];
   if (state.kreis !== null) {
     pieces.push(`Kreis ${state.kreis}`);
   }

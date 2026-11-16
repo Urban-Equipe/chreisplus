@@ -1,0 +1,58 @@
+---
+import { beschreibungDe, titelDe } from "../lib/detail/accessors";
+import { capBeschreibung } from "../lib/detail/format";
+import { ressourceHref, shortlink } from "../lib/ressource/link";
+import type { JoinedEntity } from "../lib/types";
+import "../styles/ressourcen.css";
+
+interface Props {
+  entity: JoinedEntity;
+  byId: Map<string, JoinedEntity>;
+  heading?: "h2" | "h3" | "h4";
+}
+
+const { entity, byId, heading: Heading = "h3" } = Astro.props;
+const href = ressourceHref(entity, byId);
+const titel = titelDe(entity);
+const text = beschreibungDe(entity);
+const beschreibung = text === null ? null : capBeschreibung(text);
+---
+
+<li class="ressource-karte__item" data-entity-id={entity.id}>
+  <article
+    class:list={["ressource-karte", href !== null && "ressource-karte--link"]}
+  >
+    <span class="ressource-karte__streifen" aria-hidden="true"></span>
+    <div class="ressource-karte__body">
+      <Heading class="ressource-karte__titel">
+        {href === null ? (
+          titel
+        ) : (
+          <a href={href}>
+            {titel}<span class="visually-hidden">, externe Website</span>
+          </a>
+        )}
+      </Heading>
+      {beschreibung !== null && (
+        <p class="ressource-karte__text">{beschreibung}</p>
+      )}
+      {href !== null && (
+        <div class="ressource-karte__fuss">
+          <span class="marker-link ressource-karte__host">{shortlink(href)}</span>
+          <span class="ressource-karte__pfeil" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="M7 17 17 7M9 7h8v8"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="square"
+                stroke-linejoin="miter"
+              />
+            </svg>
+          </span>
+        </div>
+      )}
+    </div>
+  </article>
+</li>

@@ -84,7 +84,8 @@ export function aboScopeSentence(
 ): string {
   const parts = filterSentence({
     state: { ...state, zeit: null },
-    mount: "agenda",
+    // Ressourcen have no themes: “Ressourcen im Kreis 4”.
+    mount: state.typ === "ressource" ? "ressourcen" : "agenda",
     count: null,
     von: null,
     today: "1970-01-01",

@@ -4,6 +4,7 @@ import { agendaFilterPath } from "../agenda/paths";
 import { todayDayKey } from "../agenda/week";
 import { karteFilterPath } from "../karte/paths";
 import { LIST_TYPES, type ListType } from "../liste/constants";
+import { filterPagePath } from "./paths";
 import type { FilterState, ZeitFacette } from "./state";
 
 const TYPE_SET = new Set<string>(LIST_TYPES);
@@ -138,19 +139,41 @@ function parseZeit(raw: string | null | undefined): ZeitFacette | null {
   return null;
 }
 
+/** Where the Filter-Blatt was opened; `ressourcen` filters by Ort only. */
+export type FilterQueryMount = "karte" | "agenda" | "ressourcen";
+
+/** The path a Filter-Blatt submission goes to. */
+export function filterQueryPath(
+  query: { mount: FilterQueryMount; state: FilterState; von: string | null },
+  base: string,
+): string {
+  if (query.mount === "agenda") {
+    return agendaFilterPath(query.state, base, query.von);
+  }
+  if (query.mount === "ressourcen") {
+    return filterPagePath(query.state, base);
+  }
+  return karteFilterPath(query.state, base);
+}
+
 export function readFilterQuery(
   params: URLSearchParams,
   ctx: FilterRedirectContext,
-): { mount: "karte" | "agenda"; state: FilterState; von: string | null } {
-  const mount = params.get("mount") === "agenda" ? "agenda" : "karte";
+): { mount: FilterQueryMount; state: FilterState; von: string | null } {
+  const rawMount = params.get("mount");
+  const mount: FilterQueryMount =
+    rawMount === "agenda" || rawMount === "ressourcen" ? rawMount : "karte";
   const place = parseOrt(
     params.get("ort"),
     ctx.quartierSlugs,
     ctx.allowedKreis,
   );
   const state: FilterState = {
-    typ: parseTyp(params.get("typ")),
-    kategorien: parseKategorien(params.getAll("kategorie"), ctx.allowedKeys),
+    typ: mount === "ressourcen" ? "ressource" : parseTyp(params.get("typ")),
+    kategorien:
+      mount === "ressourcen"
+        ? []
+        : parseKategorien(params.getAll("kategorie"), ctx.allowedKeys),
     quartier: place.quartier,
     kreis: place.kreis,
     zeit: mount === "karte" ? parseZeit(params.get("zeit")) : null,
@@ -167,9 +190,5 @@ export function filterRedirectLocation(
   params: URLSearchParams,
   ctx: FilterRedirectContext,
 ): string {
-  const query = readFilterQuery(params, ctx);
-  if (query.mount === "agenda") {
-    return agendaFilterPath(query.state, ctx.base, query.von);
-  }
-  return karteFilterPath(query.state, ctx.base);
+  return filterQueryPath(readFilterQuery(params, ctx), ctx.base);
 }

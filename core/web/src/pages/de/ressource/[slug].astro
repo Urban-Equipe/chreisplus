@@ -1,42 +1,22 @@
 ---
+// Ressourcen have no detail page. This URL stays for old links and the site
+// search: it forwards to the Ressource's website, or, without one, shows the
+// title, the description and the way back to the Ressourcen page.
 import BeschreibungProse from "../../../components/BeschreibungProse.astro";
-import BildNachweis from "../../../components/BildNachweis.astro";
 import DetailHead from "../../../components/DetailHead.astro";
-import DetailOrt from "../../../components/DetailOrt.astro";
 import Header from "../../../components/Header.astro";
-import HervorhebenForm from "../../../components/HervorhebenForm.astro";
-import KorrekturhinweisForm from "../../../components/KorrekturhinweisForm.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
-import TypeFallback from "../../../components/TypeFallback.astro";
-import { beschreibungDe, slugOf, titelDe } from "../../../lib/detail/accessors";
-import {
-  capBeschreibung,
-  formatStandVisible,
-  provenanceQuelleLinks,
-  quelleLinkText,
-} from "../../../lib/detail/format";
-import { buildJsonLd } from "../../../lib/detail/jsonld";
-import { entityMetaDescription } from "../../../lib/detail/meta";
-import {
-  canonicalUrl,
-  entityPath,
-  staticPathsFor,
-} from "../../../lib/detail/paths";
-import { publicQuelleHref } from "../../../lib/detail/quelle-href";
-import { indexById, resolveRef } from "../../../lib/detail/related";
+import { beschreibungDe, titelDe } from "../../../lib/detail/accessors";
+import { capBeschreibung } from "../../../lib/detail/format";
+import { canonicalUrl, staticPathsFor } from "../../../lib/detail/paths";
+import { indexById } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
-import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
-import { externalLinkAttrs } from "../../../lib/external-link";
-import { buildMapFeatures } from "../../../lib/karte/features";
-import { pinColorsForEntity } from "../../../lib/karte/pin-colors";
-import { resolveMapPin } from "../../../lib/karte/resolve-pin";
-import { cardModel } from "../../../lib/liste/card";
+import { listPagePath } from "../../../lib/liste/paths";
 import { loadEntities } from "../../../lib/load-entities";
 import { resolveInstanceDir } from "../../../lib/paths";
-import { loadTheme } from "../../../lib/theme/load-theme";
+import { ressourceHref, shortlink } from "../../../lib/ressource/link";
 import "../../../styles/detail.css";
-import "../../../styles/diagnose.css";
 import "../../../styles/liste.css";
 import "../../../styles/theme.css";
 
@@ -49,70 +29,15 @@ export function getStaticPaths() {
 }
 
 const { entity, entities } = Astro.props;
-const instanceDir = resolveInstanceDir(
-  process.env.CHREISPLUS_INSTANCE,
-  process.cwd(),
-);
-const labelByKey = new Map(
-  loadKategorien(instanceDir).map((k) => [k.key, k.labelDe]),
-);
 const base = import.meta.env.BASE_URL;
 const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = titelDe(entity);
-const theme = loadTheme(instanceDir);
-const themeAssets = theme.assets;
-const quartiere = loadQuartiere(instanceDir);
-const detailModel = cardModel(
-  entity,
-  entities,
-  labelByKey,
-  base,
-  null,
-  themeAssets,
-  "detail",
-);
-const detailStyles = [
-  "--card-type: var(--color-type-ressource)",
-  "--card-circle-lg: var(--color-type-ressource-circle-lg)",
-  "--card-circle-md: var(--color-type-ressource-circle-md)",
-  "--card-circle-sm: var(--color-type-ressource-circle-sm)",
-  "--marker-bg: var(--color-primary)",
-].join(";");
 const rawBeschreibung = beschreibungDe(entity);
-const capped =
-  rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
-const canonical = canonicalUrl(
-  entityPath("ressource", slugOf(entity), base),
-  site,
-);
-const jsonLd = buildJsonLd({ entity, entities, base, site });
-const standVisible = formatStandVisible(entity.last_seen ?? null);
-const byId = indexById(entities);
-const sourceUrl = publicQuelleHref(entity, byId);
-const provenanceLinks = provenanceQuelleLinks(entity);
-const quelleLinks =
-  provenanceLinks.length > 0
-    ? provenanceLinks
-    : sourceUrl === null
-      ? []
-      : [{ href: sourceUrl, text: quelleLinkText(sourceUrl) }];
-const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
-const treffpunktOk =
-  treffpunkt !== null && treffpunkt.entitaet === "treffpunkt"
-    ? treffpunkt
-    : null;
-const pin = resolveMapPin(entity, byId, base);
-const showOrt = treffpunktOk !== null || pin !== null;
-const description = entityMetaDescription({
-  type: "ressource",
-  title,
-  beschreibung: capped,
-  place: treffpunktOk === null ? null : titelDe(treffpunktOk),
-});
-const pins = pinColorsForEntity(entity.entitaet, {
-  ink: theme.neutrals.ink,
-  types: theme.types,
-});
+const description =
+  rawBeschreibung === null ? title : capBeschreibung(rawBeschreibung);
+const ziel = ressourceHref(entity, indexById(entities));
+const ressourcenPath = listPagePath("ressource", 1, base);
+const canonical = ziel ?? canonicalUrl(ressourcenPath, site);
 ---
 
 <!doctype html>
@@ -122,8 +47,9 @@ const pins = pinColorsForEntity(entity.entitaet, {
       title={title}
       description={description}
       canonical={canonical}
-      jsonLd={jsonLd ?? undefined}
+      noindex
     />
+    {ziel !== null && <meta http-equiv="refresh" content={`0; url=${ziel}`} />}
     <ThemeStyles />
     <meta data-pagefind-meta="entitaet[content]" content="ressource">
   </head>
@@ -133,87 +59,26 @@ const pins = pinColorsForEntity(entity.entitaet, {
       <Header base={base} activeType="ressource" />
       <main id="inhalt" tabindex="-1">
         <div class="page-shell page-shell--detail-prose">
-          <div class="detail-hero" style={detailStyles} data-pagefind-body>
-            {detailModel.image.kind === "url" && (
-              <div class="detail-hero__media">
-                <img class="detail-hero__bild" src={detailModel.image.src} alt={detailModel.image.alt} />
-                <BildNachweis nachweis={detailModel.imageNachweis} pageUrl={Astro.url.href} />
-              </div>
-            )}
-            {detailModel.image.kind === "tint" && (
-              <TypeFallback
-                entityId={detailModel.id}
-                illustrationSrc={detailModel.illustrationSrc}
-                class="detail-hero__bild detail-hero__bild--tint"
-              />
-            )}
+          <div class="detail-hero" data-pagefind-body>
             <h1>{title}</h1>
-            {rawBeschreibung !== null && (
-              <BeschreibungProse text={rawBeschreibung} />
-            )}
-            {treffpunktOk !== null && (
+            {ziel !== null ? (
               <p>
-                <a href={entityPath("treffpunkt", slugOf(treffpunktOk), base)}>
-                  {titelDe(treffpunktOk)}
-                </a>
+                Diese Ressource findest du auf ihrer eigenen Website.
+              </p>
+            ) : (
+              rawBeschreibung !== null && (
+                <BeschreibungProse text={rawBeschreibung} />
+              )
+            )}
+            {ziel !== null && (
+              <p>
+                <a class="marker-link" href={ziel}>Weiter zu {shortlink(ziel)}</a>
               </p>
             )}
-            {quelleLinks.map((link) => (
-              <p>
-                Quelle: <a class="marker-link" href={link.href} {...externalLinkAttrs(link.href, Astro.url.href)}>{link.text}</a>
-              </p>
-            ))}
-            <p>
-              {entity.last_seen ? (
-                <>
-                  Stand: <time datetime={entity.last_seen}>{formatStandVisible(entity.last_seen)}</time>
-                </>
-              ) : (
-                "Stand unbekannt"
-              )}
+            <p data-pagefind-ignore>
+              <a href={ressourcenPath}>Alle Ressourcen</a>
             </p>
           </div>
-          <HervorhebenForm
-            base={base}
-            eintragId={entity.id}
-            entityTyp="ressource"
-          />
-        </div>
-        {showOrt && (
-          <DetailOrt
-            card={
-              treffpunktOk !== null
-                ? cardModel(
-                    treffpunktOk,
-                    entities,
-                    labelByKey,
-                    base,
-                    null,
-                    themeAssets,
-                    "card",
-                    quartiere,
-                  )
-                : null
-            }
-            featuresJson={
-              pin !== null
-                ? JSON.stringify(buildMapFeatures([entity], byId, base))
-                : null
-            }
-            styleUrl={`${base}karte/basemap-style.json`}
-            pinColor={pins.pinColor}
-            pinStrokeColor={pins.pinStrokeColor}
-          />
-        )}
-        <div class="page-shell page-shell--detail-prose detail-sheet">
-          <KorrekturhinweisForm
-            base={base}
-            eintragId={entity.id}
-            titel={title}
-            sourceLabel={entity.source}
-            sourceUrl={sourceUrl}
-            standVisible={standVisible}
-          />
         </div>
       </main>
       <SiteFuss base={base} />

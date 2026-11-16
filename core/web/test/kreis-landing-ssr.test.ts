@@ -266,7 +266,8 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain('aria-label="Hervorhebungen"');
       expect(html).toContain("Zufallstreffer");
       expect(html).toContain("/de/treffpunkt/park/");
-      expect(html).toContain("/de/ressource/kueche/");
+      // A Ressource highlight links to its own website.
+      expect(html).toContain("https://example.org/kueche");
       expect(html).toContain("data-karte");
       expect(html).not.toContain('class="karte-legende"');
       expect(html).toContain('href="/de/agenda/aktivitaet/"');

@@ -210,6 +210,7 @@ def test_all_zuerich_opendata_sources_load_without_network():
         "path": "properties.bemerkung",
         "transform": TEXT_CLEANUP,
     }
+    assert nachbarschaftshilfe.mapping["weblokalisierung"] == "properties.www"
 
     assert tourismus.id == "zuerich-tourismus"
     assert tourismus.adapter == "rest"

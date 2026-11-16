@@ -1,4 +1,5 @@
 ---
+import { indexById } from "../lib/detail/related";
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { loadHervorhebung } from "../lib/hervorhebung/config";
 import { highlightCards } from "../lib/hervorhebung/model";
@@ -33,6 +34,7 @@ const cards = highlightCards(
   }),
   kategorien,
   import.meta.env.BASE_URL,
+  indexById(entities),
 );
 ---
 

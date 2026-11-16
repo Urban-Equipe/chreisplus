@@ -1,7 +1,5 @@
-import { agendaFilterPath } from "../lib/agenda/paths";
-import { readFilterQuery } from "../lib/filter/redirect";
+import { filterQueryPath, readFilterQuery } from "../lib/filter/redirect";
 import type { FilterState } from "../lib/filter/state";
-import { karteFilterPath } from "../lib/karte/paths";
 import {
   LIST_HEADING,
   type ListType,
@@ -220,11 +218,10 @@ function redirectContext(form: HTMLFormElement, meta: SheetMeta) {
 export function filterSheetPath(form: HTMLFormElement, search: string): string {
   const meta = sheetMeta(form.ownerDocument);
   const query = readFilterQuery(formParams(form), redirectContext(form, meta));
-  const path =
-    query.mount === "agenda"
-      ? agendaFilterPath(query.state, form.dataset.base ?? "/", query.von)
-      : karteFilterPath(query.state, form.dataset.base ?? "/");
-  return withKarteVoll(path, search);
+  return withKarteVoll(
+    filterQueryPath(query, form.dataset.base ?? "/"),
+    search,
+  );
 }
 
 function submitLabel(typ: ListType | null, count: number): string {

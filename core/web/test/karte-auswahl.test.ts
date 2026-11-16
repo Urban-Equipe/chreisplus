@@ -632,7 +632,6 @@ describe("pin card markup and wiring", () => {
       );
     }
     for (const path of [
-      "src/components/DetailOrt.astro",
       "src/pages/de/treffpunkt/[slug].astro",
       "src/pages/de/aktivitaet/[slug].astro",
     ]) {
