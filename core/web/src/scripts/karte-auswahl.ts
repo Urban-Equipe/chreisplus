@@ -127,10 +127,12 @@ export function ressourcePinCard(
   link.className = "ressource-pin__ziel";
   link.setAttribute("href", href);
   const label = doc.createElement("span");
-  label.textContent = typeof ziel === "string" ? ziel : "Mehr erfahren";
+  const website = typeof ziel === "string";
+  label.textContent = website ? ziel : "Mehr erfahren";
+  // Without a website the link goes to the Chreis+ forwarding page.
   const context = doc.createElement("span");
   context.className = "visually-hidden";
-  context.textContent = `, Website von ${titel}`;
+  context.textContent = website ? `, Website von ${titel}` : ` über ${titel}`;
   const pfeil = doc.createElement("span");
   pfeil.className = "ressource-pin__pfeil";
   pfeil.setAttribute("aria-hidden", "true");

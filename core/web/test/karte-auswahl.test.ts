@@ -795,6 +795,11 @@ describe("ressourcePinCard", () => {
       card.querySelector(".ressource-pin__ziel")?.querySelector("span")
         ?.textContent,
     ).toBe("Mehr erfahren");
+    expect(
+      card
+        .querySelector(".ressource-pin__ziel")
+        ?.querySelector(".visually-hidden")?.textContent,
+    ).toBe(" über Nachbarschaftshilfe Enge");
   });
 
   it("needs a title and a link", () => {
