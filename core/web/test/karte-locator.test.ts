@@ -4,7 +4,7 @@ import type { FeatureCollection } from "geojson";
 import { describe, expect, it } from "vitest";
 import { pinColorsForEntity } from "../src/lib/karte/pin-colors";
 import {
-  clusterCountLayer,
+  clusterMarkerLayer,
   dismissCards,
   featuresOfType,
   fitBoundsThenApplyModeZoom,
@@ -82,9 +82,9 @@ describe("locator vs browse map mode", () => {
     expect(karteAddsClusterUi("area", 41)).toBe(true);
   });
 
-  it("prints the full count in marker text, shifted with the circle", () => {
-    expect(clusterCountLayer("treffpunkt", "#231F20", [0, 0])).toMatchObject({
-      id: "cluster-count-treffpunkt",
+  it("prints the full count on the marker, shifted with the disc", () => {
+    expect(clusterMarkerLayer("treffpunkt", "#231F20", [0, 0])).toMatchObject({
+      id: "clusters-treffpunkt",
       type: "symbol",
       source: "pins-treffpunkt",
       filter: ["has", "point_count"],
@@ -92,15 +92,17 @@ describe("locator vs browse map mode", () => {
         "text-field": "{point_count}",
         "text-font": ["Roboto Black"],
         "text-size": 14,
+        "symbol-z-order": "source",
       },
       paint: {
         "text-color": "#231F20",
         "text-translate": [0, 0],
+        "icon-translate": [0, 0],
       },
     });
     expect(
-      clusterCountLayer("aktivitaet", "#FFFFFF", [16, -12]).paint?.[
-        "text-translate"
+      clusterMarkerLayer("aktivitaet", "#FFFFFF", [16, -12]).paint?.[
+        "icon-translate"
       ],
     ).toEqual([16, -12]);
   });
