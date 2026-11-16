@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-04T18:46:35Z",
+  "generatedAt": "2026-11-16T16:45:00Z",
   "title": "Design System: Chreis+",
   "extensions": {
     "colorMeta": {
@@ -49,51 +49,6 @@
           "#EFEFEF"
         ]
       },
-      "standard-aktivitaet": {
-        "role": "primary",
-        "displayName": "Aktivität",
-        "canonical": "#FFF0A0",
-        "tonalRamp": [
-          "#47432D",
-          "#857D53",
-          "#B8AD73",
-          "#E0D38D",
-          "#FFF0A0",
-          "#FFF4BB",
-          "#FFF8D0",
-          "#FFFBE4"
-        ]
-      },
-      "standard-ressource": {
-        "role": "primary",
-        "displayName": "Ressource",
-        "canonical": "#AF91B8",
-        "tonalRamp": [
-          "#312934",
-          "#5B4B60",
-          "#7E6884",
-          "#9A80A2",
-          "#AF91B8",
-          "#C5B0CC",
-          "#D7C8DC",
-          "#E9E0EB"
-        ]
-      },
-      "standard-treffpunkt": {
-        "role": "primary",
-        "displayName": "Treffpunkt",
-        "canonical": "#AFC89B",
-        "tonalRamp": [
-          "#31382B",
-          "#5B6851",
-          "#7E9070",
-          "#9AB088",
-          "#AFC89B",
-          "#C5D7B7",
-          "#D7E4CD",
-          "#E9F0E3"
-        ]
-      },
       "primary": {
         "role": "primary",
         "displayName": "Primary",
@@ -123,16 +78,61 @@
           "#E5F4FA",
           "#F0F9FC"
         ]
+      },
+      "aktivitaet": {
+        "role": "type",
+        "displayName": "Aktivität",
+        "canonical": "#FFF0A0",
+        "tonalRamp": [
+          "#47432D",
+          "#857D53",
+          "#B8AD73",
+          "#E0D38D",
+          "#FFF0A0",
+          "#FFF4BB",
+          "#FFF8D0",
+          "#FFFBE4"
+        ]
+      },
+      "ressource": {
+        "role": "type",
+        "displayName": "Ressource",
+        "canonical": "#AF91B8",
+        "tonalRamp": [
+          "#312934",
+          "#5B4B60",
+          "#7E6884",
+          "#9A80A2",
+          "#AF91B8",
+          "#C5B0CC",
+          "#D7C8DC",
+          "#E9E0EB"
+        ]
+      },
+      "treffpunkt": {
+        "role": "type",
+        "displayName": "Treffpunkt",
+        "canonical": "#AFC89B",
+        "tonalRamp": [
+          "#31382B",
+          "#5B6851",
+          "#7E9070",
+          "#9AB088",
+          "#AFC89B",
+          "#C5D7B7",
+          "#D7E4CD",
+          "#E9F0E3"
+        ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "HL1",
-        "purpose": "Type-group titles and page headings: Roboto Black, ALL CAPS, type-colour underline."
+        "purpose": "Type-group titles and headings: Roboto Black, versal (uppercase), line-height 0.95."
       },
       "headline": {
         "displayName": "HL2",
-        "purpose": "Nav category items and subheads: Roboto Black, lowercase."
+        "purpose": "Nav category items: Roboto Black, lowercase."
       },
       "title": {
         "displayName": "Card title",
@@ -160,7 +160,7 @@
       {
         "name": "circle",
         "value": "0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink) 28%, transparent)",
-        "purpose": "Circles on the start page and on card fallbacks."
+        "purpose": "Decorative circles on the start page, the Ressource detail-hero fallback, and the footer. Ink at 28%. Not the Eintrags-Karte fallback."
       }
     ],
     "motion": [
@@ -205,9 +205,9 @@
         "purpose": "Photo zoom to 1.04 on card hover."
       },
       {
-        "name": "card-circles",
+        "name": "card-smiley",
         "value": "420ms cubic-bezier(0.3, 0.7, 0.2, 1)",
-        "purpose": "Fallback circles drift."
+        "purpose": "On a card fallback the smile tilts and the plus turns. The smiley stays still when prefers-reduced-motion."
       }
     ],
     "breakpoints": [
@@ -239,22 +239,22 @@
       {
         "name": "detail-prose",
         "value": "48rem",
-        "purpose": "Nested reading measure on entity detail and Rechtliches / Open Data / Quellenverzeichnis (--detail-prose-max-inline). inline-size 100% so sparse children (detail locator maps) fill the column instead of shrink-wrapping."
+        "purpose": "Nested reading measure on Ressource detail and on Rechtliches / Open Data / Quellenverzeichnis (--detail-prose-max-inline). Aktivität and Treffpunkt detail use a 73rem shell instead."
       },
       {
         "name": "detail-when",
         "value": "9rem",
-        "purpose": "Aktivität detail left rail for clock/date/recurrence (--detail-when-inline). From 54rem it sits beside 48rem copy; below 54rem it stacks above copy."
+        "purpose": "Former Aktivität when-rail width. The rail is gone; date and time sit in the type strip of the title plate."
       },
       {
         "name": "detail-meta",
         "value": "14rem",
-        "purpose": "Share column on Aktivität and Treffpunkt detail (--detail-meta-inline): calendar, copy link, compact Hervorheben. From 64rem it sits beside the title; below that it stacks. Treffpunkt widens the nested prose shell by this column plus 1rem; the locator map spans that frame."
+        "purpose": "Former share column. Merken & teilen now sits in the detail sidebar; Aktivität and Treffpunkt use the 73rem shell."
       },
       {
         "name": "detail-rail",
         "value": "54rem",
-        "purpose": "Breakpoint where the Aktivität when-rail sits beside hero copy instead of stacking."
+        "purpose": "Former breakpoint for the Aktivität when-rail beside the copy. The rail is gone."
       },
       {
         "name": "map-canvas",
@@ -332,9 +332,9 @@
       "name": "Entry Card",
       "kind": "card",
       "refersTo": "entry-card",
-      "description": "Listing tile: 2px ink frame, 3:2 media, no category chip, Black caps title, optional description, neighbourhood marker and arrow. No photo: type ground and three circles, no icon and no ink-masked illustration. Hover lifts with a primary offset. The title opens detail.",
-      "html": "<article class=\"ds-card\"><div class=\"ds-card__media\"><span class=\"ds-circle ds-circle--lg\"></span><span class=\"ds-circle ds-circle--md\"></span><span class=\"ds-circle ds-circle--sm\"></span><p class=\"ds-card__time\"><time datetime=\"2026-09-25T17:00:00+02:00\">17:00</time></p></div><div class=\"ds-card__body\"><h3><a href=\"#\">Offene Werkstatt</a></h3><p>Einmal im Monat kochen wir zusammen.</p><div class=\"ds-card__foot\"><span class=\"ds-marker\">Langstrasse</span><span class=\"ds-arrow\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" /></svg></span></div></div></article>",
-      "css": ".ds-card { --card-type: var(--color-type-aktivitaet, #FFF0A0); background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #000000); color: var(--color-ink, #000000); display: flex; flex-direction: column; font-family: var(--font-sans, Roboto, system-ui, sans-serif); max-width: 22rem; position: relative; transition: transform 180ms ease, box-shadow 180ms ease; } .ds-card:hover { box-shadow: 8px 8px 0 0 var(--color-primary, #7DC8E6); transform: translate(-4px, -4px); } .ds-card:has(a:focus-visible) { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-card__media { aspect-ratio: 3 / 2; background: var(--card-type); border-block-end: 2px solid var(--color-ink, #000000); overflow: hidden; position: relative; } .ds-circle { border-radius: 50%; box-shadow: 0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink, #000000) 28%, transparent); position: absolute; } .ds-circle--lg { background: var(--color-type-aktivitaet-circle-lg, var(--color-type-ressource, #AF91B8)); height: 40%; right: -4%; top: -6%; width: 40%; } .ds-circle--md { background: var(--color-type-aktivitaet-circle-md, var(--color-primary, #7DC8E6)); bottom: -8%; height: 26%; left: -4%; width: 26%; } .ds-circle--sm { background: var(--color-type-aktivitaet-circle-sm, var(--color-type-treffpunkt, #AFC89B)); bottom: 10%; height: 16%; right: 12%; width: 16%; } .ds-card__time { background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #000000); color: var(--color-ink, #000000); font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 900; margin: 0; padding: 0.28rem 0.45rem; position: absolute; right: 0.75rem; top: 0.75rem; } .ds-card__body { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1rem; } .ds-card__body h3 { font-weight: 900; line-height: 0.95; margin: 0; text-transform: uppercase; text-wrap: balance; } .ds-card__body h3 a { color: inherit; text-decoration: none; } .ds-card__body h3 a::after { content: \"\"; inset: 0; position: absolute; } .ds-card__body h3 a:hover, .ds-card__body h3 a:focus-visible { text-decoration: none; } .ds-card__body h3 a:focus-visible { outline: none; } .ds-card__body p { font-weight: 400; margin: 0; } .ds-card__foot { align-items: flex-end; display: flex; gap: 0.75rem; justify-content: space-between; margin-block-start: auto; } .ds-marker { font-weight: 400; isolation: isolate; padding: 0.05em 0.22em 0.08em; position: relative; z-index: 2; } .ds-marker::before { background: color-mix(in srgb, var(--color-primary, #7DC8E6) 40%, transparent); content: \"\"; inset: 0; position: absolute; z-index: -1; } .ds-arrow { align-items: center; background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #000000); color: var(--color-ink, #000000); display: inline-flex; height: 2.75rem; justify-content: center; margin-inline-start: auto; transition: background-color 180ms ease, color 180ms ease; width: 2.75rem; } .ds-card:hover .ds-arrow { background: var(--color-primary, #7DC8E6); color: var(--color-primary-on, #000000); }"
+      "description": "Listing tile: 2px ink frame, 3:2 media, no category chip, Black caps title, optional description, neighbourhood marker and arrow. No photo: type ground and the logo smiley (smile and plus), flat, no shadow. Hover lifts with a primary offset. The title opens detail. The time box, when shown, has no border.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card__media\"><svg class=\"ds-smiley\" viewBox=\"0 0 300 200\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><g fill=\"none\" stroke-linecap=\"round\" stroke-width=\"18\"><path d=\"M40 150a80 80 0 0 1 140-10\" stroke=\"#7DC8E6\"/><path d=\"M210 36v78M171 75h78\" stroke=\"#AF91B8\"/></g></svg><p class=\"ds-card__time\"><time datetime=\"2026-09-25T17:00:00+02:00\">17:00</time></p></div><div class=\"ds-card__body\"><h3><a href=\"#\">Offene Werkstatt</a></h3><p>Einmal im Monat kochen wir zusammen.</p><div class=\"ds-card__foot\"><span class=\"ds-marker\">Langstrasse</span><span class=\"ds-arrow\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\"><path d=\"M4 12h14M13 6l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" /></svg></span></div></div></article>",
+      "css": ".ds-card { --card-type: var(--color-type-aktivitaet, #FFF0A0); background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #000000); color: var(--color-ink, #000000); display: flex; flex-direction: column; font-family: var(--font-sans, Roboto, system-ui, sans-serif); max-width: 22rem; position: relative; transition: transform 180ms ease, box-shadow 180ms ease; } .ds-card:hover { box-shadow: 8px 8px 0 0 var(--color-primary, #7DC8E6); transform: translate(-4px, -4px); } .ds-card:has(a:focus-visible) { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-card__media { aspect-ratio: 3 / 2; background: var(--card-type); border-block-end: 2px solid var(--color-ink, #000000); overflow: hidden; position: relative; } .ds-circle { border-radius: 50%; box-shadow: 0 0.22rem 0.3rem color-mix(in srgb, var(--color-ink, #000000) 28%, transparent); position: absolute; } .ds-circle--lg { background: var(--color-type-aktivitaet-circle-lg, var(--color-type-ressource, #AF91B8)); height: 40%; right: -4%; top: -6%; width: 40%; } .ds-circle--md { background: var(--color-type-aktivitaet-circle-md, var(--color-primary, #7DC8E6)); bottom: -8%; height: 26%; left: -4%; width: 26%; } .ds-circle--sm { background: var(--color-type-aktivitaet-circle-sm, var(--color-type-treffpunkt, #AFC89B)); bottom: 10%; height: 16%; right: 12%; width: 16%; } .ds-smiley { display: block; height: 100%; width: 100%; } .ds-card__time { background: var(--color-paper, #fff); color: var(--color-ink, #000000); font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 900; margin: 0; padding: 0.28rem 0.45rem; position: absolute; right: 0.75rem; top: 0.75rem; } .ds-card__body { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1rem; } .ds-card__body h3 { font-weight: 900; line-height: 0.95; margin: 0; text-transform: uppercase; text-wrap: balance; } .ds-card__body h3 a { color: inherit; text-decoration: none; } .ds-card__body h3 a::after { content: \"\"; inset: 0; position: absolute; } .ds-card__body h3 a:hover, .ds-card__body h3 a:focus-visible { text-decoration: none; } .ds-card__body h3 a:focus-visible { outline: none; } .ds-card__body p { font-weight: 400; margin: 0; } .ds-card__foot { align-items: flex-end; display: flex; gap: 0.75rem; justify-content: space-between; margin-block-start: auto; } .ds-marker { font-weight: 400; isolation: isolate; padding: 0.05em 0.22em 0.08em; position: relative; z-index: 2; } .ds-marker::before { background: color-mix(in srgb, var(--color-primary, #7DC8E6) 40%, transparent); content: \"\"; inset: 0; position: absolute; z-index: -1; } .ds-arrow { align-items: center; background: var(--color-paper, #fff); border: 2px solid var(--color-ink, #000000); color: var(--color-ink, #000000); display: inline-flex; height: 2.75rem; justify-content: center; margin-inline-start: auto; transition: background-color 180ms ease, color 180ms ease; width: 2.75rem; } .ds-card:hover .ds-arrow { background: var(--color-primary, #7DC8E6); color: var(--color-ink, #000000); }"
     },
     {
       "name": "Ansicht Nav",
@@ -364,8 +364,8 @@
       "name": "Map Canvas",
       "kind": "custom",
       "refersTo": "karte-canvas",
-      "description": "Browse and detail locator frame: muted wash, mixed-ink hairline, square corners, border-box. Canvas min-height 28rem (22rem below 40rem). On Aktivität detail it fills the 48rem prose column. On Treffpunkt detail it spans the widened frame under the title. Not a floating card; no drop shadow.",
-      "html": "<div class=\"ds-karte\"><div class=\"ds-karte__canvas\" aria-label=\"Interaktive Karte\"></div><p class=\"ds-karte__attr\">Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps</p></div>",
+      "description": "The browse strip and the hero run full-bleed with no frame and fade into paper. The locator keeps a muted wash and a hairline. Attribution is OpenStreetMap-Mitwirkende (ODbL) · Protomaps.",
+      "html": "<div class=\"ds-karte\"><div class=\"ds-karte__canvas\" aria-label=\"Interaktive Karte\"></div><p class=\"ds-karte__attr\">Kartenhintergrund: OpenStreetMap-Mitwirkende (ODbL) · Protomaps</p></div>",
       "css": ".ds-karte { color: var(--color-ink); font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-karte__canvas { background: color-mix(in srgb, var(--color-muted, #a7a5a6) 30%, var(--color-paper, #fff)); border: 1px solid color-mix(in srgb, var(--color-ink, #000000) 28%, transparent); border-radius: 0; box-sizing: border-box; min-height: 28rem; overflow: hidden; width: 100%; } @media (max-width: 40rem) { .ds-karte__canvas { min-height: 22rem; } } .ds-karte__attr { color: color-mix(in srgb, var(--color-ink, #000000) 72%, var(--color-paper, #fff)); font-size: 0.75rem; font-weight: 400; margin-block: 0.4rem 0; } .ds-karte__canvas:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
     {
@@ -377,12 +377,12 @@
       "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font-sans, Roboto, system-ui, sans-serif); } .ds-pill { background: var(--color-paper); border: 1px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; padding: 0.35rem 0.7rem; } .ds-pill:has(input:checked) { background: var(--color-primary); color: var(--color-ink); } .ds-pill:hover { outline: 2px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-pill:focus-within { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; } .ds-pill input { margin-inline-end: 0.35rem; }"
     },
     {
-      "name": "Detail When Rail",
+      "name": "Detail Type Strip",
       "kind": "custom",
       "refersTo": "detail-when",
-      "description": "Aktivität detail only. Type-colour box, ink text. The long-form date leads, then the Black clock span, then recurrence. Not used on Treffpunkt or Ressource.",
-      "html": "<div class=\"ds-when-split\"><aside class=\"ds-when\" aria-label=\"Datum und Zeit\"><p class=\"ds-when__date\"><time datetime=\"2026-12-02\">Montag, 2. Dezember 2026</time></p><p class=\"ds-when__span\"><time datetime=\"2026-12-02T16:00:00+01:00\">16:00</time> – <time datetime=\"2026-12-02T20:00:00+01:00\">20:00</time></p><p class=\"ds-when__again\">Monatlich</p></aside><div class=\"ds-when-copy\"><p>Einmal pro Monat treffen wir uns im GZ Seebach, kochen und essen zusammen.</p></div></div>",
-      "css": ".ds-when-split { align-items: start; color: var(--color-ink); display: grid; font-family: var(--font-sans, Roboto, system-ui, sans-serif); gap: 1rem; grid-template-columns: 9rem minmax(0, 1fr); } .ds-when { background: var(--color-type-aktivitaet, #FFF0A0); border: 2px solid var(--color-ink); box-sizing: border-box; color: var(--color-ink); display: grid; gap: 0.25rem; padding: 0.75rem 0.85rem; } .ds-when__date { font-size: 0.875rem; font-weight: 400; line-height: 1.2; margin: 0; } .ds-when__span { font-size: 1.125rem; font-variant-numeric: tabular-nums; font-weight: 900; line-height: 1.2; margin: 0; } .ds-when__again { font-size: 0.875rem; line-height: 1.2; margin: 0; } .ds-when-copy { min-width: 0; } .ds-when-copy > :first-child { margin-block-start: 0; } .ds-when-copy p { line-height: 1.4; }"
+      "description": "Aktivität title plate. Type-colour strip: the date, an ink divider, then the clock. Ink on the type fill. The when-rail is gone.",
+      "html": "<div class=\"ds-strip\" aria-label=\"Datum und Zeit\"><span>Do 17.09.2026</span><span class=\"ds-strip__rule\" aria-hidden=\"true\"></span><span>18:00–20:00</span></div>",
+      "css": ".ds-strip { align-items: center; background: var(--color-type-aktivitaet, #FFF0A0); border-block: 2px solid var(--color-ink); color: var(--color-ink); display: flex; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-size: 1.5rem; font-variant-numeric: tabular-nums; font-weight: 900; gap: 1rem; padding: 18px 32px; } .ds-strip__rule { background: var(--color-ink); block-size: 32px; inline-size: 2px; }"
     },
     {
       "name": "Logo",
@@ -403,16 +403,16 @@
   ],
   "narrative": {
     "northStar": "Quiet Pastel Atlas",
-    "overview": "Visual authority is the brand guideline of November 2026 (one primary colour and three type colours) together with the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026) for everything the guideline does not touch. Closed Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups.\n\nChanged 2026-11-04: the four seasonal palettes are gone, with no replacement and no rotation. There is one primary colour and one colour per entity type. Ink is pure black. There are no darker text-on-paper variants. Entry cards carry no category icons and no category chips. The two-line logo replaces the raster wordmark and the accent mask.\n\nThe surface stays quiet and tidy: black on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover. Life comes from the listings — photos, titles, places, times, and the marker-link to each source. The three light type colours belong to Aktivität, Ressource and Treffpunkt. Primary does every job the seasons used to do: actions, current choices, highlights and markers. The public name is Chreis+; the wordmark is two-line chreis / plus.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control. Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
+    "overview": "Visual authority is the brand guideline of November 2026 (new logo and colour sheet: one primary colour and three additional colours) together with the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026) for everything the guideline does not touch. Closed Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups. The reference implementation of every token and component below is the Claude Design System artifact \"Chreisplus\" (tokens, component previews, bundle); this file is the contract for the repository.\n\n**Changed 2026-11-11 (detail pages B2, built):** the Aktivität and Treffpunkt detail pages share one skeleton: a full-bleed banner, a title plate with a type strip pulled up over it, a sidebar with Merken & teilen and Organisation, and Ort & Anreise as a full-width band. Without a photo the banner shows the logo smiley, like the cards. The when-rail and the icon share tools are gone. See Detail Pages.\n\n**Changed 2026-11-11 (card fallback, built):** an Eintrags-Karte without a photo shows the smiley from the logo, smile and plus taken apart in one of six arrangements, instead of three circles. See Cards.\n\n**Changed 2026-11-05 (map and filters, built):** map markers take the type colour, without a symbol. On Karte the map runs full-bleed behind the header as a tilted strip that fades into paper and opens to full screen. On the start and Kreis pages the map moves to the top as the hero. Treffpunkte and Aktivitäten share one filter model: a filter sentence as the visible `h1`, a Filterleiste at the bottom and one Filter-Blatt. See Map and Filters.\n\n**Changed 2026-11-04 (brand guideline):** the four seasonal palettes are gone, with no replacement and no rotation. There is one primary colour, `{colors.primary}`, and one colour per entity type. Ink is pure black. There are no darker \"text on paper\" variants of any colour. Entry Cards carry no category icons and no category chips, platform-wide. The new two-line logo replaces the raster wordmark and the accent mask.\n\nThe surface stays quiet and tidy: black on paper, hairline rules, no drop shadows at rest, no decorative chrome. The one lift is the Eintrags-Karte hover (see Cards / Containers). Life comes from the listings — photos, titles, places, times, and the marker-link to each source. The three light type colours belong to the public entity types (Aktivität · Ressource · Treffpunkt). Primary blue does every job the seasons used to do: actions, current choices, highlights. Map markers take their type colour. The public name is Chreis+; the wordmark is two-line **chreis / plus**.\n\nHierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, FILTER dropdowns) are historical comps, not the layout contract. The shipped header is three type overview links; cards stack to one column on a narrow viewport; Liste / Karte / Agenda switch through an icon segmented control; on Treffpunkte and Aktivitäten the switch moves into the Filter-Blatt (see Filters). Roboto Regular and Black are self-hosted. Nothing is loaded from a foreign host.",
     "keyCharacteristics": [
       "Quiet paper surface; content supplies the energy",
-      "Type colour marks the entity; primary is action, current choice, highlight and marker",
-      "Content on any brand fill is ink",
-      "Neutrals are ink #000000, paper, and muted",
-      "Two-cut Roboto only (Regular 400 + Black 900); HL1 all-caps, HL2 lowercase",
-      "Marker-link on every card and detail; hover and focus always have a non-colour cue",
-      "Rectangular controls and 2.75rem touch targets; circles are FilterBar chips, map markers, highlight controls, position bubbles and decorative circles",
-      "WCAG 2.2 AA, with APCA for ink on paper, primary, primary-light, and the type fills"
+      "Type colour = entity type, also on map markers; primary blue = everything else (action, current choice, highlight)",
+      "All four brand colours are light: content on them is always ink, never paper",
+      "Neutrals: ink `#000000`, paper, muted",
+      "Two-cut Roboto only (Regular 400 + Black 900); headings are versal (Black uppercase); HL2 category items stay lowercase",
+      "Marker-link on every card and detail; hover/focus always has a non-colour cue",
+      "Rectangular controls and 2.75rem touch targets; circles are FilterBar category chips, map markers, the highlight step/play controls, the highlight position bubbles and decorative circles",
+      "WCAG 2.2 AA + APCA gated for the one palette"
     ],
     "rules": [
       {
@@ -423,17 +423,12 @@
       {
         "name": "The One-Primary Rule",
         "section": "colors",
-        "body": "Every action, current choice and highlight is primary. Never use a type colour for an action, and never use primary to mean a type."
+        "body": "Every action, current choice and highlight is primary blue. Never use a type colour for an action, and never use primary to mean a type."
       },
       {
         "name": "The Ink-On-Fill Rule",
         "section": "colors",
         "body": "Content on any brand fill is ink. Never paper on primary or a type colour, and never a darkened variant of a brand colour on paper."
-      },
-      {
-        "name": "The Neutrals Rule",
-        "section": "colors",
-        "body": "Ink is pure black #000000: text, frames, focus, header labels and arrows, and content on every brand fill. Paper is the page and the primary-button hover fill. Muted is the hairline mix and the map wash, never running text."
       },
       {
         "name": "The Two-Cut Roboto Rule",
@@ -443,7 +438,7 @@
       {
         "name": "The Case Hierarchy Rule",
         "section": "typography",
-        "body": "HL1 = Black ALL CAPS; HL2 = Black lowercase; body = Regular sentence case; tile subpoints lowercase Regular. Do not fake hierarchy with a second family."
+        "body": "Headings (`h1`–`h6`), including the start and Kreis hero, are versal: Black uppercase via `text-transform`, the same face as HL1. HL2 nav category items stay Black lowercase. Body is Regular sentence case; tile subpoints stay lowercase Regular. Do not fake hierarchy with a second family or with small caps."
       },
       {
         "name": "The Mobile-First Rule",
@@ -453,7 +448,7 @@
       {
         "name": "The Shared Chrome Column Rule",
         "section": "layout",
-        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Widen that nested shell for the Aktivität when-rail and the Treffpunkt share column, never by shrinking the 48rem copy."
+        "body": "Page mains use the 90rem / `100% - 2rem` shell. Do not give Diagnose, Danke, or other full-page mains a narrower cap. Keep 48rem for nested prose on entity detail and on Rechtliches / Open Data / Quellenverzeichnis, and let that nested shell fill its max (`inline-size: 100%`) so maps and other sparse blocks match the reading measure. Aktivität and Treffpunkt detail use the 73rem detail shell instead (see Detail Pages); keep their description at most 44rem."
       },
       {
         "name": "The Touch-44 Rule",
@@ -463,7 +458,7 @@
       {
         "name": "The When-Leads Rule",
         "section": "layout",
-        "body": "On Aktivität detail the type-colour when-box leads with the long-form calendar date, then the Black clock span. Recurrence stays in that rail and takes the Black treatment when there is no clock. Nothing from that rail goes in the copy shell."
+        "body": "On Aktivität detail, the clock span is the primary when-signal: Roboto Black 1.125rem, left of the description, never inside the copy shell. Calendar date is Regular 0.875rem under the clock. Recurrence stays in that rail; when there is no start/end clock it takes the Black treatment."
       },
       {
         "name": "The Flat Paper Rule",
@@ -483,42 +478,46 @@
       {
         "name": "The Card Hover Colour Rule",
         "section": "components",
-        "body": "The card hover is primary: offset shadow and arrow fill. The arrow stays ink. Primary is about 1.9:1 on paper; the ink frame and the filled arrow carry the hover edge."
+        "body": "The card hover is primary: offset shadow and arrow fill. Primary is about 1.9:1 on paper; the ink frame and the filled arrow carry the hover edge."
       },
       {
         "name": "The Image Cascade Rule",
         "section": "components",
-        "body": "Treffpunkt: operator photo, no fallback required. Aktivität: source, then the Treffpunkt photo, then the type-colour fallback with brand-colour circles. Ressource: no image — always that fallback. Eintrags-Karten show the circles only, with no ink-masked illustration. The detail hero adds the category illustration in ink. Two-letter oversized graphics are dropped."
+        "body": "Treffpunkt: operator photo, else the type-colour fallback. Aktivität: source → Treffpunkt photo → the type-colour fallback. Ressource: no image — always that fallback. Eintrags-Karten and the Aktivität and Treffpunkt detail banner show the logo smiley, with no ink-masked illustration. The Ressource detail hero still shows brand-colour circles with the category illustration in ink. Two-letter oversized graphics are dropped."
       }
     ],
     "dos": [
       "Do keep the surface quiet and let listing content (photos, titles, marker-links) supply energy.",
-      "Do use the type colours only for Aktivität, Ressource and Treffpunkt identity, and primary for every action, current choice, highlight and map marker.",
+      "Do use the type colours only for Aktivität / Ressource / Treffpunkt identity (map markers included), and primary for every action, current choice and highlight.",
+      "Do give every map with more than one type a visible legend, and name the type in text in popups and cards.",
+      "Do keep all filters of a Karte or Agenda in the one Filter-Blatt, reachable from the Filterleiste and from each value of the filter sentence.",
       "Do put ink on every brand fill, and use ink wherever something must read on paper.",
-      "Do keep a marker-link (primary at 40%) on every card and on detail Quelle, with a focus outline, never an underline.",
+      "Do keep a marker-link (primary at 40%) on every grid card and on detail Quelle, with a focus outline, never an underline. The map pin card has no neighbourhood marker.",
       "Do self-host Roboto Regular + Black (`woff2`, `font-display: swap`) and every other asset (scripts, tiles, icons, the logo SVG) on our hosts.",
       "Do design mobile first: menu control on the logo row below `64rem`, three type overview links from `64rem`, wrapping filter links, icon AnsichtNav, cards that can stand in one column.",
-      "Do use ink `#000000`, paper white, and muted as the neutrals.",
+      "Do use ink `#000000`, paper white, and muted `{colors.muted}` as the neutrals.",
       "Do send Ressourcen from the header to the Liste overview; category chips stay in FilterBar.",
-      "Do follow the Image Cascade Rule; Ressource always shows the type-colour fallback. Eintrags-Karten show the circles only; the detail hero adds the illustration in ink.",
-      "Do put Aktivität start, end and recurrence in the type-colour when-box (date long-form, then clock Black), not in the description paragraph.",
+      "Do follow the Image Cascade Rule; Ressource always shows the type-colour fallback. Eintrags-Karten and the Aktivität and Treffpunkt detail banner show the logo smiley; the Ressource detail hero still shows circles with the illustration in ink.",
+      "Do put Aktivität date, time and recurrence in the type strip of the title plate, not in the description paragraph.",
       "Do keep a 2px ink frame on every action button face: primary is primary fill with ink content and hovers to paper fill; secondary is paper fill and hovers to primary. Cross-fade in 180ms."
     ],
     "donts": [
       "Don't bring back seasons, `active_season`, or any rotating palette.",
-      "Don't create darker text-on-paper variants (`-text` tokens) of primary or the type colours.",
+      "Don't create darker \"text on paper\" variants (`-text` tokens) of primary or the type colours.",
       "Don't put category icons or category chips on Eintrags-Karten.",
       "Don't set paper text or a paper illustration on a brand fill.",
       "Don't underline marker-links; the brush fill is the highlight. Focus uses outline.",
       "Don't load Google Fonts, serif faces, or any font/script/tile/cookie from a foreign host.",
       "Don't treat the desktop mockup mega-menu (three always-open columns) as the mobile or default system.",
-      "Don't invent a FILTER mega-dropdown from the desktop comps; quartier is a native `<details>` overlay in FilterBar.",
+      "Don't invent a FILTER mega-dropdown from the desktop comps, and don't scatter filter controls over Karte and Agenda again: one Filterleiste, one Filter-Blatt, one sentence.",
       "Don't revive two-letter oversized graphics or Ressource photos.",
       "Don't invent testimonials, partner logos, usage numbers, or extra public locales.",
       "Don't add drop shadows (beyond the Eintrags-Karte hover offset), cut-corners, pills, a third Roboto cut, or a second type family to “enrich” the quiet atlas.",
       "Don't format Aktivität when as a combined `DD.MM.YYYY HH:MM` body paragraph.",
       "Don't hover the primary button to an ink fill or wash any button toward grey; the hover is the other face of the pair.",
-      "Don't colour map markers by type or tint the logo circle by type.",
+      "Don't put a type symbol on map markers, or mix types in one cluster.",
+      "Don't frame the map or float it as a card; let the closed strip take page gestures.",
+      "Don't tint the logo circle by type.",
       "Don't underline the card title on hover; the hover is the primary offset, the arrow fill and the lift."
     ]
   }

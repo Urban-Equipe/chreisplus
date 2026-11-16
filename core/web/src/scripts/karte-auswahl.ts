@@ -246,6 +246,107 @@ export function fallbackCard(
   return card;
 }
 
+type MarkerPoint = { x: number; y: number };
+
+/** Screen shift of a marker between two projections. Card and stem take the same shift. */
+export function followDelta(
+  anchor: MarkerPoint,
+  next: MarkerPoint,
+): { dx: number; dy: number } {
+  return { dx: next.x - anchor.x, dy: next.y - anchor.y };
+}
+
+/**
+ * The opening pan is done only when the marker is on the stem. A stop before
+ * the marker has left its start is some other animation. Any other stop — a
+ * pan that ends short, or a zoom or drag away from the stem — means the card
+ * has to jump onto the marker.
+ */
+export function armFollow(
+  start: MarkerPoint,
+  parked: MarkerPoint,
+  next: MarkerPoint,
+): "wait" | "live" | "reattach" {
+  if (Math.hypot(next.x - parked.x, next.y - parked.y) < 1) return "live";
+  if (Math.hypot(next.x - start.x, next.y - start.y) < 1) return "wait";
+  return "reattach";
+}
+
+/** Moves a placed card or stem. A hidden node (the docked sheet has no stem) stays. */
+export function shiftPlaced(
+  el: { hidden: boolean | string; style: { left: string; top: string } },
+  dx: number,
+  dy: number,
+): void {
+  if ((dx === 0 && dy === 0) || el.hidden) return;
+  el.style.left = `${Number.parseFloat(el.style.left) + dx}px`;
+  el.style.top = `${Number.parseFloat(el.style.top) + dy}px`;
+}
+
+/**
+ * Keeps the open card and its stem on the marker while the map moves.
+ * The opening ease already parks the marker on the stem, so that move is ignored.
+ */
+function followMarker(args: {
+  map: Pick<AuswahlMap, "project">;
+  lngLat: [number, number];
+  offset: readonly [number, number];
+  nodes: Array<{
+    hidden: boolean | string;
+    style: { left: string; top: string };
+  }>;
+  afterMoveEnd: boolean;
+  pan: { dx: number; dy: number } | null;
+}): () => void {
+  const events = args.map as Pick<AuswahlMap, "project"> & {
+    on?: (type: string, listener: () => void) => void;
+    off?: (type: string, listener: () => void) => void;
+  };
+  if (typeof events.on !== "function" || typeof events.off !== "function") {
+    return () => {};
+  }
+  const project = (): MarkerPoint => {
+    const point = args.map.project(args.lngLat);
+    return { x: point.x + args.offset[0], y: point.y + args.offset[1] };
+  };
+  const start = project();
+  const parked = {
+    x: start.x + (args.pan?.dx ?? 0),
+    y: start.y + (args.pan?.dy ?? 0),
+  };
+  let anchor = start;
+  let live = !args.afterMoveEnd;
+  const onMove = () => {
+    const next = project();
+    if (!live) {
+      if (armFollow(start, parked, next) === "live") live = true;
+      anchor = next;
+      return;
+    }
+    const shift = followDelta(anchor, next);
+    anchor = next;
+    for (const node of args.nodes) shiftPlaced(node, shift.dx, shift.dy);
+  };
+  const onEnd = () => {
+    if (live) return;
+    const next = project();
+    const arm = armFollow(start, parked, next);
+    anchor = next;
+    if (arm === "wait") return;
+    if (arm === "reattach") {
+      const shift = followDelta(parked, next);
+      for (const node of args.nodes) shiftPlaced(node, shift.dx, shift.dy);
+    }
+    live = true;
+  };
+  events.on("move", onMove);
+  if (args.afterMoveEnd) events.on("moveend", onEnd);
+  return () => {
+    events.off?.("move", onMove);
+    events.off?.("moveend", onEnd);
+  };
+}
+
 /** The camera moves against the shift the marker needs. Null: stay put. */
 export function panOffset(
   pan: AuswahlPlacement["pan"],
@@ -370,7 +471,10 @@ export function bindAuswahl(args: {
     "template[data-karte-auswahl-vorlage]",
   );
 
+  let stopFollow = () => {};
   const close = () => {
+    stopFollow();
+    stopFollow = () => {};
     dialog.hidden = true;
     dialog.replaceChildren();
     dialog.removeAttribute("aria-labelledby");
@@ -425,6 +529,8 @@ export function bindAuswahl(args: {
         ensureActivityTime(card, props, document);
         title = decoratePinCard(card, label, document).title;
       }
+      stopFollow();
+      stopFollow = () => {};
       dialog.classList.toggle("karte-auswahl--kompakt", kompakt !== null);
       dialog.replaceChildren(card);
       if (title) dialog.setAttribute("aria-labelledby", TITLE_ID);
@@ -463,6 +569,16 @@ export function bindAuswahl(args: {
           stem.style.top = `${line.top}px`;
           stem.style.width = `${line.width}px`;
         }
+      }
+      if (line && stem) {
+        stopFollow = followMarker({
+          map,
+          lngLat,
+          offset,
+          nodes: [dialog, stem],
+          afterMoveEnd: placement.pan != null,
+          pan: placement.pan ?? null,
+        });
       }
       shiftCamera(map, placement.pan, window.matchMedia(REDUCED_QUERY).matches);
       announce(
@@ -574,8 +690,11 @@ export function bindOrtKarte(args: {
   const quartierSlugs = parseQuartierSlugs(container.dataset.quartierSlugs);
   const base = import.meta.env.BASE_URL;
   let shown: HTMLElement[] = [];
+  let stopFollow = () => {};
 
   function close(): void {
+    stopFollow();
+    stopFollow = () => {};
     for (const el of shown) el.remove();
     shown = [];
     announce("");
@@ -696,6 +815,14 @@ export function bindOrtKarte(args: {
       steg.style.top = `${markerY + (placement.pan?.dy ?? 0) - 1}px`;
       container.append(steg);
       shown.push(steg);
+      stopFollow = followMarker({
+        map,
+        lngLat: [coordinates[0] ?? 0, coordinates[1] ?? 0],
+        offset,
+        nodes: shown,
+        afterMoveEnd: placement.pan != null,
+        pan: placement.pan ?? null,
+      });
     }
     shiftCamera(map, placement.pan, window.matchMedia(REDUCED_QUERY).matches);
     announce(ortAnsage(model.titel, model.anzahl));

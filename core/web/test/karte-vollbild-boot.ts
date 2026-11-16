@@ -290,9 +290,10 @@ const map = {
       lat: center.lat - (point[1] - height / 2) / SCALE,
     };
   },
-  on(_type: "click", listener: (event: { point: unknown }) => void) {
-    clicks.push(listener);
+  on(type: string, listener: (event: { point: unknown }) => void) {
+    if (type === "click") clicks.push(listener);
   },
+  off() {},
   getLayer: () => ({}),
   queryRenderedFeatures: () => new Array(hits).fill({}),
   dragPan: handler(),

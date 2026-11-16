@@ -20,7 +20,7 @@ const style = {
     basemap: {
       type: "vector" as const,
       url: "pmtiles://__BASE__/karte/basemap.pmtiles",
-      attribution: "© OpenStreetMap-Mitwirkende · Protomaps",
+      attribution: "OpenStreetMap-Mitwirkende (ODbL) · Protomaps",
     },
   },
   layers: dropSpriteLayers(
