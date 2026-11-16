@@ -14,6 +14,7 @@ import {
   panOffset,
   pickSourceCard,
   pinAnsage,
+  ressourcePinCard,
   shiftCamera,
   stemStyle,
   TITLE_ID,
@@ -737,5 +738,67 @@ describe("pin card markup and wiring", () => {
       /\.entry-card__body\s*>\s*p\s*\{([^}]*)\}/.exec(listeCss)?.[1] ?? "";
     expect(gridDesc).not.toContain("line-clamp");
     expect(gridDesc).not.toContain("-webkit-line-clamp");
+  });
+});
+
+describe("ressourcePinCard", () => {
+  const props = {
+    id: "rs_nbh",
+    entitaet: "ressource",
+    titel: "Nachbarschaftshilfe Enge",
+    href: "https://www.nachbarschaftshilfe.ch/enge",
+    kurztext: "Begleitung und Einkäufe im Quartier.",
+    ziel: "nachbarschaftshilfe.ch",
+  };
+
+  it("builds the compact card: chip, close, title, text and website button", () => {
+    const built = ressourcePinCard(props, doc);
+    expect(built).not.toBeNull();
+    const card = built?.card as unknown as FakeEl;
+    expect(card.className).toBe("ressource-pin");
+    expect(card.querySelector(".ressource-pin__chip")?.textContent).toBe(
+      "Ressource",
+    );
+    expect(card.querySelector(".karte-auswahl__zu")?.tag).toBe("button");
+    const title = built?.title as unknown as FakeEl;
+    expect(title.tag).toBe("h2");
+    expect(title.id).toBe(TITLE_ID);
+    expect(title.textContent).toBe("Nachbarschaftshilfe Enge");
+    expect(card.querySelector(".ressource-pin__text")?.textContent).toBe(
+      "Begleitung und Einkäufe im Quartier.",
+    );
+    const link = card.querySelector(".ressource-pin__ziel");
+    expect(link?.tag).toBe("a");
+    expect(link?.getAttribute("href")).toBe(
+      "https://www.nachbarschaftshilfe.ch/enge",
+    );
+    expect(link?.querySelector("span")?.textContent).toBe(
+      "nachbarschaftshilfe.ch",
+    );
+    expect(link?.querySelector(".visually-hidden")?.textContent).toBe(
+      ", Website von Nachbarschaftshilfe Enge",
+    );
+  });
+
+  it("leaves out the text without one and names a page link plainly", () => {
+    const card = ressourcePinCard(
+      {
+        ...props,
+        kurztext: undefined,
+        ziel: undefined,
+        href: "/de/ressource/nbh/",
+      },
+      doc,
+    )?.card as unknown as FakeEl;
+    expect(card.querySelector(".ressource-pin__text")).toBeNull();
+    expect(
+      card.querySelector(".ressource-pin__ziel")?.querySelector("span")
+        ?.textContent,
+    ).toBe("Mehr erfahren");
+  });
+
+  it("needs a title and a link", () => {
+    expect(ressourcePinCard({ ...props, href: undefined }, doc)).toBeNull();
+    expect(ressourcePinCard({ ...props, titel: undefined }, doc)).toBeNull();
   });
 });

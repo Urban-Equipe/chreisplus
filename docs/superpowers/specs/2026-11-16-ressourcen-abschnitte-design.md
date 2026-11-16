@@ -94,8 +94,8 @@ A section shows six cards. More are in the HTML but hidden by the script, which 
 ### 4.4 Section map
 
 - A section shows a map above its cards when at least **three** of its Ressourcen are located.
-- The map is the existing `Karte` in `mode="area"`: 16:9 (4:3 below 64rem), 2px ink frame, pins in the Ressource colour, the legend ("Ressourcen" and count), on click the compact map popup (the Ressource title, linked to its website). The pin card of the hero maps (about 330px tall) does not fit a 16:9 band map, so it is not used here.
-- The popup link goes to the Ressource's website (§6), not to a detail page.
+- The map is the existing `Karte` in `mode="area"`: 16:9 (4:3 below 64rem), 2px ink frame, pins in the Ressource colour, the legend ("Ressourcen" and count), on click the selected pin grows with the primary ring and a compact Ressource pin card opens, as on the "A · Blaue Bänder" board: 280px, chip "Ressource", title, short description (three lines at most) and the website as a button with host and arrow. It sits beside the pin on wide screens and docks at the bottom of the map below 64rem. The photo pin card of the hero maps (about 330px tall) does not fit a 16:9 band map; Ressourcen use the compact card on every map.
+- The pin card's button goes to the Ressource's website (§6), not to a detail page.
 - No "Karte vergrössern" if the area map does not offer full screen; we do not add a new full-screen mode for this.
 
 ### 4.5 End of page
@@ -187,5 +187,5 @@ Wherever a Ressource is linked, the target is its website (§3.4), never `/de/re
 | 11.8 | Quartier of a located Ressource | the import assigns `quartier`/`kreis` from its coordinates, as for Organisationen (schema gains the fields); a Ressource on a Treffpunkt takes the Treffpunkt's |
 | 11.9 | Hervorheben and Korrekturhinweis for Ressourcen | gone with the detail page (the forwarding page moves on at once); visitors can no longer nominate or report a Ressource on the site |
 | 11.10 | `DetailOrt` and `TypeFallback` | removed; only the old Ressource detail page used them |
-| 11.11 | Click on a band map pin | compact popup instead of the pin card, which is taller than the band map |
+| 11.11 | Click on a band map pin | the compact Ressource pin card from the design (chip, title, text, website button), not the photo pin card, which is taller than the band map |
 | 11.12 | Sentence value on the Ressourcen page | 2px ink underline in addition to the fill: the short sentence is mostly plain text, so axe (WCAG 1.4.1) needs a non-colour cue. Karte and Agenda keep their style for now |

@@ -360,7 +360,8 @@
   left: 12px;
   margin: 0;
   position: absolute;
-  z-index: 3;
+  /* Below the pin card (z-index 3), which docks at the bottom when narrow. */
+  z-index: 2;
 }
 
 .ressourcen-band__alle {

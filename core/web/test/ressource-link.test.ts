@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { indexById } from "../src/lib/detail/related";
 import { highlightCards } from "../src/lib/hervorhebung/model";
+import { buildMapFeatures } from "../src/lib/karte/features";
 import { resolveMapPin } from "../src/lib/karte/resolve-pin";
 import { cardModel } from "../src/lib/liste/card";
 import { buildListJsonLd } from "../src/lib/liste/jsonld";
@@ -231,5 +232,28 @@ describe("loadRessourcenarten", () => {
       "Wissen erlangen",
       "Unterstützung erhalten",
     ]);
+  });
+});
+
+describe("Ressource pin card fields", () => {
+  it("carries the short text and the website host on Ressource pins", () => {
+    const beschrieben = {
+      ...mitWebsite,
+      beschreibung: { de: "Begleitung und Einkäufe im Quartier." },
+    };
+    const features = buildMapFeatures(
+      [beschrieben, ohneLink],
+      indexById([beschrieben, ohneLink]),
+      "/",
+    ).features;
+    const web = features.find((f) => f.properties?.id === "rs_web");
+    expect(web?.properties?.kurztext).toBe(
+      "Begleitung und Einkäufe im Quartier.",
+    );
+    expect(web?.properties?.ziel).toBe("stadt-zuerich.ch");
+    const page = features.find((f) => f.properties?.id === "rs_none");
+    expect(page?.properties?.href).toBe("/de/ressource/ohne/");
+    expect(page?.properties).not.toHaveProperty("ziel");
+    expect(page?.properties).not.toHaveProperty("kurztext");
   });
 });
