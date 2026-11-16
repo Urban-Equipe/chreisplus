@@ -887,6 +887,21 @@ export function pointerLeaveClearsCursor(
   return !siblingStillUnderPointer;
 }
 
+/**
+ * What the cursor should do for the markers still under the pointer.
+ * A closed strip has to ask whether a cluster is a single-ort stack.
+ */
+export function pointerForHits(args: {
+  clusterHits: number;
+  otherHits: number;
+  vollbild: boolean;
+}): "pointer" | "clear" | "ask-clusters" {
+  if (args.otherHits > 0) return "pointer";
+  if (args.clusterHits === 0) return "clear";
+  if (!args.vollbild) return "pointer";
+  return "ask-clusters";
+}
+
 export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
   for (const type of PIN_DRAW_ORDER) {
     if (
@@ -1966,6 +1981,69 @@ export function mountKarte(opts: {
     });
 
     let pointerToken = 0;
+    const syncPointer = (point: maplibregl.PointLike) => {
+      const token = ++pointerToken;
+      const layers = presentLayerIds(
+        [...clusterLayerIds, ...pointLayerIds],
+        (id) => map.getLayer(id) !== undefined,
+      );
+      const hits =
+        layers.length === 0
+          ? []
+          : map
+              .queryRenderedFeatures(point, { layers })
+              .filter(markerClickKeepsCard);
+      const clusterHits = hits.filter((feature) => {
+        const id = feature.layer?.id;
+        return typeof id === "string" && clusterLayerIds.includes(id);
+      });
+      const action = pinClickAction({
+        strip: strip || hero,
+        fullscreen: fullscreenNow(),
+        hasCardTarget: false,
+      });
+      const decision = pointerForHits({
+        clusterHits: clusterHits.length,
+        otherHits: hits.length - clusterHits.length,
+        vollbild: action === "vollbild",
+      });
+      if (decision === "pointer") {
+        map.getCanvas().style.cursor = "pointer";
+        return;
+      }
+      if (decision === "clear") {
+        map.getCanvas().style.cursor = "";
+        return;
+      }
+      void (async () => {
+        let stack = false;
+        for (const feature of clusterHits) {
+          const clusterId = feature.properties?.cluster_id;
+          const sourceId = feature.source;
+          if (
+            typeof clusterId !== "number" ||
+            typeof sourceId !== "string" ||
+            ortKarte === null
+          ) {
+            continue;
+          }
+          const source = map.getSource(sourceId) as GeoJSONSource;
+          const ort = await ortKarte.ortOfCluster({ source, clusterId });
+          if (pointerToken !== token) return;
+          if (ort) {
+            stack = true;
+            break;
+          }
+        }
+        if (pointerToken !== token) return;
+        map.getCanvas().style.cursor = clusterHoverPointer({
+          action,
+          stack,
+        })
+          ? "pointer"
+          : "";
+      })();
+    };
     for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
       map.on("mouseenter", layer, (event) => {
         if (
@@ -1974,34 +2052,7 @@ export function mountKarte(opts: {
         ) {
           return;
         }
-        const token = ++pointerToken;
-        const action = pinClickAction({
-          strip: strip || hero,
-          fullscreen: fullscreenNow(),
-          hasCardTarget: false,
-        });
-        if (!clusterLayerIds.includes(layer) || action !== "vollbild") {
-          map.getCanvas().style.cursor = "pointer";
-          return;
-        }
-        const feature = event.features?.find(
-          (item) => typeof item.properties?.cluster_id === "number",
-        );
-        const clusterId = feature?.properties?.cluster_id;
-        const sourceId = feature?.source;
-        if (
-          typeof clusterId !== "number" ||
-          typeof sourceId !== "string" ||
-          ortKarte === null
-        ) {
-          return;
-        }
-        const source = map.getSource(sourceId) as GeoJSONSource;
-        void ortKarte.ortOfCluster({ source, clusterId }).then((ort) => {
-          if (pointerToken !== token) return;
-          if (!clusterHoverPointer({ action, stack: ort !== null })) return;
-          map.getCanvas().style.cursor = "pointer";
-        });
+        syncPointer(event.point);
       });
       map.on("mouseleave", layer, (event) => {
         const sibling = clusterSiblingLayerId(layer);
@@ -2012,8 +2063,7 @@ export function mountKarte(opts: {
             .queryRenderedFeatures(event.point, { layers: [sibling] })
             .some(markerClickKeepsCard);
         if (!pointerLeaveClearsCursor(siblingStill)) return;
-        pointerToken += 1;
-        map.getCanvas().style.cursor = "";
+        syncPointer(event.point);
       });
     }
   }
