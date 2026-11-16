@@ -338,6 +338,31 @@ describe("typed circle pin layers", () => {
     expect(
       markerClickKeepsCard({ layer: { id: "unclustered-treffpunkt" } }),
     ).toBe(true);
+    // why: opacity 0 leaves the hidden cluster disc in the hit test.
+    expect(
+      markerClickKeepsCard({
+        layer: { id: "clusters-treffpunkt" },
+        state: { selected: true },
+      }),
+    ).toBe(false);
+    expect(
+      markerClickKeepsCard({
+        layer: { id: "clusters-treffpunkt" },
+        state: { selected: false },
+      }),
+    ).toBe(true);
+    expect(
+      markerClickKeepsCard({
+        layer: { id: "clusters-selected-treffpunkt" },
+        state: { selected: false },
+      }),
+    ).toBe(false);
+    expect(
+      markerClickKeepsCard({
+        layer: { id: "clusters-selected-treffpunkt" },
+        state: { selected: true },
+      }),
+    ).toBe(true);
     expect(
       presentLayerIds(
         ["unclustered-treffpunkt", "selected-ring-treffpunkt"],

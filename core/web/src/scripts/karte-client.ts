@@ -833,21 +833,17 @@ export function selectedRingLayerId(type: EntityTypeKey): string {
   return `selected-ring-${type}`;
 }
 
-/**
- * An unselected halo is painted at opacity 0, but MapLibre still returns it
- * from a hit query. Only the selected halo should count as the marker.
- */
-export function markerClickKeepsCard(feature: unknown): boolean {
-  if (typeof feature !== "object" || feature === null) return true;
+function featureLayerId(feature: object): string {
   const layer = "layer" in feature ? feature.layer : undefined;
-  const id =
-    typeof layer === "object" &&
+  return typeof layer === "object" &&
     layer !== null &&
     "id" in layer &&
     typeof layer.id === "string"
-      ? layer.id
-      : "";
-  if (!id.startsWith("selected-ring-")) return true;
+    ? layer.id
+    : "";
+}
+
+function featureSelected(feature: object): boolean {
   const state = "state" in feature ? feature.state : undefined;
   return (
     typeof state === "object" &&
@@ -855,6 +851,21 @@ export function markerClickKeepsCard(feature: unknown): boolean {
     "selected" in state &&
     state.selected === true
   );
+}
+
+/**
+ * Opacity 0 does not drop a feature from a hit query. The unselected halo
+ * and the hidden cluster disc (resting size while selected, selected size
+ * otherwise) must not count as the marker.
+ */
+export function markerClickKeepsCard(feature: unknown): boolean {
+  if (typeof feature !== "object" || feature === null) return true;
+  const id = featureLayerId(feature);
+  if (id.startsWith("selected-ring-") || id.startsWith("clusters-selected-")) {
+    return featureSelected(feature);
+  }
+  if (id.startsWith("clusters-")) return !featureSelected(feature);
+  return true;
 }
 
 export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
@@ -1779,7 +1790,13 @@ export function mountKarte(opts: {
     let clusterClick = false;
     for (const layerId of clusterLayerIds) {
       map.on("click", layerId, async (event) => {
-        // Normal and selected discs are the same feature, so one click hits both.
+        const feature = event.features?.find(
+          (candidate) =>
+            candidate.geometry.type === "Point" &&
+            markerClickKeepsCard(candidate),
+        );
+        // The hidden disc still hits. Ignore it so the visible one can run.
+        if (feature?.geometry.type !== "Point") return;
         if (clusterClick) return;
         clusterClick = true;
         queueMicrotask(() => {
@@ -1791,15 +1808,12 @@ export function mountKarte(opts: {
           hasCardTarget: false,
         });
         if (action === "vollbild" && !vollbild) return;
-        const feature = event.features?.find(
-          (candidate) => candidate.geometry.type === "Point",
-        );
-        const clusterId = feature?.properties?.cluster_id;
+        const clusterId = feature.properties?.cluster_id;
         const sourceId = feature?.source;
         if (
           typeof clusterId !== "number" ||
           typeof sourceId !== "string" ||
-          feature?.geometry.type !== "Point"
+          feature.geometry.type !== "Point"
         ) {
           return;
         }
@@ -1841,7 +1855,9 @@ export function mountKarte(opts: {
       if (points.length === 0 && rings.length === 0) return;
       if (
         clusters.length > 0 &&
-        map.queryRenderedFeatures(event.point, { layers: clusters }).length > 0
+        map
+          .queryRenderedFeatures(event.point, { layers: clusters })
+          .some(markerClickKeepsCard)
       ) {
         return;
       }
@@ -1933,6 +1949,12 @@ export function mountKarte(opts: {
     let pointerToken = 0;
     for (const layer of [...clusterLayerIds, ...pointLayerIds]) {
       map.on("mouseenter", layer, (event) => {
+        if (
+          clusterLayerIds.includes(layer) &&
+          !event.features?.some(markerClickKeepsCard)
+        ) {
+          return;
+        }
         const token = ++pointerToken;
         const action = pinClickAction({
           strip: strip || hero,
