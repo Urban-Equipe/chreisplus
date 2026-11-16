@@ -256,6 +256,7 @@ html:has(.filter-leiste :focus) {
 .filter-blatt__body {
   flex: 1 1 auto;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .filter-blatt__titel {
@@ -429,7 +430,9 @@ html:has(.filter-leiste :focus) {
   flex: 0 0 auto;
   gap: 0.75rem;
   justify-content: space-between;
-  padding: 0.75rem 1rem;
+  padding-block: 0.75rem max(0.75rem, env(safe-area-inset-bottom, 0px));
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px))
+    max(1rem, env(safe-area-inset-right, 0px));
 }
 
 .filter-blatt__reset {
@@ -457,8 +460,9 @@ html:has(.filter-leiste :focus) {
   margin: 0 auto;
   max-width: calc(100% - 2rem);
   padding: 0;
+  overscroll-behavior: contain;
   position: fixed;
-  top: 96px;
+  top: calc(96px + env(safe-area-inset-top, 0px));
   transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
   width: 760px;
 }
@@ -474,7 +478,7 @@ html:has(.filter-leiste :focus) {
 }
 
 .filter-blatt-dialog .filter-blatt {
-  max-height: calc(100dvh - 96px);
+  max-height: calc(100dvh - 96px - env(safe-area-inset-top, 0px));
 }
 
 @media (min-width: 64rem) {
@@ -542,7 +546,7 @@ html:has(.filter-leiste :focus) {
   .filter-blatt-dialog {
     border: 0;
     border-top: 2px solid var(--color-ink, #000000);
-    max-height: calc(100dvh - 96px);
+    max-height: calc(100dvh - 96px - env(safe-area-inset-top, 0px));
     max-width: none;
     top: auto;
     width: 100%;

@@ -95,7 +95,13 @@ const count = cards.length;
               {card.description !== null && (
                 <span class="highlight-text">{card.description}</span>
               )}
-              <a class="highlight-more" href={card.href}>Mehr anzeigen</a>
+              <a
+                class="highlight-more"
+                href={card.href}
+                aria-label={`Mehr zu ${card.title}`}
+              >
+                Mehr anzeigen
+              </a>
             </span>
           </div>
         </li>

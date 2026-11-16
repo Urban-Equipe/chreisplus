@@ -1254,7 +1254,9 @@ export function mountKarte(opts: {
     const controls = wrap.querySelector<HTMLElement>("[data-karte-steuerung]");
     if (header instanceof HTMLElement && controls) {
       const place = () => {
-        controls.style.top = `${Math.round(header.getBoundingClientRect().height) + 12}px`;
+        // bottom, not height: the header starts below the body margin.
+        const below = Math.round(header.getBoundingClientRect().bottom) + 12;
+        controls.style.setProperty("--karte-steuerung-top", `${below}px`);
       };
       place();
       window.addEventListener("resize", place);

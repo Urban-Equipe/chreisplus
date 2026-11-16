@@ -309,6 +309,9 @@ describe("strip markup and CSS", () => {
     expect(css).toMatch(
       /\.karte-wrap--vollbild \.karte-streifen__steuerung\s*\{[^}]*display:\s*flex/s,
     );
+    expect(css).toContain("--karte-steuerung-top");
+    expect(css).toContain("safe-area-inset-top");
+    expect(client).toContain("getBoundingClientRect().bottom");
     expect(client.match(/bindSteuerung\(wrap\)/g)).toHaveLength(2);
   });
 

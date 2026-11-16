@@ -345,6 +345,11 @@ body:has(.karte-wrap--vollbild) {
 
 .karte-wrap--vollbild .karte-streifen__steuerung {
   display: flex;
+  top: max(
+    var(--karte-steuerung-top, 5.5rem),
+    calc(env(safe-area-inset-top, 0px) + 0.75rem)
+  );
+  inset-inline-end: max(16px, env(safe-area-inset-right, 0px));
 }
 
 .karte-streifen__steuerung button {
