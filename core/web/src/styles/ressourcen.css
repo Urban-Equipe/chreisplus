@@ -293,6 +293,14 @@
   scroll-margin-block-start: 0;
 }
 
+/*
+ * Focusable (tabindex -1) so a jump link moves focus into the section; the
+ * heading and the jump itself show where you are, so no full-bleed outline.
+ */
+.ressourcen-band:focus {
+  outline: none;
+}
+
 .ressourcen-band--hell {
   background: var(--color-primary-light, #cbe9f5);
 }

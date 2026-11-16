@@ -350,6 +350,10 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         '<h1 class="satz-titel" data-mount="ressourcen"',
       );
       expect(resListe).toContain('id="abschnitt-raeume"');
+      // Focusable so a jump link moves focus into the section.
+      expect(resListe).toMatch(
+        /<section(?=[^>]*id="abschnitt-raeume")(?=[^>]*tabindex="-1")[^>]*>/,
+      );
       expect(resListe).toContain(
         '<h2 id="abschnitt-raeume-titel">Räume mieten</h2>',
       );
