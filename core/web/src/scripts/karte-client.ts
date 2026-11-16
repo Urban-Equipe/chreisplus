@@ -1263,6 +1263,11 @@ export function mountKarte(opts: {
       if (typeof ResizeObserver !== "undefined") {
         new ResizeObserver(place).observe(header);
       }
+      // Fullscreen drops the body margin without resizing the header.
+      new MutationObserver(place).observe(wrap, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
     }
     wrap
       .querySelector("[data-karte-zoom='in']")

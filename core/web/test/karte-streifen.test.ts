@@ -312,6 +312,7 @@ describe("strip markup and CSS", () => {
     expect(css).toContain("--karte-steuerung-top");
     expect(css).toContain("safe-area-inset-top");
     expect(client).toContain("getBoundingClientRect().bottom");
+    expect(client).toContain("new MutationObserver(place)");
     expect(client.match(/bindSteuerung\(wrap\)/g)).toHaveLength(2);
   });
 
