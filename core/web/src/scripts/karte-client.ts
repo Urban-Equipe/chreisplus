@@ -868,12 +868,23 @@ export function markerClickKeepsCard(feature: unknown): boolean {
   return true;
 }
 
-/** Leaving the hidden disc must not drop the pointer while the visible one remains. */
+/** The other size of this cluster, or null when `layerId` is not a cluster disc. */
+export function clusterSiblingLayerId(layerId: string): string | null {
+  const selected = "clusters-selected-";
+  if (layerId.startsWith(selected)) {
+    return `clusters-${layerId.slice(selected.length)}`;
+  }
+  if (layerId.startsWith("clusters-")) {
+    return `clusters-selected-${layerId.slice("clusters-".length)}`;
+  }
+  return null;
+}
+
+/** Keep the pointer only while this cluster's other disc is still under it. */
 export function pointerLeaveClearsCursor(
-  onClusterLayer: boolean,
-  stillOnVisibleMarker: boolean,
+  siblingStillUnderPointer: boolean,
 ): boolean {
-  return !onClusterLayer || !stillOnVisibleMarker;
+  return !siblingStillUnderPointer;
 }
 
 export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
@@ -1993,23 +2004,14 @@ export function mountKarte(opts: {
         });
       });
       map.on("mouseleave", layer, (event) => {
-        const hoverLayers = presentLayerIds(
-          [...clusterLayerIds, ...pointLayerIds],
-          (id) => map.getLayer(id) !== undefined,
-        );
-        const stillOnMarker =
-          hoverLayers.length > 0 &&
+        const sibling = clusterSiblingLayerId(layer);
+        const siblingStill =
+          sibling !== null &&
+          map.getLayer(sibling) !== undefined &&
           map
-            .queryRenderedFeatures(event.point, { layers: hoverLayers })
+            .queryRenderedFeatures(event.point, { layers: [sibling] })
             .some(markerClickKeepsCard);
-        if (
-          !pointerLeaveClearsCursor(
-            clusterLayerIds.includes(layer),
-            stillOnMarker,
-          )
-        ) {
-          return;
-        }
+        if (!pointerLeaveClearsCursor(siblingStill)) return;
         pointerToken += 1;
         map.getCanvas().style.cursor = "";
       });

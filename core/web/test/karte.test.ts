@@ -18,6 +18,7 @@ import {
   applyMarkerSelection,
   clusterMarkerImage,
   clusterMarkerLayer,
+  clusterSiblingLayerId,
   mapCanvasName,
   markerClickKeepsCard,
   markerForOrtLink,
@@ -364,9 +365,15 @@ describe("typed circle pin layers", () => {
         state: { selected: true },
       }),
     ).toBe(true);
-    expect(pointerLeaveClearsCursor(true, true)).toBe(false);
-    expect(pointerLeaveClearsCursor(true, false)).toBe(true);
-    expect(pointerLeaveClearsCursor(false, true)).toBe(true);
+    expect(clusterSiblingLayerId("clusters-treffpunkt")).toBe(
+      "clusters-selected-treffpunkt",
+    );
+    expect(clusterSiblingLayerId("clusters-selected-treffpunkt")).toBe(
+      "clusters-treffpunkt",
+    );
+    expect(clusterSiblingLayerId("unclustered-treffpunkt")).toBeNull();
+    expect(pointerLeaveClearsCursor(true)).toBe(false);
+    expect(pointerLeaveClearsCursor(false)).toBe(true);
     expect(
       presentLayerIds(
         ["unclustered-treffpunkt", "selected-ring-treffpunkt"],
