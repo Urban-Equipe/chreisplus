@@ -10,7 +10,7 @@ import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import type { CameraConfig } from "../lib/karte/camera";
-import { soleEntityType } from "../lib/karte/entity-pin";
+import { cssColorToHex, soleEntityType } from "../lib/karte/entity-pin";
 import {
   cameraWidthFor,
   heroCameraFor,
@@ -390,8 +390,19 @@ export function pinClusterLayerId(type: EntityTypeKey): string {
   return `clusters-${type}`;
 }
 
-export function pinClusterCountLayerId(type: EntityTypeKey): string {
-  return `cluster-count-${type}`;
+export function pinClusterSelectedLayerId(type: EntityTypeKey): string {
+  return `clusters-selected-${type}`;
+}
+
+export function clusterMarkerImageId(
+  type: EntityTypeKey,
+  radius: number,
+): string {
+  return `cluster-${type}-${radius}`;
+}
+
+export function clusterSelectedImageId(type: EntityTypeKey): string {
+  return `cluster-${type}-selected`;
 }
 
 /** Marker-text on the marker fill. The count is the label; Black matches other labels. */
@@ -410,17 +421,17 @@ export const SELECTED_RING_RADIUS =
 /** Invisible hit circle. The drawn pin stays 18px; the target is 24px. */
 export const PIN_HIT_RADIUS = 12;
 
-const CLUSTER_RADIUS_STEP: ExpressionSpecification = [
-  "step",
-  ["get", "point_count"],
-  14,
-  10,
-  18,
-  50,
-  22,
-  200,
-  26,
-];
+/** point_count threshold → fill radius. Stroke sits outside, same as circle layers. */
+export const CLUSTER_RADIUS_STOPS: readonly { min: number; radius: number }[] =
+  [
+    { min: 0, radius: 14 },
+    { min: 10, radius: 18 },
+    { min: 50, radius: 22 },
+    { min: 200, radius: 26 },
+  ];
+
+const CLUSTER_STROKE = 2;
+const CLUSTER_MARKER_PIXEL_RATIO = 2;
 
 function whenSelected(
   selected: number,
@@ -434,25 +445,148 @@ function whenSelected(
   ];
 }
 
-export function clusterPinLayerSpec(
+function clusterIconStep(type: EntityTypeKey): ExpressionSpecification {
+  const [first, ...rest] = CLUSTER_RADIUS_STOPS;
+  const step: (string | number | ExpressionSpecification)[] = [
+    "step",
+    ["get", "point_count"],
+    clusterMarkerImageId(type, first?.radius ?? SELECTED_PIN_RADIUS),
+  ];
+  for (const stop of rest) {
+    step.push(stop.min, clusterMarkerImageId(type, stop.radius));
+  }
+  return step as ExpressionSpecification;
+}
+
+type ClusterImage = {
+  width: number;
+  height: number;
+  data: Uint8ClampedArray;
+};
+
+function rgbOf(color: string): [number, number, number] {
+  const hex = cssColorToHex(color);
+  if (hex === null) return [0, 0, 0];
+  return [
+    Number.parseInt(hex.slice(1, 3), 16),
+    Number.parseInt(hex.slice(3, 5), 16),
+    Number.parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
+/** Disc matching a circle layer: fill radius, stroke outside it. */
+export function clusterMarkerImage(args: {
+  fill: string;
+  stroke: string;
+  radius: number;
+  strokeWidth: number;
+}): ClusterImage {
+  const fill = rgbOf(args.fill);
+  const stroke = rgbOf(args.stroke);
+  const outer = args.radius + args.strokeWidth;
+  const size = Math.ceil(outer * 2 * CLUSTER_MARKER_PIXEL_RATIO);
+  const data = new Uint8ClampedArray(size * size * 4);
+  const center = (size - 1) / 2;
+  const fillEdge = args.radius * CLUSTER_MARKER_PIXEL_RATIO;
+  const strokeEdge = outer * CLUSTER_MARKER_PIXEL_RATIO;
+  const cover = (edge: number, distance: number) => {
+    const aa = 0.75;
+    if (distance <= edge - aa) return 1;
+    if (distance >= edge + aa) return 0;
+    return (edge + aa - distance) / (2 * aa);
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const distance = Math.hypot(x - center, y - center);
+      const fillA = cover(fillEdge, distance);
+      const strokeA = cover(strokeEdge, distance) * (1 - fillA);
+      const alpha = fillA + strokeA;
+      if (alpha <= 0) continue;
+      const index = (y * size + x) * 4;
+      data[index] = Math.round((fill[0] * fillA + stroke[0] * strokeA) / alpha);
+      data[index + 1] = Math.round(
+        (fill[1] * fillA + stroke[1] * strokeA) / alpha,
+      );
+      data[index + 2] = Math.round(
+        (fill[2] * fillA + stroke[2] * strokeA) / alpha,
+      );
+      data[index + 3] = Math.round(alpha * 255);
+    }
+  }
+  return { width: size, height: size, data };
+}
+
+export function clusterMarkerImages(
   type: EntityTypeKey,
   fill: string,
   stroke: string,
+): { id: string; image: ClusterImage }[] {
+  const discs = CLUSTER_RADIUS_STOPS.map((stop) => ({
+    id: clusterMarkerImageId(type, stop.radius),
+    image: clusterMarkerImage({
+      fill,
+      stroke,
+      radius: stop.radius,
+      strokeWidth: CLUSTER_STROKE,
+    }),
+  }));
+  discs.push({
+    id: clusterSelectedImageId(type),
+    image: clusterMarkerImage({
+      fill,
+      stroke,
+      radius: SELECTED_PIN_RADIUS,
+      strokeWidth: SELECTED_PIN_STROKE,
+    }),
+  });
+  return discs;
+}
+
+/**
+ * Count and disc are one symbol. A separate text layer sorts by viewport Y
+ * and fades on its own, so the number lands on the wrong marker while zooming.
+ * Selected size can't use feature-state in layout, so that disc is `selected`.
+ */
+export function clusterMarkerLayer(
+  type: EntityTypeKey,
+  textColor: string,
   offset: [number, number],
-): maplibregl.CircleLayerSpecification {
+  selected = false,
+): maplibregl.SymbolLayerSpecification {
+  const shown = whenSelected(selected ? 1 : 0, selected ? 0 : 1);
   return {
-    id: pinClusterLayerId(type),
-    type: "circle",
+    id: selected ? pinClusterSelectedLayerId(type) : pinClusterLayerId(type),
+    type: "symbol",
     source: pinSourceId(type),
     filter: ["has", "point_count"],
+    layout: {
+      "icon-image": selected
+        ? clusterSelectedImageId(type)
+        : clusterIconStep(type),
+      "icon-size": 1,
+      "icon-anchor": "center",
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+      "icon-pitch-alignment": "viewport",
+      "text-field": "{point_count}",
+      "text-font": [CLUSTER_COUNT_FONT],
+      "text-size": 14,
+      "text-anchor": "center",
+      "text-allow-overlap": true,
+      "text-ignore-placement": true,
+      "text-pitch-alignment": "viewport",
+      "symbol-z-order": "source",
+    },
     paint: {
-      "circle-color": fill,
-      "circle-radius": whenSelected(SELECTED_PIN_RADIUS, CLUSTER_RADIUS_STEP),
-      "circle-stroke-color": stroke,
-      "circle-stroke-width": whenSelected(SELECTED_PIN_STROKE, 2),
-      "circle-translate": offset,
-      "circle-translate-anchor": "viewport",
-      "circle-pitch-alignment": "viewport",
+      "icon-opacity": shown,
+      "icon-opacity-transition": { duration: 0 },
+      "icon-translate": offset,
+      "icon-translate-anchor": "viewport",
+      "text-color": textColor,
+      "text-opacity": shown,
+      "text-opacity-transition": { duration: 0 },
+      "text-translate": offset,
+      "text-translate-anchor": "viewport",
     },
   };
 }
@@ -685,35 +819,9 @@ export function presentLayerIds(
   return ids.filter((id) => hasLayer(id));
 }
 
-/** Pin points are always circle layers; only cluster counts stay on symbol layers. */
+/** Single pins stay circles. Clusters are symbols so the count cannot outrank the disc. */
 export function pinPointUsesSymbolLayer(): boolean {
   return false;
-}
-
-export function clusterCountLayer(
-  type: EntityTypeKey,
-  textColor: string,
-  offset: [number, number],
-): maplibregl.SymbolLayerSpecification {
-  return {
-    id: pinClusterCountLayerId(type),
-    type: "symbol",
-    source: pinSourceId(type),
-    filter: ["has", "point_count"],
-    layout: {
-      "text-field": "{point_count}",
-      "text-font": [CLUSTER_COUNT_FONT],
-      "text-size": 14,
-      "text-anchor": "center",
-      "text-allow-overlap": true,
-      "text-ignore-placement": true,
-    },
-    paint: {
-      "text-color": textColor,
-      "text-translate": offset,
-      "text-translate-anchor": "viewport",
-    },
-  };
 }
 
 export function pinPointLayerId(type: EntityTypeKey): string {
@@ -1301,10 +1409,17 @@ export function mountKarte(opts: {
       );
       map.addLayer(selectedRingLayerSpec(type, primary, offset));
       if (clustered) {
-        const cluster = clusterPinLayerSpec(type, fill, stroke, offset);
+        for (const marker of clusterMarkerImages(type, fill, stroke)) {
+          if (!map.hasImage(marker.id)) {
+            map.addImage(marker.id, marker.image, {
+              pixelRatio: CLUSTER_MARKER_PIXEL_RATIO,
+            });
+          }
+        }
+        const cluster = clusterMarkerLayer(type, stroke, offset);
         if (stackBeforeId === undefined) stackBeforeId = cluster.id;
         map.addLayer(cluster);
-        map.addLayer(clusterCountLayer(type, stroke, offset));
+        map.addLayer(clusterMarkerLayer(type, stroke, offset, true));
       }
       const pins = unclusteredPinLayerSpec(
         type,
@@ -1454,7 +1569,7 @@ export function mountKarte(opts: {
         mode,
         featuresOfType(opts.features, type).features.length,
       )
-        ? [pinClusterLayerId(type), pinClusterCountLayerId(type)]
+        ? [pinClusterLayerId(type), pinClusterSelectedLayerId(type)]
         : [],
     );
     const pointLayerIds = PIN_DRAW_ORDER.map((type) => pinPointLayerId(type));
@@ -1661,8 +1776,15 @@ export function mountKarte(opts: {
       });
     }
 
+    let clusterClick = false;
     for (const layerId of clusterLayerIds) {
       map.on("click", layerId, async (event) => {
+        // Normal and selected discs are the same feature, so one click hits both.
+        if (clusterClick) return;
+        clusterClick = true;
+        queueMicrotask(() => {
+          clusterClick = false;
+        });
         const action = pinClickAction({
           strip: strip || hero,
           fullscreen: fullscreenNow(),

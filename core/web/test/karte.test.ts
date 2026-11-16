@@ -16,8 +16,8 @@ import { karteLocs } from "../src/lib/karte/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
 import {
   applyMarkerSelection,
-  clusterCountLayer,
-  clusterPinLayerSpec,
+  clusterMarkerImage,
+  clusterMarkerLayer,
   mapCanvasName,
   markerClickKeepsCard,
   markerForOrtLink,
@@ -288,17 +288,6 @@ describe("typed circle pin layers", () => {
   const ink = "#000000";
   const primary = "#7DC8E6";
   const offset: [number, number] = [0, 0];
-  const clusterRadiusStep = [
-    "step",
-    ["get", "point_count"],
-    14,
-    10,
-    18,
-    50,
-    22,
-    200,
-    26,
-  ];
 
   function whenSelected(selected: number, rest: unknown) {
     return [
@@ -404,16 +393,15 @@ describe("typed circle pin layers", () => {
         "circle-pitch-alignment": "viewport",
       },
     });
-    const cluster = clusterPinLayerSpec(
-      "aktivitaet",
-      "#FFF0A0",
-      ink,
-      [30, -22],
-    ).paint;
-    expect(cluster?.["circle-radius"]).toEqual(
-      whenSelected(14, clusterRadiusStep),
-    );
-    expect(cluster?.["circle-stroke-width"]).toEqual(whenSelected(3, 2));
+    const cluster = clusterMarkerLayer("aktivitaet", ink, [30, -22]);
+    const selected = clusterMarkerLayer("aktivitaet", ink, [30, -22], true);
+    expect(cluster.paint?.["icon-opacity"]).toEqual(whenSelected(0, 1));
+    expect(cluster.paint?.["text-opacity"]).toEqual(whenSelected(0, 1));
+    expect(selected.id).toBe("clusters-selected-aktivitaet");
+    expect(selected.layout?.["icon-image"]).toBe("cluster-aktivitaet-selected");
+    expect(selected.paint?.["icon-opacity"]).toEqual(whenSelected(1, 0));
+    expect(selected.paint?.["text-opacity"]).toEqual(whenSelected(1, 0));
+    expect(selected.paint?.["icon-translate"]).toEqual([30, -22]);
   });
 
   it("resolves an ort link without a marker to the Treffpunkt", () => {
@@ -526,24 +514,55 @@ describe("typed circle pin layers", () => {
     ]);
   });
 
-  it("steps cluster radius with point_count in type colour", () => {
-    expect(
-      clusterPinLayerSpec("aktivitaet", "#FFF0A0", ink, [30, -22]),
-    ).toEqual({
+  it("steps cluster radius with point_count and keeps the count on that symbol", () => {
+    // why: a separate text layer sorts and fades apart from the disc.
+    expect(clusterMarkerLayer("aktivitaet", ink, [30, -22])).toMatchObject({
       id: "clusters-aktivitaet",
-      type: "circle",
+      type: "symbol",
       source: "pins-aktivitaet",
       filter: ["has", "point_count"],
+      layout: {
+        "icon-image": [
+          "step",
+          ["get", "point_count"],
+          "cluster-aktivitaet-14",
+          10,
+          "cluster-aktivitaet-18",
+          50,
+          "cluster-aktivitaet-22",
+          200,
+          "cluster-aktivitaet-26",
+        ],
+        "text-field": "{point_count}",
+        "symbol-z-order": "source",
+      },
       paint: {
-        "circle-color": "#FFF0A0",
-        "circle-radius": whenSelected(14, clusterRadiusStep),
-        "circle-stroke-color": ink,
-        "circle-stroke-width": whenSelected(3, 2),
-        "circle-translate": [30, -22],
-        "circle-translate-anchor": "viewport",
-        "circle-pitch-alignment": "viewport",
+        "text-color": ink,
+        "icon-translate": [30, -22],
+        "text-translate": [30, -22],
+        "icon-translate-anchor": "viewport",
+        "text-translate-anchor": "viewport",
       },
     });
+    const image = clusterMarkerImage({
+      fill: "#ff0000",
+      stroke: "#0000ff",
+      radius: 14,
+      strokeWidth: 2,
+    });
+    const at = (x: number, y: number) => {
+      const index = (y * image.width + x) * 4;
+      return [
+        image.data[index],
+        image.data[index + 1],
+        image.data[index + 2],
+        image.data[index + 3],
+      ];
+    };
+    expect(image.width).toBe(64);
+    expect(at(32, 32)).toEqual([255, 0, 0, 255]);
+    expect(at(0, 0)).toEqual([0, 0, 0, 0]);
+    expect(at(62, 32)).toEqual([0, 0, 255, 255]);
   });
 
   it("names the canvas in German and jumps a cluster when motion is reduced", () => {
@@ -566,8 +585,11 @@ describe("typed circle pin layers", () => {
     expect(calls).toEqual(["ease", "jump"]);
   });
 
-  it("keeps cluster counts on symbol layers but not pin points", () => {
-    expect(clusterCountLayer("treffpunkt", ink, offset).type).toBe("symbol");
+  it("keeps cluster counts on the marker symbol but not on pin points", () => {
+    expect(clusterMarkerLayer("treffpunkt", ink, offset).type).toBe("symbol");
+    expect(
+      clusterMarkerLayer("treffpunkt", ink, offset).layout?.["text-field"],
+    ).toBe("{point_count}");
     expect(pinPointUsesSymbolLayer()).toBe(false);
   });
 
