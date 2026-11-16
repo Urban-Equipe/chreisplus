@@ -34,8 +34,6 @@ describe("sharp geometry", () => {
             context.includes("category-icon-chip") ||
             context.includes("entry-card__circle") ||
             context.includes("start-kreis") ||
-            context.includes("highlight-step") ||
-            context.includes("highlight-dot") ||
             context.includes("site-fuss") ||
             context.includes("karte-legende") ||
             // why: the start-hero legend dot is a full circle, same as the map legend.

@@ -1,7 +1,15 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { KategorieDef, QuartierDef } from "../src/lib/export/load-config";
 import {
   type HervorhebungConfig,
@@ -23,14 +31,10 @@ import { contrastRatio } from "../src/lib/theme/contrast";
 import { FOCUS_MIN_RATIO } from "../src/lib/theme/hex";
 import type { JoinedEntity } from "../src/lib/types";
 import {
-  domIndexForReal,
-  HIGHLIGHT_ADVANCE_MS,
   highlightScrollBehavior,
-  highlightSide,
   mountHighlightScroller,
-  realIndexFromDom,
+  nearestIndex,
   stepIndex,
-  timerRuns,
 } from "../src/scripts/highlight-scroller";
 import { webRoot } from "./helpers/build-harness";
 
@@ -455,43 +459,22 @@ describe("highlightCards", () => {
 });
 
 describe("highlight scroller", () => {
-  it("wraps one step and stays put for a single slide", () => {
-    expect(stepIndex(0, -1, 7)).toBe(6);
-    expect(stepIndex(6, 1, 7)).toBe(0);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("steps one slide and stops at both ends", () => {
     expect(stepIndex(0, 1, 7)).toBe(1);
+    expect(stepIndex(0, -1, 7)).toBe(0);
+    expect(stepIndex(6, 1, 7)).toBe(6);
+    expect(stepIndex(3, -1, 7)).toBe(2);
     expect(stepIndex(0, 1, 1)).toBe(0);
-    expect(stepIndex(0, -1, 1)).toBe(0);
-    expect(stepIndex(3, 1, 0)).toBe(0);
   });
 
-  it("advances every 4000ms only when two slides can move unattended", () => {
-    expect(HIGHLIGHT_ADVANCE_MS).toBe(4000);
-    const running = {
-      count: 3,
-      pointerInside: false,
-      focusInside: false,
-      reducedMotion: false,
-    };
-    expect(timerRuns(running)).toBe(true);
-    expect(timerRuns({ ...running, count: 1 })).toBe(false);
-    expect(timerRuns({ ...running, pointerInside: true })).toBe(false);
-    expect(timerRuns({ ...running, focusInside: true })).toBe(false);
-    expect(timerRuns({ ...running, reducedMotion: true })).toBe(false);
-    expect(timerRuns({ ...running, paused: true })).toBe(false);
-  });
-
-  it("maps end clones back to the real slides", () => {
-    expect(domIndexForReal(0, 1)).toBe(0);
-    expect(realIndexFromDom(0, 1)).toBe(0);
-    expect(domIndexForReal(0, 3)).toBe(1);
-    expect(domIndexForReal(2, 3)).toBe(3);
-    expect(realIndexFromDom(0, 3)).toBe(2);
-    expect(realIndexFromDom(1, 3)).toBe(0);
-    expect(realIndexFromDom(3, 3)).toBe(2);
-    expect(realIndexFromDom(4, 3)).toBe(0);
-    expect(highlightSide(0, 1)).toBe("before");
-    expect(highlightSide(1, 1)).toBe("center");
-    expect(highlightSide(2, 1)).toBe("after");
+  it("finds the slide nearest to the scroll position", () => {
+    expect(nearestIndex([0, 100, 200], 0)).toBe(0);
+    expect(nearestIndex([0, 100, 200], 140)).toBe(1);
+    expect(nearestIndex([0, 100, 200], 260)).toBe(2);
   });
 
   it("scrolls instantly when motion is reduced", () => {
@@ -499,1400 +482,223 @@ describe("highlight scroller", () => {
     expect(highlightScrollBehavior(false)).toBe("smooth");
   });
 
-  it("centres a neighbour without following the link and arms a 4s timer", () => {
-    const timeouts: Array<{ ms: number; fn: () => void }> = [];
-    const view = {
-      setTimeout(fn: () => void, ms: number) {
-        timeouts.push({ fn, ms });
-        return timeouts.length;
-      },
-      clearTimeout() {
-        timeouts.length = 0;
-      },
-      addEventListener() {},
-      ResizeObserver: class {
-        observe() {}
-      },
-    };
-    const scrolled: number[] = [];
-    let pageScroll = 0;
-    let scrollLeft = 0;
-    function makeItem(real: number, href: string) {
-      const link = {
-        href,
-        tabindex: "0",
-        setAttribute(name: string, value: string) {
-          if (name === "tabindex") {
-            this.tabindex = value;
-          }
-        },
-        removeAttribute(name: string) {
-          if (name === "href") {
-            this.href = "";
-          }
-        },
-      };
-      const item = {
-        real,
-        attrs: new Map<string, string>(),
-        link,
-        parentElement: null as unknown,
-        setAttribute(name: string, value: string) {
-          this.attrs.set(name, value);
-        },
-        getAttribute(name: string) {
-          return this.attrs.get(name) ?? null;
-        },
-        removeAttribute(name: string) {
-          this.attrs.delete(name);
-        },
-        hasAttribute(name: string) {
-          return this.attrs.has(name);
-        },
-        querySelector(selector: string) {
-          return selector === "a" ? this.link : null;
-        },
-        scrollIntoView() {
-          pageScroll += 1;
-          scrolled.push(this.real);
-        },
-        cloneNode() {
-          const copy = makeItem(this.real, this.link.href);
-          copy.setAttribute("data-highlight-clone", "");
-          return copy;
-        },
-        getBoundingClientRect() {
-          const index = kids.indexOf(this);
-          return { left: index * 200 - scrollLeft, width: 200 };
-        },
-      };
-      return item;
-    }
-    const items = [0, 1, 2].map((real) => makeItem(real, `/de/x/${real}/`));
-    const kids = [...items];
-    const track = {
-      clientWidth: 300,
-      scrollWidth: 1000,
-      get scrollLeft() {
-        return scrollLeft;
-      },
-      set scrollLeft(value: number) {
-        scrollLeft = value;
-      },
-      scrollTo(options: { left?: number }) {
-        scrollLeft = options.left ?? 0;
-      },
-      ownerDocument: { defaultView: view },
-      insertBefore(node: (typeof items)[0], before: (typeof items)[0]) {
-        kids.splice(kids.indexOf(before), 0, node);
-        node.parentElement = track;
-      },
-      append(node: (typeof items)[0]) {
-        kids.push(node);
-        node.parentElement = track;
-      },
-      getBoundingClientRect() {
-        return { left: 0, width: 300 };
-      },
-      addEventListener() {},
-    };
-    for (const item of items) {
-      item.parentElement = track;
-    }
-    const listeners = new Map<
-      string,
-      Array<
-        (event: {
-          key?: string;
-          target?: unknown;
-          preventDefault: () => void;
-        }) => void
-      >
-    >();
-    const root = {
-      setAttribute() {},
-      querySelector(selector: string) {
-        return selector === ".highlight-track" ? track : null;
-      },
-      querySelectorAll(selector: string) {
-        if (selector === "[data-highlight-item]") {
-          return kids;
-        }
-        return [];
-      },
-      addEventListener(
-        type: string,
-        listener: (event: {
-          key?: string;
-          target?: unknown;
-          preventDefault: () => void;
-        }) => void,
-      ) {
-        const list = listeners.get(type) ?? [];
-        list.push(listener);
-        listeners.set(type, list);
-      },
-      contains() {
-        return true;
-      },
-    };
-
-    mountHighlightScroller(root as unknown as ParentNode, false);
-
-    expect(kids).toHaveLength(5);
-    expect(kids[0]?.real).toBe(2);
-    expect(kids[4]?.real).toBe(0);
-    expect(kids[0]?.link.href).toBe("");
-    expect(kids[1]?.getAttribute("data-highlight-centered")).toBe("");
-    expect(kids[1]?.link.tabindex).toBe("0");
-    expect(kids[2]?.getAttribute("aria-hidden")).toBe("true");
-    expect(timeouts.map((entry) => entry.ms)).toEqual([4000]);
-
-    let prevented = false;
-    const click = {
-      target: kids[2],
-      preventDefault() {
-        prevented = true;
-      },
-    };
-    for (const listener of listeners.get("click") ?? []) {
-      listener(click);
-    }
-    expect(prevented).toBe(true);
-    expect(pageScroll).toBe(0);
-    expect(scrolled).toEqual([]);
-    expect(scrollLeft).toBe(350);
-    const centred = kids.find((item) =>
-      item.hasAttribute("data-highlight-centered"),
+  it("shows the controls and names the first state", () => {
+    const c = fakeCarousel(3);
+    expect(c.controls.hidden).toBe(false);
+    expect(c.counter.textContent).toBe("1");
+    expect(c.prev.getAttribute("aria-disabled")).toBe("true");
+    expect(c.prev.getAttribute("aria-label")).toBe("Vorherige Hervorhebung");
+    expect(c.next.getAttribute("aria-disabled")).toBe("false");
+    expect(c.next.getAttribute("aria-label")).toBe(
+      "Nächste Hervorhebung: Slide 2",
     );
-    expect(centred).toBe(kids[2]);
-
-    prevented = false;
-    const centerClick = {
-      target: centred,
-      preventDefault() {
-        prevented = true;
-      },
-    };
-    for (const listener of listeners.get("click") ?? []) {
-      listener(centerClick);
-    }
-    expect(prevented).toBe(false);
+    expect(c.tabbable()).toEqual([true, false, false]);
   });
 
-  it("scrolls a wrap onto the adjacent clone and ignores early scroll events", () => {
-    const timeouts: Array<{ ms: number; fn: () => void }> = [];
-    const view = {
-      onscrollend: null,
-      setTimeout(fn: () => void, ms: number) {
-        timeouts.push({ fn, ms });
-        return timeouts.length;
-      },
-      clearTimeout() {
-        timeouts.length = 0;
-      },
-      addEventListener() {},
-      ResizeObserver: class {
-        observe() {}
-      },
-    };
-    let visible = 1;
-    let pageScroll = 0;
-    const scrolled: Array<{ real: number; clone: boolean }> = [];
-    function makeItem(real: number, href: string) {
-      const item = {
-        real,
-        attrs: new Map<string, string>(),
-        link: {
-          href,
-          setAttribute() {},
-          removeAttribute(name: string) {
-            if (name === "href") {
-              this.href = "";
-            }
-          },
-        },
-        setAttribute(name: string, value: string) {
-          this.attrs.set(name, value);
-        },
-        getAttribute(name: string) {
-          return this.attrs.get(name) ?? null;
-        },
-        removeAttribute(name: string) {
-          this.attrs.delete(name);
-        },
-        hasAttribute(name: string) {
-          return this.attrs.has(name);
-        },
-        querySelector(selector: string) {
-          return selector === "a" ? this.link : null;
-        },
-        scrollIntoView() {
-          pageScroll += 1;
-        },
-        cloneNode() {
-          const copy = makeItem(this.real, this.link.href);
-          copy.setAttribute("data-highlight-clone", "");
-          return copy;
-        },
-        getBoundingClientRect() {
-          const index = kids.indexOf(this);
-          return { left: (index - visible) * 100, width: 100 };
-        },
-      };
-      return item;
-    }
-    const items = [0, 1, 2].map((real) => makeItem(real, `/de/x/${real}/`));
-    const kids = [...items];
-    const scrollListeners: Array<() => void> = [];
-    const record = (left: number) => {
-      const index = Math.round(left / 100);
-      const item = kids[index];
-      if (item === undefined) {
-        return;
-      }
-      scrolled.push({
-        real: item.real,
-        clone: item.hasAttribute("data-highlight-clone"),
-      });
-    };
-    const track = {
-      clientWidth: 100,
-      scrollWidth: 1000,
-      get scrollLeft() {
-        return visible * 100;
-      },
-      set scrollLeft(value: number) {
-        record(value);
-      },
-      scrollTo(options: { left?: number }) {
-        record(options.left ?? 0);
-      },
-      ownerDocument: { defaultView: view },
-      insertBefore(node: (typeof items)[0], before: (typeof items)[0]) {
-        kids.splice(kids.indexOf(before), 0, node);
-      },
-      append(node: (typeof items)[0]) {
-        kids.push(node);
-      },
-      getBoundingClientRect() {
-        return { left: 0, width: 100 };
-      },
-      addEventListener(type: string, listener: () => void) {
-        if (type === "scroll") {
-          scrollListeners.push(listener);
-        }
-      },
-    };
-    const listeners = new Map<
-      string,
-      Array<(event: { key?: string; preventDefault: () => void }) => void>
-    >();
-    const root = {
-      setAttribute() {},
-      querySelector(selector: string) {
-        return selector === ".highlight-track" ? track : null;
-      },
-      querySelectorAll(selector: string) {
-        if (selector === "[data-highlight-item]") {
-          return kids;
-        }
-        return [];
-      },
-      addEventListener(
-        type: string,
-        listener: (event: { key?: string; preventDefault: () => void }) => void,
-      ) {
-        const list = listeners.get(type) ?? [];
-        list.push(listener);
-        listeners.set(type, list);
-      },
-      contains() {
-        return true;
-      },
-    };
-    const centred = () =>
-      kids.findIndex((item) => item.hasAttribute("data-highlight-centered"));
-    const fireScroll = () => {
-      for (const listener of scrollListeners) {
-        listener();
-      }
-    };
-    const press = (key: "ArrowLeft" | "ArrowRight") => {
-      for (const listener of listeners.get("keydown") ?? []) {
-        listener({
-          key,
-          preventDefault() {},
-        });
-      }
-    };
-
-    mountHighlightScroller(root as unknown as ParentNode, false);
-
-    expect(centred()).toBe(1);
-    expect(timeouts.map((entry) => entry.ms)).toEqual([4000]);
-
-    press("ArrowLeft");
-    expect(scrolled.at(-1)).toEqual({ real: 2, clone: true });
-    expect(centred()).toBe(3);
-    expect(timeouts).toEqual([]);
-
-    fireScroll();
-    expect(centred()).toBe(3);
-    expect(timeouts).toEqual([]);
-
-    visible = 0;
-    fireScroll();
-    expect(scrolled.at(-1)).toEqual({ real: 2, clone: false });
-    expect(centred()).toBe(3);
-    expect(timeouts).toEqual([]);
-
-    visible = 3;
-    fireScroll();
-    expect(centred()).toBe(3);
-    expect(timeouts.map((entry) => entry.ms)).toEqual([4000]);
-
-    press("ArrowRight");
-    expect(scrolled.at(-1)).toEqual({ real: 0, clone: true });
-    expect(centred()).toBe(1);
-    expect(timeouts).toEqual([]);
-
-    fireScroll();
-    expect(centred()).toBe(1);
-    expect(timeouts).toEqual([]);
-
-    visible = 4;
-    fireScroll();
-    expect(scrolled.at(-1)).toEqual({ real: 0, clone: false });
-    expect(centred()).toBe(1);
-    expect(timeouts).toEqual([]);
-
-    visible = 1;
-    fireScroll();
-    expect(centred()).toBe(1);
-    expect(timeouts.map((entry) => entry.ms)).toEqual([4000]);
-    expect(pageScroll).toBe(0);
+  it("steps forward on the next button and keeps a quick second press", () => {
+    const c = fakeCarousel(3);
+    c.next.click();
+    expect(c.scrolls).toEqual([{ left: 400, behavior: "smooth" }]);
+    expect(c.counter.textContent).toBe("2");
+    expect(c.tabbable()).toEqual([false, true, false]);
+    c.next.click();
+    expect(c.scrolls.at(-1)).toEqual({ left: 800, behavior: "smooth" });
+    expect(c.counter.textContent).toBe("3");
+    expect(c.next.getAttribute("aria-disabled")).toBe("true");
+    expect(c.next.getAttribute("aria-label")).toBe("Nächste Hervorhebung");
+    expect(c.prev.getAttribute("aria-label")).toBe(
+      "Vorherige Hervorhebung: Slide 2",
+    );
   });
 
-  it("ignores a layout settle while the track has no width", () => {
-    let onLayout: (() => void) | undefined;
-    const view = {
-      setTimeout() {
-        return 1;
-      },
-      clearTimeout() {},
-      addEventListener(type: string, listener: () => void) {
-        if (type === "resize") {
-          onLayout = listener;
-        }
-      },
-      ResizeObserver: class {
-        constructor(callback: () => void) {
-          onLayout = callback;
-        }
-        observe() {}
-      },
-    };
-    const scrolled: Array<{ real: number; clone: boolean }> = [];
-    function makeItem(real: number) {
-      const item = {
-        real,
-        attrs: new Map<string, string>(),
-        link: {
-          href: `/de/x/${real}/`,
-          setAttribute() {},
-          removeAttribute(name: string) {
-            if (name === "href") {
-              this.href = "";
-            }
-          },
-        },
-        setAttribute(name: string, value: string) {
-          this.attrs.set(name, value);
-        },
-        getAttribute(name: string) {
-          return this.attrs.get(name) ?? null;
-        },
-        removeAttribute(name: string) {
-          this.attrs.delete(name);
-        },
-        hasAttribute(name: string) {
-          return this.attrs.has(name);
-        },
-        querySelector(selector: string) {
-          return selector === "a" ? this.link : null;
-        },
-        scrollIntoView() {
-          scrolled.push({
-            real: this.real,
-            clone: this.hasAttribute("data-highlight-clone"),
-          });
-        },
-        cloneNode() {
-          const copy = makeItem(this.real);
-          copy.setAttribute("data-highlight-clone", "");
-          return copy;
-        },
-        getBoundingClientRect() {
-          return { left: 0, width: 0 };
-        },
-      };
-      return item;
-    }
-    const items = [0, 1].map((real) => makeItem(real));
-    const kids = [...items];
-    const track = {
-      clientWidth: 0,
-      scrollWidth: 0,
-      scrollLeft: 0,
-      ownerDocument: { defaultView: view },
-      insertBefore(node: (typeof items)[0], before: (typeof items)[0]) {
-        kids.splice(kids.indexOf(before), 0, node);
-      },
-      append(node: (typeof items)[0]) {
-        kids.push(node);
-      },
-      getBoundingClientRect() {
-        return { left: 0, width: 0 };
-      },
-      addEventListener() {},
-    };
-    const root = {
-      setAttribute() {},
-      querySelector(selector: string) {
-        return selector === ".highlight-track" ? track : null;
-      },
-      querySelectorAll(selector: string) {
-        if (selector === "[data-highlight-item]") {
-          return kids;
-        }
-        return [];
-      },
-      addEventListener() {},
-      contains() {
-        return false;
-      },
-    };
-
-    mountHighlightScroller(root as unknown as ParentNode, false);
-    expect(onLayout).toEqual(expect.any(Function));
-    onLayout?.();
-
-    expect(
-      scrolled.some((entry) => entry.real === 1 && entry.clone === false),
-    ).toBe(false);
-    expect(kids[1]?.hasAttribute("data-highlight-centered")).toBe(true);
-    expect(kids[1]?.hasAttribute("data-highlight-clone")).toBe(false);
+  it("does nothing on a disabled end", () => {
+    const c = fakeCarousel(3);
+    c.prev.click();
+    expect(c.scrolls).toEqual([]);
+    expect(c.counter.textContent).toBe("1");
   });
 
-  it("does not arm the timer when motion is reduced", () => {
-    const timeouts: number[] = [];
-    const view = {
-      setTimeout(_fn: () => void, ms: number) {
-        timeouts.push(ms);
-        return 1;
-      },
-      clearTimeout() {},
-      addEventListener() {},
-      ResizeObserver: class {
-        observe() {}
-      },
-    };
-    const item = {
-      attrs: new Map<string, string>(),
-      link: {
-        href: "/de/x/0/",
-        setAttribute() {},
-        removeAttribute() {},
-      },
-      setAttribute(name: string, value: string) {
-        this.attrs.set(name, value);
-      },
-      getAttribute(name: string) {
-        return this.attrs.get(name) ?? null;
-      },
-      removeAttribute(name: string) {
-        this.attrs.delete(name);
-      },
-      hasAttribute(name: string) {
-        return this.attrs.has(name);
-      },
-      querySelector() {
-        return this.link;
-      },
-      scrollIntoView() {},
-      cloneNode() {
-        return item;
-      },
-      getBoundingClientRect() {
-        return { left: 0, width: 100 };
-      },
-      parentElement: null as unknown,
-    };
-    const kids = [item, { ...item }];
-    const track = {
-      clientWidth: 300,
-      scrollWidth: 600,
-      scrollLeft: 0,
-      ownerDocument: { defaultView: view },
-      insertBefore() {},
-      append() {},
-      getBoundingClientRect() {
-        return { left: 0, width: 300 };
-      },
-      addEventListener() {},
-    };
-    item.parentElement = track;
-    const root = {
-      setAttribute() {},
-      querySelector() {
-        return track;
-      },
-      querySelectorAll() {
-        return kids;
-      },
-      addEventListener() {},
-      contains() {
-        return true;
-      },
-    };
-    mountHighlightScroller(root as unknown as ParentNode, true);
-    expect(timeouts).toEqual([]);
+  it("follows a swipe", () => {
+    const c = fakeCarousel(4);
+    c.swipeTo(1180);
+    expect(c.counter.textContent).toBe("4");
+    expect(c.tabbable()).toEqual([false, false, false, true]);
+    expect(c.next.getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("adopts the visible slide when a programmatic scroll ends elsewhere", () => {
-    const carousel = mountCarousel({ scrollEnd: true });
-    carousel.press("ArrowRight");
-    expect(carousel.centred()).toBe(2);
-    carousel.fireScroll();
-    carousel.visible = 3;
-    carousel.fireScroll();
-    expect(carousel.centred()).toBe(2);
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
-
-    carousel.fireScrollEnd();
-
-    expect(carousel.centred()).toBe(3);
-    const advance = carousel.timeouts.find((entry) => entry.ms === 4000);
-    expect(advance).toBeDefined();
-    advance?.fn();
-    expect(carousel.scrolled.at(-1)).toEqual({ real: 0, clone: true });
-    expect(carousel.centred()).toBe(1);
+  it("steps on the arrow keys and leaves modified keys alone", () => {
+    const c = fakeCarousel(3, true);
+    expect(c.key("ArrowRight").prevented).toBe(true);
+    expect(c.scrolls).toEqual([{ left: 400, behavior: "instant" }]);
+    expect(c.key("ArrowLeft", { altKey: true }).prevented).toBe(false);
+    expect(c.key("Tab").prevented).toBe(false);
+    expect(c.scrolls).toHaveLength(1);
   });
 
-  it("jumps to the real slide when an abandoned scroll ends on a clone", () => {
-    const carousel = mountCarousel({ scrollEnd: true });
-    carousel.press("ArrowRight");
-    carousel.fireScroll();
-    carousel.visible = 0;
-    carousel.fireScroll();
-    expect(carousel.centred()).toBe(2);
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
-
-    carousel.fireScrollEnd();
-
-    expect(carousel.scrolled.at(-1)).toEqual({ real: 2, clone: false });
-    expect(carousel.centred()).toBe(2);
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
-
-    carousel.visible = 3;
-    carousel.fireScroll();
-    expect(carousel.centred()).toBe(3);
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(true);
+  it("moves focus to the incoming slide when a key is pressed on a link", () => {
+    const c = fakeCarousel(3);
+    c.focusLink(0);
+    c.key("ArrowRight");
+    expect(c.focused()).toBe(1);
+    expect(c.focusCalls).toEqual([{ preventScroll: true }]);
+    c.key("ArrowLeft");
+    expect(c.focused()).toBe(0);
   });
 
-  it("jumps off the leading clone when an arrow already requested that real slide", () => {
-    const carousel = mountCarousel({ scrollEnd: true });
-    carousel.fireScroll();
-    carousel.press("ArrowRight");
-    carousel.visible = 2;
-    carousel.fireScroll();
-    expect(carousel.centred()).toBe(2);
-
-    carousel.press("ArrowRight");
-    expect(carousel.centred()).toBe(3);
-    const before = carousel.scrolled.length;
-    carousel.visible = 0;
-    carousel.fireScroll();
-    carousel.fireScrollEnd();
-
-    expect(carousel.scrolled.slice(before)).toEqual([
-      { real: 2, clone: false },
-    ]);
-    expect(carousel.centred()).toBe(3);
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
-
-    carousel.visible = 3;
-    carousel.fireScroll();
-    expect(carousel.centred()).toBe(3);
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(true);
+  it("moves focus off a slide that a swipe takes out of view", () => {
+    const c = fakeCarousel(3);
+    c.focusLink(0);
+    c.swipeTo(800);
+    expect(c.focused()).toBe(2);
+    expect(c.focusCalls).toEqual([{ preventScroll: true }]);
   });
 
-  it("jumps off the trailing clone when an arrow already requested that real slide", () => {
-    const carousel = mountCarousel({ scrollEnd: true });
-    carousel.fireScroll();
-    carousel.press("ArrowRight");
-    carousel.visible = 2;
-    carousel.fireScroll();
-    carousel.press("ArrowLeft");
-    expect(carousel.centred()).toBe(1);
-    const before = carousel.scrolled.length;
-    carousel.visible = 4;
-    carousel.fireScroll();
-    carousel.fireScrollEnd();
-
-    expect(carousel.scrolled.slice(before)).toEqual([
-      { real: 0, clone: false },
-    ]);
-    expect(carousel.centred()).toBe(1);
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
+  it("leaves focus on a step button", () => {
+    const c = fakeCarousel(3);
+    c.focusOn(c.next);
+    c.next.click();
+    expect(c.focusCalls).toEqual([]);
   });
 
-  it("does not arm when scrollend still shows the wrap clone", () => {
-    const carousel = mountCarousel({ scrollEnd: true });
-    carousel.press("ArrowLeft");
-    expect(carousel.centred()).toBe(3);
-    carousel.fireScroll();
-    carousel.visible = 0;
-    carousel.fireScroll();
-    expect(carousel.scrolled.at(-1)).toEqual({ real: 2, clone: false });
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
-
-    carousel.fireScrollEnd();
-
-    expect(carousel.centred()).toBe(3);
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(false);
+  it("never moves by itself", () => {
+    vi.useFakeTimers();
+    const c = fakeCarousel(5);
+    vi.advanceTimersByTime(60_000);
+    expect(c.scrolls).toEqual([]);
+    expect(c.counter.textContent).toBe("1");
   });
 
-  it("adopts the visible slide after a short pause when scrollend is missing", () => {
-    const carousel = mountCarousel({ scrollEnd: false });
-    carousel.press("ArrowRight");
-    carousel.fireScroll();
-    carousel.visible = 3;
-    carousel.fireScroll();
-    expect(carousel.centred()).toBe(2);
-
-    const fallback = carousel.timeouts.find((entry) => entry.ms < 4000);
-    expect(fallback).toBeDefined();
-    fallback?.fn();
-
-    expect(carousel.centred()).toBe(3);
-    expect(carousel.timeouts.some((entry) => entry.ms === 4000)).toBe(true);
-  });
-
-  it("scrolls to the first real slide when width arrives at the leading clone", () => {
-    const carousel = mountCarousel({ scrollEnd: true, width: 0, visible: 0 });
-    carousel.settleLayout();
-    const before = carousel.scrolled.length;
-
-    carousel.width = 100;
-    carousel.settleLayout();
-
-    expect(carousel.scrolled.slice(before)).toEqual([
-      { real: 0, clone: false },
-    ]);
-    expect(carousel.centred()).toBe(1);
-  });
-
-  it("keeps the first placement when that scroll lands in the same turn", () => {
-    const carousel = mountCarousel({
-      scrollEnd: true,
-      width: 0,
-      visible: 0,
-      reenter: true,
-    });
-    carousel.width = 100;
-    carousel.settleLayout();
-    carousel.visible = 2;
-    carousel.fireScroll();
-
-    expect(carousel.centred()).toBe(2);
-  });
-
-  it("follows a later snap after the first real slide has been placed", () => {
-    const carousel = mountCarousel({ scrollEnd: true, width: 0, visible: 0 });
-    carousel.width = 100;
-    carousel.settleLayout();
-    carousel.visible = 1;
-    carousel.fireScroll();
-
-    carousel.visible = 2;
-    carousel.fireScroll();
-
-    expect(carousel.centred()).toBe(2);
-  });
-
-  it("moves focus from a clone to the centred link", () => {
-    const carousel = mountCarousel({ scrollEnd: true });
-    const clone = carousel.kids[0];
-    expect(clone).toBeDefined();
-    carousel.focused = clone?.link ?? null;
-    let prevented = false;
-    carousel.click(clone?.link, () => {
-      prevented = true;
-    });
-
-    expect(prevented).toBe(true);
-    expect(clone?.hasAttribute("aria-hidden")).toBe(true);
-    expect(carousel.focused).toBe(carousel.kids[3]?.link);
-    expect(carousel.focused).not.toBe(clone?.link);
-  });
-
-  it("moves focus to the track when the centred link cannot take focus", () => {
-    const carousel = mountCarousel({ scrollEnd: true, linkFocus: false });
-    const clone = carousel.kids[0];
-    carousel.focused = clone?.link ?? null;
-    carousel.click(clone?.link, () => {});
-
-    expect(carousel.focused).toBe(carousel.track);
-  });
-
-  it("snaps a reduced-motion scroll onto the nearest slide", () => {
-    const carousel = mountReducedCarousel();
-    carousel.scrollLeft = 140;
-    carousel.fire("scroll");
-
-    expect(carousel.scrollLeft).toBe(100);
-    expect(carousel.centred()).toBe(1);
-
-    carousel.fire("wheel");
-    carousel.scrollLeft = 240;
-    carousel.fire("scroll");
-    expect(carousel.scrollLeft).toBe(200);
-  });
-
-  it("leaves a reduced-motion drag on the finger until the pointer is up", () => {
-    const carousel = mountReducedCarousel();
-    carousel.fire("pointerdown");
-    carousel.scrollLeft = 140;
-    carousel.fire("scroll");
-    expect(carousel.scrollLeft).toBe(140);
-
-    carousel.fire("pointerup");
-    expect(carousel.scrollLeft).toBe(100);
-  });
-
-  it("keeps a reduced-motion arrow on the requested slide after the snap lock", () => {
-    const carousel = mountReducedCarousel();
-    carousel.scrollLeft = 140;
-    carousel.fire("scroll");
-    expect(carousel.scrollLeft).toBe(100);
-
-    carousel.press("ArrowRight");
-
-    expect(carousel.scrollLeft).toBe(200);
-    expect(carousel.centred()).toBe(2);
-  });
-
-  it("keeps a reduced-motion click on the requested slide after the snap lock", () => {
-    const carousel = mountReducedCarousel();
-    carousel.fire("pointerdown");
-    carousel.scrollLeft = 140;
-    carousel.fire("scroll");
-    carousel.fire("pointerup");
-    expect(carousel.scrollLeft).toBe(100);
-
-    carousel.click(carousel.kids[2]);
-
-    expect(carousel.scrollLeft).toBe(200);
-    expect(carousel.centred()).toBe(2);
-  });
-
-  it("keeps a reduced-motion wrap on the real slide after the snap lock", () => {
-    const carousel = mountReducedCarousel();
-    carousel.fire("wheel");
-    carousel.scrollLeft = 300;
-    carousel.fire("scroll");
-    expect(carousel.scrollLeft).toBe(300);
-
-    carousel.press("ArrowRight");
-
-    expect(carousel.scrollLeft).toBe(100);
-    expect(carousel.centred()).toBe(1);
-  });
-
-  it("stays on the first real slide when reduced-motion placement follows a zero-width track", () => {
-    const carousel = mountReducedCarousel({ width: 0 });
-    expect(carousel.scrollLeft).toBe(0);
-
-    carousel.width = 100;
-    carousel.settleLayout();
-
-    expect(carousel.scrollLeft).toBe(100);
-    expect(carousel.centred()).toBe(1);
-  });
-
-  it("snaps a reduced-motion drag when the pointer is cancelled", () => {
-    const carousel = mountReducedCarousel();
-    carousel.fire("pointerdown", { pointerId: 3 });
-    carousel.scrollLeft = 140;
-    carousel.fire("scroll");
-    expect(carousel.scrollLeft).toBe(140);
-
-    carousel.fireView("pointercancel");
-
-    expect(carousel.scrollLeft).toBe(100);
-    expect(carousel.captured).toEqual([]);
-    expect(carousel.viewListenerCount("pointerup")).toBe(0);
-    expect(carousel.viewListenerCount("pointercancel")).toBe(0);
-  });
-
-  it("advances the track without scrolling the document", () => {
-    const carousel = mountCarousel({ scrollEnd: true });
-    expect(carousel.intoView).toBe(0);
-    expect(carousel.pageScroll).toBe(0);
-    const advance = carousel.timeouts.find((entry) => entry.ms === 4000);
-    expect(advance).toBeDefined();
-    advance?.fn();
-    expect(carousel.intoView).toBe(0);
-    expect(carousel.pageScroll).toBe(0);
-    expect(carousel.scrolled.at(-1)).toEqual({ real: 1, clone: false });
-  });
-
-  it("keeps a card press from retargeting the click to the track", () => {
-    const carousel = mountReducedCarousel();
-    const centredLink = carousel.kids[1]?.link;
-    const neighbour = carousel.kids[2];
-    carousel.fire("pointerdown", { pointerId: 3 });
-    expect(carousel.captured).toEqual([]);
-
-    carousel.scrollLeft = 140;
-    carousel.fire("scroll");
-    carousel.fireView("pointerup");
-    expect(carousel.scrollLeft).toBe(100);
-
-    const centred = carousel.click(centredLink);
-    expect(centred.target).toBe(centredLink);
-    expect(centred.prevented).toBe(false);
-
-    const moved = carousel.click(neighbour);
-    expect(moved.target).toBe(neighbour);
-    expect(moved.prevented).toBe(true);
-    expect(carousel.scrollLeft).toBe(200);
+  it("leaves a single slide alone", () => {
+    const c = fakeCarousel(1);
+    expect(c.controls.hidden).toBe(true);
+    expect(c.tabbable()).toEqual([true]);
   });
 });
 
-type CarouselLink = {
-  href: string;
-  closest: (selector: string) => unknown;
-  focus?: () => void;
-  setAttribute: (name: string, value: string) => void;
-  removeAttribute: (name: string) => void;
+type Listener = (event: FakeEvent) => void;
+type FakeEvent = {
+  key?: string;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  preventDefault: () => void;
 };
 
-type CarouselItem = {
-  real: number;
-  link: CarouselLink;
-  setAttribute: (name: string, value: string) => void;
-  getAttribute: (name: string) => string | null;
-  removeAttribute: (name: string) => void;
-  hasAttribute: (name: string) => boolean;
-  querySelector: (selector: string) => CarouselLink | null;
-  scrollIntoView: () => void;
-  cloneNode: () => CarouselItem;
-  getBoundingClientRect: () => { left: number; width: number };
-};
-
-function mountCarousel(options: {
-  scrollEnd: boolean;
-  width?: number;
-  visible?: number;
-  linkFocus?: boolean;
-  reenter?: boolean;
-}) {
-  const timeouts: Array<{ id: number; ms: number; fn: () => void }> = [];
-  let nextTimeout = 1;
-  const view: {
-    onscrollend?: null;
-    setTimeout: (fn: () => void, ms: number) => number;
-    clearTimeout: (id?: number) => void;
-    addEventListener: () => void;
-    ResizeObserver: new (callback: () => void) => { observe: () => void };
-  } = {
-    setTimeout(fn, ms) {
-      const id = nextTimeout++;
-      timeouts.push({ id, ms, fn });
-      return id;
-    },
-    clearTimeout(id) {
-      const index = timeouts.findIndex((entry) => entry.id === id);
-      if (index >= 0) {
-        timeouts.splice(index, 1);
-      }
-    },
-    addEventListener() {},
-    ResizeObserver: class {
-      constructor(callback: () => void) {
-        onLayout = callback;
-      }
-      observe() {}
-    },
-  };
-  if (options.scrollEnd) {
-    view.onscrollend = null;
+class FakeNode {
+  attrs = new Map<string, string>();
+  listeners = new Map<string, Listener[]>();
+  textContent = "";
+  hidden = false;
+  setAttribute(name: string, value: string) {
+    this.attrs.set(name, value);
   }
-  let onLayout: (() => void) | undefined;
-  let visible = options.visible ?? 1;
-  let width = options.width ?? 100;
-  let intoView = 0;
-  let pageScroll = 0;
-  const scrolled: Array<{ real: number; clone: boolean }> = [];
-  const scrollListeners: Array<() => void> = [];
-  const scrollEndListeners: Array<() => void> = [];
-  let focused: unknown = null;
-  const kids: CarouselItem[] = [];
-
-  function makeItem(real: number, href: string): CarouselItem {
-    const item: CarouselItem = {
-      real,
-      link: {
-        href,
-        closest(selector: string) {
-          return selector === "[data-highlight-item]" ? item : null;
-        },
-        setAttribute() {},
-        removeAttribute(name: string) {
-          if (name === "href") {
-            this.href = "";
-          }
-        },
-      },
-      setAttribute(name: string, value: string) {
-        attrs.set(name, value);
-      },
-      getAttribute(name: string) {
-        return attrs.get(name) ?? null;
-      },
-      removeAttribute(name: string) {
-        attrs.delete(name);
-      },
-      hasAttribute(name: string) {
-        return attrs.has(name);
-      },
-      querySelector(selector: string) {
-        return selector === "a" ? item.link : null;
-      },
-      scrollIntoView() {
-        intoView += 1;
-        pageScroll += 1;
-      },
-      cloneNode() {
-        const copy = makeItem(item.real, item.link.href);
-        copy.setAttribute("data-highlight-clone", "");
-        return copy;
-      },
-      getBoundingClientRect() {
-        const index = kids.indexOf(item);
-        return { left: (index - visible) * 100, width: width > 0 ? 100 : 0 };
+  getAttribute(name: string) {
+    return this.attrs.get(name) ?? null;
+  }
+  addEventListener(type: string, listener: Listener) {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+  fire(type: string, init: Partial<FakeEvent> = {}) {
+    let prevented = false;
+    const event: FakeEvent = {
+      ...init,
+      preventDefault() {
+        prevented = true;
       },
     };
-    const attrs = new Map<string, string>();
-    if (options.linkFocus !== false) {
-      item.link.focus = () => {
-        focused = item.link;
-      };
+    for (const listener of this.listeners.get(type) ?? []) {
+      listener(event);
     }
-    return item;
+    return { prevented };
   }
-
-  for (const real of [0, 1, 2]) {
-    kids.push(makeItem(real, `/de/x/${real}/`));
+  click() {
+    this.fire("click");
   }
-  const listeners = new Map<
-    string,
-    Array<
-      (event: {
-        key?: string;
-        target?: unknown;
-        preventDefault: () => void;
-      }) => void
-    >
-  >();
-  let recording = 0;
-  const recordSlide = (left: number) => {
-    if (width <= 0) {
-      return;
-    }
-    const index = Math.round(left / 100);
-    const item = kids[index];
-    if (item === undefined) {
-      return;
-    }
-    scrolled.push({
-      real: item.real,
-      clone: item.hasAttribute("data-highlight-clone"),
-    });
-    if (options.reenter !== true || recording >= 4) {
-      return;
-    }
-    visible = index;
-    recording += 1;
-    try {
-      for (const listener of scrollListeners) {
-        listener();
-      }
-    } finally {
-      recording -= 1;
-    }
-  };
-  const track = {
-    get clientWidth() {
-      return width;
-    },
-    get scrollWidth() {
-      return width <= 0 ? 0 : kids.length * 100;
-    },
-    get scrollLeft() {
-      return width <= 0 ? 0 : visible * 100;
-    },
-    set scrollLeft(value: number) {
-      recordSlide(value);
-    },
-    scrollTo(options: { left?: number }) {
-      recordSlide(options.left ?? 0);
-    },
-    ownerDocument: { defaultView: view },
-    insertBefore(node: CarouselItem, before: CarouselItem) {
-      kids.splice(kids.indexOf(before), 0, node);
-    },
-    append(node: CarouselItem) {
-      kids.push(node);
-    },
-    getBoundingClientRect() {
-      return { left: 0, width };
-    },
-    addEventListener(type: string, listener: () => void) {
-      if (type === "scroll") {
-        scrollListeners.push(listener);
-      }
-      if (type === "scrollend") {
-        scrollEndListeners.push(listener);
-      }
-    },
-    focus() {
-      focused = track;
-    },
-  };
-  const root = {
-    setAttribute() {},
-    querySelector(selector: string) {
-      return selector === ".highlight-track" ? track : null;
-    },
-    querySelectorAll(selector: string) {
-      if (selector === "[data-highlight-item]") {
-        return kids;
-      }
-      return [];
-    },
-    addEventListener(
-      type: string,
-      listener: (event: {
-        key?: string;
-        target?: unknown;
-        preventDefault: () => void;
-      }) => void,
-    ) {
-      const list = listeners.get(type) ?? [];
-      list.push(listener);
-      listeners.set(type, list);
-    },
-    contains() {
-      return true;
-    },
-  };
-
-  mountHighlightScroller(root as unknown as ParentNode, false);
-
-  return {
-    kids,
-    track,
-    scrolled,
-    timeouts,
-    get intoView() {
-      return intoView;
-    },
-    get pageScroll() {
-      return pageScroll;
-    },
-    get visible() {
-      return visible;
-    },
-    set visible(next: number) {
-      visible = next;
-    },
-    get width() {
-      return width;
-    },
-    set width(next: number) {
-      width = next;
-    },
-    get focused() {
-      return focused;
-    },
-    set focused(next: unknown) {
-      focused = next;
-    },
-    centred() {
-      return kids.findIndex((item) =>
-        item.hasAttribute("data-highlight-centered"),
-      );
-    },
-    fireScroll() {
-      for (const listener of scrollListeners) {
-        listener();
-      }
-    },
-    fireScrollEnd() {
-      for (const listener of scrollEndListeners) {
-        listener();
-      }
-    },
-    settleLayout() {
-      onLayout?.();
-    },
-    press(key: "ArrowLeft" | "ArrowRight") {
-      for (const listener of listeners.get("keydown") ?? []) {
-        listener({
-          key,
-          preventDefault() {},
-        });
-      }
-    },
-    click(target: unknown, preventDefault: () => void) {
-      for (const listener of listeners.get("click") ?? []) {
-        listener({ target, preventDefault });
-      }
-    },
-  };
 }
 
-function mountReducedCarousel(options?: { width?: number }) {
-  let width = options?.width ?? 100;
-  let scrollLeft = width <= 0 ? 0 : 100;
-  let scrollDepth = 0;
-  let onLayout: (() => void) | undefined;
-  const captured: number[] = [];
-  const viewListeners = new Map<string, Set<() => void>>();
-  const listeners = new Map<
-    string,
-    Array<(event?: { pointerId?: number }) => void>
-  >();
-  const rootListeners = new Map<
-    string,
-    Array<
-      (event: {
-        key?: string;
-        target?: unknown;
-        preventDefault: () => void;
-      }) => void
-    >
-  >();
-  const kids: CarouselItem[] = [];
-  const track = {
-    style: {} as { scrollSnapType?: string },
-    get clientWidth() {
-      return width;
+function fakeCarousel(count: number, reducedMotion = false) {
+  const width = 400;
+  const scrolls: ScrollToOptions[] = [];
+  const track = Object.assign(new FakeNode(), {
+    scrollLeft: 0,
+    clientWidth: width,
+    getBoundingClientRect: () => ({ left: 0 }),
+    scrollTo(options: ScrollToOptions) {
+      scrolls.push(options);
     },
-    get scrollWidth() {
-      return width <= 0 ? 0 : kids.length * 100;
+  });
+  const doc: { activeElement: unknown; defaultView: unknown } = {
+    activeElement: null,
+    defaultView: {
+      setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+      clearTimeout: (id: number) => clearTimeout(id),
     },
-    get scrollLeft() {
-      return scrollLeft;
-    },
-    set scrollLeft(value: number) {
-      if (value === scrollLeft) {
-        return;
-      }
-      scrollLeft = value;
-      if (width <= 0 || scrollDepth > 4) {
-        return;
-      }
-      scrollDepth += 1;
-      try {
-        for (const listener of listeners.get("scroll") ?? []) {
-          listener();
+  };
+  const focusCalls: (FocusOptions | undefined)[] = [];
+  const links = Array.from({ length: count }, () =>
+    Object.assign(new FakeNode(), {
+      removeAttribute(this: FakeNode, name: string) {
+        this.attrs.delete(name);
+      },
+      focus(this: FakeNode, options?: FocusOptions) {
+        focusCalls.push(options);
+        doc.activeElement = this;
+      },
+    }),
+  );
+  const items = Array.from({ length: count }, (_, i) =>
+    Object.assign(new FakeNode(), {
+      getBoundingClientRect: () => ({ left: i * width - track.scrollLeft }),
+      contains: (node: unknown) => node === links[i],
+      querySelector: (selector: string) => {
+        if (selector === ".highlight-title") {
+          return { textContent: ` Slide ${i + 1} ` };
         }
-      } finally {
-        scrollDepth -= 1;
-      }
-    },
-    ownerDocument: {
-      defaultView: {
-        onscrollend: null,
-        setTimeout() {
-          return 1;
-        },
-        clearTimeout() {},
-        addEventListener(type: string, listener: () => void) {
-          if (type === "resize") {
-            onLayout = listener;
-          }
-          const set = viewListeners.get(type) ?? new Set();
-          set.add(listener);
-          viewListeners.set(type, set);
-        },
-        removeEventListener(type: string, listener: () => void) {
-          viewListeners.get(type)?.delete(listener);
-        },
-        ResizeObserver: class {
-          constructor(callback: () => void) {
-            onLayout = callback;
-          }
-          observe() {}
-        },
+        return selector === "a" ? links[i] : null;
       },
-    },
-    insertBefore(node: CarouselItem, before: CarouselItem) {
-      kids.splice(kids.indexOf(before), 0, node);
-    },
-    append(node: CarouselItem) {
-      kids.push(node);
-    },
-    getBoundingClientRect() {
-      return { left: 0, width };
-    },
-    addEventListener(
-      type: string,
-      listener: (event?: { pointerId?: number }) => void,
-    ) {
-      const list = listeners.get(type) ?? [];
-      list.push(listener);
-      listeners.set(type, list);
-    },
-    setPointerCapture(pointerId: number) {
-      captured.push(pointerId);
-    },
-    focus() {},
+    }),
+  );
+  const controls = new FakeNode();
+  controls.hidden = true;
+  const prev = new FakeNode();
+  const next = new FakeNode();
+  const counter = new FakeNode();
+  counter.textContent = "1";
+  const single: Record<string, FakeNode> = {
+    ".highlight-track": track,
+    "[data-highlight-controls]": controls,
+    "[data-highlight-prev]": prev,
+    "[data-highlight-next]": next,
+    "[data-highlight-current]": counter,
   };
-  function makeItem(real: number): CarouselItem {
-    const item: CarouselItem = {
-      real,
-      link: {
-        href: `/de/x/${real}/`,
-        closest() {
-          return item;
-        },
-        setAttribute() {},
-        removeAttribute(name: string) {
-          if (name === "href") {
-            this.href = "";
-          }
-        },
-      },
-      setAttribute(name: string, value: string) {
-        attrs.set(name, value);
-      },
-      getAttribute(name: string) {
-        return attrs.get(name) ?? null;
-      },
-      removeAttribute(name: string) {
-        attrs.delete(name);
-      },
-      hasAttribute(name: string) {
-        return attrs.has(name);
-      },
-      querySelector(selector: string) {
-        return selector === "a" ? item.link : null;
-      },
-      scrollIntoView() {},
-      cloneNode() {
-        const copy = makeItem(item.real);
-        copy.setAttribute("data-highlight-clone", "");
-        return copy;
-      },
-      getBoundingClientRect() {
-        const index = kids.indexOf(item);
-        return { left: index * 100 - scrollLeft, width: 100 };
-      },
-    };
-    const attrs = new Map<string, string>();
-    return item;
-  }
-  for (const real of [0, 1, 2]) {
-    kids.push(makeItem(real));
-  }
-  const root = {
-    setAttribute() {},
-    querySelector() {
-      return track;
-    },
-    querySelectorAll(selector: string) {
-      return selector === "[data-highlight-item]" ? kids : [];
-    },
-    addEventListener(
-      type: string,
-      listener: (event: {
-        key?: string;
-        target?: unknown;
-        preventDefault: () => void;
-      }) => void,
-    ) {
-      const list = rootListeners.get(type) ?? [];
-      list.push(listener);
-      rootListeners.set(type, list);
-    },
-    contains() {
-      return false;
-    },
-  };
-  mountHighlightScroller(root as unknown as ParentNode, true);
+  const root = Object.assign(new FakeNode(), {
+    ownerDocument: doc,
+    querySelector: (selector: string) => single[selector] ?? null,
+    querySelectorAll: (selector: string) =>
+      selector === "[data-highlight-item]" ? items : [],
+  });
+  mountHighlightScroller(root as unknown as Element, reducedMotion);
   return {
-    kids,
-    captured,
-    get scrollLeft() {
-      return scrollLeft;
+    controls,
+    prev,
+    next,
+    counter,
+    scrolls,
+    focusCalls,
+    tabbable: () => links.map((link) => link.getAttribute("tabindex") !== "-1"),
+    focusLink(index: number) {
+      doc.activeElement = links[index];
     },
-    set scrollLeft(value: number) {
-      scrollLeft = value;
+    focusOn(node: FakeNode) {
+      doc.activeElement = node;
     },
-    get width() {
-      return width;
+    focused: () => links.indexOf(doc.activeElement as (typeof links)[number]),
+    swipeTo(left: number) {
+      track.scrollLeft = left;
+      track.fire("scroll");
     },
-    set width(next: number) {
-      width = next;
-    },
-    centred() {
-      return kids.findIndex((item) =>
-        item.hasAttribute("data-highlight-centered"),
-      );
-    },
-    fire(type: string, event?: { pointerId?: number }) {
-      for (const listener of listeners.get(type) ?? []) {
-        listener(event);
-      }
-    },
-    settleLayout() {
-      onLayout?.();
-    },
-    press(key: "ArrowLeft" | "ArrowRight") {
-      for (const listener of rootListeners.get("keydown") ?? []) {
-        listener({
-          key,
-          preventDefault() {},
-        });
-      }
-    },
-    click(target: unknown) {
-      const delivered = captured.length > 0 ? track : target;
-      let prevented = false;
-      for (const listener of rootListeners.get("click") ?? []) {
-        listener({
-          target: delivered,
-          preventDefault() {
-            prevented = true;
-          },
-        });
-      }
-      return { target: delivered, prevented };
-    },
-    fireView(type: string) {
-      for (const listener of viewListeners.get(type) ?? []) {
-        listener();
-      }
-    },
-    viewListenerCount(type: string) {
-      return viewListeners.get(type)?.size ?? 0;
-    },
+    key: (key: string, init: Partial<FakeEvent> = {}) =>
+      root.fire("keydown", { key, ...init }),
   };
 }
 
@@ -1969,10 +775,12 @@ describe("HighlightBanner", () => {
     expect(html).not.toMatch(/<li\b[^>]*\baria-hidden=/);
     expect(html).toContain('aria-label="Vorherige Hervorhebung"');
     expect(html).toContain('aria-label="Nächste Hervorhebung"');
-    expect(html).toContain('aria-label="Pause"');
-    expect(html).toContain("highlight-dot");
-    expect(html).toContain('data-highlight-index="0"');
-    expect(html).toContain('aria-current="true"');
+    expect(html).toMatch(/<div class="highlight-controls"[^>]*\bhidden\b/);
+    expect(html).toMatch(/<b data-highlight-current[^>]*>1<\/b> \/ 2/);
+    expect(html).toContain('aria-roledescription="Karussell"');
+    expect(html).not.toContain("Pause");
+    expect(html).not.toContain("highlight-dot");
+    expect(html).not.toContain("highlight-play");
     expect(html).not.toContain("1 von");
     expect(html).toContain('data-type="treffpunkt"');
     expect(html).toContain('data-type="aktivitaet"');
@@ -2002,6 +810,13 @@ describe("HighlightBanner", () => {
     expect(html).toMatch(/src="\/bilder\/c\.jpg"[^>]*loading="lazy"/);
   });
 
+  it("leaves a single slide without controls or script", async () => {
+    const html = await renderBanner([bannerCards[0]]);
+    expect(html).not.toContain("highlight-controls");
+    expect(html).not.toContain("aria-roledescription");
+    expect(html).not.toMatch(/<script\b/);
+  });
+
   it("prints Tipp on a tipped card and not the draw label", async () => {
     const html = await renderBanner([{ ...bannerCards[0], label: "Tipp" }]);
     expect(html).toContain("Tipp");
@@ -2021,29 +836,7 @@ describe("highlight carousel css", () => {
 
   it("keeps the focus indicator at 3:1 on paper", () => {
     const focus = sheet().match(
-      /\.highlight-track:focus-visible,\s*\.highlight-more:focus-visible\s*\{[^}]*\}/,
-    )?.[0];
-    expect(focus).toBeDefined();
-    expect(focus).toContain("var(--color-ink");
-    expect(focus).toContain("var(--color-paper");
-
-    expect(contrastRatio("#000000", "#FFFFFF")).toBeGreaterThanOrEqual(
-      FOCUS_MIN_RATIO,
-    );
-  });
-
-  it("keeps overlay controls ink on paper and primary on hover", () => {
-    const css = sheet();
-    expect(css).toMatch(
-      /\.highlight-step,\s*\.highlight-play\s*\{[^}]*color:\s*var\(--color-ink/,
-    );
-    expect(css).toMatch(
-      /\.highlight-step:hover,\s*\.highlight-play:hover\s*\{[^}]*background:\s*var\(--color-primary[^}]*color:\s*var\(--color-ink/,
-    );
-    expect(css).not.toContain("--highlight-prev-on");
-    expect(css).not.toContain("--highlight-next-on");
-    const focus = css.match(
-      /\.highlight-step:focus-visible,\s*\.highlight-play:focus-visible\s*\{[^}]*\}/,
+      /\.highlight-track:focus-visible,\s*\.highlight-more:focus-visible,\s*\.highlight-step:focus-visible\s*\{[^}]*\}/,
     )?.[0];
     expect(focus).toBeDefined();
     expect(focus).toContain("box-shadow: 0 0 0 3px var(--color-ink");
@@ -2054,6 +847,29 @@ describe("highlight carousel css", () => {
     );
   });
 
+  it("frames the step pair as ink squares that hover to primary", () => {
+    const css = sheet();
+    expect(css).toMatch(
+      /\.highlight-steps\s*\{[^}]*border:\s*2px solid var\(--color-ink/,
+    );
+    expect(css).toMatch(
+      /\.highlight-step\s*\{[^}]*color:\s*var\(--color-ink[^}]*height:\s*2\.75rem[^}]*width:\s*2\.75rem/,
+    );
+    expect(css).toMatch(
+      /\.highlight-step:not\(\[aria-disabled="true"\]\):hover\s*\{[^}]*background:\s*var\(--color-primary/,
+    );
+    expect(css).toMatch(
+      /\.highlight-step\[aria-disabled="true"\]\s*\{[^}]*color:\s*var\(--color-muted/,
+    );
+    expect(css).toMatch(
+      /\.highlight-controls\[hidden\]\s*\{[^}]*display:\s*none/,
+    );
+    expect(css).not.toContain("border-radius");
+    expect(css).not.toContain("highlight-play");
+    expect(css).not.toContain("highlight-dot");
+    expect(css).not.toContain("highlight-nav");
+  });
+
   it("gives the current slide the full width at half of 16:9", () => {
     const css = sheet();
     const item = css.match(/\.highlight-item\s*\{[^}]*\}/)?.[0];
@@ -2061,22 +877,10 @@ describe("highlight carousel css", () => {
     expect(item).toContain("flex: 0 0 100%");
     expect(item).toContain("aspect-ratio: 32 / 9");
     expect(item).toContain("min-height: 11rem");
-    expect(css).not.toContain("data-highlight-side");
     expect(css.match(/^\.highlight\s*\{[^}]*\}/)?.[0]).not.toContain("border");
     expect(css).toContain("grid-template-columns: 1fr 1fr");
-    expect(css).toContain("padding-inline-start: 2.5rem");
-    expect(css).toMatch(/max-width:\s*39\.999rem[\s\S]*width:\s*100vw/);
-    expect(css).not.toContain("25cqi");
-    expect(css).toMatch(/max-width:\s*39\.999rem[\s\S]*position:\s*absolute/);
-    expect(css).toMatch(
-      /max-width:\s*39\.999rem[\s\S]*\.highlight-frame:has\(\.highlight-nav\)\s+\.highlight-card:has\(\.highlight-image\)\s+\.highlight-chips\s*\{[^}]*inset-inline-start:\s*4rem;/,
-    );
-    expect(css).toMatch(
-      /max-width:\s*39\.999rem[\s\S]*\.highlight:has\(\.highlight-nav\) \.highlight-pager\s*\{[^}]*padding-inline-start:\s*4rem;/,
-    );
-    expect(css).toMatch(
-      /max-width:\s*39\.999rem[\s\S]*\.highlight:has\(\.highlight-nav\) \.highlight-pager\s*\{[^}]*justify-content:\s*flex-start;/,
-    );
+    expect(css).toContain("padding-inline: 2.5rem");
+    expect(css).not.toContain("100vw");
     expect(css).toMatch(/min-width:\s*40rem[\s\S]*font-size:\s*2rem/);
   });
 

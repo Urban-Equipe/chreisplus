@@ -276,7 +276,7 @@
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Paper face, 2px ink frame. Hover swaps to the primary fill. Mehr anzeigen, carousel step and play, Route, and the activity icon tools. The mobile menu control uses this rest face; its open face and motion are Menu Control.",
+      "description": "Paper face, 2px ink frame. Hover swaps to the primary fill. Mehr anzeigen, the highlight step pair, Route, and the activity icon tools. The mobile menu control uses this rest face; its open face and motion are Menu Control.",
       "html": "<button class=\"ds-btn-secondary\" type=\"button\">Route</button>",
       "css": ".ds-btn-secondary { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 0; color: var(--color-ink); cursor: pointer; font-family: var(--font-sans, Roboto, system-ui, sans-serif); font-weight: 900; min-height: 2.75rem; padding: 0.55rem 1rem; transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; } .ds-btn-secondary:hover { background: var(--color-primary); border-color: var(--color-ink); color: var(--color-ink); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--focus-color, var(--color-ink)); outline-offset: 2px; }"
     },
@@ -411,7 +411,7 @@
       "Neutrals: ink `#000000`, paper, muted",
       "Two-cut Roboto only (Regular 400 + Black 900); headings are versal (Black uppercase); HL2 category items stay lowercase",
       "Marker-link on every card and detail; hover/focus always has a non-colour cue",
-      "Rectangular controls and 2.75rem touch targets; circles are FilterBar category chips, map markers, the highlight step/play controls, the highlight position bubbles and decorative circles",
+      "Rectangular controls and 2.75rem touch targets; circles are FilterBar category chips, map markers and decorative circles",
       "WCAG 2.2 AA + APCA gated for the one palette"
     ],
     "rules": [
@@ -468,7 +468,7 @@
       {
         "name": "The Sharp Geometry Rule",
         "section": "shapes",
-        "body": "Every chrome element is a rectangle or a full circle. Circles are FilterBar category chips, map markers, the highlight step/play controls, the highlight position bubbles (the current bubble widens) and decorative circles. No hybrid forms (cut-corner or mixed radii)."
+        "body": "Every chrome element is a rectangle or a full circle. Circles are FilterBar category chips, map markers and decorative circles. No hybrid forms (cut-corner or mixed radii)."
       },
       {
         "name": "The Ink Frame Rule",
