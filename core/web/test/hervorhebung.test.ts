@@ -492,7 +492,7 @@ describe("highlight scroller", () => {
     expect(c.next.getAttribute("aria-label")).toBe(
       "Nächste Hervorhebung: Slide 2",
     );
-    expect(c.inert()).toEqual([false, true, true]);
+    expect(c.tabbable()).toEqual([true, false, false]);
   });
 
   it("steps forward on the next button and keeps a quick second press", () => {
@@ -500,7 +500,7 @@ describe("highlight scroller", () => {
     c.next.click();
     expect(c.scrolls).toEqual([{ left: 400, behavior: "smooth" }]);
     expect(c.counter.textContent).toBe("2");
-    expect(c.inert()).toEqual([true, false, true]);
+    expect(c.tabbable()).toEqual([false, true, false]);
     c.next.click();
     expect(c.scrolls.at(-1)).toEqual({ left: 800, behavior: "smooth" });
     expect(c.counter.textContent).toBe("3");
@@ -522,7 +522,7 @@ describe("highlight scroller", () => {
     const c = fakeCarousel(4);
     c.swipeTo(1180);
     expect(c.counter.textContent).toBe("4");
-    expect(c.inert()).toEqual([true, true, true, false]);
+    expect(c.tabbable()).toEqual([false, false, false, true]);
     expect(c.next.getAttribute("aria-disabled")).toBe("true");
   });
 
@@ -533,6 +533,23 @@ describe("highlight scroller", () => {
     expect(c.key("ArrowLeft", { altKey: true }).prevented).toBe(false);
     expect(c.key("Tab").prevented).toBe(false);
     expect(c.scrolls).toHaveLength(1);
+  });
+
+  it("moves focus to the incoming slide when a key is pressed on a link", () => {
+    const c = fakeCarousel(3);
+    c.focusLink(0);
+    c.key("ArrowRight");
+    expect(c.focused()).toBe(1);
+    expect(c.focusCalls).toEqual([{ preventScroll: true }]);
+    c.key("ArrowLeft");
+    expect(c.focused()).toBe(0);
+  });
+
+  it("leaves focus on a step button", () => {
+    const c = fakeCarousel(3);
+    c.focusOn(c.next);
+    c.next.click();
+    expect(c.focusCalls).toEqual([]);
   });
 
   it("never moves by itself", () => {
@@ -546,7 +563,7 @@ describe("highlight scroller", () => {
   it("leaves a single slide alone", () => {
     const c = fakeCarousel(1);
     expect(c.controls.hidden).toBe(true);
-    expect(c.inert()).toEqual([false]);
+    expect(c.tabbable()).toEqual([true]);
   });
 });
 
@@ -564,7 +581,6 @@ class FakeNode {
   listeners = new Map<string, Listener[]>();
   textContent = "";
   hidden = false;
-  inert = false;
   setAttribute(name: string, value: string) {
     this.attrs.set(name, value);
   }
@@ -603,13 +619,35 @@ function fakeCarousel(count: number, reducedMotion = false) {
       scrolls.push(options);
     },
   });
+  const doc: { activeElement: unknown; defaultView: unknown } = {
+    activeElement: null,
+    defaultView: {
+      setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+      clearTimeout: (id: number) => clearTimeout(id),
+    },
+  };
+  const focusCalls: (FocusOptions | undefined)[] = [];
+  const links = Array.from({ length: count }, () =>
+    Object.assign(new FakeNode(), {
+      removeAttribute(this: FakeNode, name: string) {
+        this.attrs.delete(name);
+      },
+      focus(this: FakeNode, options?: FocusOptions) {
+        focusCalls.push(options);
+        doc.activeElement = this;
+      },
+    }),
+  );
   const items = Array.from({ length: count }, (_, i) =>
     Object.assign(new FakeNode(), {
       getBoundingClientRect: () => ({ left: i * width - track.scrollLeft }),
-      querySelector: (selector: string) =>
-        selector === ".highlight-title"
-          ? { textContent: ` Slide ${i + 1} ` }
-          : null,
+      contains: (node: unknown) => node === links[i],
+      querySelector: (selector: string) => {
+        if (selector === ".highlight-title") {
+          return { textContent: ` Slide ${i + 1} ` };
+        }
+        return selector === "a" ? links[i] : null;
+      },
     }),
   );
   const controls = new FakeNode();
@@ -626,12 +664,7 @@ function fakeCarousel(count: number, reducedMotion = false) {
     "[data-highlight-current]": counter,
   };
   const root = Object.assign(new FakeNode(), {
-    ownerDocument: {
-      defaultView: {
-        setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
-        clearTimeout: (id: number) => clearTimeout(id),
-      },
-    },
+    ownerDocument: doc,
     querySelector: (selector: string) => single[selector] ?? null,
     querySelectorAll: (selector: string) =>
       selector === "[data-highlight-item]" ? items : [],
@@ -643,7 +676,15 @@ function fakeCarousel(count: number, reducedMotion = false) {
     next,
     counter,
     scrolls,
-    inert: () => items.map((item) => item.inert),
+    focusCalls,
+    tabbable: () => links.map((link) => link.getAttribute("tabindex") !== "-1"),
+    focusLink(index: number) {
+      doc.activeElement = links[index];
+    },
+    focusOn(node: FakeNode) {
+      doc.activeElement = node;
+    },
+    focused: () => links.indexOf(doc.activeElement as (typeof links)[number]),
     swipeTo(left: number) {
       track.scrollLeft = left;
       track.fire("scroll");

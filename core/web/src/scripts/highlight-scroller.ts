@@ -1,7 +1,9 @@
 // The highlight carousel moves only when someone moves it: no autoplay, no
 // loop. The track is a native scroll-snap strip that works without this
 // script; with it, the prev/next pair in the heading row steps one slide,
-// the counter follows, and slides out of view leave the tab order.
+// the counter follows, and links in slides out of view leave the tab order.
+// Every slide stays in the accessibility tree, so the list itself tells a
+// screen reader "n von m".
 
 const SCROLL_SETTLE_MS = 150;
 
@@ -93,7 +95,12 @@ export function mountHighlightScroller(
   const show = (index: number) => {
     current = index;
     items.forEach((item, i) => {
-      item.inert = i !== index;
+      const link = item.querySelector("a");
+      if (i === index) {
+        link?.removeAttribute("tabindex");
+      } else {
+        link?.setAttribute("tabindex", "-1");
+      }
     });
     if (counter !== null) {
       counter.textContent = String(index + 1);
@@ -115,9 +122,17 @@ export function mountHighlightScroller(
     if (target === (pending ?? current)) {
       return;
     }
+    const outgoing = items[pending ?? current];
+    const active = root.ownerDocument?.activeElement ?? null;
+    // why: a key pressed on a slide's link would leave focus on a slide that
+    // is scrolling out of view; it follows to the incoming slide instead.
+    const followFocus = active !== null && outgoing?.contains(active) === true;
     pending = target;
     show(target);
     scrollToIndex(target, highlightScrollBehavior(reducedMotion));
+    if (followFocus) {
+      items[target]?.querySelector("a")?.focus({ preventScroll: true });
+    }
   };
 
   const settle = () => {
