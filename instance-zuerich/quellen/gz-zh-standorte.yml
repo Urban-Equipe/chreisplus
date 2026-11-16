@@ -8,10 +8,10 @@ url: https://gz-zh.ch/standorte/liste/
 frequenz: monatlich
 entitaet: treffpunkt
 external_id: url
-item_selector: article.gz-item[data-link^="/gz-"]
+item_selector: article.gz-item:has(a[href^="/gz-"])
 selectors:
   name: h2.entry-title
-  url: ::attr(data-link)
+  url: a[href^="/gz-"]::attr(href)
   address: .innerbox .row .col p
   image: img.lozad::attr(data-src)
 mapping:
