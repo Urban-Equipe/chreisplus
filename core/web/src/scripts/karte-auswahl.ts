@@ -258,8 +258,9 @@ export function followDelta(
 
 /**
  * The opening pan is done only when the marker is on the stem. A stop before
- * the marker has left its start is some other animation. A stop partway means
- * the pan was interrupted, so the card has to jump onto the marker.
+ * the marker has left its start is some other animation. Any other stop — a
+ * pan that ends short, or a zoom or drag away from the stem — means the card
+ * has to jump onto the marker.
  */
 export function armFollow(
   start: MarkerPoint,
@@ -267,9 +268,8 @@ export function armFollow(
   next: MarkerPoint,
 ): "wait" | "live" | "reattach" {
   if (Math.hypot(next.x - parked.x, next.y - parked.y) < 1) return "live";
-  const left = Math.hypot(parked.x - start.x, parked.y - start.y);
-  const now = Math.hypot(parked.x - next.x, parked.y - next.y);
-  return left - now > 1 ? "reattach" : "wait";
+  if (Math.hypot(next.x - start.x, next.y - start.y) < 1) return "wait";
+  return "reattach";
 }
 
 /** Moves a placed card or stem. A hidden node (the docked sheet has no stem) stays. */

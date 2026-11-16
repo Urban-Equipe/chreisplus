@@ -394,8 +394,9 @@ describe("armFollow", () => {
     expect(armFollow(start, parked, { x: 0, y: 40 })).toBe("live");
   });
 
-  it("reattaches when the pan stops partway", () => {
+  it("reattaches when the pan stops partway or leaves the stem", () => {
     expect(armFollow(start, parked, { x: 0, y: 12 })).toBe("reattach");
+    expect(armFollow(start, parked, { x: 30, y: -10 })).toBe("reattach");
   });
 });
 
