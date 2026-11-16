@@ -1,0 +1,17 @@
+# Sections of the Ressourcen page, in this order. Keys are the `ressourcenart`
+# values of core/schemas/ressource.json. Keys left out follow with core's copy.
+raeume:
+  titel: {de: Räume mieten}
+  beschreibung: {de: "Säle, Küchen und Werkstätten im Quartier: für ein Fest, einen Kurs oder die nächste Vereinssitzung."}
+material:
+  titel: {de: Material leihen}
+  beschreibung: {de: "Festbänke, Werkzeug, Spiele und Technik: ausleihen statt kaufen."}
+finanzierung:
+  titel: {de: Finanzierung finden}
+  beschreibung: {de: "Beiträge und Fonds für Ideen, die das Quartier lebendiger machen."}
+wissen:
+  titel: {de: Wissen erlangen}
+  beschreibung: {de: "Leitfäden, Beratung und Kurse, damit dein Vorhaben gelingt."}
+unterstuetzung:
+  titel: {de: Unterstützung erhalten}
+  beschreibung: {de: "Nachbarschaftshilfen und Anlaufstellen, wenn du Hilfe brauchst oder Hilfe geben möchtest."}

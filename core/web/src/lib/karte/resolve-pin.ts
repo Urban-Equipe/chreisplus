@@ -1,6 +1,7 @@
 import { entityPath, type RoutedType } from "../detail/paths";
 import { resolveRef } from "../detail/related";
 import { organisationCoordinates } from "../geo/organisation";
+import { ressourceLinkOrPage } from "../ressource/link";
 import type { JoinedEntity } from "../types";
 
 export type MapPin = {
@@ -72,7 +73,10 @@ export function resolveMapPin(
   return {
     lat: coords.lat,
     lon: coords.lon,
-    href: entityPath(entity.entitaet, slug, base),
+    href:
+      entity.entitaet === "ressource"
+        ? ressourceLinkOrPage(entity, byId, base)
+        : entityPath(entity.entitaet, slug, base),
     titel: titelDeOrEmpty(entity),
     id: entity.id,
     entitaet: entity.entitaet,

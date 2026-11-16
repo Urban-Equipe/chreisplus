@@ -47,7 +47,14 @@ const typeStyles = [
     </div>
     <div class="entry-card__body">
       <Heading>
-        <a href={model.href}>{model.title}</a>
+        {model.href === null ? (
+          model.title
+        ) : (
+          <a href={model.href}>
+            {model.title}
+            {model.external && <span class="visually-hidden">, externe Website</span>}
+          </a>
+        )}
       </Heading>
       {model.beschreibung !== null && <p>{model.beschreibung}</p>}
       <div class="entry-card__foot">

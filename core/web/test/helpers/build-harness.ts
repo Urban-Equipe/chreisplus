@@ -367,7 +367,8 @@ export function writeMapFixture(
       kategorien: ["meet"],
       lizenz: "cc0",
       manuell_bearbeitet: false,
-      ressourcenart: "raeume",
+      // invalid-resource: a Ressourcenart the schema does not know.
+      ressourcenart: mode === "invalid-resource" ? "geld" : "raeume",
       slug: "ressource-eigen",
       source: "src-a",
       source_url: "https://example.org/ressource-eigen",

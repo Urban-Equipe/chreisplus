@@ -27,14 +27,31 @@ export function buildListJsonLd(input: {
   items: JoinedEntity[];
   base: string;
   site: string | null;
+  /**
+   * Ressourcen have no detail page: pass their website here. Items it maps to
+   * null are left out, and positions count only the items listed.
+   */
+  externalHref?: (entity: JoinedEntity) => string | null;
 }): Record<string, unknown> {
-  const { state, heading, totalItems, items, base, site } = input;
+  const { state, heading, totalItems, items, base, site, externalHref } = input;
   const id = canonicalUrl(filterPagePath(state, base), site);
   const mainEntity: Record<string, unknown> = {
     "@type": "ItemList",
     numberOfItems: totalItems,
   };
-  if (totalItems > 0) {
+  if (externalHref !== undefined) {
+    const urls = items
+      .map(externalHref)
+      .filter((url): url is string => url !== null);
+    mainEntity.numberOfItems = urls.length;
+    if (urls.length > 0) {
+      mainEntity.itemListElement = urls.map((url, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        url,
+      }));
+    }
+  } else if (totalItems > 0) {
     mainEntity.itemListElement = items.map((entity, index) => ({
       "@type": "ListItem",
       position: (state.page - 1) * PAGE_SIZE + index + 1,

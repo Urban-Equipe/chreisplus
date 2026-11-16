@@ -8,7 +8,8 @@ export function effectiveQuartier(
   byId: Map<string, JoinedEntity>,
 ): string | null {
   if (entity.entitaet === "treffpunkt") return stringField(entity, "quartier");
-  if (entity.entitaet === "aktivitaet") {
+  // Aktivitäten and Ressourcen with own coordinates carry their own Quartier.
+  if (entity.entitaet === "aktivitaet" || entity.entitaet === "ressource") {
     const own = stringField(entity, "quartier");
     if (own !== null) return own;
   }

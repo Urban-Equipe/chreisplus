@@ -37,16 +37,4 @@ export function validateEntity(
       `Schema ${entitaet} violated${path ? ` in ${path}` : ""}: ${details}`,
     );
   }
-  if (entitaet === "ressource") {
-    const tid = doc.treffpunkt_id;
-    const lat = doc.lat;
-    const lon = doc.lon;
-    const hasTp = typeof tid === "string" && tid.trim() !== "";
-    const hasGeo = Number.isFinite(lat) && Number.isFinite(lon);
-    if (!hasTp && !hasGeo) {
-      throw new Error(
-        `Schema ressource violated${path ? ` in ${path}` : ""}: treffpunkt_id or lat+lon must be set`,
-      );
-    }
-  }
 }

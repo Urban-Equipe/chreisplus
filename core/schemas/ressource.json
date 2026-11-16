@@ -16,25 +16,6 @@
     "zugang",
     "kategorien"
   ],
-  "allOf": [
-    {
-      "anyOf": [
-        {
-          "required": ["treffpunkt_id"],
-          "properties": {
-            "treffpunkt_id": {"type": "string", "minLength": 1}
-          }
-        },
-        {
-          "required": ["lat", "lon"],
-          "properties": {
-            "lat": {"type": "number"},
-            "lon": {"type": "number"}
-          }
-        }
-      ]
-    }
-  ],
   "properties": {
     "id": {"type": "string"},
     "external_id": {"type": "string"},
@@ -60,9 +41,13 @@
       },
       "additionalProperties": {"type": "string"}
     },
+    "weblokalisierung": {"type": ["string", "null"]},
+    "quartier": {"type": ["string", "null"]},
+    "kreis": {"type": ["integer", "null"]},
+    "ausserhalb_perimeter": {"type": ["boolean", "null"]},
     "ressourcenart": {
       "type": "string",
-      "enum": ["raeume", "wissen", "unterstuetzung"]
+      "enum": ["raeume", "material", "finanzierung", "wissen", "unterstuetzung"]
     },
     "zugang": {
       "type": "string",

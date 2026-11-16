@@ -24,6 +24,6 @@ export function a11yPaths(base = "/"): string[] {
     `${b}de/suche/`,
     `${b}de/treffpunkt/nullpunkt-d989c64a/`,
     `${b}de/aktivitaet/open-ping-pong-e9970ac1/`,
-    `${b}de/ressource/gemeinschaftskuche-d7133785/`,
+    // No /de/ressource/<slug>/: those pages forward to the website at once.
   ];
 }

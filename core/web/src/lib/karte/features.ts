@@ -25,12 +25,14 @@ declare namespace GeoJSON {
   }
 }
 
-import { stringField } from "../detail/accessors";
+import { beschreibungDe, stringField } from "../detail/accessors";
+import { capBeschreibung } from "../detail/format";
 import { entityPath } from "../detail/paths";
 import { resolveRef } from "../detail/related";
 import { effectiveQuartier } from "../geo/effective";
 import { cardImageSrc } from "../liste/card";
 import { timeOverlayForOccurrence } from "../liste/time-overlay";
+import { shortlink } from "../ressource/link";
 import {
   type Bild,
   isLocalImageSrc,
@@ -146,6 +148,23 @@ function compareEntities(a: JoinedEntity, b: JoinedEntity): number {
   return slugA.localeCompare(slugB);
 }
 
+/**
+ * The Ressource pin card (spec 2026-11-16-ressourcen-abschnitte §4.4) shows a
+ * short text and the host of the website the pin links to.
+ */
+export function ressourcePinFields(
+  entity: JoinedEntity,
+  href: string,
+): { kurztext?: string; ziel?: string } {
+  if (entity.entitaet !== "ressource") return {};
+  const text = beschreibungDe(entity);
+  const external = /^https?:\/\//.test(href);
+  return {
+    ...(text === null ? {} : { kurztext: capBeschreibung(text) }),
+    ...(external ? { ziel: shortlink(href) } : {}),
+  };
+}
+
 export function buildMapFeatures(
   entities: JoinedEntity[],
   byId: Map<string, JoinedEntity>,
@@ -171,6 +190,7 @@ export function buildMapFeatures(
       ? effectiveQuartier(entity, byId)
       : null;
     const bild = pinBild(entity, byId, base);
+    const ressource = ressourcePinFields(entity, pin.href);
     features.push({
       type: "Feature",
       geometry: {
@@ -188,6 +208,7 @@ export function buildMapFeatures(
         ...(wann === null ? {} : { wann }),
         ...(kategorie === null ? {} : { kategorie }),
         ...(bild === null ? {} : { bild }),
+        ...ressource,
       },
     });
   }

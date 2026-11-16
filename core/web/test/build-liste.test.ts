@@ -68,7 +68,7 @@ describe("astro build liste", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(aktivitaetListe).toContain("Keine Einträge.");
       expect(aktivitaetListe).toContain('content="noindex"');
-      expect(ressourceListe).toContain("Keine Einträge.");
+      expect(ressourceListe).toContain("Hier gibt es noch keine Ressourcen.");
       expect(ressourceListe).toContain('content="noindex"');
       assertNoClientJs(
         readFileSync(join(clientDist, "de/liste/index.html"), "utf8"),

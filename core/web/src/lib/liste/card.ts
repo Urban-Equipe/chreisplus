@@ -46,7 +46,10 @@ export type CardModel = {
   typeKey: EntityTypeKey;
   typeLabel: string;
   title: string;
-  href: string;
+  /** Detail page, or for a Ressource its own website (null when it has none). */
+  href: string | null;
+  /** True when `href` leaves the site (Ressourcen). */
+  external: boolean;
   image: CardImage;
   imageNachweis: BildNachweis | null;
   illustrationSrc: string | null;
@@ -224,6 +227,7 @@ export function cardModel(
   const quartier = effectiveQuartier(entity, byId);
   const rawBeschreibung = beschreibungDe(entity);
   const quelleHref = publicQuelleHref(entity, byId);
+  const external = type === "ressource";
   const raw = entity.kategorien;
   const keys = Array.isArray(raw)
     ? raw.filter((k): k is string => typeof k === "string")
@@ -310,7 +314,8 @@ export function cardModel(
     typeKey: type,
     typeLabel: TYPE_LABEL[type],
     title: titelDe(entity),
-    href: entityPath(type, slugOf(entity), base),
+    href: external ? quelleHref : entityPath(type, slugOf(entity), base),
+    external,
     image,
     imageNachweis,
     illustrationSrc,

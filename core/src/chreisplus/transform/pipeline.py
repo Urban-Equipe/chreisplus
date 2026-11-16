@@ -152,7 +152,7 @@ def transform_record(
         polygons,
     )
     if source.entitaet in {"treffpunkt", "aktivitaet"} or (
-        source.entitaet == "organisation" and doc.get("lat") is not None
+        source.entitaet in {"organisation", "ressource"} and doc.get("lat") is not None
     ):
         doc["quartier"] = quartier
         doc["kreis"] = kreis

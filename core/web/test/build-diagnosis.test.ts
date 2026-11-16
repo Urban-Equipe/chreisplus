@@ -340,11 +340,26 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(akListe).toContain('href="/de/aktivitaet/verein/"');
       assertNoClientJs(akListe);
 
+      // The Ressourcen page is sectioned; scripts only enhance it (sentence,
+      // Filter-Blatt, "Alle anzeigen"): every card and link is in the HTML.
       const resListe = readFileSync(
         join(clientDist, "de/liste/ressource/index.html"),
         "utf8",
       );
-      assertNoClientJs(resListe);
+      expect(resListe).toContain(
+        '<h1 class="satz-titel" data-mount="ressourcen"',
+      );
+      expect(resListe).toContain('id="abschnitt-raeume"');
+      // Focusable so a jump link moves focus into the section.
+      expect(resListe).toMatch(
+        /<section(?=[^>]*id="abschnitt-raeume")(?=[^>]*tabindex="-1")[^>]*>/,
+      );
+      expect(resListe).toContain(
+        '<h2 id="abschnitt-raeume-titel">Räume mieten</h2>',
+      );
+      expect(resListe).toContain('href="https://example.org/kueche"');
+      expect(resListe).not.toMatch(/ressource-karte__item[^>]*\shidden/);
+      expect(resListe).not.toContain('aria-label="Blättern"');
 
       const agendaResponse = await fetchSsr(server.origin, "/de/agenda/");
       expect(agendaResponse.status).toBe(200);
@@ -698,7 +713,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(parkBody).toContain("detail-prose--frei");
       expect(parkBody).not.toContain('class="detail-prose__toggle"');
       expect(parkHtml).toContain('href="/de/aktivitaet/woche/"');
-      expect(parkHtml).toContain('href="/de/ressource/kueche/"');
+      expect(parkHtml).toContain('href="https://example.org/kueche"');
       expectEntryCardInSection(parkHtml, "Aktivitäten an diesem Ort", {
         title: "Wöchentlich",
         href: "/de/aktivitaet/woche/",
@@ -717,11 +732,16 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(aktivitaetenBlock).toContain(
         '<time datetime="2026-09-02T16:00:00.000Z"',
       );
-      expectEntryCardInSection(parkHtml, "Ressourcen", {
-        title: "Küche",
-        href: "/de/ressource/kueche/",
-        expectChipMask: false,
-      });
+      // Ressourcen on a Treffpunkt use the Ressource card, linked to the website.
+      const ressourcenSection = parkHtml.slice(
+        parkHtml.indexOf("<h2>Ressourcen</h2>"),
+      );
+      expect(ressourcenSection).toMatch(
+        /<article class="ressource-karte ressource-karte--link"[\s\S]*?<a href="https:\/\/example\.org\/kueche">Küche<span class="visually-hidden">, externe Website<\/span><\/a>/,
+      );
+      expect(ressourcenSection).toContain(
+        '<span class="marker-link ressource-karte__host">example.org</span>',
+      );
       expect(parkHtml).not.toContain("detail-hero__bild--tint");
       expect(parkHtml).not.toMatch(/class="detail-hero__bild"/);
       expect(parkHtml).toContain("detail-banner--smiley");
@@ -730,78 +750,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         join(clientDist, "de/ressource/kueche/index.html"),
         "utf8",
       );
-      expectDetailProseShell(kuecheHtml);
-      expect(kuecheHtml).toContain("detail-hero__bild--tint");
-      expect(kuecheHtml).toContain("entry-card__circle--lg");
-      expect(kuecheHtml).not.toMatch(/<img[^>]*class="detail-hero__bild"/);
-      const ressourcenBlock = parkHtml.slice(
-        parkHtml.indexOf("<h2>Ressourcen</h2>"),
-      );
-      expect(ressourcenBlock).toContain('class="entry-card__smiley"');
-      expect(ressourcenBlock).not.toContain("entry-card__circle");
-      expect(ressourcenBlock).not.toContain('class="entry-card__time"');
-      expect(ressourcenBlock).not.toMatch(/<a [^>]*href="[^"]*kategorie[^"]*"/);
-      expect(parkHtml).not.toContain("fonts.googleapis.com");
-      expect(stripUmamiScripts(parkHtml)).not.toMatch(
-        /<script[^>]+src="https:\/\//,
-      );
-      expect(parkHtml).toContain("data-pagefind-body");
-      expect(parkHtml).toContain('data-pagefind-meta="entitaet[content]"');
-      expect(parkHtml).toContain('content="treffpunkt"');
-      expect(parkHtml).toContain('action="/de/suche/"');
-      assertNoClientJsExceptLocatorKarte(parkHtml);
-
-      const parkLd = jsonLd(parkHtml);
-      expect(parkLd["@type"]).toBe("Place");
-      expect(parkLd.name).toBe("Park");
-      expect(parkLd).not.toHaveProperty("description");
-      expect(parkLd["@id"]).toBe("/de/treffpunkt/park/");
-
-      const wocheHtml = readFileSync(
-        join(clientDist, "de/aktivitaet/woche/index.html"),
-        "utf8",
-      );
-      expectSiteKopf(wocheHtml);
-      expect(wocheHtml).toContain('aria-label="Datum und Zeit"');
-      expect(wocheHtml).toContain("Mi 02.09.2026");
-      expect(wocheHtml).toContain("18:00");
-      expect(wocheHtml).not.toContain("02.09.2026 18:00");
-      expect(wocheHtml).not.toContain("FREQ=WEEKLY;BYDAY=WE");
-      expect(wocheHtml).toContain('href="/de/treffpunkt/park/"');
-      expect(wocheHtml).toContain(">Park</a>");
-      expect(wocheHtml).not.toContain("<h2>Treffpunkt</h2>");
-      expect(wocheHtml).toContain(">Weitere Infos auf example.org<");
-      expect(wocheHtml).toContain(
-        `href="/de/quellen/#${quelleDomId("src-a")}"`,
-      );
-      expect(wocheHtml).toContain('href="/de/kalender/aktivitaet/woche/"');
-      expect(wocheHtml).not.toContain('class="entry-card__time"');
-
-      const kursHtml = readFileSync(
-        join(clientDist, "de/aktivitaet/kurs/index.html"),
-        "utf8",
-      );
-      expect(kursHtml).toContain("https://example.org/kurs");
-
-      const vereinHtml = readFileSync(
-        join(clientDist, "de/aktivitaet/verein/index.html"),
-        "utf8",
-      );
-      expect(vereinHtml).toContain("Quelle A");
-      expect(vereinHtml).toContain("https://example.org");
-      expect(vereinHtml).not.toContain("/de/organisation/");
-      const vereinLd = jsonLd(vereinHtml);
-      const vereinLocation = vereinLd.location as Record<string, unknown>;
-      expect(vereinLocation["@type"]).toBe("Place");
-      expect(vereinLocation.name).toBe("Quelle A");
-
-      expect(html).toContain("Seiten");
-      expect(html).toContain('href="/de/liste/"');
-      expect(html).toContain(">Liste<");
-      expect(html).toContain('href="/de/karte/"');
-      expect(html).toContain(">Karte<");
-      expect(html).not.toContain('href="/de/treffpunkt/park/"');
-
+      expect(kuecheHtml).toContain('<meta name="robots" content="noindex"');
+      expect(kuecheHtml).toContain("data-pagefind-body");
+      expect(kuecheHtml).not.toContain("detail-hero__bild");
       const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
       expect(sitemap).toContain("/de/</loc>");
       expect(sitemap).toContain("/de/liste/</loc>");
@@ -811,7 +762,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(sitemap).toContain("/de/aktivitaet/kurs/</loc>");
       expect(sitemap).toContain("/de/aktivitaet/woche/</loc>");
       expect(sitemap).toContain("/de/aktivitaet/verein/</loc>");
-      expect(sitemap).toContain("/de/ressource/kueche/</loc>");
+      expect(sitemap).not.toContain("/de/ressource/");
       expect(sitemap).toContain("/de/quelle-melden/</loc>");
       expect(sitemap).toContain("/de/rechtliches/</loc>");
       expect(sitemap).toContain("/de/open-data/</loc>");

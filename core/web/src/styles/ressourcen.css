@@ -1,0 +1,446 @@
+/* Ressourcen page (spec 2026-11-16-ressourcen-abschnitte §4–§5). */
+
+/* ---------- Card ---------- */
+
+.ressource-karten {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 40rem) {
+  .ressource-karten {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .ressource-karten {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.ressource-karte__item {
+  display: flex;
+}
+
+.ressource-karte__item[hidden] {
+  display: none;
+}
+
+.ressource-karte {
+  background: var(--color-paper, #ffffff);
+  border: 2px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  position: relative;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.ressource-karte__streifen {
+  background: var(--color-type-ressource, #af91b8);
+  block-size: 10px;
+  border-block-end: 2px solid var(--color-ink, #000000);
+  display: block;
+  flex: none;
+}
+
+.ressource-karte__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px 20px;
+}
+
+.ressource-karte__titel {
+  font-family: var(--font-sans, "Roboto", system-ui, sans-serif);
+  font-size: 1.25rem;
+  font-weight: 900;
+  hyphens: auto;
+  line-height: 0.95;
+  margin: 0;
+  overflow-wrap: break-word;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.ressource-karte__titel a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The title link covers the whole card. */
+.ressource-karte__titel a::after {
+  content: "";
+  inset: 0;
+  position: absolute;
+  z-index: 1;
+}
+
+.ressource-karte__titel a:focus-visible {
+  outline: none;
+}
+
+.ressource-karte:has(a:focus-visible) {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+.ressource-karte__text {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  font-size: 1rem;
+  line-clamp: 3;
+  -webkit-line-clamp: 3;
+  line-height: 1.4;
+  margin: 0;
+  overflow: hidden;
+}
+
+.ressource-karte__fuss {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-block-start: auto;
+  padding-block-start: 6px;
+}
+
+/* One line: a long host ends in an ellipsis instead of breaking mid-word. */
+.ressource-karte__host {
+  font-size: 0.9375rem;
+  margin-inline-start: 0.18em;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ressource-karte__pfeil {
+  align-items: center;
+  background: var(--color-paper, #ffffff);
+  block-size: 2.75rem;
+  border: 2px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  inline-size: 2.75rem;
+  justify-content: center;
+  transition: background-color 180ms ease;
+}
+
+.ressource-karte__pfeil svg {
+  block-size: 1.25rem;
+  inline-size: 1.25rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ressource-karte--link:hover {
+    box-shadow: 8px 8px 0 0 var(--color-primary, #7dc8e6);
+    z-index: 1;
+  }
+
+  .ressource-karte--link:hover:not(:has(a:focus-visible)) {
+    transform: translate(-4px, -4px);
+  }
+
+  .ressource-karte--link:hover .ressource-karte__pfeil {
+    background: var(--color-primary, #7dc8e6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ressource-karte,
+  .ressource-karte--link:hover:not(:has(a:focus-visible)) {
+    transform: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 63.999rem) {
+  .ressource-karte__streifen {
+    block-size: 8px;
+  }
+
+  .ressource-karte__body {
+    padding: 14px 16px 16px;
+  }
+
+  .ressource-karte__titel {
+    font-size: 1.125rem;
+  }
+
+  .ressource-karte__text {
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* ---------- Page head ---------- */
+
+.ressourcen-kopf {
+  display: grid;
+  gap: 20px;
+  padding-block: 32px 48px;
+}
+
+.ressourcen-kopf .satz-kopf {
+  margin: 0;
+}
+
+.ressourcen-lead {
+  font-size: 1.375rem;
+  line-height: 1.35;
+  margin: 0;
+  max-inline-size: 40rem;
+}
+
+.ressourcen-sprung ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ressourcen-sprung a {
+  align-items: center;
+  background: var(--color-paper, #ffffff);
+  border: 2px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  display: inline-flex;
+  font-size: 0.875rem;
+  font-weight: 900;
+  gap: 0.5em;
+  min-block-size: 2.75rem;
+  padding-inline: 14px;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ressourcen-sprung a:hover {
+  background: var(--color-primary, #7dc8e6);
+}
+
+.ressourcen-sprung a:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+.ressourcen-sprung__zahl {
+  font-weight: 400;
+}
+
+@media (max-width: 63.999rem) {
+  .ressourcen-lead {
+    font-size: 1.125rem;
+  }
+
+  /* One row that scrolls sideways and bleeds to the right edge. */
+  .ressourcen-sprung {
+    margin-inline-end: calc(-1 * (var(--band-pad-end) + var(--band-gutter)));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ressourcen-sprung ul {
+    flex-wrap: nowrap;
+    padding-block: 4px;
+    padding-inline-end: calc(var(--band-pad-end) + var(--band-gutter));
+  }
+}
+
+/* ---------- Sections (Bänder) ---------- */
+
+/* Full bleed like .site-fuss (fuss.css): same gutter maths. */
+/* Distance from the shell's content edge to the screen edge (as .site-fuss). */
+.ressourcen-seite {
+  --band-pad-start: max(
+    clamp(1rem, 3vw, 1.5rem),
+    env(safe-area-inset-left, 0px)
+  );
+  --band-pad-end: max(
+    clamp(1rem, 3vw, 1.5rem),
+    env(safe-area-inset-right, 0px)
+  );
+  --band-gutter: max(
+    calc(1rem + 8px),
+    (100vw - var(--content-max-inline, 90rem)) /
+    2
+  );
+}
+
+.ressourcen-band {
+  background: var(--color-paper, #ffffff);
+  border-block-start: 2px solid var(--color-ink, #000000);
+  margin-inline-end: calc(-1 * (var(--band-pad-end) + var(--band-gutter)));
+  margin-inline-start: calc(-1 * (var(--band-pad-start) + var(--band-gutter)));
+  padding-block: 72px;
+  padding-inline-end: calc(var(--band-pad-end) + var(--band-gutter));
+  padding-inline-start: calc(var(--band-pad-start) + var(--band-gutter));
+  scroll-margin-block-start: 0;
+}
+
+/*
+ * Focusable (tabindex -1) so a jump link moves focus into the section; the
+ * heading and the jump itself show where you are, so no full-bleed outline.
+ */
+.ressourcen-band:focus {
+  outline: none;
+}
+
+.ressourcen-band--hell {
+  background: var(--color-primary-light, #cbe9f5);
+}
+
+.ressourcen-band__raster {
+  display: grid;
+  gap: 24px;
+}
+
+.ressourcen-band__kopf h2 {
+  font-size: 2.25rem;
+  font-weight: 900;
+  hyphens: auto;
+  line-height: 0.95;
+  overflow-wrap: break-word;
+  margin: 0 0 14px;
+  text-transform: uppercase;
+}
+
+.ressourcen-band__kopf p {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  margin: 0;
+  max-inline-size: 32rem;
+}
+
+.ressourcen-band__inhalt {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.ressourcen-band__karte {
+  min-inline-size: 0;
+}
+
+.ressourcen-band__karte .karte-wrap {
+  border: 2px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  margin: 0;
+  position: relative;
+}
+
+/*
+ * 16:9 (4:3 below 64rem) instead of the generic 28rem area map; the selector
+ * outweighs karte.css's `.karte-wrap:not(…):not(…) .karte-canvas`.
+ */
+.ressourcen-band .ressourcen-band__karte .karte-wrap .karte-canvas[data-karte] {
+  aspect-ratio: 16 / 9;
+  border: 0;
+  min-height: 0;
+}
+
+.ressourcen-band__karte .karte-attribution {
+  bottom: 12px;
+  left: 12px;
+  margin: 0;
+  position: absolute;
+  /* Below the pin card (z-index 3), which docks at the bottom when narrow. */
+  z-index: 2;
+}
+
+.ressourcen-band__alle {
+  align-items: center;
+  background: var(--color-paper, #ffffff);
+  border: 2px solid var(--color-ink, #000000);
+  color: var(--color-ink, #000000);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 900;
+  justify-self: start;
+  min-block-size: 2.75rem;
+  padding-inline: 18px;
+  text-transform: uppercase;
+}
+
+.ressourcen-band__alle:hover {
+  background: var(--color-primary, #7dc8e6);
+}
+
+.ressourcen-band__alle:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+.ressourcen-leer {
+  font-size: 1.125rem;
+  padding-block: 0 48px;
+}
+
+@media (min-width: 64rem) {
+  .ressourcen-band__raster {
+    align-items: start;
+    gap: 40px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  }
+
+  .ressourcen-band__kopf {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+@media (max-width: 63.999rem) {
+  .ressourcen-band {
+    padding-block: 40px 44px;
+  }
+
+  .ressourcen-band__kopf h2 {
+    font-size: 1.75rem;
+  }
+
+  .ressourcen-band
+    .ressourcen-band__karte
+    .karte-wrap
+    .karte-canvas[data-karte] {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* The footer (light primary) follows the last band, which is paper. */
+.ressourcen-seite + .site-fuss,
+.page-shell:has(.ressourcen-seite) > .site-fuss {
+  margin-block-start: 0;
+}
+
+/* The Ressourcen Filter-Blatt has Ort only: a short sheet from the bottom. */
+.filter-blatt-dialog:has(.filter-blatt[data-mount="ressourcen"]) {
+  top: auto;
+}
+
+/*
+ * "Ressourcen in [ganz Zürich]" is mostly plain text, so the value needs a cue
+ * besides its pale fill (WCAG 1.4.1): an ink underline.
+ */
+.satz-titel[data-mount="ressourcen"] a {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+}

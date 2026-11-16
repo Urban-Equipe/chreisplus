@@ -237,22 +237,7 @@ describe("Karte locator chrome", () => {
   });
 });
 
-describe("DetailOrt", () => {
-  it("owns Treffpunkt vs Ort heading, locator Karte, and listing-grid tracks", () => {
-    const astro = readFileSync(
-      join(webRoot, "src/components/DetailOrt.astro"),
-      "utf8",
-    );
-    expect(astro).toContain('heading = card !== null ? "Treffpunkt" : "Ort"');
-    expect(astro).toContain('mode="locator"');
-    expect(astro).toContain("<EntryCard");
-    expect(astro).toContain('heading="h3"');
-    expect(astro).toContain("detail-ort");
-    expect(astro).toContain("detail-ort--solo");
-    expect(astro).toContain("detail-ort__cards");
-    expect(astro).not.toContain("eintrags-liste");
-  });
-
+describe("detail locator", () => {
   it("fills the nested prose shell so a locator map is not shrink-wrapped to the canvas", () => {
     const css = readFileSync(join(webRoot, "src/styles/theme.css"), "utf8");
     expect(css).toMatch(
@@ -260,49 +245,16 @@ describe("DetailOrt", () => {
     );
   });
 
-  it("stacks the locator at prose width instead of stretching a listing-grid cell", () => {
-    const css = readFileSync(join(webRoot, "src/styles/detail.css"), "utf8");
-    expect(css).toMatch(
-      /\.detail-ort\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s,
-    );
-    expect(css).not.toMatch(
-      /\.detail-ort\s*\{[^}]*grid-template-columns:\s*repeat\(3/s,
-    );
-    expect(css).not.toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
-  });
-
-  it("keeps DetailOrt a prose-width shell and separates it from Korrekturhinweis", () => {
-    const component = readFileSync(
-      join(webRoot, "src/components/DetailOrt.astro"),
-      "utf8",
-    );
-    expect(component).toContain("page-shell--detail-prose");
-    expect(component).toContain('class="detail-ort__lines" data-pagefind-body');
-    const ressource = readFileSync(
-      join(webRoot, "src/pages/de/ressource/[slug].astro"),
-      "utf8",
-    );
-    const formAt = ressource.indexOf("<KorrekturhinweisForm");
-    const mapAt = ressource.indexOf("<DetailOrt");
-    expect(formAt).toBeGreaterThan(-1);
-    expect(mapAt).toBeGreaterThan(-1);
-    expect(ressource.slice(mapAt, formAt)).toMatch(/<\/div>|detail-sheet/);
-    const aktivitaet = readFileSync(
-      join(webRoot, "src/pages/de/aktivitaet/[slug].astro"),
-      "utf8",
-    );
-    expect(aktivitaet).not.toMatch(/<DetailOrt[\s>]/);
-    expect(aktivitaet.indexOf("<DetailQuellenZeile")).toBeGreaterThan(
-      aktivitaet.indexOf("<DetailOrtBand"),
-    );
-    const treffpunkt = readFileSync(
-      join(webRoot, "src/pages/de/treffpunkt/[slug].astro"),
-      "utf8",
-    );
-    expect(treffpunkt).not.toMatch(/<DetailOrt[\s>]/);
-    expect(treffpunkt.indexOf("<DetailQuellenZeile")).toBeGreaterThan(
-      treffpunkt.indexOf("<DetailOrtBand"),
-    );
+  it("puts the source row after the Ort band on Aktivität and Treffpunkt", () => {
+    for (const type of ["aktivitaet", "treffpunkt"]) {
+      const page = readFileSync(
+        join(webRoot, `src/pages/de/${type}/[slug].astro`),
+        "utf8",
+      );
+      expect(page.indexOf("<DetailQuellenZeile")).toBeGreaterThan(
+        page.indexOf("<DetailOrtBand"),
+      );
+    }
   });
 });
 

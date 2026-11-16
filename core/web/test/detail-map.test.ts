@@ -31,7 +31,7 @@ function sectionAfter(html: string, heading: string): string {
 }
 
 describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
-  it("puts a locator beside the linked Treffpunkt on Aktivität and Ressource", () => {
+  it("puts a locator beside the linked Treffpunkt on Aktivität; Ressourcen forward", () => {
     buildWithSanitizedEnv(mini);
     resetThemeCache();
     const theme = loadTheme(mini);
@@ -66,17 +66,23 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       /<script[^>]+src="https?:\/\//,
     );
 
+    // Ressourcen have no detail page: the old URL forwards to the website.
     const kueche = readFileSync(
       join(clientDist, "de/ressource/kueche/index.html"),
       "utf8",
     );
-    const kuecheSection = sectionAfter(kueche, "Treffpunkt");
-    expect(kuecheSection).toContain('class="entry-card"');
-    expect(kuecheSection).toContain('data-karte-mode="locator"');
-    expect(mapFeatures(kuecheSection)[0]?.properties.href).toBe(
-      "/de/ressource/kueche/",
+    expect(kueche).not.toContain("data-karte");
+    expect(kueche).toContain('<meta name="robots" content="noindex"');
+    expect(kueche).toMatch(
+      /<meta http-equiv="refresh" content="0; url=https:\/\/example\.org\/kueche"/,
     );
-    expect(kuecheSection).toContain(`data-pin-color="${theme.primary}"`);
+    expect(kueche).toContain(
+      '<link rel="canonical" href="https://example.org/kueche"',
+    );
+    expect(kueche).toContain("Weiter zu example.org");
+    // Search still finds the Ressource by its text (Pagefind body).
+    const kuecheBody = kueche.slice(kueche.indexOf("data-pagefind-body"));
+    expect(kuecheBody).toContain("Gemeinschaftsküche zum Mieten.");
 
     const park = readFileSync(
       join(clientDist, "de/treffpunkt/park/index.html"),
@@ -245,7 +251,6 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
         "utf8",
       );
       expect(kueche).not.toContain("data-karte");
-      expect(kueche).toContain('href="/de/treffpunkt/park/"');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

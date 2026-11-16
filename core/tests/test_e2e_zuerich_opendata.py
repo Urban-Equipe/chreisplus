@@ -246,6 +246,14 @@ def test_offline_zuerich_opendata_sources_import_idempotently(tmp_path: Path):
     assert {doc["kategorien"][0] for doc in jugend_docs.values()} == {"treffen"}
     assert {doc["ressourcenart"] for doc in nachbar_docs.values()} == {"unterstuetzung"}
     assert {doc["zugang"] for doc in nachbar_docs.values()} == {"auf_anfrage"}
+    assert {doc.get("weblokalisierung") for doc in nachbar_docs.values()} == {
+        "https://www.stadt-zuerich.ch/nachbarschaftshilfe-wiedikon",
+        None,
+    }
+    # Located Nachbarschaftshilfen get their Quartier like Treffpunkte do.
+    assert all(
+        "quartier" in doc for doc in nachbar_docs.values() if doc.get("lat") is not None
+    )
 
     sources = {source["id"]: source for source in report["sources"]}
     assert sources["stadt-zuerich-quartiertreff"]["geo"] == {

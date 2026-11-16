@@ -1,7 +1,7 @@
 ---
 import { todayDayKey } from "../lib/agenda/week";
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
-import { filterSentence } from "../lib/filter/sentence";
+import { filterSentence, type SentenceMount } from "../lib/filter/sentence";
 import type { FilterState } from "../lib/filter/state";
 import { resolveInstanceDir } from "../lib/paths";
 import "../styles/abo.css";
@@ -9,7 +9,7 @@ import "../styles/filter.css";
 
 interface Props {
   state: FilterState;
-  mount: "karte" | "agenda";
+  mount: SentenceMount;
   count: number | null;
   von?: string | null;
   today?: string;

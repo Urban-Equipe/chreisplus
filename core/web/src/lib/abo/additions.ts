@@ -110,7 +110,11 @@ function toDigestItem(
     typeLabel: card.typeLabel,
     title: card.title,
     context: placeContext(card.place),
-    detailUrl: canonicalUrl(card.href, siteOrigin),
+    // Ressourcen have no detail page: their title goes to their own website.
+    detailUrl:
+      card.external || card.href === null
+        ? sourceUrl
+        : canonicalUrl(card.href, siteOrigin),
     sourceLabel: card.quelleText ?? quelleLinkText(sourceUrl),
     sourceUrl,
   };
