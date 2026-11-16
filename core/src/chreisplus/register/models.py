@@ -144,6 +144,8 @@ class LocalFotos:
     dateien: dict[str, str]
     # key -> (urheber, quelle_url) when a file does not share the block credit
     nachweise: dict[str, tuple[str, str]] = field(default_factory=dict)
+    # key -> lizenz when a file does not share the block licence
+    lizenzen: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

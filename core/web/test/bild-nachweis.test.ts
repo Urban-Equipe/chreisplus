@@ -35,6 +35,21 @@ describe("bildNachweis", () => {
     });
   });
 
+  it("returns the Public Domain Mark deed", () => {
+    expect(
+      bildNachweis({
+        bild_urheber: "Baugeschichtliches Archiv, Moser Adolf",
+        bild_quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=loorenkopf",
+        bild_lizenz: "public-domain-mark",
+      }),
+    ).toEqual({
+      quelleText: "Baugeschichtliches Archiv, Moser Adolf",
+      quelleHref: "https://baz.e-pics.ethz.ch/#detail-asset=loorenkopf",
+      lizenzLabel: "Public Domain Mark",
+      lizenzHref: "https://creativecommons.org/publicdomain/mark/1.0/deed.de",
+    });
+  });
+
   it("shows reserved copyright without a licence href", () => {
     expect(
       bildNachweis({

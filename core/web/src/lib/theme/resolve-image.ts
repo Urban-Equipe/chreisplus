@@ -4,7 +4,12 @@ export type Bild = {
   bild_url?: string | null;
   bild_quelle_url?: string | null;
   bild_urheber?: string | null;
-  bild_lizenz?: "cc0" | "cc-by-sa-4.0" | "urheberrecht-vorbehalten" | null;
+  bild_lizenz?:
+    | "cc0"
+    | "cc-by-sa-4.0"
+    | "public-domain-mark"
+    | "urheberrecht-vorbehalten"
+    | null;
 };
 
 export type CardImage =

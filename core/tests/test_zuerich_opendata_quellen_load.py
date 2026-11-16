@@ -150,12 +150,13 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert spielplaetze.fotos.lizenz == "cc-by-sa-4.0"
     assert spielplaetze.fotos.urheber == "Urban Equipe, 2026"
     assert spielplaetze.fotos.quelle_url == "https://urban-equipe.ch"
-    assert len(spielplaetze.fotos.dateien) == 16
+    assert len(spielplaetze.fotos.dateien) == 20
     assert "sp192" in spielplaetze.fotos.dateien
     assert spielplaetze.fotos.dateien["sp052"].endswith("artergut.jpeg")
     assert spielplaetze.fotos.nachweise["sp180"][0].startswith(
         "Baugeschichtliches Archiv"
     )
+    assert spielplaetze.fotos.lizenzen["sp137"] == "public-domain-mark"
 
     assert park.id == "stadt-zuerich-park"
     assert park.url == PARK_URL
@@ -168,7 +169,7 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert park.fotos.lizenz == "cc-by-sa-4.0"
     assert park.fotos.urheber == "Urban Equipe, 2026"
     assert park.fotos.quelle_url == "https://urban-equipe.ch"
-    assert len(park.fotos.dateien) == 28
+    assert len(park.fotos.dateien) == 46
     assert "pa046" in park.fotos.dateien
     assert park.fotos.dateien["pa025"].endswith("villa_hohenbühl.jpeg")
     assert park.fotos.dateien["pa104"].endswith("kantonsspital.jpeg")
