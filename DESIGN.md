@@ -188,6 +188,8 @@ components:
 
 Visual authority is the brand guideline of November 2026 (new logo and colour sheet: one primary colour and three additional colours) together with the [Designkonzept](https://app.notion.com/p/3d46f6354c4d808e81eaff6150b6bdaf) (Stand 7. September 2026) for everything the guideline does not touch. Closed Entscheide plus the shipped `theme.yml` / CSS win over desktop mockups. The reference implementation of every token and component below is the Claude Design System artifact "Chreisplus" (tokens, component previews, bundle); this file is the contract for the repository.
 
+**Changed 2026-11-16 (highlight carousel, quieter, built):** the carousel no longer moves by itself and does not loop. Pause, the position bubbles and the round arrows over the slide are gone. One pair of square step buttons and a “2 / 7” counter sit in the heading row. Slides, colour fields and Mehr anzeigen are unchanged. See Highlight carousel.
+
 **Changed 2026-11-11 (detail pages B2, built):** the Aktivität and Treffpunkt detail pages share one skeleton: a full-bleed banner, a title plate with a type strip pulled up over it, a sidebar with Merken & teilen and Organisation, and Ort & Anreise as a full-width band. Without a photo the banner shows the logo smiley, like the cards. The when-rail and the icon share tools are gone. See Detail Pages.
 
 **Changed 2026-11-11 (card fallback, built):** an Eintrags-Karte without a photo shows the smiley from the logo, smile and plus taken apart in one of six arrangements, instead of three circles. See Cards.
@@ -207,7 +209,7 @@ Hierarchy is mobile-first. Desktop mockups (mega-menu, three-column tile grid, F
 - Neutrals: ink `#000000`, paper, muted
 - Two-cut Roboto only (Regular 400 + Black 900); headings are versal (Black uppercase); HL2 category items stay lowercase
 - Marker-link on every card and detail; hover/focus always has a non-colour cue
-- Rectangular controls and 2.75rem touch targets; circles are FilterBar category chips, map markers, the highlight step/play controls, the highlight position bubbles and decorative circles
+- Rectangular controls and 2.75rem touch targets; circles are FilterBar category chips, map markers and decorative circles
 - WCAG 2.2 AA + APCA gated for the one palette
 
 ## Colors
@@ -229,7 +231,7 @@ On paper the fills reach only 1.15:1 (yellow), 1.8–1.9:1 (green, blue) and 2.8
 The logo circle and the one action and emphasis colour. It takes every job the three season colours had:
 
 - **Action:** primary button fill, secondary button hover fill, the open menu control.
-- **Current choice:** current Ansicht segment, time filter, agenda dial, selected day, checked options, pressed "Nur in" option, the active carousel dot, the detail meta panel.
+- **Current choice:** current Ansicht segment, time filter, agenda dial, selected day, checked options, pressed "Nur in" option, the detail meta panel.
 - **Highlight:** Eintrags-Karte hover (offset shadow and arrow square), hero and start-title markers, marker-links (40%), Ansicht and date frames, the search-glass rule on hover, text selection (primary background, ink text).
 - **Map markers:** no longer primary. Since 2026-11-04 they take the type colour (see Map markers). Primary stays on the map chrome: the control frame and the pressed 2D toggle.
 - **Footer:** the footer ground is `{colors.primary-light}`, primary at 40% on paper, emitted as a solid colour.
@@ -324,11 +326,11 @@ Flat paper at rest. No blurred or rest-state `box-shadow`. The two exceptions: t
 
 ## Shapes
 
-Cards and media are square-cornered. Controls, inputs, buttons, overlays, map chrome, and option chips are rectangles (`border-radius: 0`). Circles are the FilterBar category chips (44×44), map markers, the highlight step/play controls (2.75rem, 2px ink border), the highlight position bubbles, and decorative circles. The current bubble widens and stays fully rounded. Do not mix cut-corners, split-radius search, or a global 8px Material radius onto cards.
+Cards and media are square-cornered. Controls, inputs, buttons, overlays, map chrome, and option chips are rectangles (`border-radius: 0`). Circles are the FilterBar category chips (44×44), map markers, and decorative circles. Do not mix cut-corners, split-radius search, or a global 8px Material radius onto cards.
 
 ### Named Rules
 
-**The Sharp Geometry Rule.** Every chrome element is a rectangle or a full circle. Circles are FilterBar category chips, map markers, the highlight step/play controls, the highlight position bubbles (the current bubble widens) and decorative circles. No hybrid forms (cut-corner or mixed radii).
+**The Sharp Geometry Rule.** Every chrome element is a rectangle or a full circle. Circles are FilterBar category chips, map markers and decorative circles. No hybrid forms (cut-corner or mixed radii).
 
 ## Components
 
@@ -338,16 +340,29 @@ Ink-framed controls: primary blue fills action buttons inside a 2px ink frame. T
 
 Action controls use primary as fill, framed in ink. Ink is pure black `#000000` and stays the text, frame and hairline colour. The button border is a 2px ink frame on every face, so the swap does not move the box; primary is only 1.9:1 on paper, so the frame, not the fill, carries the edge. Content is always ink: on primary 11.3:1, on paper 21:1. Primary and secondary trade faces on hover. Fill and content cross-fade together: `background-color`, `color`, and `border-color`, 180ms `ease` — the same timing as the highlight carousel controls. `prefers-reduced-motion: reduce` sets `transition: none`. Disabled stays on the rest face (`opacity: 1`, no hover swap).
 
-- **Shape:** square (`border-radius: 0`), min-height 2.75rem, padding about 0.55rem 1rem, Black 900. Highlight step and play are 2.75rem circles with the same 2px ink border.
+- **Shape:** square (`border-radius: 0`), min-height 2.75rem, padding about 0.55rem 1rem, Black 900. The highlight step pair is two 2.75rem squares inside one 2px ink frame (see Highlight carousel).
 - **Primary (rest):** primary fill, ink content. Weiter, Suchen, Aktivitäten anzeigen, Treffpunkte anzeigen, Weitere Infos, Meldung submit, Mail-Abo submit, Hervorheben submit.
 - **Primary (hover):** paper fill, ink content, ink border. Not ink fill.
-- **Secondary (rest):** paper fill, ink content, ink border. Mehr anzeigen, carousel step and play, the mobile menu control (its open face and motion: Navigation), Route, and the activity icon tools (calendar, copy link, compact Hervorheben).
+- **Secondary (rest):** paper fill, ink content, ink border. Mehr anzeigen, the highlight step pair, the mobile menu control (its open face and motion: Navigation), Route, and the activity icon tools (calendar, copy link, compact Hervorheben).
 - **Secondary (hover):** primary fill, ink content, ink border. The open menu control keeps that filled face.
 - **Tertiary (Kreis landing only):** “Kreis wechseln”, the `<details class="kreis-switch">` summary. No border, transparent background, ink text `{colors.ink}`, Roboto Regular 400 at 0.875rem (`{typography.tertiary}`) with `font-style: italic`. Not Black 900, and not an italic font file. No underline at rest. Hover underlines only (`text-underline-offset: 0.18em`) and does not invert to an ink fill. Focus stays the 3px ink outline, offset 2px. Min block size 2.75rem keeps the touch target; there is no visible box. The start-page chooser stays primary: “Was läuft im”, the native select, and the NavArrow submit (accessible name Weiter) remain primary buttons. Do not restyle that control as tertiary. Open, the same select and Weiter sit on the paper panel under the label.
-- **Focus:** `:focus-visible` is a 3px ink outline (`--focus-color`), offset 2px. On the highlight slide, step, play, and Mehr anzeigen use the ink/paper double ring so the ring stays visible on any fill.
+- **Focus:** `:focus-visible` is a 3px ink outline (`--focus-color`), offset 2px. On the highlight slide, the step pair and Mehr anzeigen use the ink/paper double ring so the ring stays visible on any fill.
 - **Not this pair:** text links (ink, underline 0.12em / offset 0.16em), including Quellenverzeichnis, FilterBar chips, Ansicht segments, filter chips, and agenda dots.
 
 **The Ink Frame Rule.** Every action button keeps its 2px ink frame on every face. Primary stays under 3:1 against paper, so the frame, not the fill, carries the edge. Content is always ink.
+
+### Highlight carousel
+
+Start page (“Empfohlen für Zürich”) and Kreis landing (“Empfohlen im Kreis n”), `HighlightBanner.astro`. Decided 2026-11-16, option A of the mockup “Hervorhebung, leiser”.
+
+- **Slides:** unchanged. One slide fills the width: photo beside the copy from 40rem (half and half, 32:9, min 11rem), photo above the copy below 40rem. The copy sits on a brand fill that cycles primary, Aktivität, Ressource, Treffpunkt (see Decorative sets); chips, title (2rem from 40rem), up to four lines of text and the secondary Mehr anzeigen button. The slide stays in the page column at every width.
+- **No motion of its own:** no autoplay, so there is no pause control (WCAG 2.2.2 does not apply). The track moves only on swipe, wheel, the step pair or the arrow keys.
+- **No loop:** the first and last slide are ends. At an end the step button keeps focus and stays in the tab order with `aria-disabled="true"`; its glyph turns `{colors.muted}` and it has no hover face.
+- **Heading row:** the `h2` on the left; on the right a counter (“**2** / 7”, 0.875rem, current number Black, tabular figures, `aria-hidden`) and the step pair. Without a heading the row carries only the controls, end-aligned. Below 40rem the heading may wrap; the controls stay on its row.
+- **Step pair:** two 2.75rem squares in one 2px ink frame with a 2px ink divider, paper face, ink arrow (the Eintrags-Karte arrow, stroke 3, square caps). Hover: primary fill. Accessible names “Vorherige Hervorhebung: {Titel}” and “Nächste Hervorhebung: {Titel}”, plain at an end. Nothing lies over the slide.
+- **Semantics:** the section has `aria-roledescription="Karussell"`; the slides are an `ol` labelled “Hervorhebungen”, so position is read from the list. Slides out of view are `inert`. ArrowLeft and ArrowRight anywhere in the section step one slide.
+- **Without JS:** the track is a native scroll-snap strip; the controls stay `hidden`.
+- **Reduced motion:** steps jump instead of scrolling smoothly; no transitions.
 
 ### Chips
 

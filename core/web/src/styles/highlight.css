@@ -1,4 +1,5 @@
 .highlight {
+  margin-block-end: 2rem;
   margin-block-start: 2rem;
   padding-block-start: 1.5rem;
   position: relative;
@@ -29,7 +30,8 @@
 }
 
 .highlight-track:focus-visible,
-.highlight-more:focus-visible {
+.highlight-more:focus-visible,
+.highlight-step:focus-visible {
   box-shadow: 0 0 0 3px var(--color-ink, #000000);
   outline: 3px solid var(--color-paper, #fff);
   outline-offset: 3px;
@@ -155,23 +157,94 @@
   color: var(--color-ink, #000000);
 }
 
+.highlight-step:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.highlight-head {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem 1rem;
+  justify-content: space-between;
+  margin-block-end: 1rem;
+}
+
+.highlight-head h2 {
+  margin: 0;
+}
+
+.highlight-controls {
+  align-items: center;
+  display: flex;
+  flex: none;
+  gap: 0.75rem;
+  margin-inline-start: auto;
+}
+
+.highlight-controls[hidden] {
+  display: none;
+}
+
+.highlight-count {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.highlight-count b {
+  font-weight: 900;
+}
+
+.highlight-steps {
+  border: 2px solid var(--color-ink, #000000);
+  display: inline-flex;
+}
+
+.highlight-step {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border: 0;
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  cursor: pointer;
+  display: inline-flex;
+  height: 2.75rem;
+  justify-content: center;
+  padding: 0;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+  width: 2.75rem;
+}
+
+.highlight-step + .highlight-step {
+  border-inline-start: 2px solid var(--color-ink, #000000);
+}
+
+.highlight-step svg {
+  display: block;
+  height: 1.35rem;
+  width: 1.35rem;
+}
+
+.highlight-step:not([aria-disabled="true"]):hover {
+  background: var(--color-primary, #000000);
+  color: var(--color-ink, #000000);
+}
+
+.highlight-step[aria-disabled="true"] {
+  color: var(--color-muted, #a7a5a6);
+  cursor: default;
+}
+
 @media (max-width: 39.999rem) {
-  .highlight-frame {
-    margin-inline: calc(50% - 50vw);
-    width: 100vw;
-  }
-
-  .highlight-frame:has(.highlight-nav) .highlight-content {
-    padding-inline: 4rem;
-  }
-
   .highlight-item {
     aspect-ratio: auto;
     min-height: 0;
-  }
-
-  .highlight-card:has(.highlight-image) {
-    position: relative;
   }
 
   .highlight-card:has(.highlight-image) .highlight-image {
@@ -180,24 +253,8 @@
     height: auto;
   }
 
-  .highlight-card:has(.highlight-image) .highlight-chips {
-    inset-block-start: 0.75rem;
-    inset-inline-start: 0.75rem;
-    position: absolute;
-  }
-
-  .highlight-frame:has(.highlight-nav)
-    .highlight-card:has(.highlight-image)
-    .highlight-chips {
-    inset-inline-start: 4rem;
-  }
-
-  .highlight:has(.highlight-nav) .highlight-pager {
-    box-sizing: border-box;
-    justify-content: flex-start;
-    margin-inline: calc(50% - 50vw);
-    padding-inline-start: 4rem;
-    width: 100vw;
+  .highlight-content {
+    padding: 1rem 1rem 1.25rem;
   }
 }
 
@@ -214,8 +271,7 @@
 
   .highlight-content {
     justify-content: flex-start;
-    padding-inline-end: 4rem;
-    padding-inline-start: 2.5rem;
+    padding-inline: 2.5rem;
   }
 
   .highlight-more {
@@ -227,137 +283,9 @@
   }
 }
 
-.highlight-frame {
-  container-type: inline-size;
-  position: relative;
-}
-
-.highlight-nav {
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-}
-
-.highlight-step,
-.highlight-play {
-  align-items: center;
-  background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #000000);
-  border-radius: 50%;
-  box-sizing: border-box;
-  color: var(--color-ink, #000000);
-  cursor: pointer;
-  display: inline-flex;
-  height: 2.75rem;
-  justify-content: center;
-  padding: 0;
-  pointer-events: auto;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease;
-  width: 2.75rem;
-}
-
-.highlight-step {
-  position: absolute;
-  top: 50%;
-  translate: 0 -50%;
-}
-
-.highlight-step--prev {
-  left: 0.75rem;
-}
-
-.highlight-step--next {
-  right: 0.75rem;
-}
-
-.highlight-pager {
-  align-items: center;
-  display: flex;
-  gap: 0.35rem;
-  justify-content: center;
-  margin-block-start: 0.35rem;
-}
-
-.highlight-dots {
-  display: flex;
-  gap: 0.15rem;
-}
-
-.highlight-dot {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  display: inline-flex;
-  height: 1.75rem;
-  justify-content: center;
-  padding: 0;
-  pointer-events: auto;
-  width: 1.75rem;
-}
-
-.highlight-dot::before {
-  background: var(--color-paper, #fff);
-  border: 1px solid var(--color-primary, #000000);
-  border-radius: 50%;
-  content: "";
-  height: 0.45rem;
-  transition:
-    width 250ms ease,
-    background-color 250ms ease;
-  width: 0.45rem;
-}
-
-.highlight-dot[aria-current="true"]::before {
-  background: var(--color-primary, #000000);
-  border-color: var(--color-primary, #000000);
-  width: 1.15rem;
-}
-
-.highlight-dot:focus-visible {
-  box-shadow: 0 0 0 3px var(--color-ink, #000000);
-  outline: 3px solid var(--color-paper, #fff);
-  outline-offset: 3px;
-}
-
-.highlight-step:hover,
-.highlight-play:hover {
-  background: var(--color-primary, #000000);
-  border-color: var(--color-ink, #000000);
-  color: var(--color-ink, #000000);
-}
-
-.highlight-step svg {
-  display: block;
-  height: 1.5rem;
-  width: 1.125rem;
-}
-
-.highlight-play svg {
-  display: block;
-  height: 1.25rem;
-  width: 1.25rem;
-}
-
-.highlight-play[aria-pressed="true"] .highlight-icon--pause,
-.highlight-play[aria-pressed="false"] .highlight-icon--play {
-  display: none;
-}
-
-.highlight-step:focus-visible,
-.highlight-play:focus-visible {
-  box-shadow: 0 0 0 3px var(--color-ink, #000000);
-  outline: 3px solid var(--color-paper, #fff);
-  outline-offset: 3px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .highlight-step,
-  .highlight-play,
-  .highlight-more,
-  .highlight-dot::before {
+  .highlight-more {
     transition: none;
   }
 

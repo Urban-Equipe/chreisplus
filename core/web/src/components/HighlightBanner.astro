@@ -8,17 +8,62 @@ interface Props {
 }
 
 const { cards, heading = null } = Astro.props;
+const count = cards.length;
 ---
 
-{cards.length > 0 && (
+{count > 0 && (
   <section
     class="highlight"
     aria-label={heading === null ? "Hervorhebungen" : undefined}
     aria-labelledby={heading === null ? undefined : "start-empfohlen"}
+    aria-roledescription={count > 1 ? "Karussell" : undefined}
     data-highlight
   >
-    {heading !== null && <h2 id="start-empfohlen">{heading}</h2>}
-    <div class="highlight-frame">
+    {(heading !== null || count > 1) && (
+      <div class="highlight-head">
+        {heading !== null && <h2 id="start-empfohlen">{heading}</h2>}
+        {count > 1 && (
+          <div class="highlight-controls" data-highlight-controls hidden>
+            <p class="highlight-count" aria-hidden="true">
+              <b data-highlight-current>1</b> / {count}
+            </p>
+            <div class="highlight-steps">
+              <button
+                type="button"
+                class="highlight-step"
+                data-highlight-prev
+                aria-label="Vorherige Hervorhebung"
+                aria-disabled="true"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    d="M20 12H6M11 6l-6 6 6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="square"></path>
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="highlight-step"
+                data-highlight-next
+                aria-label="Nächste Hervorhebung"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    d="M4 12h14M13 6l6 6-6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="square"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    )}
     <ol class="highlight-track" tabindex="0" aria-label="Hervorhebungen">
       {cards.map((card, index) => (
         <li
@@ -56,84 +101,6 @@ const { cards, heading = null } = Astro.props;
         </li>
       ))}
     </ol>
-    {cards.length > 1 && (
-      <div class="highlight-nav">
-        <button
-          type="button"
-          class="highlight-step highlight-step--prev"
-          data-highlight-prev
-          aria-label="Vorherige Hervorhebung"
-        >
-          <svg viewBox="0 0 12 16" aria-hidden="true" focusable="false">
-            <path
-              d="M8.8 1.6 3.2 8l5.6 6.4"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"></path>
-          </svg>
-        </button>
-        <button
-          type="button"
-          class="highlight-step highlight-step--next"
-          data-highlight-next
-          aria-label="Nächste Hervorhebung"
-        >
-          <svg viewBox="0 0 12 16" aria-hidden="true" focusable="false">
-            <path
-              d="M3.2 1.6 8.8 8 3.2 14.4"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"></path>
-          </svg>
-        </button>
-      </div>
-    )}
-    </div>
-    {cards.length > 1 && (
-      <div class="highlight-pager">
-        <button
-          type="button"
-          class="highlight-play"
-          data-highlight-pause
-          aria-pressed="false"
-          aria-label="Pause"
-        >
-          <svg
-            class="highlight-icon highlight-icon--pause"
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor"
-            ></path>
-          </svg>
-          <svg
-            class="highlight-icon highlight-icon--play"
-            viewBox="0 0 16 16"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M5 3.2 13 8 5 12.8z" fill="currentColor"></path>
-          </svg>
-        </button>
-        <div class="highlight-dots">
-          {cards.map((card, index) => (
-            <button
-              type="button"
-              class="highlight-dot"
-              data-highlight-dot
-              data-highlight-index={index}
-              aria-label={card.title}
-              aria-current={index === 0 ? "true" : "false"}
-            />
-          ))}
-        </div>
-      </div>
-    )}
-    <script src="../scripts/highlight-scroller-client.ts"></script>
+    {count > 1 && <script src="../scripts/highlight-scroller-client.ts"></script>}
   </section>
 )}
