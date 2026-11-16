@@ -94,6 +94,13 @@ export function mountHighlightScroller(
 
   const show = (index: number) => {
     current = index;
+    const active = root.ownerDocument?.activeElement ?? null;
+    // why: whatever moved the track (arrow key, step button, swipe, wheel),
+    // focus must not stay on a link in a slide that is leaving the view, or
+    // Enter would open a highlight nobody can see.
+    const focusLeaves =
+      active !== null &&
+      items.some((item, i) => i !== index && item.contains(active));
     items.forEach((item, i) => {
       const link = item.querySelector("a");
       if (i === index) {
@@ -107,6 +114,9 @@ export function mountHighlightScroller(
     }
     name(prev, "Vorherige Hervorhebung", index - 1, index === 0);
     name(next, "Nächste Hervorhebung", index + 1, index === count - 1);
+    if (focusLeaves) {
+      items[index]?.querySelector("a")?.focus({ preventScroll: true });
+    }
   };
 
   const scrollToIndex = (index: number, behavior: ScrollBehavior) => {
@@ -122,17 +132,9 @@ export function mountHighlightScroller(
     if (target === (pending ?? current)) {
       return;
     }
-    const outgoing = items[pending ?? current];
-    const active = root.ownerDocument?.activeElement ?? null;
-    // why: a key pressed on a slide's link would leave focus on a slide that
-    // is scrolling out of view; it follows to the incoming slide instead.
-    const followFocus = active !== null && outgoing?.contains(active) === true;
     pending = target;
     show(target);
     scrollToIndex(target, highlightScrollBehavior(reducedMotion));
-    if (followFocus) {
-      items[target]?.querySelector("a")?.focus({ preventScroll: true });
-    }
   };
 
   const settle = () => {

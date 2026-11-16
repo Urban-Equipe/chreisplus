@@ -545,6 +545,14 @@ describe("highlight scroller", () => {
     expect(c.focused()).toBe(0);
   });
 
+  it("moves focus off a slide that a swipe takes out of view", () => {
+    const c = fakeCarousel(3);
+    c.focusLink(0);
+    c.swipeTo(800);
+    expect(c.focused()).toBe(2);
+    expect(c.focusCalls).toEqual([{ preventScroll: true }]);
+  });
+
   it("leaves focus on a step button", () => {
     const c = fakeCarousel(3);
     c.focusOn(c.next);
