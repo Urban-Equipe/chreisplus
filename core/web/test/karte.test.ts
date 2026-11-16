@@ -23,6 +23,7 @@ import {
   markerForOrtLink,
   pinHitQueryBox,
   pinPointUsesSymbolLayer,
+  pointerLeaveClearsCursor,
   presentLayerIds,
   queryStackCluster,
   revealCluster,
@@ -363,6 +364,9 @@ describe("typed circle pin layers", () => {
         state: { selected: true },
       }),
     ).toBe(true);
+    expect(pointerLeaveClearsCursor(true, true)).toBe(false);
+    expect(pointerLeaveClearsCursor(true, false)).toBe(true);
+    expect(pointerLeaveClearsCursor(false, true)).toBe(true);
     expect(
       presentLayerIds(
         ["unclustered-treffpunkt", "selected-ring-treffpunkt"],

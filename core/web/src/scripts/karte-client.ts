@@ -868,6 +868,14 @@ export function markerClickKeepsCard(feature: unknown): boolean {
   return true;
 }
 
+/** Leaving the hidden disc must not drop the pointer while the visible one remains. */
+export function pointerLeaveClearsCursor(
+  onClusterLayer: boolean,
+  stillOnVisibleMarker: boolean,
+): boolean {
+  return !onClusterLayer || !stillOnVisibleMarker;
+}
+
 export function typeFromPointLayer(layerId: string): EntityTypeKey | null {
   for (const type of PIN_DRAW_ORDER) {
     if (
@@ -1984,7 +1992,24 @@ export function mountKarte(opts: {
           map.getCanvas().style.cursor = "pointer";
         });
       });
-      map.on("mouseleave", layer, () => {
+      map.on("mouseleave", layer, (event) => {
+        const hoverLayers = presentLayerIds(
+          [...clusterLayerIds, ...pointLayerIds],
+          (id) => map.getLayer(id) !== undefined,
+        );
+        const stillOnMarker =
+          hoverLayers.length > 0 &&
+          map
+            .queryRenderedFeatures(event.point, { layers: hoverLayers })
+            .some(markerClickKeepsCard);
+        if (
+          !pointerLeaveClearsCursor(
+            clusterLayerIds.includes(layer),
+            stillOnMarker,
+          )
+        ) {
+          return;
+        }
         pointerToken += 1;
         map.getCanvas().style.cursor = "";
       });
