@@ -367,9 +367,14 @@ body:has(.karte-wrap--vollbild) {
   background: var(--color-primary, #000000);
 }
 
+.karte-attribution__text a {
+  color: var(--color-ink, #000000);
+}
+
 .karte-streifen__steuerung button:focus-visible,
 .karte-streifen__weit:focus-visible,
-.karte-attribution__info:focus-visible {
+.karte-attribution__info:focus-visible,
+.karte-attribution__text a:focus-visible {
   outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }

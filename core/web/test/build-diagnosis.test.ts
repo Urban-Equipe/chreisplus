@@ -265,9 +265,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(treffKarte).toContain('data-pin-color="#000000"');
       expect(treffKarte).toContain('data-pin-stroke-color="#000000"');
       expect(treffKarte).toContain("data-initial-bounds=");
-      expect(treffKarte).toContain(
-        "Kartenhintergrund: © OpenStreetMap-Mitwirkende · Protomaps",
-      );
+      expect(treffKarte).toContain("OpenStreetMap-Mitwirkende</a");
       expect(treffKarte).toContain('href="/de/treffpunkt/park/"');
       expect(treffKarte).not.toContain('aria-label="Blättern"');
       expect(treffKarte).not.toContain("https://unpkg.com");

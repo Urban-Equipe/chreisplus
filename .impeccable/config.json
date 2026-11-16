@@ -75,6 +75,15 @@
         ],
         "createdAt": "2026-09-28T13:25:45.577Z",
         "reason": "The highlight CSS test quotes the existing mask stop #000. That token is a CSS mask alpha, not a paint color."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "core/web/test/build-diagnosis.test.ts"
+        ],
+        "createdAt": "2026-11-16T16:34:42.332Z",
+        "reason": "Test asserts a ressource page has no detail hero img; the detector reads the regex as a tag"
       }
     ]
   }

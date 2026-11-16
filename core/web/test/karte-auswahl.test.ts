@@ -9,12 +9,14 @@ import {
   fallbackCard,
   fillOrtKarteKopf,
   filterBarInset,
+  followDelta,
   isSinglePin,
   ortAnsage,
   panOffset,
   pickSourceCard,
   pinAnsage,
   shiftCamera,
+  shiftPlaced,
   stemStyle,
   TITLE_ID,
 } from "../src/scripts/karte-auswahl";
@@ -378,6 +380,28 @@ describe("fallbackCard", () => {
   });
 });
 
+describe("followDelta and shiftPlaced", () => {
+  it("moves the card and the stem by the same marker shift", () => {
+    const card = { hidden: false, style: { left: "100px", top: "80px" } };
+    const stem = { hidden: false, style: { left: "40px", top: "120px" } };
+    const shift = followDelta({ x: 10, y: 20 }, { x: 25, y: 14 });
+    shiftPlaced(card, shift.dx, shift.dy);
+    shiftPlaced(stem, shift.dx, shift.dy);
+    expect(shift).toEqual({ dx: 15, dy: -6 });
+    expect(card.style).toEqual({ left: "115px", top: "74px" });
+    expect(stem.style).toEqual({ left: "55px", top: "114px" });
+    expect(
+      Number.parseFloat(card.style.left) - Number.parseFloat(stem.style.left),
+    ).toBe(60);
+  });
+
+  it("leaves a hidden stem where it is", () => {
+    const stem = { hidden: true, style: { left: "1px", top: "2px" } };
+    shiftPlaced(stem, 5, 5);
+    expect(stem.style).toEqual({ left: "1px", top: "2px" });
+  });
+});
+
 describe("panOffset and stemStyle", () => {
   it("moves the camera against the marker shift", () => {
     expect(panOffset({ dx: 0, dy: 40 })).toEqual([0, -40]);
@@ -664,7 +688,9 @@ describe("pin card markup and wiring", () => {
 
   it("keeps the dialog hidden when it closes", () => {
     const script = read("src/scripts/karte-auswahl.ts");
-    expect(script).toMatch(/const close = \(\) => \{\s*dialog\.hidden = true;/);
+    expect(script).toMatch(
+      /const close = \(\) => \{\s*stopFollow\(\);\s*stopFollow = \(\) => \{\};\s*dialog\.hidden = true;/,
+    );
   });
 
   it("styles the close button 2.75rem, paper, 2px ink", () => {

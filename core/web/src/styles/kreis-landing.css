@@ -17,6 +17,11 @@
   }
 }
 
+/* Same z-index as the fullscreen map, later in the page, so it paints on top. */
+html:has(.karte-wrap--vollbild) .activity-day__date {
+  visibility: hidden;
+}
+
 @media (max-width: 52rem) {
   .page-shell:not(.start-page) > .highlight {
     margin-block-start: 0.75rem;

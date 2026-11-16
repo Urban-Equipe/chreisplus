@@ -186,6 +186,76 @@ export function fallbackCard(
   return card;
 }
 
+type MarkerPoint = { x: number; y: number };
+
+/** Screen shift of a marker between two projections. Card and stem take the same shift. */
+export function followDelta(
+  anchor: MarkerPoint,
+  next: MarkerPoint,
+): { dx: number; dy: number } {
+  return { dx: next.x - anchor.x, dy: next.y - anchor.y };
+}
+
+/** Moves a placed card or stem. A hidden node (the docked sheet has no stem) stays. */
+export function shiftPlaced(
+  el: { hidden: boolean | string; style: { left: string; top: string } },
+  dx: number,
+  dy: number,
+): void {
+  if ((dx === 0 && dy === 0) || el.hidden) return;
+  el.style.left = `${Number.parseFloat(el.style.left) + dx}px`;
+  el.style.top = `${Number.parseFloat(el.style.top) + dy}px`;
+}
+
+/**
+ * Keeps the open card and its stem on the marker while the map moves.
+ * The opening ease already parks the marker on the stem, so that move is ignored.
+ */
+function followMarker(args: {
+  map: Pick<AuswahlMap, "project">;
+  lngLat: [number, number];
+  offset: readonly [number, number];
+  nodes: Array<{
+    hidden: boolean | string;
+    style: { left: string; top: string };
+  }>;
+  afterMoveEnd: boolean;
+}): () => void {
+  const events = args.map as Pick<AuswahlMap, "project"> & {
+    on?: (type: string, listener: () => void) => void;
+    off?: (type: string, listener: () => void) => void;
+  };
+  if (typeof events.on !== "function" || typeof events.off !== "function") {
+    return () => {};
+  }
+  const project = (): MarkerPoint => {
+    const point = args.map.project(args.lngLat);
+    return { x: point.x + args.offset[0], y: point.y + args.offset[1] };
+  };
+  let anchor = project();
+  let live = !args.afterMoveEnd;
+  const onMove = () => {
+    const next = project();
+    if (!live) {
+      anchor = next;
+      return;
+    }
+    const shift = followDelta(anchor, next);
+    anchor = next;
+    for (const node of args.nodes) shiftPlaced(node, shift.dx, shift.dy);
+  };
+  const onEnd = () => {
+    live = true;
+    anchor = project();
+  };
+  events.on("move", onMove);
+  if (args.afterMoveEnd) events.on("moveend", onEnd);
+  return () => {
+    events.off?.("move", onMove);
+    events.off?.("moveend", onEnd);
+  };
+}
+
 /** The camera moves against the shift the marker needs. Null: stay put. */
 export function panOffset(
   pan: AuswahlPlacement["pan"],
@@ -310,7 +380,10 @@ export function bindAuswahl(args: {
     "template[data-karte-auswahl-vorlage]",
   );
 
+  let stopFollow = () => {};
   const close = () => {
+    stopFollow();
+    stopFollow = () => {};
     dialog.hidden = true;
     dialog.replaceChildren();
     dialog.removeAttribute("aria-labelledby");
@@ -350,6 +423,8 @@ export function bindAuswahl(args: {
         (source?.cloneNode(true) as Element | undefined) ??
         fallbackCard(template, props);
       if (!card) return;
+      stopFollow();
+      stopFollow = () => {};
       const label =
         typeof entitaet === "string" && entitaet in TYPE_LABEL
           ? TYPE_LABEL[entitaet as keyof typeof TYPE_LABEL]
@@ -393,6 +468,15 @@ export function bindAuswahl(args: {
           stem.style.top = `${line.top}px`;
           stem.style.width = `${line.width}px`;
         }
+      }
+      if (line && stem) {
+        stopFollow = followMarker({
+          map,
+          lngLat,
+          offset,
+          nodes: [dialog, stem],
+          afterMoveEnd: placement.pan != null,
+        });
       }
       shiftCamera(map, placement.pan, window.matchMedia(REDUCED_QUERY).matches);
       announce(
@@ -504,8 +588,11 @@ export function bindOrtKarte(args: {
   const quartierSlugs = parseQuartierSlugs(container.dataset.quartierSlugs);
   const base = import.meta.env.BASE_URL;
   let shown: HTMLElement[] = [];
+  let stopFollow = () => {};
 
   function close(): void {
+    stopFollow();
+    stopFollow = () => {};
     for (const el of shown) el.remove();
     shown = [];
     announce("");
@@ -626,6 +713,13 @@ export function bindOrtKarte(args: {
       steg.style.top = `${markerY + (placement.pan?.dy ?? 0) - 1}px`;
       container.append(steg);
       shown.push(steg);
+      stopFollow = followMarker({
+        map,
+        lngLat: [coordinates[0] ?? 0, coordinates[1] ?? 0],
+        offset,
+        nodes: shown,
+        afterMoveEnd: placement.pan != null,
+      });
     }
     shiftCamera(map, placement.pan, window.matchMedia(REDUCED_QUERY).matches);
     announce(ortAnsage(model.titel, model.anzahl));

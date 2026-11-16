@@ -106,6 +106,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(dayCss).toMatch(
       /\.activity-day__date\s*\{[^}]*top:\s*var\(--site-header-offset, 0px\);/,
     );
+    expect(dayCss).toMatch(
+      /html:has\(\.karte-wrap--vollbild\) \.activity-day__date\s*\{[^}]*visibility:\s*hidden/,
+    );
     expect(dayCss).not.toMatch(/\.activity-day\s*\+\s*\.activity-day/);
     expect(dayCss).toMatch(
       /\.kreis-switch:not\(\[open\]\)\s*>\s*\.start-form\s*\{[^}]*display:\s*none;/,
