@@ -256,6 +256,22 @@ export function followDelta(
   return { dx: next.x - anchor.x, dy: next.y - anchor.y };
 }
 
+/**
+ * The opening pan is done only when the marker is on the stem. A stop before
+ * the marker has left its start is some other animation. A stop partway means
+ * the pan was interrupted, so the card has to jump onto the marker.
+ */
+export function armFollow(
+  start: MarkerPoint,
+  parked: MarkerPoint,
+  next: MarkerPoint,
+): "wait" | "live" | "reattach" {
+  if (Math.hypot(next.x - parked.x, next.y - parked.y) < 1) return "live";
+  const left = Math.hypot(parked.x - start.x, parked.y - start.y);
+  const now = Math.hypot(parked.x - next.x, parked.y - next.y);
+  return left - now > 1 ? "reattach" : "wait";
+}
+
 /** Moves a placed card or stem. A hidden node (the docked sheet has no stem) stays. */
 export function shiftPlaced(
   el: { hidden: boolean | string; style: { left: string; top: string } },
@@ -280,6 +296,7 @@ function followMarker(args: {
     style: { left: string; top: string };
   }>;
   afterMoveEnd: boolean;
+  pan: { dx: number; dy: number } | null;
 }): () => void {
   const events = args.map as Pick<AuswahlMap, "project"> & {
     on?: (type: string, listener: () => void) => void;
@@ -292,11 +309,17 @@ function followMarker(args: {
     const point = args.map.project(args.lngLat);
     return { x: point.x + args.offset[0], y: point.y + args.offset[1] };
   };
-  let anchor = project();
+  const start = project();
+  const parked = {
+    x: start.x + (args.pan?.dx ?? 0),
+    y: start.y + (args.pan?.dy ?? 0),
+  };
+  let anchor = start;
   let live = !args.afterMoveEnd;
   const onMove = () => {
     const next = project();
     if (!live) {
+      if (armFollow(start, parked, next) === "live") live = true;
       anchor = next;
       return;
     }
@@ -305,8 +328,16 @@ function followMarker(args: {
     for (const node of args.nodes) shiftPlaced(node, shift.dx, shift.dy);
   };
   const onEnd = () => {
+    if (live) return;
+    const next = project();
+    const arm = armFollow(start, parked, next);
+    anchor = next;
+    if (arm === "wait") return;
+    if (arm === "reattach") {
+      const shift = followDelta(parked, next);
+      for (const node of args.nodes) shiftPlaced(node, shift.dx, shift.dy);
+    }
     live = true;
-    anchor = project();
   };
   events.on("move", onMove);
   if (args.afterMoveEnd) events.on("moveend", onEnd);
@@ -546,6 +577,7 @@ export function bindAuswahl(args: {
           offset,
           nodes: [dialog, stem],
           afterMoveEnd: placement.pan != null,
+          pan: placement.pan ?? null,
         });
       }
       shiftCamera(map, placement.pan, window.matchMedia(REDUCED_QUERY).matches);
@@ -789,6 +821,7 @@ export function bindOrtKarte(args: {
         offset,
         nodes: shown,
         afterMoveEnd: placement.pan != null,
+        pan: placement.pan ?? null,
       });
     }
     shiftCamera(map, placement.pan, window.matchMedia(REDUCED_QUERY).matches);

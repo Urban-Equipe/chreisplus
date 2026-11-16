@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cardSmileyLayout, smileySvg } from "../src/lib/liste/card-smiley";
 import {
+  armFollow,
   auswahlTopInset,
   decoratePinCard,
   ensureActivityTime,
@@ -378,6 +379,23 @@ describe("fallbackCard", () => {
   it("returns null without a template or without a title", () => {
     expect(fallbackCard(null, { titel: "x" })).toBeNull();
     expect(fallbackCard(template(), { href: "/x/" })).toBeNull();
+  });
+});
+
+describe("armFollow", () => {
+  const start = { x: 0, y: 0 };
+  const parked = { x: 0, y: 40 };
+
+  it("waits while the marker has not left its start", () => {
+    expect(armFollow(start, parked, { x: 0, y: 0 })).toBe("wait");
+  });
+
+  it("follows once the marker is on the stem", () => {
+    expect(armFollow(start, parked, { x: 0, y: 40 })).toBe("live");
+  });
+
+  it("reattaches when the pan stops partway", () => {
+    expect(armFollow(start, parked, { x: 0, y: 12 })).toBe("reattach");
   });
 });
 
