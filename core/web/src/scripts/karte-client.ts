@@ -1254,13 +1254,20 @@ export function mountKarte(opts: {
     const controls = wrap.querySelector<HTMLElement>("[data-karte-steuerung]");
     if (header instanceof HTMLElement && controls) {
       const place = () => {
-        controls.style.top = `${Math.round(header.getBoundingClientRect().height) + 12}px`;
+        // bottom, not height: the header starts below the body margin.
+        const below = Math.round(header.getBoundingClientRect().bottom) + 12;
+        controls.style.setProperty("--karte-steuerung-top", `${below}px`);
       };
       place();
       window.addEventListener("resize", place);
       if (typeof ResizeObserver !== "undefined") {
         new ResizeObserver(place).observe(header);
       }
+      // Fullscreen drops the body margin without resizing the header.
+      new MutationObserver(place).observe(wrap, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
     }
     wrap
       .querySelector("[data-karte-zoom='in']")

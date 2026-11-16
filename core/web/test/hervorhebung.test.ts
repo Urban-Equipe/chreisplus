@@ -763,6 +763,8 @@ describe("HighlightBanner", () => {
     expect(html).toContain("Alpha");
     expect(html).toContain("Kurz");
     expect(html).toContain("Mehr anzeigen");
+    expect(html).toContain('aria-label="Mehr zu Alpha"');
+    expect(html).toContain('aria-label="Mehr zu Beta"');
     expect(html).toContain('src="/bilder/a.jpg"');
     expect(html).toContain('width="300"');
     expect(html).toContain('height="200"');
