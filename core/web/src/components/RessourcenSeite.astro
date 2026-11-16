@@ -171,7 +171,11 @@ const bands = abschnitte.map((abschnitt) => {
                     />
                   </div>
                 )}
-                <ul class="ressource-karten" data-ressource-karten>
+                <ul
+                  id={`${band.anker}-liste`}
+                  class="ressource-karten"
+                  data-ressource-karten
+                >
                   {band.eintraege.map((entity) => (
                     <RessourceKarte entity={entity} byId={byId} />
                   ))}

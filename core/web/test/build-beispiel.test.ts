@@ -136,7 +136,10 @@ describe.skipIf(!beispiel)(
           expect(
             existsSync(join(clientDist, "de", type, doc.slug, "index.html")),
           ).toBe(true);
-          detailCount += 1;
+          // Ressource pages only forward to the website: not in the sitemap.
+          if (type !== "ressource") {
+            detailCount += 1;
+          }
         }
       }
       const sitemap = readFileSync(join(clientDist, "sitemap.xml"), "utf8");
@@ -144,6 +147,7 @@ describe.skipIf(!beispiel)(
         (m) => /\/de\/(treffpunkt|aktivitaet|ressource)\//.test(m[1]),
       );
       expect(detailLocs.length).toBe(detailCount);
+      expect(sitemap).not.toContain("/de/ressource/");
 
       expect(existsSync(join(clientDist, "de/liste/index.html"))).toBe(true);
       const quartiereGeo = JSON.parse(

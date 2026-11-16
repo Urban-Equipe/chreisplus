@@ -1,4 +1,5 @@
 {
+  "beschreibung": { "de": "Gemeinschaftsküche zum Mieten." },
   "external_id": "src-a:kueche-1",
   "first_seen": "2026-08-28T12:00:00+02:00",
   "id": "rs_kueche",

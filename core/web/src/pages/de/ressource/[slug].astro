@@ -1,7 +1,8 @@
 ---
 // Ressourcen have no detail page. This URL stays for old links and the site
-// search: it forwards to the Ressource's website, or, without one, shows the
-// title, the description and the way back to the Ressourcen page.
+// search (title and description stay in the Pagefind body): it forwards to
+// the Ressource's website, or, without one, shows the title, the description
+// and the way back to the Ressourcen page.
 import BeschreibungProse from "../../../components/BeschreibungProse.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import Header from "../../../components/Header.astro";
@@ -61,14 +62,13 @@ const canonical = ziel ?? canonicalUrl(ressourcenPath, site);
         <div class="page-shell page-shell--detail-prose">
           <div class="detail-hero" data-pagefind-body>
             <h1>{title}</h1>
-            {ziel !== null ? (
+            {rawBeschreibung !== null && (
+              <BeschreibungProse text={rawBeschreibung} />
+            )}
+            {ziel !== null && (
               <p>
                 Diese Ressource findest du auf ihrer eigenen Website.
               </p>
-            ) : (
-              rawBeschreibung !== null && (
-                <BeschreibungProse text={rawBeschreibung} />
-              )
             )}
             {ziel !== null && (
               <p>

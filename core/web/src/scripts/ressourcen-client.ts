@@ -29,6 +29,10 @@ export function collapseSection(list: HTMLUListElement, limit: number): void {
   button.type = "button";
   button.className = "ressourcen-band__alle";
   button.textContent = alleLabel(items.length);
+  button.setAttribute("aria-expanded", "false");
+  if (list.id) {
+    button.setAttribute("aria-controls", list.id);
+  }
   button.addEventListener("click", () => {
     for (const item of extra) {
       item.hidden = false;

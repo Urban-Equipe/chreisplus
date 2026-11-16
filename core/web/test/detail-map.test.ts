@@ -80,6 +80,9 @@ describe("detail mini-map HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       '<link rel="canonical" href="https://example.org/kueche"',
     );
     expect(kueche).toContain("Weiter zu example.org");
+    // Search still finds the Ressource by its text (Pagefind body).
+    const kuecheBody = kueche.slice(kueche.indexOf("data-pagefind-body"));
+    expect(kuecheBody).toContain("Gemeinschaftsküche zum Mieten.");
 
     const park = readFileSync(
       join(clientDist, "de/treffpunkt/park/index.html"),
