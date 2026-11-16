@@ -1,6 +1,10 @@
 import type { Bild } from "../theme/resolve-image";
 
-export type BildLizenz = "cc0" | "cc-by-sa-4.0" | "urheberrecht-vorbehalten";
+export type BildLizenz =
+  | "cc0"
+  | "cc-by-sa-4.0"
+  | "public-domain-mark"
+  | "urheberrecht-vorbehalten";
 
 export type BildNachweis = {
   quelleText: string | null;
@@ -19,6 +23,10 @@ const LIZENZ: Record<BildLizenz, { label: string; href: string | null }> = {
   cc0: {
     label: "CC0 1.0",
     href: "https://creativecommons.org/publicdomain/zero/1.0/deed.de",
+  },
+  "public-domain-mark": {
+    label: "Public Domain Mark",
+    href: "https://creativecommons.org/publicdomain/mark/1.0/deed.de",
   },
   "urheberrecht-vorbehalten": {
     label: "Urheberrecht vorbehalten",
@@ -41,6 +49,7 @@ export function bildNachweis(
   const lizenz =
     bild.bild_lizenz === "cc0" ||
     bild.bild_lizenz === "cc-by-sa-4.0" ||
+    bild.bild_lizenz === "public-domain-mark" ||
     bild.bild_lizenz === "urheberrecht-vorbehalten"
       ? LIZENZ[bild.bild_lizenz]
       : null;

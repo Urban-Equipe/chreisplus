@@ -235,6 +235,78 @@ fotos:
       datei: assets/irisgarten_belvoirpark.jpg
       urheber: "Baugeschichtliches Archiv, Haller Juliet, 2011"
       quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=1c1c96f8-c774-435e-9725-b0cd778ea52e"
+    pa043:
+      datei: assets/zuerichhorn.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2024"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=8a535228-36b7-4b0b-bd02-2259f6cf276f"
+    pa044:
+      datei: assets/oerlikerpark.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2026"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=01a085c9-b37a-7fe7-b4c3-6d5b3f1dcbf2"
+    pa052:
+      datei: assets/botanischer_garten.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2015"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=07b5e222-29a7-4c25-bb51-c68b44d3cad7"
+    pa057:
+      datei: assets/seefeldquai.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2024"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=db42e898-05e0-4f54-ae04-a41833a0984b"
+    pa064:
+      datei: assets/waidberg.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2024"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=ca31bb11-b8ed-4399-867a-8c3a27774c16"
+    pa069:
+      datei: assets/glattwiesen.jpg
+      urheber: "Baugeschichtliches Archiv, Gatto Monticone Massimo, 2023"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=57e3e9fd-9fbb-48d2-94c5-40494c663ba8"
+    pa075:
+      datei: assets/langgruetweg.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2025"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=28c28918-8099-4667-9d3a-59f604ea9645"
+    pa077:
+      datei: assets/alter_botanischer_garten.jpg
+      urheber: "Baugeschichtliches Archiv, Hussel Thomas, 2016"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=5ba9e334-d5a9-47d7-8dd2-db0580a3b04a"
+    pa079:
+      datei: assets/kanzleiareal.jpg
+      urheber: "Baugeschichtliches Archiv, Hussel Thomas, 2019"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=23de01ee-a2d3-41ff-b614-0a723656f39b"
+    pa084:
+      datei: assets/turbinenplatz.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2026"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=01a085cc-83eb-76ab-bb7f-88794db60e1c"
+    pa086:
+      datei: assets/schaerenmoos.jpg
+      urheber: "Baugeschichtliches Archiv, Hussel Thomas, 2015"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=fb21552b-3bf7-4b12-a922-3e7574a29b91"
+    pa092:
+      datei: assets/im_hagenbruenneli.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2023"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=e0216d2d-1959-479d-99b1-18604438c8cb"
+    pa099:
+      datei: assets/andreaspark.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2010"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=03617ac9-7e94-4f13-8f42-a1604e543914"
+    pa114:
+      datei: assets/strandbad_tiefenbrunnen.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2024"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=3fca0815-2e9f-48b6-8419-f09a1ce380ef"
+    pa115:
+      datei: assets/quartierpark_schuetze.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2020"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=56f5a63a-5bb7-44c0-8d79-2d1c4cbaab80"
+    pa123:
+      datei: assets/pfingstweidpark.jpg
+      urheber: "Baugeschichtliches Archiv, Hussel Thomas, 2015"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=3ac22d3f-730e-486e-a13e-b01c1366a4eb"
+    pa125:
+      datei: assets/ueberlandpark.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2026"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=01a085cd-07aa-7613-9a67-7439a42de280"
+    pa126:
+      datei: assets/koch_park.jpg
+      urheber: "Baugeschichtliches Archiv, Haller Juliet, 2025"
+      quelle_url: "https://baz.e-pics.ethz.ch/#detail-asset=410830e1-d172-4d70-95f5-cb5c0a7a5c91"
 lizenz: cc0
 bildrechte: keine
 aktiv: true

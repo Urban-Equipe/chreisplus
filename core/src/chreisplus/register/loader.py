@@ -83,7 +83,9 @@ def _resolve_source_file(quelle_path: Path, raw_file: object, *, kind: str) -> P
     return resolved
 
 
-_FOTO_LIZENZ = frozenset({"cc0", "cc-by-sa-4.0", "urheberrecht-vorbehalten"})
+_FOTO_LIZENZ = frozenset(
+    {"cc0", "cc-by-sa-4.0", "public-domain-mark", "urheberrecht-vorbehalten"}
+)
 
 
 def _load_fotos(raw: dict, quelle_path: Path) -> LocalFotos | None:
@@ -102,8 +104,9 @@ def _load_fotos(raw: dict, quelle_path: Path) -> LocalFotos | None:
         raise ValueError(f"fotos quelle_url must be an http(s) URL: {quelle_url}")
     dateien: dict[str, str] = {}
     nachweise: dict[str, tuple[str, str]] = {}
+    lizenzen: dict[str, str] = {}
     for key, rel in item["dateien"].items():
-        file_rel, credit = _foto_datei(rel, urheber, quelle_url)
+        file_rel, credit, own_lizenz = _foto_datei(rel, urheber, quelle_url, lizenz)
         resolved = _resolve_source_file(quelle_path, file_rel, kind="fotos")
         if not resolved.is_file():
             raise ValueError(f"fotos file not found: {file_rel}")
@@ -113,6 +116,8 @@ def _load_fotos(raw: dict, quelle_path: Path) -> LocalFotos | None:
         dateien[str(key)] = str(resolved)
         if credit is not None:
             nachweise[str(key)] = credit
+        if own_lizenz is not None:
+            lizenzen[str(key)] = own_lizenz
     return LocalFotos(
         herkunft=item["herkunft"],
         lizenz=lizenz,
@@ -120,14 +125,15 @@ def _load_fotos(raw: dict, quelle_path: Path) -> LocalFotos | None:
         quelle_url=quelle_url,
         dateien=dateien,
         nachweise=nachweise,
+        lizenzen=lizenzen,
     )
 
 
 def _foto_datei(
-    rel: object, urheber: str, quelle_url: str
-) -> tuple[str, tuple[str, str] | None]:
+    rel: object, urheber: str, quelle_url: str, lizenz: str
+) -> tuple[str, tuple[str, str] | None, str | None]:
     if isinstance(rel, str):
-        return rel, None
+        return rel, None, None
     if not isinstance(rel, dict):
         raise TypeError("fotos dateien entry must be a path or a datei object")
     file_rel = rel["datei"]
@@ -138,9 +144,17 @@ def _foto_datei(
     parsed = urlparse(own_url)
     if parsed.scheme not in ("http", "https") or parsed.netloc == "":
         raise ValueError(f"fotos quelle_url must be an http(s) URL: {own_url}")
-    if (own_urheber, own_url) == (urheber, quelle_url):
-        return file_rel, None
-    return file_rel, (own_urheber, own_url)
+    own_lizenz = rel.get("lizenz")
+    if own_lizenz is not None and own_lizenz not in _FOTO_LIZENZ:
+        raise ValueError(f"fotos lizenz is not supported: {own_lizenz}")
+    credit = (
+        None
+        if (own_urheber, own_url) == (urheber, quelle_url)
+        else (own_urheber, own_url)
+    )
+    if own_lizenz in (None, lizenz):
+        own_lizenz = None
+    return file_rel, credit, own_lizenz
 
 
 def _static_image_file(quelle_path: Path, raw_file: object) -> Path:

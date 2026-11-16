@@ -88,7 +88,7 @@
           "bild_urheber": {"type": ["string", "null"]},
           "bild_lizenz": {
             "type": ["string", "null"],
-            "enum": ["cc0", "cc-by-sa-4.0", "urheberrecht-vorbehalten", null]
+            "enum": ["cc0", "cc-by-sa-4.0", "public-domain-mark", "urheberrecht-vorbehalten", null]
           }
         }
       }
