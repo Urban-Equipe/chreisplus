@@ -3,6 +3,7 @@ import { capBeschreibung } from "../detail/format";
 import { entityPath, type RoutedType } from "../detail/paths";
 import type { KategorieDef } from "../export/load-config";
 import { entityMediaUrl } from "../media-url";
+import { ressourceLinkOrPage } from "../ressource/link";
 import type { JoinedEntity } from "../types";
 
 export const TIPP = "Tipp";
@@ -77,17 +78,22 @@ export function highlightCards(
   choices: HighlightChoice[],
   kategorien: KategorieDef[],
   base: string,
+  byId: Map<string, JoinedEntity> = new Map(),
 ): HighlightCard[] {
   return choices.map(({ entity, label }) => {
     const text = beschreibungDe(entity);
+    const type = routedType(entity);
     return {
       id: entity.id,
-      href: entityPath(routedType(entity), slugOf(entity), base),
+      href:
+        type === "ressource"
+          ? ressourceLinkOrPage(entity, byId, base)
+          : entityPath(type, slugOf(entity), base),
       title: titelDe(entity),
       category: categoryLabel(entity, kategorien),
       description: text === null ? null : capBeschreibung(text),
       imageSrc: highlightImage(entity, base),
-      typeKey: routedType(entity),
+      typeKey: type,
       label,
     };
   });

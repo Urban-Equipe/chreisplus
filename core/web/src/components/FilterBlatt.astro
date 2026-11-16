@@ -22,7 +22,8 @@ import AnsichtGlyph from "./AnsichtGlyph.astro";
 interface Props {
   state: FilterState;
   base: string;
-  mount: "karte" | "agenda";
+  /** `ressourcen`: the sectioned Ressourcen page, Ort only. */
+  mount: "karte" | "agenda" | "ressourcen";
   von?: string | null;
   today?: string;
   mitWas?: boolean;
@@ -283,6 +284,7 @@ const meta = JSON.stringify({
         );
       })}
     </section>
+    {mount !== "ressourcen" && (
     <section class="filter-blatt__abschnitt" data-filter-section="kategorie">
       <h3>Was möchtest du machen?</h3>
       <div class="filter-blatt__reihe">
@@ -325,6 +327,7 @@ const meta = JSON.stringify({
           })}
       </div>
     </section>
+    )}
   </div>
   <div class="filter-blatt__fuss">
     <a class="filter-blatt__reset" href={resetHref()}>

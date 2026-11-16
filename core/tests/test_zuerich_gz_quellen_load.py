@@ -27,7 +27,8 @@ def test_gz_quellen_load():
     assert aktivitaet.selectors["nextdate"] == "::attr(data-nextdate)"
     assert treffpunkt.url == "https://gz-zh.ch/standorte/liste/"
     assert treffpunkt.external_id_path == "url"
-    assert treffpunkt.item_selector == 'article.gz-item[data-link^="/gz-"]'
+    assert treffpunkt.item_selector == 'article.gz-item:has(a[href^="/gz-"])'
+    assert treffpunkt.selectors["url"] == 'a[href^="/gz-"]::attr(href)'
     assert treffpunkt.mapping["weblokalisierung"] == "url"
     assert treffpunkt.mapping["titel"] == "name"
     assert treffpunkt.mapping["adresse"] == "address"

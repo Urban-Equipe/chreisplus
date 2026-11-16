@@ -82,6 +82,66 @@ export function decoratePinCard(
   return { title };
 }
 
+const ZIEL_PFEIL =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>';
+
+/**
+ * The compact Ressource pin card (spec 2026-11-16-ressourcen-abschnitte §4.4):
+ * chip, close button, title, short text and the website as a button. It fits
+ * the 16:9 section map, where the photo card would not.
+ */
+export function ressourcePinCard(
+  props: PinProps,
+  doc: { createElement(tag: string): Element },
+): { card: Element; title: Element } | null {
+  const titel = props?.titel;
+  const href = props?.href;
+  if (typeof titel !== "string" || typeof href !== "string") return null;
+  const card = doc.createElement("article");
+  card.className = "ressource-pin";
+  const kopf = doc.createElement("div");
+  kopf.className = "ressource-pin__kopf";
+  const chip = doc.createElement("span");
+  chip.className = "ressource-pin__chip";
+  chip.textContent = TYPE_LABEL.ressource;
+  const close = doc.createElement("button");
+  close.className = "karte-auswahl__zu ressource-pin__zu";
+  close.setAttribute("type", "button");
+  close.setAttribute("aria-label", "Karte schliessen");
+  close.innerHTML = CLOSE_CROSS;
+  kopf.append(chip, close);
+  const title = doc.createElement("h2");
+  title.className = "ressource-pin__titel";
+  title.id = TITLE_ID;
+  title.textContent = titel;
+  card.append(kopf, title);
+  const kurztext = props?.kurztext;
+  if (typeof kurztext === "string" && kurztext.length > 0) {
+    const text = doc.createElement("p");
+    text.className = "ressource-pin__text";
+    text.textContent = kurztext;
+    card.append(text);
+  }
+  const ziel = props?.ziel;
+  const link = doc.createElement("a");
+  link.className = "ressource-pin__ziel";
+  link.setAttribute("href", href);
+  const label = doc.createElement("span");
+  const website = typeof ziel === "string";
+  label.textContent = website ? ziel : "Mehr erfahren";
+  // Without a website the link goes to the Chreis+ forwarding page.
+  const context = doc.createElement("span");
+  context.className = "visually-hidden";
+  context.textContent = website ? `, Website von ${titel}` : ` über ${titel}`;
+  const pfeil = doc.createElement("span");
+  pfeil.className = "ressource-pin__pfeil";
+  pfeil.setAttribute("aria-hidden", "true");
+  pfeil.innerHTML = ZIEL_PFEIL;
+  link.append(label, context, pfeil);
+  card.append(link);
+  return { card, title };
+}
+
 function typeStyle(entitaet: string): string {
   return [
     `--card-type: var(--color-type-${entitaet})`,
@@ -418,19 +478,29 @@ export function bindAuswahl(args: {
       const id = props?.id;
       const entitaet = props?.entitaet;
       if (typeof id !== "string") return;
-      const source = list ? pickSourceCard(list, id) : null;
-      const card =
-        (source?.cloneNode(true) as Element | undefined) ??
-        fallbackCard(template, props);
-      if (!card) return;
-      stopFollow();
-      stopFollow = () => {};
       const label =
         typeof entitaet === "string" && entitaet in TYPE_LABEL
           ? TYPE_LABEL[entitaet as keyof typeof TYPE_LABEL]
           : "";
-      ensureActivityTime(card, props, document);
-      const { title } = decoratePinCard(card, label, document);
+      let card: Element | null | undefined;
+      let title: Element | null;
+      const kompakt =
+        entitaet === "ressource" ? ressourcePinCard(props, document) : null;
+      if (kompakt !== null) {
+        card = kompakt.card;
+        title = kompakt.title;
+      } else {
+        const source = list ? pickSourceCard(list, id) : null;
+        card =
+          (source?.cloneNode(true) as Element | undefined) ??
+          fallbackCard(template, props);
+        if (!card) return;
+        ensureActivityTime(card, props, document);
+        title = decoratePinCard(card, label, document).title;
+      }
+      stopFollow();
+      stopFollow = () => {};
+      dialog.classList.toggle("karte-auswahl--kompakt", kompakt !== null);
       dialog.replaceChildren(card);
       if (title) dialog.setAttribute("aria-labelledby", TITLE_ID);
 

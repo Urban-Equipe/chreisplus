@@ -13,7 +13,7 @@ import {
 } from "./helpers/build-harness";
 
 describe("astro build failures", { timeout: BUILD_TEST_TIMEOUT }, () => {
-  it("fails when a Ressource has neither Treffpunkt nor own coordinates", () => {
+  it("fails when a Ressource has an unknown Ressourcenart", () => {
     const dir = mkdtempSync(join(tmpdir(), "chreisplus-map-invalid-resource-"));
     try {
       writeMapFixture(dir, "invalid-resource");

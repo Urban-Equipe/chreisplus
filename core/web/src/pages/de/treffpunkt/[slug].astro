@@ -6,8 +6,8 @@ import DetailHead from "../../../components/DetailHead.astro";
 import DetailOrtBand from "../../../components/DetailOrtBand.astro";
 import DetailQuellenZeile from "../../../components/DetailQuellenZeile.astro";
 import DetailWeitereTreffpunkte from "../../../components/DetailWeitereTreffpunkte.astro";
-import EntryCard from "../../../components/EntryCard.astro";
 import Header from "../../../components/Header.astro";
+import RessourceKarte from "../../../components/RessourceKarte.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import TreffpunktAbschnitte from "../../../components/TreffpunktAbschnitte.astro";
@@ -322,12 +322,9 @@ const zeitLabel =
                 {ressourcen.length > 0 && (
                   <section class="detail-related">
                     <h2>Ressourcen</h2>
-                    <ul class="eintrags-liste">
+                    <ul class="ressource-karten">
                       {ressourcen.map((item) => (
-                        <EntryCard
-                          model={cardModel(item, entities, labelByKey, base, null, themeAssets, "card", quartiere)}
-                          heading="h3"
-                        />
+                        <RessourceKarte entity={item} byId={byId} heading="h3" />
                       ))}
                     </ul>
                   </section>

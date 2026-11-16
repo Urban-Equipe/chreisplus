@@ -132,6 +132,9 @@ describe("Abo canonical filter v1", () => {
         maps,
       ),
     ).toBe("Treffpunkte in Wipkingen zu allen Themen");
+    expect(aboScopeSentence({ ...all, typ: "ressource", kreis: 4 }, maps)).toBe(
+      "Ressourcen im Kreis 4",
+    );
   });
 
   it("round-trips kreis paths", () => {

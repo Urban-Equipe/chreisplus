@@ -269,7 +269,7 @@ def test_aktivitaet_needs_location_anchor():
     assert validate_entity(doc, "aktivitaet", ALLOWED)
 
 
-def test_ressource_own_coords_without_treffpunkt_ok():
+def test_ressource_place_is_optional():
     doc = {
         "id": "rs_k",
         "external_id": "k",
@@ -289,7 +289,7 @@ def test_ressource_own_coords_without_treffpunkt_ok():
     assert validate_entity(doc, "ressource", ALLOWED) == []
     del doc["lat"]
     del doc["lon"]
-    assert validate_entity(doc, "ressource", ALLOWED)
+    assert validate_entity(doc, "ressource", ALLOWED) == []
     doc["treffpunkt_id"] = "tp_park"
     assert validate_entity(doc, "ressource", ALLOWED) == []
 
@@ -328,6 +328,15 @@ def test_ressource_with_own_coords_ok():
     )
 
 
-def test_ressource_without_place_rejected():
-    errors = validate_entity(_base_rs(treffpunkt_id=None), "ressource", ALLOWED)
-    assert errors
+def test_ressource_without_place_ok():
+    assert validate_entity(_base_rs(treffpunkt_id=None), "ressource", ALLOWED) == []
+
+
+def test_ressource_new_arten_and_weblokalisierung_ok():
+    for art in ("material", "finanzierung"):
+        doc = _base_rs(ressourcenart=art, weblokalisierung="https://example.org/r")
+        assert validate_entity(doc, "ressource", ALLOWED) == []
+
+
+def test_ressource_unknown_art_rejected():
+    assert validate_entity(_base_rs(ressourcenart="geld"), "ressource", ALLOWED)

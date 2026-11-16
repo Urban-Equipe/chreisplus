@@ -757,3 +757,52 @@ def test_missing_name_with_replace_titel_rejects_the_treffpunkt():
 
     assert isinstance(result, TransformError)
     assert any("titel" in field for field in result.fields)
+
+
+def _ressource_source() -> Source:
+    return Source(
+        id="hilfe",
+        name="Test Hilfe",
+        organisation={"id": "og_hilfe", "name": "Test Org"},
+        adapter="rest",
+        url="file:fixtures/hilfe.json",
+        frequenz="taeglich",
+        entitaet="ressource",
+        external_id_path="id",
+        mapping={"titel": "title", "lat": "lat", "lon": "lon"},
+        kategorien_mapping=None,
+        defaults={
+            "kategorien": ["meet"],
+            "ressourcenart": "unterstuetzung",
+            "zugang": "frei_nutzbar",
+        },
+        lizenz="cc0",
+        bildrechte="keine",
+        aktiv=True,
+        geo=None,
+    )
+
+
+def test_ressource_with_coordinates_gets_quartier():
+    result = transform_record(
+        {"id": "a", "title": "Hilfe", "lat": 47.38, "lon": 8.54},
+        _ressource_source(),
+        INSTANCE,
+        now_iso=NOW,
+    )
+
+    assert isinstance(result, TransformOutcome)
+    assert result.document["quartier"] == "Testquartier"
+    assert result.document["ausserhalb_perimeter"] is False
+
+
+def test_ressource_without_coordinates_has_no_quartier():
+    result = transform_record(
+        {"id": "a", "title": "Hilfe"},
+        _ressource_source(),
+        INSTANCE,
+        now_iso=NOW,
+    )
+
+    assert isinstance(result, TransformOutcome)
+    assert "quartier" not in result.document

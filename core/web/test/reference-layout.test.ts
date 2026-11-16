@@ -68,10 +68,6 @@ const DIAGNOSE_CSS_IMPORTERS = [
     mainShell: 'class="page-shell page-shell--wide"',
   },
   {
-    path: "pages/de/ressource/[slug].astro",
-    mainShell: 'class="page-shell page-shell--wide"',
-  },
-  {
     path: "pages/de/treffpunkt/[slug].astro",
     mainShell: 'class="page-shell page-shell--wide"',
   },
@@ -303,7 +299,6 @@ describe("reference layout", () => {
     for (const page of [
       "pages/de/treffpunkt/[slug].astro",
       "pages/de/aktivitaet/[slug].astro",
-      "pages/de/ressource/[slug].astro",
     ]) {
       expect(read(page)).toContain('"detail"');
     }

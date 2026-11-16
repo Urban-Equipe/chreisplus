@@ -19,6 +19,7 @@ mapping:
   beschreibung:
     path: properties.bemerkung
     transform: [html_text, drop_null_segments]
+  weblokalisierung: properties.www
 defaults:
   ressourcenart: unterstuetzung
   zugang: auf_anfrage
