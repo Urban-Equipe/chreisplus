@@ -58,7 +58,7 @@ describe("filter.css", () => {
       /\.filter-blatt__titel\s*\{[^}]*text-transform:\s*uppercase/s,
     );
     expect(css).toMatch(
-      /\.filter-blatt__abschnitt legend\s*\{[^}]*display:\s*block/s,
+      /\.filter-blatt__abschnitt legend,\s*\.filter-blatt__quartiere legend\s*\{[^}]*display:\s*block/s,
     );
   });
 
