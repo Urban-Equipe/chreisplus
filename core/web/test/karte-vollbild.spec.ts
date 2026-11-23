@@ -38,7 +38,6 @@ const html = `<!doctype html>
           id="chreisplus-karte"
           class="karte-canvas"
           data-karte
-          role="application"
           aria-label="3 Treffpunkte"
           tabindex="0"
           data-ort-koepfe='${ortKoepfe}'

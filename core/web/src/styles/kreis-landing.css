@@ -17,6 +17,11 @@
   }
 }
 
+/* Sticky date bar: padding plus up to two heading lines, under the header. */
+.activity-day .entry-card__body :is(h2, h3, h4) a {
+  scroll-margin-top: calc(var(--site-header-offset, 0px) + 4.5rem);
+}
+
 /* Same z-index as the fullscreen map, later in the page, so it paints on top. */
 html:has(.karte-wrap--vollbild) .activity-day__date {
   visibility: hidden;
@@ -100,6 +105,10 @@ html:has(.karte-wrap--vollbild) .activity-day__date {
   line-height: 1.2;
   text-decoration: none;
   border-radius: 0;
+}
+
+.kreis-more + .kreis-more {
+  margin-inline-start: 0.75rem;
 }
 
 .kreis-more:focus-visible {

@@ -266,7 +266,7 @@ describe("strip markup and CSS", () => {
 
   it("places attribution and the expand control 16px in, 12px below 64rem", () => {
     // why: the credit sits behind an i at the same height as “Karte vergrössern”.
-    expect(astro).toContain('aria-label="i, Kartenquellen"');
+    expect(astro).toContain('aria-label="Kartenquellen"');
     expect(css).toMatch(
       /\.karte-attribution__info\s*\{[^}]*width:\s*2\.75rem/s,
     );

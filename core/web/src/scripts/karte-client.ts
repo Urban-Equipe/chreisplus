@@ -2,6 +2,7 @@ import type { FeatureCollection } from "geojson";
 import type {
   ExpressionSpecification,
   GeoJSONSource,
+  MapGeoJSONFeature,
   StyleSpecification,
 } from "maplibre-gl";
 import * as maplibregl from "maplibre-gl";
@@ -958,13 +959,44 @@ export function ortAnchor(args: {
   return { type, radius: stapel ? "stapel" : "pin" };
 }
 
+type MapFocusTarget = {
+  focus(options?: FocusOptions): void;
+  querySelector?(
+    selector: string,
+  ): { focus(options?: FocusOptions): void } | null;
+};
+
+/** Closed strip and hero maps disable keyboard gestures, so the canvas leaves the tab order. */
+export function canvasTabIndex(keyboardOn: boolean): 0 | -1 {
+  return keyboardOn ? 0 : -1;
+}
+
+/**
+ * Enter or Space on the map itself opens the pin at the centre.
+ * Keys on a link or button keep their own action.
+ */
+export function mapKeyShouldActivate(
+  key: string,
+  fullscreen: boolean,
+  onControl: boolean,
+): boolean {
+  if (!fullscreen || onControl) return false;
+  return key === "Enter" || key === " ";
+}
+
+/** The canvas is the only tab stop. */
+export function focusMapCanvas(container: MapFocusTarget): void {
+  const canvas = container.querySelector?.("canvas");
+  (canvas ?? container).focus({ preventScroll: true });
+}
+
 /**
  * Closing a card on a map without fullscreen has no handle that moves focus.
- * The card's title link is gone by then, so the container takes it.
+ * The card's title link is gone by then, so the canvas takes it.
  */
 export function dismissCards(args: {
   vollbild: { closeAuswahl(): void } | null;
-  container: { focus(options?: FocusOptions): void };
+  container: MapFocusTarget;
   closeCards: () => void;
 }): void {
   if (args.vollbild) {
@@ -972,7 +1004,7 @@ export function dismissCards(args: {
     return;
   }
   args.closeCards();
-  args.container.focus({ preventScroll: true });
+  focusMapCanvas(args.container);
 }
 
 /**
@@ -1201,6 +1233,8 @@ export function mountKarte(opts: {
         }),
   });
 
+  if (strip || hero) map.getCanvas().tabIndex = canvasTabIndex(false);
+
   if (!strip && !hero && opts.initialBounds) {
     jumpToDefaultBounds(map, opts.initialBounds, mode);
   }
@@ -1208,6 +1242,7 @@ export function mountKarte(opts: {
   const zoomLimit = opts.zoomOutBounds ?? opts.initialBounds;
   // After the map is fullscreen-sized. The closed strip is shorter and would be clamped.
   const limitZoomOut = (open: boolean) => {
+    if (strip || hero) map.getCanvas().tabIndex = canvasTabIndex(open);
     if (!zoomLimit) return;
     if (!open) {
       map.setMaxBounds(null);
@@ -1402,6 +1437,12 @@ export function mountKarte(opts: {
   map.on("load", () => {
     const canvasName = mapCanvasName(opts.container.getAttribute("aria-label"));
     if (canvasName) map.getCanvas().setAttribute("aria-label", canvasName);
+    if (
+      (strip || hero) &&
+      opts.container.getAttribute("data-karte-vollbild") !== "true"
+    ) {
+      map.getCanvas().tabIndex = canvasTabIndex(false);
+    }
     if (hero) opts.container.dataset.karteGeladen = "true";
     let outlineBounds: [[number, number], [number, number]] | null = null;
     const quartierRaw = opts.container.dataset.quartier;
@@ -1812,7 +1853,7 @@ export function mountKarte(opts: {
         dismissPinnedCard(list, back);
         document.dispatchEvent(new Event(SITE_HEADER_REVEAL));
         scrollMapTarget(opts.container);
-        opts.container.focus({ preventScroll: true });
+        focusMapCanvas(opts.container);
       });
       list.addEventListener("click", (event) => {
         const target = event.target;
@@ -1829,81 +1870,76 @@ export function mountKarte(opts: {
     }
 
     let clusterClick = false;
-    for (const layerId of clusterLayerIds) {
-      map.on("click", layerId, async (event) => {
-        const feature = event.features?.find(
-          (candidate) =>
-            candidate.geometry.type === "Point" &&
-            markerClickKeepsCard(candidate),
-        );
-        // The hidden disc still hits. Ignore it so the visible one can run.
-        if (feature?.geometry.type !== "Point") return;
-        if (clusterClick) return;
-        clusterClick = true;
-        queueMicrotask(() => {
-          clusterClick = false;
-        });
-        const action = pinClickAction({
-          strip: strip || hero,
-          fullscreen: fullscreenNow(),
-          hasCardTarget: false,
-        });
-        if (action === "vollbild" && !vollbild) return;
-        const clusterId = feature.properties?.cluster_id;
-        const sourceId = feature?.source;
-        if (
-          typeof clusterId !== "number" ||
-          typeof sourceId !== "string" ||
-          feature.geometry.type !== "Point"
-        ) {
-          return;
-        }
-
-        const source = map.getSource(sourceId) as GeoJSONSource;
-        // A cluster of pins at one spot never splits: it is a stack.
-        const ort = await ortKarte?.ortOfCluster({ source, clusterId });
-        if (ort) {
-          selectAuswahl({
-            kind: "ort",
-            ort,
-            type: typeFromPinSource(sourceId),
-            radius: "stapel",
-            marker: { source: sourceId, id: clusterId },
-          });
-          return;
-        }
-        // The closed strip has no gesture for a cluster of different places.
-        if (action === "vollbild") return;
-        if (cardOpen()) dismiss();
-        const zoom = await source.getClusterExpansionZoom(clusterId);
-        revealCluster(
-          map,
-          {
-            center: feature.geometry.coordinates as [number, number],
-            zoom,
-          },
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        );
+    const openCluster = async (feature: MapGeoJSONFeature) => {
+      if (feature.geometry.type !== "Point") return;
+      if (clusterClick) return;
+      clusterClick = true;
+      queueMicrotask(() => {
+        clusterClick = false;
       });
-    }
+      const action = pinClickAction({
+        strip: strip || hero,
+        fullscreen: fullscreenNow(),
+        hasCardTarget: false,
+      });
+      if (action === "vollbild" && !vollbild) return;
+      const clusterId = feature.properties?.cluster_id;
+      const sourceId = feature.source;
+      if (typeof clusterId !== "number" || typeof sourceId !== "string") {
+        return;
+      }
 
-    map.on("click", (event) => {
-      if (openingPopup) return;
+      const source = map.getSource(sourceId) as GeoJSONSource;
+      // A cluster of pins at one spot never splits: it is a stack.
+      const ort = await ortKarte?.ortOfCluster({ source, clusterId });
+      if (ort) {
+        selectAuswahl({
+          kind: "ort",
+          ort,
+          type: typeFromPinSource(sourceId),
+          radius: "stapel",
+          marker: { source: sourceId, id: clusterId },
+        });
+        return;
+      }
+      // The closed strip has no gesture for a cluster of different places.
+      if (action === "vollbild") return;
+      if (cardOpen()) dismiss();
+      const zoom = await source.getClusterExpansionZoom(clusterId);
+      revealCluster(
+        map,
+        {
+          center: feature.geometry.coordinates as [number, number],
+          zoom,
+        },
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      );
+    };
+    const openAt = (point: { x: number; y: number }, fromKeyboard: boolean) => {
       const hasLayer = (id: string) => map.getLayer(id) !== undefined;
       const clusters = presentLayerIds(clusterLayerIds, hasLayer);
       const points = presentLayerIds(pointLayerIds, hasLayer);
       const rings = presentLayerIds(ringLayerIds, hasLayer);
-      if (points.length === 0 && rings.length === 0) return;
-      if (
-        clusters.length > 0 &&
-        map
-          .queryRenderedFeatures(event.point, { layers: clusters })
-          .some(markerClickKeepsCard)
-      ) {
+      const at = [point.x, point.y] as [number, number];
+      const clusterHit =
+        clusters.length === 0
+          ? undefined
+          : map
+              .queryRenderedFeatures(at, { layers: clusters })
+              .find(
+                (candidate) =>
+                  candidate.geometry.type === "Point" &&
+                  markerClickKeepsCard(candidate),
+              );
+      if (clusterHit) {
+        // A pointer click is handled by the cluster layer. The keyboard has no layer event.
+        if (fromKeyboard) void openCluster(clusterHit);
         return;
       }
+      if (openingPopup) return;
+      if (points.length === 0 && rings.length === 0) return;
       const hits = map
-        .queryRenderedFeatures(pinHitQueryBox(event.point), {
+        .queryRenderedFeatures(pinHitQueryBox(point), {
           layers: [...points, ...rings],
         })
         .filter(markerClickKeepsCard);
@@ -1985,6 +2021,32 @@ export function mountKarte(opts: {
         },
       );
       new maplibregl.Popup().setLngLat(anchor).setDOMContent(popup).addTo(map);
+    };
+    for (const layerId of clusterLayerIds) {
+      map.on("click", layerId, (event) => {
+        const feature = event.features?.find(
+          (candidate) =>
+            candidate.geometry.type === "Point" &&
+            markerClickKeepsCard(candidate),
+        );
+        // The hidden disc still hits. Ignore it so the visible one can run.
+        if (!feature) return;
+        void openCluster(feature);
+      });
+    }
+
+    map.on("click", (event) => {
+      openAt(event.point, false);
+    });
+    opts.container.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const onControl =
+        target instanceof Element &&
+        target.closest("a, button, input, select, textarea, summary") !== null;
+      if (!mapKeyShouldActivate(event.key, fullscreenNow(), onControl)) return;
+      event.preventDefault();
+      const canvas = map.getCanvas();
+      openAt({ x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 }, true);
     });
 
     let pointerToken = 0;

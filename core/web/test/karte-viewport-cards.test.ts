@@ -13,6 +13,7 @@ import {
   type ViewportBounds,
   viewportFadePx,
   viewportRing,
+  viewportStatusText,
 } from "../src/lib/karte/viewport-cards";
 import { webRoot } from "./helpers/build-harness";
 
@@ -254,10 +255,51 @@ type FakeItem = {
   getAttribute(name: string): string | null;
 };
 
+type FakeNote = {
+  textContent: string;
+  classList: {
+    toggle(name: string, force?: boolean): boolean;
+    contains(name: string): boolean;
+  };
+  hasAttribute(name: string): boolean;
+  setAttribute(name: string, value: string): void;
+};
+
+function fakeNote(): FakeNote {
+  let text = "";
+  let live = false;
+  const classes = new Set<string>();
+  return {
+    get textContent() {
+      return text;
+    },
+    set textContent(value: string) {
+      text = value;
+    },
+    classList: {
+      toggle(name: string, force?: boolean) {
+        const on = force ?? !classes.has(name);
+        if (on) classes.add(name);
+        else classes.delete(name);
+        return on;
+      },
+      contains(name: string) {
+        return classes.has(name);
+      },
+    },
+    hasAttribute(name: string) {
+      return name === "aria-live" && live;
+    },
+    setAttribute(name: string) {
+      if (name === "aria-live") live = true;
+    },
+  };
+}
+
 function fakeList(ids: string[]): {
   list: HTMLElement;
   items: FakeItem[];
-  emptyNote: { hidden: boolean };
+  emptyNote: FakeNote;
 } {
   const items: FakeItem[] = ids.map((id) => ({
     hidden: false,
@@ -273,7 +315,7 @@ function fakeList(ids: string[]): {
   return {
     list: list as unknown as HTMLElement,
     items,
-    emptyNote: { hidden: true },
+    emptyNote: fakeNote(),
   };
 }
 
@@ -312,7 +354,8 @@ describe("applyViewportCardFilter", () => {
       emptyNote: emptyNote as unknown as HTMLElement,
     });
     expect(items[0]?.hidden).toBe(false);
-    expect(emptyNote.hidden).toBe(true);
+    expect(emptyNote.classList.contains("visually-hidden")).toBe(true);
+    expect(emptyNote.textContent).toBe("1 Eintrag im Ausschnitt.");
   });
 
   it("shows the empty note only when every card is hidden", () => {
@@ -324,31 +367,32 @@ describe("applyViewportCardFilter", () => {
       emptyNote: emptyNote as unknown as HTMLElement,
     });
     expect(items.every((item) => item.hidden)).toBe(true);
-    expect(emptyNote.hidden).toBe(false);
+    expect(emptyNote.classList.contains("visually-hidden")).toBe(false);
+    expect(emptyNote.textContent).toBe(viewportStatusText(0));
   });
 
-  it("hides the empty note when at least one card remains", () => {
+  it("keeps a count for assistive tech when at least one card remains", () => {
     const { list, emptyNote } = fakeList(["tp_park", "ak_online"]);
-    emptyNote.hidden = false;
     applyViewportCardFilter({
       list,
       pinIds,
       inBoundsIds: new Set(),
       emptyNote: emptyNote as unknown as HTMLElement,
     });
-    expect(emptyNote.hidden).toBe(true);
+    expect(emptyNote.classList.contains("visually-hidden")).toBe(true);
+    expect(emptyNote.textContent).toBe("1 Eintrag im Ausschnitt.");
   });
 
-  it("leaves the empty note hidden when the list has no entity cards", () => {
+  it("leaves the status quiet when the list has no entity cards", () => {
     const { list, emptyNote } = fakeList([]);
-    emptyNote.hidden = false;
     applyViewportCardFilter({
       list,
       pinIds,
       inBoundsIds: new Set(),
       emptyNote: emptyNote as unknown as HTMLElement,
     });
-    expect(emptyNote.hidden).toBe(true);
+    expect(emptyNote.classList.contains("visually-hidden")).toBe(true);
+    expect(emptyNote.textContent).toBe("");
   });
 });
 
@@ -526,12 +570,14 @@ describe("viewport card markup", () => {
     expect(page).toContain("Zurück zur Karte");
     expect(page).toContain('href="#chreisplus-karte"');
     expect(page).toContain("data-karte-liste");
-    expect(page).toContain("data-karte-leerer-ausschnitt");
-    expect(page).toContain("Keine Einträge in diesem Kartenausschnitt.");
-    expect(page).toContain('aria-live="polite"');
-    expect(page).toMatch(
-      /<p hidden data-karte-leerer-ausschnitt aria-live="polite">/,
+    expect(page).toContain(
+      'class="visually-hidden" data-karte-leerer-ausschnitt',
     );
+    expect(page).not.toContain("hidden data-karte-leerer-ausschnitt");
+    expect(viewportStatusText(0)).toBe(
+      "Keine Einträge in diesem Kartenausschnitt.",
+    );
+    expect(viewportStatusText(2)).toBe("2 Einträge im Ausschnitt.");
   });
 
   it("passes the list and empty note into mountKarte", () => {

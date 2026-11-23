@@ -107,15 +107,19 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       /\.activity-day__date\s*\{[^}]*top:\s*var\(--site-header-offset, 0px\);/,
     );
     expect(dayCss).toMatch(
+      /\.activity-day \.entry-card__body :is\(h2, h3, h4\) a\s*\{[^}]*scroll-margin-top:\s*calc\(var\(--site-header-offset, 0px\) \+ 4\.5rem\)/,
+    );
+    expect(dayCss).toMatch(
       /html:has\(\.karte-wrap--vollbild\) \.activity-day__date\s*\{[^}]*visibility:\s*hidden/,
     );
     expect(dayCss).not.toMatch(/\.activity-day\s*\+\s*\.activity-day/);
     expect(dayCss).toMatch(
       /\.kreis-switch:not\(\[open\]\)\s*>\s*\.start-form\s*\{[^}]*display:\s*none;/,
     );
-    // why: the bottom GebietKarte left; the hero is the map, and its filter sheet links by type.
+    // why: the bottom map left. Treffpunkte stay a list link, not another map.
     expect(html).not.toContain("Alles in deinem Quartier");
-    expect(html).not.toContain("Alle Treffpunkte ansehen");
+    expect(html).toContain("Alle Treffpunkte ansehen");
+    expect(html).toContain('href="/de/liste/treffpunkt/kreis/1/"');
     expect(html).toContain('href="/de/agenda/aktivitaet/kreis/1/"');
     expect(html).not.toContain('href="/de/karte/kreis/1/"');
     expect(html).toContain("data-karte");

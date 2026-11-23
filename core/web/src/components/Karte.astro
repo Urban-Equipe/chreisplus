@@ -132,6 +132,7 @@ const hinweis =
       ))}
     </ul>
   )}
+  <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: MapLibre copies this name onto the canvas, which is the tab stop. -->
   <div
     id={containerId}
     class="karte-canvas"
@@ -150,7 +151,6 @@ const hinweis =
     data-initial-bounds={initialBounds ? JSON.stringify(initialBounds) : undefined}
     data-zoom-bounds={zoomOutBounds ? JSON.stringify(zoomOutBounds) : undefined}
     data-quartier={quartierJson}
-    role="application"
     aria-label={mapAriaLabel}
   >
     {mode !== "locator" && <slot name="auswahl" />}
@@ -196,8 +196,8 @@ const hinweis =
       </button>
     )}
   <details class="karte-attribution">
-    <summary class="karte-attribution__info" aria-label="i, Kartenquellen">
-      i
+    <summary class="karte-attribution__info" aria-label="Kartenquellen">
+      <span aria-hidden="true">i</span>
     </summary>
     <p class="karte-attribution__text">
       <span class="karte-attribution__lang">
@@ -272,7 +272,6 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
       quartier: element.dataset.ortQuartier ?? null,
       kamera: cameraConfigFromJson(element.dataset.kamera),
     });
-    element.tabIndex = 0;
     element.dataset.karteMounted = "true";
     wrap?.classList.add("karte-ist-aktiv");
   } catch {

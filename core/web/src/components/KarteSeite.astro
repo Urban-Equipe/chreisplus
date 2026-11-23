@@ -170,9 +170,7 @@ const count = filtered.length;
           ) : (
             <>
               {features.features.length === 0 && <p>Keine Einträge mit Ort.</p>}
-              <p hidden data-karte-leerer-ausschnitt aria-live="polite">
-                Keine Einträge in diesem Kartenausschnitt.
-              </p>
+              <p class="visually-hidden" data-karte-leerer-ausschnitt></p>
               <div class="karte-zurueck" data-karte-zurueck hidden>
                 <a href="#chreisplus-karte">
                   <NavArrow />

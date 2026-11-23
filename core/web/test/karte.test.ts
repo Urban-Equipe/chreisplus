@@ -16,10 +16,12 @@ import { karteLocs } from "../src/lib/karte/sitemap";
 import type { JoinedEntity } from "../src/lib/types";
 import {
   applyMarkerSelection,
+  canvasTabIndex,
   clusterMarkerImage,
   clusterMarkerLayer,
   clusterSiblingLayerId,
   mapCanvasName,
+  mapKeyShouldActivate,
   markerClickKeepsCard,
   markerForOrtLink,
   pinHitQueryBox,
@@ -831,5 +833,20 @@ describe("staticMapFilterPaths", () => {
     );
     expect(paths.some((p) => /(^|\/)\d+$/.test(p.params.pfad))).toBe(false);
     expect(paths.some((p) => p.params.pfad === "treffpunkt")).toBe(true);
+  });
+});
+
+describe("map keyboard", () => {
+  it("drops the canvas from the tab order until keyboard gestures are on", () => {
+    expect(canvasTabIndex(false)).toBe(-1);
+    expect(canvasTabIndex(true)).toBe(0);
+  });
+
+  it("activates the centred pin only from Enter or Space in fullscreen", () => {
+    expect(mapKeyShouldActivate("Enter", true, false)).toBe(true);
+    expect(mapKeyShouldActivate(" ", true, false)).toBe(true);
+    expect(mapKeyShouldActivate("Enter", false, false)).toBe(false);
+    expect(mapKeyShouldActivate("Enter", true, true)).toBe(false);
+    expect(mapKeyShouldActivate("ArrowUp", true, false)).toBe(false);
   });
 });

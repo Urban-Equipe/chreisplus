@@ -1,3 +1,7 @@
+html {
+  scroll-padding-top: var(--site-header-offset, 0px);
+}
+
 .site-header {
   background: var(--color-paper, #fff);
   display: grid;
