@@ -57,6 +57,9 @@ describe("filter.css", () => {
     expect(css).toMatch(
       /\.filter-blatt__titel\s*\{[^}]*text-transform:\s*uppercase/s,
     );
+    expect(css).toMatch(
+      /\.filter-blatt__abschnitt legend\s*\{[^}]*display:\s*block/s,
+    );
   });
 
   it("puts the category icon in the circle and the name underneath", () => {

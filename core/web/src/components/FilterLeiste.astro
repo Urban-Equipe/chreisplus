@@ -1,5 +1,5 @@
 ---
-import { loadQuartiere } from "../lib/export/load-config";
+import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { activeFilterCount, filterSummary } from "../lib/filter/sentence";
 import type { FilterState } from "../lib/filter/state";
 import { LIST_HEADING, TYPE_LABEL } from "../lib/liste/constants";
@@ -19,13 +19,14 @@ const instanceDir = resolveInstanceDir(
   process.cwd(),
 );
 const quartiere = loadQuartiere(instanceDir);
+const kategorien = loadKategorien(instanceDir);
 const summary = filterSummary({
   state,
   mount,
   count,
   von,
   today: "1970-01-01",
-  satzByKey: new Map(),
+  satzByKey: new Map(kategorien.map((entry) => [entry.key, entry.satzDe])),
   quartierNameBySlug: new Map(
     quartiere.map((entry) => [entry.slug, entry.name]),
   ),
@@ -46,6 +47,8 @@ function resultLabel(n: number): string {
     id="filter-leiste-oeffnen"
     class="filter-leiste__oeffnen"
     href="#filter-blatt"
+    aria-haspopup="dialog"
+    aria-expanded="false"
     aria-label={active > 0 ? `${active} Filter aktiv` : undefined}
   >
     <svg

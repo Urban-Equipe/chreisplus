@@ -2,6 +2,26 @@ import { revealHeaderBeforeJump, SITE_HEADER_REVEAL } from "./site-header";
 
 export const AGENDA_RAIL_DRAGGING_CLASS = "agenda-rail--dragging";
 
+/** Marks the day nearest `dialT` and clears `aria-current` on the rest. */
+export function markCurrentDay(
+  links: readonly {
+    setAttribute(name: string, value: string): void;
+    removeAttribute(name: string): void;
+  }[],
+  dialT: number,
+): void {
+  const index =
+    links.length === 0
+      ? 0
+      : Math.min(links.length - 1, Math.max(0, Math.round(dialT)));
+  for (let i = 0; i < links.length; i++) {
+    const link = links[i];
+    if (link === undefined) continue;
+    if (i === index) link.setAttribute("aria-current", "date");
+    else link.removeAttribute("aria-current");
+  }
+}
+
 export function jumpScrollBehavior(reducedMotion: boolean): ScrollBehavior {
   return reducedMotion ? "instant" : "smooth";
 }
@@ -101,6 +121,10 @@ function railCover(nav: HTMLElement): number {
 }
 
 function applyDial(nav: HTMLElement, dialT: number): void {
+  markCurrentDay(
+    [...nav.querySelectorAll<HTMLAnchorElement>(".agenda-rail__track a")],
+    dialT,
+  );
   const dial = nav.querySelector<HTMLElement>("[data-agenda-rail-dial]");
   const labels = nav.querySelector<HTMLElement>(".agenda-rail__dial-labels");
   if (dial === null || labels === null) {

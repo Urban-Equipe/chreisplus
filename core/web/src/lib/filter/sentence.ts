@@ -165,7 +165,7 @@ function categoryParts(
         kind: "value",
         text: label,
         section: "kategorie",
-        ariaLabel: `Kategorie ändern: ${key}`,
+        ariaLabel: `Kategorie ändern: ${label}`,
       },
     ];
   }
@@ -280,7 +280,8 @@ function ressourcenSentence(
 }
 
 export function filterSummary(args: FilterSentenceArgs): string {
-  const { state, mount, quartierNameBySlug } = args;
+  const { state, mount, quartierNameBySlug, satzByKey } = args;
+  const labels = labelByKeyFromSatz(satzByKey);
 
   const pieces: string[] = [
     mount === "karte"
@@ -297,7 +298,7 @@ export function filterSummary(args: FilterSentenceArgs): string {
     pieces.push(name);
   }
   for (const key of state.kategorien) {
-    pieces.push(key);
+    pieces.push(labels.get(key) ?? key);
   }
   return pieces.join(" · ");
 }

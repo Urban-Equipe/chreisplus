@@ -268,17 +268,34 @@ html:has(.filter-leiste :focus) {
 }
 
 .filter-blatt__abschnitt {
+  border: 0;
   border-top: 1px solid
     color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
+  margin: 0;
+  min-inline-size: 0;
   padding: 0.75rem 1rem 1rem;
 }
 
 .filter-blatt__abschnitt h3,
-.filter-blatt__quartiere p {
+.filter-blatt__abschnitt legend,
+.filter-blatt__quartiere legend {
   font-size: 0.875rem;
   font-weight: 900;
   margin: 0 0 0.5rem;
   text-transform: uppercase;
+}
+
+.filter-blatt__abschnitt legend,
+.filter-blatt__quartiere legend {
+  display: block;
+  padding: 0;
+}
+
+.filter-blatt__quartiere {
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
 }
 
 .filter-blatt__reihe,

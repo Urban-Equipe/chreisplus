@@ -31,7 +31,12 @@ describe("agenda rail CSS", () => {
     expect(css).toMatch(
       /\.page-shell:has\(\.agenda-rail\)\s+\.agenda-day\s*>\s*:is\(\.eintrags-liste,\s*p\)\s*\{[^}]*border-block-start:\s*2px/s,
     );
-    expect(css).toMatch(/\.agenda-day\s*\{[^}]*scroll-margin-top:/s);
+    expect(css).toMatch(
+      /\.agenda-day\s*\{[^}]*scroll-margin-top:\s*calc\(\s*var\(--agenda-rail-height, 3\.5rem\)\s*\+\s*var\(--site-header-offset, 0px\)\s*\)/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.agenda-rail\)\s*\{[^}]*scroll-padding-top:\s*calc\(\s*var\(--agenda-rail-height, 3\.5rem\)\s*\+\s*var\(--site-header-offset, 0px\)\s*\)/s,
+    );
     expect(css).toContain(".agenda-rail__short");
     expect(css).toContain(".agenda-rail__long");
     expect(css).toMatch(/\.agenda-rail__dial\s*\{[^}]*pointer-events:\s*none/s);
