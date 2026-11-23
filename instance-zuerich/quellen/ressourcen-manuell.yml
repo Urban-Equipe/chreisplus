@@ -177,9 +177,9 @@ records:
     ressourcenart: finanzierung
     zugang: auf_anfrage
     kategorien: []
-  - id: sgg
-    slug: sgg
-    titel: Unterstützung für gemeinnützige Projekte der SGG
+  - id: ggkz
+    slug: ggkz
+    titel: Unterstützung für gemeinnützige Projekte der GGKZ
     website: https://www.ggkz.ch/gesuche/
     beschreibung: Gesuche für gemeinnützige Projekte.
     ressourcenart: finanzierung
@@ -188,8 +188,8 @@ records:
   - id: wohnbaugenossenschaften
     slug: wohnbaugenossenschaften
     titel: Wohnbaugenossenschaften
-    website: https://www.wbg-zh.ch/mitglieder/mitgliederliste/
-    beschreibung: Mitgliederliste der Wohnbaugenossenschaften Zürich.
+    website: https://geo.zh.ch/maps?x=2680979&y=1249239&scale=36112&basemap=arelkbackgroundzh&topics=AwaWohnbauFoerdZH
+    beschreibung: Mietbare Räume der Wohnbaugenossenschaften auf der Karte des Kantons Zürich.
     ressourcenart: raeume
     zugang: mietbar
     kategorien: [lernen]

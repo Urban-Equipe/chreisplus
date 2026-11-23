@@ -5,7 +5,11 @@ import yaml
 from chreisplus.adapters.registry import fetch
 from chreisplus.register.loader import load_quelle_file
 from chreisplus.transform.kategorien import load_kategorien
-from chreisplus.transform.pipeline import TransformError, TransformOutcome, transform_record
+from chreisplus.transform.pipeline import (
+    TransformError,
+    TransformOutcome,
+    transform_record,
+)
 from chreisplus.transform.validate import validate_entity, validate_quelle
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
@@ -40,7 +44,7 @@ def test_manuelle_ressourcen_are_citywide_links():
     assert by_slug["heilsarmee-zuerich"]["ressourcenart"] == "unterstuetzung"
     assert by_slug["kulturbuero"]["ressourcenart"] == "wissen"
     assert by_slug["staedtische-unterstuetzung"]["ressourcenart"] == "finanzierung"
-    assert by_slug["sgg"]["ressourcenart"] == "finanzierung"
+    assert by_slug["ggkz"]["ressourcenart"] == "finanzierung"
     assert by_slug["karl-der-grosse"]["ressourcenart"] == "raeume"
     assert by_slug["karl-der-grosse"]["zugang"] == "mietbar"
     assert by_slug["karl-der-grosse"]["kategorien"] == [
