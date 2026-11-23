@@ -45,6 +45,7 @@ const parts = filterSentence({
     ),
   ),
 });
+const showAbo = mount === "agenda" || state.typ === "aktivitaet";
 ---
 
 <div class="satz-kopf" data-mount={mount}>
@@ -78,17 +79,19 @@ const parts = filterSentence({
       ),
     )}
   </h1>
-  <a class="abo-knopf satz-kopf__abo" href="#abo-blatt" data-abo-oeffnen>
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path
-        d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-      />
-    </svg>
-    Diese Auswahl abonnieren
-  </a>
+  {showAbo && (
+    <a class="abo-knopf satz-kopf__abo" href="#abo-blatt" data-abo-oeffnen>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        />
+      </svg>
+      Diese Auswahl abonnieren
+    </a>
+  )}
 </div>
 
-<script src="../scripts/abo-blatt-client.ts"></script>
+{showAbo && <script src="../scripts/abo-blatt-client.ts"></script>}

@@ -23,7 +23,6 @@ import { KARTE_AB, ressourcenAbschnitte } from "../lib/ressource/abschnitte";
 import { loadRessourcenarten } from "../lib/ressource/arten";
 import { ressourceHref } from "../lib/ressource/link";
 import { resolveNow } from "../lib/zeit/now";
-import AboPanel from "./AboPanel.astro";
 import DetailHead from "./DetailHead.astro";
 import FilterBlatt from "./FilterBlatt.astro";
 import Header from "./Header.astro";
@@ -188,15 +187,6 @@ const bands = abschnitte.map((abschnitt) => {
             </div>
           </section>
         ))}
-        <AboPanel
-          state={state}
-          mount="liste"
-          base={base}
-          labelByKey={labelByKey}
-          quartierNameBySlug={quartierNameBySlug}
-          empty={shown.length === 0}
-          satz
-        />
         <FilterBlatt state={state} base={base} mount="ressourcen" />
       </main>
       <SiteFuss base={base} />

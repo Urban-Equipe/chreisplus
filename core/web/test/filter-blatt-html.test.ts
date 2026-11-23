@@ -305,4 +305,27 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       /filter-leiste__badge[^>]*hidden|hidden[^>]*filter-leiste__badge/,
     );
   });
+
+  it("offers Diese Auswahl abonnieren only for events", async () => {
+    const treff = await renderSatz({
+      state: bare({ typ: "treffpunkt" }),
+      mount: "karte",
+      count: 3,
+    });
+    const ressourcen = await renderSatz({
+      state: bare({ typ: "ressource" }),
+      mount: "ressourcen",
+      count: null,
+    });
+    const agenda = await renderSatz({
+      state: bare({ typ: "aktivitaet" }),
+      mount: "agenda",
+      count: null,
+      von: null,
+    });
+
+    expect(treff).not.toContain("Diese Auswahl abonnieren");
+    expect(ressourcen).not.toContain("Diese Auswahl abonnieren");
+    expect(agenda).toContain("Diese Auswahl abonnieren");
+  });
 });

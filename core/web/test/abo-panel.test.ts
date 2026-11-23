@@ -66,20 +66,15 @@ describe("AboPanel integration", () => {
     );
   });
 
-  it("places panel after map results and before SiteFuss on karte treffpunkt", () => {
-    const html = readDist("de/karte/treffpunkt/index.html");
-    // why: Treffpunkte-Karte adds karte-ergebnisse on the same list for the strip offset.
-    expectAboPanelPlacement(html, {
-      mount: "karte",
-      filterPath: "/treffpunkt/",
-      afterMarkers: ['class="eintrags-liste karte-ergebnisse"'],
-    });
-    expectPresentedAboFields(
-      html,
-      aboPanelIdSuffix("karte", "/treffpunkt/"),
-      "/de/abo/anmelden/",
-    );
-    expectNoCalendarLink(html);
+  it("leaves Treffpunkte and Ressourcen without an Abo", () => {
+    for (const rel of [
+      "de/karte/treffpunkt/index.html",
+      "de/liste/ressource/index.html",
+    ]) {
+      const html = readDist(rel);
+      expect(html, rel).not.toContain("Diese Auswahl abonnieren");
+      expect(html, rel).not.toContain('class="abo-panel"');
+    }
   });
 
   it("places panel after agenda days and before SiteFuss", async () => {
