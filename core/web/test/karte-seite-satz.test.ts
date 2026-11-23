@@ -85,10 +85,9 @@ describe("Karte sentence pages", () => {
     expect(main.indexOf('class="satz-titel"')).toBeLessThan(
       main.indexOf("eintrags-liste"),
     );
+    expect(main).not.toContain("Diese Auswahl abonnieren");
+    expect(main).not.toContain('class="abo-panel"');
     expect(main.indexOf("eintrags-liste")).toBeLessThan(
-      main.indexOf('class="abo-panel"'),
-    );
-    expect(main.indexOf('class="abo-panel"')).toBeLessThan(
       main.indexOf('id="filter-blatt"'),
     );
     expect(main.indexOf('id="filter-blatt"')).toBeLessThan(
@@ -118,6 +117,8 @@ describe("Karte sentence pages", () => {
     expect(html).toContain('data-karte-layout="streifen"');
     expect(html).toContain('id="filter-blatt"');
     expect(html).toContain('class="filter-leiste"');
+    expect(html).toContain("Diese Auswahl abonnieren");
+    expect(html).toContain('class="abo-panel"');
   });
 
   it("keeps FilterBar on Ressourcen-Karte, the mixed Karte, and Liste", async () => {

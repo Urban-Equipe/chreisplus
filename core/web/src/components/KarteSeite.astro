@@ -190,15 +190,17 @@ const count = filtered.length;
               </ul>
             </>
           )}
-        <AboPanel
-          state={state}
-          mount="karte"
-          base={base}
-          labelByKey={labelByKey}
-          quartierNameBySlug={quartierNameBySlug}
-          empty={filtered.length === 0}
-          satz={satz}
-        />
+        {state.typ !== "treffpunkt" && (
+          <AboPanel
+            state={state}
+            mount="karte"
+            base={base}
+            labelByKey={labelByKey}
+            quartierNameBySlug={quartierNameBySlug}
+            empty={filtered.length === 0}
+            satz={satz}
+          />
+        )}
         {satz ? (
           <>
             <FilterBlatt state={state} base={base} mount="karte" />
