@@ -1,0 +1,214 @@
+id: ressourcen-manuell
+name: Manuell erfasste Ressourcen
+organisation:
+  name: Urban Equipe
+  website: https://urban-equipe.ch
+adapter: manuell
+url: https://urban-equipe.ch
+frequenz: monatlich
+entitaet: ressource
+external_id: id
+records:
+  - id: caritas-zuerich
+    slug: caritas-zuerich
+    titel: Caritas Zürich
+    website: https://www.caritas-zuerich.ch/
+    beschreibung: Rechtsberatung, Migrantenberatung und Treffpunkte.
+    ressourcenart: wissen
+    zugang: auf_anfrage
+    kategorien: [lernen]
+  - id: cevi-haeuser
+    slug: cevi-haeuser
+    titel: Cevi-Häuser
+    website: https://www.cevimap.ch/?p=haus
+    beschreibung: Häuser des Cevi zum Mieten.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: karl-der-grosse
+    slug: karl-der-grosse
+    titel: Debattierhaus Karl der Grosse
+    website: https://www.karldergrosse.ch/vermietung/raeume/
+    beschreibung: Historisches offenes Haus für Initiativen in der Altstadt.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [essen, machen, lernen, spielen, treffen]
+  - id: gemeinschaftszentren
+    slug: gemeinschaftszentren
+    titel: Gemeinschaftszentren
+    website: https://gz-zh.ch/angebot/raumvermietung/
+    beschreibung: Säle und Räume in den Gemeinschaftszentren.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: heilsarmee-zuerich
+    slug: heilsarmee-zuerich
+    titel: Heilsarmee Zürich
+    website: https://heilsarmee.ch/wohnung-suchen-und-wohnung-finden-tipps/
+    beschreibung: Notschlafstelle, Mahlzeiten, Kleiderhilfe und Seelsorge.
+    ressourcenart: unterstuetzung
+    zugang: auf_anfrage
+    kategorien: []
+  - id: dynamo
+    slug: dynamo
+    titel: Jugendkulturhaus Dynamo
+    website: https://www.dynamo.ch/raumvermietung
+    beschreibung: Ateliers, Werkstätten, Kurse und Beratung.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [essen, machen, lernen, spielen, treffen]
+  - id: kulturboerse
+    slug: kulturboerse
+    titel: Kulturbörse
+    website: https://www.kulturboerse.ch/index.php?tmpl=tmplSearch&iType=3
+    beschreibung: Räume über die Kulturbörse suchen.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: kulturbuero
+    slug: kulturbuero
+    titel: Kulturbüro
+    website: https://kulturbuero.ch/zh
+    beschreibung: Beratung und Information für Kulturschaffende.
+    ressourcenart: wissen
+    zugang: auf_anfrage
+    kategorien: []
+  - id: naturfreunde-haeuser
+    slug: naturfreunde-haeuser
+    titel: Naturfreunde Häuser
+    website: https://naturfreunde.ch/haeuser/
+    beschreibung: Häuser der Naturfreunde zum Mieten.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: oja
+    slug: oja
+    titel: OJA – Offene Jugendarbeit Zürich
+    website: https://www.oja.ch/raeume-mieten/
+    beschreibung: Räume an den Standorten der Offenen Jugendarbeit.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [essen, machen, lernen, spielen, treffen]
+  - id: park-platz
+    slug: park-platz
+    titel: Park-Platz
+    website: https://park-platz.org/de/spaces
+    beschreibung: Räume zum Mieten.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: pfadiheime
+    slug: pfadiheime
+    titel: Pfadiheime
+    website: https://pfadiheime.ch/de
+    beschreibung: Pfadiheime zum Mieten.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: quartierraeume
+    slug: quartierraeume
+    titel: Quartierräume der Stadt Zürich
+    website: https://www.stadt-zuerich.ch/de/stadtleben/zusammenleben/in-den-quartieren/quartierzentren/quartierraeume-mieten.html
+    beschreibung: Quartierräume der Stadt Zürich zum Mieten.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: quartiertreff-rote-fabrik
+    slug: quartiertreff-rote-fabrik
+    titel: Quartiertreff Rote Fabrik
+    website: https://www.quartiertreffrotefabrik.ch
+    beschreibung: Raum im Quartiertreff Rote Fabrik.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen]
+  - id: raumboerse
+    slug: raumboerse
+    titel: Raumbörse Zürich
+    website: https://www.raumboerse-zh.ch
+    beschreibung: Börse für Räume in Zürich.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: reformierte-kirche
+    slug: reformierte-kirche
+    titel: Reformierte Kirche Raumvermietung
+    website: https://raum.reformiert-zuerich.ch
+    beschreibung: Räume der reformierten Kirche zum Mieten.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: raeume-stadt-zuerich
+    slug: raeume-stadt-zuerich
+    titel: Räume der Stadt Zürich
+    website: https://www.stadt-zuerich.ch/de/stadtleben/zusammenleben/raumvermietung.html
+    beschreibung: Räume der Stadt Zürich zum Mieten.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: raeume-kulturschaffende
+    slug: raeume-kulturschaffende
+    titel: Räume für Kulturschaffende
+    website: https://www.stadt-zuerich.ch/de/stadtleben/kultur/kultur-foerdern/vermietung-arbeitsraeume-kulturschaffende.html
+    beschreibung: Arbeitsräume für Kulturschaffende.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: raeume-badis
+    slug: raeume-badis
+    titel: Räume in Zürcher Badis
+    website: https://www.stadt-zuerich.ch/de/stadtleben/sport-und-erholung/sport-und-badeanlagen/vermietung/badeanlagen/raeume-aussenbereiche.html
+    beschreibung: Räume und Aussenbereiche in den Zürcher Badis.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: schopf-hochneun
+    slug: schopf-hochneun
+    titel: Schopf Hochneun
+    website: https://www.hochneun.ch/schopf/
+    beschreibung: Musikproberäume, Werkstatt und offener Treff.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [essen, machen, lernen, spielen, treffen]
+  - id: staedtische-unterstuetzung
+    slug: staedtische-unterstuetzung
+    titel: Städtische Unterstützung für Quartierprojekte
+    website: https://www.stadt-zuerich.ch/de/stadtleben/zusammenleben/engagement/unterstuetzung-soziales-projekt.html
+    beschreibung: Beiträge der Stadt für Quartierprojekte.
+    ressourcenart: finanzierung
+    zugang: auf_anfrage
+    kategorien: []
+  - id: ggkz
+    slug: ggkz
+    titel: Unterstützung für gemeinnützige Projekte der GGKZ
+    website: https://www.ggkz.ch/gesuche/
+    beschreibung: Gesuche für gemeinnützige Projekte.
+    ressourcenart: finanzierung
+    zugang: auf_anfrage
+    kategorien: []
+  - id: wohnbaugenossenschaften
+    slug: wohnbaugenossenschaften
+    titel: Wohnbaugenossenschaften
+    website: https://geo.zh.ch/maps?x=2680979&y=1249239&scale=36112&basemap=arelkbackgroundzh&topics=AwaWohnbauFoerdZH
+    beschreibung: Mietbare Räume der Wohnbaugenossenschaften auf der Karte des Kantons Zürich.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [lernen]
+  - id: zentralwaescherei
+    slug: zentralwaescherei
+    titel: Zentralwäscherei
+    website: https://zentralwaescherei.space/contact
+    beschreibung: Raum in der Zentralwäscherei.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [essen]
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  weblokalisierung: website
+  ressourcenart: ressourcenart
+  zugang: zugang
+  kategorien: kategorien
+  slug: slug
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
