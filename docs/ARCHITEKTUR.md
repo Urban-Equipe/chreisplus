@@ -88,12 +88,12 @@ adapter-unabhängig — er hängt nicht am primären Fetch-Adapter.
 
 - **Treffpunkt** — die Ortseinheit, hat Koordinaten. Was auf der Karte einen Pin ergibt.
 - **Aktivität** — hat immer `start` oder `wiederholung` (RRULE nach RFC 5545). Erbt Ort und Quartier vom verknüpften Treffpunkt.
-- **Ressource** — gehört zu genau einem Treffpunkt und erbt dessen Ort. Mietbare Räume, Wissen, Unterstützung.
+- **Ressource** — Link auf ein Angebot. Koordinaten sind optional: ohne Ort ist der Eintrag stadtweit und erscheint nicht auf der Karte; mit Koordinaten bekommt er Quartier und Pin. Ein Treffpunkt ist nicht nötig.
 - **Organisation** — Hintergrund, sichtbar im Quellenverzeichnis. Nicht im primären Fokus der Oberfläche.
 
-Kategorien für Treffpunkte und Aktivitäten: `essen · machen · lernen · spielen ·
-treffen`, Mehrfachzuweisung erlaubt. Ressourcen haben eigene:
-`raeume · wissen · unterstuetzung`.
+Kategorien für Treffpunkte, Aktivitäten und Ressourcen: `essen · machen · lernen ·
+spielen · treffen`, Mehrfachzuweisung erlaubt. Eine Ressource hat zusätzlich genau
+eine Ressourcenart: `raeume · material · finanzierung · wissen · unterstuetzung`.
 
 ## Ablage
 
