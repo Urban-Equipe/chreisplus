@@ -171,8 +171,8 @@ const meta = JSON.stringify({
         </section>
       )}
     {mount === "agenda" && (
-        <section class="filter-blatt__abschnitt" data-filter-section="datum">
-          <h3>Ab wann</h3>
+        <fieldset class="filter-blatt__abschnitt" data-filter-section="datum">
+          <legend>Ab wann</legend>
           <div class="filter-blatt__reihe">
             <label class="filter-blatt__wahl">
               <input
@@ -219,15 +219,16 @@ const meta = JSON.stringify({
               <input
                 type="date"
                 name="datum"
+                autocomplete="off"
                 min={today}
                 value={vonChoice.datum === "" ? undefined : vonChoice.datum}
               />
             </label>
           </div>
-        </section>
+        </fieldset>
       )}
-    <section class="filter-blatt__abschnitt" data-filter-section="ort">
-      <h3>Ort</h3>
+    <fieldset class="filter-blatt__abschnitt" data-filter-section="ort">
+      <legend>Ort</legend>
       <div class="filter-blatt__reihe">
         <label class="filter-blatt__wahl">
           <input
@@ -249,6 +250,7 @@ const meta = JSON.stringify({
                 name="ort"
                 value={`kreis-${n}`}
                 checked={state.kreis === n}
+                aria-label={`Kreis ${n}`}
               />
               <span class="filter-blatt__face">{n}</span>
             </label>
@@ -260,12 +262,13 @@ const meta = JSON.stringify({
           .sort((a, b) => a.name.localeCompare(b.name, "de"));
         if (imKreis.length === 0) return null;
         return (
-          <div
+          <fieldset
             class="filter-blatt__quartiere"
             data-kreis={n}
             hidden={n !== chosenKreis}
+            aria-label={`Quartier im Kreis ${n}`}
           >
-            <p>Quartier im Kreis {n}</p>
+            <legend aria-hidden="true">Quartier im Kreis {n}</legend>
             <div class="filter-blatt__reihe">
               {imKreis.map((entry) => (
                 <label class="filter-blatt__wahl">
@@ -280,13 +283,13 @@ const meta = JSON.stringify({
                 </label>
               ))}
             </div>
-          </div>
+          </fieldset>
         );
       })}
-    </section>
+    </fieldset>
     {mount !== "ressourcen" && (
-    <section class="filter-blatt__abschnitt" data-filter-section="kategorie">
-      <h3>Was möchtest du machen?</h3>
+    <fieldset class="filter-blatt__abschnitt" data-filter-section="kategorie">
+      <legend>Was möchtest du machen?</legend>
       <div class="filter-blatt__reihe">
         {kategorien.map((entry) => {
             const src = resolveConfiguredIconSrc(themeIcons[entry.key], base);
@@ -326,7 +329,7 @@ const meta = JSON.stringify({
             );
           })}
       </div>
-    </section>
+    </fieldset>
     )}
   </div>
   <div class="filter-blatt__fuss">

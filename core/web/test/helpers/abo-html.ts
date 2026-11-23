@@ -127,6 +127,7 @@ export function expectPresentedAboFields(
   const emailTag = emailInputs[0];
   expect(attr(emailTag, "id")).toBe(`abo-email-${suffix}`);
   expect(attr(emailTag, "name")).toBe("email");
+  expect(emailTag).toMatch(/spellcheck="false"/);
   expect(form).toMatch(
     new RegExp(`<label[^>]*for="abo-email-${suffix}"[^>]*>E-Mail<\\/label>`),
   );
@@ -141,7 +142,7 @@ export function expectPresentedAboFields(
     true,
   );
 
-  expect(form).toContain('class="abo-hp"');
+  expect(form).toMatch(/<div class="abo-hp"[^>]*aria-hidden="true"/);
   const honeypotInputs = collectTags(form, "input").filter(
     (tag) =>
       form.indexOf(tag) > form.indexOf('class="abo-hp"') && !isHiddenInput(tag),
@@ -170,6 +171,7 @@ export function expectCalendarLink(html: string, href: string): void {
   const scope = panel?.[0] ?? html;
   expect(scope).toContain(`href="${href}"`);
   expect(scope).toContain("Kalender abonnieren");
+  expect(scope).toContain('aria-live="polite"');
 }
 
 export function expectAboBrowseSemantics(html: string): void {

@@ -67,7 +67,7 @@ describe("filterSentence", () => {
       textPart("18 Treffpunkte in "),
       valuePart("Enge", "ort", "Ort ändern: Enge, Kreis 2"),
       textPart(" zum "),
-      valuePart("Spielen", "kategorie", "Kategorie ändern: spielen"),
+      valuePart("Spielen", "kategorie", "Kategorie ändern: Spielen"),
     ]);
   });
 
@@ -189,7 +189,7 @@ describe("filterSentence", () => {
       textPart("5 Treffpunkte in "),
       valuePart("ganz Zürich", "ort", "Ort ändern: ganz Zürich"),
       textPart(" zum "),
-      valuePart("Spielen", "kategorie", "Kategorie ändern: spielen"),
+      valuePart("Spielen", "kategorie", "Kategorie ändern: Spielen"),
     ]);
   });
 
@@ -296,7 +296,7 @@ describe("filterSentence", () => {
 });
 
 describe("filterSummary", () => {
-  it("joins mount, place pieces, and category keys", () => {
+  it("joins mount, place pieces, and category labels", () => {
     expect(
       filterSummary({
         state: bare({
@@ -313,10 +313,10 @@ describe("filterSummary", () => {
         quartierNameBySlug: quartierNames,
         kreisByQuartierSlug: kreisByQuartier,
       }),
-    ).toBe("Karte · Kreis 2 · Enge · spielen");
+    ).toBe("Karte · Kreis 2 · Enge · Spielen");
   });
 
-  it("joins multiple category keys in state order", () => {
+  it("joins multiple category labels in state order", () => {
     expect(
       filterSummary({
         state: bare({ kategorien: ["essen", "spielen"] }),
@@ -327,7 +327,7 @@ describe("filterSummary", () => {
         satzByKey: zuerichSatz,
         quartierNameBySlug: quartierNames,
       }),
-    ).toBe("Agenda · essen · spielen");
+    ).toBe("Agenda · Essen · Spielen");
   });
 });
 

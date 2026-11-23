@@ -135,6 +135,24 @@ export function idsInPolygon(
   return ids;
 }
 
+export function viewportStatusText(visible: number): string {
+  if (visible === 0) return "Keine Einträge in diesem Kartenausschnitt.";
+  if (visible === 1) return "1 Eintrag im Ausschnitt.";
+  return `${visible} Einträge im Ausschnitt.`;
+}
+
+function setViewportStatus(
+  note: HTMLElement,
+  text: string,
+  quiet: boolean,
+): void {
+  note.classList.toggle("visually-hidden", quiet);
+  // aria-live is added after the first write, so the initial sync stays quiet.
+  const ready = note.hasAttribute("aria-live");
+  if (note.textContent !== text) note.textContent = text;
+  if (!ready) note.setAttribute("aria-live", "polite");
+}
+
 export function applyViewportCardFilter(opts: {
   list: HTMLElement;
   pinIds: ReadonlySet<string>;
@@ -145,7 +163,7 @@ export function applyViewportCardFilter(opts: {
     ...opts.list.querySelectorAll<HTMLElement>("li[data-entity-id]"),
   ];
   if (items.length === 0) {
-    opts.emptyNote.hidden = true;
+    setViewportStatus(opts.emptyNote, "", true);
     return;
   }
   for (const item of items) {
@@ -153,7 +171,8 @@ export function applyViewportCardFilter(opts: {
     if (id === null) continue;
     item.hidden = opts.pinIds.has(id) && !opts.inBoundsIds.has(id);
   }
-  opts.emptyNote.hidden = !items.every((item) => item.hidden);
+  const visible = items.filter((item) => !item.hidden).length;
+  setViewportStatus(opts.emptyNote, viewportStatusText(visible), visible !== 0);
 }
 
 const PINNED_CARD = "karte-ziel";

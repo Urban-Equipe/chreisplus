@@ -305,6 +305,21 @@ describe("dismissing a card", () => {
     expect(calls).toEqual(["closeCards", 'focus:{"preventScroll":true}']);
   });
 
+  it("focuses the canvas when the map has one", () => {
+    const calls: string[] = [];
+    dismissCards({
+      vollbild: null,
+      container: {
+        focus: () => calls.push("container"),
+        querySelector: () => ({
+          focus: () => calls.push("canvas"),
+        }),
+      },
+      closeCards: () => calls.push("closeCards"),
+    });
+    expect(calls).toEqual(["closeCards", "canvas"]);
+  });
+
   it("leaves focus to closeAuswahl when a fullscreen handle exists", () => {
     const { calls, container, closeCards } = spies();
     dismissCards({

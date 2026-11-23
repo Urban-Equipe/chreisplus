@@ -164,7 +164,22 @@ test("opens, returns focus on Escape, and Anzeigen goes to the path", async ({
   });
   await expect(dialog).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator("#satz-ort")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(page.locator("#filter-leiste-oeffnen")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(
+    page.locator('[data-filter-section="ort"] input:checked'),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(page.locator("#satz-ort")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
   await opener.click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");

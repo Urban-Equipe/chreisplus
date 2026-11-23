@@ -23,6 +23,8 @@ import {
   loadQuartiere,
   loadQuartierFeatures,
 } from "../../../lib/export/load-config";
+import { withTyp } from "../../../lib/filter/hrefs";
+import { filterPagePath } from "../../../lib/filter/paths";
 import { buildMapFeatures, buildOrtKoepfe } from "../../../lib/karte/features";
 import { typeCountsFromFeatures } from "../../../lib/karte/pin-colors";
 import {
@@ -90,6 +92,7 @@ const mapBounds = loadQuartierBounds(instanceDir, knr);
 const cityBounds = loadQuartierBounds(instanceDir);
 const poster = heroMapSrc(instanceDir, base, knr);
 const heroFilter = mapAreaState(knr);
+const placesHref = filterPagePath(withTyp(heroFilter, "treffpunkt"), base);
 const typeCounts = typeCountsFromFeatures(mapFeatures);
 const legendTypes = ENTITY_TYPE_KEYS.filter((type) => typeCounts[type] > 0);
 const kategorien = loadKategorien(instanceDir);
@@ -245,6 +248,7 @@ void Astro.request.url;
           <a class="kreis-more" href={agendaFilterPath(activityState, base)}>
             Alle Aktivitäten ansehen
           </a>
+          <a class="kreis-more" href={placesHref}>Alle Treffpunkte ansehen</a>
         </section>
         <div class="kreis-hero-filter">
           <FilterBlatt state={heroFilter} base={base} mount="karte" mitWas />

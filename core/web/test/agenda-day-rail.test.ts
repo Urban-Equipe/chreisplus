@@ -8,6 +8,7 @@ import {
   dialTFromClientX,
   grabOffsetFromClientX,
   jumpScrollBehavior,
+  markCurrentDay,
 } from "../src/scripts/agenda-day-rail";
 import { webRoot } from "./helpers/build-harness";
 
@@ -106,6 +107,30 @@ describe("mountAgendaDayRail layout cache", () => {
     );
     expect(header).toContain(AGENDA_RAIL_DRAGGING_CLASS);
     expect(header).toContain("SITE_HEADER_REVEAL");
+  });
+});
+
+describe("markCurrentDay", () => {
+  function link() {
+    const attrs = new Map<string, string>();
+    return {
+      attrs,
+      setAttribute(name: string, value: string) {
+        attrs.set(name, value);
+      },
+      removeAttribute(name: string) {
+        attrs.delete(name);
+      },
+    };
+  }
+
+  it("marks the nearest day and clears the others", () => {
+    const links = [link(), link(), link()];
+    links[0]?.setAttribute("aria-current", "date");
+    markCurrentDay(links, 1.4);
+    expect(links[0]?.attrs.has("aria-current")).toBe(false);
+    expect(links[1]?.attrs.get("aria-current")).toBe("date");
+    expect(links[2]?.attrs.has("aria-current")).toBe(false);
   });
 });
 

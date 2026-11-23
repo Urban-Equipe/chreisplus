@@ -551,9 +551,9 @@ export function bindKarteVollbild(args: {
       args.onOpenChange?.(true);
       setToggleLabel(button, true);
       if (args.toggleGestures) setMapGestures(map, true);
-      // The page script sets tabindex 0 after mount. Remember that, then
-      // take the container out of tab order once the script has run.
-      previousTab = container.getAttribute("tabindex") ?? "0";
+      // The canvas is the tab stop. Remember the wrapper's tabindex, then
+      // keep the wrapper out of tab order while it holds focus.
+      previousTab = container.getAttribute("tabindex");
       const focusMap = () => {
         container.tabIndex = -1;
         container.focus({ preventScroll: true });

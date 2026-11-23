@@ -128,7 +128,9 @@ const honeypotId = `abo-firma-${idSuffix}`;
         </p>
         <p class="abo-kanal__fein">
           Google Kalender:{" "}
-          <a href={calendarCopyHref} data-abo-kopieren>Kalenderadresse</a>{" "}
+          <a href={calendarCopyHref} data-abo-kopieren aria-live="polite">
+            Kalenderadresse
+          </a>{" "}
           kopieren und unter «Per URL hinzufügen» einfügen.
         </p>
       </div>
@@ -161,6 +163,7 @@ const honeypotId = `abo-firma-${idSuffix}`;
           name="email"
           type="email"
           autocomplete="email"
+          spellcheck="false"
           required
         >
         <fieldset>
@@ -182,7 +185,7 @@ const honeypotId = `abo-firma-${idSuffix}`;
             </label>
           </div>
         </fieldset>
-        <div class="abo-hp">
+        <div class="abo-hp" aria-hidden="true">
           <label for={honeypotId}>Firma</label>
           <input
             id={honeypotId}

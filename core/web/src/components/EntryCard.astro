@@ -24,7 +24,7 @@ const typeStyles = [
       {model.image.kind === "url" && (
         <img
           src={model.image.src}
-          alt={model.image.alt}
+          alt={model.image.alt === model.title ? "" : model.image.alt}
           loading="lazy"
           width="600"
           height="400"

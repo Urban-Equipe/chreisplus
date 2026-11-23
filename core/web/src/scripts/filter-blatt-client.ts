@@ -165,6 +165,32 @@ export async function countSheetMatches(
 }
 
 const SECTIONS = new Set(["ort", "datum", "kategorie"]);
+const SECTION_CONTROL = 'input:not([type="hidden"]):not(:disabled)';
+const SHEET_OPENER = "a[href='#filter-blatt'], a[href$='#filter-blatt']";
+
+function focusFilterSection(section: ParentNode): void {
+  const checked = section.querySelector<HTMLElement>(
+    "input:checked:not(:disabled)",
+  );
+  (checked ?? section.querySelector<HTMLElement>(SECTION_CONTROL))?.focus();
+}
+
+function sheetOpeners(doc: Document, dialog: HTMLElement): HTMLElement[] {
+  return [...doc.querySelectorAll<HTMLElement>(SHEET_OPENER)].filter(
+    (link) => !dialog.contains(link),
+  );
+}
+
+function setSheetExpanded(
+  doc: Document,
+  dialog: HTMLElement,
+  open: boolean,
+): void {
+  const value = open ? "true" : "false";
+  for (const link of sheetOpeners(doc, dialog)) {
+    link.setAttribute("aria-expanded", value);
+  }
+}
 
 type SheetMeta = {
   keys: string[];
@@ -258,6 +284,7 @@ function mountFilterBlatt(doc: Document): void {
     if (!dialog.open) {
       dialog.showModal();
     }
+    setSheetExpanded(doc, dialog, true);
     const section = source.getAttribute("data-filter-section");
     if (section !== null && SECTIONS.has(section)) {
       const target = form.querySelector(
@@ -265,6 +292,7 @@ function mountFilterBlatt(doc: Document): void {
       );
       if (target instanceof HTMLElement) {
         target.scrollIntoView({ block: "nearest" });
+        focusFilterSection(target);
       }
     }
     if (view !== null && view.scrollY !== scrollY) {
@@ -277,9 +305,7 @@ function mountFilterBlatt(doc: Document): void {
     if (!(target instanceof Element)) {
       return;
     }
-    const link = target.closest(
-      "a[href='#filter-blatt'], a[href$='#filter-blatt']",
-    );
+    const link = target.closest(SHEET_OPENER);
     if (!(link instanceof HTMLElement) || dialog.contains(link)) {
       return;
     }
@@ -288,6 +314,7 @@ function mountFilterBlatt(doc: Document): void {
   });
 
   dialog.addEventListener("close", () => {
+    setSheetExpanded(doc, dialog, false);
     const back = opener;
     queueMicrotask(() => {
       back?.focus();

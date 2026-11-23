@@ -290,15 +290,17 @@
   padding-block: 72px;
   padding-inline-end: calc(var(--band-pad-end) + var(--band-gutter));
   padding-inline-start: calc(var(--band-pad-start) + var(--band-gutter));
-  scroll-margin-block-start: 0;
+  scroll-margin-block-start: calc(var(--site-header-offset, 0px) + 0.75rem);
 }
 
-/*
- * Focusable (tabindex -1) so a jump link moves focus into the section; the
- * heading and the jump itself show where you are, so no full-bleed outline.
- */
+/* The section takes the jump, so the ring sits on the heading, not the band. */
 .ressourcen-band:focus {
   outline: none;
+}
+
+.ressourcen-band:focus-visible h2 {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
 }
 
 .ressourcen-band--hell {

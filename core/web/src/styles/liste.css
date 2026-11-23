@@ -819,7 +819,10 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   border-block-start: 2px solid var(--color-type-aktivitaet, #ffd84d);
   margin-top: 2rem;
   padding-block-start: 0.5rem;
-  scroll-margin-top: calc(3rem + var(--site-header-offset, 0px));
+  scroll-margin-top: calc(
+    var(--agenda-rail-height, 3.5rem) +
+    var(--site-header-offset, 0px)
+  );
 }
 
 .agenda-day :is(h2, h3) {
@@ -870,6 +873,10 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
 html:has(.agenda-rail) {
   --agenda-rail-height: 3.5rem;
   scroll-behavior: smooth;
+  scroll-padding-top: calc(
+    var(--agenda-rail-height, 3.5rem) +
+    var(--site-header-offset, 0px)
+  );
 }
 
 html.agenda-rail--dragging {
