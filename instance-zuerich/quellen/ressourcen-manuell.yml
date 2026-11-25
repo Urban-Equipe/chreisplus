@@ -9,18 +9,26 @@ frequenz: monatlich
 entitaet: ressource
 external_id: id
 records:
+  - id: beratung-wohnen-alter
+    slug: beratung-wohnen-alter
+    titel: Beratung zum Wohnen im Alter
+    website: https://www.prosenectute.ch/de/dienstleistungen/beratung/wohnen.html
+    beschreibung: Beratung von Pro Senectute zum Wohnen im Alter.
+    ressourcenart: wissen
+    zugang: auf_anfrage
+    kategorien: []
   - id: caritas-zuerich
     slug: caritas-zuerich
     titel: Caritas Zürich
-    website: https://www.caritas-zuerich.ch/
-    beschreibung: Rechtsberatung, Migrantenberatung und Treffpunkte.
-    ressourcenart: wissen
+    website: https://caritas-regio.ch/angebote/guenstiger-leben/kulturlegi
+    beschreibung: Kulturlegi, günstiger Zugang zu Kultur.
+    ressourcenart: unterstuetzung
     zugang: auf_anfrage
-    kategorien: [lernen]
+    kategorien: []
   - id: cevi-haeuser
     slug: cevi-haeuser
-    titel: Cevi-Häuser
-    website: https://www.cevimap.ch/?p=haus
+    titel: Cevi-Häuser Zürich
+    website: https://www.cevizuerich.ch/ueber_uns/ferienhaeuser_und_raeume
     beschreibung: Häuser des Cevi zum Mieten.
     ressourcenart: raeume
     zugang: mietbar
@@ -33,6 +41,14 @@ records:
     ressourcenart: raeume
     zugang: mietbar
     kategorien: [essen, machen, lernen, spielen, treffen]
+  - id: einfach-besser
+    slug: einfach-besser
+    titel: Einfach besser
+    website: https://www.einfach-besser.ch/privatpersonen-kurse/zh/
+    beschreibung: Kurse zu Lesen, Schreiben, Rechnen und Computer.
+    ressourcenart: wissen
+    zugang: auf_anfrage
+    kategorien: [lernen]
   - id: gemeinschaftszentren
     slug: gemeinschaftszentren
     titel: Gemeinschaftszentren
@@ -49,6 +65,14 @@ records:
     ressourcenart: unterstuetzung
     zugang: auf_anfrage
     kategorien: []
+  - id: home-60
+    slug: home-60
+    titel: "Home 60: Wohnen im Alter"
+    website: https://www.home60.ch
+    beschreibung: Wohnungen und Informationen fürs Wohnen im Alter.
+    ressourcenart: wissen
+    zugang: frei_nutzbar
+    kategorien: []
   - id: dynamo
     slug: dynamo
     titel: Jugendkulturhaus Dynamo
@@ -57,6 +81,46 @@ records:
     ressourcenart: raeume
     zugang: mietbar
     kategorien: [essen, machen, lernen, spielen, treffen]
+  - id: allerheiligen
+    slug: allerheiligen
+    titel: Katholische Kirche Allerheiligen
+    website: https://www.allerheiligen-zh.ch/ueber-uns
+    beschreibung: Raumanfragen über das Pfarreisekretariat Allerheiligen.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: dreikoenigen
+    slug: dreikoenigen
+    titel: Katholische Kirche Dreikönigen
+    website: https://dreikoenigen.ch/kontakt/
+    beschreibung: Raumanfragen über das Sekretariat der Pfarrei Dreikönigen.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: bruder-klaus
+    slug: bruder-klaus
+    titel: Katholische Pfarrei Bruder Klaus
+    website: https://bruderklaus-zh.ch/raeumlichkeiten/angebot-und-preise.html
+    beschreibung: Räume der Pfarrei Bruder Klaus.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+  - id: erloeser
+    slug: erloeser
+    titel: Katholische Pfarrei Erlöser
+    website: https://erloeser.ch/angebote/vermietung/
+    beschreibung: Räume der Pfarrei Erlöser.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [essen, machen, lernen, spielen]
+  - id: erloeser-fonds
+    slug: erloeser-fonds
+    titel: Solidaritätsfonds Pfarrei Erlöser
+    website: https://erloeser.ch/angebote/solidaritaetsfonds/
+    beschreibung: Solidaritätsfonds der Pfarrei Erlöser.
+    ressourcenart: finanzierung
+    zugang: auf_anfrage
+    kategorien: []
   - id: kulturboerse
     slug: kulturboerse
     titel: Kulturbörse
@@ -70,6 +134,14 @@ records:
     titel: Kulturbüro
     website: https://kulturbuero.ch/zh
     beschreibung: Beratung und Information für Kulturschaffende.
+    ressourcenart: wissen
+    zugang: auf_anfrage
+    kategorien: []
+  - id: mieterverband
+    slug: mieterverband
+    titel: Mieter*innenverband Zürich
+    website: https://www.mieterverband.ch/mv-zh/hilfe-von-fachleuten/
+    beschreibung: Beratung des Mieterinnen- und Mieterverbands Zürich.
     ressourcenart: wissen
     zugang: auf_anfrage
     kategorien: []
@@ -104,6 +176,22 @@ records:
     beschreibung: Pfadiheime zum Mieten.
     ressourcenart: raeume
     zugang: mietbar
+    kategorien: []
+  - id: pro-infirmis
+    slug: pro-infirmis
+    titel: Pro Infirmis
+    website: https://www.proinfirmis.ch/angebot/zuerich/begleitetes-wohnen.html
+    beschreibung: Begleitetes Wohnen von Pro Infirmis Zürich.
+    ressourcenart: unterstuetzung
+    zugang: auf_anfrage
+    kategorien: []
+  - id: procap
+    slug: procap
+    titel: Procap
+    website: https://www.procap.ch/angebote/online-service/wohnungsboerse/
+    beschreibung: Wohnungsbörse von Procap.
+    ressourcenart: unterstuetzung
+    zugang: frei_nutzbar
     kategorien: []
   - id: quartierraeume
     slug: quartierraeume
@@ -169,6 +257,22 @@ records:
     ressourcenart: raeume
     zugang: mietbar
     kategorien: [essen, machen, lernen, spielen, treffen]
+  - id: alterswohnen
+    slug: alterswohnen
+    titel: Stiftung Alterswohnen Stadt Zürich
+    website: https://www.wohnenab60.ch
+    beschreibung: Wohnangebote der Stiftung Alterswohnen der Stadt Zürich.
+    ressourcenart: unterstuetzung
+    zugang: auf_anfrage
+    kategorien: []
+  - id: sozialhilfeberatung
+    slug: sozialhilfeberatung
+    titel: Unabhängige Fachstelle für Sozialhilferecht
+    website: https://www.sozialhilfeberatung.ch/rechtsberatung
+    beschreibung: Rechtsberatung der Unabhängigen Fachstelle für Sozialhilferecht.
+    ressourcenart: wissen
+    zugang: auf_anfrage
+    kategorien: []
   - id: staedtische-unterstuetzung
     slug: staedtische-unterstuetzung
     titel: Städtische Unterstützung für Quartierprojekte
