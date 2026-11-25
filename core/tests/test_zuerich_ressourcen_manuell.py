@@ -48,7 +48,7 @@ def test_manuelle_ressourcen_are_citywide_links():
     )
     assert by_slug["erloeser"]["ressourcenart"] == "raeume"
     assert by_slug["erloeser-fonds"]["ressourcenart"] == "finanzierung"
-    assert by_slug["caritas-zuerich"]["kategorien"] == ["lernen"]
+    assert by_slug["caritas-zuerich"]["kategorien"] == []
     assert by_slug["heilsarmee-zuerich"]["ressourcenart"] == "unterstuetzung"
     assert by_slug["kulturbuero"]["ressourcenart"] == "wissen"
     assert by_slug["staedtische-unterstuetzung"]["ressourcenart"] == "finanzierung"

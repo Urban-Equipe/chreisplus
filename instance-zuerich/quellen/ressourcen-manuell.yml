@@ -24,7 +24,7 @@ records:
     beschreibung: Kulturlegi, günstiger Zugang zu Kultur.
     ressourcenart: unterstuetzung
     zugang: auf_anfrage
-    kategorien: [lernen]
+    kategorien: []
   - id: cevi-haeuser
     slug: cevi-haeuser
     titel: Cevi-Häuser Zürich
