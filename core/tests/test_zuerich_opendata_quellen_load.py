@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from chreisplus.register.loader import load_quelle_file
+from chreisplus.transform.mapping import evaluate_expression
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 QUARTIERTREFF = INSTANCE / "quellen" / "stadt-zuerich-quartiertreff.yml"
@@ -211,7 +212,31 @@ def test_all_zuerich_opendata_sources_load_without_network():
         "path": "properties.bemerkung",
         "transform": TEXT_CLEANUP,
     }
-    assert nachbarschaftshilfe.mapping["weblokalisierung"] == "properties.www"
+    weblokalisierung = nachbarschaftshilfe.mapping["weblokalisierung"]
+    assert (
+        evaluate_expression(
+            {
+                "properties": {
+                    "poi_id": "nsh006",
+                    "www": "http://www.nachbarschaftshilfe.ch",
+                }
+            },
+            weblokalisierung,
+        )
+        == "https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-9"
+    )
+    assert (
+        evaluate_expression(
+            {
+                "properties": {
+                    "poi_id": "nsh3422",
+                    "www": "http://www.nachbarschaftshilfe.ch/",
+                }
+            },
+            weblokalisierung,
+        )
+        == "http://www.nachbarschaftshilfe.ch/"
+    )
 
     assert tourismus.id == "zuerich-tourismus"
     assert tourismus.adapter == "rest"
