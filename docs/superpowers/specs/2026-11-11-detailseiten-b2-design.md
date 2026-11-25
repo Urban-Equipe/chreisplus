@@ -105,7 +105,7 @@ Paths are the ones in `card-smiley.ts` (`SMILE_PATH`, `PLUS_PATH`). One arrangem
 - Summary row: the **whole row** toggles; padding 16px 8px (narrow 14px 8px); `h2` Black 1.5rem versal (narrow 1.25rem); 2.75rem plus square (2px ink) on the right, becomes minus when open. **No preview line** in the summary.
 - Hover (fine pointer): row fills `primary-light` (#CBE9F5), plus square fills `primary`; 180ms; none under reduced motion. Focus: 3px ink ring.
 - 2px ink rules between sections and under the last one.
-- Content: Beschreibung as prose (1.125rem/1.5, max 44rem). Ausstattung and Zugänglichkeit as `dl`: wide a 10rem term column, narrow stacked; terms Black 0.875rem versal; 1px 22%-ink hairlines. Ausstattung groups by Merkmal label (Spielgeräte, Elemente, Infrastruktur …) via `merkmaleForSection`.
+- Content: Beschreibung as prose (1.125rem/1.5, max 44rem). Ausstattung and Zugänglichkeit as `dl`: wide a 10rem term column, narrow stacked; terms Black 0.875rem versal; 1px 22%-ink hairlines. Ausstattung groups by Merkmal label (Spielgeräte, Elemente, Infrastruktur …) via `merkmaleForSection`. *Update 2026-11-25:* Zugänglichkeit no longer uses the `dl`; it follows the canvas row «Z · Zugänglichkeit» (rows per need with pictogram and status, «Vor Ort» facts, «Ausführlich auf …» link, missing information left out), see DESIGN.md.
 - Then **Aktivitäten an diesem Ort** (existing agenda preview + "Alle Termine anzeigen", empty state "Keine Termine in den nächsten 4 Wochen.").
 - Ressourcen section, if any, stays after that.
 

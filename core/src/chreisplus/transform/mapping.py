@@ -278,7 +278,35 @@ def evaluate_expression(raw: dict, expression: MappingExpression) -> Any:
             return value
         return _replace_bounded(value, needle, replacement)
 
+    if keys == {"match", "pattern"}:
+        pattern = _compile_match_pattern(expression["pattern"])
+        value = evaluate_expression(raw, expression["match"])
+        if not isinstance(value, str):
+            return None
+        found = pattern.search(value)
+        if found is None:
+            return None
+        return found.group(1) if pattern.groups == 1 else found.group(0)
+
     raise _invalid_keys(expression)
+
+
+def _compile_match_pattern(pattern: Any) -> re.Pattern[str]:
+    """Compile a `match` pattern before any value is read.
+
+    A broken pattern fails the configuration even when the record at hand has
+    no value. At most one capturing group is allowed, so it is always clear
+    which part of the match the expression yields.
+    """
+    if not isinstance(pattern, str) or pattern == "":
+        raise ValueError("mapping match pattern must be a non-empty string")
+    try:
+        compiled = re.compile(pattern)
+    except re.error as exc:
+        raise ValueError(f"mapping match pattern is invalid: {exc}") from exc
+    if compiled.groups > 1:
+        raise ValueError("mapping match pattern may have at most one group")
+    return compiled
 
 
 def map_record(raw: dict, source: Source) -> dict:

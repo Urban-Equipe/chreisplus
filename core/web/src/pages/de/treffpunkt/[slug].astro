@@ -54,7 +54,14 @@ import {
   TREFFPUNKT_ART_ICONS,
   treffpunktArt,
 } from "../../../lib/detail/treffpunkt-art";
-import { treffpunktDetails } from "../../../lib/detail/treffpunkt-model";
+import {
+  merkmaleForSection,
+  treffpunktDetails,
+} from "../../../lib/detail/treffpunkt-model";
+import {
+  ZUGANG_ICONS,
+  zugaenglichkeitModel,
+} from "../../../lib/detail/zugaenglichkeit";
 import { loadKategorien, loadQuartiere } from "../../../lib/export/load-config";
 import { buildMapFeatures } from "../../../lib/karte/features";
 import { pinColorsForEntity } from "../../../lib/karte/pin-colors";
@@ -170,6 +177,12 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
 });
 const ressourcen = sortByTitelDe(relatedRessourcen(entity.id, entities));
 const zusatzangaben = treffpunktDetails(entity);
+const zugang =
+  zusatzangaben === null
+    ? null
+    : zugaenglichkeitModel(
+        merkmaleForSection(zusatzangaben, "zugaenglichkeit"),
+      );
 const placeHeading = activityAddressHeading(adresse, quartier);
 const showPlace =
   pin !== null || placeHeading.line !== "" || placeHeading.title !== "Ort";
@@ -256,6 +269,20 @@ const zeitLabel =
                     ></path>
                   </svg>
                   <span class="detail-strip__art">{art.label}</span>
+                  {zugang?.rollstuhlgaengig === true && (
+                    <a class="detail-strip__zugang" href="#zugaenglichkeit">
+                      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                        <path
+                          d={ZUGANG_ICONS.rollstuhl}
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="3.5"
+                          stroke-linecap="square"
+                        ></path>
+                      </svg>
+                      Rollstuhlgängig
+                    </a>
+                  )}
                 </p>
               </header>
               <aside
@@ -277,7 +304,7 @@ const zeitLabel =
               </aside>
               <div class="detail-b2__haupt">
                 {(rawBeschreibung !== null || zusatzangaben !== null) && (
-                  <TreffpunktAbschnitte beschreibung={rawBeschreibung} model={zusatzangaben} />
+                  <TreffpunktAbschnitte beschreibung={rawBeschreibung} model={zusatzangaben} zugang={zugang} />
                 )}
                 {relatedAk.length > 0 && (
                   <section class="detail-related">

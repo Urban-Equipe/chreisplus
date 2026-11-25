@@ -119,6 +119,16 @@
             "to": {"type": "string"}
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Searches a string with a regular expression and yields its one capturing group, or the whole match when the pattern has no group. No match and non-strings yield null.",
+          "required": ["match", "pattern"],
+          "properties": {
+            "match": {"$ref": "#/$defs/mappingExpression"},
+            "pattern": {"type": "string", "minLength": 1}
+          },
+          "additionalProperties": false
         }
       ]
     }

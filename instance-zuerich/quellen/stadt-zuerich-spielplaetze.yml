@@ -158,18 +158,105 @@ mapping:
             transform: [html_text, drop_null_segments]
           - path: properties.infrastruktur
             transform: [html_text, drop_null_segments]
-      # Die undokumentierten Codes in `hindernisfreiheit` werden verlustfrei
-      # übernommen und nicht gedeutet.
+      # Stadt Zürich liefert `hindernisfreiheit` in zwei undokumentierten
+      # Formaten: pro Bedarf (`rollstuhl_1;gehbehinderung_2;…`) oder als
+      # Kennzeichen mit optionalem Ginto-Link (`1__https://www.ginto.guide/…`).
+      # Gelesen wird 1 als zugänglich bzw. hindernisfrei und 2 als teilweise
+      # zugänglich. -1 und das Kennzeichen 0 sind keine Angabe und fallen weg;
+      # unbekannte Codes bleiben sichtbar, statt still zu verschwinden.
       - object:
           gruppe: {const: zugaenglichkeit}
           bezeichnung:
             object:
-              de: {const: Hindernisfreiheit}
+              de: {const: Zugang}
           werte:
             list:
-              - properties.hindernisfreiheit
+              - {lookup: {match: properties.hindernisfreiheit, pattern: '^(-?\d+)_'}, values: {"1": Hindernisfrei, "0": null}}
         when:
-          - properties.hindernisfreiheit
+          - {lookup: {match: properties.hindernisfreiheit, pattern: '^(-?\d+)_'}, values: {"1": Hindernisfrei, "0": null}}
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Rollstuhl}
+          werte:
+            list:
+              - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)rollstuhl_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+        when:
+          - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)rollstuhl_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Gehbehinderung}
+          werte:
+            list:
+              - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)gehbehinderung_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+        when:
+          - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)gehbehinderung_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Blind}
+          werte:
+            list:
+              - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)blind_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+        when:
+          - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)blind_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Sehbehinderung}
+          werte:
+            list:
+              - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)sehbehinderung_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+        when:
+          - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)sehbehinderung_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Gehörlos}
+          werte:
+            list:
+              - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)gehoerlos_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+        when:
+          - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)gehoerlos_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Schwerhörig}
+          werte:
+            list:
+              - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)schwerhoerig_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+        when:
+          - {lookup: {match: properties.hindernisfreiheit, pattern: '(?:^|;)schwerhoerig_(-?\d+)'}, values: {"1": Zugänglich, "2": Teilweise zugänglich, "-1": null}}
+      # Das WC steht zusätzlich unter Ausstattung.
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Vor Ort}
+          werte:
+            list:
+              - {lookup: {match: properties.infrastruk, pattern: '(Behinderten-WC|Barrierefreies WC)'}, values: {Behinderten-WC: Rollstuhlgängiges WC, Barrierefreies WC: Rollstuhlgängiges WC}}
+              - {lookup: {match: properties.infrastruktur, pattern: '(Behinderten-WC|Barrierefreies WC)'}, values: {Behinderten-WC: Rollstuhlgängiges WC, Barrierefreies WC: Rollstuhlgängiges WC}}
+        when:
+          - {lookup: {match: properties.infrastruk, pattern: '(Behinderten-WC|Barrierefreies WC)'}, values: {Behinderten-WC: Rollstuhlgängiges WC, Barrierefreies WC: Rollstuhlgängiges WC}}
+          - {lookup: {match: properties.infrastruktur, pattern: '(Behinderten-WC|Barrierefreies WC)'}, values: {Behinderten-WC: Rollstuhlgängiges WC, Barrierefreies WC: Rollstuhlgängiges WC}}
+      - object:
+          gruppe: {const: zugaenglichkeit}
+          bezeichnung:
+            object:
+              de: {const: Weitere Angaben}
+          werte:
+            list:
+              - {match: properties.hindernisfreiheit, pattern: 'https?://\S+'}
+        when:
+          - {match: properties.hindernisfreiheit, pattern: 'https?://\S+'}
       - object:
           gruppe: {const: hinweis}
           bezeichnung:

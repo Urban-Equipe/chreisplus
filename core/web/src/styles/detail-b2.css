@@ -565,6 +565,163 @@ body:has(.detail-b2) {
   margin-block-start: 4px;
 }
 
+/* Zugänglichkeit: one row per need, «Vor Ort» facts, link to details ----- */
+
+.detail-zugang {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.detail-zugang__bedarfe {
+  column-gap: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.detail-zugang__bedarf {
+  align-items: center;
+  border-block-start: 1px solid var(--detail-hairline);
+  display: flex;
+  gap: 14px;
+  padding-block: 12px;
+}
+
+.detail-zugang__piktogramm {
+  align-items: center;
+  background: var(--detail-paper);
+  block-size: 3rem;
+  border: 2px solid var(--detail-ink);
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 3rem;
+  inline-size: 3rem;
+  justify-content: center;
+}
+
+.detail-zugang__piktogramm svg {
+  block-size: 28px;
+  inline-size: 28px;
+}
+
+.detail-zugang__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.detail-zugang__label,
+.detail-zugang__vor-ort h3 {
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1.2;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.detail-zugang__status,
+.detail-zugang__vor-ort li {
+  align-items: center;
+  display: flex;
+  font-size: 1.125rem;
+  gap: 8px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Status in words; the square repeats it without relying on colour:
+   filled with a tick for yes, split diagonally for partly. */
+.detail-zugang__marke {
+  block-size: 1.25rem;
+  box-sizing: border-box;
+  flex: 0 0 1.25rem;
+  inline-size: 1.25rem;
+  position: relative;
+}
+
+.detail-zugang__marke--ja {
+  background: var(--detail-ink);
+}
+
+.detail-zugang__marke--ja::after {
+  block-size: 9px;
+  border-block-end: 3px solid var(--detail-paper);
+  border-inline-end: 3px solid var(--detail-paper);
+  box-sizing: border-box;
+  content: "";
+  inline-size: 5px;
+  inset: 3px auto auto 7px;
+  position: absolute;
+  rotate: 45deg;
+}
+
+.detail-zugang__marke--teilweise {
+  background: linear-gradient(
+    135deg,
+    var(--detail-ink) 50%,
+    var(--detail-paper) 50%
+  );
+  border: 2px solid var(--detail-ink);
+}
+
+.detail-zugang__vor-ort ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.detail-zugang__link {
+  align-self: flex-start;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 1rem;
+  text-decoration: none;
+}
+
+.detail-zugang__link svg {
+  block-size: 1rem;
+  inline-size: 1rem;
+}
+
+.detail-strip__zugang {
+  align-items: center;
+  background: var(--detail-paper);
+  border: 2px solid var(--detail-ink);
+  box-sizing: border-box;
+  color: var(--detail-ink);
+  display: inline-flex;
+  font-size: 0.875rem;
+  font-weight: 900;
+  gap: 8px;
+  line-height: 1.1;
+  margin-inline-start: auto;
+  min-block-size: 2.75rem;
+  padding: 6px 12px 6px 8px;
+  text-decoration: none;
+  transition: background-color 180ms ease;
+}
+
+.detail-strip__zugang svg {
+  block-size: 22px;
+  flex: 0 0 22px;
+  inline-size: 22px;
+}
+
+.detail-strip__zugang:hover {
+  background: var(--color-primary);
+}
+
+.detail-strip__zugang:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
 .detail-b2 .detail-related {
   margin-block-start: 12px;
 }
@@ -885,7 +1042,8 @@ body:has(.detail-b2) {
   .detail-banner .bild-nachweis > summary > span,
   .detail-weiter__pfeil,
   .detail-abschnitt > summary,
-  .detail-abschnitt__zeichen {
+  .detail-abschnitt__zeichen,
+  .detail-strip__zugang {
     transition: none;
   }
 }

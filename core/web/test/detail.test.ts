@@ -912,8 +912,8 @@ describe("TreffpunktAbschnitte component", () => {
     expect(component).not.toMatch(/<details[^>]*\sopen/);
     expect(component).toContain("<h2>Beschreibung</h2>");
     expect(component).toContain("<h2>Öffnungszeiten</h2>");
-    expect(component).toContain('titel: "Ausstattung"');
-    expect(component).toContain('titel: "Zugänglichkeit"');
+    expect(component).toContain("<h2>Ausstattung</h2>");
+    expect(component).toContain("<h2>Zugänglichkeit</h2>");
     expect(component).toContain("<h2>Kontakt</h2>");
     expect(component).toContain('class="detail-fakten__zeile"');
     expect(component).toContain(

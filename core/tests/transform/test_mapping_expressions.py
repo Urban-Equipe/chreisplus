@@ -416,3 +416,54 @@ def test_replace_rejects_an_empty_needle_before_reading_the_value():
 def test_replace_rejects_a_broken_expression(expression):
     with pytest.raises(ValueError, match="replace|invalid mapping expression keys"):
         evaluate_expression({"properties": {"name": "NBH"}}, expression)
+
+
+# --- match ------------------------------------------------------------------
+
+
+def test_match_yields_the_capturing_group():
+    raw = {"properties": {"codes": "a_-1;b_2;c_1"}}
+    expression = {"match": "properties.codes", "pattern": r"(?:^|;)b_(-?\d+)"}
+
+    assert evaluate_expression(raw, expression) == "2"
+
+
+def test_match_yields_the_whole_match_without_a_group():
+    raw = {"properties": {"note": "1__https://example.org/entry/7"}}
+    expression = {"match": "properties.note", "pattern": r"https://\S+"}
+
+    assert evaluate_expression(raw, expression) == "https://example.org/entry/7"
+
+
+def test_match_yields_null_without_a_match_or_a_string():
+    expression = {"match": "properties.codes", "pattern": r"(?:^|;)b_(-?\d+)"}
+
+    assert evaluate_expression({"properties": {"codes": "a_1"}}, expression) is None
+    assert evaluate_expression({"properties": {}}, expression) is None
+    assert evaluate_expression({"properties": {"codes": 2}}, expression) is None
+
+
+def test_match_feeds_a_lookup():
+    raw = {"properties": {"codes": "a_-1;b_2"}}
+    expression = {
+        "lookup": {"match": "properties.codes", "pattern": r"(?:^|;)b_(-?\d+)"},
+        "values": {"2": "Teilweise", "-1": None},
+    }
+
+    assert evaluate_expression(raw, expression) == "Teilweise"
+
+
+@pytest.mark.parametrize(
+    ("pattern", "message"),
+    [
+        ("", "match pattern must be a non-empty string"),
+        (3, "match pattern must be a non-empty string"),
+        ("(unclosed", "match pattern is invalid"),
+        ("(a)(b)", "at most one group"),
+    ],
+)
+def test_match_rejects_a_broken_pattern_before_reading_the_value(pattern, message):
+    with pytest.raises(ValueError, match=message):
+        evaluate_expression(
+            {"properties": {}}, {"match": "properties.codes", "pattern": pattern}
+        )
