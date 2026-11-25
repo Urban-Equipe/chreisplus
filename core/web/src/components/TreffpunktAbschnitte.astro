@@ -204,11 +204,22 @@ function parts(value: string | MerkmalValuePart[]): MerkmalValuePart[] {
 <script>
 // The «Rollstuhlgängig» link in the title strip jumps here; open the
 // section so the jump lands on its content, also on a shared #link.
-function openZugaenglichkeit(): void {
-  if (window.location.hash !== "#zugaenglichkeit") return;
+// A click opens it too: when the hash is already #zugaenglichkeit, clicking
+// the link again fires no hashchange, but the section may have been closed.
+function openAbschnitt(): void {
   const abschnitt = document.getElementById("zugaenglichkeit");
   if (abschnitt instanceof HTMLDetailsElement) abschnitt.open = true;
 }
-openZugaenglichkeit();
-window.addEventListener("hashchange", openZugaenglichkeit);
+if (window.location.hash === "#zugaenglichkeit") openAbschnitt();
+window.addEventListener("hashchange", () => {
+  if (window.location.hash === "#zugaenglichkeit") openAbschnitt();
+});
+document.addEventListener("click", (event) => {
+  if (
+    event.target instanceof Element &&
+    event.target.closest('a[href="#zugaenglichkeit"]') !== null
+  ) {
+    openAbschnitt();
+  }
+});
 </script>
