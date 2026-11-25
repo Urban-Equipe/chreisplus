@@ -19,7 +19,28 @@ mapping:
   beschreibung:
     path: properties.bemerkung
     transform: [html_text, drop_null_segments]
-  weblokalisierung: properties.www
+  # www on the open data is the homepage. Unknown ids keep it.
+  weblokalisierung:
+    coalesce:
+      - lookup: properties.poi_id
+        default: null
+        values:
+          nsh001: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis1und8
+          nsh005: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis1und8
+          nsh014: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-2
+          nsh3420: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-3
+          nsh003: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-4
+          nsh13746: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-5
+          nsh004: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-6
+          nsh006: https://www.nachbarschaftshilfe.ch/hilfe-finden/kreis-9
+          nsh12746: https://zeitgut-zuerich.ch/
+          nsh009: https://www.nachbarschaftshilfe.ch/hilfe-finden/affoltern
+          nsh5042: https://www.nachbarschaftshilfe.ch/hilfe-finden/fluntern
+          nsh013: https://www.nachbarschaftshilfe.ch/hilfe-finden/hottingen
+          nsh010: https://www.nachbarschaftshilfe.ch/hilfe-finden/oerlikon-2
+          nsh012: https://www.nachbarschaftshilfe.ch/hilfe-finden/schwamendingen
+          nsh011: https://www.nachbarschaftshilfe.ch/hilfe-finden/seebach
+      - properties.www
 defaults:
   ressourcenart: unterstuetzung
   zugang: auf_anfrage
