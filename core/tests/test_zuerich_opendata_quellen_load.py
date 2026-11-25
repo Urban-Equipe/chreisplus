@@ -342,24 +342,78 @@ def test_every_weekday_field_is_mapped_and_guards_its_own_schedule():
             assert set(schedule["when"]) == set(expected.values())
 
 
+HINDERNISFREIHEIT = "properties.hindernisfreiheit"
+BEDARFE = (
+    ("Rollstuhl", "rollstuhl"),
+    ("Gehbehinderung", "gehbehinderung"),
+    ("Blind", "blind"),
+    ("Sehbehinderung", "sehbehinderung"),
+    ("Gehörlos", "gehoerlos"),
+    ("Schwerhörig", "schwerhoerig"),
+)
+
+
+def rollstuhl_wc(path: str) -> dict:
+    return {
+        "lookup": {"match": path, "pattern": "(Behinderten-WC|Barrierefreies WC)"},
+        "values": {
+            "Behinderten-WC": "Rollstuhlgängiges WC",
+            "Barrierefreies WC": "Rollstuhlgängiges WC",
+        },
+    }
+
+
+def zugaenglichkeit(vor_ort: list) -> dict[tuple[str, str], list]:
+    """The readable Zugänglichkeit merkmale shared by the Zürich catalogues."""
+    out: dict[tuple[str, str], list] = {
+        ("zugaenglichkeit", "Zugang"): [
+            {
+                "lookup": {"match": HINDERNISFREIHEIT, "pattern": r"^(-?\d+)_"},
+                "values": {"1": "Hindernisfrei", "0": None},
+            }
+        ],
+    }
+    for label, code in BEDARFE:
+        out[("zugaenglichkeit", label)] = [
+            {
+                "lookup": {
+                    "match": HINDERNISFREIHEIT,
+                    "pattern": rf"(?:^|;){code}_(-?\d+)",
+                },
+                "values": {
+                    "1": "Zugänglich",
+                    "2": "Teilweise zugänglich",
+                    "-1": None,
+                },
+            }
+        ]
+    out[("zugaenglichkeit", "Vor Ort")] = vor_ort
+    out[("zugaenglichkeit", "Weitere Angaben")] = [
+        {"match": HINDERNISFREIHEIT, "pattern": r"https?://\S+"}
+    ]
+    return out
+
+
 def test_zuerich_catalogue_values_map_onto_generic_merkmale_groups():
     quartiertreff = merkmale(load_quelle_file(QUARTIERTREFF))
     spielplaetze = merkmale(load_quelle_file(SPIELPLAETZE))
 
     behindertenparkplatz = {
         "lookup": "properties.behindertenparkplatz",
-        "values": {"-1": "Vorhanden", "0": None},
+        "values": {"-1": "Parkplatz für Menschen mit Behinderung", "0": None},
     }
     assert quartiertreff == {
-        ("zugaenglichkeit", "Hindernisfreiheit"): ["properties.hindernisfreiheit"],
-        ("zugaenglichkeit", "Behindertenparkplatz"): [behindertenparkplatz],
+        **zugaenglichkeit(
+            [behindertenparkplatz, rollstuhl_wc("properties.infrastruktur")]
+        ),
         ("ausstattung", "Infrastruktur"): [
             {"path": "properties.infrastruktur", "transform": TEXT_CLEANUP}
         ],
         ("hinweis", "Betriebsferien Gebäude"): [
             {
                 "lookup": "properties.isbetriebsferien_gebaeude",
-                "values": {"1": "Ja", "0": None},
+                # Parks spell the flag J/N, the other catalogues 1/0.
+                "values": {"1": "Ja", "J": "Ja", "0": None, "N": None},
             }
         ],
         ("hinweis", "Anreise (ZVV)"): [
@@ -384,7 +438,12 @@ def test_zuerich_catalogue_values_map_onto_generic_merkmale_groups():
             {"path": "properties.infrastruk", "transform": TEXT_CLEANUP},
             {"path": "properties.infrastruktur", "transform": TEXT_CLEANUP},
         ],
-        ("zugaenglichkeit", "Hindernisfreiheit"): ["properties.hindernisfreiheit"],
+        **zugaenglichkeit(
+            [
+                rollstuhl_wc("properties.infrastruk"),
+                rollstuhl_wc("properties.infrastruktur"),
+            ]
+        ),
         ("hinweis", "Anreise (ZVV)"): [
             "properties.zvv_label",
             "properties.zvv_link",
@@ -395,9 +454,11 @@ def test_zuerich_catalogue_values_map_onto_generic_merkmale_groups():
 def test_playgrounds_drop_the_disabled_parking_field_that_carries_no_value():
     # All 188 live features leave `behindertenparkplatz` empty, so mapping it
     # would only add a permanently dead branch.
-    assert ("zugaenglichkeit", "Behindertenparkplatz") not in merkmale(
-        load_quelle_file(SPIELPLAETZE)
-    )
+    vor_ort = merkmale(load_quelle_file(SPIELPLAETZE))[("zugaenglichkeit", "Vor Ort")]
+    assert vor_ort == [
+        rollstuhl_wc("properties.infrastruk"),
+        rollstuhl_wc("properties.infrastruktur"),
+    ]
     text = SPIELPLAETZE.read_text(encoding="utf-8")
     assert "properties.behindertenparkplatz" not in text
 

@@ -375,20 +375,27 @@ def test_offline_quartiertreff_record_keeps_every_structured_detail(tmp_path: Pa
         },
     ]
     assert private["merkmale"] == [
+        # The flag code becomes words, the Ginto address its own link and the
+        # parking plus the WC from the infrastructure list facts on site.
         {
             "gruppe": "zugaenglichkeit",
-            "bezeichnung": {"de": "Hindernisfreiheit"},
+            "bezeichnung": {"de": "Zugang"},
+            "werte": ["Hindernisfrei"],
+        },
+        {
+            "gruppe": "zugaenglichkeit",
+            "bezeichnung": {"de": "Vor Ort"},
             "werte": [
-                (
-                    "1__https://www.ginto.guide/entries/"
-                    "00000000-0000-0000-0000-000000000001"
-                )
+                "Parkplatz für Menschen mit Behinderung",
+                "Rollstuhlgängiges WC",
             ],
         },
         {
             "gruppe": "zugaenglichkeit",
-            "bezeichnung": {"de": "Behindertenparkplatz"},
-            "werte": ["Vorhanden"],
+            "bezeichnung": {"de": "Weitere Angaben"},
+            "werte": [
+                ("https://www.ginto.guide/entries/00000000-0000-0000-0000-000000000001")
+            ],
         },
         {
             "gruppe": "ausstattung",
@@ -427,12 +434,15 @@ def test_offline_quartiertreff_record_keeps_every_structured_detail(tmp_path: Pa
         "email": "qt.nordhalde@example.org",
         "telefonnummern": ["+41 44 415 68 68"],
     }
-    # "0" means "no disabled parking" and ";NULL" means "no infrastructure", so
-    # neither leaves a noisy entry behind.
-    assert merkmal(teilzeit, "zugaenglichkeit", "Behindertenparkplatz") is None
+    # "0" means "no disabled parking", ";NULL" means "no infrastructure" and
+    # the flag "0_" says nothing, so none of them leaves a noisy entry behind.
+    assert merkmal(teilzeit, "zugaenglichkeit", "Vor Ort") is None
     assert merkmal(teilzeit, "ausstattung", "Infrastruktur") is None
     assert merkmal(teilzeit, "hinweis", "Betriebsferien Gebäude") is None
-    assert merkmal(teilzeit, "zugaenglichkeit", "Hindernisfreiheit") == ["0_"]
+    assert merkmal(teilzeit, "zugaenglichkeit", "Zugang") is None
+    assert not any(
+        entry["gruppe"] == "zugaenglichkeit" for entry in teilzeit["merkmale"]
+    )
 
     leer = docs["stadt-zuerich-quartiertreff:qt-leer"]
     assert leer["adresse"] == "Rebenweg 6, 8041 Zürich"
@@ -463,12 +473,27 @@ def test_offline_park_record_keeps_every_structured_detail(tmp_path: Path):
         plan["bezeichnung"]["de"] == "Gebäude"
         for plan in private.get("oeffnungszeiten", [])
     )
-    assert merkmal(private, "zugaenglichkeit", "Behindertenparkplatz") == ["Vorhanden"]
+    assert merkmal(private, "zugaenglichkeit", "Vor Ort") == [
+        "Parkplatz für Menschen mit Behinderung"
+    ]
+    assert merkmal(private, "zugaenglichkeit", "Zugang") == ["Hindernisfrei"]
     leer = docs["stadt-zuerich-park:pk-leer"]
     assert "oeffnungszeiten" not in leer
     assert "merkmale" not in leer
     ohne = docs["stadt-zuerich-park:pk-ohne-adresse"]
     assert ohne["adresse"] == "Sihlpromenade, 8004 Zürich"
+    # Per-need codes: 1 and 2 become words, every "-1" is left out.
+    zugaenglichkeit = [
+        (entry["bezeichnung"]["de"], entry["werte"])
+        for entry in ohne["merkmale"]
+        if entry["gruppe"] == "zugaenglichkeit"
+    ]
+    assert zugaenglichkeit == [
+        ("Rollstuhl", ["Zugänglich"]),
+        ("Gehbehinderung", ["Teilweise zugänglich"]),
+    ]
+    # Parks spell the holiday flag J/N instead of 1/0.
+    assert merkmal(ohne, "hinweis", "Betriebsferien Gebäude") == ["Ja"]
 
 
 def test_offline_playground_media_lands_next_to_the_matching_records(tmp_path: Path):
@@ -545,11 +570,6 @@ def test_offline_playground_details_are_cleaned_and_merged(tmp_path: Path):
             # Both source fields feed one label, the markup became a line break
             # and the ";NULL" segment is gone.
             "werte": ["Parkplatz", "Kiosk\nBancomat"],
-        },
-        {
-            "gruppe": "zugaenglichkeit",
-            "bezeichnung": {"de": "Hindernisfreiheit"},
-            "werte": ["0__"],
         },
         {
             "gruppe": "hinweis",

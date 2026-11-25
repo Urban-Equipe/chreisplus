@@ -37,6 +37,11 @@ class LookupMappingExpression(TypedDict):
     default: NotRequired[str | float | bool | None]
 
 
+class MatchMappingExpression(TypedDict):
+    match: MappingExpression
+    pattern: str
+
+
 type MappingExpression = (
     str
     | ConstMappingExpression
@@ -46,6 +51,7 @@ type MappingExpression = (
     | CoalesceMappingExpression
     | JoinMappingExpression
     | LookupMappingExpression
+    | MatchMappingExpression
 )
 
 
