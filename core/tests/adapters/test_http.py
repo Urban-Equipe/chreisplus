@@ -135,6 +135,18 @@ def test_robots_allow_longer_path_overrides_disallow_prefix():
             get(f"{origin}/wp/wp-admin/foo", cfg)
 
 
+def test_robots_403_allows_get():
+    class H(_BodyHandler):
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                self.send_error(403)
+                return
+            super().do_GET()
+
+    with _serve(H) as origin:
+        assert get(f"{origin}/photo.jpg", HttpConfig(rate_limit_seconds=0)) == b"ok"
+
+
 def test_robots_404_allows_get():
     class H(_BodyHandler):
         def do_GET(self) -> None:
