@@ -84,7 +84,9 @@ def _robots_allowed(cfg: HttpConfig, scheme: str, netloc: str, url: str) -> bool
         try:
             body = _http_get(robots_url, cfg)
         except HTTPError as exc:
-            if exc.code != 404:
+            # shortcut: 403 robots.txt counts as missing, same as 404. A host that
+            # answers 403 to block every bot is fetched; disallow that host if it shows up.
+            if exc.code not in {403, 404}:
                 raise
             parser.parse([])
         else:
