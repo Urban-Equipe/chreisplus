@@ -25,6 +25,7 @@ _HTML = re.compile(r"^(.*)::html\s*$")
 _FOLLOWING = re.compile(r"^(.*)::following\(([A-Za-z0-9_-]+)\)\s*$")
 _PRECEDING = re.compile(r"^(.*)::preceding\(([A-Za-z0-9_-]+)\)\s*$")
 _PLUS_ROOT = re.compile(r"^::plus-root\((.+)\)\s*$")
+_TEXTS = re.compile(r"^(.*?)::texts\((.*)\)\s*$")
 _DATED_ITEM = re.compile(r"\d{1,2}\.")
 
 
@@ -613,6 +614,21 @@ def _inner_html(node: Any) -> str:
     return "".join(parts)
 
 
+def _joined_texts(node: Any, css: str, sep: str) -> str | None:
+    if not css:
+        raise ValueError("invalid selector '::texts'")
+    try:
+        found = node.css(css)
+    except Exception as exc:
+        raise ValueError(f"invalid selector {css!r}") from exc
+    parts: list[str] = []
+    for item in found:
+        text = re.sub(r"\s+", " ", item.text(deep=True) or "").strip()
+        if text:
+            parts.append(text)
+    return sep.join(parts) or None
+
+
 def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     stripped = spec.strip()
     if (
@@ -624,6 +640,7 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
                 "::following(",
                 "::preceding(",
                 "::plus-root(",
+                "::texts(",
             )
         )
         > 1
@@ -647,6 +664,9 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     plus_root = _PLUS_ROOT.fullmatch(stripped)
     if plus_root:
         return _plus_root_text(node, plus_root.group(1).strip())
+    texts = _TEXTS.fullmatch(stripped)
+    if texts:
+        return _joined_texts(node, texts.group(1).strip(), texts.group(2))
     following = _FOLLOWING.fullmatch(stripped)
     if following:
         css, attr = following.group(1).strip(), following.group(2)

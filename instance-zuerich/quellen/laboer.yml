@@ -1,0 +1,70 @@
+id: laboer
+name: Programm Labör
+organisation:
+  name: Labör
+  website: https://www.laboer.ch
+  adresse: Affolternstrasse 76, 8050 Zürich
+adapter: crawl
+url: https://www.laboer.ch/programm
+frequenz: taeglich
+entitaet: aktivitaet
+# shortcut: the page has no per-event URL or year; id is date|title|times, year rolls forward in termine
+external_id: id
+item_selector: .programm-item
+selectors:
+  id: ".date-wrapper, h2.programm_titel, .programm_start-end::texts(|)"
+  title: h2.programm_titel
+  karte_datum: .date-wrapper
+  zeit: ".programm_start-end .programm_content-squeezer > p.bold:nth-child(2)::texts(-)"
+  who: h3.by-who_title
+  detail: .desktop-richtext::html
+  tags: "p.filter-by-text::texts(,)"
+  image: img.programm_image::attr(src)
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - who
+      - path: detail
+        transform: html_text
+    separator: "\n"
+  weblokalisierung:
+    const: https://www.laboer.ch/programm
+  adresse:
+    const: Affolternstrasse 76, 8050 Zürich
+  treffpunkt_id:
+    const: tp_laboer
+  kategorien: tags
+  bilder:
+    path: _media.bilder
+kategorien_mapping:
+  "#gestalten": [machen]
+  "#selbermachen": [machen]
+  "#Flicken": [machen]
+  "#Sticken": [machen]
+  "#diy-care": [machen]
+  "#Workshop": [machen]
+  "#Bewegung": [machen]
+  "#Kultur": [machen]
+  "#Konzert": [machen]
+  "#Theater": [machen]
+  "#Theatersport": [machen]
+  "#Improv": [machen]
+  "#Lesung": [lernen]
+  "#Achtsamkeit": [lernen]
+  "#Kinder": [spielen]
+  "#Gemeinschaft": [treffen]
+defaults:
+  kategorien: [treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
