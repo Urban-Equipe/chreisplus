@@ -1,0 +1,46 @@
+id: laboer-treffpunkt
+name: Labör
+organisation:
+  name: Verein Labör
+  website: https://www.laboer.ch
+  adresse: Affolternstrasse 76, 8050 Zürich
+adapter: manuell
+url: https://www.laboer.ch/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: laboer
+    titel: Labör
+    adresse: Affolternstrasse 76, 8050 Zürich
+    website: https://www.laboer.ch/
+mapping:
+  titel: titel
+  adresse: adresse
+  weblokalisierung: website
+  slug:
+    const: laboer
+  kontakt:
+    object:
+      website: website
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+fotos:
+  herkunft: quelle
+  lizenz: urheberrecht-vorbehalten
+  urheber: Verein Labör
+  quelle_url: https://www.laboer.ch
+  dateien:
+    laboer: assets/laboer.jpg
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
