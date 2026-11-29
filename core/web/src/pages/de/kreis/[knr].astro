@@ -252,12 +252,7 @@ void Astro.request.url;
         </section>
         <div class="kreis-hero-filter">
           <FilterBlatt state={heroFilter} base={base} mount="karte" mitWas />
-          <FilterLeiste
-            state={heroFilter}
-            base={base}
-            mount="karte"
-            count={mapFeatures.features.length}
-          />
+          <FilterLeiste state={heroFilter} base={base} />
         </div>
       </main>
       <SiteFuss base={base} />

@@ -1,52 +1,22 @@
 ---
-import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
-import { activeFilterCount, filterSummary } from "../lib/filter/sentence";
+import { activeFilterCount } from "../lib/filter/sentence";
 import type { FilterState } from "../lib/filter/state";
 import { karteFilterPath } from "../lib/karte/paths";
-import { LIST_HEADING, TYPE_LABEL } from "../lib/liste/constants";
-import { resolveInstanceDir } from "../lib/paths";
 import "../styles/filter.css";
 
 interface Props {
   state: FilterState;
   base: string;
-  mount: "karte" | "agenda";
   von?: string | null;
-  count?: number | null;
 }
 
-const { state, base, mount, von = null, count = null } = Astro.props;
-const instanceDir = resolveInstanceDir(
-  process.env.CHREISPLUS_INSTANCE,
-  process.cwd(),
-);
-const quartiere = loadQuartiere(instanceDir);
-const kategorien = loadKategorien(instanceDir);
-const summary = filterSummary({
-  state,
-  mount,
-  count,
-  von,
-  today: "1970-01-01",
-  satzByKey: new Map(kategorien.map((entry) => [entry.key, entry.satzDe])),
-  quartierNameBySlug: new Map(
-    quartiere.map((entry) => [entry.slug, entry.name]),
-  ),
-});
+const { state, base, von = null } = Astro.props;
 const active = activeFilterCount(state, von);
 // why: `?karte=voll` opens the fullscreen map on load, so the link works from Agenda and without JS.
 const karteVollHref =
   state.typ === "aktivitaet"
     ? `${karteFilterPath(state, base)}?karte=voll`
     : null;
-
-function resultLabel(n: number): string {
-  if (state.typ === null) {
-    return n === 1 ? "1 Eintrag" : `${n} Einträge`;
-  }
-  const noun = n === 1 ? TYPE_LABEL[state.typ] : LIST_HEADING[state.typ];
-  return `${n} ${noun}`;
-}
 ---
 
 <div class="filter-leiste">
@@ -79,10 +49,6 @@ function resultLabel(n: number): string {
     <span>Filter</span>
     <span class="filter-leiste__badge" hidden={active === 0}>{active}</span>
   </a>
-  <p class="filter-leiste__text">{summary}</p>
-  {mount === "karte" && count !== null && (
-      <p class="filter-leiste__zahl">{resultLabel(count)}</p>
-    )}
   {karteVollHref !== null && (
       <a
         class="filter-leiste__karte"
