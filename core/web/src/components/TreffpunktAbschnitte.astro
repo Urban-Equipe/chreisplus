@@ -37,7 +37,7 @@ function parts(value: string | MerkmalValuePart[]): MerkmalValuePart[] {
 <div class="detail-abschnitte">
   {beschreibung !== null && (
     <details class="detail-abschnitt">
-      <summary><h2>Beschreibung</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
+      <summary data-pagefind-ignore><h2>Beschreibung</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
       <div class="detail-abschnitt__inhalt detail-abschnitt__inhalt--prosa">
         <BeschreibungProse text={beschreibung} clamp={false} />
       </div>
@@ -46,7 +46,7 @@ function parts(value: string | MerkmalValuePart[]): MerkmalValuePart[] {
 
   {oeffnungszeiten.length > 0 && (
     <details class="detail-abschnitt">
-      <summary><h2>Öffnungszeiten</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
+      <summary data-pagefind-ignore><h2>Öffnungszeiten</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
       <div class="detail-abschnitt__inhalt">
         {oeffnungszeiten.map((plan) => (
           <div class="detail-abschnitt__gruppe">
@@ -68,7 +68,7 @@ function parts(value: string | MerkmalValuePart[]): MerkmalValuePart[] {
 
   {ausstattung.length > 0 && (
     <details class="detail-abschnitt">
-      <summary><h2>Ausstattung</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
+      <summary data-pagefind-ignore><h2>Ausstattung</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
       <div class="detail-abschnitt__inhalt">
         <dl class="detail-fakten">
           {ausstattung.map((merkmal) => (
@@ -98,7 +98,7 @@ function parts(value: string | MerkmalValuePart[]): MerkmalValuePart[] {
 
   {zugang !== null && (
     <details class="detail-abschnitt" id="zugaenglichkeit">
-      <summary><h2>Zugänglichkeit</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
+      <summary data-pagefind-ignore><h2>Zugänglichkeit</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
       <div class="detail-abschnitt__inhalt detail-zugang">
         {zugang.bedarfe.length > 0 && (
           <ul class="detail-zugang__bedarfe">
@@ -162,7 +162,7 @@ function parts(value: string | MerkmalValuePart[]): MerkmalValuePart[] {
 
   {kontakt !== null && (
     <details class="detail-abschnitt">
-      <summary><h2>Kontakt</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
+      <summary data-pagefind-ignore><h2>Kontakt</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
       <div class="detail-abschnitt__inhalt">
         <dl class="detail-fakten">
           {kontakt.website !== null && (

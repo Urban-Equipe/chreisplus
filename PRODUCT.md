@@ -47,6 +47,7 @@ Open (not confirmed as standing product rules in this interview):
 
 - Name: Chreis+ (display), chreisplus (code).
 - Do not load assets from foreign hosts.
+- Separate items on one line with " | ", never with a middle dot (see DESIGN.md, The Pipe Separator Rule).
 - Do not invent customers, usage numbers, press, or testimonials.
 
 ## Evidence on Hand

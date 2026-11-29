@@ -4,6 +4,7 @@ import { externalLinkAttrs } from "../lib/external-link";
 // Organisation box (spec 2026-11-11 «Detailseiten B2», §5.2). Rendered twice:
 // in the aside on wide screens and after the main content on narrow ones, so
 // reading and tab order always follow the visual order. CSS shows one.
+// Search indexes the aside copy only.
 interface Props {
   ort: "seite" | "haupt";
   name: string;
@@ -17,11 +18,12 @@ const titelId = `detail-org-titel-${ort}`;
 <section
   class:list={["detail-box", "detail-org", `detail-org--${ort}`]}
   aria-labelledby={titelId}
+  data-pagefind-ignore={ort === "haupt" ? "" : undefined}
 >
-  <h2 id={titelId}>Organisiert von</h2>
+  <h2 id={titelId} data-pagefind-ignore>Organisiert von</h2>
   <p class="detail-org__name">{name}</p>
   {website !== null && (
-    <dl class="detail-org__dl">
+    <dl class="detail-org__dl" data-pagefind-ignore>
       <dt>Website</dt>
       <dd>
         <a class="marker-link" href={website.href} {...externalLinkAttrs(website.href, Astro.url.href)}>{website.label}</a>

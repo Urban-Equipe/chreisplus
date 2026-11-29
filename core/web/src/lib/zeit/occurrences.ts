@@ -79,3 +79,38 @@ export function occurrences(
     return [];
   }
 }
+
+/** How an RRULE series ends, as a Zurich calendar day. */
+export type SeriesEnd = {
+  /** `YYYY-MM-DD` of the last occurrence's end, or null when the rule never ends. */
+  lastDay: string | null;
+};
+
+function floatingDay(floating: Date): string {
+  return floating.toISOString().slice(0, 10);
+}
+
+/**
+ * The last day of a machine-rule series (`COUNT` or `UNTIL`), expanded the way the agenda
+ * expands it. Null when the entity is no RRULE series or the rule cannot be read.
+ */
+export function seriesEnd(entity: JoinedEntity): SeriesEnd | null {
+  if (entity.entitaet !== "aktivitaet") return null;
+  const rule = rruleValue(entity.wiederholung);
+  const start = parseInstant(entity.start);
+  if (rule === null || start === null) return null;
+  const ende = parseInstant(entity.ende);
+  const duration = ende === null ? 0 : ende.getTime() - start.getTime();
+  try {
+    const set = rrulestr(rule, { dtstart: floatingFromInstant(start) });
+    if (set.options.count == null && set.options.until == null) {
+      return { lastDay: null };
+    }
+    const all = set.all();
+    const last = all.at(-1) ?? floatingFromInstant(start);
+    // Floating dates carry the Zurich wall clock in their UTC fields.
+    return { lastDay: floatingDay(new Date(last.getTime() + duration)) };
+  } catch {
+    return null;
+  }
+}

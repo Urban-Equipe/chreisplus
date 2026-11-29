@@ -657,7 +657,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expectDetailB2Shell(parkHtml);
       expect(parkHtml).toContain('lang="de"');
       expect(parkHtml).toContain(
-        '<h1><span class="visually-hidden">Treffpunkt: </span>Park</h1>',
+        '<h1><span class="visually-hidden" data-pagefind-ignore>Treffpunkt: </span>Park</h1>',
       );
       expect(parkHtml).toContain("https://example.org/park");
       expect(parkHtml).toMatch(

@@ -47,11 +47,8 @@ const jsonLd = buildSucheJsonLd(base, site);
             Suchbegriff eingeben.
           </p>
           <p class="suche-keine" id="suche-keine" hidden aria-live="polite"></p>
-          <ul
-            class="suche-treffer"
-            id="suche-ergebnisse"
-            aria-live="polite"
-          ></ul>
+          <p class="suche-status" id="suche-status" aria-live="polite"></p>
+          <div class="suche-gruppen" id="suche-ergebnisse"></div>
         </main>
         <SiteFuss base={base} />
       </div>

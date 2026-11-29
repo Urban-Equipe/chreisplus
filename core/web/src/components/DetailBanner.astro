@@ -21,12 +21,12 @@ const layout = bannerSmileyLayout(entityId);
 ---
 
 {image.kind === "url" ? (
-  <div class="detail-banner detail-banner--foto">
+  <div class="detail-banner detail-banner--foto" data-pagefind-ignore>
     <img class="detail-banner__bild" src={image.src} alt={image.alt} />
     <BildNachweis nachweis={nachweis} pageUrl={pageUrl} />
   </div>
 ) : (
-  <div class="detail-banner detail-banner--smiley" data-smiley={layout} aria-hidden="true">
+  <div class="detail-banner detail-banner--smiley" data-smiley={layout} aria-hidden="true" data-pagefind-ignore>
     <Fragment set:html={bannerSmileySvg(layout, "wide")} />
     <Fragment set:html={bannerSmileySvg(layout, "narrow")} />
   </div>

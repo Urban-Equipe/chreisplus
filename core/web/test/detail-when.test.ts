@@ -33,13 +33,17 @@ describe("detail pages B2 source", () => {
 
   it("puts the date into the strip and nothing above the title", () => {
     expect(aktivitaet).toContain('aria-label="Datum und Zeit"');
+    // The hidden type prefix stays out of the search index and keeps its space.
     expect(aktivitaet).toContain(
-      '<span class="visually-hidden">Aktivität: </span>',
+      '<span class="visually-hidden" data-pagefind-ignore',
     );
+    expect(aktivitaet).toContain('>{"Aktivität: "}</span');
     expect(treffpunkt).toContain('aria-label="Art des Treffpunkts"');
+    // The hidden type prefix stays out of the search index and keeps its space.
     expect(treffpunkt).toContain(
-      '<span class="visually-hidden">Treffpunkt: </span>',
+      '<span class="visually-hidden" data-pagefind-ignore',
     );
+    expect(treffpunkt).toContain('>{"Treffpunkt: "}</span');
     expect(aktivitaet).not.toContain("detail-when");
     // Written recurrence alone still gets the strip.
     expect(aktivitaet).toContain("(when !== null || wiederholung !== null) &&");
@@ -81,7 +85,7 @@ describe("detail pages B2 HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       /<time datetime="2026-09-01T18:00:00\+02:00">18:00<\/time>–<time datetime="2026-09-01T18:45:00\+02:00">18:45<\/time>/,
     );
     expect(woche).toMatch(
-      /<h1[^>]*>\s*<span class="visually-hidden">Aktivität: <\/span>Wöchentlich/,
+      /<h1[^>]*>\s*<span class="visually-hidden" data-pagefind-ignore>Aktivität: <\/span>Wöchentlich/,
     );
 
     // Aktionen box with the .ics button, Hervorheben and Teilen.
