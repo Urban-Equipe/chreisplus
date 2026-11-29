@@ -319,7 +319,7 @@ describe("strip markup and CSS", () => {
   it("shortens the attribution to one line below 64rem", () => {
     expect(astro).toContain('href="https://www.openstreetmap.org/copyright"');
     expect(astro).toContain("OpenStreetMap-Mitwirkende</a");
-    expect(astro).toContain("(ODbL) · Protomaps");
+    expect(astro).toContain("(ODbL) | Protomaps");
     expect(astro).not.toContain("©");
     expect(css).toMatch(/\.karte-attribution__kurz\s*\{[^}]*display:\s*none/s);
     expect(css).toMatch(

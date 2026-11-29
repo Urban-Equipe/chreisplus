@@ -521,7 +521,7 @@ def test_pipeline_applies_termine_and_treffpunkt_and_kategorien():
     )
 
     assert not isinstance(result, TransformError), result
-    assert result.document["wiederholung"] == "montags 10:00–11:00 · 2 Termine"
+    assert result.document["wiederholung"] == "montags 10:00–11:00 | 2 Termine"
     assert result.document["treffpunkt_id"] == "tp_gz-oerlikon"
     assert result.document["kategorien"] == ["meet"]
     assert result.document["titel"] == {"de": "Yoga"}
@@ -719,7 +719,7 @@ def test_occurrences_set_wiederholung(tmp_path: Path):
     outcome = transform_record(raw, source, INSTANCE, now_iso=NOW)
     assert isinstance(outcome, TransformOutcome)
     assert outcome.document["start"] is None
-    assert outcome.document["wiederholung"] == "mittwochs 15:00–16:00 · 2 Termine"
+    assert outcome.document["wiederholung"] == "mittwochs 15:00–16:00 | 2 Termine"
 
 
 def test_missing_name_with_replace_titel_rejects_the_treffpunkt():

@@ -278,7 +278,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(karte).toContain('aria-haspopup="dialog"');
     expect(karte).toContain('aria-expanded="false"');
     expect(karte).toContain('aria-label="2 Filter aktiv"');
-    expect(karte).toContain("Karte · Enge · Spielen");
+    expect(karte).toContain("Karte | Enge | Spielen");
     expect(karte).toContain("18 Treffpunkte");
     expect(karte).toContain("filter-leiste__zahl");
 
@@ -288,7 +288,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       von: null,
       count: 142,
     });
-    expect(agenda).toContain("Agenda · Kreis 2");
+    expect(agenda).toContain("Agenda | Kreis 2");
     expect(agenda).toContain('aria-label="1 Filter aktiv"');
     expect(agenda).not.toContain("filter-leiste__zahl");
     expect(agenda).not.toContain("142");

@@ -49,7 +49,7 @@ def test_same_weekday_time_compact_wiederholung():
     r = apply_termine(termine_html=TABLE_RHYTHM)
     assert r.start is None
     assert r.ende is None
-    assert r.wiederholung == "montags 10:15–11:15 · 3 Termine"
+    assert r.wiederholung == "montags 10:15–11:15 | 3 Termine"
 
 
 def test_mixed_termine_summary():
@@ -133,7 +133,7 @@ def test_series_popover_ignores_karte_datum():
         karte_datum="Di. 1.09.2026 19:30 –21:30 Uhr",
     )
     assert r.start is None
-    assert r.wiederholung == "montags 10:15–11:15 · 3 Termine"
+    assert r.wiederholung == "montags 10:15–11:15 | 3 Termine"
 
 
 def test_nextdate2_beats_karte_datum():
@@ -461,7 +461,7 @@ def test_same_weekday_clock_compact_wiederholung():
     )
     assert result.start is None
     assert result.ende is None
-    assert result.wiederholung == "mittwochs 15:00–16:00 · 2 Termine"
+    assert result.wiederholung == "mittwochs 15:00–16:00 | 2 Termine"
 
 
 def test_mixed_occurrences_summary():
@@ -472,7 +472,7 @@ def test_mixed_occurrences_summary():
         ]
     )
     assert result.start is None
-    assert result.wiederholung == "mehrere Termine (2) · 23.09.2026–24.09.2026"
+    assert result.wiederholung == "mehrere Termine (2) | 23.09.2026–24.09.2026"
 
 
 def test_empty_occurrences_raises():

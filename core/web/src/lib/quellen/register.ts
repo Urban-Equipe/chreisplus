@@ -195,7 +195,7 @@ export function formatErfassteEntitaeten(
       parts.push(`${n} ${LIST_HEADING[type]}`);
     }
   }
-  return parts.length === 0 ? null : parts.join(" · ");
+  return parts.length === 0 ? null : parts.join(" | ");
 }
 
 export function loadQuellenverzeichnis(

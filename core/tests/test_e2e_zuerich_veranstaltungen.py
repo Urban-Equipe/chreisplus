@@ -82,7 +82,7 @@ def test_offline_veranstaltungen_writes_valid_activities_idempotently(tmp_path: 
     serie = docs["stadt-zuerich-veranstaltungen:/de/aktuell/serie-alpha.html"]
     assert serie["titel"] == {"de": "Serie Alpha"}
     assert serie["start"] is None
-    assert serie["wiederholung"] == "mehrere Termine (2) · 23.09.2026–24.09.2026"
+    assert serie["wiederholung"] == "mehrere Termine (2) | 23.09.2026–24.09.2026"
     assert serie["kategorien"] == ["lernen"]
     assert serie["weblokalisierung"].startswith("https://www.stadt-zuerich.ch/")
     assert serie["adresse"] is None

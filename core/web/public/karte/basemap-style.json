@@ -6,7 +6,7 @@
     "basemap": {
       "type": "vector",
       "url": "pmtiles://__BASE__/karte/basemap.pmtiles",
-      "attribution": "OpenStreetMap-Mitwirkende (ODbL) · Protomaps"
+      "attribution": "OpenStreetMap-Mitwirkende (ODbL) | Protomaps"
     }
   },
   "layers": [

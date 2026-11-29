@@ -74,9 +74,9 @@ describe.skipIf(!beispiel)(
         join(clientDist, "de/treffpunkt/nullpunkt-d989c64a/index.html"),
         "utf8",
       );
-      // B2 source row: "Stand … · Quelle <link>" (spec 2026-11-11 §3.5).
+      // B2 source row: "Stand … | Quelle <link>" (spec 2026-11-11 §3.5).
       expect(nullpunktHtml).toMatch(
-        /class="detail-quellen__stand">[\s\S]*? · Quelle <a class="marker-link" href="https:\/\/example\.org" target="_blank" rel="noopener noreferrer">example\.org<\/a>/,
+        /class="detail-quellen__stand">[\s\S]*?<span aria-hidden="true">\|<\/span> Quelle <a class="marker-link" href="https:\/\/example\.org" target="_blank" rel="noopener noreferrer">example\.org<\/a>/,
       );
       expect(nullpunktHtml).not.toContain("file:treffpunkte.json");
       const nullpunktKorrektur = nullpunktHtml.slice(

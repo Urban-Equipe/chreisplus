@@ -64,8 +64,8 @@ describe("kreisChoiceLabel", () => {
   it("names the Kreis from its Quartiere", () => {
     expect(kreisQuartierNames(4, named)).toEqual(["Aussersihl", "Hard"]);
     expect(kreisQuartierNames(9, named)).toEqual([]);
-    expect(kreisChoiceLabel(4, named)).toBe("Kreis 4 · Aussersihl, Hard");
-    expect(kreisChoiceLabel(1, named)).toBe("Kreis 1 · Altstadt");
+    expect(kreisChoiceLabel(4, named)).toBe("Kreis 4 | Aussersihl, Hard");
+    expect(kreisChoiceLabel(1, named)).toBe("Kreis 1 | Altstadt");
     expect(kreisChoiceLabel(9, named)).toBe("Kreis 9");
   });
 });

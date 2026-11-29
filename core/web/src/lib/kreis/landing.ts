@@ -70,7 +70,7 @@ export function kreisChoiceLabel(
   if (names.length === 0) {
     return `Kreis ${knr}`;
   }
-  return `Kreis ${knr} · ${names.join(", ")}`;
+  return `Kreis ${knr} | ${names.join(", ")}`;
 }
 
 export function kreisQueryTarget(

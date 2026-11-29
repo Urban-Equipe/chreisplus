@@ -266,7 +266,7 @@ Regenerate the style with `npm run karte:style` after changing flavour or langua
 
 If the archive filename changes, update `public/karte/basemap-style.json`; the
 client reads the filename from the style source URL. Attribution is
-`OpenStreetMap-Mitwirkende (ODbL) · Protomaps`.
+`OpenStreetMap-Mitwirkende (ODbL) | Protomaps`.
 
 When a map has no pins, its initial bounds come from the instance's
 `geo/quartiere.geojson`. If that file contains no usable coordinates, the
