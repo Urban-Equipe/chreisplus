@@ -51,7 +51,7 @@ describe("filter.css", () => {
       join(webRoot, "src/components/FilterBlatt.astro"),
       "utf8",
     );
-    expect(blatt).toContain('<h2 class="filter-blatt__titel">Filter</h2>');
+    expect(blatt).toContain('<h2 class="filter-blatt__titel">{sheetTitle}</h2>');
     expect(css).toMatch(/\.filter-blatt__titel\s*\{[^}]*font-size:\s*1\.5rem/s);
     expect(css).toMatch(/\.filter-blatt__titel\s*\{[^}]*font-weight:\s*900/s);
     expect(css).toMatch(

@@ -60,6 +60,36 @@ html {
     border-color 180ms ease;
 }
 
+/* The Abo bell: narrow only, framed like the menu button beside it. From
+   64rem the text button sits next to the filter sentence instead. */
+.site-header__abo {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #000000);
+  box-sizing: border-box;
+  color: var(--color-ink, #000000);
+  display: none;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  transition: background-color 180ms ease;
+}
+
+.site-header__abo svg {
+  block-size: 1.375rem;
+  inline-size: 1.375rem;
+}
+
+.site-header__abo:hover,
+.site-header__abo[aria-expanded="true"] {
+  background: var(--color-primary, #7ec8e6);
+}
+
+.site-header__abo:focus-visible {
+  outline: 3px solid var(--color-ink, #000000);
+  outline-offset: 2px;
+}
+
 .site-menu__toggle:hover,
 .site-menu__toggle[aria-expanded="true"] {
   background: var(--color-primary, #000000);
@@ -511,6 +541,26 @@ html {
 
   .site-header:has(.site-header__ansicht) .site-menu__toggle {
     grid-column: 3;
+  }
+
+  .site-header:has(.site-header__abo) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .site-header__abo {
+    display: inline-flex;
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    z-index: 6;
+  }
+
+  .site-header:has(.site-header__abo) .site-menu__toggle {
+    grid-column: 3;
+  }
+
+  .site-header:has(.site-menu__toggle[aria-expanded="true"]) .site-header__abo {
+    visibility: hidden;
   }
 
   .site-header:has(.site-menu__toggle[aria-expanded="true"]) {

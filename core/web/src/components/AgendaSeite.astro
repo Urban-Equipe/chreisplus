@@ -143,6 +143,7 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
         filterState={state}
         view="agenda"
         ansichtImKopf={aktivitaet ? false : undefined}
+        abo={aktivitaet}
       />
       <main id="inhalt" tabindex="-1">
         {aktivitaet ? (

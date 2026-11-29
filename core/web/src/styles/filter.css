@@ -61,6 +61,13 @@ html:has(.filter-leiste :focus) {
   white-space: nowrap;
 }
 
+/* Narrow: the Abo opener is the bell in the header. */
+@media (max-width: 63.999rem) {
+  .satz-kopf__abo {
+    display: none;
+  }
+}
+
 .satz-titel[data-mount="agenda"] {
   font-size: 1.5rem;
 }
@@ -523,7 +530,7 @@ html:has(.filter-leiste :focus) {
   top: auto;
 }
 
-/* The section legend stands in for the hidden "Filter" title. */
+/* The section legend stands in for the hidden sheet title. */
 .filter-blatt[data-fokus] [data-filter-section] > legend {
   font-size: 1.5rem;
   margin-block-end: 1rem;

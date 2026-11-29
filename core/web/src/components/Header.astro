@@ -19,6 +19,8 @@ interface Props {
   view?: "liste" | "karte" | "agenda";
   /** `false` hides AnsichtNav. Omitted keeps today's rule. */
   ansichtImKopf?: boolean;
+  /** Narrow screens: the Abo opener as a bell next to the menu. */
+  abo?: boolean;
 }
 
 const {
@@ -28,6 +30,7 @@ const {
   searchFormId,
   view,
   ansichtImKopf: ansichtImKopfProp,
+  abo = false,
 } = Astro.props;
 const ansichtImKopf =
   ansichtImKopfProp ??
@@ -86,6 +89,24 @@ function groupClass(typ: PortalType): string {
     <div class="site-header__ansicht">
       <AnsichtNav current={view} state={filterState} base={base} />
     </div>
+  )}
+
+  {abo && (
+    <a
+      class="site-header__abo"
+      href="#abo-blatt"
+      data-abo-oeffnen
+      aria-label="Diese Auswahl abonnieren"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        />
+      </svg>
+    </a>
   )}
 
   <button
