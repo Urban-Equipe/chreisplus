@@ -99,9 +99,34 @@ function zurichStartSeconds(instant: Date): number {
   return parts.hour * 3600 + parts.minute * 60 + parts.second;
 }
 
+/**
+ * True when the row has a real start clock on the day it is listed under. A date-only range,
+ * a span that began on an earlier day, or a date without a clock has none: its card reads
+ * "bis Do 31.12." or shows no time, so it sorts after the timed cards of that day.
+ */
+function startsOnListedDay(row: AgendaRow): boolean {
+  if (dayKey(row.occurrence.start) !== row.dayKey) return false;
+  const { hour, minute, second } = getZurichParts(row.occurrence.start);
+  return hour !== 0 || minute !== 0 || second !== 0;
+}
+
 function compareAgendaRows(a: AgendaRow, b: AgendaRow): number {
   if (a.dayKey !== b.dayKey) {
     return a.dayKey < b.dayKey ? -1 : 1;
+  }
+
+  const aTimed = startsOnListedDay(a);
+  const bTimed = startsOnListedDay(b);
+  if (aTimed !== bTimed) {
+    return aTimed ? -1 : 1;
+  }
+  if (!aTimed) {
+    // Ranges: the one ending soonest first; no end last.
+    const aEnde = a.occurrence.ende?.getTime() ?? Number.POSITIVE_INFINITY;
+    const bEnde = b.occurrence.ende?.getTime() ?? Number.POSITIVE_INFINITY;
+    if (aEnde !== bEnde) {
+      return aEnde < bEnde ? -1 : 1;
+    }
   }
 
   const clock =
