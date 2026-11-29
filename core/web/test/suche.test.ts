@@ -198,6 +198,19 @@ describe("search hit facts", () => {
     });
   });
 
+  it("keeps a multi-day span with daily hours a date range, not a series", () => {
+    const ausstellung = entity({
+      entitaet: "aktivitaet",
+      titel: { de: "Ausstellung" },
+      start: "2026-11-25T08:00:00+01:00",
+      ende: "2026-12-10T17:00:00+01:00",
+    });
+    const meta = sucheMeta(ausstellung, byId);
+    expect(meta.serie).toBeUndefined();
+    expect(meta.datum).toBe("Mi 25.11. – Do 10.12.2026");
+    expect(meta.bis).toBe("2026-12-10");
+  });
+
   it("prefers the Treffpunkt as place and takes its Quartier", () => {
     const kurs = entity({
       entitaet: "aktivitaet",
