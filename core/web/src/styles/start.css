@@ -19,8 +19,19 @@
   letter-spacing: -0.03em;
   line-height: 0.95;
   margin: 0;
+  scroll-margin-top: calc(var(--site-header-offset, 0px) + 0.75rem);
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.start-page .start-hero__karte,
+.start-page .start-hero__karte > figcaption {
+  margin: 0;
+  padding: 0;
+}
+
+#start-kopie {
+  scroll-margin-top: calc(var(--site-header-offset, 0px) + 0.75rem);
 }
 
 .start-hero h1#start-was,

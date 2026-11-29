@@ -122,10 +122,11 @@ void Astro.request.url;
 ---
 
 <!doctype html>
-<html lang="de">
+<html lang="de-CH">
   <head>
     <DetailHead
-      title={pageName}
+      title="Startseite"
+      titleLang="de-CH"
       description={startCopy?.untertitel ?? "Aktivitäten und Treffpunkte."}
       canonical={canonical}
       jsonLd={jsonLd === null ? undefined : jsonLd}
@@ -138,96 +139,104 @@ void Astro.request.url;
       <Header base={base} activeType={null} />
       <main id="inhalt" tabindex="-1">
         <div class="start-hero">
-          <Karte
-            featuresJson={JSON.stringify(mapFeatures)}
-            styleUrl={`${base}karte/basemap-style.json`}
-            initialBounds={mapBounds}
-            mode="area"
-            layout="hero-start"
-            listHint={false}
-            ortKoepfeJson={ortKoepfeJson}
-          >
-            {poster !== null && (
-              <img
-                slot="poster"
-                class="start-hero__poster"
-                data-karte-poster
-                src={poster}
-                alt=""
-                width="3360"
-                height="1890"
-                draggable="false"
-                decoding="async"
-                fetchpriority="high"
+          <figure class="start-hero__karte">
+            <a class="skip-link" href="#start-kopie">Karte überspringen</a>
+            <Karte
+              featuresJson={JSON.stringify(mapFeatures)}
+              styleUrl={`${base}karte/basemap-style.json`}
+              initialBounds={mapBounds}
+              mode="area"
+              layout="hero-start"
+              listHint={false}
+              ortKoepfeJson={ortKoepfeJson}
+            >
+              {poster !== null && (
+                <img
+                  slot="poster"
+                  class="start-hero__poster"
+                  data-karte-poster
+                  src={poster}
+                  alt="Karte"
+                  width="3360"
+                  height="1890"
+                  draggable="false"
+                  decoding="async"
+                  fetchpriority="high"
+                />
+              )}
+              <FilterBlatt
+                slot="filter"
+                state={heroFilter}
+                base={base}
+                mount="karte"
+                mitWas
               />
-            )}
-            <FilterBlatt
-              slot="filter"
-              state={heroFilter}
-              base={base}
-              mount="karte"
-              mitWas
-            />
-            <FilterLeiste slot="filter" state={heroFilter} mount="karte" />
-            <KartenAuswahl slot="auswahl" />
-          </Karte>
-          <div class="start-hero__copy">
-            {startCopy !== null && (
+              <FilterLeiste slot="filter" state={heroFilter} mount="karte" />
+              <KartenAuswahl slot="auswahl" />
+            </Karte>
+            <div class="start-hero__copy" id="start-kopie" tabindex="-1">
+              {startCopy !== null && (
             <>
-              <h1 id="start-titel"><span class="start-titel__mark">{startCopy.titel}</span></h1>
+              <h1 id="start-titel" lang="de-CH" tabindex="-1"><span class="start-titel__mark">{startCopy.titel}</span></h1>
               <p class="start-hero__lead">{startCopy.untertitel}</p>
             </>
           )}
-            <form class="start-form" method="get">
-              {startCopy === null ? (
-              <h1 id="start-was">{CITY_START_NAME}</h1>
+              <form class="start-form" method="get">
+                {startCopy === null ? (
+              <h1 id="start-was" lang="de-CH" tabindex="-1">{CITY_START_NAME}</h1>
             ) : (
               <span class="start-was" id="start-was">{CITY_START_NAME}</span>
             )}
-              <span class="start-select-wrap">
-                <select
-                  id="start-kreis"
-                  class="start-select"
-                  name="kreis"
-                  aria-label="Kreis"
-                >
-                  <option value="" selected>Kreis wählen</option>
-                  {kreise.map((knr) => (
+                <span class="start-select-wrap">
+                  <select
+                    id="start-kreis"
+                    class="start-select"
+                    name="kreis"
+                    aria-label="Kreis"
+                  >
+                    <option value="" selected>Kreis wählen</option>
+                    {kreise.map((knr) => (
                   <option value={String(knr)} data-href={kreisLandingPath(knr, base)}>
                     {kreisChoiceLabel(knr, quartiere)}
                   </option>
                 ))}
-                </select>
-                <svg
-                  class="start-select-chevron"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 12 8"
-                  aria-hidden="true"
-                  focusable="false"
+                  </select>
+                  <svg
+                    class="start-select-chevron"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 12 8"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M1.8 1.6 6 6.4 10.2 1.6"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    ></path>
+                  </svg>
+                </span>
+                <button
+                  class="start-go"
+                  type="submit"
+                  aria-label="Kreis öffnen"
                 >
-                  <path
-                    d="M1.8 1.6 6 6.4 10.2 1.6"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  ></path>
-                </svg>
-              </span>
-              <button class="start-go" type="submit" aria-label="Kreis öffnen">
-                <NavArrow />
-              </button>
-            </form>
-          </div>
-          <ul class="start-legende">
-            {ENTITY_TYPE_KEYS.filter((type) => typeCounts[type] > 0).map((type) => (
+                  <NavArrow />
+                </button>
+              </form>
+            </div>
+            <figcaption>
+              <ul class="start-legende">
+                {ENTITY_TYPE_KEYS.filter((type) => typeCounts[type] > 0).map((type) => (
               <li>
                 <span
                   class:list={[
                     "start-legende__punkt",
                     `start-legende__punkt--${type}`,
                   ]}
+                  aria-hidden="true"
                 ></span>
                 <span class="start-legende__name">
                   {LIST_HEADING[type as ListType]}
@@ -235,7 +244,9 @@ void Astro.request.url;
                 <span class="start-legende__zahl">{typeCounts[type]}</span>
               </li>
             ))}
-          </ul>
+              </ul>
+            </figcaption>
+          </figure>
         </div>
         <StartHighlight />
         <section
