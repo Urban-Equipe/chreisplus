@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   activeFilterCount,
   filterSentence,
-  filterSummary,
   type SentencePart,
 } from "../src/lib/filter/sentence";
 import type { FilterState } from "../src/lib/filter/state";
@@ -292,42 +291,6 @@ describe("filterSentence", () => {
       textPart(" zu "),
       valuePart("allen Themen", "kategorie", "Kategorie ändern: alle Themen"),
     ]);
-  });
-});
-
-describe("filterSummary", () => {
-  it("joins mount, place pieces, and category labels", () => {
-    expect(
-      filterSummary({
-        state: bare({
-          typ: "aktivitaet",
-          kreis: 2,
-          quartier: "enge",
-          kategorien: ["spielen"],
-        }),
-        mount: "karte",
-        count: 18,
-        von: null,
-        today,
-        satzByKey: zuerichSatz,
-        quartierNameBySlug: quartierNames,
-        kreisByQuartierSlug: kreisByQuartier,
-      }),
-    ).toBe("Karte | Kreis 2 | Enge | Spielen");
-  });
-
-  it("joins multiple category labels in state order", () => {
-    expect(
-      filterSummary({
-        state: bare({ kategorien: ["essen", "spielen"] }),
-        mount: "agenda",
-        count: null,
-        von: "2026-11-05",
-        today,
-        satzByKey: zuerichSatz,
-        quartierNameBySlug: quartierNames,
-      }),
-    ).toBe("Agenda | Essen | Spielen");
   });
 });
 

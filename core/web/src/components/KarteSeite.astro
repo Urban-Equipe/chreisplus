@@ -205,7 +205,7 @@ const count = filtered.length;
         {satz ? (
           <>
             <FilterBlatt state={state} base={base} mount="karte" />
-            <FilterLeiste state={state} base={base} mount="karte" count={count} />
+            <FilterLeiste state={state} base={base} />
           </>
         ) : (
           <KategorieLeiste state={state} base={base} current="karte" />

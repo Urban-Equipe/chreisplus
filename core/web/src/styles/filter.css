@@ -195,22 +195,6 @@ html:has(.filter-leiste :focus) {
   display: none;
 }
 
-.filter-leiste__text {
-  font-size: 0.875rem;
-  font-weight: 400;
-  margin: 0;
-  min-width: 0;
-}
-
-.filter-leiste__text::first-line {
-  font-weight: 900;
-}
-
-.filter-leiste__zahl {
-  display: none;
-  margin: 0;
-}
-
 /* Secondary button, right-bound: the Aktivitäten list or agenda opens on the fullscreen map. */
 .filter-leiste__karte {
   align-items: center;
@@ -252,27 +236,6 @@ html:has(.karte-wrap--vollbild) .filter-leiste__karte {
 
 .filter-leiste__oeffnen {
   flex: none;
-}
-
-/* Phones: Filter and Auf Karte anzeigen fill the bar; the sentence above already says what is chosen. */
-@media (max-width: 35.999rem) {
-  .filter-leiste:has(.filter-leiste__karte) .filter-leiste__text {
-    block-size: 1px;
-    clip-path: inset(50%);
-    inline-size: 1px;
-    overflow: hidden;
-    position: absolute;
-    white-space: nowrap;
-  }
-}
-
-html:has(.karte-wrap--vollbild) .filter-leiste .filter-leiste__text {
-  block-size: auto;
-  clip-path: none;
-  inline-size: auto;
-  overflow: visible;
-  position: static;
-  white-space: normal;
 }
 
 .page-shell:has(> .site-fuss):has(.filter-leiste) > .site-fuss {
@@ -625,22 +588,6 @@ html:has(.karte-wrap--vollbild) .filter-leiste .filter-leiste__text {
       96 / 175
     );
     margin-bottom: calc(204px - 136px - 1lh);
-  }
-
-  .filter-leiste__text,
-  .filter-leiste__text::first-line {
-    font-size: 1rem;
-    font-weight: 400;
-  }
-
-  .filter-leiste__zahl {
-    display: block;
-    font-size: 1rem;
-    font-weight: 400;
-    margin-inline-start: auto;
-  }
-  .filter-leiste__zahl + .filter-leiste__karte {
-    margin-inline-start: 0;
   }
 }
 

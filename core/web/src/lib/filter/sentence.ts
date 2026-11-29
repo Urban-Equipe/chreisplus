@@ -279,30 +279,6 @@ function ressourcenSentence(
   return parts;
 }
 
-export function filterSummary(args: FilterSentenceArgs): string {
-  const { state, mount, quartierNameBySlug, satzByKey } = args;
-  const labels = labelByKeyFromSatz(satzByKey);
-
-  const pieces: string[] = [
-    mount === "karte"
-      ? "Karte"
-      : mount === "agenda"
-        ? "Agenda"
-        : LIST_HEADING.ressource,
-  ];
-  if (state.kreis !== null) {
-    pieces.push(`Kreis ${state.kreis}`);
-  }
-  if (state.quartier !== null) {
-    const name = quartierNameBySlug.get(state.quartier) ?? state.quartier;
-    pieces.push(name);
-  }
-  for (const key of state.kategorien) {
-    pieces.push(labels.get(key) ?? key);
-  }
-  return pieces.join(" | ");
-}
-
 export function activeFilterCount(
   state: FilterState,
   von: string | null,
