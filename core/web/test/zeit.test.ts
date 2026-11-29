@@ -739,10 +739,10 @@ describe("daily hours from a multi-day span", () => {
     ).toBeNull();
   });
 
-  it("gives the span's last day as the series end", () => {
+  it("is no series end, so search keeps the date range", () => {
     expect(
       seriesEnd(span("2026-11-25T08:00:00+01:00", "2026-12-10T17:00:00+01:00")),
-    ).toEqual({ lastDay: "2026-12-10" });
+    ).toBeNull();
   });
 });
 

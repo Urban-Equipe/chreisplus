@@ -139,13 +139,14 @@ function floatingDay(floating: Date): string {
 }
 
 /**
- * The last day of a series (`COUNT` or `UNTIL`), expanded the way the agenda expands it,
- * including daily hours read from a multi-day span. Null for a one-off or an unreadable rule.
+ * The last day of a machine-rule series (`COUNT` or `UNTIL`), expanded the way the agenda
+ * expands it. Null for a one-off, an unreadable rule, and daily hours read from a multi-day
+ * span: search shows those as their date range, not as a regular series.
  */
 export function seriesEnd(entity: JoinedEntity): SeriesEnd | null {
   const shape = seriesShape(entity);
   const start = parseInstant(entity.start);
-  if (shape === null || start === null) return null;
+  if (shape === null || shape.implied || start === null) return null;
   const duration =
     shape.firstEnde === null ? 0 : shape.firstEnde.getTime() - start.getTime();
   try {
