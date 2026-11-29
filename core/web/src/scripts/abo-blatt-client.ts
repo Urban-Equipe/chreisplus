@@ -110,7 +110,21 @@ function init(): void {
     });
   }
 
+  // why: bell and sentence button swap at 64rem; a resize can hide the one that opened the panel.
+  const followVisible = (): void => {
+    if (trigger.getClientRects().length > 0) return;
+    const shown = triggers.find((link) => link.getClientRects().length > 0);
+    if (shown === undefined) return;
+    shown.setAttribute(
+      "aria-expanded",
+      trigger.getAttribute("aria-expanded") ?? "false",
+    );
+    trigger.setAttribute("aria-expanded", "false");
+    trigger = shown;
+  };
+
   dialog.addEventListener("close", () => {
+    followVisible();
     trigger.setAttribute("aria-expanded", "false");
     trigger.focus();
   });
@@ -132,6 +146,7 @@ function init(): void {
 
   window.addEventListener("resize", () => {
     if (dialog.open) {
+      followVisible();
       place(dialog, trigger);
     }
   });
