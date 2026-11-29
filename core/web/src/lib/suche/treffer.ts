@@ -49,13 +49,20 @@ function plusTage(dayIso: string, tage: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** An Aktivität whose last day lies before today. Repeating ones never are. */
+/**
+ * An Aktivität whose last day lies before today. Written repetitions never
+ * are; an RRULE series is past only after its last occurrence, and an
+ * endless one never.
+ */
 export function istVergangen(
   meta: Record<string, string>,
   heute: string,
 ): boolean {
   if (meta.entitaet !== "aktivitaet" || meta.wiederholung !== undefined) {
     return false;
+  }
+  if (meta.serie !== undefined) {
+    return meta.bis !== undefined && meta.bis < heute;
   }
   const bis = meta.bis ?? meta.tag;
   return bis !== undefined && bis < heute;
@@ -89,6 +96,7 @@ export function datumText(
 ): string | null {
   const datum = meta.datum;
   if (datum === undefined) return null;
+  if (meta.serie !== undefined) return datum;
   const eintaegig =
     meta.tag !== undefined && meta.tag === (meta.bis ?? meta.tag);
   if (eintaegig && meta.tag === heute) return "Heute";
@@ -113,6 +121,15 @@ export function faktenTeile(
     case "aktivitaet":
       if (meta.wiederholung !== undefined) {
         push(meta.wiederholung);
+      } else if (
+        meta.serie !== undefined &&
+        meta.tag !== undefined &&
+        meta.tag <= heute
+      ) {
+        // A running series: its first date is history, its clock still holds.
+        push("Regelmässig");
+        if (meta.bis_datum !== undefined) push(`bis ${meta.bis_datum}`);
+        push(meta.zeit);
       } else {
         push(datumText(meta, heute));
         push(meta.zeit);

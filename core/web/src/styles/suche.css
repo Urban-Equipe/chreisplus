@@ -403,11 +403,12 @@ body:has(.suche-scroll) .site-header--suche {
   text-decoration: none;
 }
 
-/* The title link covers the whole row. */
+/* The title link covers the whole row, above the arrow that moves on hover. */
 .suche-treffer__titel a::after {
   content: "";
   inset: 0;
   position: absolute;
+  z-index: 1;
 }
 
 .suche-treffer__titel a:focus-visible {

@@ -330,6 +330,53 @@ describe("grouped search hits", () => {
   });
 });
 
+describe("RRULE series in search", () => {
+  const serie = (wiederholung: string) =>
+    entity({
+      entitaet: "aktivitaet",
+      titel: { de: "Lauftreff" },
+      start: "2026-09-02T18:00:00+02:00",
+      ende: "2026-09-02T19:00:00+02:00",
+      wiederholung,
+    });
+  const none = new Map<string, JoinedEntity>();
+
+  it("keeps an endless series current and says it repeats", () => {
+    const meta = sucheMeta(serie("FREQ=WEEKLY;BYDAY=WE"), none);
+    expect(meta.serie).toBe("1");
+    expect(meta.bis).toBeUndefined();
+    const full = { entitaet: "aktivitaet", ...meta };
+    expect(istVergangen(full, "2026-11-29")).toBe(false);
+    expect(faktenTeile(full, "2026-11-29")).toEqual([
+      "Regelmässig",
+      "18:00–19:00",
+    ]);
+  });
+
+  it("ends a counted series on its last occurrence", () => {
+    const meta = sucheMeta(serie("RRULE:FREQ=WEEKLY;COUNT=4"), none);
+    expect(meta.bis).toBe("2026-09-23");
+    expect(meta.bis_datum).toBe("Mi 23.09.2026");
+    const full = { entitaet: "aktivitaet", ...meta };
+    expect(istVergangen(full, "2026-09-23")).toBe(false);
+    expect(istVergangen(full, "2026-09-24")).toBe(true);
+    expect(faktenTeile(full, "2026-09-10")).toEqual([
+      "Regelmässig",
+      "bis Mi 23.09.2026",
+      "18:00–19:00",
+    ]);
+  });
+
+  it("shows the first date before a series starts", () => {
+    const meta = sucheMeta(serie("FREQ=WEEKLY"), none);
+    const full = { entitaet: "aktivitaet", ...meta };
+    expect(faktenTeile(full, "2026-08-01")).toEqual([
+      "Mi 02.09.2026",
+      "18:00–19:00",
+    ]);
+  });
+});
+
 describe("dev index page", () => {
   it("carries the search facts as Pagefind meta", () => {
     const tp = entity({

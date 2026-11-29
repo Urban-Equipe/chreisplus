@@ -11,6 +11,7 @@ import { treffpunktArt } from "../detail/treffpunkt-art";
 import { organisationPlace, resolveOrganisation } from "../geo/organisation";
 import { ressourceHref, shortlink } from "../ressource/link";
 import type { JoinedEntity } from "../types";
+import { seriesEnd } from "../zeit/occurrences";
 
 export type SucheMeta = Record<string, string>;
 
@@ -20,6 +21,20 @@ function wallDayIso(iso: string): string | null {
   if (match === null) return null;
   const [, day, month, year] = match;
   return `${year}-${month}-${day}`;
+}
+
+const WEEKDAY_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"] as const;
+
+/** `2026-12-15` → `Di 15.12.2026`, the same form as the detail strip. */
+function dayLabel(dayIso: string): string {
+  const [year, month, day] = dayIso.split("-");
+  const weekday =
+    WEEKDAY_SHORT[
+      new Date(
+        Date.UTC(Number(year), Number(month) - 1, Number(day), 12),
+      ).getUTCDay()
+    ];
+  return `${weekday} ${day}.${month}.${year}`;
 }
 
 function kreisOf(entity: JoinedEntity): string | null {
@@ -58,7 +73,19 @@ function aktivitaetMeta(
     // A multi-day range shows its days; the clock would read as daily.
     if (when.endDate === null) put(meta, "zeit", zeit);
     put(meta, "tag", wallDayIso(when.dateIso));
-    put(meta, "bis", wallDayIso(when.endIso ?? when.dateIso));
+    const serie = seriesEnd(entity);
+    if (serie === null) {
+      put(meta, "bis", wallDayIso(when.endIso ?? when.dateIso));
+    } else {
+      // An RRULE series lasts until its last occurrence, or for good.
+      meta.serie = "1";
+      put(meta, "bis", serie.lastDay);
+      put(
+        meta,
+        "bis_datum",
+        serie.lastDay === null ? null : dayLabel(serie.lastDay),
+      );
+    }
   }
   put(
     meta,
