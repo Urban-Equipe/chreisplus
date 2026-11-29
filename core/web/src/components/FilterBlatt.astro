@@ -144,7 +144,7 @@ const meta = JSON.stringify({
         </section>
       )}
     {state.typ === "aktivitaet" && (
-        <section class="filter-blatt__abschnitt">
+        <section class="filter-blatt__abschnitt filter-blatt__abschnitt--ansicht">
           <h3>Ansicht</h3>
           <div class="filter-blatt__reihe">
             <a
@@ -228,7 +228,7 @@ const meta = JSON.stringify({
         </fieldset>
       )}
     <fieldset class="filter-blatt__abschnitt" data-filter-section="ort">
-      <legend>Ort</legend>
+      <legend>Nach Kreis/Quartier filtern</legend>
       <div class="filter-blatt__reihe">
         <label class="filter-blatt__wahl">
           <input
@@ -243,16 +243,15 @@ const meta = JSON.stringify({
       </div>
       <div class="filter-blatt__kreise">
         {knrs.map((n) => (
-            <label class="filter-blatt__wahl filter-blatt__wahl--quadrat">
+            <label class="filter-blatt__wahl filter-blatt__wahl--kreis">
               <input
                 class="visually-hidden"
                 type="radio"
                 name="ort"
                 value={`kreis-${n}`}
                 checked={state.kreis === n}
-                aria-label={`Kreis ${n}`}
               />
-              <span class="filter-blatt__face">{n}</span>
+              <span class="filter-blatt__face">Kreis {n}</span>
             </label>
           ))}
       </div>
@@ -266,9 +265,9 @@ const meta = JSON.stringify({
             class="filter-blatt__quartiere"
             data-kreis={n}
             hidden={n !== chosenKreis}
-            aria-label={`Quartier im Kreis ${n}`}
+            aria-label={`Quartier im Kreis ${n} wählen`}
           >
-            <legend aria-hidden="true">Quartier im Kreis {n}</legend>
+            <legend aria-hidden="true">Quartier im Kreis {n} wählen</legend>
             <div class="filter-blatt__reihe">
               {imKreis.map((entry) => (
                 <label class="filter-blatt__wahl">
@@ -337,6 +336,12 @@ const meta = JSON.stringify({
       <span class="filter-blatt__reset-lang">Alles zurücksetzen</span>
       <span class="filter-blatt__reset-kurz">Zurücksetzen</span>
     </a>
+    <button
+      class="filter-blatt__reset filter-blatt__reset--abschnitt"
+      type="button"
+    >
+      Zurücksetzen
+    </button>
     <button class="filter-blatt__anzeigen" type="submit">Anzeigen</button>
   </div>
   <input type="hidden" name="mount" value={mount}>

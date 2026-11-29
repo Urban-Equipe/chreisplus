@@ -85,11 +85,11 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(headings(html)).toEqual(["Filter", "Was", "Ansicht"]);
     expect(legends(html)).toEqual([
       "Ab wann",
-      "Ort",
+      "Nach Kreis/Quartier filtern",
       "Was möchtest du machen?",
     ]);
     expect(html).toContain('<h2 class="filter-blatt__titel">Filter</h2>');
-    expect(html).toContain("<legend>Ort</legend>");
+    expect(html).toContain("<legend>Nach Kreis/Quartier filtern</legend>");
     expect(html).not.toContain("<h3>Ort</h3>");
     expect(html).toContain('id="filter-blatt"');
     expect(html).toContain('method="get"');
@@ -116,7 +116,9 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     );
     expect(html).toContain('name="datum"');
     expect(html).toMatch(/type="date"[^>]*autocomplete="off"/);
-    expect(html).toContain('aria-label="Kreis 2"');
+    expect(html).toMatch(
+      /value="kreis-2"[^>]*>\s*<span class="filter-blatt__face"[^>]*>Kreis 2<\/span>/,
+    );
     expect(html).toContain('min="2026-11-04"');
     expect(html).not.toMatch(/type="date"[^>]*name="von"/);
     expect(html).not.toMatch(/name="von"[^>]*type="date"/);
@@ -127,8 +129,8 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     // why: other Kreise stay in the form, hidden, so choosing one can list its Quartiere.
     expect(html).toContain('value="quartier-rathaus"');
     expect(html).toMatch(/data-kreis="1"[^>]*\bhidden\b/);
-    expect(html).toContain('aria-label="Quartier im Kreis 2"');
-    expect(html).toMatch(/<legend[^>]*>Quartier im Kreis 2<\/legend>/);
+    expect(html).toContain('aria-label="Quartier im Kreis 2 wählen"');
+    expect(html).toMatch(/<legend[^>]*>Quartier im Kreis 2 wählen<\/legend>/);
     expect(html).toMatch(/name="kategorie"\s+value="spielen"/);
     expect(html).toContain("Alles zurücksetzen");
     expect(html).toContain("Zurücksetzen");
@@ -165,7 +167,10 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       today: "2026-11-04",
     });
     expect(headings(plain)).toEqual(["Filter"]);
-    expect(legends(plain)).toEqual(["Ort", "Was möchtest du machen?"]);
+    expect(legends(plain)).toEqual([
+      "Nach Kreis/Quartier filtern",
+      "Was möchtest du machen?",
+    ]);
     expect(plain).not.toContain("Ab wann");
     expect(plain).not.toContain(">Ansicht<");
     expect(plain).not.toContain(">Was<");
@@ -188,7 +193,10 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       mitWas: true,
     });
     expect(headings(withWas)).toEqual(["Filter", "Was"]);
-    expect(legends(withWas)).toEqual(["Ort", "Was möchtest du machen?"]);
+    expect(legends(withWas)).toEqual([
+      "Nach Kreis/Quartier filtern",
+      "Was möchtest du machen?",
+    ]);
     expect(withWas).not.toMatch(/name="typ"/);
     expect(withWas).toContain('href="/de/karte/"');
     expect(withWas).toContain('href="/de/karte/aktivitaet/"');
@@ -231,7 +239,10 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       today: "2026-11-04",
     });
     expect(headings(html)).toEqual(["Filter"]);
-    expect(legends(html)).toEqual(["Ort", "Was möchtest du machen?"]);
+    expect(legends(html)).toEqual([
+      "Nach Kreis/Quartier filtern",
+      "Was möchtest du machen?",
+    ]);
     expect(html).toContain('href="/de/liste/ressource/"');
   });
 

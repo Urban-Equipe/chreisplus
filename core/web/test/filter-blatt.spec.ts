@@ -175,6 +175,16 @@ test("opens, returns focus on Escape, and Anzeigen goes to the path", async ({
   await expect(
     page.locator('[data-filter-section="ort"] input:checked'),
   ).toBeFocused();
+  await expect(
+    page.getByRole("dialog", {
+      name: "Filter: Nach Kreis/Quartier filtern",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('[data-filter-section="kategorie"]')).toBeHidden();
+  await page.getByText("Enge", { exact: true }).click();
+  await page.getByRole("button", { name: "Zurücksetzen" }).click();
+  await expect(page.locator('input[name="ort"][value="stadt"]')).toBeChecked();
   await page.keyboard.press("Escape");
   await expect(page.locator("#satz-ort")).toHaveAttribute(
     "aria-expanded",
@@ -194,6 +204,8 @@ test("opens, returns focus on Escape, and Anzeigen goes to the path", async ({
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();
   await opener.click();
+  await expect(page.locator('[data-filter-section="kategorie"]')).toBeVisible();
+  await page.locator('label:has(input[value="kreis-2"])').click();
   await page.getByText("Enge", { exact: true }).click();
   await page.getByText("Spielen", { exact: true }).click();
   await page.getByRole("button", { name: "Anzeigen" }).click();

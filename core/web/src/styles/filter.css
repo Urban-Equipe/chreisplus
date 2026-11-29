@@ -263,7 +263,7 @@ html:has(.filter-leiste :focus) {
   font-size: 1.5rem;
   font-weight: 900;
   margin: 0;
-  padding: 0.75rem 3.5rem 0 1rem;
+  padding: 0.75rem 3.5rem 0.75rem 1rem;
   text-transform: uppercase;
 }
 
@@ -273,7 +273,7 @@ html:has(.filter-leiste :focus) {
     color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
   margin: 0;
   min-inline-size: 0;
-  padding: 0.75rem 1rem 1rem;
+  padding: 1.25rem 1rem 1.5rem;
 }
 
 .filter-blatt__abschnitt h3,
@@ -281,19 +281,28 @@ html:has(.filter-leiste :focus) {
 .filter-blatt__quartiere legend {
   font-size: 0.875rem;
   font-weight: 900;
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.75rem;
   text-transform: uppercase;
 }
 
+/* Floated, the legend no longer sits on the divider line and the fieldset
+   padding applies above it like it does above an h3. */
 .filter-blatt__abschnitt legend,
 .filter-blatt__quartiere legend {
   display: block;
+  float: left;
   padding: 0;
+  width: 100%;
+}
+
+.filter-blatt__abschnitt > legend + *,
+.filter-blatt__quartiere > legend + * {
+  clear: both;
 }
 
 .filter-blatt__quartiere {
   border: 0;
-  margin: 0;
+  margin: 1.25rem 0 0;
   min-inline-size: 0;
   padding: 0;
 }
@@ -305,17 +314,12 @@ html:has(.filter-leiste :focus) {
   gap: 0.35rem;
 }
 
+/* Three columns on a phone, six in the 760px sheet. */
 .filter-blatt__kreise {
   display: grid;
-  gap: 0.25rem;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-block-start: 0.5rem;
-}
-
-@media (min-width: 64rem) {
-  .filter-blatt__kreise {
-    grid-template-columns: repeat(12, minmax(2.75rem, 1fr));
-  }
+  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  margin-block-start: 0.35rem;
 }
 
 .filter-blatt__face,
@@ -348,11 +352,11 @@ html:has(.filter-leiste :focus) {
   display: inline-flex;
 }
 
-.filter-blatt__wahl--quadrat .filter-blatt__face {
-  aspect-ratio: 1;
-  min-height: 2.75rem;
-  min-width: 2.75rem;
-  padding: 0;
+.filter-blatt__wahl--kreis {
+  display: flex;
+}
+
+.filter-blatt__wahl--kreis .filter-blatt__face {
   width: 100%;
 }
 
@@ -462,6 +466,68 @@ html:has(.filter-leiste :focus) {
 
 .filter-blatt__reset-kurz {
   display: none;
+}
+
+/* Opened from a sentence dropdown: that one section, then the view switcher. */
+.filter-blatt__reset--abschnitt {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  display: none;
+  font: inherit;
+  font-weight: 900;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.filter-blatt[data-fokus] a.filter-blatt__reset,
+.filter-blatt[data-fokus] .filter-blatt__titel,
+.filter-blatt[data-fokus="ort"]
+  .filter-blatt__abschnitt:not(
+    .filter-blatt__abschnitt--ansicht,
+    [data-filter-section="ort"]
+  ),
+.filter-blatt[data-fokus="datum"]
+  .filter-blatt__abschnitt:not(
+    .filter-blatt__abschnitt--ansicht,
+    [data-filter-section="datum"]
+  ),
+.filter-blatt[data-fokus="kategorie"]
+  .filter-blatt__abschnitt:not(
+    .filter-blatt__abschnitt--ansicht,
+    [data-filter-section="kategorie"]
+  ) {
+  display: none;
+}
+
+.filter-blatt[data-fokus] .filter-blatt__reset--abschnitt {
+  display: inline-flex;
+}
+
+.filter-blatt[data-fokus] .filter-blatt__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-blatt[data-fokus] .filter-blatt__abschnitt--ansicht {
+  order: 1;
+}
+
+.filter-blatt[data-fokus] [data-filter-section] {
+  border-top: 0;
+  padding-block-start: 0.75rem;
+}
+
+/* One section is short: hug the content at the bottom edge on wide screens too. */
+.filter-blatt-dialog:has(> .filter-blatt[data-fokus]) {
+  top: auto;
+}
+
+/* The section legend stands in for the hidden "Filter" title. */
+.filter-blatt[data-fokus] [data-filter-section] > legend {
+  font-size: 1.5rem;
+  margin-block-end: 1rem;
+  padding-inline-end: 2.75rem;
 }
 
 .filter-blatt-dialog {
