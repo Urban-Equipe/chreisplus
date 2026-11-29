@@ -58,7 +58,7 @@ const cardHeading = dayHeading === "h2" ? "h3" : "h4";
               quartiere,
             )}
             heading={cardHeading}
-            timeOverlay={timeOverlayForOccurrence(occurrence)}
+            timeOverlay={timeOverlayForOccurrence(occurrence, dayKey)}
           />
         ))}
       </ul>

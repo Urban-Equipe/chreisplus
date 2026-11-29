@@ -353,6 +353,23 @@ describe("buildCalendarIcs", () => {
     expect(ics).not.toContain("ak_bare@chreisplus");
   });
 
+  it("writes a multi-day span with daily hours as the first day plus a DAILY rule", () => {
+    const ics = buildCalendarIcs(
+      [
+        {
+          ...oneOff,
+          id: "ak_kerzen",
+          start: "2026-11-25T14:00:00+01:00",
+          ende: "2026-11-29T19:00:00+01:00",
+        },
+      ],
+      "Aktivitäten",
+    );
+    expect(ics).toContain("DTSTART;TZID=Europe/Zurich:20261125T140000");
+    expect(ics).toContain("DTEND;TZID=Europe/Zurich:20261125T190000");
+    expect(ics).toContain("RRULE:FREQ=DAILY;COUNT=5");
+  });
+
   it("uses organisation adresse as LOCATION fallback", () => {
     const haus: JoinedEntity = {
       ...oneOff,

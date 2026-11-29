@@ -169,9 +169,7 @@ export function ensureActivityTime(
   const show =
     props?.entitaet === "aktivitaet" &&
     typeof wann?.tag === "string" &&
-    wann.tag.length > 0 &&
-    typeof wann.zeit === "string" &&
-    wann.zeit.length > 0;
+    wann.tag.length > 0;
   let box = card.querySelector<HTMLElement>(".entry-card__time");
   if (!show) {
     if (box) box.hidden = true;
@@ -189,7 +187,11 @@ export function ensureActivityTime(
   const time =
     box.querySelector("[data-auswahl-wann]") ?? box.querySelector("time");
   if (time === null) return;
-  time.textContent = `${wann.tag} ${wann.zeit}`;
+  // A date without a clock shows the day alone.
+  time.textContent =
+    typeof wann?.zeit === "string" && wann.zeit.length > 0
+      ? `${wann.tag} ${wann.zeit}`
+      : (wann?.tag ?? "");
   if (wann.start) time.setAttribute("datetime", wann.start);
 }
 

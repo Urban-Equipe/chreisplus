@@ -9,7 +9,11 @@ import {
   resolveBuildInstant,
 } from "../src/lib/zeit/build-instant";
 import { resolveNow } from "../src/lib/zeit/now";
-import { occurrences } from "../src/lib/zeit/occurrences";
+import {
+  impliedDailySeries,
+  occurrences,
+  seriesEnd,
+} from "../src/lib/zeit/occurrences";
 import { intervalsOverlap, isPastOccurrence } from "../src/lib/zeit/overlap";
 import {
   agendaRows,
@@ -649,6 +653,99 @@ describe("occurrences", () => {
   });
 });
 
+describe("daily hours from a multi-day span", () => {
+  const sunday: TimeWindow = {
+    start: new Date("2026-11-29T00:00:00+01:00"),
+    end: new Date("2026-11-30T00:00:00+01:00"),
+  };
+  const span = (start: string, ende: string) =>
+    ak({ id: "ak_span", start, ende });
+  const pairs = (list: { start: Date; ende: Date | null }[]) =>
+    list.map((o) => [iso(o.start), o.ende && iso(o.ende)]);
+
+  it("expands 25.11. 08:00 – 10.12. 17:00 into 08:00–17:00 on each day", () => {
+    expect(
+      pairs(
+        occurrences(
+          span("2026-11-25T08:00:00+01:00", "2026-12-10T17:00:00+01:00"),
+          sunday,
+        ),
+      ),
+    ).toEqual([["2026-11-29T07:00:00.000Z", "2026-11-29T16:00:00.000Z"]]);
+  });
+
+  it("is over for the day once the day's hours have ended", () => {
+    const evening: TimeWindow = {
+      start: new Date("2026-11-29T22:43:00+01:00"),
+      end: new Date("2026-11-30T00:00:00+01:00"),
+    };
+    expect(
+      occurrences(
+        span("2026-11-25T08:00:00+01:00", "2026-12-10T17:00:00+01:00"),
+        evening,
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps the wall clock across the DST change", () => {
+    const list = occurrences(
+      span("2026-09-26T11:00:00+02:00", "2027-01-10T18:00:00+01:00"),
+      sunday,
+    );
+    expect(pairs(list)).toEqual([
+      ["2026-11-29T10:00:00.000Z", "2026-11-29T17:00:00.000Z"],
+    ]);
+  });
+
+  it("stops after the last day", () => {
+    const after: TimeWindow = {
+      start: new Date("2026-11-30T00:00:00+01:00"),
+      end: new Date("2026-12-07T00:00:00+01:00"),
+    };
+    expect(
+      occurrences(
+        span("2026-11-25T14:00:00+01:00", "2026-11-29T19:00:00+01:00"),
+        after,
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps an overnight shape (end clock before start clock) as one block", () => {
+    expect(
+      pairs(
+        occurrences(
+          span("2026-11-27T18:00:00+01:00", "2026-11-29T16:00:00+01:00"),
+          sunday,
+        ),
+      ),
+    ).toEqual([["2026-11-27T17:00:00.000Z", "2026-11-29T15:00:00.000Z"]]);
+  });
+
+  it("keeps an all-day span (00:00 start) as one block", () => {
+    expect(
+      occurrences(
+        span("2026-11-29T00:00:00+01:00", "2026-12-31T00:00:00+01:00"),
+        sunday,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("leaves a same-day event alone", () => {
+    expect(
+      impliedDailySeries(
+        new Date("2026-11-29T08:00:00+01:00"),
+        new Date("2026-11-29T17:00:00+01:00"),
+      ),
+    ).toBeNull();
+  });
+
+  it("gives the span's last day as the series end", () => {
+    expect(
+      seriesEnd(span("2026-11-25T08:00:00+01:00", "2026-12-10T17:00:00+01:00")),
+    ).toEqual({ lastDay: "2026-12-10" });
+  });
+});
+
 describe("agendaRows", () => {
   it("expands overlapping occurrences with a Zurich dayKey", () => {
     const rows = agendaRows(
@@ -847,10 +944,11 @@ describe("partitionAgendaRows", () => {
     const late = new Date("2026-09-14T18:17:00+02:00");
     const day = windowFor({ zeit: null, mount: "agenda", now: late })!;
     const rest = remainingWindow(day, late)!;
+    // End clock before start clock: one block, not daily hours.
     const span = ak({
       id: "ak_span",
       start: "2026-08-19T18:15:00+02:00",
-      ende: "2026-09-16T21:15:00+02:00",
+      ende: "2026-09-16T17:15:00+02:00",
     });
     const split = partitionAgendaRows(agendaRows([span], day), rest, late, day);
     expect(split.past).toEqual([]);
