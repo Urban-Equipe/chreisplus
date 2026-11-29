@@ -171,7 +171,12 @@ void Astro.request.url;
                 mount="karte"
                 mitWas
               />
-              <FilterLeiste slot="filter" state={heroFilter} mount="karte" />
+              <FilterLeiste
+                slot="filter"
+                state={heroFilter}
+                base={base}
+                mount="karte"
+              />
               <KartenAuswahl slot="auswahl" />
             </Karte>
             <div class="start-hero__copy" id="start-kopie" tabindex="-1">

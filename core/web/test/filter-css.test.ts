@@ -18,6 +18,21 @@ describe("filter.css", () => {
     expect(css).toMatch(/\.satz-titel__pfeil\s*\{[^}]*height:\s*0\.6em/s);
   });
 
+  it("binds Auf Karte anzeigen right and hides it on the fullscreen map", () => {
+    expect(css).toMatch(
+      /\.filter-leiste__karte\s*\{[^}]*margin-inline-start:\s*auto/s,
+    );
+    expect(css).toMatch(
+      /html:has\(\.karte-wrap--vollbild\) \.filter-leiste__karte\s*\{[^}]*display:\s*none/s,
+    );
+    // why: on the Karte page the link opens the map in place instead of reloading.
+    const client = readFileSync(
+      join(webRoot, "src/scripts/karte-client.ts"),
+      "utf8",
+    );
+    expect(client).toContain("[data-karte-voll-oeffnen]");
+  });
+
   it("keeps the bar sticky and clears scroll padding while it is focused", () => {
     expect(css).toMatch(/\.filter-leiste\s*\{[^}]*position:\s*sticky/s);
     expect(css).toMatch(/\.filter-leiste\s*\{[^}]*bottom:\s*0/s);
@@ -51,7 +66,9 @@ describe("filter.css", () => {
       join(webRoot, "src/components/FilterBlatt.astro"),
       "utf8",
     );
-    expect(blatt).toContain('<h2 class="filter-blatt__titel">{sheetTitle}</h2>');
+    expect(blatt).toContain(
+      '<h2 class="filter-blatt__titel">{sheetTitle}</h2>',
+    );
     expect(css).toMatch(/\.filter-blatt__titel\s*\{[^}]*font-size:\s*1\.5rem/s);
     expect(css).toMatch(/\.filter-blatt__titel\s*\{[^}]*font-weight:\s*900/s);
     expect(css).toMatch(
@@ -62,12 +79,10 @@ describe("filter.css", () => {
     );
   });
 
-  it("puts the category icon in the circle and the name underneath", () => {
+  it("draws Thema as the Ansicht box with the icon left and the type fill when chosen", () => {
+    expect(css).not.toContain(".filter-blatt__punkt");
     expect(css).toMatch(
-      /\.filter-blatt__kat\s*\{[^}]*flex-direction:\s*column/s,
-    );
-    expect(css).toMatch(
-      /\.filter-blatt__punkt\s*\{[^}]*color:\s*var\(--color-ink/s,
+      /\.filter-blatt__wahl--kat:has\(:checked\) \.filter-blatt__face\s*\{[^}]*var\(--filter-type/s,
     );
     expect(css).toMatch(
       /\.filter-blatt__glyph\s*\{[^}]*background-color:\s*currentColor/s,
@@ -77,6 +92,9 @@ describe("filter.css", () => {
       "utf8",
     );
     expect(blatt).toContain("filter-blatt__glyph");
+    expect(blatt).toContain(
+      '<label class="filter-blatt__wahl filter-blatt__wahl--kat">',
+    );
     expect(blatt).toContain("resolveConfiguredIconSrc");
   });
 

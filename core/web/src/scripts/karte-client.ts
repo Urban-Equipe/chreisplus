@@ -1401,6 +1401,24 @@ export function mountKarte(opts: {
     );
   }
 
+  // The Filterleiste link loads the fullscreen URL; on this page it opens the map in place.
+  if (vollbild) {
+    const handle = vollbild;
+    const vergroessern = opts.container
+      .closest("[data-karte-wrap]")
+      ?.querySelector<HTMLButtonElement>("[data-karte-vergroessern]");
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      "[data-karte-voll-oeffnen]",
+    )) {
+      link.addEventListener("click", (event) => {
+        if (!vergroessern || handle.isOpen()) return;
+        if (new URL(link.href).pathname !== window.location.pathname) return;
+        event.preventDefault();
+        vergroessern.click();
+      });
+    }
+  }
+
   const list = opts.list;
   const emptyNote = opts.emptyNote;
   const back = opts.back;

@@ -40,8 +40,7 @@ describe("sharp geometry", () => {
             context.includes("start-legende") ||
             // why: the Kreis hero legend uses the same 20px circular type dot.
             context.includes("kreis-legende") ||
-            context.includes("filter-leiste__badge") ||
-            context.includes("filter-blatt__punkt");
+            context.includes("filter-leiste__badge");
           expect(
             allowed,
             `${file}: circle radius without category chip, start hero, or footer`,

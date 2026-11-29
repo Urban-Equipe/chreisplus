@@ -396,7 +396,10 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(heuteAgenda).not.toContain('aria-label="Ansicht"');
       expect(heuteAgenda).toContain(">Kurs</a>");
       expect(heuteAgenda).not.toContain("Deutsche Reihe ohne Start");
-      expect(heuteAgenda).toContain('href="/de/karte/aktivitaet/"');
+      // why: Agenda reaches the map through the Filterleiste, straight to full screen.
+      expect(heuteAgenda).toMatch(
+        /class="filter-leiste__karte" href="\/de\/karte\/aktivitaet\/[^"]*\?karte=voll"/,
+      );
 
       const heuteListeResponse = await fetchSsr(
         server.origin,

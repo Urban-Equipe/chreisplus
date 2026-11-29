@@ -2,18 +2,20 @@
 import { loadKategorien, loadQuartiere } from "../lib/export/load-config";
 import { activeFilterCount, filterSummary } from "../lib/filter/sentence";
 import type { FilterState } from "../lib/filter/state";
+import { karteFilterPath } from "../lib/karte/paths";
 import { LIST_HEADING, TYPE_LABEL } from "../lib/liste/constants";
 import { resolveInstanceDir } from "../lib/paths";
 import "../styles/filter.css";
 
 interface Props {
   state: FilterState;
+  base: string;
   mount: "karte" | "agenda";
   von?: string | null;
   count?: number | null;
 }
 
-const { state, mount, von = null, count = null } = Astro.props;
+const { state, base, mount, von = null, count = null } = Astro.props;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
@@ -32,6 +34,11 @@ const summary = filterSummary({
   ),
 });
 const active = activeFilterCount(state, von);
+// why: `?karte=voll` opens the fullscreen map on load, so the link works from Agenda and without JS.
+const karteVollHref =
+  state.typ === "aktivitaet"
+    ? `${karteFilterPath(state, base)}?karte=voll`
+    : null;
 
 function resultLabel(n: number): string {
   if (state.typ === null) {
@@ -75,5 +82,28 @@ function resultLabel(n: number): string {
   <p class="filter-leiste__text">{summary}</p>
   {mount === "karte" && count !== null && (
       <p class="filter-leiste__zahl">{resultLabel(count)}</p>
+    )}
+  {karteVollHref !== null && (
+      <a
+        class="filter-leiste__karte"
+        href={karteVollHref}
+        data-karte-voll-oeffnen
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+        </svg>
+        Auf Karte anzeigen
+      </a>
     )}
 </div>

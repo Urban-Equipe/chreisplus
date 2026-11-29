@@ -211,6 +211,70 @@ html:has(.filter-leiste :focus) {
   margin: 0;
 }
 
+/* Secondary button, right-bound: the Aktivitäten list or agenda opens on the fullscreen map. */
+.filter-leiste__karte {
+  align-items: center;
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 0;
+  color: var(--color-ink, #000000);
+  display: inline-flex;
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 900;
+  gap: 0.4rem;
+  margin-inline-start: auto;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 180ms ease;
+}
+
+.filter-leiste__karte svg {
+  display: block;
+  flex: none;
+}
+
+.filter-leiste__karte:hover {
+  background: var(--color-primary, #7ec8e6);
+}
+
+.filter-leiste__karte:focus-visible {
+  outline: 3px solid var(--color-ink, #000000);
+  outline-offset: 2px;
+}
+
+/* The map is already full screen. */
+html:has(.karte-wrap--vollbild) .filter-leiste__karte {
+  display: none;
+}
+
+.filter-leiste__oeffnen {
+  flex: none;
+}
+
+/* Phones: Filter and Auf Karte anzeigen fill the bar; the sentence above already says what is chosen. */
+@media (max-width: 35.999rem) {
+  .filter-leiste:has(.filter-leiste__karte) .filter-leiste__text {
+    block-size: 1px;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+  }
+}
+
+html:has(.karte-wrap--vollbild) .filter-leiste .filter-leiste__text {
+  block-size: auto;
+  clip-path: none;
+  inline-size: auto;
+  overflow: visible;
+  position: static;
+  white-space: normal;
+}
+
 .page-shell:has(> .site-fuss):has(.filter-leiste) > .site-fuss {
   margin-block-start: 0;
   order: 3;
@@ -377,37 +441,6 @@ html:has(.filter-leiste :focus) {
   outline-offset: 2px;
 }
 
-.filter-blatt__kat {
-  align-items: center;
-  cursor: pointer;
-  display: inline-flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-height: 2.75rem;
-  position: relative;
-  text-align: center;
-}
-
-.filter-blatt__kat-name {
-  font-size: 0.875rem;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-
-.filter-blatt__punkt {
-  align-items: center;
-  background: var(--color-paper, #fff);
-  border: 2px solid var(--color-ink, #000000);
-  border-radius: 50%;
-  box-sizing: border-box;
-  color: var(--color-ink, #000000);
-  display: inline-flex;
-  flex: 0 0 auto;
-  height: 2.75rem;
-  justify-content: center;
-  width: 2.75rem;
-}
-
 .filter-blatt__glyph {
   background-color: currentColor;
   block-size: 22px;
@@ -425,19 +458,20 @@ html:has(.filter-leiste :focus) {
   -webkit-mask-size: contain;
 }
 
-.filter-blatt__punkt svg.filter-blatt__glyph {
+/* Thema: the same box as the other options, icon left of the name. */
+.filter-blatt__wahl--kat .filter-blatt__glyph {
+  flex: none;
+}
+
+.filter-blatt__face svg.filter-blatt__glyph {
   background: none;
   block-size: 22px;
   inline-size: 22px;
 }
 
-.filter-blatt__kat:has(:checked) .filter-blatt__punkt {
+/* A chosen Thema takes the type fill, like its pins and cards. */
+.filter-blatt__wahl--kat:has(:checked) .filter-blatt__face {
   background: var(--filter-type, var(--color-primary, #7ec8e6));
-}
-
-.filter-blatt__kat:focus-within {
-  outline: 3px solid var(--color-ink, #000000);
-  outline-offset: 2px;
 }
 
 .filter-blatt input[type="date"] {
@@ -490,20 +524,11 @@ html:has(.filter-leiste :focus) {
 .filter-blatt[data-fokus] a.filter-blatt__reset,
 .filter-blatt[data-fokus] .filter-blatt__titel,
 .filter-blatt[data-fokus="ort"]
-  .filter-blatt__abschnitt:not(
-    .filter-blatt__abschnitt--ansicht,
-    [data-filter-section="ort"]
-  ),
+  .filter-blatt__abschnitt:not([data-filter-section="ort"]),
 .filter-blatt[data-fokus="datum"]
-  .filter-blatt__abschnitt:not(
-    .filter-blatt__abschnitt--ansicht,
-    [data-filter-section="datum"]
-  ),
+  .filter-blatt__abschnitt:not([data-filter-section="datum"]),
 .filter-blatt[data-fokus="kategorie"]
-  .filter-blatt__abschnitt:not(
-    .filter-blatt__abschnitt--ansicht,
-    [data-filter-section="kategorie"]
-  ) {
+  .filter-blatt__abschnitt:not([data-filter-section="kategorie"]) {
   display: none;
 }
 
@@ -514,10 +539,6 @@ html:has(.filter-leiste :focus) {
 .filter-blatt[data-fokus] .filter-blatt__body {
   display: flex;
   flex-direction: column;
-}
-
-.filter-blatt[data-fokus] .filter-blatt__abschnitt--ansicht {
-  order: 1;
 }
 
 .filter-blatt[data-fokus] [data-filter-section] {
@@ -618,6 +639,9 @@ html:has(.filter-leiste :focus) {
     font-weight: 400;
     margin-inline-start: auto;
   }
+  .filter-leiste__zahl + .filter-leiste__karte {
+    margin-inline-start: 0;
+  }
 }
 
 @media (max-width: 63.999rem) {
@@ -647,6 +671,7 @@ html:has(.filter-leiste :focus) {
   .filter-blatt-dialog,
   .filter-blatt-dialog[open],
   .filter-leiste__oeffnen,
+  .filter-leiste__karte,
   .filter-blatt__anzeigen {
     transition: none;
   }
