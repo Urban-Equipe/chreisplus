@@ -231,10 +231,20 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain('data-karte-layout="hero-start"');
       expect(html).toContain("Karte vergrössern");
       expect(html).toContain('class="start-legende"');
-      expect(html).toContain('<h1 id="start-was">Was läuft im</h1>');
+      expect(html).toContain('<html lang="de-CH">');
+      expect(html).toContain(
+        '<h1 id="start-was" lang="de-CH" tabindex="-1">Was läuft im</h1>',
+      );
       expect(html).not.toContain("start-qmark");
       expect(html).not.toContain("agenda-stand");
-      expect(html).toContain("<title>Was läuft im – Chreis+</title>");
+      expect(html).toContain(
+        '<title lang="de-CH">Startseite – Chreis+</title>',
+      );
+      expect(html).toContain('<figure class="start-hero__karte">');
+      expect(html).toContain('href="#start-kopie">Karte überspringen</a>');
+      expect(html).toContain("<figcaption>");
+      expect(html).toContain('class="start-legende__punkt');
+      expect(html).toContain('aria-hidden="true"');
       expect(html).toContain("Aktivitäten und Treffpunkte.");
       expect(html).toContain('<link rel="canonical" href="/de/">');
       expect(html).toContain(">Kreis wählen<");
