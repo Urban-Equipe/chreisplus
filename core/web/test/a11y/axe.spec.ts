@@ -121,8 +121,10 @@ test("mobile touch targets meet 44px for expand, filter bar, and sheet", async (
   await expect(dialog).toBeVisible();
   const anzeigen = dialog.locator("button.filter-blatt__anzeigen");
   const face = dialog.locator(".filter-blatt__face").first();
-  const punkt = dialog.locator(".filter-blatt__punkt").first();
-  for (const target of [anzeigen, face, punkt]) {
+  const thema = dialog
+    .locator(".filter-blatt__wahl--kat .filter-blatt__face")
+    .first();
+  for (const target of [anzeigen, face, thema]) {
     await expect(target).toBeVisible();
     const box = await target.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);

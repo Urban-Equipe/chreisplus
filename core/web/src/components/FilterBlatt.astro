@@ -17,7 +17,6 @@ import { resolveInstanceDir } from "../lib/paths";
 import { serializeCssUrl } from "../lib/theme/asset-url";
 import { loadTheme } from "../lib/theme/load-theme";
 import "../styles/filter.css";
-import AnsichtGlyph from "./AnsichtGlyph.astro";
 
 interface Props {
   state: FilterState;
@@ -64,9 +63,6 @@ const aktivitaetenHref =
     : karteFilterPath(withTyp(state, "aktivitaet"), base);
 const ressourcenHref = filterPagePath(withTyp(state, "ressource"), base);
 const treffpunkteHref = karteFilterPath(withTyp(state, "treffpunkt"), base);
-const karteHref = karteFilterPath(state, base);
-const agendaHref = agendaFilterPath(state, base, von);
-const listeHref = filterPagePath(state, base);
 
 function resetHref(): string {
   const cleared: FilterState = {
@@ -146,33 +142,6 @@ const meta = JSON.stringify({
             </a>
             <a class="filter-blatt__link" href={treffpunkteHref}>
               Treffpunkte
-            </a>
-          </div>
-        </section>
-      )}
-    {state.typ === "aktivitaet" && (
-        <section class="filter-blatt__abschnitt filter-blatt__abschnitt--ansicht">
-          <h3>Ansicht</h3>
-          <div class="filter-blatt__reihe">
-            <a
-              class="filter-blatt__link"
-              href={karteHref}
-              aria-current={mount === "karte" ? "page" : undefined}
-            >
-              <AnsichtGlyph name="karte" />
-              Karte
-            </a>
-            <a
-              class="filter-blatt__link"
-              href={agendaHref}
-              aria-current={mount === "agenda" ? "page" : undefined}
-            >
-              <AnsichtGlyph name="agenda" />
-              Agenda
-            </a>
-            <a class="filter-blatt__link" href={listeHref}>
-              <AnsichtGlyph name="liste" />
-              Liste
             </a>
           </div>
         </section>
@@ -300,7 +269,7 @@ const meta = JSON.stringify({
         {kategorien.map((entry) => {
             const src = resolveConfiguredIconSrc(themeIcons[entry.key], base);
             return (
-            <label class="filter-blatt__kat">
+            <label class="filter-blatt__wahl filter-blatt__wahl--kat">
               <input
                 class="visually-hidden"
                 type="checkbox"
@@ -308,7 +277,7 @@ const meta = JSON.stringify({
                 value={entry.key}
                 checked={state.kategorien.includes(entry.key)}
               />
-              <span class="filter-blatt__punkt">
+              <span class="filter-blatt__face">
                 {src ? (
                   <span
                     class="filter-blatt__glyph"
@@ -329,8 +298,8 @@ const meta = JSON.stringify({
                     <path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18" />
                   </svg>
                 )}
+                {entry.labelDe}
               </span>
-              <span class="filter-blatt__kat-name">{entry.labelDe}</span>
             </label>
             );
           })}

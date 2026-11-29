@@ -67,7 +67,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     await closeServer?.();
   });
 
-  it("renders the agenda activity sheet with Was, Ansicht, and the date", async () => {
+  it("renders the agenda activity sheet with Was and the date, without Ansicht", async () => {
     const html = await renderBlatt({
       state: bare({
         typ: "aktivitaet",
@@ -82,7 +82,9 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     });
 
     // why: the sheet title stays a heading; choice groups are legends, not loose h3s.
-    expect(headings(html)).toEqual(["Aktivitäten filtern", "Was", "Ansicht"]);
+    expect(headings(html)).toEqual(["Aktivitäten filtern", "Was"]);
+    // why: the map is reached from the Filterleiste button "Auf Karte anzeigen" now.
+    expect(html).not.toContain("filter-blatt__abschnitt--ansicht");
     expect(legends(html)).toEqual([
       "Nach Datum filtern",
       "Nach Kreis/Quartier filtern",
@@ -138,13 +140,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(html).toContain("Zurücksetzen");
     expect(html).toContain(">Anzeigen<");
     expect(html).toContain('href="/de/agenda/aktivitaet/"');
-    expect(html).toContain(
-      'href="/de/karte/aktivitaet/kategorie/spielen/kreis/2/"',
-    );
-    expect(html).toContain(
-      'href="/de/agenda/aktivitaet/kategorie/spielen/kreis/2/"',
-    );
-    expect(html).toContain(
+    expect(html).not.toContain(
       'href="/de/liste/aktivitaet/kategorie/spielen/kreis/2/"',
     );
     expect(html).toContain(
@@ -153,7 +149,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(html).toContain(
       'href="/de/karte/treffpunkt/kategorie/spielen/kreis/2/"',
     );
-    expect(html.match(/ansicht-toggle__icon/g)).toHaveLength(3);
+    expect(html.match(/ansicht-toggle__icon/g)).toBeNull();
     expect(html).toMatch(/<script\b[^>]*type="module"/);
     expect(
       readFileSync(join(webRoot, "src/components/FilterBlatt.astro"), "utf8"),
@@ -282,6 +278,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
         quartier: "enge",
         kategorien: ["spielen"],
       }),
+      base: "/",
       mount: "karte",
       von: null,
       count: 18,
@@ -295,9 +292,12 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(karte).toContain("Karte | Enge | Spielen");
     expect(karte).toContain("18 Treffpunkte");
     expect(karte).toContain("filter-leiste__zahl");
+    // why: only Aktivitäten switch from list or agenda to the map; Treffpunkte are a map already.
+    expect(karte).not.toContain("Auf Karte anzeigen");
 
     const agenda = await renderLeiste({
       state: bare({ typ: "aktivitaet", kreis: 2 }),
+      base: "/",
       mount: "agenda",
       von: null,
       count: 142,
@@ -306,9 +306,13 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(agenda).toContain('aria-label="1 Filter aktiv"');
     expect(agenda).not.toContain("filter-leiste__zahl");
     expect(agenda).not.toContain("142");
+    expect(agenda).toMatch(
+      /<a class="filter-leiste__karte" href="\/de\/karte\/aktivitaet\/kreis\/2\/\?karte=voll"[^>]*data-karte-voll-oeffnen[\s\S]*Auf Karte anzeigen\s*<\/a>/,
+    );
 
     const empty = await renderLeiste({
       state: bare({ typ: "treffpunkt" }),
+      base: "/",
       mount: "karte",
       von: null,
       count: 0,

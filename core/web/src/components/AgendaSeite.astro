@@ -209,7 +209,7 @@ const dayFormatter = new Intl.DateTimeFormat("de-CH", {
               von={von}
               today={todayKey}
             />
-            <FilterLeiste mount="agenda" state={state} von={von} />
+            <FilterLeiste mount="agenda" state={state} base={base} von={von} />
           </>
         ) : (
           <KategorieLeiste

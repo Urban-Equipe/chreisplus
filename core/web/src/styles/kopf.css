@@ -86,7 +86,7 @@ html {
 }
 
 .site-header__abo:focus-visible {
-  outline: 3px solid var(--color-ink, #000000);
+  outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
 }
 
