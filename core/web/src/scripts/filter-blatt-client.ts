@@ -175,6 +175,47 @@ function focusFilterSection(section: ParentNode): void {
   (checked ?? section.querySelector<HTMLElement>(SECTION_CONTROL))?.focus();
 }
 
+/**
+ * The section a sentence dropdown points at, or null for the full sheet
+ * (the bottom-bar Filter button carries no section).
+ */
+export function fokusSection(source: Element, form: ParentNode): string | null {
+  const section = source.getAttribute("data-filter-section");
+  if (section === null || !SECTIONS.has(section)) return null;
+  return form.querySelector(`[data-filter-section="${CSS.escape(section)}"]`)
+    ? section
+    : null;
+}
+
+/** Puts one section back to its default: whole city, today, all themes. */
+export function resetFilterSection(
+  form: HTMLFormElement,
+  section: string,
+): void {
+  const inputs = (selector: string) => [
+    ...form.querySelectorAll<HTMLInputElement>(selector),
+  ];
+  if (section === "ort") {
+    for (const input of inputs('input[name="ort"]')) {
+      input.checked = input.value === "stadt";
+    }
+  }
+  if (section === "datum") {
+    for (const input of inputs('input[name="von"]')) {
+      input.checked = input.value === "heute";
+    }
+    for (const input of inputs('input[name="datum"]')) {
+      input.value = "";
+    }
+  }
+  if (section === "kategorie") {
+    for (const input of inputs('input[name="kategorie"]')) {
+      input.checked = false;
+    }
+  }
+  form.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 function sheetOpeners(doc: Document, dialog: HTMLElement): HTMLElement[] {
   return [...doc.querySelectorAll<HTMLElement>(SHEET_OPENER)].filter(
     (link) => !dialog.contains(link),
@@ -281,19 +322,31 @@ function mountFilterBlatt(doc: Document): void {
     opener = source;
     const view = doc.defaultView;
     const scrollY = view?.scrollY ?? 0;
+    const section = fokusSection(source, form);
+    const target =
+      section === null
+        ? null
+        : form.querySelector<HTMLElement>(
+            `[data-filter-section="${CSS.escape(section)}"]`,
+          );
+    if (section === null || target === null) {
+      delete form.dataset.fokus;
+      dialog.setAttribute("aria-label", "Filter");
+    } else {
+      form.dataset.fokus = section;
+      const legend = target.querySelector(":scope > legend")?.textContent;
+      dialog.setAttribute(
+        "aria-label",
+        legend ? `Filter: ${legend.trim()}` : "Filter",
+      );
+    }
     if (!dialog.open) {
       dialog.showModal();
     }
     setSheetExpanded(doc, dialog, true);
-    const section = source.getAttribute("data-filter-section");
-    if (section !== null && SECTIONS.has(section)) {
-      const target = form.querySelector(
-        `[data-filter-section="${CSS.escape(section)}"]`,
-      );
-      if (target instanceof HTMLElement) {
-        target.scrollIntoView({ block: "nearest" });
-        focusFilterSection(target);
-      }
+    if (target !== null) {
+      target.scrollIntoView({ block: "nearest" });
+      focusFilterSection(target);
     }
     if (view !== null && view.scrollY !== scrollY) {
       view.scrollTo(0, scrollY);
@@ -314,12 +367,21 @@ function mountFilterBlatt(doc: Document): void {
   });
 
   dialog.addEventListener("close", () => {
+    // why: the close event is queued; a quick reopen must not be undone by it.
+    if (dialog.open) return;
     setSheetExpanded(doc, dialog, false);
     const back = opener;
     queueMicrotask(() => {
       back?.focus();
     });
   });
+
+  form
+    .querySelector(".filter-blatt__reset--abschnitt")
+    ?.addEventListener("click", () => {
+      const section = form.dataset.fokus;
+      if (section !== undefined) resetFilterSection(form, section);
+    });
 
   form
     .querySelector(".filter-blatt__schliessen")

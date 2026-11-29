@@ -137,12 +137,8 @@ describe("filter.css", () => {
     expect(css).toMatch(
       /@media \(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*transition:\s*none/s,
     );
-    expect(css).toContain("repeat(12");
     expect(css).toMatch(
-      /\.filter-blatt__kreise\s*\{[^}]*repeat\(6,\s*minmax\(0,\s*1fr\)\)/s,
-    );
-    expect(css).toMatch(
-      /@media \(min-width:\s*64rem\)\s*\{[^}]*\.filter-blatt__kreise\s*\{[^}]*repeat\(12/s,
+      /\.filter-blatt__kreise\s*\{[^}]*repeat\(auto-fill,\s*minmax\(6\.5rem,\s*1fr\)\)/s,
     );
   });
 
