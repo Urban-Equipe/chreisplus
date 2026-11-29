@@ -527,20 +527,27 @@
 
 .start-page > main > .start-hero {
   display: block;
-  min-height: calc(494px + 3rem);
+  min-height: calc(518px + 3rem);
   position: relative;
 }
 
 .start-page .start-hero__copy {
   position: relative;
   z-index: 3;
-  padding-top: var(--start-hero-head);
+  /* Narrow: the title starts 1.5rem under the logo, like every other page. */
+  padding-top: calc(var(--start-hero-head) + 1.5rem);
+}
+
+@media (max-width: 63.999rem) {
+  .start-page .karte-wrap--hero:not(.karte-wrap--vollbild) {
+    height: 504px;
+  }
 }
 
 .start-page .start-legende {
   position: absolute;
   z-index: 3;
-  top: 494px;
+  top: 518px;
   left: 0;
   display: flex;
   flex-wrap: wrap;
@@ -595,8 +602,8 @@
   background: linear-gradient(
     to bottom,
     var(--color-paper, #fff) 0,
-    var(--color-paper, #fff) 272px,
-    transparent 316px
+    var(--color-paper, #fff) 296px,
+    transparent 340px
   );
 }
 

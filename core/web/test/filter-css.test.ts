@@ -142,16 +142,15 @@ describe("filter.css", () => {
     );
   });
 
-  it("places the agenda sentence at 136px wide and 112px narrow, with the rail under it", () => {
-    expect(css).toMatch(/112px/);
-    expect(css).toMatch(/184px/);
+  it("places the agenda sentence at 136px wide and narrow, with the rail under it", () => {
+    expect(css).toMatch(/208px/);
     expect(css).toMatch(/136px/);
     expect(css).toMatch(/204px/);
     expect(css).toMatch(
-      /\.satz-kopf\[data-mount="agenda"\]\s*\{[^}]*margin-top:[^;]*112px/s,
+      /\.satz-kopf\[data-mount="agenda"\]\s*\{[^}]*margin-top:[^;]*136px/s,
     );
     expect(css).toMatch(
-      /\.satz-kopf\[data-mount="agenda"\]\s*\{[^}]*margin-bottom:[^;]*184px/s,
+      /\.satz-kopf\[data-mount="agenda"\]\s*\{[^}]*margin-bottom:[^;]*208px/s,
     );
     expect(css).toMatch(
       /min-width:\s*64rem\)\s*\{[\s\S]*\.satz-kopf\[data-mount="agenda"\]\s*\{[^}]*margin-top:[^;]*136px/s,

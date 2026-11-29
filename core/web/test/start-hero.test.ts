@@ -99,7 +99,7 @@ describe("start hero page", () => {
     expect(css).toContain("font-size: clamp(3rem, 4.2vw, 3.5rem);");
     expect(css).toMatch(/width:\s*700px/);
     expect(css).toMatch(/padding-top:\s*176px/);
-    expect(css).toMatch(/\.start-legende\s*\{[^}]*top:\s*494px/s);
+    expect(css).toMatch(/\.start-legende\s*\{[^}]*top:\s*518px/s);
     expect(css).toMatch(/\.start-legende\s*\{[^}]*top:\s*556px/s);
     expect(css).toMatch(
       /\.start-legende__punkt\s*\{[^}]*width:\s*20px;[^}]*height:\s*20px;[^}]*border:\s*2px solid/s,
@@ -114,7 +114,7 @@ describe("start hero page", () => {
   });
 
   it("fades the start hero in paper and hides the poster after load", () => {
-    expect(css).toMatch(/272px[\s\S]{0,80}316px/);
+    expect(css).toMatch(/296px[\s\S]{0,80}340px/);
     expect(css).toMatch(/110px[\s\S]{0,120}190px/);
     expect(css).toMatch(/540px[\s\S]{0,80}620px/);
     expect(

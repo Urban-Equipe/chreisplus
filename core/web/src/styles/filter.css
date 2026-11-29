@@ -69,14 +69,14 @@ html:has(.filter-leiste :focus) {
   font-size: 1.5rem;
   line-height: 1.05;
   margin-top: calc(
-    112px -
+    136px -
     1.5rem -
     0.75rem -
     env(safe-area-inset-top, 0px) -
     8.5rem *
     96 / 175
   );
-  margin-bottom: max(0.75rem, calc(184px - 112px - 1lh - 3.5rem));
+  margin-bottom: max(0.75rem, calc(208px - 136px - 1lh - 3.5rem));
 }
 
 .satz-kopf[data-mount="agenda"] > .satz-titel,

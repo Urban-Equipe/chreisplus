@@ -193,6 +193,12 @@
   padding-block: 32px 48px;
 }
 
+@media (max-width: 63.999rem) {
+  .ressourcen-kopf {
+    padding-block-start: 0;
+  }
+}
+
 .ressourcen-kopf .satz-kopf {
   margin: 0;
 }
