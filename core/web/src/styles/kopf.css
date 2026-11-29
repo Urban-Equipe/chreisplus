@@ -726,7 +726,8 @@ html {
     grid-column: 1 / -1;
     inset: auto;
     overflow: visible;
-    padding: 0;
+    /* Same 1.5rem under the logo as every page title. */
+    padding: 1.5rem 0 0;
     pointer-events: auto;
     position: static;
     transition: none;

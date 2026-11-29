@@ -121,10 +121,6 @@ html:has(.karte-wrap--vollbild) .activity-day__date {
   position: relative;
 }
 
-.page-shell:has(.kreis-hero) > .site-header {
-  margin-block-end: 0;
-}
-
 .start-hero.kreis-hero {
   display: flex;
   flex-direction: column;
@@ -228,6 +224,10 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
 }
 
 @media (min-width: 64rem) {
+  .page-shell:has(.kreis-hero) > .site-header {
+    margin-block-end: 0;
+  }
+
   .start-hero.kreis-hero {
     --kreis-kopf: calc(
       0.75rem +
