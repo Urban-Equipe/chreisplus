@@ -313,7 +313,7 @@ describe("filterSummary", () => {
         quartierNameBySlug: quartierNames,
         kreisByQuartierSlug: kreisByQuartier,
       }),
-    ).toBe("Karte · Kreis 2 · Enge · Spielen");
+    ).toBe("Karte | Kreis 2 | Enge | Spielen");
   });
 
   it("joins multiple category labels in state order", () => {
@@ -327,7 +327,7 @@ describe("filterSummary", () => {
         satzByKey: zuerichSatz,
         quartierNameBySlug: quartierNames,
       }),
-    ).toBe("Agenda · Essen · Spielen");
+    ).toBe("Agenda | Essen | Spielen");
   });
 });
 

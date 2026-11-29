@@ -68,7 +68,7 @@ describe("formatErfassteEntitaeten", () => {
         aktivitaet: 4,
         ressource: 0,
       }),
-    ).toBe("12 Treffpunkte · 4 Aktivitäten");
+    ).toBe("12 Treffpunkte | 4 Aktivitäten");
     expect(
       formatErfassteEntitaeten({
         treffpunkt: 0,
@@ -406,7 +406,7 @@ ${BASE_FIELDS}`,
       ressource: 1,
     });
     expect(formatErfassteEntitaeten(card.counts)).toBe(
-      "1 Treffpunkte · 3 Aktivitäten · 1 Ressourcen",
+      "1 Treffpunkte | 3 Aktivitäten | 1 Ressourcen",
     );
   });
 

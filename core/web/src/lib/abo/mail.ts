@@ -124,7 +124,7 @@ function renderDigestItemHtml(addition: DigestAddition): string {
   return `<li>
 <article>
 <h2><a href="${renderMailHref(addition.detailUrl)}">${escapeHtml(addition.title)}</a></h2>
-<p>${escapeHtml(addition.typeLabel)} · ${escapeHtml(addition.context)}</p>
+<p>${escapeHtml(addition.typeLabel)} | ${escapeHtml(addition.context)}</p>
 <p>Quelle: <a href="${renderMailHref(addition.sourceUrl)}">${escapeHtml(addition.sourceLabel)}</a></p>
 </article>
 </li>`;
@@ -136,7 +136,7 @@ function renderDigestItemText(
 ): string {
   return [
     addition.title,
-    `${addition.typeLabel} · ${addition.context}`,
+    `${addition.typeLabel} | ${addition.context}`,
     `Quelle: ${addition.sourceLabel} (${urls.sourceUrl})`,
     urls.detailUrl,
   ].join("\n");
@@ -184,7 +184,7 @@ ${htmlItems}
 </ul>
 ${continuationHtml}
 <footer>
-<p><a href="${renderMailHref(input.manageUrl)}">Abo verwalten</a> · <a href="${renderMailHref(input.unsubscribeUrl)}">Abo beenden</a></p>
+<p><a href="${renderMailHref(input.manageUrl)}">Abo verwalten</a> <span aria-hidden="true">|</span> <a href="${renderMailHref(input.unsubscribeUrl)}">Abo beenden</a></p>
 </footer>
 </main>`;
 

@@ -140,11 +140,11 @@ def apply_termine(
         time_range = first.start_time
         if first.end_time:
             time_range += f"–{first.end_time}"
-        summary = f"{weekday} {time_range} · {data_row_count} Termine"
+        summary = f"{weekday} {time_range} | {data_row_count} Termine"
     else:
         ordered = sorted(termine, key=lambda termin: termin.date)
         summary = (
-            f"mehrere Termine ({data_row_count}) · "
+            f"mehrere Termine ({data_row_count}) | "
             f"{ordered[0].date:%d.%m.%Y}–{ordered[-1].date:%d.%m.%Y}"
         )
     return TerminResult(start=None, ende=None, wiederholung=summary)
@@ -548,11 +548,11 @@ def apply_occurrences(occurrences: list[dict] | None) -> TerminResult:
         if first_ende is not None:
             time_range += f"–{first_ende.strftime('%H:%M')}"
         summary = (
-            f"{_DAY_NAMES[first_start.weekday()]} {time_range} · {len(parsed)} Termine"
+            f"{_DAY_NAMES[first_start.weekday()]} {time_range} | {len(parsed)} Termine"
         )
     else:
         last = parsed[-1][0]
         summary = (
-            f"mehrere Termine ({len(parsed)}) · {first_start:%d.%m.%Y}–{last:%d.%m.%Y}"
+            f"mehrere Termine ({len(parsed)}) | {first_start:%d.%m.%Y}–{last:%d.%m.%Y}"
         )
     return TerminResult(start=None, ende=None, wiederholung=summary)

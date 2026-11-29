@@ -660,7 +660,9 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         '<h1><span class="visually-hidden">Treffpunkt: </span>Park</h1>',
       );
       expect(parkHtml).toContain("https://example.org/park");
-      expect(parkHtml).toMatch(/ · Quelle <a class="marker-link"/);
+      expect(parkHtml).toMatch(
+        /<span aria-hidden="true">\|<\/span> Quelle <a class="marker-link"/,
+      );
       expect(parkHtml).toContain(">example.org</a>");
       expect(parkHtml).not.toContain(">https://example.org/park</a>");
       expect(parkHtml).toContain("28.08.2026");

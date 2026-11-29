@@ -300,7 +300,7 @@ export function filterSummary(args: FilterSentenceArgs): string {
   for (const key of state.kategorien) {
     pieces.push(labels.get(key) ?? key);
   }
-  return pieces.join(" · ");
+  return pieces.join(" | ");
 }
 
 export function activeFilterCount(

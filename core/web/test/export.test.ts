@@ -456,12 +456,12 @@ describe("buildCalendarIcs", () => {
     const display: JoinedEntity = {
       ...oneOff,
       id: "ak_gz",
-      wiederholung: "montags 10:15–11:15 · 3 Termine",
+      wiederholung: "montags 10:15–11:15 | 3 Termine",
     };
     const seriesNoStart: JoinedEntity = {
       ...rruleOnly,
       id: "ak_gz_serie",
-      wiederholung: "montags 10:15–11:15 · 3 Termine",
+      wiederholung: "montags 10:15–11:15 | 3 Termine",
     };
     const padded: JoinedEntity = {
       ...weekly,

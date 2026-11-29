@@ -483,7 +483,7 @@ describe("occurrences", () => {
   it("returns [] for German wiederholung without start", () => {
     expect(
       occurrences(
-        ak({ id: "ak_2", wiederholung: "montags 10:15–11:15 · 3 Termine" }),
+        ak({ id: "ak_2", wiederholung: "montags 10:15–11:15 | 3 Termine" }),
         windowTue,
       ),
     ).toEqual([]);
@@ -533,7 +533,7 @@ describe("occurrences", () => {
         ak({
           id: "ak_display",
           start: "2026-09-02T18:00:00+02:00",
-          wiederholung: "montags 10:15–11:15 · 3 Termine",
+          wiederholung: "montags 10:15–11:15 | 3 Termine",
         }),
         windowTue,
       ),

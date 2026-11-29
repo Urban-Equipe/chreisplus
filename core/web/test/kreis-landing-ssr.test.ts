@@ -250,9 +250,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain(">Kreis wählen<");
       expect(html).toContain('value="1"');
       expect(html).toContain('data-href="/de/kreis/1/"');
-      expect(html).toContain(">Kreis 1 · Testquartier<");
+      expect(html).toContain(">Kreis 1 | Testquartier<");
       expect(html).toContain('value="2"');
-      expect(html).toContain(">Kreis 2 · Leer<");
+      expect(html).toContain(">Kreis 2 | Leer<");
       expect(html).toContain('data-href="/de/kreis/2/"');
       expect(html).toContain('aria-label="Kreis öffnen"');
       expect(html).toContain('class="site-header__arrow"');
