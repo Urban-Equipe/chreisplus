@@ -9,6 +9,7 @@ import DetailWeitereTreffpunkte from "../../../components/DetailWeitereTreffpunk
 import Header from "../../../components/Header.astro";
 import RessourceKarte from "../../../components/RessourceKarte.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
+import SucheMeta from "../../../components/SucheMeta.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import TreffpunktAbschnitte from "../../../components/TreffpunktAbschnitte.astro";
 import {
@@ -224,7 +225,7 @@ const zeitLabel =
       jsonLd={jsonLd ?? undefined}
     />
     <ThemeStyles />
-    <meta data-pagefind-meta="entitaet[content]" content="treffpunkt">
+    <SucheMeta entity={entity} byId={byId} />
   </head>
   <body>
     <a class="skip-link" href="#inhalt">Zum Inhalt</a>
@@ -246,13 +247,16 @@ const zeitLabel =
             <div class="detail-b2__spalten">
               <header class="detail-plate">
                 <h1>
-                  <span class="visually-hidden">Treffpunkt: </span>{title}
+                  <span class="visually-hidden" data-pagefind-ignore
+                    >{"Treffpunkt: "}</span
+                  >{title}
                 </h1>
                 <!-- biome-ignore lint/a11y/useSemanticElements: the strip is one labelled group of facts, not a form; fieldset would be wrong here -->
                 <p
                   class="detail-strip"
                   role="group"
                   aria-label="Art des Treffpunkts"
+                  data-pagefind-ignore={art.key === "treffpunkt" ? "" : undefined}
                 >
                   <svg
                     class="detail-strip__piktogramm"
@@ -307,7 +311,7 @@ const zeitLabel =
                   <TreffpunktAbschnitte beschreibung={rawBeschreibung} model={zusatzangaben} zugang={zugang} />
                 )}
                 {relatedAk.length > 0 && (
-                  <section class="detail-related">
+                  <section class="detail-related" data-pagefind-ignore>
                     <h2>Aktivitäten an diesem Ort</h2>
                     {remainingAk.length === 0 ? (
                       <p>Keine Termine in den nächsten 4 Wochen.</p>
@@ -347,7 +351,7 @@ const zeitLabel =
                   </section>
                 )}
                 {ressourcen.length > 0 && (
-                  <section class="detail-related">
+                  <section class="detail-related" data-pagefind-ignore>
                     <h2>Ressourcen</h2>
                     <ul class="ressource-karten">
                       {ressourcen.map((item) => (

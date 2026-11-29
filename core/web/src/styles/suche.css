@@ -215,19 +215,6 @@
   display: none;
 }
 
-.suche-treffer {
-  display: grid;
-  gap: 1rem;
-  list-style: none;
-  padding: 0;
-}
-
-.suche-treffer li {
-  border-block-end: 1px solid
-    color-mix(in srgb, var(--color-ink, #000000) 24%, transparent);
-  padding-block-end: 1rem;
-}
-
 /* The bar stays put. Results and the footer scroll in the region under it. */
 html:has(.suche-scroll) {
   height: 100%;
@@ -306,14 +293,289 @@ body:has(.suche-scroll) .site-header--suche {
   min-block-size: min-content;
 }
 
-.suche-treffer .suche-typ {
-  color: color-mix(
-    in srgb,
-    var(--color-ink, #000000) 72%,
-    var(--color-paper, #fff)
-  );
-  display: block;
+/* Results grouped by type (DESIGN.md, Suche). */
+.suche-status {
   font-size: 0.875rem;
   font-weight: 900;
-  text-transform: lowercase;
+  margin-block: 0 1.5rem;
+}
+
+.suche-status:empty {
+  display: none;
+}
+
+.suche-gruppen {
+  display: grid;
+  gap: 2.5rem;
+  max-inline-size: 48rem;
+  padding-block-end: 2rem;
+}
+
+.suche-gruppe {
+  --suche-typ: var(--color-ink, #000000);
+  display: grid;
+  justify-items: start;
+}
+
+.suche-gruppe > * {
+  justify-self: stretch;
+}
+
+.suche-gruppe--aktivitaet {
+  --suche-typ: var(--color-type-aktivitaet);
+}
+
+.suche-gruppe--treffpunkt {
+  --suche-typ: var(--color-type-treffpunkt);
+}
+
+.suche-gruppe--ressource {
+  --suche-typ: var(--color-type-ressource);
+}
+
+.suche-gruppe__titel {
+  align-items: baseline;
+  border-block-end: 10px solid var(--suche-typ);
+  display: flex;
+  font-size: 1.125rem;
+  gap: 1rem;
+  justify-content: space-between;
+  line-height: 0.95;
+  margin: 0;
+  padding-block-end: 0.5rem;
+}
+
+.suche-gruppe__titel:focus {
+  outline: none;
+}
+
+.suche-gruppe__titel:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+.suche-gruppe__zahl {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.suche-gruppe__leer {
+  margin: 0;
+  padding-block: 1.25rem;
+}
+
+.suche-treffer {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.suche-treffer__eintrag {
+  border-block-end: 1px solid
+    color-mix(in srgb, var(--color-ink, #000000) 18%, transparent);
+  column-gap: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1.5rem;
+  padding-block: 1.25rem;
+  position: relative;
+  row-gap: 0.5rem;
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.suche-treffer__eintrag > * {
+  grid-column: 1;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+/* Black uppercase like every entry title: no underline, at rest or on hover. */
+.suche-treffer__titel {
+  font-size: 1.125rem;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+
+.suche-treffer__titel a {
+  color: var(--color-ink, #000000);
+  text-decoration: none;
+}
+
+/* The title link covers the whole row. */
+.suche-treffer__titel a::after {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.suche-treffer__titel a:focus-visible {
+  outline: none;
+}
+
+.suche-treffer__eintrag:has(a:focus-visible) {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+.suche-treffer__fakten {
+  column-gap: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.suche-treffer__fakten strong {
+  font-weight: 900;
+}
+
+.suche-treffer__trenner {
+  color: var(--color-muted, #a7a5a6);
+}
+
+.suche-treffer__auszug {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  font-size: 0.9375rem;
+  -webkit-line-clamp: 2;
+  line-height: 1.4;
+  overflow: hidden;
+}
+
+/* Matched words: Black, no fill. Type colours mean type; primary light reads as a marker-link. */
+.suche-treffer mark {
+  background: none;
+  color: inherit;
+  font-weight: 900;
+}
+
+.suche-treffer__pfeil {
+  align-self: start;
+  grid-column: 2;
+  grid-row: 1;
+  inline-size: 1.5rem;
+  transition: transform 180ms ease;
+}
+
+.suche-treffer__pfeil svg {
+  block-size: 1.5rem;
+  display: block;
+  inline-size: 1.5rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .suche-treffer__eintrag:hover {
+    background: var(--color-primary-light, #cbe9f5);
+    box-shadow:
+      -0.75rem 0 0 var(--color-primary-light, #cbe9f5),
+      0.75rem 0 0 var(--color-primary-light, #cbe9f5);
+  }
+
+  .suche-treffer__eintrag:hover .suche-treffer__pfeil {
+    transform: translateX(4px);
+  }
+}
+
+.suche-vorbei {
+  margin-block-start: 1.25rem;
+}
+
+.suche-vorbei > summary {
+  align-items: center;
+  border: 1px dashed var(--color-ink, #000000);
+  cursor: pointer;
+  display: flex;
+  font-size: 0.875rem;
+  font-weight: 900;
+  justify-content: space-between;
+  list-style: none;
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+}
+
+.suche-vorbei > summary::-webkit-details-marker {
+  display: none;
+}
+
+.suche-vorbei > summary::after {
+  content: "+";
+  font-size: 1.25rem;
+}
+
+.suche-vorbei[open] > summary::after {
+  content: "–";
+}
+
+.suche-vorbei > summary:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+.suche-gruppe__alle,
+.suche-zurueck {
+  background: var(--color-paper, #fff);
+  border: 2px solid var(--color-ink, #000000);
+  border-radius: 0;
+  color: var(--color-ink, #000000);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 900;
+  justify-self: start;
+  margin-block-start: 1.25rem;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 1rem;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+.suche-zurueck {
+  margin-block-start: 0;
+}
+
+.suche-gruppe__alle:hover,
+.suche-zurueck:hover {
+  background: var(--color-primary);
+}
+
+.suche-gruppe__alle:focus-visible,
+.suche-zurueck:focus-visible {
+  outline: 3px solid var(--focus-color, #000000);
+  outline-offset: 2px;
+}
+
+.suche-unsichtbar {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+@media (min-width: 64rem) {
+  .suche-gruppe__titel {
+    font-size: 1.5rem;
+  }
+
+  .suche-treffer__titel {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suche-treffer__eintrag,
+  .suche-treffer__pfeil,
+  .suche-gruppe__alle,
+  .suche-zurueck {
+    transition: none;
+  }
+
+  .suche-treffer__eintrag:hover .suche-treffer__pfeil {
+    transform: none;
+  }
 }

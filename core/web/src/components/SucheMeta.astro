@@ -1,0 +1,19 @@
+---
+import { sucheMeta } from "../lib/suche/treffer-meta";
+import type { JoinedEntity } from "../lib/types";
+
+interface Props {
+  entity: JoinedEntity;
+  byId: Map<string, JoinedEntity>;
+}
+
+const { entity, byId } = Astro.props;
+const meta = Object.entries({
+  entitaet: entity.entitaet,
+  ...sucheMeta(entity, byId),
+});
+---
+
+{meta.map(([key, value]) => (
+  <meta data-pagefind-meta={`${key}[content]`} content={value}>
+))}

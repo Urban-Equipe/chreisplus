@@ -294,6 +294,8 @@ Wordmark: the two-line **chreis / plus** SVG of November 2026 (see Logo). It is 
 
 **The Case Hierarchy Rule.** Headings (`h1`–`h6`), including the start and Kreis hero, are versal: Black uppercase via `text-transform`, the same face as HL1. HL2 nav category items stay Black lowercase. Body is Regular sentence case; tile subpoints stay lowercase Regular. Do not fake hierarchy with a second family or with small caps.
 
+**The Pipe Separator Rule.** Decided 2026-11-29. Items on one line are separated by a pipe with a space on each side: `So 29.11.2026 | 17:00 | Quartierverein Affoltern`. Never use the middle dot (`·`) or a bullet (`•`) as a separator, in the UI, in mails or in mockups. A pipe is decorative punctuation: when it sits between elements rather than in one text run, mark it `aria-hidden="true"`. The en dash stays for ranges (`18:00–19:45`).
+
 ## Layout
 
 Mobile-first. Logo and search sit above three stacked type overview links. Below 40rem, listing cards are one column; from 40rem to 64rem, two columns; from 64rem, three columns. From 64rem the header becomes a five-column grid: wordmark, three type columns (subgrid when supported), search. That desktop row is three overview links, not an accordion and not a mega-menu.
@@ -452,6 +454,18 @@ Decided 2026-11-16 on the canvas "Chreis+ Ressourcen" (variant A after comments)
 - **Ressource card** (`RessourceKarte.astro`): 2px ink frame, paper; a 10px type strip (8px below 64rem) in `{colors.ressource}` with a 2px ink rule below, no media, no smiley; title `h3` Black versal 1.25rem stretched over the card, accessible name "{Titel}, externe Website"; description clamped to three lines (two below 64rem); foot row with the shortlink (host without `www.`) on the marker brush and the 2.75rem arrow square with a diagonal ↗. No Quartier, access, category or map hint on the card. Hover (fine pointer): the Eintrags-Karte lift (−4px, 8px primary offset) and the arrow square fills primary; focus: 3px ink outline. A Ressource without a public link renders without link, shortlink and arrow.
 - **Filter:** Ort only. A Ressource without a Quartier serves the whole city and stays in every Ort. Ressourcen with coordinates get their Quartier in the import. Old category URLs still work; the sentence names the category as plain text.
 - **Old URLs** `/de/ressource/{slug}/` forward (`noindex`, canonical to the website, `meta refresh 0`, a visible "Weiter zu {host}"); without a website they show title and description. They stay in the site search and leave the sitemap.
+
+### Suche
+
+Decided 2026-11-29, option B of the mockup «Chreis+ Suchtreffer» (grouped by type), with more room between rows and no title underlines. Built in `suche-client.ts`, `lib/suche/treffer.ts` and `suche.css`.
+
+- **Index:** Pagefind indexes only the content of a detail page. Banner and Bildnachweis, Merken & teilen, the “Organisiert von” and “Ort & Anreise” labels, Route planen, Weitere Treffpunkte, related Aktivitäten and Ressourcen, and the Quellen line carry `data-pagefind-ignore`; so does the visually hidden “Aktivität: ” / “Treffpunkt: ” before the `h1`. The facts come as `data-pagefind-meta` (`SucheMeta.astro`, `lib/suche/treffer-meta.ts`): `title`; Aktivität `datum`, `zeit`, `tag`, `bis`, `wiederholung`, `ort` (Treffpunkt, else Organisation), `quartier`; Treffpunkt `art` (not the generic one), `quartier`, `kreis`; Ressource `ziel`, `host`. The dev index uses the same function.
+- **Status:** a Black 0.875rem line “21 Treffer für „züric“”, `aria-live="polite"`. The groups themselves are not live.
+- **Groups:** one `section` per type, in the order of each type's best hit. `h2` versal with the count at the right, a 10px type-colour rule below (as in the header). With every type shown, a group lists its best three current hits and ends with the secondary button “Alle {n} {Typ} anzeigen”, which presses the matching “Nur in” option and moves focus to the group heading. With one type pressed, the group lists all hits, and a secondary “In allem suchen” sits above it.
+- **Row:** padding 1.25rem block, a 1px ink hairline (18%) between rows. Title `h3` Black versal 1.125rem (1.25rem from 64rem), line-height 0.95, **no underline**, at rest or on hover (as every entry title); the link stretches over the row. Facts line Regular 0.9375rem, the lead fact in Black, parts separated by an `aria-hidden` “|” in muted (The Pipe Separator Rule). Lead fact: Aktivität date (“Heute”, “Morgen” for one-day dates) then time then place, or the Wiederholung; Treffpunkt Quartier, “Kreis n”, Art; Ressource host. An ink arrow sits at the right of the title row; a Ressource row links straight to its website with the outbound arrow.
+- **Excerpt:** at most two lines, and only when Pagefind marked a word the title does not already contain, so it explains the hit. Matched words are Black with no fill: type colours mean type, and primary light would read as a marker-link.
+- **Past Aktivitäten:** an Aktivität whose last day is before today (and that does not repeat) leaves the list and goes into a `details` “{n} vergangene anzeigen” (1px dashed ink, Black 0.875rem, +/–) at the end of its group. If no current hit is left, the group says “Keine kommenden Termine.”
+- **Hover (fine pointer):** the row takes `{colors.primary-light}`, bled 0.75rem to each side, and the arrow moves 4px. **Focus:** 3px ink outline around the row (`:has(a:focus-visible)`). Reduced motion: no transitions, no arrow move.
 
 ### Map (Karte)
 

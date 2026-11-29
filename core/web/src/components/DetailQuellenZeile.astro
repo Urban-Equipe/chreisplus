@@ -31,7 +31,7 @@ const {
 } = Astro.props;
 ---
 
-<footer class="detail-quellen">
+<footer class="detail-quellen" data-pagefind-ignore>
   <p class="detail-quellen__stand">
     {lastSeen ? (
       <>Stand <time datetime={lastSeen}>{standVisible}</time></>

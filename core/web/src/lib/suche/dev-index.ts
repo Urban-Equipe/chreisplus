@@ -27,6 +27,7 @@ import { indexById, resolveRef } from "../detail/related";
 import { treffpunktArt } from "../detail/treffpunkt-art";
 import { loadEntities } from "../load-entities";
 import type { JoinedEntity } from "../types";
+import { sucheMeta } from "./treffer-meta";
 
 const DETAIL: readonly RoutedType[] = ["treffpunkt", "aktivitaet", "ressource"];
 
@@ -67,12 +68,22 @@ export function devIndexText(
   return parts.join("\n");
 }
 
-function pageHtml(
+/** The stand-in page the dev index is built from. */
+export function devIndexHtml(
   entity: JoinedEntity,
   byId: Map<string, JoinedEntity>,
 ): string {
   const title = titelDe(entity);
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><meta data-pagefind-meta="entitaet[content]" content="${entity.entitaet}"></head><body><article data-pagefind-body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(devIndexText(entity, byId))}</p></article></body></html>`;
+  const meta = Object.entries({
+    entitaet: entity.entitaet,
+    ...sucheMeta(entity, byId),
+  })
+    .map(
+      ([key, value]) =>
+        `<meta data-pagefind-meta="${escapeHtml(key)}[content]" content="${escapeHtml(value)}">`,
+    )
+    .join("");
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>${meta}</head><body><article data-pagefind-body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(devIndexText(entity, byId))}</p></article></body></html>`;
 }
 
 /** Path under the Pagefind site dir, including a non-root `CHREISPLUS_BASE`. */
@@ -174,7 +185,7 @@ export function ensureDevPagefind(
     }
     const file = join(htmlDir, devIndexRel(base, entity.entitaet, slug));
     mkdirSync(join(file, ".."), { recursive: true });
-    writeFileSync(file, pageHtml(entity, byId));
+    writeFileSync(file, devIndexHtml(entity, byId));
   }
   execFileSync(
     join(webRoot, "node_modules/.bin/pagefind"),

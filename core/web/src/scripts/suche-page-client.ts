@@ -6,13 +6,15 @@ const results = document.getElementById("suche-ergebnisse");
 const emptyEl = document.getElementById("suche-leer");
 const noneEl = document.getElementById("suche-keine");
 const hintEl = document.getElementById("suche-js-hinweis");
+const statusEl = document.getElementById("suche-status");
 if (
   form instanceof HTMLFormElement &&
   input instanceof HTMLInputElement &&
-  results instanceof HTMLUListElement &&
+  results instanceof HTMLElement &&
   emptyEl instanceof HTMLElement &&
   noneEl instanceof HTMLElement &&
-  hintEl instanceof HTMLElement
+  hintEl instanceof HTMLElement &&
+  statusEl instanceof HTMLElement
 ) {
   mountSuche({
     base: import.meta.env.BASE_URL,
@@ -22,5 +24,6 @@ if (
     emptyEl,
     noneEl,
     hintEl,
+    statusEl,
   });
 }

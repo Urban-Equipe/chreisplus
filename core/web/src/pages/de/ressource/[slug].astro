@@ -7,6 +7,7 @@ import BeschreibungProse from "../../../components/BeschreibungProse.astro";
 import DetailHead from "../../../components/DetailHead.astro";
 import Header from "../../../components/Header.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
+import SucheMeta from "../../../components/SucheMeta.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { beschreibungDe, titelDe } from "../../../lib/detail/accessors";
 import { capBeschreibung } from "../../../lib/detail/format";
@@ -36,7 +37,8 @@ const title = titelDe(entity);
 const rawBeschreibung = beschreibungDe(entity);
 const description =
   rawBeschreibung === null ? title : capBeschreibung(rawBeschreibung);
-const ziel = ressourceHref(entity, indexById(entities));
+const byId = indexById(entities);
+const ziel = ressourceHref(entity, byId);
 const ressourcenPath = listPagePath("ressource", 1, base);
 const canonical = ziel ?? canonicalUrl(ressourcenPath, site);
 ---
@@ -52,7 +54,7 @@ const canonical = ziel ?? canonicalUrl(ressourcenPath, site);
     />
     {ziel !== null && <meta http-equiv="refresh" content={`0; url=${ziel}`} />}
     <ThemeStyles />
-    <meta data-pagefind-meta="entitaet[content]" content="ressource">
+    <SucheMeta entity={entity} byId={byId} />
   </head>
   <body>
     <a class="skip-link" href="#inhalt">Zum Inhalt</a>
@@ -66,12 +68,12 @@ const canonical = ziel ?? canonicalUrl(ressourcenPath, site);
               <BeschreibungProse text={rawBeschreibung} />
             )}
             {ziel !== null && (
-              <p>
+              <p data-pagefind-ignore>
                 Diese Ressource findest du auf ihrer eigenen Website.
               </p>
             )}
             {ziel !== null && (
-              <p>
+              <p data-pagefind-ignore>
                 <a class="marker-link" href={ziel}>Weiter zu {shortlink(ziel)}</a>
               </p>
             )}

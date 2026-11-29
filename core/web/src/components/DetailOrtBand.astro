@@ -39,7 +39,7 @@ const routeAttrs =
   aria-labelledby="detail-ort-titel"
 >
   {featuresJson !== null && (
-    <div class="detail-ort-band__karte">
+    <div class="detail-ort-band__karte" data-pagefind-ignore>
       <Karte
         mode="locator"
         featuresJson={featuresJson}
@@ -50,7 +50,7 @@ const routeAttrs =
     </div>
   )}
   <div class="detail-ort-band__info">
-    <h2 id="detail-ort-titel">Ort &amp; Anreise</h2>
+    <h2 id="detail-ort-titel" data-pagefind-ignore>Ort &amp; Anreise</h2>
     {placeName !== null && (
       <p class="detail-ort-band__name">
         {placeHref !== null ? <a href={placeHref}>{placeName}</a> : placeName}
@@ -64,7 +64,7 @@ const routeAttrs =
       </p>
     )}
     {routeHref !== null && (
-      <a class="detail-button detail-ort-band__route" href={routeHref} {...routeAttrs}>
+      <a data-pagefind-ignore class="detail-button detail-ort-band__route" href={routeHref} {...routeAttrs}>
         Route planen
         <span class="visually-hidden">, Google Maps, neues Fenster</span>
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

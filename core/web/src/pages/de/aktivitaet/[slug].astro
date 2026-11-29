@@ -8,6 +8,7 @@ import DetailOrtBand from "../../../components/DetailOrtBand.astro";
 import DetailQuellenZeile from "../../../components/DetailQuellenZeile.astro";
 import Header from "../../../components/Header.astro";
 import SiteFuss from "../../../components/SiteFuss.astro";
+import SucheMeta from "../../../components/SucheMeta.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import {
   beschreibungDe,
@@ -282,7 +283,7 @@ const description = entityMetaDescription({
       jsonLd={jsonLd ?? undefined}
     />
     <ThemeStyles />
-    <meta data-pagefind-meta="entitaet[content]" content="aktivitaet">
+    <SucheMeta entity={entity} byId={byId} />
   </head>
   <body>
     <a class="skip-link" href="#inhalt">Zum Inhalt</a>
@@ -304,10 +305,12 @@ const description = entityMetaDescription({
             <div class="detail-b2__spalten">
               <header class="detail-plate">
                 <h1>
-                  <span class="visually-hidden">Aktivität: </span>{title}
+                  <span class="visually-hidden" data-pagefind-ignore
+                    >{"Aktivität: "}</span
+                  >{title}
                 </h1>
                 {(when !== null || wiederholung !== null) && ( // biome-ignore lint/a11y/useSemanticElements: the strip is one labelled group of facts, not a form; fieldset would be wrong here
-                    <p class="detail-strip" role="group" aria-label="Datum und Zeit">
+                    <p class="detail-strip" role="group" aria-label="Datum und Zeit" data-pagefind-ignore>
                       {when !== null && (
                         <span>
                           <time datetime={when.dateIso}>{when.date}</time>
@@ -365,7 +368,7 @@ const description = entityMetaDescription({
                   </div>
                 )}
                 {sourceUrl !== null && moreHost !== null && (
-                  <p class="detail-b2__mehr">
+                  <p class="detail-b2__mehr" data-pagefind-ignore>
                     <a class="detail-button" href={sourceUrl} {...externalLinkAttrs(sourceUrl, Astro.url.href)}>
                       Weitere Infos auf {moreHost}
                       <span class="visually-hidden">, neues Fenster</span>
