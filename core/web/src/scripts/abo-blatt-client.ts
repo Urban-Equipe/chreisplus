@@ -60,12 +60,15 @@ async function copyAddress(link: HTMLAnchorElement): Promise<void> {
 
 function init(): void {
   const panel = document.querySelector<HTMLElement>("[data-abo-blatt]");
-  const trigger = document.querySelector<HTMLAnchorElement>(
-    "a[data-abo-oeffnen]",
-  );
-  if (panel === null || trigger === null || panel.closest("dialog")) {
+  // why: the sentence button (wide) and the header bell (narrow) open the same panel.
+  const triggers = [
+    ...document.querySelectorAll<HTMLAnchorElement>("a[data-abo-oeffnen]"),
+  ];
+  const first = triggers[0];
+  if (panel === null || first === undefined || panel.closest("dialog")) {
     return;
   }
+  let trigger: HTMLAnchorElement = first;
 
   const dialog = document.createElement("dialog");
   dialog.className = "abo-blatt-dialog";
@@ -76,34 +79,36 @@ function init(): void {
   panel.replaceWith(dialog);
   dialog.append(panel);
 
-  trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.setAttribute("aria-expanded", "false");
-  trigger.setAttribute("role", "button");
-
   const close = panel.querySelector<HTMLButtonElement>("[data-abo-schliessen]");
   close?.removeAttribute("hidden");
   close?.addEventListener("click", () => dialog.close());
 
-  const open = (): void => {
+  const open = (from: HTMLAnchorElement): void => {
     if (dialog.open) {
       dialog.close();
       return;
     }
+    trigger = from;
     place(dialog, trigger);
     dialog.showModal();
     trigger.setAttribute("aria-expanded", "true");
   };
 
-  trigger.addEventListener("click", (event) => {
-    event.preventDefault();
-    open();
-  });
-  trigger.addEventListener("keydown", (event) => {
-    if (event.key === " ") {
+  for (const link of triggers) {
+    link.setAttribute("aria-haspopup", "dialog");
+    link.setAttribute("aria-expanded", "false");
+    link.setAttribute("role", "button");
+    link.addEventListener("click", (event) => {
       event.preventDefault();
-      open();
-    }
-  });
+      open(link);
+    });
+    link.addEventListener("keydown", (event) => {
+      if (event.key === " ") {
+        event.preventDefault();
+        open(link);
+      }
+    });
+  }
 
   dialog.addEventListener("close", () => {
     trigger.setAttribute("aria-expanded", "false");

@@ -199,7 +199,12 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('id="filter-blatt"');
     expect(html).toContain('class="filter-leiste"');
     expect(html).not.toContain('class="filter-leiste__zahl"');
-    expect(html).toContain("Ab wann");
+    expect(html).toContain("Nach Datum filtern");
+    expect(html).toContain("Aktivitäten filtern");
+    // why: on phones the Abo opener moves into the header, left of the menu.
+    expect(html).toMatch(
+      /<header[\s\S]*?class="site-header__abo"[^>]*data-abo-oeffnen[^>]*aria-label="Diese Auswahl abonnieren"[\s\S]*?site-menu__toggle[\s\S]*?<\/header>/,
+    );
 
     const morgen = await fetchSsr(
       origin,

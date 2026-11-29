@@ -312,7 +312,10 @@ function mountFilterBlatt(doc: Document): void {
   dialog.className = "filter-blatt-dialog";
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
-  dialog.setAttribute("aria-label", "Filter");
+  // why: the visible title names the type ("Aktivitäten filtern"); the dialog says the same.
+  const titel =
+    form.querySelector(".filter-blatt__titel")?.textContent?.trim() || "Filter";
+  dialog.setAttribute("aria-label", titel);
   form.replaceWith(dialog);
   dialog.append(form);
 
@@ -331,14 +334,14 @@ function mountFilterBlatt(doc: Document): void {
           );
     if (section === null || target === null) {
       delete form.dataset.fokus;
-      dialog.setAttribute("aria-label", "Filter");
+      dialog.setAttribute("aria-label", titel);
     } else {
       form.dataset.fokus = section;
-      const legend = target.querySelector(":scope > legend")?.textContent;
-      dialog.setAttribute(
-        "aria-label",
-        legend ? `Filter: ${legend.trim()}` : "Filter",
-      );
+      // The legend is the title here, and it already says "… filtern".
+      const legend = target
+        .querySelector(":scope > legend")
+        ?.textContent?.trim();
+      dialog.setAttribute("aria-label", legend || titel);
     }
     if (!dialog.open) {
       dialog.showModal();

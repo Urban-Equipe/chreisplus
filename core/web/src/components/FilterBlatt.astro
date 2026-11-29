@@ -86,6 +86,13 @@ function resetHref(): string {
   return karteFilterPath(cleared, base);
 }
 
+const SHEET_TITLES = {
+  aktivitaet: "Aktivitäten filtern",
+  ressource: "Ressourcen filtern",
+  treffpunkt: "Treffpunkte filtern",
+} as const;
+const sheetTitle = state.typ === null ? "Filter" : SHEET_TITLES[state.typ];
+
 const meta = JSON.stringify({
   keys: kategorien.map((entry) => entry.key),
   quartiere: quartiere.map((entry) => ({
@@ -126,7 +133,7 @@ const meta = JSON.stringify({
         ></path>
       </svg>
     </button>
-    <h2 class="filter-blatt__titel">Filter</h2>
+    <h2 class="filter-blatt__titel">{sheetTitle}</h2>
     {mitWas && (
         <section class="filter-blatt__abschnitt">
           <h3>Was</h3>
@@ -172,7 +179,7 @@ const meta = JSON.stringify({
       )}
     {mount === "agenda" && (
         <fieldset class="filter-blatt__abschnitt" data-filter-section="datum">
-          <legend>Ab wann</legend>
+          <legend>Nach Datum filtern</legend>
           <div class="filter-blatt__reihe">
             <label class="filter-blatt__wahl">
               <input
@@ -288,7 +295,7 @@ const meta = JSON.stringify({
     </fieldset>
     {mount !== "ressourcen" && (
     <fieldset class="filter-blatt__abschnitt" data-filter-section="kategorie">
-      <legend>Was möchtest du machen?</legend>
+      <legend>Nach Thema filtern</legend>
       <div class="filter-blatt__reihe">
         {kategorien.map((entry) => {
             const src = resolveConfiguredIconSrc(themeIcons[entry.key], base);

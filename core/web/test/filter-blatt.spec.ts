@@ -149,7 +149,8 @@ test("opens, returns focus on Escape, and Anzeigen goes to the path", async ({
   });
   await page.goto(`${origin}/`);
   const opener = page.locator("#filter-leiste-oeffnen");
-  const dialog = page.getByRole("dialog", { name: "Filter" });
+  // why: full sheet "Treffpunkte filtern", short sheet its section; both end in "filtern".
+  const dialog = page.getByRole("dialog", { name: "filtern" });
   await page.evaluate(() => {
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("#filter-leiste-oeffnen")?.click();
@@ -177,7 +178,7 @@ test("opens, returns focus on Escape, and Anzeigen goes to the path", async ({
   ).toBeFocused();
   await expect(
     page.getByRole("dialog", {
-      name: "Filter: Nach Kreis/Quartier filtern",
+      name: "Nach Kreis/Quartier filtern",
       exact: true,
     }),
   ).toBeVisible();

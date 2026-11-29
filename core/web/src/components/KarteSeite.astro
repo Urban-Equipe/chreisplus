@@ -126,6 +126,7 @@ const count = filtered.length;
         filterState={state}
         view="karte"
         ansichtImKopf={satz ? false : undefined}
+        abo={satz && state.typ === "aktivitaet"}
       />
       <main id="inhalt" tabindex="-1">
         {satz ? (

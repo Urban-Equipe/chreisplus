@@ -67,7 +67,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     await closeServer?.();
   });
 
-  it("renders the agenda activity sheet with Was, Ansicht, and Ab wann", async () => {
+  it("renders the agenda activity sheet with Was, Ansicht, and the date", async () => {
     const html = await renderBlatt({
       state: bare({
         typ: "aktivitaet",
@@ -82,13 +82,15 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     });
 
     // why: the sheet title stays a heading; choice groups are legends, not loose h3s.
-    expect(headings(html)).toEqual(["Filter", "Was", "Ansicht"]);
+    expect(headings(html)).toEqual(["Aktivitäten filtern", "Was", "Ansicht"]);
     expect(legends(html)).toEqual([
-      "Ab wann",
+      "Nach Datum filtern",
       "Nach Kreis/Quartier filtern",
-      "Was möchtest du machen?",
+      "Nach Thema filtern",
     ]);
-    expect(html).toContain('<h2 class="filter-blatt__titel">Filter</h2>');
+    expect(html).toContain(
+      '<h2 class="filter-blatt__titel">Aktivitäten filtern</h2>',
+    );
     expect(html).toContain("<legend>Nach Kreis/Quartier filtern</legend>");
     expect(html).not.toContain("<h3>Ort</h3>");
     expect(html).toContain('id="filter-blatt"');
@@ -158,7 +160,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     ).toContain('src="../scripts/filter-blatt-client.ts"');
   });
 
-  it("drops Ansicht and Ab wann for Treffpunkte and adds Was only when asked", async () => {
+  it("drops Ansicht and the date for Treffpunkte and adds Was only when asked", async () => {
     const plain = await renderBlatt({
       state: bare({ typ: "treffpunkt", quartier: "enge", zeit: "woche" }),
       base: "/",
@@ -166,12 +168,12 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       von: null,
       today: "2026-11-04",
     });
-    expect(headings(plain)).toEqual(["Filter"]);
+    expect(headings(plain)).toEqual(["Treffpunkte filtern"]);
     expect(legends(plain)).toEqual([
       "Nach Kreis/Quartier filtern",
-      "Was möchtest du machen?",
+      "Nach Thema filtern",
     ]);
-    expect(plain).not.toContain("Ab wann");
+    expect(plain).not.toContain("Nach Datum filtern");
     expect(plain).not.toContain(">Ansicht<");
     expect(plain).not.toContain(">Was<");
     expect(plain).toContain('value="quartier-enge"');
@@ -192,10 +194,11 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       today: "2026-11-04",
       mitWas: true,
     });
+    // why: with no type chosen (start page full screen) the title stays generic.
     expect(headings(withWas)).toEqual(["Filter", "Was"]);
     expect(legends(withWas)).toEqual([
       "Nach Kreis/Quartier filtern",
-      "Was möchtest du machen?",
+      "Nach Thema filtern",
     ]);
     expect(withWas).not.toMatch(/name="typ"/);
     expect(withWas).toContain('href="/de/karte/"');
@@ -238,10 +241,10 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       mount: "karte",
       today: "2026-11-04",
     });
-    expect(headings(html)).toEqual(["Filter"]);
+    expect(headings(html)).toEqual(["Ressourcen filtern"]);
     expect(legends(html)).toEqual([
       "Nach Kreis/Quartier filtern",
-      "Was möchtest du machen?",
+      "Nach Thema filtern",
     ]);
     expect(html).toContain('href="/de/liste/ressource/"');
   });

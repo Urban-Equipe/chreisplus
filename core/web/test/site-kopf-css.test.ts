@@ -186,4 +186,16 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toContain(".eintrags-liste");
     expect(css).not.toMatch(/\bmain\s*>\s*ul\b/);
   });
+
+  it("shows the Abo bell in the header only below 64rem", () => {
+    const css = readFileSync(join(webRoot, "src/styles/kopf.css"), "utf8");
+    const filter = readFileSync(join(webRoot, "src/styles/filter.css"), "utf8");
+    expect(css).toMatch(/\.site-header__abo\s*\{[^}]*display:\s*none/s);
+    expect(css).toMatch(
+      /@media \(max-width:\s*63\.999rem\)[\s\S]*\.site-header__abo\s*\{[^}]*display:\s*inline-flex[^}]*grid-column:\s*2/s,
+    );
+    expect(filter).toMatch(
+      /@media \(max-width:\s*63\.999rem\)\s*\{\s*\.satz-kopf__abo\s*\{\s*display:\s*none/s,
+    );
+  });
 });
