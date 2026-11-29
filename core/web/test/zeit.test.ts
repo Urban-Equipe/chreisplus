@@ -1000,14 +1000,56 @@ describe("partitionAgendaRows", () => {
     );
     const today = split.remaining.filter((row) => row.dayKey === "2026-10-01");
 
+    // The span reads as daily 18:15–21:15 and today's series occurrence starts at
+    // 11:00; the four series occurrences that began on earlier Thursdays follow as ranges.
     expect(today.map((row) => row.entity.slug)).toEqual([
       "morning",
       "series",
-      "series",
-      "series",
-      "series",
-      "series",
       "span",
+      "series",
+      "series",
+      "series",
+      "series",
+    ]);
+  });
+
+  it("lists ranges without a clock after the timed cards, soonest end first", () => {
+    const now = new Date("2026-11-29T08:00:00+01:00");
+    const day = windowFor({ zeit: null, mount: "agenda", now })!;
+    const rest = remainingWindow(day, now)!;
+    const rows = [
+      ak({
+        id: "ak_turm",
+        slug: "turm",
+        start: "2026-11-29T00:00:00+01:00",
+        ende: "2027-01-01T00:00:00+01:00",
+      }),
+      ak({
+        id: "ak_blasen",
+        slug: "blasen",
+        start: "2026-09-05T00:00:00+02:00",
+        ende: "2026-12-05T14:00:00+01:00",
+      }),
+      ak({
+        id: "ak_abend",
+        slug: "abend",
+        start: "2026-11-29T18:00:00+01:00",
+        ende: "2026-11-29T20:00:00+01:00",
+      }),
+      ak({
+        id: "ak_daily",
+        slug: "daily",
+        start: "2026-11-25T08:00:00+01:00",
+        ende: "2026-12-10T17:00:00+01:00",
+      }),
+    ];
+    const split = partitionAgendaRows(agendaRows(rows, day), rest, now, day);
+    const today = split.remaining.filter((row) => row.dayKey === "2026-11-29");
+    expect(today.map((row) => row.entity.slug)).toEqual([
+      "daily",
+      "abend",
+      "blasen",
+      "turm",
     ]);
   });
 });
