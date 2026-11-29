@@ -3,8 +3,8 @@ import { publicQuelleHref } from "../detail/quelle-href";
 import { indexById, resolveRef } from "../detail/related";
 import { organisationPlace } from "../geo/organisation";
 import type { JoinedEntity } from "../types";
+import { seriesShape } from "../zeit/occurrences";
 import { ISO_DATETIME_WITH_OFFSET } from "../zeit/parse-instant";
-import { rruleValue } from "../zeit/rrule-value";
 import { LICENSE_SCOPE } from "./constants";
 
 const CRLF = "\r\n";
@@ -155,17 +155,22 @@ function vevent(
     `DTSTAMP:${utcStamp(typeof stampSrc === "string" ? stampSrc : "1970-01-01T00:00:00Z")}`,
     `DTSTART;TZID=${TZID}:${start}`,
   ];
-  if (typeof entity.ende === "string") {
-    const ende = zurichWall(entity.ende);
+  // Daily hours read from a multi-day span go out as the first day plus a DAILY rule, so a
+  // calendar shows 08:00–17:00 on each day instead of one block across every night.
+  const shape = seriesShape(entity);
+  const endeIso = shape?.implied
+    ? (shape.firstEnde?.toISOString() ?? null)
+    : typeof entity.ende === "string"
+      ? entity.ende
+      : null;
+  if (endeIso !== null) {
+    const ende = zurichWall(endeIso);
     if (ende) {
       lines.push(`DTEND;TZID=${TZID}:${ende}`);
     }
   }
-  if (typeof entity.wiederholung === "string") {
-    const rule = rruleValue(entity.wiederholung);
-    if (rule) {
-      lines.push(`RRULE:${rule}`);
-    }
+  if (shape !== null) {
+    lines.push(`RRULE:${shape.rule}`);
   }
   lines.push(`SUMMARY:${escapeText(titelDe(entity))}`);
   const location = locationText(entity, byId);

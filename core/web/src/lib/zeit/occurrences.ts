@@ -25,6 +25,55 @@ export type Occurrence = {
   ende: Date | null;
 };
 
+const DAY_MS = 86_400_000;
+
+/** The repeat shape of an Aktivität: a machine rule plus the first occurrence's end. */
+export type SeriesShape = {
+  rule: string;
+  /** End of the first occurrence; null when the entity has no end. */
+  firstEnde: Date | null;
+  /** True when the rule is read from a multi-day span, not from `wiederholung`. */
+  implied: boolean;
+};
+
+/**
+ * A span over several Zurich days whose end clock lies after its start clock reads as daily
+ * hours: "25.11. 08:00 – 10.12. 17:00" means 08:00–17:00 on each of those days, not one block
+ * that stays open through every night. Sources hand us exhibitions, Klimapunkte and markets
+ * this way. An all-day span (00:00 start) and an overnight shape (end clock at or before the
+ * start clock, such as a Fr 18:00 – So 16:00 camp) stay one block.
+ */
+export function impliedDailySeries(
+  start: Date,
+  ende: Date | null,
+): { rule: string; firstEnde: Date } | null {
+  if (ende === null) return null;
+  const floatingStart = floatingFromInstant(start).getTime();
+  const floatingEnde = floatingFromInstant(ende).getTime();
+  const startDay = Math.floor(floatingStart / DAY_MS);
+  const endDay = Math.floor(floatingEnde / DAY_MS);
+  if (endDay <= startDay) return null;
+  const startClock = floatingStart - startDay * DAY_MS;
+  const endClock = floatingEnde - endDay * DAY_MS;
+  if (startClock === 0 || endClock <= startClock) return null;
+  return {
+    rule: `FREQ=DAILY;COUNT=${endDay - startDay + 1}`,
+    firstEnde: instantFromFloating(new Date(startDay * DAY_MS + endClock)),
+  };
+}
+
+/** The series an Aktivität repeats as, or null for a one-off. */
+export function seriesShape(entity: JoinedEntity): SeriesShape | null {
+  if (entity.entitaet !== "aktivitaet") return null;
+  const start = parseInstant(entity.start);
+  if (start === null) return null;
+  const ende = parseInstant(entity.ende);
+  const rule = rruleValue(entity.wiederholung);
+  if (rule !== null) return { rule, firstEnde: ende, implied: false };
+  const daily = impliedDailySeries(start, ende);
+  return daily === null ? null : { ...daily, implied: true };
+}
+
 export function occurrences(
   entity: JoinedEntity,
   window: TimeWindow,
@@ -39,16 +88,15 @@ export function occurrences(
   }
 
   const ende = parseInstant(entity.ende);
-  const duration = ende === null ? null : ende.getTime() - start.getTime();
-
-  if (typeof entity.wiederholung !== "string") {
+  const shape = seriesShape(entity);
+  if (shape === null) {
     return intervalsOverlap(start, ende, window) ? [{ start, ende }] : [];
   }
-
-  const rule = rruleValue(entity.wiederholung);
-  if (rule === null) {
-    return intervalsOverlap(start, ende, window) ? [{ start, ende }] : [];
-  }
+  const { rule } = shape;
+  const duration =
+    shape.firstEnde === null
+      ? null
+      : shape.firstEnde.getTime() - start.getTime();
 
   try {
     const floatingWindowEnd = floatingFromInstant(window.end);
@@ -91,18 +139,17 @@ function floatingDay(floating: Date): string {
 }
 
 /**
- * The last day of a machine-rule series (`COUNT` or `UNTIL`), expanded the way the agenda
- * expands it. Null when the entity is no RRULE series or the rule cannot be read.
+ * The last day of a series (`COUNT` or `UNTIL`), expanded the way the agenda expands it,
+ * including daily hours read from a multi-day span. Null for a one-off or an unreadable rule.
  */
 export function seriesEnd(entity: JoinedEntity): SeriesEnd | null {
-  if (entity.entitaet !== "aktivitaet") return null;
-  const rule = rruleValue(entity.wiederholung);
+  const shape = seriesShape(entity);
   const start = parseInstant(entity.start);
-  if (rule === null || start === null) return null;
-  const ende = parseInstant(entity.ende);
-  const duration = ende === null ? 0 : ende.getTime() - start.getTime();
+  if (shape === null || start === null) return null;
+  const duration =
+    shape.firstEnde === null ? 0 : shape.firstEnde.getTime() - start.getTime();
   try {
-    const set = rrulestr(rule, { dtstart: floatingFromInstant(start) });
+    const set = rrulestr(shape.rule, { dtstart: floatingFromInstant(start) });
     if (set.options.count == null && set.options.until == null) {
       return { lastDay: null };
     }

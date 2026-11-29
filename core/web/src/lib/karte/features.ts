@@ -31,7 +31,10 @@ import { entityPath } from "../detail/paths";
 import { resolveRef } from "../detail/related";
 import { effectiveQuartier } from "../geo/effective";
 import { cardImageSrc } from "../liste/card";
-import { timeOverlayForOccurrence } from "../liste/time-overlay";
+import {
+  timeOverlayForOccurrence,
+  timeOverlayText,
+} from "../liste/time-overlay";
 import { shortlink } from "../ressource/link";
 import {
   type Bild,
@@ -89,15 +92,11 @@ function nextWann(entity: JoinedEntity, now: Date): MapWann | null {
   }
   if (next === null) return null;
   const parts = getZurichParts(next.start);
-  const overlay = timeOverlayForOccurrence(next);
   const abbrev = WEEKDAY_BY_ZURICH[parts.weekday] ?? "";
   return {
     tag: `${abbrev} ${parts.day}.${parts.month}.`,
-    zeit:
-      overlay.endeVisible === null
-        ? overlay.startVisible
-        : `${overlay.startVisible}–${overlay.endeVisible}`,
-    start: overlay.startIso,
+    zeit: timeOverlayText(timeOverlayForOccurrence(next)),
+    start: next.start.toISOString(),
   };
 }
 
