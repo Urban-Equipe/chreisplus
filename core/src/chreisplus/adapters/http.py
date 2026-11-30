@@ -1,13 +1,23 @@
 from __future__ import annotations
 
+import http.client
 import json
+import socket
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import quote, unquote, urlencode, urlparse, urlunparse
-from urllib.request import Request, urlopen
+from urllib.request import (
+    HTTPHandler,
+    HTTPSHandler,
+    OpenerDirector,
+    Request,
+    build_opener,
+)
 from urllib.robotparser import RobotFileParser
 
 import yaml
@@ -27,6 +37,122 @@ class HttpConfig:
     monotonic: Callable[[], float] = time.monotonic
     robots_cache: dict[str, RobotFileParser] = field(default_factory=dict)
     last_start: dict[str, float] = field(default_factory=dict)
+
+
+# Budget for one TCP connect when another resolved address is still left to try.
+# A host whose IPv6 address black-holes (qv-hottingen) would otherwise spend the
+# whole read timeout on the dead address and never reach IPv4.
+CONNECT_TIMEOUT_S = 5.0
+# How long an address that failed to connect is tried after its siblings.
+DEAD_ADDRESS_TTL_S = 600.0
+
+_dead_lock = threading.Lock()
+_dead_addresses: dict[tuple[Any, ...], float] = {}
+
+
+def _ordered_addresses(
+    infos: list[tuple[Any, ...]], now: float
+) -> list[tuple[Any, ...]]:
+    """Alternate address families (RFC 8305), then demote recently dead ones."""
+    families: dict[int, list[tuple[Any, ...]]] = {}
+    for info in infos:
+        families.setdefault(info[0], []).append(info)
+    queues = list(families.values())
+    interleaved: list[tuple[Any, ...]] = []
+    while any(queues):
+        for queue in queues:
+            if queue:
+                interleaved.append(queue.pop(0))
+    with _dead_lock:
+        dead = {
+            addr
+            for addr, at in _dead_addresses.items()
+            if now - at < DEAD_ADDRESS_TTL_S
+        }
+    return sorted(interleaved, key=lambda info: info[4] in dead)
+
+
+def _create_connection(
+    address: tuple[str, int],
+    timeout: object = socket._GLOBAL_DEFAULT_TIMEOUT,  # type: ignore[attr-defined]
+    source_address: tuple[str, int] | None = None,
+    *,
+    connect_timeout: float = CONNECT_TIMEOUT_S,
+) -> socket.socket:
+    """socket.create_connection with a short connect budget per address.
+
+    Every address but the last gets at most ``connect_timeout`` to connect, so a
+    dead address family falls through to the next one quickly. The last address
+    keeps the full timeout, which leaves single-address hosts unchanged. The
+    connected socket uses ``timeout`` for reads.
+    """
+    host, port = address
+    if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:  # type: ignore[attr-defined]
+        timeout = socket.getdefaulttimeout()
+    read_timeout = timeout if isinstance(timeout, (int, float)) else None
+    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+    if not infos:
+        raise OSError(f"getaddrinfo returned no addresses for {host!r}")
+    candidates = _ordered_addresses(infos, time.monotonic())
+    errors: list[OSError] = []
+    for index, (family, socktype, proto, _, sockaddr) in enumerate(candidates):
+        last = index == len(candidates) - 1
+        attempt = read_timeout
+        if not last:
+            attempt = (
+                connect_timeout
+                if read_timeout is None
+                else min(connect_timeout, read_timeout)
+            )
+        sock = None
+        try:
+            sock = socket.socket(family, socktype, proto)
+            sock.settimeout(attempt)
+            if source_address is not None:
+                sock.bind(source_address)
+            sock.connect(sockaddr)
+        except OSError as exc:
+            if sock is not None:
+                sock.close()
+            with _dead_lock:
+                _dead_addresses[sockaddr] = time.monotonic()
+            errors.append(exc)
+            continue
+        with _dead_lock:
+            _dead_addresses.pop(sockaddr, None)
+        sock.settimeout(read_timeout)
+        return sock
+    raise errors[0]
+
+
+class _FallbackHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._create_connection = _create_connection
+
+
+class _FallbackHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._create_connection = _create_connection
+
+
+class _FallbackHTTPHandler(HTTPHandler):
+    def http_open(self, req: Request) -> http.client.HTTPResponse:
+        return self.do_open(_FallbackHTTPConnection, req)
+
+
+class _FallbackHTTPSHandler(HTTPSHandler):
+    def https_open(self, req: Request) -> http.client.HTTPResponse:
+        return self.do_open(_FallbackHTTPSConnection, req, context=self._context)
+
+
+_opener: OpenerDirector = build_opener(_FallbackHTTPHandler, _FallbackHTTPSHandler)
+
+
+def urlopen(request: Request, timeout: float) -> Any:
+    """urllib's urlopen through connections that fall back across addresses."""
+    return _opener.open(request, timeout=timeout)
 
 
 def load_http_config(instance_dir: Path) -> HttpConfig:
