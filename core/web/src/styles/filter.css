@@ -81,7 +81,8 @@ html:has(.filter-leiste :focus) {
     0.75rem -
     env(safe-area-inset-top, 0px) -
     8.5rem *
-    96 / 175
+    96 / 175 -
+    var(--kopf-luft, 0px)
   );
   margin-bottom: max(0.75rem, calc(208px - 136px - 1lh - 3.5rem));
 }

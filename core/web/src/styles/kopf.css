@@ -205,10 +205,13 @@ html:has(.site-header) {
     justify-self: end;
   }
 
+  /* In the header grid the band already sits in the shell column, so it
+     drops the full-bleed inset the overlay band takes. */
   .site-header--suche .header-search--open .header-search__panel {
     animation: none;
     grid-column: 1 / -1;
     grid-row: 2;
+    padding-inline: 1rem;
     position: static;
     top: auto;
   }
