@@ -1223,3 +1223,80 @@ def test_html_except_and_labeled_suffix_together_raise():
             {"bad": "p::html-except(ul)::labeled(Ort)"},
             page_url="https://example.org/",
         )
+
+
+def _datum_src() -> Source:
+    return _src(
+        url="file:agenda.html",
+        item_selector="li",
+        external_id_path="line",
+        selectors={"line": "::html"},
+        enrichments=(
+            CrawlEnrichment(
+                url="file:details.html",
+                item_selector="p",
+                selectors={"datum": "strong", "zeit": "strong"},
+                primary_key="line",
+                enrichment_key="datum",
+                fields=("zeit",),
+                required=False,
+                join_by="datum",
+            ),
+        ),
+    )
+
+
+def _write_datum_pages(tmp_path: Path, listing: str, details: str) -> None:
+    (tmp_path / "agenda.html").write_text(listing, encoding="utf-8")
+    (tmp_path / "details.html").write_text(details, encoding="utf-8")
+
+
+def test_datum_join_matches_differently_spelled_dates(tmp_path: Path):
+    _write_datum_pages(
+        tmp_path,
+        "<ul><li>Mi, 24.6.2026 Seidenindustrie</li><li>Fr, 3.7.2026 Fest</li></ul>",
+        "<p><strong>Mittwoch, 24. Juni 2026, 18.00 – 20.00 Uhr</strong></p>"
+        "<p><strong>Nicht datiert</strong></p>",
+    )
+    batch = fetch_batch(_datum_src(), tmp_path)
+
+    zeiten = {row["line"]: row.get("zeit") for row in batch.records}
+    assert zeiten == {
+        "Mi, 24.6.2026 Seidenindustrie": "Mittwoch, 24. Juni 2026, 18.00 – 20.00 Uhr",
+        "Fr, 3.7.2026 Fest": None,
+    }
+    # An entry the dated page doesn't detail is expected, not a warning.
+    assert batch.issues == []
+
+
+def test_datum_join_ignores_a_paragraph_from_another_year(tmp_path: Path):
+    _write_datum_pages(
+        tmp_path,
+        "<ul><li>So, 16.6.2026 Konzert</li></ul>",
+        "<p><strong>Sonntag, 16. Juni 2024, 11:00 Uhr</strong></p>",
+    )
+    batch = fetch_batch(_datum_src(), tmp_path)
+
+    assert batch.records[0].get("zeit") is None
+
+
+def test_datum_join_accepts_a_paragraph_without_a_year(tmp_path: Path):
+    _write_datum_pages(
+        tmp_path,
+        "<ul><li>So, 21.6.2026 Konzert</li></ul>",
+        "<p><strong>So, 21. Juni, 11.00 Uhr</strong></p>",
+    )
+    batch = fetch_batch(_datum_src(), tmp_path)
+
+    assert batch.records[0]["zeit"] == "So, 21. Juni, 11.00 Uhr"
+
+
+def test_datum_join_leaves_two_entries_on_one_day_alone(tmp_path: Path):
+    _write_datum_pages(
+        tmp_path,
+        "<ul><li>Sa, 16.5.2026 Exkursion</li><li>Sa, 16.5.2026 Mühlentag</li></ul>",
+        "<p><strong>Samstag, 16. Mai 2026, 12.30 – 17.00 Uhr</strong></p>",
+    )
+    batch = fetch_batch(_datum_src(), tmp_path)
+
+    assert [row.get("zeit") for row in batch.records] == [None, None]

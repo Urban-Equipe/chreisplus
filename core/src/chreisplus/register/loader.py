@@ -34,6 +34,7 @@ def _load_enrichments(raw: dict) -> tuple[CrawlEnrichment, ...]:
             enrichment_key=item["join"]["enrichment"],
             fields=tuple(item["fields"]),
             required=item["required"],
+            join_by=item["join"].get("by", "text"),
         )
         for item in raw.get("enrichments", [])
     )

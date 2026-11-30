@@ -14,6 +14,20 @@ selectors:
   line: "::html"
   karte_datum: "::plus-root(h1)"
   url: a::attr(href)
+# The agenda lists dates only; the Kultur page states the hours of its tours
+# as "Mittwoch, 24. Juni 2026, 18.00 – ca. 20.00 Uhr", joined by calendar day.
+enrichments:
+  - url: https://8008.ch/was-wir-tun/kultur/
+    item_selector: ".elementor-widget-text-editor p:has(> strong)"
+    selectors:
+      datum: strong
+      zeit: strong
+    join:
+      primary: karte_datum
+      enrichment: datum
+      by: datum
+    fields: [zeit]
+    required: false
 mapping:
   titel:
     path: line

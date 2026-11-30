@@ -63,6 +63,9 @@ class CrawlEnrichment:
     whole source before any upsert when the enrichment page yields no rows, no
     usable join key at all, or matches no primary record. Individual unmatched
     or ambiguous records stay non-fatal warnings.
+
+    ``join_by`` is ``"text"`` (exact key text) or ``"datum"`` (the calendar day
+    each key names, for pages that spell the same date differently).
     """
 
     url: str
@@ -72,6 +75,7 @@ class CrawlEnrichment:
     enrichment_key: str
     fields: tuple[str, ...]
     required: bool
+    join_by: str = "text"
 
 
 @dataclass(frozen=True)
