@@ -12,20 +12,41 @@ item_selector: .sbi-alist-row
 selectors:
   title: h3
   url: a::attr(href)
+  # "05.09.2026 – 05.12.2026"; the detail page adds the daily hours as zeit
+  karte_datum: .agenda-col--datum
+  ort: .agenda-col--wo
 mapping:
   titel: title
   weblokalisierung: url
+  adresse: ort
   beschreibung:
     path: detail
     transform: html_text
+  bilder:
+    path: _media.bilder
 defaults:
   kategorien: [treffen]
 follow:
   url: url
   selectors:
     detail: "#agenda-single-text::html"
-    karte_datum: "#agenda-single-text-data"
+    # Datum, Zeit and Ort lines are each optional, so pick Zeit by its label
+    zeit: "#agenda-single-text-data .agenda-single-text-data-line::labeled(Zeit:)"
+    # the event picture is only a CSS --hero:url(...) on the header slider
+    image: ".header-slider-item::style-url"
+  # events without a picture show the generic Quartierverein header
+  exclude:
+    - '.header-slider-item[style*="Quartierverein-Oberstrass-Wide"]'
   required: false
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

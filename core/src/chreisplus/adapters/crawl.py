@@ -26,6 +26,9 @@ _FOLLOWING = re.compile(r"^(.*)::following\(([A-Za-z0-9_-]+)\)\s*$")
 _PRECEDING = re.compile(r"^(.*)::preceding\(([A-Za-z0-9_-]+)\)\s*$")
 _PLUS_ROOT = re.compile(r"^::plus-root\((.+)\)\s*$")
 _TEXTS = re.compile(r"^(.*?)::texts\((.*)\)\s*$")
+_LABELED = re.compile(r"^(.*?)::labeled\((.+)\)\s*$")
+_STYLE_URL = re.compile(r"^(.*)::style-url\s*$")
+_CSS_URL = re.compile(r"url\(\s*(['\"]?)(?P<url>[^'\")]+)\1\s*\)")
 _DATED_ITEM = re.compile(r"\d{1,2}\.")
 
 
@@ -629,6 +632,42 @@ def _joined_texts(node: Any, css: str, sep: str) -> str | None:
     return sep.join(parts) or None
 
 
+def _labeled_text(node: Any, css: str, label: str) -> str | None:
+    """Text after ``label`` in the first ``css`` match that starts with it.
+
+    Detail pages often list optional facts as ``<strong>Zeit:</strong> 14:00``
+    lines in a fixed order with gaps, so position alone picks the wrong line.
+    """
+    if not css or not label.strip():
+        raise ValueError("invalid selector '::labeled'")
+    try:
+        found = node.css(css)
+    except Exception as exc:
+        raise ValueError(f"invalid selector {css!r}") from exc
+    wanted = label.strip()
+    for item in found:
+        text = re.sub(r"\s+", " ", item.text(deep=True) or "").strip()
+        if text.casefold().startswith(wanted.casefold()):
+            return text[len(wanted) :].strip() or None
+    return None
+
+
+def _style_url(node: Any, page_url: str) -> str | None:
+    """First ``url(...)`` in a style attribute, such as a CSS hero image."""
+    style = node.attributes.get("style")
+    if not style:
+        return None
+    match = _CSS_URL.search(str(style))
+    if match is None:
+        return None
+    value = match.group("url").strip()
+    if not value or value.lower().startswith(("data:", "javascript:")):
+        return None
+    if value.startswith(("http://", "https://", "file:")):
+        return value
+    return urljoin(page_url, value)
+
+
 def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     stripped = spec.strip()
     if (
@@ -641,6 +680,8 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
                 "::preceding(",
                 "::plus-root(",
                 "::texts(",
+                "::labeled(",
+                "::style-url",
             )
         )
         > 1
@@ -664,6 +705,19 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     plus_root = _PLUS_ROOT.fullmatch(stripped)
     if plus_root:
         return _plus_root_text(node, plus_root.group(1).strip())
+    labeled = _LABELED.fullmatch(stripped)
+    if labeled:
+        return _labeled_text(node, labeled.group(1).strip(), labeled.group(2))
+    style_url = _STYLE_URL.fullmatch(stripped)
+    if style_url:
+        css = style_url.group(1).strip()
+        if not css:
+            return _style_url(node, page_url)
+        try:
+            found = node.css(css)
+        except Exception as exc:
+            raise ValueError(f"invalid selector {spec!r}") from exc
+        return _style_url(found[0], page_url) if found else None
     texts = _TEXTS.fullmatch(stripped)
     if texts:
         return _joined_texts(node, texts.group(1).strip(), texts.group(2))
