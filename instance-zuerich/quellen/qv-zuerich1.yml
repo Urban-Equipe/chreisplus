@@ -14,8 +14,16 @@ selectors:
   karte_datum: .list-item-main .list-item-date
   url: a.list-ical::attr(href)
   veranstalter: .list-item-info .small
+  # <span class="small">Ort</span><p>Altstadthaus<br>Obmannamtsgasse 15<br>…</p>
+  ort: .list-item-text > span.small::labeled(Ort)
+  # the hidden details text, without the Ort block and the link list
+  detail: ".list-item-text::html-except(span.small, span.small + p, ul.list-item-meta, .list-item-image)"
 mapping:
   titel: title
+  adresse: ort
+  beschreibung:
+    path: detail
+    transform: html_text
 defaults:
   kategorien:
     - treffen

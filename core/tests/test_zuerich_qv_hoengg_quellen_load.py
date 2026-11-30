@@ -32,7 +32,9 @@ def test_qv_hoengg_crawl_fetches_listing_fixture():
     assert source.selectors["karte_datum"] == ".eventItemDate"
     assert "date" not in source.selectors
 
-    rows = fetch(replace(source, url="file:qv-hoengg-anlaesse.html"), FIXTURES)
+    # the listing fixture links to the live site, so read it without follow
+    listing = replace(source, url="file:qv-hoengg-anlaesse.html", follow=None)
+    rows = fetch(listing, FIXTURES)
 
     assert len(rows) > 1
     for row in rows:
@@ -44,7 +46,8 @@ def test_qv_hoengg_crawl_fetches_listing_fixture():
 
 def test_qv_hoengg_fixture_rows_get_start(tmp_path):
     source = load_quelle_file(INSTANCE / "quellen" / "qv-hoengg.yml")
-    rows = fetch(replace(source, url="file:qv-hoengg-anlaesse.html"), FIXTURES)
+    source = replace(source, url="file:qv-hoengg-anlaesse.html", follow=None)
+    rows = fetch(source, FIXTURES)
     resolver = VeranstalterResolver.load(source, tmp_path, NOW)
 
     outcomes: list[TransformOutcome | TransformError] = []
@@ -62,3 +65,50 @@ def test_qv_hoengg_fixture_rows_get_start(tmp_path):
     assert len(ok) == len(rows)
     for result in ok:
         assert result.document["start"]
+
+
+def _follow_source():
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-hoengg.yml")
+    return replace(source, url="file:qv-hoengg.html")
+
+
+def test_qv_hoengg_detail_page_gives_place_address_and_text():
+    source = _follow_source()
+    assert source.follow is not None
+    # bildrechte keine: the detail page picture stays unread
+    assert source.bildrechte == "keine"
+    assert "image" not in source.follow.selectors
+    assert source.media is None
+
+    rows = fetch(source, FIXTURES)
+
+    mittag, apero = rows
+    assert mittag["lokal"] == "Hauserstiftung Höngg - Wohnen im Alter"
+    assert mittag["adresse"] == "Hohenklingenstrasse 40, 8049 Zürich"
+    assert "drei-Gang Mittagessen" in mittag["detail"]
+    assert apero["lokal"] == 'Meierhofplatz vor Infozentrum "Höngger Zeitung"'
+    assert apero["adresse"] == "Meierhofplatz 2"
+
+
+def test_qv_hoengg_documents_get_address_and_description():
+    source = _follow_source()
+    rows = fetch(source, FIXTURES)
+
+    docs = []
+    for row in rows:
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert isinstance(result, TransformOutcome), result
+        docs.append(result.document)
+
+    mittag, apero = docs
+    assert mittag["adresse"] == (
+        "Hauserstiftung Höngg - Wohnen im Alter, Hohenklingenstrasse 40, 8049 Zürich"
+    )
+    assert mittag["start"] == "2026-12-06T11:50:00+01:00"
+    assert mittag["beschreibung"]["de"].startswith(
+        "Das Quartiermittagessen – eine schöne Tradition"
+    )
+    assert apero["adresse"] == (
+        'Meierhofplatz vor Infozentrum "Höngger Zeitung", Meierhofplatz 2'
+    )
+    assert "Glögg" in apero["beschreibung"]["de"]

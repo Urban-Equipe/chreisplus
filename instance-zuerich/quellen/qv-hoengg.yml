@@ -6,6 +6,9 @@ organisation:
 adapter: crawl
 url: https://www.zuerich-hoengg.ch/de/veranstaltungen/alle_anlaesse
 frequenz: taeglich
+# the first run (and any change of the follow selectors) reads every detail
+# page at one request per second
+adapter_timeout_s: 300
 entitaet: aktivitaet
 external_id: url
 item_selector: div.eventItem
@@ -16,9 +19,28 @@ selectors:
 mapping:
   titel: title
   weblokalisierung: url
+  adresse:
+    join:
+      - lokal
+      - adresse
+    separator: ", "
+  beschreibung:
+    path: detail
+    transform: html_text
 defaults:
   kategorien:
     - treffen
+follow:
+  url: url
+  required: false
+  selectors:
+    detail: .eventDetailContent::html
+    # sidebar facts: <strong>Lokal</strong><span>…</span>, Adresse in one or
+    # two spans (street, then postcode and town)
+    lokal: .eventDetailInfoRow strong::labeled(Lokal)
+    adresse: .eventDetailInfoRow strong::labeled(Adresse)
+    # the page also has an event picture (.eventDetailCardImage), not read
+    # while bildrechte is keine
 lizenz: urheberrecht-vorbehalten
 bildrechte: keine
 aktiv: true

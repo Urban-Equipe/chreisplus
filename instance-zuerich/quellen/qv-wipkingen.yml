@@ -29,7 +29,7 @@ follow:
   required: false
   selectors:
     detail: .termine-container::html
-    adresse: .termine-place
+    adresse: .termine-place::labeled(Ort:)
     zeit: .termine-time
     image: img.wp-post-image::attr(src)
 media:

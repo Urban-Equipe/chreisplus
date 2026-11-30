@@ -22,6 +22,7 @@ from chreisplus.transform.mapping import get_by_dotted_path
 MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
 _HTML = re.compile(r"^(.*)::html\s*$")
+_HTML_EXCEPT = re.compile(r"^(.*?)::html-except\((.+)\)\s*$")
 _FOLLOWING = re.compile(r"^(.*)::following\(([A-Za-z0-9_-]+)\)\s*$")
 _PRECEDING = re.compile(r"^(.*)::preceding\(([A-Za-z0-9_-]+)\)\s*$")
 _PLUS_ROOT = re.compile(r"^::plus-root\((.+)\)\s*$")
@@ -30,6 +31,11 @@ _LABELED = re.compile(r"^(.*?)::labeled\((.+)\)\s*$")
 _STYLE_URL = re.compile(r"^(.*)::style-url\s*$")
 _CSS_URL = re.compile(r"url\(\s*(['\"]?)(?P<url>[^'\")]+)\1\s*\)")
 _DATED_ITEM = re.compile(r"\d{1,2}\.")
+_SUFFIX_TOKEN = re.compile(
+    r"::(?:html-except\(|html(?!-)|attr\(|following\(|preceding\(|plus-root\("
+    r"|texts\(|labeled\(|style-url)"
+)
+_LINE_BREAK = re.compile(r"<br\s*/?>|</(?:p|div|li|h[1-6])\s*>", flags=re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -648,8 +654,66 @@ def _labeled_text(node: Any, css: str, label: str) -> str | None:
     for item in found:
         text = re.sub(r"\s+", " ", item.text(deep=True) or "").strip()
         if text.casefold().startswith(wanted.casefold()):
-            return text[len(wanted) :].strip() or None
+            rest = text[len(wanted) :].strip()
+            if rest:
+                return rest
+            return _sibling_value(item)
     return None
+
+
+def _sibling_value(label: Any) -> str | None:
+    """Value of a label element that holds nothing but the label.
+
+    Fact lists such as ``<label>Adresse:</label><div>Weg 9<br>8046 Zürich</div>``
+    or ``<strong>Adresse</strong><span>Weg 9</span><span>8046 Zürich</span>``
+    keep the value in the following sibling elements. The value is the run of
+    siblings sharing the first one's tag and class, so the next label or an
+    unrelated block ends it, and each line break inside becomes ", " to keep
+    address lines apart.
+    """
+    sibling = label.next
+    kind: tuple[str, str] | None = None
+    parts: list[str] = []
+    while sibling is not None:
+        if sibling.tag and not sibling.tag.startswith(("-", "_")):
+            this = (sibling.tag, str(sibling.attributes.get("class") or ""))
+            if kind is None:
+                kind = this
+            elif this != kind:
+                break
+            text = _line_text(sibling)
+            if text:
+                parts.append(text)
+        sibling = sibling.next
+    return ", ".join(parts) or None
+
+
+def _line_text(node: Any) -> str | None:
+    marked = _LINE_BREAK.sub("\n", node.html or "")
+    text = HTMLParser(marked).text(deep=True) or ""
+    lines = (re.sub(r"\s+", " ", line).strip() for line in text.splitlines())
+    return ", ".join(line for line in lines if line) or None
+
+
+def _inner_html_except(node: Any, css: str) -> str | None:
+    """Inner HTML of ``node`` without the elements matching ``css``.
+
+    The page tree is left intact, so other fields can still read the dropped
+    parts; ``css`` matches inside the element's content only.
+    """
+    if not css:
+        raise ValueError("invalid selector '::html-except'")
+    fragment = HTMLParser(_inner_html(node))
+    body = fragment.body
+    if body is None:
+        return None
+    try:
+        found = body.css(css)
+    except Exception as exc:
+        raise ValueError(f"invalid selector {css!r}") from exc
+    for item in found:
+        item.decompose()
+    return _inner_html(body).strip() or None
 
 
 def _style_url(node: Any, page_url: str) -> str | None:
@@ -670,23 +734,22 @@ def _style_url(node: Any, page_url: str) -> str | None:
 
 def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     stripped = spec.strip()
-    if (
-        sum(
-            token in stripped
-            for token in (
-                "::html",
-                "::attr(",
-                "::following(",
-                "::preceding(",
-                "::plus-root(",
-                "::texts(",
-                "::labeled(",
-                "::style-url",
-            )
-        )
-        > 1
-    ):
+    if len(_SUFFIX_TOKEN.findall(stripped)) > 1:
         raise ValueError(f"invalid selector {spec!r}")
+    html_except = _HTML_EXCEPT.fullmatch(stripped)
+    if html_except:
+        css = html_except.group(1).strip()
+        if css:
+            try:
+                found = node.css(css)
+            except Exception as exc:
+                raise ValueError(f"invalid selector {spec!r}") from exc
+            if not found:
+                return None
+            target = found[0]
+        else:
+            target = node
+        return _inner_html_except(target, html_except.group(2).strip())
     html_match = _HTML.fullmatch(stripped)
     if html_match:
         css = html_match.group(1).strip()
