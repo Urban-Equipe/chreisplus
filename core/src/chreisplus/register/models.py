@@ -205,3 +205,5 @@ class Source:
     variants: tuple[dict, ...] = ()
     merge: dict | None = None
     fotos: LocalFotos | None = None
+    # ics only: IANA zone the feed's wall-clock times really are in.
+    zeitzone: str | None = None

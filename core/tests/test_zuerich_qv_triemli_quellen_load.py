@@ -54,3 +54,20 @@ def test_qv_triemli_fixture_rows_get_start(tmp_path):
     assert len(ok) == len(rows)
     for result in ok:
         assert result.document["start"]
+
+
+def test_qv_triemli_zero_length_events_have_no_end(tmp_path):
+    # The WordPress plugin writes DTEND = DTSTART when no end time is set.
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-triemli.yml")
+    rows = fetch(replace(source, url="file:qv-triemli.ics"), FIXTURES)
+    by_start = {row["dtstart"]: row for row in rows}
+
+    zero = by_start["2026-10-30T18:30:00+01:00"]
+    assert "dtend" not in zero
+    result = transform_record(zero, source, INSTANCE, now_iso=NOW)
+    assert isinstance(result, TransformOutcome)
+    assert result.document["start"] == "2026-10-30T18:30:00+01:00"
+    assert result.document.get("ende") is None
+
+    timed = by_start["2026-11-21T14:00:00+01:00"]
+    assert timed["dtend"] == "2026-11-21T17:00:00+01:00"

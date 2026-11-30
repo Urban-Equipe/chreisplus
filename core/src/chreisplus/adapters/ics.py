@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import html
 import math
 import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
+from zoneinfo import ZoneInfo
 
 from icalendar import Calendar
 from icalendar.error import BrokenCalendarProperty
@@ -15,6 +17,37 @@ from chreisplus.adapters.http import HttpConfig
 from chreisplus.register.models import Source
 
 _KEYS = ("uid", "summary", "description", "dtstart", "dtend", "url", "location")
+_TEXT_KEYS = frozenset({"summary", "description", "location"})
+_TIME_KEYS = frozenset({"dtstart", "dtend"})
+# Only complete, semicolon-terminated references: a bare "&" or "a=1&para=2"
+# in a URL stays as written.
+_HTML_ENTITY = re.compile(r"&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
+
+
+def _unescape_entities(text: str) -> str:
+    """Decode HTML entities some feeds leave in TEXT values (``&amp;``).
+
+    Repeats a few times so doubly encoded ``&amp;amp;`` also comes out as ``&``.
+    """
+    for _ in range(3):
+        decoded = _HTML_ENTITY.sub(lambda m: html.unescape(m.group(0)), text)
+        if decoded == text:
+            break
+        text = decoded
+    return text
+
+
+def _in_zone(value: Any, zone: ZoneInfo | None) -> Any:
+    """Re-label a TZID or floating time as wall-clock time in ``zone``.
+
+    For feeds whose TZID is wrong but whose clock times are local; UTC times
+    are real instants and stay as they are.
+    """
+    if zone is None or not isinstance(value, datetime):
+        return value
+    if value.tzinfo is not None and value.tzname() == "UTC":
+        return value
+    return value.replace(tzinfo=zone)
 
 
 def _organizer(component: Any) -> dict[str, str] | None:
@@ -132,16 +165,29 @@ def fetch(
 ) -> list[dict[str, Any]]:
     raw = _normalize_hour_24(read_payload(source, fixtures_dir, http))
     calendar = Calendar.from_ical(raw)
+    zone = ZoneInfo(source.zeitzone) if source.zeitzone else None
     rows: list[dict[str, Any]] = []
     for component in calendar.walk():
         if component.name != "VEVENT":
             continue
         row: dict[str, Any] = {}
+        times: dict[str, Any] = {}
         for key in _KEYS:
             prop = component.get(key.upper())
             if prop is None:
                 continue
-            row[key] = _to_str(prop.dt if hasattr(prop, "dt") else prop)
+            value = prop.dt if hasattr(prop, "dt") else prop
+            if key in _TIME_KEYS:
+                value = _in_zone(value, zone)
+                times[key] = value
+            text = _to_str(value)
+            if key in _TEXT_KEYS and text is not None:
+                text = _unescape_entities(text)
+            row[key] = text
+        # Some calendars (WordPress event plugins) write DTEND = DTSTART when
+        # no end is known; a zero-length event is no end at all.
+        if "dtend" in times and times["dtend"] == times.get("dtstart"):
+            del row["dtend"]
         image = _attach_image(component)
         if image:
             row["attach"] = image

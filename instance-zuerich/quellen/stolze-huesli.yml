@@ -6,6 +6,9 @@ organisation:
   adresse: Ottikerstrasse 51, 8006 Zürich
 adapter: ics
 url: https://stolze-huesli.ch/events/?ical=1
+# The feed labels its times Europe/Helsinki, but they are Zurich wall-clock
+# times (e.g. "Türöffnung 19 Uhr" is DTSTART 19:00).
+zeitzone: Europe/Zurich
 frequenz: taeglich
 entitaet: aktivitaet
 external_id: uid
