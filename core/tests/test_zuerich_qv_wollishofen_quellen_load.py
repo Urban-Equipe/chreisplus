@@ -66,3 +66,22 @@ def test_qv_wollishofen_fixture_rows_get_start(tmp_path):
     for result in ok:
         assert result.document["start"] or result.document.get("wiederholung")
         assert result.document["titel"]["de"]
+
+
+def test_qv_wollishofen_stated_year_and_day_span():
+    # "Die 1. August - Feier 2026" stays in 2026 after it passed; "27. -29. November" spans.
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-wollishofen.yml")
+    rows = fetch(replace(source, url="file:qv-wollishofen-vergangen.html"), FIXTURES)
+    by_title = {}
+    for row in rows:
+        result = transform_record(
+            row, source, INSTANCE, now_iso="2026-11-30T12:00:00+01:00"
+        )
+        assert isinstance(result, TransformOutcome), result
+        by_title[result.document["titel"]["de"]] = result.document
+
+    august = by_title["1. August-Feier"]
+    assert august["start"] == "2026-08-01T00:00:00+02:00"
+    markt = by_title["Weihnachtsmarkt"]
+    assert markt["start"] == "2026-11-27T00:00:00+01:00"
+    assert markt["ende"] == "2026-11-29T00:00:00+01:00"

@@ -16,10 +16,8 @@ selectors:
   url: a::attr(href)
 mapping:
   titel:
-    coalesce:
-      - title
-      - path: line
-        transform: html_text
+    path: line
+    transform: [html_text, titel_ohne_termin]
   weblokalisierung:
     coalesce:
       - url

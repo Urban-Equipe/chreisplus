@@ -2,7 +2,12 @@ from datetime import date
 
 import pytest
 
-from chreisplus.transform.termine import TerminError, apply_occurrences, apply_termine
+from chreisplus.transform.termine import (
+    TerminError,
+    apply_occurrences,
+    apply_termine,
+    titel_ohne_termin,
+)
 
 TABLE_ONE = (
     "<table><tr><td>Mo.</td><td>31.08.2026</td><td>10:15–11:15 Uhr</td></tr></table>"
@@ -439,6 +444,168 @@ def test_karte_datum_overnight_range_rolls_ende_to_next_day():
     )
     assert r.start == "2026-09-18T18:00:00+02:00"
     assert r.ende == "2026-09-19T02:00:00+02:00"
+
+
+def test_karte_datum_stated_year_beats_the_roll_forward():
+    # "1. August-Feier 2026" is past on 30.11.2026 and stays in 2026.
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="1. August-Feier Die 1. August - Feier 2026 beim GZ am See.",
+        today=date(2026, 11, 30),
+    )
+    assert r.start == "2026-08-01T00:00:00+02:00"
+
+
+def test_karte_datum_yearless_named_date_still_rolls_forward():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="1. August-Feier beim GZ am See.",
+        today=date(2026, 11, 30),
+    )
+    assert r.start == "2027-08-01T00:00:00+02:00"
+
+
+def test_karte_datum_day_bis_day_named_month():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="14. bis 16. Dezember: Weihnachtssingen in der Kirche Fluntern.",
+        today=date(2026, 11, 30),
+    )
+    assert r.start == "2026-12-14T00:00:00+01:00"
+    assert r.ende == "2026-12-16T00:00:00+01:00"
+    assert r.wiederholung is None
+
+
+def test_karte_datum_day_dash_day_named_month_with_year():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Der 16. Wiehnachtsmärt findet vom 27. -29. November 2026 statt.",
+        today=date(2026, 10, 1),
+    )
+    assert r.start == "2026-11-27T00:00:00+01:00"
+    assert r.ende == "2026-11-29T00:00:00+01:00"
+
+
+def test_karte_datum_day_range_named_month_keeps_daily_hours():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="14.–16. Dez. 2026, 10–17 Uhr Adventsausstellung",
+    )
+    assert r.start == "2026-12-14T10:00:00+01:00"
+    assert r.ende == "2026-12-16T17:00:00+01:00"
+
+
+def test_karte_datum_two_slots_become_a_same_day_series():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="• DI 12. Jan. 2027 12:15–12:48 Uhr + 17:00–17:33 Uhr | Vortrag",
+    )
+    assert r.start == "2027-01-12T12:15:00+01:00"
+    assert r.ende == "2027-01-12T12:48:00+01:00"
+    assert r.wiederholung == "FREQ=MINUTELY;INTERVAL=285;COUNT=2"
+
+
+def test_karte_datum_two_start_clocks_with_und():
+    r = apply_termine(termine_html=None, karte_datum="Sa 5. Dez. 2026 14 und 16 Uhr")
+    assert r.start == "2026-12-05T14:00:00+01:00"
+    assert r.ende is None
+    assert r.wiederholung == "FREQ=MINUTELY;INTERVAL=120;COUNT=2"
+
+
+def test_karte_datum_unequal_slots_keep_the_first():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Sa 5. Dez. 2026 10–12 + 14–17 Uhr Werkstatt",
+    )
+    assert r.start == "2026-12-05T10:00:00+01:00"
+    assert r.ende == "2026-12-05T12:00:00+01:00"
+    assert r.wiederholung is None
+
+
+def test_karte_datum_approximate_end_clock():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="Mittwoch, 24. Juni 2026, 18.00 – ca. 20.00 Uhr",
+    )
+    assert r.start == "2026-06-24T18:00:00+02:00"
+    assert r.ende == "2026-06-24T20:00:00+02:00"
+
+
+def test_karte_datum_cut_off_teaser_digit_is_no_clock():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum=(
+            "Mittwoch, 16. Dezember 2026 Schräge Weihnachtsgeschichten"
+            "Lesung mit Peter Hottinger Baröffnung 1..."
+        ),
+    )
+    assert r.start == "2026-12-16T00:00:00+01:00"
+    assert r.ende is None
+
+
+@pytest.mark.parametrize("teaser", ["Beginn 18.3…", "Beginn 19…", "Beginn 2 ..."])
+def test_karte_datum_cut_off_clock_variants(teaser):
+    r = apply_termine(termine_html=None, karte_datum=f"16. Dezember 2026 {teaser}")
+    assert r.start == "2026-12-16T00:00:00+01:00"
+
+
+def test_karte_datum_clock_before_an_ellipsis_with_uhr_counts():
+    r = apply_termine(
+        termine_html=None, karte_datum="16. Dezember 2026 Beginn 19 Uhr, danach..."
+    )
+    assert r.start == "2026-12-16T19:00:00+01:00"
+
+
+@pytest.mark.parametrize(
+    ("raw", "titel"),
+    [
+        (
+            "• DI 12. Jan. 2027 12:15–12:48 Uhr + 17:00–17:33 Uhr  |  Professoren",
+            "Professoren",
+        ),
+        (
+            "DO 25. Feb. 19–21 im «Tür &amp; Tor» | Quartier-Austausch.",
+            "Quartier-Austausch",
+        ),
+        ("SA 22. Mai 2027  |  Gartentag 2027", "Gartentag 2027"),
+        (
+            "14. bis 16. Dezember: Weihnachtssingen der Schule Fluntern.",
+            "Weihnachtssingen der Schule Fluntern",
+        ),
+        (
+            "Do, 5.3. Info-Podium, Hilfe Hausverkauf [mehr]",
+            "Info-Podium, Hilfe Hausverkauf",
+        ),
+        ("Fr/Sa, 3. bis 4. 7. Seefeldfest [mehr]", "Seefeldfest"),
+        ("So. 27.9. slowUp Zürichsee [mehr]", "slowUp Zürichsee"),
+        (
+            "Fr, 1.8. 1. Augustfeier im Kluspark",
+            "1. Augustfeier im Kluspark",
+        ),
+        (
+            "Donnerstag, 26. November 2026, 17 Uhr: Apéritif au Rösli-Bar",
+            "Apéritif au Rösli-Bar",
+        ),
+        ("Mo 7. 12. 2026, 19.30 Uhr – Vortrag", "Vortrag"),
+    ],
+)
+def test_titel_ohne_termin_cuts_the_leading_date(raw, titel):
+    assert titel_ohne_termin(raw) == titel
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "1. August-Feier",
+        "18ni-Fest",
+        "33 Minuten Medizingeschichte",
+        "Anmeldung",
+        "Mitgliederversammlung",
+        "12. Dezember",
+    ],
+)
+def test_titel_ohne_termin_keeps_a_title_without_a_leading_date(raw):
+    assert titel_ohne_termin(raw) == raw
 
 
 def test_one_occurrence_sets_zurich_offset():

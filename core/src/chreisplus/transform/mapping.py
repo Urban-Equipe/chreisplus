@@ -7,6 +7,7 @@ from selectolax.parser import HTMLParser
 
 from chreisplus.register.models import MappingExpression, Source
 from chreisplus.transform.normalize import is_usable, normalize_value
+from chreisplus.transform.termine import titel_ohne_termin
 
 _LINE_BREAK_TAG = re.compile(r"<br\s*/?>", flags=re.IGNORECASE)
 _BLOCK_BOUNDARY_TAG = re.compile(
@@ -95,6 +96,7 @@ TRANSFORMS = {
     "collapse_doubled_text": collapse_doubled_text,
     "drop_null_segments": drop_null_segments,
     "strip_empty_parens": strip_empty_parens,
+    "titel_ohne_termin": titel_ohne_termin,
 }
 
 

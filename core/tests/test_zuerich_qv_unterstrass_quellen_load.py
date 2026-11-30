@@ -69,3 +69,16 @@ def test_qv_unterstrass_fixture_rows_get_start(tmp_path):
     for result in dated:
         assert result.document["titel"]["de"]
         assert "Treffpunkt im Quartier" in result.document["beschreibung"]["de"]
+
+
+def test_qv_unterstrass_cut_off_teaser_is_no_clock():
+    # The listing teaser ends "Baröffnung 1..."; the "1" is cut off, not 01:00.
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-unterstrass.yml")
+    rows = fetch(replace(source, url="file:qv-unterstrass-teaser.html"), FIXTURES)
+
+    assert len(rows) == 1
+    assert "Baröffnung 1..." in rows[0]["karte_datum"]
+    result = transform_record(rows[0], source, INSTANCE, now_iso=NOW)
+    assert isinstance(result, TransformOutcome), result
+    assert result.document["start"] == "2026-12-16T00:00:00+01:00"
+    assert result.document["ende"] is None
