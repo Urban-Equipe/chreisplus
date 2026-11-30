@@ -22,6 +22,9 @@ from chreisplus.transform.termine import TerminError, apply_occurrences, apply_t
 from chreisplus.transform.treffpunkt_ref import gz_slug_from_url, treffpunkt_id_from_url
 from chreisplus.transform.validate import validate_entity
 
+# Raw fields the date step reads directly, not through the mapping.
+DATE_RAW_KEYS = ("termine_html", "nextdate2", "nextdate", "karte_datum", "zeit")
+
 
 @dataclass
 class TransformError:
@@ -44,7 +47,14 @@ def transform_record(
     *,
     now_iso: str,
     geocoder: Geocoder | None = None,
+    carried_termine: dict | None = None,
 ) -> TransformOutcome | TransformError:
+    """Map, date, geocode and validate one raw record.
+
+    ``carried_termine`` holds the stored start, ende and wiederholung for a
+    record whose detail page was skipped this run although part of its date
+    lives there; the record's own date fields are then incomplete.
+    """
     raw_external_id = get_by_dotted_path(raw, source.external_id_path)
     external_id: str | None = None
     if raw_external_id is not None:
@@ -63,7 +73,10 @@ def transform_record(
     elif doc.get("kategorien") is None and defaults is not None:
         doc["kategorien"] = defaults
 
-    if "occurrences" in raw:
+    if carried_termine is not None:
+        for key in ("start", "ende", "wiederholung"):
+            doc[key] = carried_termine.get(key)
+    elif "occurrences" in raw:
         try:
             termine = apply_occurrences(raw.get("occurrences"))
         except TerminError as exc:

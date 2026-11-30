@@ -3393,3 +3393,72 @@ def test_note_geocode_ignores_unknown_kind():
         "cache_hit": 0,
     }
     assert _note_geocode(counts, Weird()) == counts  # type: ignore[arg-type]
+
+
+def _follow_dates_instance(
+    tmp_path: Path, listing_date: str, follow_selectors: str, detail: str
+) -> tuple[Path, Path]:
+    fixtures = tmp_path / "fixtures"
+    fixtures.mkdir()
+    (fixtures / "listing.html").write_text(
+        "<article class='grid-item' data-link='file:detail.html'>"
+        f"<h2>Yoga</h2><span class='datum'>{listing_date}</span></article>",
+        encoding="utf-8",
+    )
+    (fixtures / "detail.html").write_text(detail, encoding="utf-8")
+    yml = FOLLOW_YML.replace('  start: "2026-08-28T10:00:00+02:00"\n', "").replace(
+        '    detail: ".partial::html"\n',
+        f'    detail: ".partial::html"\n{follow_selectors}',
+    )
+    if listing_date:
+        yml = yml.replace(
+            "  flags: ::attr(class)\n",
+            "  flags: ::attr(class)\n  karte_datum: .datum\n",
+        )
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "prog.yml", yml)
+    return instance, fixtures
+
+
+def test_follow_skip_keeps_the_time_read_from_the_detail_page(tmp_path: Path):
+    instance, fixtures = _follow_dates_instance(
+        tmp_path,
+        "04.12.2026 – 24.12.2026",
+        '    zeit: ".zeit"\n',
+        "<div class='partial'><p>gratis</p></div><p class='zeit'>08:30 — 19:00 Uhr</p>",
+    )
+    assert run(instance, fixtures_dir=fixtures, force=True, now=NOW)[0] == 0
+    first = _prog_yoga(instance)
+    assert first["start"] == "2026-12-04T08:30:00+01:00"
+    assert first["ende"] == "2026-12-24T19:00:00+01:00"
+
+    (fixtures / "detail.html").unlink()
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    assert code == 0
+    assert source_by_id(report, "prog")["health"] == "ok"
+    later = _prog_yoga(instance)
+    assert (later["start"], later["ende"]) == (first["start"], first["ende"])
+
+
+def test_follow_skip_keeps_a_date_read_only_from_the_detail_page(tmp_path: Path):
+    instance, fixtures = _follow_dates_instance(
+        tmp_path,
+        "",
+        '    karte_datum: ".datum"\n',
+        "<div class='partial'><p>gratis</p></div><p class='datum'>04.12.2026 19:00</p>",
+    )
+    assert run(instance, fixtures_dir=fixtures, force=True, now=NOW)[0] == 0
+    first = _prog_yoga(instance)
+    assert first["start"] == "2026-12-04T19:00:00+01:00"
+
+    (fixtures / "detail.html").unlink()
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+    entry = source_by_id(report, "prog")
+    assert code == 0
+    assert entry["errors"] == []
+    assert entry["health"] == "ok"
+    assert _prog_yoga(instance)["start"] == first["start"]

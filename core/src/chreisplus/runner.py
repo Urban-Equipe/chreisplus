@@ -74,7 +74,11 @@ from chreisplus.store.paths import FOLDER, source_dir
 from chreisplus.store.serialize import dumps, write_json
 from chreisplus.transform.kategorien import load_kategorien
 from chreisplus.transform.mapping import get_by_dotted_path
-from chreisplus.transform.pipeline import TransformError, transform_record
+from chreisplus.transform.pipeline import (
+    DATE_RAW_KEYS,
+    TransformError,
+    transform_record,
+)
 from chreisplus.transform.source_geo import drop_records_outside_bounds
 from chreisplus.transform.validate import validate_entity
 from chreisplus.transform.veranstalter import VeranstalterResolver
@@ -543,7 +547,14 @@ def _import_batch(
             if isinstance(existing, dict) and existing.get("manuell_bearbeitet"):
                 record_geocoder = None
             result = transform_record(
-                rec, source, instance_dir, now_iso=now_iso, geocoder=record_geocoder
+                rec,
+                source,
+                instance_dir,
+                now_iso=now_iso,
+                geocoder=record_geocoder,
+                carried_termine=_carried_termine(
+                    source, external_id, batch.skipped_follow, existing
+                ),
             )
         except Exception as exc:  # noqa: BLE001
             errors.append(
@@ -1197,6 +1208,29 @@ def _follow_mapped_fields(source: Source) -> tuple[str, ...]:
         for name, expr in source.mapping.items()
         if _expression_reads_follow(expr, keys)
     )
+
+
+def _carried_termine(
+    source: Source,
+    external_id: str,
+    skipped_follow: tuple[str, ...],
+    existing: dict | None,
+) -> dict | None:
+    """Stored dates for a skipped detail page that holds part of the date.
+
+    The date step reads raw fields, which a skipped follow leaves empty, so
+    the record would lose its time or fail with "no usable dates". The
+    listing fingerprint is unchanged, so the stored dates still hold.
+    """
+    if (
+        source.follow is None
+        or external_id not in skipped_follow
+        or not isinstance(existing, dict)
+        or not set(DATE_RAW_KEYS) & set(source.follow.selectors)
+        or not (existing.get("start") or existing.get("wiederholung"))
+    ):
+        return None
+    return {key: existing.get(key) for key in ("start", "ende", "wiederholung")}
 
 
 def _carry_follow_fields(document: dict, existing: dict, source: Source) -> None:
