@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from chreisplus.geo.geocode import clean_address
+
 # Whole-string technical placeholders observed in open data exports. Only exact
 # matches are pruned: a value that merely contains one of these spellings, such
 # as "Kiosk_NULL", stays untouched.
@@ -37,6 +39,11 @@ def normalize_value(value: Any) -> Any:
 
 def normalize(doc: dict) -> dict:
     out = {key: normalize_value(value) for key, value in doc.items()}
+    adresse = out.get("adresse")
+    if isinstance(adresse, str):
+        # Line breaks, doubled spaces, a leading "Ort:" label, and repeated
+        # segments are cleaned for display and geocoding alike.
+        out["adresse"] = clean_address(adresse) or None
     for key in ("titel", "beschreibung"):
         value = out.get(key)
         if isinstance(value, str):

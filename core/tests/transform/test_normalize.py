@@ -69,3 +69,34 @@ def test_normalize_preserves_top_level_null_keys():
         "adresse": None,
         "lat": None,
     }
+
+
+def test_normalize_cleans_adresse_for_display():
+    assert normalize(
+        {
+            "adresse": "Schmiede Wiedikon, Glühweinhüttli, Schmiede Wiedikon, "
+            "8003 Zürich, Schweiz"
+        }
+    ) == {"adresse": "Schmiede Wiedikon, Glühweinhüttli, 8003 Zürich, Schweiz"}
+    assert normalize({"adresse": "Ort: Röschibachplatz"}) == {
+        "adresse": "Röschibachplatz"
+    }
+    assert normalize(
+        {"adresse": "Spielbaracke Kanzleiareal\nLangstrasse 34\n8004 Zürich"}
+    ) == {"adresse": "Spielbaracke Kanzleiareal, Langstrasse 34, 8004 Zürich"}
+    assert normalize({"adresse": "Kanzleistrasse  56, 8004 Zürich"}) == {
+        "adresse": "Kanzleistrasse 56, 8004 Zürich"
+    }
+
+
+def test_normalize_keeps_house_number_range_and_several_labels():
+    assert normalize({"adresse": "Leonhardstrasse 16-18, 8001 Zürich"}) == {
+        "adresse": "Leonhardstrasse 16-18, 8001 Zürich"
+    }
+    assert normalize({"adresse": "Start: GZ Hottingen, Ende: Klus Park"}) == {
+        "adresse": "Start: GZ Hottingen, Ende: Klus Park"
+    }
+
+
+def test_normalize_adresse_of_only_separators_is_null():
+    assert normalize({"adresse": " ,\n, "}) == {"adresse": None}

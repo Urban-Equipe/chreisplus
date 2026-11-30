@@ -19,10 +19,15 @@ from chreisplus.geo.geocode import (
     SWISS_MIN_LAT,
     SWISS_MIN_LON,
     GeoLookup,
-    geocode_search_text,
+    address_label_matches,
+    house_number_distance,
+    label_street_in_text,
+    parse_address,
 )
 
 SEARCH_URL = "https://api3.geo.admin.ch/rest/services/api/SearchServer"
+# How far a cited house number may be from the one found on the same street.
+NEAR_HOUSE_NUMBER = 10
 _LV95_TO_WGS84 = Transformer.from_crs("EPSG:2056", "EPSG:4326", always_xy=True)
 
 
@@ -36,8 +41,34 @@ class GeoAdminGeocoder:
         self._http = http
 
     def geocode(self, address: str) -> GeoLookup:
-        text = geocode_search_text(address)
-        query = urlencode(
+        query = parse_address(address)
+        lookup = GeoLookup(kind="miss", message="no geocoder result")
+        payloads: list[tuple[dict, str | None]] = []
+        for text, number in query.searches():
+            payload = self._search(text)
+            if isinstance(payload, GeoLookup):
+                return payload
+            lookup = parse_search_payload(
+                payload,
+                street=query.street,
+                number=number,
+                postal=query.postal,
+                text=text,
+            )
+            if lookup.kind != "miss":
+                return lookup
+            payloads.append((payload, number))
+        if query.street:
+            for payload, number in payloads:
+                if number is None:
+                    continue
+                near = nearest_house_number(payload, query.street, number, query.postal)
+                if near is not None:
+                    return near
+        return lookup
+
+    def _search(self, text: str) -> dict | GeoLookup:
+        params = urlencode(
             {
                 "searchText": text,
                 "type": "locations",
@@ -46,20 +77,34 @@ class GeoAdminGeocoder:
                 "limit": "5",
             }
         )
-        url = f"{SEARCH_URL}?{query}"
+        url = f"{SEARCH_URL}?{params}"
         try:
             raw = (self._fetch or (lambda u: get(u, self._http)))(url)
             payload = json.loads(raw.decode("utf-8"))
-            if not isinstance(payload, dict):
-                return GeoLookup(
-                    kind="error", message="geocoder payload is not an object"
-                )
-            return parse_search_payload(payload)
         except Exception as exc:  # noqa: BLE001
             return GeoLookup(kind="error", message=str(exc))
+        if not isinstance(payload, dict):
+            return GeoLookup(kind="error", message="geocoder payload is not an object")
+        return payload
 
 
-def parse_search_payload(payload: dict) -> GeoLookup:
+def parse_search_payload(
+    payload: dict,
+    street: str | None = None,
+    number: str | None = None,
+    postal: str | None = None,
+    text: str | None = None,
+) -> GeoLookup:
+    """Classify a SearchServer payload.
+
+    The search is fuzzy: "Saal 2, 8001 Zürich" returns other streets with a
+    number 2, and "Höhenring 56" also returns "Höhenring 56a". With
+    ``street`` and ``number`` (the query named a house address), only
+    address results for exactly that street and house number count. With
+    only the searched ``text`` (a venue or a street without number), a
+    payload made up only of addresses on streets the text never names is
+    a miss.
+    """
     results = payload.get("results")
     if not isinstance(results, list):
         return GeoLookup(kind="error", message="geocoder payload is missing results")
@@ -74,6 +119,31 @@ def parse_search_payload(payload: dict) -> GeoLookup:
         if not isinstance(origin, str) or origin not in ALLOWED_ORIGINS:
             continue
         allowed.append(attrs)
+    if street and number and allowed:
+        # The street as written first; a one-letter typo only when no
+        # result carries that exact name.
+        allowed = _matching_addresses(allowed, street, number, None) or (
+            _matching_addresses(allowed, street, number, postal) if postal else []
+        )
+        if not allowed:
+            return GeoLookup(
+                kind="miss", message=f"no geocoder result for {street} {number}"
+            )
+    elif (
+        text
+        and allowed
+        and all(
+            attrs.get("origin") == "address"
+            and not (
+                isinstance(attrs.get("label"), str)
+                and label_street_in_text(attrs["label"], text)
+            )
+            for attrs in allowed
+        )
+    ):
+        # Only addresses on streets the text never names ("tbd.", "Saal 2,
+        # GZ Wipkingen, 8001 Zürich"): a guess, not a place.
+        return GeoLookup(kind="miss", message="no geocoder result for the place")
     if not allowed:
         return GeoLookup(kind="miss", message="no geocoder result")
     if len(allowed) > 1:
@@ -105,6 +175,61 @@ def parse_search_payload(payload: dict) -> GeoLookup:
         lon=lon,
         origin=origin if isinstance(origin, str) else None,
         label=label if isinstance(label, str) else None,
+    )
+
+
+def _matching_addresses(
+    rows: list[dict], street: str, number: str, postal: str | None
+) -> list[dict]:
+    return [
+        attrs
+        for attrs in rows
+        if attrs.get("origin") == "address"
+        and isinstance(attrs.get("label"), str)
+        and address_label_matches(attrs["label"], street, number, postal)
+    ]
+
+
+def nearest_house_number(
+    payload: dict,
+    street: str,
+    number: str,
+    postal: str | None = None,
+    max_distance: int = NEAR_HOUSE_NUMBER,
+) -> GeoLookup | None:
+    """Closest house number on the queried street when the exact one is missing.
+
+    Sources cite numbers the register does not have ("Augustinergasse 1",
+    "Letzistrasse 2"); a neighbour a few numbers away lies on the same
+    stretch of street. Other streets never count.
+    """
+    results = payload.get("results")
+    if not isinstance(results, list):
+        return None
+    best: tuple[int, float, float, str] | None = None
+    for row in results:
+        attrs = row.get("attrs") if isinstance(row, dict) else None
+        if not isinstance(attrs, dict) or attrs.get("origin") != "address":
+            continue
+        label = attrs.get("label")
+        if not isinstance(label, str):
+            continue
+        distance = house_number_distance(label, street, number, postal)
+        pair = coordinates_from_attrs(attrs)
+        if distance is None or distance > max_distance or pair is None:
+            continue
+        if best is None or distance < best[0]:
+            best = (distance, pair[0], pair[1], label)
+    if best is None:
+        return None
+    distance, lat, lon, label = best
+    return GeoLookup(
+        kind="hit",
+        lat=lat,
+        lon=lon,
+        origin="address",
+        label=label,
+        message=f"nearest house number to {street} {number}",
     )
 
 

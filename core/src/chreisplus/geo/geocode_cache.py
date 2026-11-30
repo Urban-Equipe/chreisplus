@@ -13,13 +13,23 @@ from chreisplus.geo.geocode import (
     TTL_DAYS,
     Geocoder,
     GeoLookup,
+    geocode_search_text,
     normalize_address_key,
+    parse_address,
 )
 from chreisplus.store.serialize import write_json
 
 
 def cache_key(address: str) -> str:
-    material = f"{GEOCODER_ID}:{GEOCODER_VERSION}:{normalize_address_key(address)}"
+    """Key of a lookup: geocoder version plus the texts actually searched.
+
+    Keying on the search texts, not the raw address, means a change in how
+    an address is turned into a query never replays a stale miss for the
+    old query; addresses that reduce to the same query share one entry.
+    """
+    searches = parse_address(address).searches()
+    query = "|".join(normalize_address_key(text) for text, _number in searches)
+    material = f"{GEOCODER_ID}:{GEOCODER_VERSION}:{query}"
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
@@ -58,6 +68,8 @@ def _read(path: Path, now: datetime) -> GeoLookup | None:
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return None
     if not isinstance(raw, dict):
+        return None
+    if raw.get("version") != GEOCODER_VERSION:
         return None
     kind = raw.get("kind")
     if kind not in {"hit", "miss", "ambiguous", "implausible"}:
@@ -124,6 +136,7 @@ def _write(path: Path, address: str, lookup: GeoLookup, now: datetime) -> None:
         "lat": lookup.lat,
         "lon": lookup.lon,
         "origin": lookup.origin,
+        "search_text": geocode_search_text(address),
         "stored_at": now.isoformat(),
         "ttl_days": TTL_DAYS.get(lookup.kind),
         "version": GEOCODER_VERSION,
