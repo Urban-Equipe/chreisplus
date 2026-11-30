@@ -3,9 +3,11 @@ from pathlib import Path
 
 from chreisplus.adapters.registry import fetch
 from chreisplus.register.loader import load_quelle_file
+from chreisplus.transform.pipeline import TransformOutcome, transform_record
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+NOW = "2026-11-30T12:00:00+01:00"
 
 
 def test_qh6_quelle_loads():
@@ -31,6 +33,8 @@ def test_qh6_quelle_loads():
         "titel": "title",
         "weblokalisierung": "url",
         "wiederholung": "termine",
+        "adresse": {"const": "Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich"},
+        "treffpunkt_id": {"const": "tp_quartierhaus-kreis-6-e1810c8f"},
     }
     assert source.defaults == {"kategorien": ["treffen"]}
     assert source.lizenz == "urheberrecht-vorbehalten"
@@ -58,4 +62,22 @@ def test_qh6_crawl_extracts_listing_rows():
     assert all(
         row["url"] and row["url"].startswith("https://qh6.ch/veranstaltung/")
         for row in rows
+    )
+
+
+def test_qh6_courses_take_place_at_the_quartierhaus():
+    source = load_quelle_file(INSTANCE / "quellen" / "qh6.yml")
+    treffpunkt_id = source.mapping["treffpunkt_id"]["const"]
+    treffpunkte = INSTANCE / "data" / "treffpunkte"
+    # the referenced Treffpunkt is the city's Quartiertreff record
+    assert list(treffpunkte.glob(f"*/{treffpunkt_id}.json"))
+
+    rows = fetch(replace(source, url="file:qh6-was-laeuft.html"), FIXTURES)
+    sing = next(row for row in rows if row["title"] and "Sing6" in row["title"])
+    result = transform_record(sing, source, INSTANCE, now_iso=NOW)
+
+    assert isinstance(result, TransformOutcome), result
+    assert result.document["treffpunkt_id"] == "tp_quartierhaus-kreis-6-e1810c8f"
+    assert result.document["adresse"] == (
+        "Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich"
     )

@@ -39,7 +39,7 @@ def test_qv_wipkingen_crawl_fetches_listing_fixture():
         assert row["karte_datum"] or row["url"]
         assert row["url"] == "file:qv-wipkingen-detail.html"
         assert "Terasse" in row["detail"]
-        assert row["adresse"] == "Ort: Kirchenturm Guthirt"
+        assert row["adresse"] == "Kirchenturm Guthirt"
         assert row["image"].endswith("DingDongBarAgenda.jpg")
         assert "19:00" in row["zeit"]
 
@@ -68,3 +68,4 @@ def test_qv_wipkingen_fixture_rows_get_start(tmp_path):
         assert "T19:00:00" in result.document["start"]
         assert result.document["ende"]
         assert "T23:00:00" in result.document["ende"]
+        assert result.document["adresse"] == "Kirchenturm Guthirt"

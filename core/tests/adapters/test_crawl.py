@@ -1103,3 +1103,123 @@ def test_labeled_and_style_url_suffix_together_raise():
             {"bad": "p::labeled(Zeit:)::style-url"},
             page_url="https://example.org/",
         )
+
+
+def test_labeled_reads_the_value_from_the_following_sibling():
+    html = (
+        b"<article><div class='ev_detail'>"
+        b"<label class='info'>Zeit: </label><div class='ev_info'>11:00</div>"
+        b"<label class='info'>Location: </label><div class='ev_info'>"
+        b"<a href='https://example.org'>Kirche Glaubten</a></div>"
+        b"<label class='info'>Adresse: </label>"
+        b"<div class='ev_info'>Riedenhaldenstrasse 1<br /> 8046 Z\xc3\xbcrich</div>"
+        b"<div class='event_teaser'><p>Adventskonzert</p></div>"
+        b"</div></article>"
+        b"<article><div class='ev_detail'>"
+        b"<label class='info'>Zeit: </label><div class='ev_info'>14:30</div>"
+        b"</div></article>"
+    )
+    rows = _extract_page(
+        html,
+        "article",
+        {
+            "location": "label::labeled(Location:)",
+            "adresse": "label::labeled(Adresse:)",
+        },
+        page_url="https://portal.zh-affoltern.ch/",
+    )
+    assert rows == [
+        {
+            "location": "Kirche Glaubten",
+            "adresse": "Riedenhaldenstrasse 1, 8046 Zürich",
+        },
+        {"location": None, "adresse": None},
+    ]
+
+
+def test_labeled_sibling_value_joins_a_run_of_same_elements():
+    html = (
+        b"<aside>"
+        b"<div class='row'><div><strong>\n Lokal\n </strong>"
+        b"<span>Hauserstiftung</span></div></div>"
+        b"<div class='row'><div><strong>Adresse</strong>"
+        b"<span>Hohenklingenstrasse 40</span>\n<span>\n 8049 Z\xc3\xbcrich\n</span>"
+        b"</div></div>"
+        b"</aside>"
+    )
+    rows = _extract_page(
+        html,
+        "aside",
+        {
+            "lokal": ".row strong::labeled(Lokal)",
+            "adresse": ".row strong::labeled(Adresse)",
+        },
+        page_url="https://www.zuerich-hoengg.ch/",
+    )
+    assert rows == [
+        {
+            "lokal": "Hauserstiftung",
+            "adresse": "Hohenklingenstrasse 40, 8049 Zürich",
+        }
+    ]
+
+
+def test_labeled_sibling_value_stops_at_a_different_element():
+    html = (
+        b"<div class='text'><p>Lesung</p><span class='small'>Ort</span>"
+        b"<p>Altstadthaus<br>Obmannamtsgasse 15<br>8001 Z\xc3\xbcrich</p>"
+        b"<ul><li><a href='#'>In Google Maps \xc3\xb6ffnen</a></li></ul></div>"
+    )
+    rows = _extract_page(
+        html,
+        "div.text",
+        {"ort": "span.small::labeled(Ort)"},
+        page_url="https://www.zuerich1.ch/agenda",
+    )
+    assert rows == [{"ort": "Altstadthaus, Obmannamtsgasse 15, 8001 Zürich"}]
+
+
+def test_html_except_drops_matching_parts_and_keeps_them_for_other_fields():
+    html = (
+        b"<div class='item'><div class='text'>"
+        b"<div class='image'><img src='a.jpg'></div>"
+        b"<p>Erster Absatz</p> <p>Zweiter<br>Absatz</p>"
+        b"<span class='small'>Ort</span><p>Altstadthaus</p>"
+        b"<ul class='meta'><li>Google Maps</li></ul>"
+        b"</div></div>"
+    )
+    rows = _extract_page(
+        html,
+        "div.item",
+        {
+            "detail": ".text::html-except(.image, span.small, span.small + p, ul)",
+            "ort": ".text span.small::labeled(Ort)",
+        },
+        page_url="https://www.zuerich1.ch/agenda",
+    )
+    assert rows == [
+        {
+            "detail": "<p>Erster Absatz</p> <p>Zweiter<br>Absatz</p>",
+            "ort": "Altstadthaus",
+        }
+    ]
+
+
+def test_html_except_missing_node_is_none():
+    rows = _extract_page(
+        b"<div class='item'><p>x</p></div>",
+        "div.item",
+        {"detail": ".text::html-except(ul)"},
+        page_url="https://example.org/",
+    )
+    assert rows == [{"detail": None}]
+
+
+def test_html_except_and_labeled_suffix_together_raise():
+    with pytest.raises(ValueError):
+        _extract_page(
+            b"<p>x</p>",
+            "p",
+            {"bad": "p::html-except(ul)::labeled(Ort)"},
+            page_url="https://example.org/",
+        )

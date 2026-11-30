@@ -6,6 +6,9 @@ organisation:
 adapter: crawl
 url: https://portal.zh-affoltern.ch/veranstaltungen.html
 frequenz: taeglich
+# the first run (and any change of the follow selectors) reads every detail
+# page at one request per second
+adapter_timeout_s: 300
 entitaet: aktivitaet
 external_id: url
 item_selector: .mod_eventlist .layout_latest
@@ -18,6 +21,11 @@ selectors:
 mapping:
   titel: title
   weblokalisierung: url
+  adresse:
+    join:
+      - location
+      - adresse
+    separator: ", "
   beschreibung:
     path: detail
     transform: html_text
@@ -26,6 +34,14 @@ mapping:
 defaults:
   kategorien:
     - treffen
+follow:
+  url: url
+  required: false
+  selectors:
+    # <label>Location: </label><div class="ev_info">…</div>, Adresse likewise
+    # with street and town on two lines
+    location: .ev_detail label::labeled(Location:)
+    adresse: .ev_detail label::labeled(Adresse:)
 media:
   type: http_images
   url_path: image

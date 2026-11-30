@@ -18,6 +18,11 @@ mapping:
   titel: title
   weblokalisierung: url
   wiederholung: termine
+  # every course on this page takes place in the Quartierhaus itself
+  adresse:
+    const: Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich
+  treffpunkt_id:
+    const: tp_quartierhaus-kreis-6-e1810c8f
 defaults:
   kategorien: [treffen]
 lizenz: urheberrecht-vorbehalten
