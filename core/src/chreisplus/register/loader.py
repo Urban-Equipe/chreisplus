@@ -4,6 +4,7 @@ import re
 import unicodedata
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
@@ -264,6 +265,17 @@ def _load_geo(raw: dict) -> GeoConfig | None:
     )
 
 
+def _load_zeitzone(raw: dict) -> str | None:
+    value = raw.get("zeitzone")
+    if value is None:
+        return None
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(f"zeitzone is not a known IANA zone: {value}") from exc
+    return value
+
+
 def load_quelle_file(path: Path) -> Source:
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
@@ -304,6 +316,7 @@ def load_quelle_file(path: Path) -> Source:
         zeitraum=raw.get("zeitraum"),
         variants=_load_variants(raw),
         merge=raw.get("merge"),
+        zeitzone=_load_zeitzone(raw),
     )
 
 
