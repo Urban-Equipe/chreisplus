@@ -440,6 +440,12 @@ def _run_source(
 
     if source.geo is not None and source.geo.drop_outside:
         batch.records = drop_records_outside_bounds(batch.records, source)
+    if source.exclude_ids:
+        batch.records = [
+            rec
+            for rec in batch.records
+            if _usable_external_id(rec, source) not in source.exclude_ids
+        ]
 
     media, media_alerts = _start_media(
         instance_dir,
