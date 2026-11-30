@@ -89,7 +89,7 @@ def test_offline_mitwirken_writes_valid_activities_idempotently(tmp_path: Path):
     assert "<p>" not in stand["beschreibung"]["de"]
     assert stand["start"] == "2026-09-15T12:00:00+02:00"
     assert stand["ende"] == "2026-09-16T19:00:00+02:00"
-    assert stand["adresse"] == "Schiffbauplatz, Zürich, Zürich, Schweiz"
+    assert stand["adresse"] == "Schiffbauplatz, Zürich, Schweiz"
     assert stand["weblokalisierung"].endswith("/meetings/1169")
     assert stand["kategorien"] == ["machen"]
     assert stand["lizenz"] == "cc-by-sa"
