@@ -204,6 +204,8 @@ class Source:
     adapter_timeout_s: float | None = None
     records: tuple[dict[str, Any], ...] = ()
     exclude: tuple[str, ...] = ()
+    # raw external ids whose records are dropped before import
+    exclude_ids: frozenset[str] = frozenset()
     params: dict[str, str] | None = None
     zeitraum: dict | None = None
     variants: tuple[dict, ...] = ()

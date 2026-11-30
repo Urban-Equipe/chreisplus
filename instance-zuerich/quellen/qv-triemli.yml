@@ -9,6 +9,9 @@ public_url: https://www.quartierverein-triemli.ch/aktivitaeten/
 frequenz: taeglich
 entitaet: aktivitaet
 external_id: uid
+# the annual-programme PDF is a placeholder spanning the whole year, not an event
+exclude_ids:
+  - 1@quartierverein-triemli.ch
 mapping:
   titel: summary
   beschreibung: description

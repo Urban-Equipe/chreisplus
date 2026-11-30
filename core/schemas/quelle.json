@@ -498,6 +498,12 @@
       "type": "array",
       "items": {"type": "string", "minLength": 1}
     },
+    "exclude_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1},
+      "description": "Raw external ids (as the source delivers them) whose records are dropped before import, so their stored files are removed on the next run."
+    },
     "zeitzone": {
       "type": "string",
       "pattern": "^[A-Za-z]+(/[A-Za-z0-9_+-]+)+$",

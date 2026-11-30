@@ -313,6 +313,7 @@ def load_quelle_file(path: Path) -> Source:
         adapter_timeout_s=raw.get("adapter_timeout_s"),
         records=tuple(raw.get("records") or ()),
         exclude=tuple(raw.get("exclude") or ()),
+        exclude_ids=frozenset(raw.get("exclude_ids") or ()),
         params=_as_query_params(raw["params"]) if "params" in raw else None,
         zeitraum=raw.get("zeitraum"),
         variants=_load_variants(raw),

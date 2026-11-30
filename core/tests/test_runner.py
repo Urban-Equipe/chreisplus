@@ -1600,6 +1600,32 @@ def test_drop_outside_bounds_skips_implausible_record(tmp_path: Path):
         document_path(instance, "orte:https://example.org/gz-b/")
 
 
+def test_exclude_ids_drops_record_and_removes_stored_file(tmp_path: Path):
+    fixtures = tmp_path / "fixtures"
+    write_geo_pages(fixtures, geo_marker() + geo_marker("gz-b"))
+    instance = seed_instance(tmp_path / "inst")
+    write_quelle(instance, "orte.yml", CRAWL_GEO_YML)
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    document_path(instance, "orte:https://example.org/gz-b/")
+
+    write_quelle(
+        instance,
+        "orte.yml",
+        CRAWL_GEO_YML + "exclude_ids:\n  - https://example.org/gz-b/\n",
+    )
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(days=1)
+    )
+
+    assert code == 0
+    src = source_by_id(report, "orte")
+    assert src["status"] == "ok"
+    assert src["removed"] == 1
+    read_document(instance, "orte:https://example.org/gz-a/")
+    with pytest.raises(AssertionError, match="document not found"):
+        document_path(instance, "orte:https://example.org/gz-b/")
+
+
 def test_optional_geo_writes_fully_unresolved_batch(tmp_path: Path):
     fixtures = tmp_path / "fixtures"
     write_geo_pages(
