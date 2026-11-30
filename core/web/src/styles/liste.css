@@ -846,6 +846,11 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
   background: var(--color-paper, #fff);
   border-block-end: 1px solid
     color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
+  /* Paper past both edges: a hovered card lifts 4px out of the column and
+     its 8px offset face would show beside the bar while it scrolls under. */
+  box-shadow:
+    -8px 0 0 var(--color-paper, #fff),
+    8px 0 0 var(--color-paper, #fff);
   margin-block: 0;
   padding-block: 0.75rem;
   position: sticky;
@@ -854,7 +859,6 @@ nav[aria-label="Ansicht"] span[aria-current="page"] {
     1px +
     var(--site-header-offset, 0px)
   );
-  transition: top 280ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 3;
 }
 
@@ -889,23 +893,22 @@ html.agenda-rail--dragging {
   html:has(.agenda-rail) {
     scroll-behavior: auto;
   }
-
-  .agenda-rail,
-  .page-shell:has(.agenda-rail) .agenda-day__date {
-    transition: none;
-  }
 }
 
 .agenda-rail {
   background: var(--color-paper, #fff);
   border-block-end: 1px solid
     color-mix(in srgb, var(--color-ink, #000000) 28%, transparent);
+  /* Paper past both edges: a hovered card lifts 4px out of the column and
+     its 8px offset face would show beside the bar while it scrolls under. */
+  box-shadow:
+    -8px 0 0 var(--color-paper, #fff),
+    8px 0 0 var(--color-paper, #fff);
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
   position: sticky;
   scroll-margin-top: var(--site-header-offset, 0px);
   top: var(--site-header-offset, 0px);
-  transition: top 280ms cubic-bezier(0.16, 1, 0.3, 1);
   -webkit-user-select: none;
   user-select: none;
   z-index: 4;

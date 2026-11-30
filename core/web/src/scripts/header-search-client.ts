@@ -88,6 +88,10 @@ export function mountHeaderSearch(header: HTMLElement): void {
     const top =
       rule.getBoundingClientRect().bottom - header.getBoundingClientRect().top;
     header.style.setProperty("--header-search-top", `${top}px`);
+    // The header box runs full bleed; the band's content keeps the shell column.
+    const style = getComputedStyle(header);
+    header.style.setProperty("--kopf-rand-start", style.paddingLeft);
+    header.style.setProperty("--kopf-rand-end", style.paddingRight);
   };
 
   applyScope(

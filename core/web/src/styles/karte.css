@@ -63,6 +63,10 @@
   background: var(--color-paper, #fff);
   border-block-end: 1px solid
     color-mix(in srgb, var(--color-ink, #000000) 28%, transparent);
+  /* Paper past both edges against the card hover overhang (see liste.css). */
+  box-shadow:
+    -8px 0 0 var(--color-paper, #fff),
+    8px 0 0 var(--color-paper, #fff);
   margin: 0 0 0.75rem;
   padding-block: 0.35rem;
   position: sticky;
@@ -575,7 +579,13 @@ body:has(.karte-wrap--vollbild) {
 }
 
 .page-shell:has(.satz-titel[data-mount="karte"]) > main > .karte-ergebnisse {
-  margin-top: calc(446px - 0.75rem - 8.5rem * 96.19 / 175.45);
+  margin-top: calc(
+    446px -
+    0.75rem -
+    8.5rem *
+    96.19 / 175.45 -
+    var(--kopf-luft, 0px)
+  );
 }
 
 @media (min-width: 64rem) {
