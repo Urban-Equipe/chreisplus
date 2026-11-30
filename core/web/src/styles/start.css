@@ -517,7 +517,8 @@
     0.75rem +
     env(safe-area-inset-top, 0px) +
     8.5rem *
-    96.19 / 175.45
+    96.19 / 175.45 +
+    var(--kopf-luft, 0px)
   );
 }
 

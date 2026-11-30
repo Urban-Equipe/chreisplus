@@ -2,21 +2,45 @@ html {
   scroll-padding-top: var(--site-header-offset, 0px);
 }
 
+/* Room under the wordmark below 64rem, so the stuck shadow does not sit on
+   it. On :root because hero offsets elsewhere add the header height. */
+@media (max-width: 63.999rem) {
+  :root {
+    --kopf-luft: 0.5rem;
+  }
+}
+
+/* The full-bleed header box may reach past a classic scrollbar. */
+html:has(.site-header) {
+  overflow-x: clip;
+}
+
+/* Decided 2026-11-30 (after the ZVV header): the header box itself runs full
+   bleed on solid paper and stays in view at every scroll position. Safari 26
+   tints the status bar from a fixed or sticky element on the top edge with
+   its own background, so the paper has to be the element's, edge to edge.
+   Margin and padding cancel out, so the grid keeps the shell column; the
+   safe-area insets overshoot a notch and are clipped by the rule above. */
 .site-header {
   background: var(--color-paper, #fff);
   display: grid;
   gap: 0.75rem;
   margin-block-end: clamp(1.5rem, 4vw, 3rem);
+  margin-inline: calc(50% - 50vw - env(safe-area-inset-left, 0px))
+    calc(50% - 50vw - env(safe-area-inset-right, 0px));
   padding-block: calc(0.75rem + env(safe-area-inset-top, 0px)) 0;
+  padding-inline: calc(50vw - 50% + env(safe-area-inset-left, 0px))
+    calc(50vw - 50% + env(safe-area-inset-right, 0px));
   position: sticky;
   top: 0;
-  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: box-shadow 150ms ease-in-out;
   z-index: 6;
 }
 
-.site-header--concealed {
-  pointer-events: none;
-  transform: translateY(calc(-100% - 4px));
+/* Stuck over content: a soft edge, the one blurred shadow (see DESIGN.md
+   Elevation). At rest the header stays flat. */
+.site-header--overlay {
+  box-shadow: 0 0 6px rgb(0 0 0 / 0.15);
 }
 
 .site-header__rule {
@@ -181,10 +205,13 @@ html {
     justify-self: end;
   }
 
+  /* In the header grid the band already sits in the shell column, so it
+     drops the full-bleed inset the overlay band takes. */
   .site-header--suche .header-search--open .header-search__panel {
     animation: none;
     grid-column: 1 / -1;
     grid-row: 2;
+    padding-inline: 1rem;
     position: static;
     top: auto;
   }
@@ -356,11 +383,15 @@ html {
     row-gap: 0;
   }
 
+  /* The hairline runs edge to edge with the header box; the type rules
+     still hang from it in their columns. */
   .site-header__rule {
     align-self: end;
     block-size: 0;
     grid-area: 1 / 1 / 2 / -1;
-    margin: 0;
+    margin-block: 0;
+    margin-inline: calc(50% - 50vw - env(safe-area-inset-left, 0px))
+      calc(50% - 50vw - env(safe-area-inset-right, 0px));
   }
 
   .site-header__logo {
@@ -451,7 +482,9 @@ html {
     display: block;
     inset-inline: 0;
     margin: 0;
-    padding: 1rem;
+    padding-block: 1rem;
+    padding-inline: calc(var(--kopf-rand-start, 0px) + 1rem)
+      calc(var(--kopf-rand-end, 0px) + 1rem);
     position: absolute;
     top: var(--header-search-top, 100%);
     z-index: 1;
@@ -486,10 +519,14 @@ html {
     overflow: hidden;
   }
 
+  /* --kopf-luft gives the room under the wordmark back from the margin,
+     so page titles keep their place. */
   .site-header {
     align-items: center;
     column-gap: 0.75rem;
     grid-template-columns: minmax(0, 1fr) auto;
+    margin-block-end: calc(clamp(1.5rem, 4vw, 3rem) - var(--kopf-luft));
+    padding-block-end: var(--kopf-luft);
     row-gap: 0;
   }
 
@@ -563,11 +600,6 @@ html {
     visibility: hidden;
   }
 
-  .site-header:has(.site-menu__toggle[aria-expanded="true"]) {
-    pointer-events: auto;
-    transform: none;
-  }
-
   .site-header__kreis {
     grid-column: 2;
     grid-row: 2;
@@ -578,25 +610,9 @@ html {
     inset-inline-end: 0;
   }
 
-  .site-header::before {
-    background: var(--color-paper, #fff);
-    /* ponytail: fixed 6rem cover. Safari reports safe-area-inset-top as 0 while the status bar stays transparent, so env() never reaches this strip. Raise the offset if a taller bar still shows content. */
-    box-shadow: 0 -6rem 0 0 var(--color-paper, #fff);
-    content: "";
-    inset-block: 0;
-    inset-inline: calc(50% - 50vw);
-    position: absolute;
-    z-index: -1;
-  }
-
+  /* No hairline below 64rem: stuck, the soft shadow is the edge. */
   .site-header__rule {
     display: none;
-  }
-
-  .site-header--overlay::before {
-    border-block-end: 1px solid
-      color-mix(in srgb, var(--color-ink, #000000) 22%, transparent);
-    bottom: -1px;
   }
 
   .site-menu__panel {
@@ -622,6 +638,7 @@ html {
         0.75rem +
         8.5rem *
         472.12 / 861.19 +
+        var(--kopf-luft, 0px) +
         1rem
       )
       max(1.5rem, env(safe-area-inset-bottom, 0px));
@@ -777,7 +794,7 @@ html {
     inset: auto;
     overflow: visible;
     /* Same 1.5rem under the logo as every page title. */
-    padding: 1.5rem 0 0;
+    padding: calc(1.5rem - var(--kopf-luft, 0px)) 0 0;
     pointer-events: auto;
     position: static;
     transition: none;
@@ -834,12 +851,6 @@ html {
   }
 }
 
-@media (min-width: 64rem) {
-  .site-header--concealed {
-    overflow: clip;
-  }
-}
-
 @keyframes header-search-open {
   from {
     clip-path: inset(0 0 100% 0);
@@ -867,19 +878,7 @@ html {
   background: transparent;
 }
 
-.page-shell:has(.karte-wrap--streifen)
-  > .site-header:not(.site-header--overlay)::before {
-  background: transparent;
-  box-shadow: none;
-}
-
 /* The hero fade is the header ground. The current type group keeps its paper chip. */
 .page-shell:has(.karte-wrap--hero) > .site-header:not(.site-header--overlay) {
   background: transparent;
-}
-
-.page-shell:has(.karte-wrap--hero)
-  > .site-header:not(.site-header--overlay)::before {
-  background: transparent;
-  box-shadow: none;
 }

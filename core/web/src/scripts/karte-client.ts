@@ -52,7 +52,6 @@ import {
   pinClickAction,
   vollbildFitMaxZoom,
 } from "./karte-vollbild";
-import { SITE_HEADER_REVEAL } from "./site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 let protocolRegistered = false;
@@ -1869,7 +1868,6 @@ export function mountKarte(opts: {
       back.querySelector("a")?.addEventListener("click", (event) => {
         event.preventDefault();
         dismissPinnedCard(list, back);
-        document.dispatchEvent(new Event(SITE_HEADER_REVEAL));
         scrollMapTarget(opts.container);
         focusMapCanvas(opts.container);
       });
