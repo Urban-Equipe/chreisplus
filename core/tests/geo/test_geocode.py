@@ -78,6 +78,7 @@ HIT = GeoLookup(kind="hit", lat=47.38, lon=8.54, origin="address", label="A")
             "Halle 3, Schulhaus Letzi, 8046 Zürich",
             "Halle 3, Schulhaus Letzi, 8046 Zürich",
         ),
+        ("Letzistrasse 2, CH-8006 Zürich", "Letzistrasse 2, 8006 Zürich"),
     ],
 )
 def test_geocode_search_text_keeps_street_and_postal_code(address, expected):

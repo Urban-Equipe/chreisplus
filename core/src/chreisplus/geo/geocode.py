@@ -12,6 +12,8 @@ ALLOWED_ORIGINS = frozenset({"address", "gazetteer", "swissnames"})
 GEOCODER_ID = "geoadmin-searchserver"
 GEOCODER_VERSION = 3
 SEARCH_WORD_LIMIT = 10
+# "CH-8006 Zürich" is a postal code with a country prefix.
+_COUNTRY_POSTAL_PREFIX = re.compile(r"\bCH-(?=\d{4}\b)", re.IGNORECASE)
 _TRAILING_COUNTRY = re.compile(
     r"(?:,\s*)?(?:switzerland|schweiz|suisse|svizzera)\s*$",
     re.IGNORECASE,
@@ -187,6 +189,7 @@ def geocode_search_text(address: str) -> str:
     that still has no street is shortened to that limit.
     """
     text = _TRAILING_COUNTRY.sub("", collapse_whitespace(address)).strip(" ,")
+    text = _COUNTRY_POSTAL_PREFIX.sub("", text)
     parts = [part.strip(" ,") for part in text.split(",") if part.strip(" ,")]
     extracted = _extract_street_postal(parts)
     if extracted:

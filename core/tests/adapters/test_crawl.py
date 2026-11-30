@@ -1047,3 +1047,59 @@ def test_preceding_image_uses_the_previous_card_not_the_one_before():
         "https://example.org/a.jpg",
         "https://example.org/b.jpg",
     ]
+
+
+def test_labeled_picks_the_line_by_label_not_position():
+    html = (
+        b"<article><div id='data'>"
+        b"<div class='line'><strong>Datum:</strong> 29. November 2026</div>"
+        b"<div class='line'><strong>Ort:</strong> Letzistrasse 2, 8006 Z\xc3\xbcrich</div>"
+        b"</div></article>"
+        b"<article><div id='data'>"
+        b"<div class='line'><strong>Datum:</strong> 04. Dezember 2026</div>"
+        b"<div class='line'><strong>Zeit:</strong> 08:30 \xe2\x80\x94 19:00 Uhr</div>"
+        b"<div class='line'><strong>Ort:</strong> Rigiplatz</div>"
+        b"</div></article>"
+    )
+    rows = _extract_page(
+        html,
+        "article",
+        {"zeit": ".line::labeled(Zeit:)", "ort": ".line::labeled(Ort:)"},
+        page_url="https://www.qvo.ch/agenda/",
+    )
+    assert rows == [
+        {"zeit": None, "ort": "Letzistrasse 2, 8006 Zürich"},
+        {"zeit": "08:30 — 19:00 Uhr", "ort": "Rigiplatz"},
+    ]
+
+
+def test_style_url_reads_the_first_css_url():
+    html = (
+        b"<main>"
+        b"<div class='hero' style=\"--hero:url(https://www.qvo.ch/up/glauser-2560.jpg);"
+        b'--hero-mobile:url(https://www.qvo.ch/up/glauser-1280.jpg)"></div>'
+        b"</main>"
+        b"<main><div class='hero' style=\"background-image: url('/up/rel.jpg')\"></div></main>"
+        b"<main><div class='hero' style='color: red'></div></main>"
+    )
+    rows = _extract_page(
+        html,
+        "main",
+        {"image": ".hero::style-url"},
+        page_url="https://www.qvo.ch/agenda/x/",
+    )
+    assert [row["image"] for row in rows] == [
+        "https://www.qvo.ch/up/glauser-2560.jpg",
+        "https://www.qvo.ch/up/rel.jpg",
+        None,
+    ]
+
+
+def test_labeled_and_style_url_suffix_together_raise():
+    with pytest.raises(ValueError):
+        _extract_page(
+            b"<p>x</p>",
+            "p",
+            {"bad": "p::labeled(Zeit:)::style-url"},
+            page_url="https://example.org/",
+        )

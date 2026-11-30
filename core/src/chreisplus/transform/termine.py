@@ -451,6 +451,9 @@ def _clock_token(match: re.Match[str], text: str) -> bool:
 def _span_clocks(gap: str, after: str) -> tuple[str, str]:
     start_clock = _explicit_time(gap)
     end_clock = _explicit_time(after)
+    if start_clock is None and end_clock is not None and end_clock.group("end"):
+        # "05.09.2026 – 05.12.2026 14:00 — 18:00": daily hours, not an end clock.
+        return end_clock.group("start"), end_clock.group("end")
     return (
         start_clock.group("start") if start_clock else "00:00",
         end_clock.group("start") if end_clock else "00:00",

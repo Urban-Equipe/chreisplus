@@ -282,6 +282,15 @@ def test_karte_datum_numeric_range_is_not_a_clock():
     assert r.ende == "2026-12-31T00:00:00+01:00"
 
 
+def test_karte_datum_numeric_range_with_daily_hours():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="05.09.2026 – 05.12.2026 14:00 — 18:00 Uhr",
+    )
+    assert r.start == "2026-09-05T14:00:00+02:00"
+    assert r.ende == "2026-12-05T18:00:00+01:00"
+
+
 def test_karte_datum_em_dash_time_range():
     r = apply_termine(
         termine_html=None,
