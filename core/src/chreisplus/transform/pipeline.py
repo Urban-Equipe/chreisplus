@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,6 +10,7 @@ from chreisplus.geo.geocode import (
     GeoLookup,
     apply_geocode,
     fold_address_text,
+    parse_address,
 )
 from chreisplus.geo.quartier import assign_quartier, point_inside_quartier
 from chreisplus.issues import RecordIssue
@@ -27,17 +29,48 @@ from chreisplus.transform.validate import validate_entity
 DATE_RAW_KEYS = ("termine_html", "nextdate2", "nextdate", "karte_datum", "zeit")
 
 
-def _elsewhere(adresse: object, gz_slug: str | None) -> bool:
-    """True when a record's own address does not name the GZ its URL belongs to.
+_GZ_LONG_NAME = re.compile(r"\bgemeinschaftszentrum\b")
 
-    "GZ Heuried, Döltschiweg 130" is the GZ itself; "Gesundheitszentrum
-    Sydefädeli, Hönggerstrasse 119" on a GZ Wipkingen page is another venue,
-    where linking the GZ as Treffpunkt would send people to the wrong place.
+
+def _elsewhere(
+    adresse: object, gz_slug: str | None, gz_adresse: str | None = None
+) -> bool:
+    """True when a record's own address is not the GZ its URL belongs to.
+
+    "GZ Heuried, Döltschiweg 130", "Gemeinschaftszentrum Heuried" and the GZ's
+    own street and number are the GZ itself; "Gesundheitszentrum Sydefädeli,
+    Hönggerstrasse 119" on a GZ Wipkingen page is another venue, where linking
+    the GZ as Treffpunkt would send people to the wrong place.
     """
     if not isinstance(adresse, str) or not adresse.strip() or not gz_slug:
         return False
     name = gz_slug.removeprefix("gz-").replace("-", " ")
-    return f"gz {name}" not in fold_address_text(adresse).replace("-", " ")
+    folded = _GZ_LONG_NAME.sub("gz", fold_address_text(adresse).replace("-", " "))
+    if f"gz {name}" in folded:
+        return False
+    return not (gz_adresse and _same_street_number(adresse, gz_adresse))
+
+
+def _same_street_number(left: str, right: str) -> bool:
+    a, b = parse_address(left), parse_address(right)
+    if not (a.street and a.number and b.street and b.number):
+        return False
+    return (fold_address_text(a.street), fold_address_text(a.number)) == (
+        fold_address_text(b.street),
+        fold_address_text(b.number),
+    )
+
+
+def _treffpunkt_adresse(instance_dir: Path, treffpunkt_id: str) -> str | None:
+    """The stored address of a Treffpunkt, or None when it isn't stored here."""
+    for path in (instance_dir / "data" / "treffpunkte").glob(f"*/{treffpunkt_id}.json"):
+        try:
+            adresse = json.loads(path.read_text(encoding="utf-8")).get("adresse")
+        except (OSError, ValueError):
+            continue
+        if isinstance(adresse, str) and adresse.strip():
+            return adresse
+    return None
 
 
 @dataclass
@@ -130,8 +163,11 @@ def transform_record(
         url = doc.get("weblokalisierung") or raw.get("url")
         if url:
             treffpunkt_id = treffpunkt_id_from_url(url)
+            adresse = doc.get("adresse")
             if treffpunkt_id is not None and not _elsewhere(
-                doc.get("adresse"), gz_slug_from_url(url)
+                adresse,
+                gz_slug_from_url(url),
+                _treffpunkt_adresse(instance_dir, treffpunkt_id) if adresse else None,
             ):
                 doc["treffpunkt_id"] = treffpunkt_id
     elif source.entitaet == "treffpunkt" and not doc.get("slug"):

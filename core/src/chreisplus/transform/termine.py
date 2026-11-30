@@ -58,6 +58,7 @@ _DAY_RANGE_NAMED = re.compile(
 )
 # "1…" or "18.3..." is a teaser cut off mid-number, not a clock.
 _CUT_OFF = re.compile(r"[.:]?\d?\s*(?:…|\.{2,})")
+_FULL_CLOCK = re.compile(r"[.:]\d{2}$")
 _SHARED_UHR = re.compile(
     r"\s*(?:\+|&|und)\s*\d{1,2}(?:[:.]\d{2})?\s*uhr\b", re.IGNORECASE
 )
@@ -538,7 +539,9 @@ def _slot_series(date: datetime, matches: list[re.Match[str]]) -> TerminResult |
 
 
 def _clock_token(match: re.Match[str], text: str) -> bool:
-    if _CUT_OFF.match(text, match.end()):
+    last = match.group("end") or match.group("start")
+    # "19:00..." is a whole clock before the cut; "1…" may have been "18:30".
+    if not _FULL_CLOCK.search(last) and _CUT_OFF.match(text, match.end()):
         return False
     token = match.group("start")
     followed_by_uhr = re.match(r"\s*uhr\b", text[match.end() :], re.IGNORECASE)
