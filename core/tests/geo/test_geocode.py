@@ -3,6 +3,7 @@ import pytest
 from chreisplus.geo.geocode import (
     GeoLookup,
     address_label_matches,
+    address_or_none,
     apply_geocode,
     clean_address,
     geocode_search_text,
@@ -513,3 +514,24 @@ def test_apply_geocode_sends_the_cleaned_address():
     assert fake.calls == ["Haus zum Rech, Neumarkt 4, 8001 Zürich"]
     assert (out["lat"], out["lon"]) == (47.38, 8.54)
     assert issues == []
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (
+            "Sydefädeli, Hönggerstrasse 119, 8037 Zürich",
+            "Sydefädeli, Hönggerstrasse 119, 8037 Zürich",
+        ),
+        ("Staffelstrasse 5", "Staffelstrasse 5"),
+        ("Kirchgemeindehaus, 8045 Zürich", "Kirchgemeindehaus, 8045 Zürich"),
+        ("Saal, 1. OG", None),
+        ("Kursraum 426", None),
+        ("GZ Bachwiesen, Werkräume/Atelier", None),
+        ("Restaurant Tilia", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_address_or_none_keeps_only_real_addresses(value, expected):
+    assert address_or_none(value) == expected

@@ -8,6 +8,7 @@ from chreisplus.geo.geocode import (
     Geocoder,
     GeoLookup,
     apply_geocode,
+    fold_address_text,
 )
 from chreisplus.geo.quartier import assign_quartier, point_inside_quartier
 from chreisplus.issues import RecordIssue
@@ -24,6 +25,19 @@ from chreisplus.transform.validate import validate_entity
 
 # Raw fields the date step reads directly, not through the mapping.
 DATE_RAW_KEYS = ("termine_html", "nextdate2", "nextdate", "karte_datum", "zeit")
+
+
+def _elsewhere(adresse: object, gz_slug: str | None) -> bool:
+    """True when a record's own address does not name the GZ its URL belongs to.
+
+    "GZ Heuried, Döltschiweg 130" is the GZ itself; "Gesundheitszentrum
+    Sydefädeli, Hönggerstrasse 119" on a GZ Wipkingen page is another venue,
+    where linking the GZ as Treffpunkt would send people to the wrong place.
+    """
+    if not isinstance(adresse, str) or not adresse.strip() or not gz_slug:
+        return False
+    name = gz_slug.removeprefix("gz-").replace("-", " ")
+    return f"gz {name}" not in fold_address_text(adresse).replace("-", " ")
 
 
 @dataclass
@@ -116,7 +130,9 @@ def transform_record(
         url = doc.get("weblokalisierung") or raw.get("url")
         if url:
             treffpunkt_id = treffpunkt_id_from_url(url)
-            if treffpunkt_id is not None:
+            if treffpunkt_id is not None and not _elsewhere(
+                doc.get("adresse"), gz_slug_from_url(url)
+            ):
                 doc["treffpunkt_id"] = treffpunkt_id
     elif source.entitaet == "treffpunkt" and not doc.get("slug"):
         url = doc.get("weblokalisierung") or raw.get("url")
