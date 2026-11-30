@@ -3,8 +3,8 @@
   "$defs": {
     "transformName": {
       "type": "string",
-      "description": "Generic, source-independent value transforms. html_text turns markup into plain text lines, collapse_doubled_text folds a value that is exactly its own first half repeated twice, drop_null_segments removes semicolon-separated segments that are exact null placeholders, strip_empty_parens removes empty parentheses and trims.",
-      "enum": ["html_text", "collapse_doubled_text", "drop_null_segments", "strip_empty_parens"]
+      "description": "Generic, source-independent value transforms. html_text turns markup into plain text lines, collapse_doubled_text folds a value that is exactly its own first half repeated twice, drop_null_segments removes semicolon-separated segments that are exact null placeholders, strip_empty_parens removes empty parentheses and trims, titel_ohne_termin cuts a leading date and clock (and a trailing [mehr]) off a title.",
+      "enum": ["html_text", "collapse_doubled_text", "drop_null_segments", "strip_empty_parens", "titel_ohne_termin"]
     },
     "scalarOrNull": {"type": ["string", "number", "boolean", "null"]},
     "mappingExpression": {
@@ -494,6 +494,11 @@
       "type": "array",
       "items": {"type": "string", "minLength": 1}
     },
+    "zeitzone": {
+      "type": "string",
+      "pattern": "^[A-Za-z]+(/[A-Za-z0-9_+-]+)+$",
+      "description": "ics only: IANA zone whose wall-clock the feed's DTSTART/DTEND times really are, overriding a wrong TZID or X-WR-TIMEZONE. UTC (Z) times stay as they are."
+    },
     "pagination": {
       "type": "object",
       "oneOf": [
@@ -533,6 +538,15 @@
     }
   },
   "allOf": [
+    {
+      "if": {
+        "properties": {"adapter": {"const": "ics"}},
+        "required": ["adapter"]
+      },
+      "else": {
+        "properties": {"zeitzone": false}
+      }
+    },
     {
       "if": {
         "properties": {"adapter": {"const": "crawl"}},

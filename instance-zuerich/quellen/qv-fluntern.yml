@@ -16,7 +16,7 @@ selectors:
 mapping:
   titel:
     path: title
-    transform: html_text
+    transform: [html_text, titel_ohne_termin]
   bilder:
     path: _media.bilder
 defaults:

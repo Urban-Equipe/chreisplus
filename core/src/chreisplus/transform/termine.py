@@ -4,6 +4,7 @@ import html
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 from selectolax.parser import HTMLParser
@@ -40,7 +41,7 @@ _WEEKDAYS = {
 _ZURICH = ZoneInfo("Europe/Zurich")
 _TIME_RANGE = re.compile(
     r"(?<!\d)(?P<start>\d{1,2}(?:[:.]\d{2})?)(?!\d)"
-    r"(?:\s*(?:[–—−-]|bis)\s*(?P<end>\d{1,2}(?:[:.]\d{2})?)(?!\d))?",
+    r"(?:\s*(?:[–—−-]|bis)\s*(?:ca\.?\s*)?(?P<end>\d{1,2}(?:[:.]\d{2})?)(?!\d))?",
     re.IGNORECASE,
 )
 _KARTE_DATE = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?P<year>\d{4})")
@@ -50,6 +51,17 @@ _DAY_BIS_MONTH = re.compile(
     r"(?P<day>\d{1,2})\.?\s+bis\s+(?P<end_day>\d{1,2})\.?\s+(?P<month>\d{1,2})\.(?!\d)"
 )
 _YEAR_WORD = re.compile(r"\b(20\d{2})\b")
+_DAY_RANGE_NAMED = re.compile(
+    r"(?<![\d.:])(?P<day>\d{1,2})\.\s*(?:bis|[–—−-])\s*(?P<end_day>\d{1,2})\.?\s*"
+    r"(?P<month>[A-Za-zÄÖÜäöü]+)\.?(?:\s+(?P<year>\d{4}))?",
+    re.IGNORECASE,
+)
+# "1…" or "18.3..." is a teaser cut off mid-number, not a clock.
+_CUT_OFF = re.compile(r"[.:]?\d?\s*(?:…|\.{2,})")
+_SHARED_UHR = re.compile(
+    r"\s*(?:\+|&|und)\s*\d{1,2}(?:[:.]\d{2})?\s*uhr\b", re.IGNORECASE
+)
+_SLOT_JOIN = re.compile(r"\s*(?:uhr\b)?\s*(?:\+|&|\bund\b)\s*", re.IGNORECASE)
 _DAY_UND_NAMED = re.compile(
     r"(?P<day>\d{1,2})\.\s+und\s+(?:[A-Za-zÄÖÜäöü]+,\s*)?"
     r"(?P<end_day>\d{1,2})\.?\s+(?P<month>[A-Za-zÄÖÜäöü]+)\.?"
@@ -215,6 +227,9 @@ def _parse_karte_datum(value: str | None, *, today: date) -> TerminResult | None
     day_span = _DAY_BIS_MONTH.search(text)
     if day_span is not None:
         return _day_bis_month(text, day_span, today)
+    named_range = _day_range_named(text, today)
+    if named_range is not None:
+        return named_range
     und_span = _DAY_UND_NAMED.search(text)
     if und_span is not None:
         parsed = _day_und_named(text, und_span, today)
@@ -321,6 +336,34 @@ def _day_bis_month(text: str, match: re.Match[str], today: date) -> TerminResult
     )
 
 
+def _day_range_named(text: str, today: date) -> TerminResult | None:
+    """ "14. bis 16. Dezember" or "27. -29. November 2026": one span in one month."""
+    first_named = next(iter(_named_dates(text)), None)
+    for match in _DAY_RANGE_NAMED.finditer(text):
+        month = _MONTHS.get(match.group("month").lower())
+        if month is None:
+            continue
+        if first_named is not None and first_named[0].start() < match.start():
+            return None
+        day, end_day = int(match.group("day")), int(match.group("end_day"))
+        year = (
+            int(match.group("year"))
+            if match.group("year")
+            else _year_in_text(text, month, day, today)
+        )
+        start_date = _safe_date(year, month, day)
+        end_date = _safe_date(year, month, end_day)
+        if start_date is None or end_date is None or end_date < start_date:
+            return None
+        start_clock, end_clock = _span_clocks("", _clock_window(text[match.end() :]))
+        return TerminResult(
+            start=_combine(start_date, start_clock),
+            ende=_combine(end_date, end_clock),
+            wiederholung=None,
+        )
+    return None
+
+
 def _date_from_dm(text: str, match: re.Match[str], today: date) -> datetime | None:
     month, day = int(match.group("month")), int(match.group("day"))
     return _safe_date(_year_in_text(text, month, day, today), month, day)
@@ -377,7 +420,7 @@ def _named_span(
     if second_match is not None and _is_range_gap(gap):
         _, last_day, last_month, last_year = named[1]
         if first_year is None and last_year is None:
-            year = _next_year(first_month, first_day, today)
+            year = _year_in_text(text, first_month, first_day, today)
             end_year = (
                 year if (last_month, last_day) >= (first_month, first_day) else year + 1
             )
@@ -402,7 +445,8 @@ def _named_span(
         )
     year = first_year or next((item[3] for item in named[1:] if item[3]), None)
     if year is None:
-        year = _next_year(first_month, first_day, today)
+        # "Die 1. August - Feier 2026": a year stated anywhere beats the roll-forward.
+        year = _year_in_text(text, first_month, first_day, today)
     date = _safe_date(year, first_month, first_day)
     return None if date is None else _clocks_for(text, first_match.end(), date)
 
@@ -414,37 +458,96 @@ def _safe_date(year: int, month: int, day: int) -> datetime | None:
         return None
 
 
+def _clock_window(rest: str) -> str:
+    """The clocks right after a date, up to the first word of prose."""
+    stop = _CLOCK_STOP.search(rest)
+    return rest if stop is None else rest[: stop.start()]
+
+
 def _clocks_for(text: str, after: int, date: datetime | None) -> TerminResult | None:
     if date is None:
         return None
     rest = text[after:]
-    stop = _CLOCK_STOP.search(rest)
-    window = rest if stop is None else rest[: stop.start()]
+    window = _clock_window(rest)
     time_match = _TIME_RANGE.search(window)
     if time_match is not None and not _clock_token(time_match, rest):
         time_match = None
+    slots = [] if time_match is None else _more_slots(time_match, rest)
     if time_match is None:
         time_match = _explicit_time(rest)
     if time_match is None:
         return TerminResult(start=_combine(date, "00:00"), ende=None, wiederholung=None)
-    start = _combine(date, time_match.group("start"))
-    end_clock = time_match.group("end")
+    series = _slot_series(date, [time_match, *slots]) if slots else None
+    if series is not None:
+        return series
+    start, ende = _slot(date, time_match)
+    return TerminResult(start=start, ende=ende, wiederholung=None)
+
+
+def _slot(date: datetime, match: re.Match[str]) -> tuple[str, str | None]:
+    start = _combine(date, match.group("start"))
+    end_clock = match.group("end")
     ende = _combine(date, end_clock) if end_clock else None
     if ende is not None:
         start_dt = datetime.fromisoformat(start).astimezone(_ZURICH)
         ende_dt = datetime.fromisoformat(ende).astimezone(_ZURICH)
         if ende_dt < start_dt:
             ende = (ende_dt + timedelta(days=1)).isoformat(timespec="seconds")
-    return TerminResult(start=start, ende=ende, wiederholung=None)
+    return start, ende
+
+
+def _more_slots(first: re.Match[str], rest: str) -> list[re.Match[str]]:
+    """Further clocks joined to the first by "+", "&" or "und" on the same day."""
+    slots: list[re.Match[str]] = []
+    position = first.end()
+    while True:
+        joint = _SLOT_JOIN.match(rest, position)
+        if joint is None:
+            return slots
+        slot = _TIME_RANGE.match(rest, joint.end())
+        if slot is None or not _clock_token(slot, rest):
+            return slots
+        slots.append(slot)
+        position = slot.end()
+
+
+def _slot_series(date: datetime, matches: list[re.Match[str]]) -> TerminResult | None:
+    """Same-day slots as one RRULE: "12:15–12:48 + 17:00–17:33 Uhr".
+
+    The agenda and the .ics expand it; a written text would hide the date in search.
+    """
+    slots = [_slot(date, match) for match in matches]
+    starts = [datetime.fromisoformat(start) for start, _ in slots]
+    durations = {
+        None if ende is None else datetime.fromisoformat(ende) - start
+        for start, (_, ende) in zip(starts, slots, strict=True)
+    }
+    gaps = {later - earlier for earlier, later in pairwise(starts)}
+    if len(durations) != 1 or len(gaps) != 1:
+        # ponytail: unevenly spaced or unequal slots keep only the first
+        return None
+    gap_minutes = int(next(iter(gaps)).total_seconds() // 60)
+    if gap_minutes <= 0:
+        return None
+    start, ende = slots[0]
+    return TerminResult(
+        start=start,
+        ende=ende,
+        wiederholung=f"FREQ=MINUTELY;INTERVAL={gap_minutes};COUNT={len(slots)}",
+    )
 
 
 def _clock_token(match: re.Match[str], text: str) -> bool:
+    if _CUT_OFF.match(text, match.end()):
+        return False
     token = match.group("start")
     followed_by_uhr = re.match(r"\s*uhr\b", text[match.end() :], re.IGNORECASE)
     if match.group("end") or ":" in token or "." in token or followed_by_uhr:
         return True
-    # "25. September" is the next date, not 25:00.
     rest = text[match.end() :]
+    if _SHARED_UHR.match(rest):
+        return True  # "14 und 16 Uhr"
+    # "25. September" is the next date, not 25:00.
     return re.match(r"\s*\.?\s*[A-Za-zÄÖÜäöü]{3,}", rest) is None
 
 
@@ -559,3 +662,109 @@ def apply_occurrences(occurrences: list[dict] | None) -> TerminResult:
             f"mehrere Termine ({len(parsed)}) | {first_start:%d.%m.%Y}–{last:%d.%m.%Y}"
         )
     return TerminResult(start=None, ende=None, wiederholung=summary)
+
+
+_TITLE_TOKEN = re.compile(
+    r"\s*(?:"
+    r"(?P<sep>[•|,+&–—−-])"
+    r"|(?P<dm>\d{1,2}\.\d{1,2}\.(?:\d{2,4})?)"
+    r"|(?P<clock>\d{1,2}[:.]\d{2})"
+    r"|(?P<day>\d{1,2}\.)"
+    r"|(?P<number>\d{1,4})(?![\d.A-Za-zÄÖÜäöü])"
+    r"|(?P<word>[A-Za-zÄÖÜäöü]+(?:/[A-Za-zÄÖÜäöü]+)*)\.?"
+    r")"
+)
+_TITLE_WEEKDAYS = {
+    "mo", "di", "mi", "do", "fr", "sa", "so",
+    "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag",
+}  # fmt: skip
+_TITLE_GLUE = {"uhr", "bis", "und", "ab", "um", "am"}
+_TITLE_LEAD = re.compile(r"^[\s|:,;–—−-]+")
+_TITLE_CLOCK_NEXT = re.compile(r"\s*(?:uhr\b|h\b|bis\b|[–—−-])", re.IGNORECASE)
+_TITLE_MORE = re.compile(r"\s*\[(?:mehr|more|weiterlesen)\]\s*$", re.IGNORECASE)
+
+
+def titel_ohne_termin(value: object) -> str:
+    """The title once its leading date and clock are cut off.
+
+    "• DI 12. Jan. 2027 12:15–12:48 Uhr | Vortrag" -> "Vortrag",
+    "Fr/Sa, 3. bis 4. 7. Seefeldfest [mehr]" -> "Seefeldfest". A title without a
+    leading date stays as it is, and "1. Augustfeier" keeps its "1.".
+    """
+    text = " ".join(html.unescape(str(value)).replace("\xa0", " ").split())
+    text = _TITLE_MORE.sub("", text)
+    head, bar, tail = text.partition(" | ")
+    if bar and tail.strip() and _date_prefix_end(head) is not None:
+        # "DO 25. Feb. 19–21 im «Tür & Tor» | Quartier-Austausch": the place sits left.
+        return _tidy_title(tail) or text
+    cut = _date_prefix_end(text)
+    if cut is None:
+        return text
+    return _tidy_title(text[cut:]) or text
+
+
+def _tidy_title(text: str) -> str:
+    rest = _TITLE_LEAD.sub("", text).strip()
+    if rest.endswith(".") and not rest.endswith(".."):
+        rest = rest[:-1].rstrip()
+    return rest
+
+
+def _date_prefix_end(text: str) -> int | None:
+    """Where a leading weekday, date and clock block ends; None without a date."""
+    position = 0
+    cut = 0
+    pending_day: int | None = None  # start of a "12." still waiting for its month
+    after_range = False
+    saw_date = False
+    while True:
+        token = _TITLE_TOKEN.match(text, position)
+        if token is None:
+            break
+        kind = token.lastgroup
+        joins_range = False
+        if kind == "word":
+            words = token.group("word").lower().split("/")
+            compound = text[token.end("word") : token.end("word") + 1] == "-"
+            if (
+                len(words) == 1
+                and words[0] in _MONTHS
+                and pending_day is not None
+                and not compound
+            ):
+                pending_day = None
+                saw_date = True
+            elif len(words) == 1 and words[0] in _TITLE_GLUE:
+                joins_range = words[0] == "bis"
+                if joins_range:
+                    pending_day = None
+            elif not all(word in _TITLE_WEEKDAYS for word in words):
+                break
+        elif kind == "day":
+            if pending_day is not None:
+                pending_day = None  # "4. 7.": the second number is the month
+                saw_date = True
+            else:
+                pending_day = token.start("day")
+        elif kind == "sep":
+            joins_range = token.group("sep") in "–—−-"
+            if joins_range:
+                pending_day = None
+        elif kind == "number":
+            number = token.group("number")
+            year = len(number) == 4
+            clock = after_range or _TITLE_CLOCK_NEXT.match(text, token.end())
+            if not (year or clock):
+                break
+        elif kind == "dm":
+            saw_date = True
+        after_range = joins_range
+        position = token.end()
+        if pending_day is None:
+            cut = position
+    if pending_day is not None:
+        # "1. Augustfeier": a day number without a month belongs to the title.
+        cut = min(cut, pending_day)
+    if not saw_date or cut == 0:
+        return None
+    return cut
