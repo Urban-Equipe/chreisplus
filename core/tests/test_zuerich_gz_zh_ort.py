@@ -1,8 +1,14 @@
+import json
 from pathlib import Path
 
 from chreisplus.adapters.crawl import _extract_page
 from chreisplus.register.loader import load_quelle_file
-from chreisplus.transform.pipeline import TransformOutcome, transform_record
+from chreisplus.transform.pipeline import (
+    TransformOutcome,
+    _elsewhere,
+    _treffpunkt_adresse,
+    transform_record,
+)
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -58,3 +64,25 @@ def test_gz_offer_naming_its_own_gz_keeps_the_gz_as_treffpunkt():
     doc = _transform("GZ Wipkingen, Breitensteinstrasse 19a, 8037 Zürich")
 
     assert doc["treffpunkt_id"] == "tp_gz-wipkingen"
+
+
+def test_gz_named_in_full_is_still_the_gz():
+    assert not _elsewhere(
+        "Gemeinschaftszentrum Wipkingen, Saal, 8037 Zürich", "gz-wipkingen"
+    )
+
+
+def test_gz_street_address_without_its_name_is_still_the_gz(tmp_path: Path):
+    stored = tmp_path / "data" / "treffpunkte" / "gz-zh-standorte"
+    stored.mkdir(parents=True)
+    (stored / "tp_gz-heuried.json").write_text(
+        json.dumps({"adresse": "Döltschiweg 130 8055 Zürich"}), encoding="utf-8"
+    )
+    gz_adresse = _treffpunkt_adresse(tmp_path, "tp_gz-heuried")
+
+    assert gz_adresse == "Döltschiweg 130 8055 Zürich"
+    assert not _elsewhere(
+        "Werkatelier, Döltschiweg 130, 8055 Zürich", "gz-heuried", gz_adresse
+    )
+    assert _elsewhere("Staffelstrasse 5, 8045 Zürich", "gz-heuried", gz_adresse)
+    assert _treffpunkt_adresse(tmp_path, "tp_gz-unbekannt") is None

@@ -549,6 +549,19 @@ def test_karte_datum_cut_off_clock_variants(teaser):
     assert r.start == "2026-12-16T00:00:00+01:00"
 
 
+@pytest.mark.parametrize(
+    ("teaser", "start"),
+    [
+        ("Beginn 19:00...", "2026-12-16T19:00:00+01:00"),
+        ("Beginn 19.00…", "2026-12-16T19:00:00+01:00"),
+        ("18:00–19:30…", "2026-12-16T18:00:00+01:00"),
+    ],
+)
+def test_karte_datum_whole_clock_before_an_ellipsis_counts(teaser, start):
+    r = apply_termine(termine_html=None, karte_datum=f"16. Dezember 2026 {teaser}")
+    assert r.start == start
+
+
 def test_karte_datum_clock_before_an_ellipsis_with_uhr_counts():
     r = apply_termine(
         termine_html=None, karte_datum="16. Dezember 2026 Beginn 19 Uhr, danach..."
