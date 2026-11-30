@@ -167,8 +167,14 @@ describe("SiteKopf and card-list markup", () => {
     expect(css).toMatch(
       /\.site-header\s*\{[^}]*padding-block:\s*calc\(0\.75rem \+ env\(safe-area-inset-top, 0px\)\) 0/s,
     );
+    // The paper is the header box's own, edge to edge (Safari 26 status bar).
     expect(css).toMatch(
-      /@media \(max-width: 63\.999rem\)[\s\S]*\.site-header::before\s*\{[^}]*box-shadow:\s*0 -6rem 0 0 var\(--color-paper, #fff\)/s,
+      /\.site-header\s*\{[^}]*background:\s*var\(--color-paper, #fff\);[^}]*margin-inline:\s*calc\(50% - 50vw/s,
+    );
+    expect(css).not.toMatch(/\.site-header::before/);
+    expect(css).not.toContain("site-header--concealed");
+    expect(css).toMatch(
+      /\.site-header--overlay\s*\{[^}]*box-shadow:\s*0 0 6px rgb\(0 0 0 \/ 0\.15\)/s,
     );
     expect(css).toMatch(
       /\.site-menu__panel\s*\{[^}]*padding-inline-start:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-left, 0px\)\s*\);[^}]*padding-inline-end:\s*max\(\s*var\(--menu-inline\),\s*env\(safe-area-inset-right, 0px\)\s*\)/s,

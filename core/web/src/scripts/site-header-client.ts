@@ -1,63 +1,27 @@
 import { mountHeaderSearch } from "./header-search-client";
-import {
-  headerStartsConcealed,
-  nextHeaderConcealed,
-  SITE_HEADER_REVEAL,
-} from "./site-header";
-
-const RAIL_DRAGGING = "agenda-rail--dragging";
 
 function stickLine(el: HTMLElement): number {
   const top = el.getBoundingClientRect().top;
   return top > 1 ? top + window.scrollY : 0;
 }
 
+/* The header stays in view at every scroll position (decided 2026-11-30,
+   after the ZVV header): it never slides away, so the top edge and the
+   status bar always sit on paper. Only the stuck state is tracked. */
 function mount(header: HTMLElement): void {
   const line = stickLine(header);
-  let anchor = window.scrollY;
-  let concealed = headerStartsConcealed(window.scrollY, line);
 
   const apply = () => {
     const stuck = window.scrollY >= line;
-    header.classList.toggle("site-header--concealed", concealed);
-    header.classList.toggle("site-header--overlay", stuck && !concealed);
+    header.classList.toggle("site-header--overlay", stuck);
     document.documentElement.style.setProperty(
       "--site-header-offset",
-      stuck && !concealed
-        ? `${header.getBoundingClientRect().height}px`
-        : "0px",
+      stuck ? `${header.getBoundingClientRect().height}px` : "0px",
     );
   };
-
-  const onScroll = () => {
-    const y = window.scrollY;
-    const next = nextHeaderConcealed(
-      concealed,
-      y,
-      anchor,
-      y >= line,
-      header.contains(document.activeElement),
-      document.documentElement.classList.contains(RAIL_DRAGGING),
-    );
-    concealed = next.concealed;
-    anchor = next.anchor;
-    apply();
-  };
-
-  header.addEventListener("focusin", () => {
-    concealed = false;
-    anchor = window.scrollY;
-    apply();
-  });
-
-  document.addEventListener(SITE_HEADER_REVEAL, () => {
-    concealed = false;
-    anchor = window.scrollY;
-    apply();
-  });
 
   apply();
-  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("scroll", apply, { passive: true });
   new ResizeObserver(() => apply()).observe(header);
 }
 

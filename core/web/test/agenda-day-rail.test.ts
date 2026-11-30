@@ -95,19 +95,6 @@ describe("mountAgendaDayRail layout cache", () => {
   it("scrubs the page instantly while the dial is held", () => {
     expect(src).toContain('behavior: "instant"');
   });
-
-  it("reveals the header before an upward jump and holds it while dragging", () => {
-    const header = readFileSync(
-      join(webRoot, "src/scripts/site-header-client.ts"),
-      "utf8",
-    );
-    expect(src).toContain("SITE_HEADER_REVEAL");
-    expect(src.indexOf("SITE_HEADER_REVEAL")).toBeLessThan(
-      src.indexOf("scrollIntoView"),
-    );
-    expect(header).toContain(AGENDA_RAIL_DRAGGING_CLASS);
-    expect(header).toContain("SITE_HEADER_REVEAL");
-  });
 });
 
 describe("markCurrentDay", () => {
