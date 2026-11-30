@@ -12,9 +12,16 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 NOW = "2026-11-30T12:00:00+01:00"
 
 
+def _offline(source):
+    enrichments = tuple(
+        replace(item, url="file:qv-riesbach-kultur.html") for item in source.enrichments
+    )
+    return replace(source, url="file:qv-riesbach.html", enrichments=enrichments)
+
+
 def test_qv_riesbach_rows_get_dates_from_the_agenda_year():
     source = load_quelle_file(INSTANCE / "quellen" / "qv-riesbach.yml")
-    rows = fetch(replace(source, url="file:qv-riesbach.html"), FIXTURES)
+    rows = fetch(_offline(source), FIXTURES)
 
     assert len(rows) == 11
     starts = {}
@@ -33,7 +40,7 @@ def test_qv_riesbach_rows_get_dates_from_the_agenda_year():
 
 def test_qv_riesbach_full_titles_from_the_agenda_line():
     source = load_quelle_file(INSTANCE / "quellen" / "qv-riesbach.yml")
-    rows = fetch(replace(source, url="file:qv-riesbach.html"), FIXTURES)
+    rows = fetch(_offline(source), FIXTURES)
 
     titles = [titel_ohne_termin(html_text(row["line"])) for row in rows]
 
@@ -50,3 +57,26 @@ def test_qv_riesbach_full_titles_from_the_agenda_line():
         "slowUp Zürichsee",
         "Riesbach stellt sich vor",
     ]
+
+
+def test_qv_riesbach_reads_tour_hours_from_the_kultur_page():
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-riesbach.yml")
+    rows = fetch(_offline(source), FIXTURES)
+
+    docs = {}
+    for row in rows:
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert isinstance(result, TransformOutcome), result
+        docs[titel_ohne_termin(html_text(row["line"]))] = result.document
+
+    seide = docs["Seidenindustrie im Wildbachtobel"]
+    assert seide["start"] == "2026-06-24T18:00:00+02:00"
+    assert seide["ende"] == "2026-06-24T20:00:00+02:00"
+    muehle = docs[
+        "Führung Getreidemühle Mühlerama & Lesung „Hans-Peter Bärtschi. "
+        "Rebell und Bewahrer“"
+    ]
+    assert muehle["start"] == "2026-04-08T18:30:00+02:00"
+    # Entries the Kultur page doesn't detail keep their date-only start.
+    assert docs["Seefeldfest"]["start"] == "2026-07-03T00:00:00+02:00"
+    assert docs["Mitgliederversammlung"]["start"] == "2026-03-30T00:00:00+02:00"

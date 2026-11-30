@@ -18,6 +18,7 @@ from chreisplus.issues import RecordIssue
 from chreisplus.register.models import CrawlEnrichment, CrawlFollow, Source
 from chreisplus.store.identity import upsert_key
 from chreisplus.transform.mapping import get_by_dotted_path
+from chreisplus.transform.termine import TerminError, apply_termine
 
 MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
@@ -35,6 +36,7 @@ _SUFFIX_TOKEN = re.compile(
     r"::(?:html-except\(|html(?!-)|attr\(|following\(|preceding\(|plus-root\("
     r"|texts\(|labeled\(|style-url)"
 )
+_STATED_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _LINE_BREAK = re.compile(r"<br\s*/?>|</(?:p|div|li|h[1-6])\s*>", flags=re.IGNORECASE)
 
 
@@ -447,14 +449,47 @@ def _apply_follow(
     return issues, tuple(skipped), followed_ok
 
 
+def _day_key(value: Any) -> tuple[int, int, int | None] | None:
+    """Month, day and stated year (or None) of the first date ``value`` names."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        start = apply_termine(
+            termine_html=None, nextdate2=None, nextdate=None, karte_datum=value
+        ).start
+    except TerminError:
+        return None
+    if not start:
+        return None
+    year, month, day = (int(part) for part in start[:10].split("-"))
+    return month, day, year if _STATED_YEAR.search(value) else None
+
+
+def _enrichment_matches(
+    record: dict[str, Any],
+    enrichment: CrawlEnrichment,
+    index: dict[Any, list[dict[str, Any]]],
+) -> list[dict[str, Any]]:
+    if enrichment.join_by != "datum":
+        key = _join_key(record.get(enrichment.primary_key))
+        return index.get(key, []) if key is not None else []
+    day = _day_key(record.get(enrichment.primary_key))
+    if day is None:
+        return []
+    month, number, year = day
+    return [
+        row
+        for row_year, row in index.get((month, number), [])
+        if year is None or row_year is None or row_year == year
+    ]
+
+
 def _any_match(
     records: list[dict[str, Any]],
     enrichment: CrawlEnrichment,
-    index: dict[str, list[dict[str, Any]]],
+    index: dict[Any, list[Any]],
 ) -> bool:
-    return any(
-        _join_key(record.get(enrichment.primary_key)) in index for record in records
-    )
+    return any(_enrichment_matches(record, enrichment, index) for record in records)
 
 
 def _apply_enrichment(
@@ -476,9 +511,15 @@ def _apply_enrichment(
     if enrichment.required and not enrichment_rows:
         raise ValueError("required enrichment extracted zero records")
 
-    index: dict[str, list[dict[str, Any]]] = {}
+    index: dict[Any, list[Any]] = {}
     for enrichment_row in enrichment_rows:
-        key = _join_key(enrichment_row.get(enrichment.enrichment_key))
+        raw_key = enrichment_row.get(enrichment.enrichment_key)
+        if enrichment.join_by == "datum":
+            day = _day_key(raw_key)
+            if day is not None:
+                index.setdefault(day[:2], []).append((day[2], enrichment_row))
+            continue
+        key = _join_key(raw_key)
         if key is not None:
             index.setdefault(key, []).append(enrichment_row)
     if enrichment.required and not index:
@@ -486,16 +527,31 @@ def _apply_enrichment(
     if enrichment.required and records and not _any_match(records, enrichment, index):
         raise ValueError("required enrichment matched zero primary records")
 
+    shared_days: set[tuple[int, int]] = set()
+    if enrichment.join_by == "datum":
+        seen: set[tuple[int, int]] = set()
+        for record in records:
+            day = _day_key(record.get(enrichment.primary_key))
+            if day is not None:
+                (shared_days if day[:2] in seen else seen).add(day[:2])
+
     issues: list[RecordIssue] = []
     for record in records:
-        key = _join_key(record.get(enrichment.primary_key))
-        matches = index.get(key, []) if key is not None else []
+        matches = _enrichment_matches(record, enrichment, index)
+        # Two listing entries on one day: the date alone can't tell which of
+        # them a dated paragraph belongs to.
+        day = _day_key(record.get(enrichment.primary_key)) if shared_days else None
+        shares_day = day is not None and day[:2] in shared_days
         raw_external_id = get_by_dotted_path(record, external_id_path)
         external_id = None
         if raw_external_id is not None:
             text = str(raw_external_id).strip()
             if text:
                 external_id = upsert_key(source_id, text)
+        if enrichment.join_by == "datum" and (not matches or shares_day):
+            # A dated page details some agenda entries, not all of them, so
+            # an entry it leaves out or can't tell apart is expected.
+            continue
         if not matches:
             issues.append(
                 RecordIssue(

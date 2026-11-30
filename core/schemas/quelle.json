@@ -368,7 +368,11 @@
             "required": ["primary", "enrichment"],
             "properties": {
               "primary": {"type": "string", "minLength": 1},
-              "enrichment": {"type": "string", "minLength": 1}
+              "enrichment": {"type": "string", "minLength": 1},
+              "by": {
+                "enum": ["text", "datum"],
+                "description": "text (default) joins on the exact key text. datum joins on the calendar day both keys name, read with the date parser; a year stated on only one side is ignored, and days shared by several primary records are left unmatched as ambiguous."
+              }
             }
           },
           "fields": {
