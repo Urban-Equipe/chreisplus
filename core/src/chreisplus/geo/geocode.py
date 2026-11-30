@@ -320,6 +320,26 @@ def parse_address(address: str) -> AddressQuery:
     return AddressQuery(text=text)
 
 
+_POSTCODE_TOWN = re.compile(r"\b[1-9]\d{3}\s+[A-ZÄÖÜ]")
+
+
+def address_or_none(value: object) -> str | None:
+    """``value`` when it names a street with a number or a postcode, else None.
+
+    Venue fields mix real addresses with room notes ("Saal, 1. OG"); only the
+    former may stand in for a record's address.
+    """
+    if not isinstance(value, str):
+        return None
+    text = clean_address(value)
+    if not text:
+        return None
+    query = parse_address(text)
+    if (query.street and query.number) or _POSTCODE_TOWN.search(text):
+        return text
+    return None
+
+
 def _search_cleanup(address: str) -> str:
     text = clean_address(address)
     text = collapse_whitespace(_PARENTHETICAL.sub(" ", text))

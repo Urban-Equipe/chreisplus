@@ -5,6 +5,7 @@ from typing import Any
 
 from selectolax.parser import HTMLParser
 
+from chreisplus.geo.geocode import address_or_none
 from chreisplus.register.models import MappingExpression, Source
 from chreisplus.transform.normalize import is_usable, normalize_value
 from chreisplus.transform.termine import titel_ohne_termin
@@ -97,6 +98,7 @@ TRANSFORMS = {
     "drop_null_segments": drop_null_segments,
     "strip_empty_parens": strip_empty_parens,
     "titel_ohne_termin": titel_ohne_termin,
+    "nur_adresse": address_or_none,
 }
 
 

@@ -33,6 +33,11 @@ mapping:
       - path: facts_right
         transform: html_text
     separator: "\n"
+  # The Ort block names rooms ("Saal, 1. OG") or the GZ itself for most
+  # offers; only a real address there replaces the GZ as the place.
+  adresse:
+    path: ort
+    transform: nur_adresse
   bilder:
     path: _media.bilder
 kategorien_mapping:
@@ -63,6 +68,7 @@ follow:
     detail: ".partial > .col-xl-8 > .row > .col-xl-6:nth-child(2)::html"
     facts_left: ".partial .col-lg-6:nth-child(1)::html"
     facts_right: ".partial .col-lg-6:nth-child(2)::html"
+    ort: ".partial h3::labeled(Ort)"
     image: "img.lozad::attr(data-src)"
   exclude:
     - .social-bookmark-icons

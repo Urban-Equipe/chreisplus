@@ -71,6 +71,7 @@ def test_gz_quellen_load():
         "detail": ".partial > .col-xl-8 > .row > .col-xl-6:nth-child(2)::html",
         "facts_left": ".partial .col-lg-6:nth-child(1)::html",
         "facts_right": ".partial .col-lg-6:nth-child(2)::html",
+        "ort": ".partial h3::labeled(Ort)",
         "image": "img.lozad::attr(data-src)",
     }
     assert aktivitaet.mapping["bilder"] == {"path": "_media.bilder"}
