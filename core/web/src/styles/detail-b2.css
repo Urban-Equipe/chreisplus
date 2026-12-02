@@ -425,29 +425,39 @@ body:has(.detail-b2) {
   border-block-end: 2px solid var(--detail-ink);
 }
 
-.detail-abschnitt > summary {
-  align-items: center;
-  border-block-start: 2px solid var(--detail-ink);
-  cursor: pointer;
-  display: flex;
-  gap: 16px;
-  list-style: none;
-  padding: 16px 8px;
-  transition: background-color 180ms ease;
-}
-
-.detail-abschnitt > summary::-webkit-details-marker {
-  display: none;
-}
-
-.detail-abschnitt > summary h2 {
-  flex: 1 1 auto;
+.detail-abschnitt__titel {
   font-size: 1.5rem;
   font-weight: 900;
   line-height: 0.95;
   margin: 0;
-  overflow-wrap: anywhere;
   text-transform: uppercase;
+}
+
+.detail-abschnitt__schalter {
+  align-items: center;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-block-start: 2px solid var(--detail-ink);
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 16px;
+  inline-size: 100%;
+  letter-spacing: inherit;
+  margin: 0;
+  padding: 16px 8px;
+  text-align: start;
+  text-transform: inherit;
+  transition: background-color 180ms ease;
+}
+
+.detail-abschnitt__name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .detail-abschnitt__zeichen {
@@ -480,21 +490,22 @@ body:has(.detail-b2) {
   inline-size: 2px;
 }
 
-.detail-abschnitt[open] .detail-abschnitt__zeichen::after {
+.detail-abschnitt__schalter[aria-expanded="true"]
+  .detail-abschnitt__zeichen::after {
   display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .detail-abschnitt > summary:hover {
+  .detail-abschnitt__schalter:hover {
     background: var(--color-primary-light);
   }
 
-  .detail-abschnitt > summary:hover .detail-abschnitt__zeichen {
+  .detail-abschnitt__schalter:hover .detail-abschnitt__zeichen {
     background: var(--color-primary);
   }
 }
 
-.detail-abschnitt > summary:focus-visible {
+.detail-abschnitt__schalter:focus-visible {
   outline: 3px solid var(--focus-color, #000000);
   outline-offset: 2px;
   position: relative;
@@ -1003,11 +1014,11 @@ body:has(.detail-b2) {
     inline-size: 32px;
   }
 
-  .detail-abschnitt > summary {
+  .detail-abschnitt__schalter {
     padding: 14px 8px;
   }
 
-  .detail-abschnitt > summary h2 {
+  .detail-abschnitt__titel {
     font-size: 1.25rem;
   }
 
@@ -1041,7 +1052,7 @@ body:has(.detail-b2) {
   .detail-b2 .detail-aktionen .hervorheben button,
   .detail-banner .bild-nachweis > summary > span,
   .detail-weiter__pfeil,
-  .detail-abschnitt > summary,
+  .detail-abschnitt__schalter,
   .detail-abschnitt__zeichen,
   .detail-strip__zugang {
     transition: none;

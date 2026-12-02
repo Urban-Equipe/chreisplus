@@ -14,8 +14,12 @@ import { externalLinkAttrs } from "../lib/external-link";
 import BeschreibungProse from "./BeschreibungProse.astro";
 
 // Treffpunkt main column (spec 2026-11-11 «Detailseiten B2», §7.2 and §8.3):
-// native <details>, all closed on load, the whole summary row toggles.
+// all closed on load, the whole title row toggles.
 // Order: Beschreibung, Öffnungszeiten, Ausstattung, Zugänglichkeit, Kontakt.
+// Accordion as in the WAI-ARIA APG: the button sits inside the h2. An h2
+// inside a summary element made screen readers read each title twice, once
+// as the button and once as the heading. The panels use hidden="until-found", so
+// find-in-page still reaches closed content and opens its section.
 interface Props {
   beschreibung: string | null;
   model: TreffpunktDetailModel | null;
@@ -36,179 +40,266 @@ function parts(value: string | MerkmalValuePart[]): MerkmalValuePart[] {
 
 <div class="detail-abschnitte">
   {beschreibung !== null && (
-    <details class="detail-abschnitt">
-      <summary data-pagefind-ignore><h2>Beschreibung</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
-      <div class="detail-abschnitt__inhalt detail-abschnitt__inhalt--prosa">
-        <BeschreibungProse text={beschreibung} clamp={false} />
+    <div class="detail-abschnitt">
+      <h2 class="detail-abschnitt__titel" data-pagefind-ignore>
+        <button type="button" class="detail-abschnitt__schalter" aria-expanded="false" aria-controls="abschnitt-beschreibung">
+          <span class="detail-abschnitt__name">Beschreibung</span><span class="detail-abschnitt__zeichen" aria-hidden="true"></span>
+        </button>
+      </h2>
+      <div class="detail-abschnitt__panel" id="abschnitt-beschreibung" hidden="until-found">
+        <div class="detail-abschnitt__inhalt detail-abschnitt__inhalt--prosa">
+          <BeschreibungProse text={beschreibung} clamp={false} />
+        </div>
       </div>
-    </details>
+    </div>
   )}
 
   {oeffnungszeiten.length > 0 && (
-    <details class="detail-abschnitt">
-      <summary data-pagefind-ignore><h2>Öffnungszeiten</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
-      <div class="detail-abschnitt__inhalt">
-        {oeffnungszeiten.map((plan) => (
-          <div class="detail-abschnitt__gruppe">
-            {(oeffnungszeiten.length > 1 ||
-              plan.label.toLowerCase() !== "öffnungszeiten") && <h3>{plan.label}</h3>}
-            <dl class="detail-fakten">
-              {plan.tage.map((tag) => (
-                <div class="detail-fakten__zeile">
-                  <dt>{tag.label}</dt>
-                  <dd>{tag.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        ))}
+    <div class="detail-abschnitt">
+      <h2 class="detail-abschnitt__titel" data-pagefind-ignore>
+        <button type="button" class="detail-abschnitt__schalter" aria-expanded="false" aria-controls="abschnitt-oeffnungszeiten">
+          <span class="detail-abschnitt__name">Öffnungszeiten</span><span class="detail-abschnitt__zeichen" aria-hidden="true"></span>
+        </button>
+      </h2>
+      <div class="detail-abschnitt__panel" id="abschnitt-oeffnungszeiten" hidden="until-found">
+        <div class="detail-abschnitt__inhalt">
+          {oeffnungszeiten.map((plan) => (
+            <div class="detail-abschnitt__gruppe">
+              {(oeffnungszeiten.length > 1 ||
+                plan.label.toLowerCase() !== "öffnungszeiten") && <h3>{plan.label}</h3>}
+              <dl class="detail-fakten">
+                {plan.tage.map((tag) => (
+                  <div class="detail-fakten__zeile">
+                    <dt>{tag.label}</dt>
+                    <dd>{tag.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        </div>
       </div>
-    </details>
+    </div>
   )}
 
   {ausstattung.length > 0 && (
-    <details class="detail-abschnitt">
-      <summary data-pagefind-ignore><h2>Ausstattung</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
-      <div class="detail-abschnitt__inhalt">
-        <dl class="detail-fakten">
-          {ausstattung.map((merkmal) => (
-            <div class="detail-fakten__zeile">
-              <dt>{merkmal.label}</dt>
-              <dd>
-                <ul class="detail-fakten__werte">
-                  {merkmal.values.map((value) => (
-                    <li>
-                      {parts(value).map((part) =>
-                        part.kind === "text" ? (
-                          part.text
-                        ) : (
-                          <a class="marker-link" href={part.href} {...externalLinkAttrs(part.href, pageUrl)}>{part.label}</a>
-                        ),
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </details>
-  )}
-
-  {zugang !== null && (
-    <details class="detail-abschnitt" id="zugaenglichkeit">
-      <summary data-pagefind-ignore><h2>Zugänglichkeit</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
-      <div class="detail-abschnitt__inhalt detail-zugang">
-        {zugang.bedarfe.length > 0 && (
-          <ul class="detail-zugang__bedarfe">
-            {zugang.bedarfe.map((bedarf) => (
-              <li class="detail-zugang__bedarf">
-                <span class="detail-zugang__piktogramm">
-                  {bedarf.icon !== null && (
-                    <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-                      <path d={ZUGANG_ICONS[bedarf.icon]} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"></path>
-                    </svg>
-                  )}
-                </span>
-                <span class="detail-zugang__text">
-                  <span class="detail-zugang__label">{bedarf.label}</span>
-                  {bedarf.werte.map((wert) => (
-                    <span class="detail-zugang__status">
-                      {wert.status !== null && (
-                        <span class={`detail-zugang__marke detail-zugang__marke--${wert.status}`} aria-hidden="true"></span>
-                      )}
-                      <span>
-                        {parts(wert.parts).map((part) =>
+    <div class="detail-abschnitt">
+      <h2 class="detail-abschnitt__titel" data-pagefind-ignore>
+        <button type="button" class="detail-abschnitt__schalter" aria-expanded="false" aria-controls="abschnitt-ausstattung">
+          <span class="detail-abschnitt__name">Ausstattung</span><span class="detail-abschnitt__zeichen" aria-hidden="true"></span>
+        </button>
+      </h2>
+      <div class="detail-abschnitt__panel" id="abschnitt-ausstattung" hidden="until-found">
+        <div class="detail-abschnitt__inhalt">
+          <dl class="detail-fakten">
+            {ausstattung.map((merkmal) => (
+              <div class="detail-fakten__zeile">
+                <dt>{merkmal.label}</dt>
+                <dd>
+                  <ul class="detail-fakten__werte">
+                    {merkmal.values.map((value) => (
+                      <li>
+                        {parts(value).map((part) =>
                           part.kind === "text" ? (
                             part.text
                           ) : (
                             <a class="marker-link" href={part.href} {...externalLinkAttrs(part.href, pageUrl)}>{part.label}</a>
                           ),
                         )}
-                      </span>
-                    </span>
-                  ))}
-                </span>
-              </li>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
             ))}
-          </ul>
-        )}
-        {zugang.vorOrt.length > 0 && (
-          <div class="detail-zugang__vor-ort">
-            <h3>Vor Ort</h3>
-            <ul>
-              {zugang.vorOrt.map((fakt) => (
-                <li><span class="detail-zugang__marke detail-zugang__marke--ja" aria-hidden="true"></span>{fakt}</li>
+          </dl>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {zugang !== null && (
+    <div class="detail-abschnitt" id="zugaenglichkeit">
+      <h2 class="detail-abschnitt__titel" data-pagefind-ignore>
+        <button type="button" class="detail-abschnitt__schalter" aria-expanded="false" aria-controls="abschnitt-zugaenglichkeit">
+          <span class="detail-abschnitt__name">Zugänglichkeit</span><span class="detail-abschnitt__zeichen" aria-hidden="true"></span>
+        </button>
+      </h2>
+      <div class="detail-abschnitt__panel" id="abschnitt-zugaenglichkeit" hidden="until-found">
+        <div class="detail-abschnitt__inhalt detail-zugang">
+          {zugang.bedarfe.length > 0 && (
+            <ul class="detail-zugang__bedarfe">
+              {zugang.bedarfe.map((bedarf) => (
+                <li class="detail-zugang__bedarf">
+                  <span class="detail-zugang__piktogramm">
+                    {bedarf.icon !== null && (
+                      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                        <path d={ZUGANG_ICONS[bedarf.icon]} fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"></path>
+                      </svg>
+                    )}
+                  </span>
+                  <span class="detail-zugang__text">
+                    <span class="detail-zugang__label">{bedarf.label}</span>
+                    {bedarf.werte.map((wert) => (
+                      <span class="detail-zugang__status">
+                        {wert.status !== null && (
+                          <span class={`detail-zugang__marke detail-zugang__marke--${wert.status}`} aria-hidden="true"></span>
+                        )}
+                        <span>
+                          {parts(wert.parts).map((part) =>
+                            part.kind === "text" ? (
+                              part.text
+                            ) : (
+                              <a class="marker-link" href={part.href} {...externalLinkAttrs(part.href, pageUrl)}>{part.label}</a>
+                            ),
+                          )}
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                </li>
               ))}
             </ul>
-          </div>
-        )}
-        {zugang.links.map((link) => {
-          const attrs = externalLinkAttrs(link.href, pageUrl);
-          return (
-            <a class="detail-button detail-zugang__link" href={link.href} {...attrs}>
-              {link.label}
-              {attrs !== undefined && <span class="visually-hidden">, neues Fenster</span>}
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M8 16L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"></path>
-              </svg>
-            </a>
-          );
-        })}
+          )}
+          {zugang.vorOrt.length > 0 && (
+            <div class="detail-zugang__vor-ort">
+              <h3>Vor Ort</h3>
+              <ul>
+                {zugang.vorOrt.map((fakt) => (
+                  <li><span class="detail-zugang__marke detail-zugang__marke--ja" aria-hidden="true"></span>{fakt}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {zugang.links.map((link) => {
+            const attrs = externalLinkAttrs(link.href, pageUrl);
+            return (
+              <a class="detail-button detail-zugang__link" href={link.href} {...attrs}>
+                {link.label}
+                {attrs !== undefined && <span class="visually-hidden">, neues Fenster</span>}
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M8 16L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"></path>
+                </svg>
+              </a>
+            );
+          })}
+        </div>
       </div>
-    </details>
+    </div>
   )}
 
   {kontakt !== null && (
-    <details class="detail-abschnitt">
-      <summary data-pagefind-ignore><h2>Kontakt</h2><span class="detail-abschnitt__zeichen" aria-hidden="true"></span></summary>
-      <div class="detail-abschnitt__inhalt">
-        <dl class="detail-fakten">
-          {kontakt.website !== null && (
-            <div class="detail-fakten__zeile">
-              <dt>Website</dt>
-              <dd><a class="marker-link" href={kontakt.website.href} {...externalLinkAttrs(kontakt.website.href, pageUrl)}>{kontakt.website.label}</a></dd>
-            </div>
-          )}
-          {kontakt.email !== null && (
-            <div class="detail-fakten__zeile">
-              <dt>E-Mail</dt>
-              <dd><a class="marker-link" href={kontakt.email.href}>{kontakt.email.label}</a></dd>
-            </div>
-          )}
-          {kontakt.telefone.length > 0 && (
-            <div class="detail-fakten__zeile">
-              <dt>{kontakt.telefone.length === 1 ? "Telefon" : "Telefonnummern"}</dt>
-              <dd>
-                <ul class="detail-fakten__werte">
-                  {kontakt.telefone.map((telefon: TelefonEntry) => (
-                    <li>
-                      {telefon.kind === "link" ? (
-                        <a class="marker-link" href={telefon.href}>{telefon.label}</a>
-                      ) : (
-                        telefon.text
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          )}
-        </dl>
+    <div class="detail-abschnitt">
+      <h2 class="detail-abschnitt__titel" data-pagefind-ignore>
+        <button type="button" class="detail-abschnitt__schalter" aria-expanded="false" aria-controls="abschnitt-kontakt">
+          <span class="detail-abschnitt__name">Kontakt</span><span class="detail-abschnitt__zeichen" aria-hidden="true"></span>
+        </button>
+      </h2>
+      <div class="detail-abschnitt__panel" id="abschnitt-kontakt" hidden="until-found">
+        <div class="detail-abschnitt__inhalt">
+          <dl class="detail-fakten">
+            {kontakt.website !== null && (
+              <div class="detail-fakten__zeile">
+                <dt>Website</dt>
+                <dd><a class="marker-link" href={kontakt.website.href} {...externalLinkAttrs(kontakt.website.href, pageUrl)}>{kontakt.website.label}</a></dd>
+              </div>
+            )}
+            {kontakt.email !== null && (
+              <div class="detail-fakten__zeile">
+                <dt>E-Mail</dt>
+                <dd><a class="marker-link" href={kontakt.email.href}>{kontakt.email.label}</a></dd>
+              </div>
+            )}
+            {kontakt.telefone.length > 0 && (
+              <div class="detail-fakten__zeile">
+                <dt>{kontakt.telefone.length === 1 ? "Telefon" : "Telefonnummern"}</dt>
+                <dd>
+                  <ul class="detail-fakten__werte">
+                    {kontakt.telefone.map((telefon: TelefonEntry) => (
+                      <li>
+                        {telefon.kind === "link" ? (
+                          <a class="marker-link" href={telefon.href}>{telefon.label}</a>
+                        ) : (
+                          telefon.text
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
       </div>
-    </details>
+    </div>
   )}
 </div>
 
+<noscript>
+  <style>
+  .detail-abschnitt__panel[hidden] {
+    content-visibility: visible;
+    display: block;
+  }
+
+  .detail-abschnitt__zeichen {
+    display: none;
+  }
+  </style>
+</noscript>
+
 <script>
+const ZU = "false";
+const AUF = "true";
+
+function schalterVon(abschnitt: Element): HTMLButtonElement | null {
+  const schalter = abschnitt.querySelector(".detail-abschnitt__schalter");
+  return schalter instanceof HTMLButtonElement ? schalter : null;
+}
+
+function panelVon(schalter: HTMLButtonElement): HTMLElement | null {
+  const id = schalter.getAttribute("aria-controls");
+  const panel = id === null ? null : document.getElementById(id);
+  return panel instanceof HTMLElement ? panel : null;
+}
+
+function setzeOffen(schalter: HTMLButtonElement, offen: boolean): void {
+  const panel = panelVon(schalter);
+  if (panel === null) return;
+  schalter.setAttribute("aria-expanded", offen ? AUF : ZU);
+  if (offen) {
+    panel.removeAttribute("hidden");
+  } else {
+    panel.setAttribute("hidden", "until-found");
+  }
+}
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const schalter = event.target.closest(".detail-abschnitt__schalter");
+  if (schalter instanceof HTMLButtonElement) {
+    setzeOffen(schalter, schalter.getAttribute("aria-expanded") !== AUF);
+  }
+});
+
+// Find-in-page opens a hidden="until-found" panel by itself; keep the
+// button state in step with it.
+for (const panel of document.querySelectorAll(".detail-abschnitt__panel")) {
+  panel.addEventListener("beforematch", () => {
+    const abschnitt = panel.closest(".detail-abschnitt");
+    const schalter = abschnitt === null ? null : schalterVon(abschnitt);
+    if (schalter !== null) setzeOffen(schalter, true);
+  });
+}
+
 // The «Rollstuhlgängig» link in the title strip jumps here; open the
 // section so the jump lands on its content, also on a shared #link.
 // A click opens it too: when the hash is already #zugaenglichkeit, clicking
 // the link again fires no hashchange, but the section may have been closed.
 function openAbschnitt(): void {
   const abschnitt = document.getElementById("zugaenglichkeit");
-  if (abschnitt instanceof HTMLDetailsElement) abschnitt.open = true;
+  const schalter = abschnitt === null ? null : schalterVon(abschnitt);
+  if (schalter !== null) setzeOffen(schalter, true);
 }
 if (window.location.hash === "#zugaenglichkeit") openAbschnitt();
 window.addEventListener("hashchange", () => {

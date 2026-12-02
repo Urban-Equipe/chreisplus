@@ -9,20 +9,23 @@ import BildNachweis from "./BildNachweis.astro";
 
 // Detail page banner (spec 2026-11-11 «Detailseiten B2», §3 and §6): the
 // photo with its credit, or the logo smiley on the type colour.
+// The <h1> right below names the entry, so a photo whose alt text is only
+// that title stays silent; otherwise screen readers hear the name twice.
 interface Props {
   entityId: string;
   image: CardImage;
+  titel: string;
   nachweis: BildNachweisModel | null;
   pageUrl: string;
 }
 
-const { entityId, image, nachweis, pageUrl } = Astro.props;
+const { entityId, image, titel, nachweis, pageUrl } = Astro.props;
 const layout = bannerSmileyLayout(entityId);
 ---
 
 {image.kind === "url" ? (
   <div class="detail-banner detail-banner--foto" data-pagefind-ignore>
-    <img class="detail-banner__bild" src={image.src} alt={image.alt} />
+    <img class="detail-banner__bild" src={image.src} alt={image.alt === titel ? "" : image.alt} />
     <BildNachweis nachweis={nachweis} pageUrl={pageUrl} />
   </div>
 ) : (

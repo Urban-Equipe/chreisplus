@@ -296,13 +296,15 @@ test(`${NULLPUNKT_ROUTE} exposes keyboard focus on Kontakt links`, async ({
   page,
 }) => {
   await page.goto(new URL(NULLPUNKT_ROUTE, baseUrl).toString());
-  // B2: Kontakt is a closed <details>; the whole summary row opens it.
-  const kontakt = page.locator("details.detail-abschnitt", {
+  // B2: Kontakt is a closed accordion section; the button in its heading
+  // opens it.
+  const kontakt = page.locator(".detail-abschnitt", {
     has: page.getByRole("heading", { name: "Kontakt" }),
   });
-  await expect(kontakt).not.toHaveAttribute("open");
-  await kontakt.locator("summary").click();
-  await expect(kontakt).toHaveAttribute("open");
+  const schalter = kontakt.getByRole("button", { name: "Kontakt" });
+  await expect(schalter).toHaveAttribute("aria-expanded", "false");
+  await schalter.click();
+  await expect(schalter).toHaveAttribute("aria-expanded", "true");
   const website = kontakt.locator(
     'a[href="https://beispiel.test/nullpunkt-info"]',
   );
