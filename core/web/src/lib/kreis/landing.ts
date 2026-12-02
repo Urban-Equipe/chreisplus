@@ -14,6 +14,10 @@ import { remainingWindow, windowFor } from "../zeit/windows";
 /** Unfinished start line. The visitor completes it by choosing a Kreis. */
 export const CITY_START_NAME = "Was läuft im";
 
+/** Kreis choice that leads back to the whole city on the start page. */
+export const ALLE_KREISE_VALUE = "alle";
+export const ALLE_KREISE_LABEL = "Alle Kreise";
+
 const ZURICH_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Zurich",
   year: "numeric",
@@ -80,6 +84,9 @@ export function kreisQueryTarget(
 ): string | null {
   if (value === null) {
     return null;
+  }
+  if (value === ALLE_KREISE_VALUE) {
+    return startPath(base);
   }
   const knr = parseKreisKnr(value, allowed);
   if (knr === null) {

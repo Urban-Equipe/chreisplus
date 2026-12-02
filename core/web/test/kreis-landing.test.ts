@@ -11,6 +11,7 @@ import { buildSeoFiles } from "../src/lib/detail/seo-files";
 import type { QuartierDef } from "../src/lib/export/load-config";
 import { karteFilterPath } from "../src/lib/karte/paths";
 import {
+  ALLE_KREISE_VALUE,
   cityActivityState,
   cityLanding,
   cityLandingJsonLd,
@@ -488,6 +489,14 @@ describe("city start", () => {
     expect(kreisQueryTarget("", allowed, "/")).toBeNull();
     expect(kreisQueryTarget("04", allowed, "/")).toBeNull();
     expect(kreisQueryTarget("99", allowed, "/")).toBeNull();
+  });
+
+  it("sends Alle Kreise back to the start page", () => {
+    const allowed = new Set([4]);
+    expect(kreisQueryTarget(ALLE_KREISE_VALUE, allowed, "/")).toBe("/de/");
+    expect(kreisQueryTarget(ALLE_KREISE_VALUE, allowed, "/app")).toBe(
+      "/app/de/",
+    );
   });
 
   it("includes Aktivitäten from every Kreis", () => {
