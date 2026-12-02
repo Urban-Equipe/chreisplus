@@ -985,6 +985,12 @@ body:has(.detail-b2) {
     display: flex;
   }
 
+  /* "Weitere Treffpunkte" follows the map band (or the columns when there is
+     no map) outside the grid, so it brings its own gap. */
+  .detail-b2__shell > .detail-org--haupt {
+    margin-block-start: 24px;
+  }
+
   .detail-b2__spalten > * > * {
     inline-size: 100%;
     box-sizing: border-box;
