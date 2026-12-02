@@ -32,7 +32,9 @@ const html = `<!doctype html>
   <body>
     <div class="page-shell">
       <header class="site-header">Kopf</header>
-      <h1 class="satz-titel">18 Treffpunkte in der Stadt</h1>
+      <div class="satz-kopf" data-mount="karte">
+        <h1 class="satz-titel" data-mount="karte">18 Treffpunkte in der Stadt</h1>
+      </div>
       <div class="karte-wrap karte-wrap--streifen" data-karte-wrap>
         <div
           id="chreisplus-karte"
@@ -366,7 +368,9 @@ test.describe("selection in fullscreen", () => {
     await page.evaluate(() => window.__tapPin("p1", "treffpunkt"));
     await page.evaluate(() => window.__tapPin("p2", "ressource"));
     await expect(page).toHaveURL(/auswahl=p2$/);
-    await expect(pinCard(page).locator("a").first()).toHaveText("Werkstatt");
+    await expect(pinCard(page).locator(".ressource-pin__titel")).toHaveText(
+      "Werkstatt",
+    );
     await page.evaluate(() => window.__tapPin("a1", "aktivitaet"));
     await expect(pinCard(page)).toBeHidden();
     await expect(ortCard(page)).toHaveCount(1);
@@ -399,11 +403,12 @@ test.describe("selection in fullscreen", () => {
     await expect(live(page)).toHaveText("Obenauf, Aktivität");
     const calls = await page.evaluate(() => window.__karteCalls);
     expect(calls.some((c) => c.type === "easeTo" && c.center)).toBe(true);
-    // why: the paper fade over the fullscreen header is 200px; marker radius 14.
+    // why: the paper fade over the fullscreen header ends at 246px from 64rem;
+    // the selected marker's radius is 21px.
     const markerY = await page.evaluate(
       () => window.__karteMap.project([8.5, 47.312]).y,
     );
-    expect(markerY - 14).toBeCloseTo(200, 3);
+    expect(markerY - 21).toBeCloseTo(246, 3);
     // Closing a card the URL opened has no entry to go back to.
     await page.keyboard.press("Escape");
     await expect(pinCard(page)).toBeHidden();

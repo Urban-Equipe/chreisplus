@@ -363,6 +363,13 @@ describe("strip markup and CSS", () => {
     expect(astro).toContain("Karte vergrössern");
     expect(astro).toContain("data-karte-vergroessern");
     expect(astro).toContain(">2D<");
+    // why: the map is not operable without sight, so its controls are hidden
+    // from screen readers and left out of the tab order.
+    expect(astro).toMatch(/data-karte-steuerung\s+aria-hidden="true"/);
+    expect(astro).toMatch(
+      /data-karte-vergroessern\s+aria-hidden="true"\s+tabindex="-1"/,
+    );
+    expect(astro.match(/tabindex="-1"/g)).toHaveLength(4);
     expect(astro).not.toContain("kamera.yml");
     expect(client).toContain("stripCameraFor");
     expect(client).toContain("stripFitBoundsOptions");

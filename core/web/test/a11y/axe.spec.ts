@@ -104,7 +104,8 @@ test("mobile touch targets meet 44px for expand, filter bar, and sheet", async (
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(new URL("/de/karte/treffpunkt/", baseUrl).toString());
 
-  const expand = page.getByRole("button", { name: "Karte vergrössern" });
+  // Hidden from screen readers and the tab order, so not reachable by role.
+  const expand = page.locator("[data-karte-vergroessern]");
   const filter = page.locator("#filter-leiste-oeffnen");
   await expect(expand).toBeVisible();
   await expect(filter).toBeVisible();
@@ -113,7 +114,9 @@ test("mobile touch targets meet 44px for expand, filter bar, and sheet", async (
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
   }
-  await expectKeyboardFocusVisible(page, expand);
+  // why: the map is not operable without sight, so its controls are hidden.
+  await expect(expand).toHaveAttribute("aria-hidden", "true");
+  await expect(expand).toHaveAttribute("tabindex", "-1");
   await expectKeyboardFocusVisible(page, filter);
 
   await filter.click();

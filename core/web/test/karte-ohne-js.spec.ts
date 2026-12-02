@@ -122,7 +122,10 @@ test("without JS the list stays visible and the filter sheet submits with 303", 
     await expect(page.locator(".entry-card").first()).toBeVisible();
     const sheet = page.locator("#filter-blatt");
     await expect(sheet).toBeVisible();
-    await expect(sheet.locator("section").first()).toBeVisible();
+    // why: sections are <section> or <fieldset>; both carry this class.
+    await expect(
+      sheet.locator(".filter-blatt__abschnitt").first(),
+    ).toBeVisible();
     await expect(page.locator("dialog")).toHaveCount(0);
     await sheet.locator('input[value="food"]').check();
     await sheet.locator("button[type=submit]").click();
