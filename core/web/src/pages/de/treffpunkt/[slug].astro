@@ -240,6 +240,7 @@ const zeitLabel =
           <DetailBanner
             entityId={detailModel.id}
             image={detailModel.image}
+            titel={detailModel.title}
             nachweis={detailModel.imageNachweis}
             pageUrl={Astro.url.href}
           />
@@ -360,9 +361,6 @@ const zeitLabel =
                     </ul>
                   </section>
                 )}
-                {quartierDef !== null && (
-                  <DetailWeitereTreffpunkte ort="haupt" href={weitereTreffpunkteHref(quartierDef, base)} quartierName={quartierDef.name} />
-                )}
               </div>
             </div>
             {showPlace && (
@@ -377,6 +375,9 @@ const zeitLabel =
                 quartierName={quartier}
                 routeHref={routeHref}
               />
+            )}
+            {quartierDef !== null && (
+              <DetailWeitereTreffpunkte ort="haupt" href={weitereTreffpunkteHref(quartierDef, base)} quartierName={quartierDef.name} />
             )}
             <DetailQuellenZeile
               base={base}

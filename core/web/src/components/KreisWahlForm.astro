@@ -1,6 +1,12 @@
 ---
 import type { QuartierDef } from "../lib/export/load-config";
-import { kreisChoiceLabel, kreisLandingPath } from "../lib/kreis/landing";
+import {
+  ALLE_KREISE_LABEL,
+  ALLE_KREISE_VALUE,
+  kreisChoiceLabel,
+  kreisLandingPath,
+  startPath,
+} from "../lib/kreis/landing";
 import NavArrow from "./NavArrow.astro";
 
 interface Props {
@@ -17,6 +23,9 @@ const { base, knr, kreise, quartiere, selectId } = Astro.props;
 <form class="start-form" method="get">
   <span class="start-select-wrap">
     <select id={selectId} class="start-select" name="kreis" aria-label="Kreis">
+      <option value={ALLE_KREISE_VALUE} data-href={startPath(base)}>
+        {ALLE_KREISE_LABEL}
+      </option>
       {kreise.map((choice) => (
           <option
             value={String(choice)}

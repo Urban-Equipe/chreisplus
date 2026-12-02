@@ -903,18 +903,32 @@ describe("formatMerkmalValueParts", () => {
 });
 
 describe("TreffpunktAbschnitte component", () => {
-  it("renders closed native collapsibles with definition rows", () => {
+  it("renders closed accordion sections with definition rows", () => {
     const component = readFileSync(
       join(webRoot, "src/components/TreffpunktAbschnitte.astro"),
       "utf8",
     );
-    expect(component).toContain('<details class="detail-abschnitt">');
-    expect(component).not.toMatch(/<details[^>]*\sopen/);
-    expect(component).toContain("<h2>Beschreibung</h2>");
-    expect(component).toContain("<h2>Öffnungszeiten</h2>");
-    expect(component).toContain("<h2>Ausstattung</h2>");
-    expect(component).toContain("<h2>Zugänglichkeit</h2>");
-    expect(component).toContain("<h2>Kontakt</h2>");
+    // APG accordion: the button sits inside the heading, never a heading
+    // inside <summary> (screen readers read that title twice).
+    expect(component).not.toMatch(/<summary[\s>]/);
+    expect(component).not.toMatch(/<details[\s>]/);
+    for (const [titel, id] of [
+      ["Beschreibung", "beschreibung"],
+      ["Öffnungszeiten", "oeffnungszeiten"],
+      ["Ausstattung", "ausstattung"],
+      ["Zugänglichkeit", "zugaenglichkeit"],
+      ["Kontakt", "kontakt"],
+    ]) {
+      expect(component).toMatch(
+        new RegExp(
+          `<h2 class="detail-abschnitt__titel"[^>]*>\\s*<button type="button" class="detail-abschnitt__schalter" aria-expanded="false" aria-controls="abschnitt-${id}">\\s*<span class="detail-abschnitt__name">${titel}</span>`,
+        ),
+      );
+      expect(component).toContain(
+        `<div class="detail-abschnitt__panel" id="abschnitt-${id}" hidden="until-found">`,
+      );
+    }
+    expect(component).not.toContain('aria-expanded="true"');
     expect(component).toContain('class="detail-fakten__zeile"');
     expect(component).toContain(
       'class="detail-abschnitt__zeichen" aria-hidden="true"',
@@ -1026,10 +1040,16 @@ describe("Treffpunkt detail build output", {
       join(clientDist, "de/treffpunkt/park/index.html"),
       "utf8",
     );
-    expect(html).toContain("<h2>Kontakt</h2>");
-    expect(html).toContain("<h2>Öffnungszeiten</h2>");
-    expect(html).toContain("<h2>Zugänglichkeit</h2>");
-    expect(html).toContain("<h2>Ausstattung</h2>");
+    for (const titel of [
+      "Kontakt",
+      "Öffnungszeiten",
+      "Zugänglichkeit",
+      "Ausstattung",
+    ]) {
+      expect(html).toContain(
+        `<span class="detail-abschnitt__name">${titel}</span>`,
+      );
+    }
     expect(html).toContain('href="https://www.example.org/park-info"');
     expect(html).toContain("www.example.org/park-info</a>");
     expect(html).toContain('href="mailto:park@example.org"');

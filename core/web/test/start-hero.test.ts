@@ -78,6 +78,13 @@ describe("start hero page", () => {
     expect(page).toContain("heroMapSrc");
     expect(page).toContain("data-karte-poster");
     expect(page).toContain("start-legende");
+    // why: screen readers name the list as the map legend.
+    expect(page).toContain(
+      '<ul class="start-legende" aria-label="Kartenlegende">',
+    );
+    expect(source("src/components/Karte.astro")).toContain(
+      '<ul class="karte-legende" aria-label="Kartenlegende">',
+    );
     // why: a type with no pins, such as Ressourcen 0, stays off the legend.
     expect(page).toContain(
       "ENTITY_TYPE_KEYS.filter((type) => typeCounts[type] > 0)",

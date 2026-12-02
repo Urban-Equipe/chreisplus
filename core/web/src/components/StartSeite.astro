@@ -12,6 +12,8 @@ import {
 import { buildMapFeatures, buildOrtKoepfe } from "../lib/karte/features";
 import { typeCountsFromFeatures } from "../lib/karte/pin-colors";
 import {
+  ALLE_KREISE_LABEL,
+  ALLE_KREISE_VALUE,
   CITY_START_NAME,
   cityActivityState,
   cityLanding,
@@ -195,6 +197,12 @@ void Astro.request.url;
                     aria-label="Kreis"
                   >
                     <option value="" selected>Kreis wählen</option>
+                    <option
+                      value={ALLE_KREISE_VALUE}
+                      data-href={startPath(base)}
+                    >
+                      {ALLE_KREISE_LABEL}
+                    </option>
                     {kreise.map((knr) => (
                   <option value={String(knr)} data-href={kreisLandingPath(knr, base)}>
                     {kreisChoiceLabel(knr, quartiere)}
@@ -228,7 +236,7 @@ void Astro.request.url;
               </form>
             </div>
             <figcaption>
-              <ul class="start-legende">
+              <ul class="start-legende" aria-label="Kartenlegende">
                 {ENTITY_TYPE_KEYS.filter((type) => typeCounts[type] > 0).map((type) => (
               <li>
                 <span

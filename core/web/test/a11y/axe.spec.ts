@@ -104,7 +104,8 @@ test("mobile touch targets meet 44px for expand, filter bar, and sheet", async (
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(new URL("/de/karte/treffpunkt/", baseUrl).toString());
 
-  const expand = page.getByRole("button", { name: "Karte vergrössern" });
+  // Hidden from screen readers and the tab order, so not reachable by role.
+  const expand = page.locator("[data-karte-vergroessern]");
   const filter = page.locator("#filter-leiste-oeffnen");
   await expect(expand).toBeVisible();
   await expect(filter).toBeVisible();
@@ -113,7 +114,9 @@ test("mobile touch targets meet 44px for expand, filter bar, and sheet", async (
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
   }
-  await expectKeyboardFocusVisible(page, expand);
+  // why: the map is not operable without sight, so its controls are hidden.
+  await expect(expand).toHaveAttribute("aria-hidden", "true");
+  await expect(expand).toHaveAttribute("tabindex", "-1");
   await expectKeyboardFocusVisible(page, filter);
 
   await filter.click();
@@ -293,13 +296,15 @@ test(`${NULLPUNKT_ROUTE} exposes keyboard focus on Kontakt links`, async ({
   page,
 }) => {
   await page.goto(new URL(NULLPUNKT_ROUTE, baseUrl).toString());
-  // B2: Kontakt is a closed <details>; the whole summary row opens it.
-  const kontakt = page.locator("details.detail-abschnitt", {
+  // B2: Kontakt is a closed accordion section; the button in its heading
+  // opens it.
+  const kontakt = page.locator(".detail-abschnitt", {
     has: page.getByRole("heading", { name: "Kontakt" }),
   });
-  await expect(kontakt).not.toHaveAttribute("open");
-  await kontakt.locator("summary").click();
-  await expect(kontakt).toHaveAttribute("open");
+  const schalter = kontakt.getByRole("button", { name: "Kontakt" });
+  await expect(schalter).toHaveAttribute("aria-expanded", "false");
+  await schalter.click();
+  await expect(schalter).toHaveAttribute("aria-expanded", "true");
   const website = kontakt.locator(
     'a[href="https://beispiel.test/nullpunkt-info"]',
   );

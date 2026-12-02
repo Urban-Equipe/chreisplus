@@ -192,7 +192,7 @@ describe("B2 CSS", () => {
 
   it("fills the collapsible row on hover only with a fine pointer", () => {
     expect(css).toMatch(
-      /@media \(hover: hover\) and \(pointer: fine\) \{\s*\.detail-abschnitt > summary:hover \{\s*background: var\(--color-primary-light\)/s,
+      /@media \(hover: hover\) and \(pointer: fine\) \{\s*\.detail-abschnitt__schalter:hover \{\s*background: var\(--color-primary-light\)/s,
     );
   });
 

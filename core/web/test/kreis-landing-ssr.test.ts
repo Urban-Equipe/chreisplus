@@ -91,6 +91,10 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain("Kreis wechseln");
     expect(html).toContain('<details class="kreis-switch">');
     expect(html).not.toMatch(/<details class="kreis-switch"[^>]*\bopen\b/);
+    // why: the Kreis switch offers a way back to the whole city.
+    expect(html).toMatch(
+      /<option value="alle" data-href="\/de\/"[^>]*>\s*Alle Kreise\s*<\/option>/,
+    );
     expect(html).not.toContain("agenda-stand");
     expect(html).not.toContain("Stand:");
     expect(html).toContain("<title>Kreis 1 – Chreis+</title>");
@@ -248,6 +252,9 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       expect(html).toContain("Aktivitäten und Treffpunkte.");
       expect(html).toContain('<link rel="canonical" href="/de/">');
       expect(html).toContain(">Kreis wählen<");
+      expect(html).toMatch(
+        /<option value="alle" data-href="\/de\/"[^>]*>\s*Alle Kreise\s*<\/option>/,
+      );
       expect(html).toContain('value="1"');
       expect(html).toContain('data-href="/de/kreis/1/"');
       expect(html).toContain(">Kreis 1 | Testquartier<");
@@ -321,6 +328,21 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     });
     expect(knownDe.status).toBe(302);
     expect(knownDe.headers.get("location")).toMatch(/\/de\/kreis\/1\/$/);
+
+    // why: "Alle Kreise" leads back to the start page from a Kreis and from the start page.
+    for (const path of [
+      "/de/kreis/1/?kreis=alle",
+      "/de/?kreis=alle",
+      "/?kreis=alle",
+    ]) {
+      const alle = await fetchSsr(origin, path, { redirect: "manual" });
+      expect(alle.status, path).toBe(302);
+      expect(alle.headers.get("cache-control"), path).toBe("private, no-store");
+      expect(
+        new URL(alle.headers.get("location") ?? "", origin).pathname,
+        path,
+      ).toBe("/de/");
+    }
 
     const bad = await fetchSsr(origin, "/?kreis=04", { redirect: "manual" });
     expect(bad.status).toBe(200);

@@ -130,10 +130,14 @@ describe("detail pages B2 HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
       "Ausstattung",
       "Zugänglichkeit",
       "Kontakt",
-    ].map((titel) => park.indexOf(`<h2>${titel}</h2>`));
+    ].map((titel) =>
+      park.indexOf(`<span class="detail-abschnitt__name">${titel}</span>`),
+    );
     expect(order.every((at) => at > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(park).not.toMatch(/<details class="detail-abschnitt" open/);
+    expect(park).not.toMatch(
+      /class="detail-abschnitt__schalter"[^>]*aria-expanded="true"/,
+    );
     expect(park).toContain(">Aktivitäten an diesem Ort</h2>");
     expect(park).toContain(">Aktivitäten abonnieren");
     expect(park).not.toContain("Betrieben von");
@@ -144,5 +148,10 @@ describe("detail pages B2 HTML", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(park).toContain("detail-banner--smiley");
     expect(park).not.toContain("entry-card__circle");
     expect(woche).toContain("detail-banner--foto");
+    // The <h1> names the entry; a photo whose alt is just that title stays
+    // silent so screen readers do not read the name twice.
+    expect(woche).toMatch(
+      /<img class="detail-banner__bild"[^>]*\salt(="")?[\s/>]/,
+    );
   });
 });
