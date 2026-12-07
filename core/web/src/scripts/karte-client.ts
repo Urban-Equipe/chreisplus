@@ -39,7 +39,12 @@ import {
   viewportRing,
 } from "../lib/karte/viewport-cards";
 import type { EntityTypeKey } from "../lib/theme/types";
-import { bindAuswahl, bindOrtKarte, isSinglePin } from "./karte-auswahl";
+import {
+  bindAuswahl,
+  bindOrtKarte,
+  filterBarInset,
+  isSinglePin,
+} from "./karte-auswahl";
 import {
   type AuswahlRef,
   bindKarteVollbild,
@@ -1184,11 +1189,13 @@ export function mountKarte(opts: {
     opts.container.dataset.karteFade = String(fade);
     return fade;
   };
-  /** The filter bar lies over the bottom of the full-screen map. */
+  /** The filter bar lies over the bottom of the full-screen map. It is fixed, so offsetParent is null. */
   const filterBarPx = (): number => {
     const bar = document.querySelector<HTMLElement>(".filter-leiste");
-    if (!bar || bar.offsetParent === null) return 0;
-    return bar.getBoundingClientRect().height;
+    return filterBarInset(
+      bar ? bar.getBoundingClientRect() : null,
+      opts.container.getBoundingClientRect().bottom,
+    );
   };
   const stripCamera = () =>
     stripCameraFor({
@@ -1552,7 +1559,8 @@ export function mountKarte(opts: {
       }
     }
     let stackBeforeId: string | undefined;
-    const narrow = cameraWidthFor(canvasPx()) === "schmal";
+    let narrow = cameraWidthFor(canvasPx()) === "schmal";
+    const clusteredTypes: EntityTypeKey[] = [];
     for (const type of PIN_DRAW_ORDER) {
       const sourceId = pinSourceId(type);
       map.addSource(
@@ -1567,7 +1575,12 @@ export function mountKarte(opts: {
       );
       map.addLayer(selectedRingLayerSpec(type, primary, offset));
       if (clustered) {
-        for (const marker of clusterMarkerImages(type, fill, stroke, narrow)) {
+        clusteredTypes.push(type);
+        // Both widths' discs, so a resize across 1024px only swaps layout.
+        for (const marker of [
+          ...clusterMarkerImages(type, fill, stroke, false),
+          ...clusterMarkerImages(type, fill, stroke, true),
+        ]) {
           if (!map.hasImage(marker.id)) {
             map.addImage(marker.id, marker.image, {
               pixelRatio: CLUSTER_MARKER_PIXEL_RATIO,
@@ -1588,6 +1601,28 @@ export function mountKarte(opts: {
       );
       if (stackBeforeId === undefined) stackBeforeId = pins.id;
       map.addLayer(pins);
+    }
+    if (clusteredTypes.length > 0) {
+      map.on("resize", () => {
+        const next = cameraWidthFor(canvasPx()) === "schmal";
+        if (next === narrow) return;
+        narrow = next;
+        for (const type of clusteredTypes) {
+          for (const selected of [false, true]) {
+            const spec = clusterMarkerLayer(type, "", [0, 0], selected, narrow);
+            map.setLayoutProperty(
+              spec.id,
+              "icon-image",
+              spec.layout?.["icon-image"],
+            );
+            map.setLayoutProperty(
+              spec.id,
+              "text-size",
+              spec.layout?.["text-size"],
+            );
+          }
+        }
+      });
     }
     map.addSource("stacks", {
       type: "geojson",
