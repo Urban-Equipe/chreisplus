@@ -31,8 +31,8 @@ describe("cameraFor", () => {
     );
     expect(result).toEqual({
       bearing: -10,
-      pitch: 52,
-      padding: { top: 170, right: 0, bottom: 0, left: 760 },
+      pitch: 30,
+      padding: { top: 132, right: 24, bottom: 92, left: 760 },
     });
   });
 
@@ -56,8 +56,8 @@ describe("cameraFor", () => {
     const result = cameraFor({ kreis: 2 }, "streifen", "schmal", zurichCamera);
     expect(result).toEqual({
       bearing: -12,
-      pitch: 55,
-      padding: { top: 271, right: 24, bottom: 24, left: 24 },
+      pitch: 20,
+      padding: { top: 16, right: 16, bottom: 72, left: 16 },
     });
   });
 
@@ -65,22 +65,22 @@ describe("cameraFor", () => {
     const result = cameraFor({ kreis: 2 }, "vollbild", "breit", zurichCamera);
     expect(result).toEqual({
       bearing: 78,
-      pitch: 45,
-      padding: { top: 290, right: 160, bottom: 230, left: 160 },
+      pitch: 30,
+      padding: { top: 24, right: 76, bottom: 72, left: 24 },
     });
   });
 
   it("unknown kreis uses bearing 0 and pitch from the table", () => {
     const result = cameraFor({ kreis: 99 }, "streifen", "schmal", zurichCamera);
     expect(result.bearing).toBe(0);
-    expect(result.pitch).toBe(55);
+    expect(result.pitch).toBe(20);
   });
 
   it("missing config bearings yields bearing 0", () => {
     const empty: CameraConfig = { stadt: null, kreis: new Map() };
     const result = cameraFor({ kreis: null }, "hero-start", "breit", empty);
     expect(result.bearing).toBe(0);
-    expect(result.pitch).toBe(52);
+    expect(result.pitch).toBe(30);
   });
 
   it("reducedMotion forces pitch 0 and keeps bearing", () => {

@@ -245,7 +245,8 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
         '<title lang="de-CH">Startseite – Chreis+</title>',
       );
       expect(html).toContain('<figure class="start-hero__karte">');
-      expect(html).toContain('href="#start-kopie">Karte überspringen</a>');
+      // why: the map is hidden from screen readers and the tab order, so there is nothing to skip.
+      expect(html).not.toContain("Karte überspringen");
       expect(html).toContain("<figcaption>");
       expect(html).toContain('class="start-legende__punkt');
       expect(html).toContain('aria-hidden="true"');

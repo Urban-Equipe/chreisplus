@@ -13,11 +13,14 @@ function mount(header: HTMLElement): void {
 
   const apply = () => {
     const stuck = window.scrollY >= line;
+    const height = `${header.getBoundingClientRect().height}px`;
     header.classList.toggle("site-header--overlay", stuck);
     document.documentElement.style.setProperty(
       "--site-header-offset",
-      stuck ? `${header.getBoundingClientRect().height}px` : "0px",
+      stuck ? height : "0px",
     );
+    // Stuck or not: the full-screen map starts under it.
+    document.documentElement.style.setProperty("--site-header-hoehe", height);
   };
 
   apply();

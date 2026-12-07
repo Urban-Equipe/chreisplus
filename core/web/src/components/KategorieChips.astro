@@ -1,10 +1,8 @@
 ---
-import { agendaFilterPath } from "../lib/agenda/paths";
 import { loadKategorien } from "../lib/export/load-config";
 import { toggleKategorie } from "../lib/filter/hrefs";
 import { filterPagePath } from "../lib/filter/paths";
 import type { FilterState } from "../lib/filter/state";
-import { karteFilterPath } from "../lib/karte/paths";
 import { resolveConfiguredIconSrc } from "../lib/liste/card";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadTheme } from "../lib/theme/load-theme";
@@ -13,23 +11,16 @@ import CategoryIconChip from "./CategoryIconChip.astro";
 interface Props {
   state: FilterState;
   base: string;
-  current: "liste" | "karte" | "agenda";
-  agendaVon?: string | null;
 }
 
-const { state, base, current, agendaVon = null } = Astro.props;
+const { state, base } = Astro.props;
 const instanceDir = resolveInstanceDir(
   process.env.CHREISPLUS_INSTANCE,
   process.cwd(),
 );
 const kategorien = loadKategorien(instanceDir);
 const themeAssets = loadTheme(instanceDir).assets;
-const hrefFor =
-  current === "karte"
-    ? (next: FilterState) => karteFilterPath(next, base)
-    : current === "agenda"
-      ? (next: FilterState) => agendaFilterPath(next, base, agendaVon)
-      : (next: FilterState) => filterPagePath(next, base);
+const hrefFor = (next: FilterState) => filterPagePath(next, base);
 ---
 
 <ul class="filter-bar__kategorien">

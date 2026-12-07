@@ -73,7 +73,8 @@ function resetHref(): string {
     zeit: null,
     page: 1,
   };
-  if (state.typ === "ressource") {
+  // why: reset stays in the view the sheet sits in; the Ressourcen map keeps the map.
+  if (mount === "ressourcen") {
     return filterPagePath(cleared, base);
   }
   if (mount === "agenda") {

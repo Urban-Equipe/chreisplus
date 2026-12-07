@@ -30,10 +30,16 @@ export function idsInBounds(
   return ids;
 }
 
-export function viewportFadePx(widthPx: number, fullscreen: boolean): number {
-  if (fullscreen) return 0;
-  if (widthPx >= 1024) return 246;
-  return 262;
+/**
+ * Paper fade over the top of the map, in pixels, as the map client last
+ * measured it (`data-karte-fade`): 16px under the filter sentence, or 0
+ * where no text lies over the map.
+ */
+export function viewportFadePx(container: {
+  dataset: Record<string, string | undefined>;
+}): number {
+  const px = Number(container.dataset.karteFade);
+  return Number.isFinite(px) && px > 0 ? px : 0;
 }
 
 export type ViewportCanvas = {

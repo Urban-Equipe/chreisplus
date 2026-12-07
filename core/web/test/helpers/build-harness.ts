@@ -234,7 +234,7 @@ export function stripUmamiScripts(html: string): string {
 }
 
 const AGENDA_RAIL_MODULE_SCRIPT =
-  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*(?:AgendaDayRail|agenda-day-rail|AgendaKalender|agenda-kalender)[^"]*"[^>]*>\s*<\/script>/gi;
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*(?:AgendaDayRail|agenda-day-rail)[^"]*"[^>]*>\s*<\/script>/gi;
 
 export function stripAgendaRailModuleScripts(html: string): string {
   return html.replace(AGENDA_RAIL_MODULE_SCRIPT, "");

@@ -228,10 +228,10 @@ describe("AboPanel integration", () => {
     expect(source).not.toContain("client:");
   });
 
-  it("browse surfaces stay no-JS aside from map script", async () => {
+  it("browse surfaces stay no-JS aside from map script", () => {
+    // why: the Agenda now uses the filter sheet, which enhances with JS like the Karte.
     expectAboBrowseSemantics(
       readDist("de/liste/treffpunkt/kategorie/meet/index.html"),
     );
-    expectAboBrowseSemantics(await readSsr(origin, "/de/agenda/"));
   });
 });

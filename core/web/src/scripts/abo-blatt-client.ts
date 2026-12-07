@@ -68,6 +68,10 @@ function init(): void {
   if (panel === null || first === undefined || panel.closest("dialog")) {
     return;
   }
+  // why: Safari before 15.4 has no <dialog>; keep the inline no-JS panel there.
+  if (typeof HTMLDialogElement !== "function") {
+    return;
+  }
   let trigger: HTMLAnchorElement = first;
 
   const dialog = document.createElement("dialog");

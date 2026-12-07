@@ -58,10 +58,10 @@ describe("fullscreen camera", () => {
     expect(removed).toEqual(["inert"]);
   });
 
-  it("keeps zoom 16 when the strip closes and 15 while it is open", () => {
-    // why: closing always fitted at 15, so a Quartier that opened at 16 jumped back out.
+  it("fits at most zoom 15, open or closed", () => {
+    // why: closing at 16 and opening at 15 made a Quartier jump; the strip and full screen now share one frame.
     expect(vollbildFitMaxZoom(true)).toBe(15);
-    expect(vollbildFitMaxZoom(false)).toBe(16);
+    expect(vollbildFitMaxZoom(false)).toBe(15);
   });
 
   it("waits until idle when sources are still settling", () => {
@@ -87,8 +87,8 @@ describe("fullscreen camera", () => {
       }),
     ).toEqual({
       bearing: 78,
-      pitch: 45,
-      padding: { top: 290, right: 160, bottom: 230, left: 160 },
+      pitch: 30,
+      padding: { top: 24, right: 76, bottom: 72, left: 24 },
     });
     expect(
       vollbildCameraFor({
@@ -99,8 +99,8 @@ describe("fullscreen camera", () => {
       }),
     ).toEqual({
       bearing: -12,
-      pitch: 38,
-      padding: { top: 230, right: 50, bottom: 190, left: 50 },
+      pitch: 30,
+      padding: { top: 16, right: 72, bottom: 72, left: 16 },
     });
     expect(
       vollbildCameraFor({
@@ -368,15 +368,13 @@ describe("fullscreen css", () => {
     "utf8",
   );
 
-  it("fixes the strip to the viewport and locks scroll on html", () => {
+  it("fixes the strip under the header and locks scroll on html", () => {
+    // why: full screen left a blank band under the menu; it now starts at the header's foot.
     expect(css).toMatch(
       /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*position:\s*fixed/s,
     );
     expect(css).toMatch(
-      /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*inset:\s*0/s,
-    );
-    expect(css).toMatch(
-      /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*height:\s*100dvh/s,
+      /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*inset:\s*var\(--site-header-hoehe,\s*0px\) 0 0/s,
     );
     expect(css).toMatch(
       /\.karte-wrap--streifen\.karte-wrap--vollbild\s*\{[^}]*transform:\s*none/s,
@@ -396,23 +394,9 @@ describe("fullscreen css", () => {
     expect(css).toMatch(
       /\.karte-wrap--streifen\.karte-wrap--vollbild \.karte-canvas\s*\{[^}]*touch-action:\s*none/s,
     );
-    // why: the strip's paper fade also covers the fullscreen header, measured from the viewport top.
-    expect(css).toMatch(
-      /\.karte-wrap--streifen\.karte-wrap--vollbild::before[\s\S]*?\{[^}]*222px/,
-    );
-    expect(css).toMatch(
-      /@media \(min-width:\s*64rem\)[\s\S]*\.karte-wrap--streifen\.karte-wrap--vollbild::before[\s\S]*?\{[^}]*200px/,
-    );
-    expect(css).not.toMatch(
-      /\.karte-wrap--streifen\.karte-wrap--vollbild::before\s*\{[^}]*content:\s*none/s,
-    );
   });
 
   it("keeps the sentence and the filter bar above the map", () => {
-    // why: fullscreen used to switch the sentence to position relative, so it jumped onto the pins.
-    expect(css).toMatch(
-      /html:has\(\.karte-wrap--vollbild\)\s+\.satz-kopf\s*\{[^}]*position:\s*absolute/s,
-    );
     expect(css).toMatch(
       /html:has\(\.karte-wrap--vollbild\)\s+\.satz-kopf\s*\{[^}]*z-index:\s*[5-9]/s,
     );
@@ -448,10 +432,9 @@ describe("fullscreen css", () => {
   });
 });
 
-describe("closed strip zoom", () => {
+describe("closing the strip", () => {
   function closedHandle(args: {
     map: Omit<VollbildMap, (typeof VOLLBILD_GESTURES)[number]>;
-    closedZoom?: (fittedZoom: number) => number;
   }) {
     const rect = () => ({
       height: 800,
@@ -496,102 +479,31 @@ describe("closed strip zoom", () => {
       ],
       toggleGestures: false,
       reducedMotion: () => false,
-      closedZoom: args.closedZoom,
     });
   }
-
-  it("ends the close on the city zoom floor instead of easing past it", () => {
-    // why: frame() fitted the strip and skipped the floor, so Back zoomed out past the city.
-    const moves: Array<{ zoom?: number; duration?: number }> = [];
-    let fitted = false;
-    const handle = closedHandle({
-      map: {
-        loaded: () => true,
-        resize() {},
-        cameraForBounds: () => ({ center: { lng: 8.54, lat: 47.37 }, zoom: 9 }),
-        fitBounds() {
-          fitted = true;
-        },
-        easeTo(camera: { zoom?: number; duration?: number }) {
-          moves.push(camera);
-        },
-        jumpTo(camera: { zoom?: number }) {
-          moves.push(camera);
-        },
-      },
-      closedZoom: (zoom) => zoom + 1.5,
-    });
-    handle.frame(true);
-    expect(fitted).toBe(false);
-    expect(moves).toEqual([
-      expect.objectContaining({
-        zoom: 10.5,
-        duration: 300,
-        bearing: -10,
-        pitch: 55,
-      }),
-    ]);
-    expect(moves[0]).toMatchObject({
-      padding: { top: 0, right: 0, bottom: 0, left: 0 },
-    });
-    const mount = readFileSync(
-      join(webRoot, "src/scripts/karte-client.ts"),
-      "utf8",
-    );
-    expect(mount).toContain("closedZoom: closedStripZoom");
-  });
 
   it("clears fullscreen padding before the closed fit", () => {
     // why: omitting padding left the fullscreen insets on the strip, and the fit counted them too.
     const order: string[] = [];
-    let easedPadding: unknown;
+    let clearedPadding: unknown;
     const handle = closedHandle({
       map: {
         loaded: () => true,
         resize() {},
         getPadding: () => ({ top: 230, right: 50, bottom: 190, left: 50 }),
-        cameraForBounds() {
-          order.push("fit");
-          return { center: { lng: 8.54, lat: 47.37 }, zoom: 9 };
-        },
-        fitBounds() {},
-        easeTo(camera: { padding?: unknown }) {
-          order.push("ease");
-          easedPadding = camera.padding;
-        },
-        jumpTo() {
-          order.push("clear");
-        },
-      },
-      closedZoom: (zoom) => zoom + 1,
-    });
-    handle.frame(true);
-    expect(order).toEqual(["clear", "fit", "ease"]);
-    expect(easedPadding).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
-  });
-
-  it("keeps the plain strip fit when the floor is not higher", () => {
-    let fitted = false;
-    const jumps: number[] = [];
-    const handle = closedHandle({
-      map: {
-        loaded: () => true,
-        resize() {},
-        getZoom: () => 12,
-        cameraForBounds: () => ({ zoom: 12 }),
         fitBounds() {
-          fitted = true;
+          order.push("fit");
         },
         easeTo() {},
-        jumpTo(camera: { zoom?: number }) {
-          if (typeof camera.zoom === "number") jumps.push(camera.zoom);
+        jumpTo(camera: { padding?: unknown }) {
+          order.push("clear");
+          clearedPadding = camera.padding;
         },
       },
-      closedZoom: (zoom) => zoom,
     });
-    handle.frame(false);
-    expect(fitted).toBe(true);
-    expect(jumps).toEqual([]);
+    handle.frame(true);
+    expect(order).toEqual(["clear", "fit"]);
+    expect(clearedPadding).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   });
 });
 

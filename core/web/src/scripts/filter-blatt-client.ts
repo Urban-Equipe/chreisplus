@@ -307,6 +307,10 @@ function mountFilterBlatt(doc: Document): void {
   if (!(form instanceof HTMLFormElement) || form.closest("dialog") !== null) {
     return;
   }
+  // why: Safari before 15.4 has no <dialog>; keep the inline no-JS sheet there.
+  if (typeof HTMLDialogElement !== "function") {
+    return;
+  }
 
   const dialog = doc.createElement("dialog");
   dialog.className = "filter-blatt-dialog";

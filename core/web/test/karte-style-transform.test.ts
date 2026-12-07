@@ -2,7 +2,6 @@ import type { StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 import {
   initialCameraOptions,
-  narrowCityZoom,
   overviewFrame,
   paddedFitZoom,
   transformStyleWithLocalPmtiles,
@@ -114,25 +113,6 @@ describe("overview frame", () => {
   it("fits pins inside the city and leaves a point near 47.948° N out", () => {
     expect(overviewFrame([inside, outlier], city)).toEqual([inside, inside]);
     expect(overviewFrame([outlier], city)).toEqual(city);
-  });
-
-  it("raises the narrow city strip to the fullscreen city zoom", () => {
-    const strip = paddedFitZoom(
-      city,
-      { width: 390, height: 430 },
-      { top: 271, right: 24, bottom: 24, left: 24 },
-      -10,
-    );
-    const full = paddedFitZoom(
-      city,
-      { width: 390, height: 844 },
-      { top: 230, right: 50, bottom: 190, left: 50 },
-      -10,
-    );
-    expect(strip).not.toBeNull();
-    expect(full).not.toBeNull();
-    expect(narrowCityZoom(strip ?? 0, full, true)).toBe(full);
-    expect(narrowCityZoom(12, full, false)).toBe(12);
   });
 });
 

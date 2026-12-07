@@ -121,16 +121,21 @@ describe("Karte sentence pages", () => {
     expect(html).toContain('class="abo-panel"');
   });
 
-  it("keeps FilterBar on Ressourcen-Karte, the mixed Karte, and Liste", async () => {
+  it("uses the sentence on Ressourcen-Karte and the mixed Karte; Liste keeps FilterBar", async () => {
     const ressource = await renderKarte(bare({ typ: "ressource" }));
     const mixed = await renderKarte(bare());
     const liste = await renderListe(bare({ typ: "treffpunkt" }));
 
+    expect(mainHtml(ressource)).toContain("Ressourcen in ");
+    expect(mainHtml(mixed)).toContain("Einträge in ");
     for (const html of [ressource, mixed]) {
-      expect(html).toContain('class="filter-bar"');
-      expect(html).toContain('class="visually-hidden"');
-      expect(html).not.toContain('class="satz-titel"');
-      expect(html).toContain("kategorie-leiste");
+      expect(mainHtml(html)).not.toContain('class="filter-bar"');
+      expect(html).toMatch(/<h1 class="satz-titel"/);
+      expect(html).toContain('data-karte-layout="streifen"');
+      expect(headerHtml(html)).not.toContain("site-header__ansicht");
+      expect(html).not.toContain("kategorie-leiste");
+      expect(html).toContain('id="filter-blatt"');
+      expect(html).toContain('class="filter-leiste"');
     }
     expect(liste).toContain('class="filter-bar"');
     expect(liste).toContain('<h1 class="visually-hidden"');
@@ -142,12 +147,9 @@ describe("Karte sentence pages", () => {
 describe("Karte sentence position", () => {
   const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
 
-  it("places the sentence at 112px and 136px from 64rem, in the content column", () => {
+  it("shares the first grid row with the strip, above the map", () => {
     expect(css).toMatch(
-      /\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*top:\s*112px/s,
-    );
-    expect(css).toMatch(
-      /@media \(min-width:\s*64rem\)[\s\S]*\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*top:\s*136px/s,
+      /main > \.karte-wrap--streifen,\s*main > \.satz-kopf\[data-mount="karte"\]\s*\{[^}]*grid-row:\s*1/s,
     );
     expect(css).toMatch(
       /\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*z-index:\s*[2-5]/s,
@@ -157,12 +159,14 @@ describe("Karte sentence position", () => {
     );
   });
 
-  it("pads the card list to about 446px and 464px without changing the strip height", () => {
-    expect(css).toMatch(/446px/);
-    expect(css).toMatch(/464px/);
-    expect(css).toMatch(/\.karte-wrap--streifen\s*\{[^}]*height:\s*430px/s);
+  it("sizes the free map area under the sentence: 320px, 380px from 64rem", () => {
+    // why: the strip grows with the sentence, so the free area stays the same on every Kreis.
+    expect(css).toMatch(/--karte-frei:\s*320px/);
     expect(css).toMatch(
-      /@media \(min-width:\s*64rem\)[\s\S]*\.karte-wrap--streifen\s*\{[^}]*height:\s*440px/s,
+      /@media \(min-width:\s*64rem\)[\s\S]*--karte-frei:\s*380px/,
+    );
+    expect(css).toMatch(
+      /\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*margin:\s*0 0 var\(--karte-frei/s,
     );
   });
 });

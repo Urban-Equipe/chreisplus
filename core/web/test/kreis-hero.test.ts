@@ -138,16 +138,14 @@ describe("Kreis hero page", () => {
   it("places the wide title, column, fades, and legend from DESIGN", () => {
     expect(css).toMatch(/width:\s*480px/);
     expect(css).toMatch(/top:\s*226px/);
-    expect(css).toMatch(/height:\s*620px/);
-    expect(css).toMatch(/top:\s*556px/);
-    expect(css).toMatch(/110px/);
-    expect(css).toMatch(/190px/);
-    expect(css).toMatch(/540px/);
-    expect(css).toMatch(/620px/);
-    expect(css).toMatch(/640px/);
-    expect(css).toMatch(/720px/);
-    expect(css).toMatch(/60%/);
-    expect(css).toMatch(/820px/);
+    // why: the hero is capped by the viewport so the next section peeks in on the first screen.
+    expect(css).toMatch(/height:\s*var\(--karte-hero-hoehe,\s*620px\)/);
+    expect(css).toMatch(
+      /top:\s*calc\(var\(--karte-hero-hoehe,\s*620px\) - 96px\)/,
+    );
+    expect(css).toMatch(/96px[\s\S]{0,80}120px/);
+    expect(css).toMatch(/calc\(100% - 80px\)/);
+    expect(css).toMatch(/640px[\s\S]{0,80}720px/);
     expect(css).toMatch(/white-space:\s*nowrap/);
     expect(css).toMatch(/clamp\(3rem,\s*4\.2vw,\s*3\.5rem\)/);
     expect(css).toMatch(/width:\s*20px/);
@@ -171,7 +169,7 @@ describe("Kreis hero page", () => {
       /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*width:\s*100vw/s,
     );
     expect(narrow).toMatch(
-      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*height:\s*480px/s,
+      /\.kreis-hero \.karte-wrap--hero\s*\{[^}]*height:\s*clamp\(220px,\s*calc\(100svh - 22rem\),\s*300px\)/s,
     );
     expect(narrow).not.toMatch(/left:\s*50%/);
     expect(narrow).not.toMatch(/214px/);
@@ -179,12 +177,12 @@ describe("Kreis hero page", () => {
     expect(narrow).not.toMatch(/top:\s*494px/);
   });
 
-  it("fills the viewport when the Kreis hero is fullscreen", () => {
+  it("fills the viewport under the header when the Kreis hero is fullscreen", () => {
     expect(css).toMatch(
       /\.kreis-hero \.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*position:\s*fixed/s,
     );
     expect(css).toMatch(
-      /\.kreis-hero \.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*height:\s*100dvh/s,
+      /\.kreis-hero \.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*inset:\s*var\(--site-header-hoehe,\s*0px\) 0 0/s,
     );
     expect(css).toMatch(
       /\.kreis-hero \.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*transform:\s*none/s,

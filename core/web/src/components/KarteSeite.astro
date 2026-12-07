@@ -29,13 +29,11 @@ import { resolveNow } from "../lib/zeit/now";
 import AboPanel from "./AboPanel.astro";
 import DetailHead from "./DetailHead.astro";
 import EntryCard from "./EntryCard.astro";
-import FilterBar from "./FilterBar.astro";
 import FilterBlatt from "./FilterBlatt.astro";
 import FilterLeiste from "./FilterLeiste.astro";
 import Header from "./Header.astro";
 import Karte from "./Karte.astro";
 import KartenAuswahl from "./KartenAuswahl.astro";
-import KategorieLeiste from "./KategorieLeiste.astro";
 import NavArrow from "./NavArrow.astro";
 import SatzTitel from "./SatzTitel.astro";
 import SiteFuss from "./SiteFuss.astro";
@@ -102,7 +100,6 @@ const clusterPins =
         types: theme.types,
       })
     : null;
-const satz = state.typ === "treffpunkt" || state.typ === "aktivitaet";
 const count = filtered.length;
 ---
 
@@ -125,49 +122,27 @@ const count = filtered.length;
         base={base}
         filterState={state}
         view="karte"
-        ansichtImKopf={satz ? false : undefined}
-        abo={satz && state.typ === "aktivitaet"}
+        ansichtImKopf={false}
+        abo={state.typ === "aktivitaet"}
       />
       <main id="inhalt" tabindex="-1">
-        {satz ? (
-          <Karte
-            layout="streifen"
-            featuresJson={JSON.stringify(features)}
-            styleUrl={`${base}karte/basemap-style.json`}
-            initialBounds={initialBounds}
-            pinColor={clusterPins?.pinColor}
-            pinStrokeColor={clusterPins?.pinStrokeColor}
-            kreis={state.kreis}
-            quartier={state.quartier}
-            quartierJson={outline ? JSON.stringify(outline) : undefined}
-            ortKoepfeJson={ortKoepfeJson}
-          >
-            <KartenAuswahl slot="auswahl" />
-          </Karte>
-        ) : (
-          <>
-            <h1 class="visually-hidden">{heading}</h1>
-            <FilterBar state={state} base={base} current="karte" />
-            <Karte
-              featuresJson={JSON.stringify(features)}
-              styleUrl={`${base}karte/basemap-style.json`}
-              initialBounds={initialBounds}
-              pinColor={clusterPins?.pinColor}
-              pinStrokeColor={clusterPins?.pinStrokeColor}
-              kreis={state.kreis}
-            quartier={state.quartier}
-            quartierJson={outline ? JSON.stringify(outline) : undefined}
-            ortKoepfeJson={ortKoepfeJson}
-            >
-              <KartenAuswahl slot="auswahl" />
-            </Karte>
-          </>
-        )}
-        {satz && (
-          <SatzTitel state={state} mount="karte" count={count} />
-        )}
+        <Karte
+          layout="streifen"
+          featuresJson={JSON.stringify(features)}
+          styleUrl={`${base}karte/basemap-style.json`}
+          initialBounds={initialBounds}
+          pinColor={clusterPins?.pinColor}
+          pinStrokeColor={clusterPins?.pinStrokeColor}
+          kreis={state.kreis}
+          quartier={state.quartier}
+          quartierJson={outline ? JSON.stringify(outline) : undefined}
+          ortKoepfeJson={ortKoepfeJson}
+        >
+          <KartenAuswahl slot="auswahl" />
+        </Karte>
+        <SatzTitel state={state} mount="karte" count={count} />
         {filtered.length === 0 ? (
-            <p class={satz ? "karte-ergebnisse" : undefined}>Keine Einträge.</p>
+            <p class="karte-ergebnisse">Keine Einträge.</p>
           ) : (
             <>
               {features.features.length === 0 && <p>Keine Einträge mit Ort.</p>}
@@ -179,7 +154,7 @@ const count = filtered.length;
                 </a>
               </div>
               <ul
-                class:list={["eintrags-liste", satz && "karte-ergebnisse"]}
+                class="eintrags-liste karte-ergebnisse"
                 data-karte-liste
               >
                 {filtered.map((entity) => (
@@ -199,17 +174,16 @@ const count = filtered.length;
             labelByKey={labelByKey}
             quartierNameBySlug={quartierNameBySlug}
             empty={filtered.length === 0}
-            satz={satz}
+            satz={state.typ === "aktivitaet"}
           />
         )}
-        {satz ? (
-          <>
-            <FilterBlatt state={state} base={base} mount="karte" />
-            <FilterLeiste state={state} base={base} />
-          </>
-        ) : (
-          <KategorieLeiste state={state} base={base} current="karte" />
-        )}
+        <FilterBlatt
+          state={state}
+          base={base}
+          mount="karte"
+          mitWas={state.typ === null}
+        />
+        <FilterLeiste state={state} base={base} />
       </main>
       <SiteFuss base={base} />
     </div>

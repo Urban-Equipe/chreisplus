@@ -120,11 +120,10 @@ describe("reference layout", () => {
 
     expect(existsSync(join(components, "AnsichtNav.astro"))).toBe(true);
     expect(read("components/ListeSeite.astro")).toContain("<FilterBar");
-    expect(read("components/ListeSeite.astro")).toContain('current="liste"');
-    expect(read("components/KarteSeite.astro")).toContain("<FilterBar");
-    expect(read("components/KarteSeite.astro")).toContain('current="karte"');
-    expect(read("components/AgendaSeite.astro")).toContain("<FilterBar");
-    expect(read("components/AgendaSeite.astro")).toContain('current="agenda"');
+    expect(read("components/FilterBar.astro")).toContain('current="liste"');
+    // why: Karte and Agenda use the filter sentence and sheet; only Liste keeps FilterBar.
+    expect(read("components/KarteSeite.astro")).not.toContain("<FilterBar");
+    expect(read("components/AgendaSeite.astro")).not.toContain("<FilterBar");
     expect(read("components/AnsichtNav.astro")).toContain(
       'class="ansicht-toggle"',
     );
@@ -221,10 +220,15 @@ describe("reference layout", () => {
     expect(css).not.toContain(".liste-page-heading");
 
     for (const page of [
-      "components/ListeSeite.astro",
       "components/KarteSeite.astro",
       "components/AgendaSeite.astro",
     ]) {
+      const source = read(page);
+      expect(source).not.toContain("liste-page-heading");
+      expect(source).toContain("<SatzTitel");
+      expect(source).toContain("filterState={state}");
+    }
+    for (const page of ["components/ListeSeite.astro"]) {
       const source = read(page);
       expect(source).not.toContain("liste-page-heading");
       expect(source).toContain('class="visually-hidden"');
@@ -240,7 +244,7 @@ describe("reference layout", () => {
 
     const agenda = read("components/AgendaSeite.astro");
     expect(agenda).toContain("heading.length === 0");
-    expect(agenda).toContain("<h1>Agenda</h1>");
+    expect(agenda).not.toContain("<h1>Agenda</h1>");
     expect(agenda).not.toContain("<h1>Liste</h1>");
   });
 

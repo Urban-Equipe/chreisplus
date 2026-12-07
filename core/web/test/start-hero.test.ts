@@ -107,7 +107,11 @@ describe("start hero page", () => {
     expect(css).toMatch(/width:\s*700px/);
     expect(css).toMatch(/padding-top:\s*176px/);
     expect(css).toMatch(/\.start-legende\s*\{[^}]*top:\s*518px/s);
-    expect(css).toMatch(/\.start-legende\s*\{[^}]*top:\s*556px/s);
+    expect(css).toMatch(/\.start-legende\s*\{[^}]*bottom:\s*80px/s);
+    // why: on a phone the legend sits under the map instead of on the pins.
+    expect(css).toMatch(
+      /\.start-page \.start-hero__karte \.start-legende\s*\{[^}]*position:\s*static/s,
+    );
     expect(css).toMatch(
       /\.start-legende__punkt\s*\{[^}]*width:\s*20px;[^}]*height:\s*20px;[^}]*border:\s*2px solid/s,
     );
@@ -121,16 +125,15 @@ describe("start hero page", () => {
   });
 
   it("fades the start hero in paper and hides the poster after load", () => {
-    expect(css).toMatch(/296px[\s\S]{0,80}340px/);
-    expect(css).toMatch(/110px[\s\S]{0,120}190px/);
-    expect(css).toMatch(/540px[\s\S]{0,80}620px/);
+    // why: a short top fade and a 700px column fade leave the pins on the right readable.
+    expect(css).toMatch(/96px[\s\S]{0,80}120px/);
+    expect(css).toMatch(/calc\(100% - 80px\)/);
     expect(
       css.match(
         /\.start-page \.karte-wrap--hero:not\(\.karte-wrap--vollbild\)::before/g,
       ),
     ).toHaveLength(2);
-    expect(css).toMatch(/700px[\s\S]{0,160}780px[\s\S]{0,80}880px/);
-    expect(css).toMatch(/60%/);
+    expect(css).toMatch(/700px[\s\S]{0,80}748px/);
     expect(karteCss).toMatch(
       /\.karte-wrap--hero:has\(\[data-karte-geladen\]\) \[data-karte-poster\]\s*\{[^}]*display:\s*none/s,
     );
@@ -139,7 +142,7 @@ describe("start hero page", () => {
   it("sizes the hero map and shows the filter only in fullscreen", () => {
     expect(karteCss).toMatch(/\.karte-wrap--hero\s*\{[^}]*height:\s*480px/s);
     expect(karteCss).toMatch(
-      /@media \(min-width:\s*64rem\)[\s\S]*\.karte-wrap--hero\s*\{[^}]*height:\s*620px/s,
+      /@media \(min-width:\s*64rem\)[\s\S]*\.karte-wrap--hero\s*\{[^}]*height:\s*var\(--karte-hero-hoehe\)/s,
     );
     expect(karteCss).toMatch(
       /\.karte-wrap--hero\s*\{[^}]*touch-action:\s*pan-y/s,
@@ -148,7 +151,7 @@ describe("start hero page", () => {
       /\.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*position:\s*fixed/s,
     );
     expect(karteCss).toMatch(
-      /\.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*height:\s*100dvh/s,
+      /\.karte-wrap--hero\.karte-wrap--vollbild\s*\{[^}]*inset:\s*var\(--site-header-hoehe,\s*0px\) 0 0/s,
     );
     expect(css).toMatch(
       /html:has\(\.karte-wrap--vollbild\)\s+\.start-page\s+\.start-hero__copy,\s*html:has\(\.karte-wrap--vollbild\)\s+\.start-page\s+\.start-legende,\s*html:has\(\.karte-wrap--vollbild\)\s+\.start-page\s+\.start-hero__karte\s*>\s*\.skip-link\s*\{[^}]*display:\s*none/s,

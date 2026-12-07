@@ -517,17 +517,13 @@ describe("shiftCamera", () => {
 });
 
 describe("auswahlTopInset", () => {
-  it("keeps clear of the paper fade over the fullscreen map", () => {
-    // why: fullscreen fade ends at transparent 246px (wide) / 262px (narrow), not solid paper at 200/222.
-    expect(auswahlTopInset(1440, true)).toBe(246);
-    expect(auswahlTopInset(1024, true)).toBe(246);
-    expect(auswahlTopInset(1023, true)).toBe(262);
-    expect(auswahlTopInset(390, true)).toBe(262);
+  it("keeps clear of the measured sentence fade", () => {
+    // why: the fade under the Karte sentence is measured on the page and stored on the container.
+    expect(auswahlTopInset({ dataset: { karteFade: "180" } })).toBe(180);
   });
 
-  it("keeps the strip's fade when the map is not fullscreen", () => {
-    expect(auswahlTopInset(1440, false)).toBe(246);
-    expect(auswahlTopInset(390, false)).toBe(262);
+  it("is 0 when the map has no sentence over it", () => {
+    expect(auswahlTopInset({ dataset: {} })).toBe(0);
   });
 });
 
@@ -664,7 +660,7 @@ describe("pin card markup and wiring", () => {
 
   it("fills the slot on the browse and hero maps only", () => {
     const withSlot = [
-      ["src/components/KarteSeite.astro", 2],
+      ["src/components/KarteSeite.astro", 1],
       ["src/components/StartSeite.astro", 1],
       ["src/pages/de/kreis/[knr].astro", 1],
     ] as const;
