@@ -660,7 +660,7 @@ describe("pin card markup and wiring", () => {
 
   it("fills the slot on the browse and hero maps only", () => {
     const withSlot = [
-      ["src/components/KarteSeite.astro", 2],
+      ["src/components/KarteSeite.astro", 1],
       ["src/components/StartSeite.astro", 1],
       ["src/pages/de/kreis/[knr].astro", 1],
     ] as const;

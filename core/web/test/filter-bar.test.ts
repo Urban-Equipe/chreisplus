@@ -16,52 +16,24 @@ describe("FilterBar", () => {
     expect(src).toContain("<AnsichtNav");
     expect(src).toContain("KategorieChips");
     expect(src).not.toContain('class="kategorie-leiste"');
-    const leiste = readFileSync(
-      join(webRoot, "src/components/KategorieLeiste.astro"),
-      "utf8",
-    );
-    expect(leiste).toContain("Was möchtest du machen?");
-    expect(leiste).toContain('class="kategorie-leiste"');
+    expect(
+      existsSync(join(webRoot, "src/components/KategorieLeiste.astro")),
+    ).toBe(false);
     for (const page of [
       "src/components/KarteSeite.astro",
       "src/components/AgendaSeite.astro",
     ]) {
       const pageSrc = readFileSync(join(webRoot, page), "utf8");
-      expect(pageSrc.indexOf("<FilterBar")).toBeLessThan(
-        pageSrc.indexOf("<KategorieLeiste"),
+      expect(pageSrc).not.toContain("KategorieLeiste");
+      expect(pageSrc.indexOf("<FilterBlatt")).toBeLessThan(
+        pageSrc.indexOf("<FilterLeiste"),
       );
-      expect(pageSrc.indexOf("<KategorieLeiste")).toBeLessThan(
+      expect(pageSrc.indexOf("<FilterLeiste")).toBeLessThan(
         pageSrc.indexOf("<SiteFuss"),
       );
     }
-    expect(
-      readFileSync(join(webRoot, "src/components/ListeSeite.astro"), "utf8"),
-    ).not.toContain("KategorieLeiste");
-    expect(css).toMatch(
-      /html:has\(\.kategorie-leiste\)\s*\{[^}]*scroll-padding-bottom:\s*var\(--kategorie-leiste\)/s,
-    );
-    expect(css).toMatch(
-      /html:has\(\.kategorie-leiste \.filter-bar__kategorie:focus\)\s*\{[^}]*scroll-padding-bottom:\s*0/s,
-    );
-    expect(css).toMatch(/\.kategorie-leiste\s*\{[^}]*position:\s*sticky/s);
-    expect(css).toMatch(/\.kategorie-leiste\s*\{[^}]*bottom:\s*0/s);
-    expect(css).toMatch(/\.kategorie-leiste\s*\{[^}]*z-index:\s*4/s);
+    expect(css).not.toContain("kategorie-leiste");
     expect(css).toMatch(/\.filter-bar__ort-panel\s*\{[^}]*z-index:\s*5/s);
-    expect(css).toMatch(
-      /\.kategorie-leiste \.filter-bar__kategorie\s*\{[^}]*flex-direction:\s*column/s,
-    );
-    expect(css).toMatch(
-      /\.kategorie-leiste \.filter-bar__kategorie\s*\{[^}]*text-decoration:\s*none/s,
-    );
-    expect(css).toMatch(
-      /\.kategorie-leiste__titel\s*\{[^}]*color:\s*var\(--color-ink, #000000\)/s,
-    );
-    expect(css).toMatch(
-      /\.kategorie-leiste \.filter-bar__kategorie-name\s*\{[^}]*color:\s*var\(--color-ink, #000000\)/s,
-    );
-    expect(css).toMatch(
-      /@media \(max-width: 63\.999rem\)\s*\{\s*html:has\(\.site-menu__toggle\[aria-expanded="true"\]\) \.kategorie-leiste\s*\{[^}]*visibility:\s*hidden/s,
-    );
     expect(
       readFileSync(
         join(webRoot, "src/components/KategorieChips.astro"),
@@ -83,11 +55,9 @@ describe("FilterBar", () => {
     expect(src).not.toContain("Heute");
     expect(src).not.toContain("Dieses Wochenende");
     expect(src).toContain("Diese Woche");
-    expect(src).toContain('type="date"');
-    expect(src).toContain('name="von"');
-    expect(src).toContain("filter-bar__datum");
-    expect(src).toContain("AgendaKalender");
-    expect(src).toContain('aria-label="Anzeigen"');
+    expect(src).not.toContain('type="date"');
+    expect(src).not.toContain("AgendaKalender");
+    expect(src).toContain('<AnsichtNav current="liste"');
     expect(src).not.toContain("LIST_HEADING");
     expect(src).not.toContain("withTyp");
   });
@@ -191,23 +161,14 @@ describe("FilterBar", () => {
     }
   });
 
-  it("blocks the native date picker once the ink calendar is mounted", () => {
-    const kalender = readFileSync(
-      join(webRoot, "src/scripts/agenda-kalender.ts"),
-      "utf8",
-    );
-    expect(kalender).toContain("input.showPicker = () => {}");
-    expect(kalender).toContain("root.showModal()");
-    expect(kalender).toContain('addEventListener("close"');
-    expect(kalender).toContain('addEventListener("mousedown"');
-    expect(kalender).toContain('addEventListener("click"');
-    expect(kalender).toContain("capture: true");
-    expect(css).toContain(
-      '.filter-bar__datum--js input[type="date"]::-webkit-calendar-picker-indicator',
-    );
-    expect(css).toMatch(
-      /\.filter-bar__datum--js input\[type="date"\]::-webkit-calendar-picker-indicator\s*\{[^}]*pointer-events:\s*none/s,
-    );
+  it("drops the old Agenda calendar", () => {
+    for (const path of [
+      "src/components/AgendaKalender.astro",
+      "src/scripts/agenda-kalender.ts",
+      "src/scripts/agenda-kalender-client.ts",
+    ]) {
+      expect(existsSync(join(webRoot, path))).toBe(false);
+    }
   });
 
   it("types AnsichtNav views so agenda push type-checks", () => {

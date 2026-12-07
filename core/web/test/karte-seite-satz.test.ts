@@ -121,16 +121,21 @@ describe("Karte sentence pages", () => {
     expect(html).toContain('class="abo-panel"');
   });
 
-  it("keeps FilterBar on Ressourcen-Karte, the mixed Karte, and Liste", async () => {
+  it("uses the sentence on Ressourcen-Karte and the mixed Karte; Liste keeps FilterBar", async () => {
     const ressource = await renderKarte(bare({ typ: "ressource" }));
     const mixed = await renderKarte(bare());
     const liste = await renderListe(bare({ typ: "treffpunkt" }));
 
+    expect(mainHtml(ressource)).toContain("Ressourcen in ");
+    expect(mainHtml(mixed)).toContain("Einträge in ");
     for (const html of [ressource, mixed]) {
-      expect(html).toContain('class="filter-bar"');
-      expect(html).toContain('class="visually-hidden"');
-      expect(html).not.toContain('class="satz-titel"');
-      expect(html).toContain("kategorie-leiste");
+      expect(mainHtml(html)).not.toContain('class="filter-bar"');
+      expect(html).toMatch(/<h1 class="satz-titel"/);
+      expect(html).toContain('data-karte-layout="streifen"');
+      expect(headerHtml(html)).not.toContain("site-header__ansicht");
+      expect(html).not.toContain("kategorie-leiste");
+      expect(html).toContain('id="filter-blatt"');
+      expect(html).toContain('class="filter-leiste"');
     }
     expect(liste).toContain('class="filter-bar"');
     expect(liste).toContain('<h1 class="visually-hidden"');

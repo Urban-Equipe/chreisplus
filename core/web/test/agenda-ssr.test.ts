@@ -80,11 +80,10 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       (html.match(/class="agenda-day"/g) ?? []).length,
     ).toBeGreaterThanOrEqual(7);
 
-    const filter = html.slice(html.indexOf('aria-label="Filter"'));
-    expect(filter).not.toContain(">Heute<");
-    expect(filter).not.toContain(">Dieses Wochenende<");
-    expect(filter).not.toContain("Diese Woche");
-    expect(filter).not.toContain("/zeit/");
+    expect(html).toMatch(/<h1 class="satz-titel"[^>]*data-mount="agenda"/);
+    expect(html).toContain("ab heute");
+    expect(html).not.toMatch(/class="[^"]*\bfilter-bar\b/);
+    expect(html).not.toContain("/zeit/");
 
     expect(html).toContain('aria-label="Tage"');
     expect(html).toContain("data-agenda-rail");
@@ -100,9 +99,8 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).toContain('href="/de/agenda/von/2026-09-08/"');
     expect(html).toContain('type="date"');
     expect(html).toContain('min="2026-09-01"');
-    expect(html).toContain('value="2026-09-01"');
     expect(html).toMatch(
-      /aria-label="Filter"[\s\S]*data-agenda-rail[\s\S]*id="tag-2026-09-01"/,
+      /class="satz-titel"[\s\S]*data-agenda-rail[\s\S]*id="tag-2026-09-01"/,
     );
 
     const heute = await fetchSsr(origin, "/de/agenda/zeit/heute/");
@@ -229,14 +227,15 @@ describe("agenda request-time SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
 
     const hub = await fetchSsr(origin, "/de/agenda/");
     const hubHtml = await hub.text();
-    expect(hubHtml).toMatch(/<h1>Agenda<\/h1>/);
-    expect(hubHtml).not.toContain("satz-titel");
+    expect(hubHtml).toMatch(/<h1 class="satz-titel"[^>]*data-mount="agenda"/);
+    expect(hubHtml).toContain("Einträge in ");
+    expect(hubHtml).toContain('id="filter-blatt"');
+    expect(hubHtml).toContain('class="filter-leiste"');
 
     const hubVon = await fetchSsr(origin, "/de/agenda/von/2026-09-08/");
     const hubVonHtml = await hubVon.text();
-    expect(hubVonHtml).toMatch(/<h1>Agenda<\/h1>/);
-    expect(hubVonHtml).not.toContain("satz-titel");
-    expect(hubVonHtml).toMatch(/class="[^"]*\bfilter-bar\b/);
+    expect(hubVonHtml).toContain("satz-titel");
+    expect(hubVonHtml).not.toMatch(/class="[^"]*\bfilter-bar\b/);
   });
 });
 

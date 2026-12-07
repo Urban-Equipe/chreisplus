@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { agendaFilterPath } from "../src/lib/agenda/paths";
 import { decideAgendaPage, peelAgendaVon } from "../src/lib/agenda/resolve";
 import {
-  agendaKalenderMonth,
-  agendaVonHref,
   agendaWeekDays,
   agendaWeekWindow,
   agendaZeitLocation,
@@ -80,52 +78,6 @@ describe("agenda week shift", () => {
     );
     expect(w.end.toISOString()).toBe(
       new Date("2026-09-15T00:00:00+02:00").toISOString(),
-    );
-  });
-});
-
-describe("agendaKalenderMonth", () => {
-  it("pads Monday-first and disables days before today", () => {
-    const view = agendaKalenderMonth(2026, 9, "2026-09-01", "2026-09-08");
-    expect(view.heading).toMatch(/September 2026/i);
-    expect(view.prev).toBeNull();
-    expect(view.next).toEqual({ year: 2026, month: 10 });
-    expect(view.cells[0]?.dayKey).toBeNull();
-    expect(view.cells[1]).toMatchObject({
-      dayKey: "2026-09-01",
-      today: true,
-      selected: false,
-      disabled: false,
-    });
-    expect(view.cells[1]?.labelLong).toMatch(/Dienstag/);
-    expect(view.cells[1]?.labelLong).toMatch(/September 2026/);
-    expect(view.cells[8]).toMatchObject({
-      dayKey: "2026-09-08",
-      selected: true,
-      disabled: false,
-    });
-  });
-
-  it("blocks the previous month when it is entirely past", () => {
-    const oct = agendaKalenderMonth(2026, 10, "2026-10-14", "2026-10-21");
-    expect(oct.prev).toBeNull();
-    expect(oct.cells.find((c) => c.dayKey === "2026-10-13")?.disabled).toBe(
-      true,
-    );
-    expect(oct.cells.find((c) => c.dayKey === "2026-10-14")?.today).toBe(true);
-    expect(
-      agendaKalenderMonth(2026, 11, "2026-10-14", "2026-11-01").prev,
-    ).toEqual({ year: 2026, month: 10 });
-  });
-});
-
-describe("agendaVonHref", () => {
-  it("omits von for today and keeps it for later days", () => {
-    expect(agendaVonHref("/de/agenda/", "2026-09-01", "2026-09-01")).toBe(
-      "/de/agenda/",
-    );
-    expect(agendaVonHref("/de/agenda/", "2026-09-01", "2026-09-08")).toBe(
-      "/de/agenda/von/2026-09-08/",
     );
   });
 });

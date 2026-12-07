@@ -382,9 +382,10 @@ describe("strip markup and CSS", () => {
     );
   });
 
-  it("passes the Kreis into the map and keeps the filter bar", () => {
+  it("passes the Kreis into the map and uses the filter sheet", () => {
     expect(seite).toContain("kreis={state.kreis}");
-    expect(seite).toContain("<FilterBar");
+    expect(seite).toContain("<FilterBlatt");
+    expect(seite).not.toContain("<FilterBar");
   });
 
   it("draws the filtered Kreis or Quartier on the strip", () => {

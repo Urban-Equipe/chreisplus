@@ -45,12 +45,8 @@ describe("agenda rail CSS", () => {
     expect(css).toMatch(/\.agenda-rail__day\s*\{[^}]*white-space:\s*nowrap/s);
     expect(css).toContain(".agenda-rail__step");
     expect(css).toContain(".agenda-rail__days");
-    expect(css).toContain(".filter-bar__datum");
-    expect(css).toContain(".filter-bar__kalender");
-    expect(css).toMatch(/\.filter-bar__kalender\s*\{[^}]*border-radius:\s*0/s);
-    expect(css).toMatch(
-      /\.filter-bar__datum input\[type="date"\]\s*\{[^}]*border:\s*2px solid var\(--color-primary/s,
-    );
+    expect(css).not.toContain(".filter-bar__datum");
+    expect(css).not.toContain(".filter-bar__kalender");
     expect(css).toMatch(
       /\.agenda-rail__track:focus-within\s*~\s*\.agenda-rail__dial\s*\{[^}]*z-index:\s*0/s,
     );

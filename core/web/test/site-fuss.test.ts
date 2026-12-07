@@ -177,9 +177,9 @@ describe("SiteFuss", () => {
   });
 
   it("lets the filter bar rest on the footer without changing the search footer", () => {
-    const liste = readSrc("styles/liste.css");
-    expect(liste).toMatch(
-      /\.page-shell:has\(> \.site-fuss\):has\(\.kategorie-leiste\) > \.site-fuss\s*\{[^}]*margin-block-start:\s*0/s,
+    const filter = readSrc("styles/filter.css");
+    expect(filter).toMatch(
+      /\.page-shell:has\(> \.site-fuss\):has\(\.filter-leiste\) > \.site-fuss\s*\{/s,
     );
     const suche = readSrc("styles/suche.css");
     expect(suche).toMatch(

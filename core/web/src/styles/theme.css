@@ -19,6 +19,11 @@ html {
   }
 }
 
+/* why: Safari before 15.4 has no <dialog>; without this a closed dialog renders in the page. */
+dialog:not([open]) {
+  display: none;
+}
+
 body {
   color: var(--color-ink);
   background: var(--color-paper);
@@ -134,7 +139,6 @@ a {
   .abo-form button,
   .hervorheben button,
   .kreis-more,
-  .filter-bar__datum > button,
   .filter-bar__quartier summary
 ) {
   background: var(--color-primary, #000000);
@@ -156,7 +160,6 @@ a {
   .abo-form button,
   .hervorheben button,
   .kreis-more,
-  .filter-bar__datum > button,
   .filter-bar__quartier summary
 ):hover:not(:disabled),
 .filter-bar__quartier[open] summary {
@@ -171,8 +174,7 @@ a {
   .meldung-form button,
   .abo-form button,
   .hervorheben button,
-  .kreis-more,
-  .filter-bar__datum > button
+  .kreis-more
 ):disabled {
   cursor: default;
 }
@@ -188,7 +190,6 @@ a {
     .abo-blatt-dialog,
     .hervorheben button,
     .kreis-more,
-    .filter-bar__datum > button,
     .filter-bar__quartier summary
   ) {
     transition: none;
