@@ -230,7 +230,7 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(custom).toMatch(/name="von"[^>]*value=""/);
   });
 
-  it("sends Ressourcen reset to the Liste hub", async () => {
+  it("keeps Ressourcen reset on the Karte", async () => {
     const html = await renderBlatt({
       state: bare({ typ: "ressource", kategorien: ["essen"] }),
       base: "/",
@@ -242,7 +242,9 @@ describe("Filter sheet, bar, and sentence HTML", () => {
       "Nach Kreis/Quartier filtern",
       "Nach Thema filtern",
     ]);
-    expect(html).toContain('href="/de/liste/ressource/"');
+    expect(html).toContain(
+      '<a class="filter-blatt__reset" href="/de/karte/ressource/"',
+    );
   });
 
   it("renders the sentence values as dialog links", async () => {
@@ -337,5 +339,22 @@ describe("Filter sheet, bar, and sentence HTML", () => {
     expect(treff).not.toContain("Diese Auswahl abonnieren");
     expect(ressourcen).not.toContain("Diese Auswahl abonnieren");
     expect(agenda).toContain("Diese Auswahl abonnieren");
+  });
+
+  it("keeps reset on the map for Ressourcen and on the list page for the Ressourcen sections", async () => {
+    const resetOf = (html: string) =>
+      html.match(/<a class="filter-blatt__reset" href="([^"]*)"/)?.[1];
+    const karte = await renderBlatt({
+      state: bare({ typ: "ressource", kreis: 2 }),
+      base: "/",
+      mount: "karte",
+    });
+    const ressourcen = await renderBlatt({
+      state: bare({ typ: "ressource", kreis: 2 }),
+      base: "/",
+      mount: "ressourcen",
+    });
+    expect(resetOf(karte)).toBe("/de/karte/ressource/");
+    expect(resetOf(ressourcen)).toBe("/de/liste/ressource/");
   });
 });
