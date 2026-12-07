@@ -114,7 +114,7 @@ html:has(.karte-wrap--vollbild) .activity-day__date {
   outline-offset: 2px;
 }
 
-/* Narrow: title, then a full-bleed 480px strip, then the legend. Wide: the map is the page ground. */
+/* Narrow: title, then a full-bleed strip, then the legend. Wide: the map is the page ground. */
 .page-shell:has(.kreis-hero) {
   position: relative;
 }
@@ -145,7 +145,8 @@ html:has(.karte-wrap--vollbild) .activity-day__date {
 }
 
 .kreis-hero .karte-wrap--hero {
-  height: 480px;
+  /* Capped so the next section still peeks in on the first screen. */
+  height: clamp(220px, calc(100svh - 22rem), 300px);
   left: 0;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
@@ -236,7 +237,7 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
     );
     display: block;
     margin-top: calc(-1 * var(--kreis-kopf));
-    min-height: 620px;
+    min-height: var(--karte-hero-hoehe, 620px);
   }
 
   .start-hero.kreis-hero h1 {
@@ -244,7 +245,7 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
   }
 
   .kreis-hero .karte-wrap--hero {
-    height: 620px;
+    height: var(--karte-hero-hoehe, 620px);
     left: 50%;
     margin-left: 0;
     margin-right: 0;
@@ -257,19 +258,18 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
     background:
       linear-gradient(
         to bottom,
-        var(--color-paper, #fff) 110px,
-        transparent 190px
+        var(--color-paper, #fff) 96px,
+        transparent 120px
       ),
       linear-gradient(
         to bottom,
-        transparent 540px,
-        var(--color-paper, #fff) 620px
+        transparent calc(100% - 80px),
+        var(--color-paper, #fff) 100%
       ),
       linear-gradient(
         to right,
         var(--color-paper, #fff) 640px,
-        color-mix(in srgb, var(--color-paper, #fff) 60%, transparent) 720px,
-        transparent 820px
+        transparent 720px
       );
   }
 
@@ -280,12 +280,12 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
     width: 480px;
   }
 
-  /* Title at 226px plus the quartier line ends above 556px, so the legend stays there. */
+  /* Legend ends above the map's "i" and "Karte vergrössern" row (44px + 16px from the foot). */
   .kreis-legende {
     left: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-left, 0px));
     margin: 0;
     position: absolute;
-    top: 556px;
+    top: calc(var(--karte-hero-hoehe, 620px) - 96px);
   }
 }
 
@@ -295,12 +295,11 @@ html:has(.karte-wrap--vollbild) .kreis-legende {
 }
 
 .kreis-hero .karte-wrap--hero.karte-wrap--vollbild {
-  height: 100dvh;
-  inset: 0;
+  height: auto;
+  inset: var(--site-header-hoehe, 0px) 0 0;
   left: 0;
   margin: 0;
   position: fixed;
-  top: 0;
   transform: none;
   width: auto;
   z-index: 3;

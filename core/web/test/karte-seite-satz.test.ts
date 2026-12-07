@@ -142,12 +142,9 @@ describe("Karte sentence pages", () => {
 describe("Karte sentence position", () => {
   const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
 
-  it("places the sentence at 112px and 136px from 64rem, in the content column", () => {
+  it("shares the first grid row with the strip, above the map", () => {
     expect(css).toMatch(
-      /\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*top:\s*112px/s,
-    );
-    expect(css).toMatch(
-      /@media \(min-width:\s*64rem\)[\s\S]*\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*top:\s*136px/s,
+      /main > \.karte-wrap--streifen,\s*main > \.satz-kopf\[data-mount="karte"\]\s*\{[^}]*grid-row:\s*1/s,
     );
     expect(css).toMatch(
       /\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*z-index:\s*[2-5]/s,
@@ -157,12 +154,14 @@ describe("Karte sentence position", () => {
     );
   });
 
-  it("pads the card list to about 446px and 464px without changing the strip height", () => {
-    expect(css).toMatch(/446px/);
-    expect(css).toMatch(/464px/);
-    expect(css).toMatch(/\.karte-wrap--streifen\s*\{[^}]*height:\s*430px/s);
+  it("sizes the free map area under the sentence: 320px, 380px from 64rem", () => {
+    // why: the strip grows with the sentence, so the free area stays the same on every Kreis.
+    expect(css).toMatch(/--karte-frei:\s*320px/);
     expect(css).toMatch(
-      /@media \(min-width:\s*64rem\)[\s\S]*\.karte-wrap--streifen\s*\{[^}]*height:\s*440px/s,
+      /@media \(min-width:\s*64rem\)[\s\S]*--karte-frei:\s*380px/,
+    );
+    expect(css).toMatch(
+      /\.satz-kopf\[data-mount="karte"\]\s*\{[^}]*margin:\s*0 0 var\(--karte-frei/s,
     );
   });
 });

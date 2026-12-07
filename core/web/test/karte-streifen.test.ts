@@ -71,8 +71,8 @@ describe("strip camera", () => {
       }),
     ).toEqual({
       bearing: 78,
-      pitch: 62,
-      padding: { top: 255, right: 24, bottom: 24, left: 24 },
+      pitch: 30,
+      padding: { top: 24, right: 24, bottom: 72, left: 24 },
     });
     expect(
       stripCameraFor({
@@ -83,8 +83,8 @@ describe("strip camera", () => {
       }),
     ).toEqual({
       bearing: -12,
-      pitch: 55,
-      padding: { top: 271, right: 24, bottom: 24, left: 24 },
+      pitch: 20,
+      padding: { top: 16, right: 16, bottom: 72, left: 16 },
     });
   });
 
@@ -127,19 +127,19 @@ describe("strip camera", () => {
     ).toBe(0);
   });
 
-  it("keeps a projected pin below the fade plus its radius", () => {
+  it("keeps a projected pin below the measured fade plus its radius", () => {
     // why: padding stopped inside the paper fade, so the top pin was half covered, and the body margin started the strip at 24px.
     const pinRadius = 9;
     for (const width of [1440, 390]) {
+      const fadePx = 212;
       const camera = stripCameraFor({
         kreis: 2,
         canvasPx: width,
         config: zurichCamera,
         reducedMotion: false,
+        fadePx,
       });
-      expect(camera.padding.top).toBeGreaterThanOrEqual(
-        viewportFadePx(width, false) + pinRadius,
-      );
+      expect(camera.padding.top).toBeGreaterThanOrEqual(fadePx + pinRadius);
     }
     const css = readFileSync(join(webRoot, "src/styles/karte.css"), "utf8");
     expect(css).toMatch(
@@ -156,9 +156,9 @@ describe("strip camera", () => {
     });
     expect(stripFitBoundsOptions(camera)).toEqual({
       bearing: 78,
-      pitch: 62,
-      padding: { top: 255, right: 24, bottom: 24, left: 24 },
-      maxZoom: 16,
+      pitch: 30,
+      padding: { top: 24, right: 24, bottom: 72, left: 24 },
+      maxZoom: 15,
       duration: 0,
     });
   });
@@ -215,32 +215,21 @@ describe("strip markup and CSS", () => {
     "utf8",
   );
 
-  it("sizes the strip to 430px and 440px from 64rem, full bleed, out of flow", () => {
-    expect(css).toMatch(
-      /\.karte-wrap--streifen\s*\{[^}]*position:\s*absolute/s,
-    );
-    expect(css).toMatch(/\.karte-wrap--streifen\s*\{[^}]*top:\s*0/s);
+  it("runs the strip full bleed behind the sentence, as tall as the sentence plus the free area", () => {
     expect(css).toMatch(/\.karte-wrap--streifen\s*\{[^}]*width:\s*100vw/s);
-    expect(css).toMatch(/\.karte-wrap--streifen\s*\{[^}]*height:\s*430px/s);
     expect(css).toMatch(
-      /@media \(min-width:\s*64rem\)[\s\S]*\.karte-wrap--streifen\s*\{[^}]*height:\s*440px/s,
+      /\.karte-wrap--streifen\s*\{[^}]*align-self:\s*stretch/s,
     );
     expect(css).toMatch(/\.karte-wrap--streifen\s*\{[^}]*z-index:\s*[0-5]/s);
   });
 
-  it("fades paper over the top on an overlay, not a map layer", () => {
+  it("fades paper under the sentence on an overlay, not a map layer", () => {
     expect(css).toMatch(
-      /\.karte-wrap--streifen::before\s*\{[^}]*pointer-events:\s*none/s,
+      /\.satz-kopf\[data-mount="karte"\]::before\s*\{[^}]*pointer-events:\s*none/s,
     );
     expect(css).toMatch(
-      /\.karte-wrap--streifen::before\s*\{[^}]*var\(--color-paper,\s*#fff\)\s*222px/s,
+      /\.satz-kopf\[data-mount="karte"\]::before\s*\{[^}]*var\(--color-paper,\s*#fff\)\s*16px/s,
     );
-    expect(css).toMatch(/222px[\s\S]*240px[\s\S]*262px/);
-    expect(css).toMatch(
-      /@media \(min-width:\s*64rem\)[\s\S]*var\(--color-paper,\s*#fff\)\s*200px[\s\S]*222px[\s\S]*246px/s,
-    );
-    expect(css).toMatch(/55%/);
-    expect(css).not.toMatch(/karte-wrap--streifen::before[\s\S]*#ffffff/);
   });
 
   it("drops the old frame and 448px height from the shared canvas", () => {

@@ -211,9 +211,9 @@ export function setMapGestures(map: VollbildGestureMap, on: boolean): void {
   }
 }
 
-/** Fullscreen stays at 15. Closing restores the strip, which fits up to 16. */
-export function vollbildFitMaxZoom(open: boolean): number {
-  return open ? 15 : 16;
+/** Every map fits up to zoom 15, so a single place does not open at street level. */
+export function vollbildFitMaxZoom(_open: boolean): number {
+  return 15;
 }
 
 /** Visible label is “2D”. The rest names the action that aria-pressed will take. */
@@ -367,6 +367,8 @@ export type VollbildHandle = {
   selectAuswahl(ref: AuswahlRef): void;
   /** Closes the card, the fullscreen map stays. Back does the same. */
   closeAuswahl(): void;
+  /** Opens the fullscreen map, fitted as usual, then centred on `center`. */
+  openCentredOn(center: unknown): void;
 };
 
 type VollbildState = {
@@ -385,8 +387,6 @@ export function bindKarteVollbild(args: {
   map: VollbildMap;
   cameraFor: (context: "streifen" | "vollbild") => VollbildCamera;
   bounds: () => unknown;
-  /** Closed-strip zoom. Higher than the fit means the city floor. */
-  closedZoom?: (fittedZoom: number) => number;
   onOpenChange?: (open: boolean) => void;
   toggleGestures: boolean;
   reducedMotion: () => boolean;
@@ -398,6 +398,8 @@ export function bindKarteVollbild(args: {
   let savedScroll = 0;
   let scrollLocked = false;
   let previousTab: string | null = null;
+  /** A spot on the closed map that was clicked: the next open fit centres on it. */
+  let pendingCenter: unknown = null;
   let framing = false;
   let refit = 0;
   let idleWaits = 0;
@@ -459,12 +461,13 @@ export function bindKarteVollbild(args: {
       map.resize();
       const camera = args.cameraFor(open ? "vollbild" : "streifen");
       const area = args.bounds();
+      // Full screen runs from under the header to the bottom of the window.
+      const wrapBox = wrap.getBoundingClientRect();
       const canvasShort =
-        container.getBoundingClientRect().height < win.innerHeight - 1;
+        container.getBoundingClientRect().height < wrapBox.height - 1;
       if (
         open &&
-        (wrap.getBoundingClientRect().height < win.innerHeight - 1 ||
-          canvasShort) &&
+        (wrapBox.bottom < win.innerHeight - 1 || canvasShort) &&
         refit < 4
       ) {
         refit += 1;
@@ -477,8 +480,8 @@ export function bindKarteVollbild(args: {
       const duration = animate && !args.reducedMotion() ? 300 : 0;
       if (area) {
         const maxZoom = vollbildFitMaxZoom(open);
-        // cameraForBounds adds the current transform padding on top of the
-        // strip padding. Omitting it on easeTo keeps the fullscreen insets.
+        // fitBounds adds the current transform padding on top of the strip
+        // padding, so the fullscreen insets go before the closed fit.
         const noPadding = { top: 0, right: 0, bottom: 0, left: 0 };
         const currentPadding = open ? undefined : map.getPadding?.();
         if (
@@ -490,36 +493,13 @@ export function bindKarteVollbild(args: {
         ) {
           map.jumpTo({ padding: noPadding });
         }
-        const fitted = open
-          ? undefined
-          : map.cameraForBounds?.(area, { ...camera, maxZoom });
-        const zoom =
-          fitted && typeof fitted.zoom === "number"
-            ? args.closedZoom?.(fitted.zoom)
-            : undefined;
-        // The floor has to be the end of the close. The strip padding is
-        // already in the center, so the transform padding goes to zero.
-        if (
-          fitted &&
-          typeof fitted.zoom === "number" &&
-          zoom !== undefined &&
-          zoom > fitted.zoom
-        ) {
-          const target = {
-            center: fitted.center,
-            zoom,
-            bearing: camera.bearing,
-            pitch: camera.pitch,
-            padding: noPadding,
-          };
-          if (duration > 0) map.easeTo({ ...target, duration });
-          else map.jumpTo(target);
+        if (open && pendingCenter !== null) {
+          // Zoom of the usual fit, centre on the spot that was clicked.
+          map.fitBounds(area, { ...camera, maxZoom, duration: 0 });
+          map.easeTo({ center: pendingCenter, duration });
+          pendingCenter = null;
         } else {
           map.fitBounds(area, { ...camera, maxZoom, duration });
-          if (!open && args.closedZoom && map.getZoom) {
-            const raised = args.closedZoom(map.getZoom());
-            if (raised > map.getZoom()) map.jumpTo({ zoom: raised });
-          }
         }
         settled = true;
         return;
@@ -725,5 +705,10 @@ export function bindKarteVollbild(args: {
     auswahl: () => selection,
     selectAuswahl,
     closeAuswahl,
+    openCentredOn(center: unknown) {
+      if (open) return;
+      pendingCenter = center;
+      button.click();
+    },
   };
 }

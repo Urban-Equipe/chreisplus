@@ -113,7 +113,14 @@ const hinweis =
     : "Die interaktive Karte benötigt JavaScript. Die Liste darunter bleibt vollständig nutzbar.";
 ---
 
-<div class={wrapClass} data-karte-wrap>
+{/* A closed strip or hero map serves no one without sight: the filter
+    sentence, the legend and the list carry its content. It leaves the
+    accessibility tree and the tab order; full screen brings it back. */}
+<div
+  class={wrapClass}
+  data-karte-wrap
+  aria-hidden={strip || hero ? "true" : undefined}
+>
   <slot name="poster" />
   <p class="karte-js-hinweis">{hinweis}</p>
   {showLegend && (
@@ -215,7 +222,11 @@ const hinweis =
       </button>
     )}
   <details class="karte-attribution">
-    <summary class="karte-attribution__info" aria-label="Kartenquellen">
+    <summary
+      class="karte-attribution__info"
+      aria-label="Kartenquellen"
+      tabindex={strip || hero ? "-1" : undefined}
+    >
       <span aria-hidden="true">i</span>
     </summary>
     <p class="karte-attribution__text">

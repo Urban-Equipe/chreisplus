@@ -30,7 +30,6 @@ import { resolveMapPinColors, typeMarkerColors } from "../lib/karte/pin-colors";
 import { popupEntries } from "../lib/karte/popup";
 import {
   applyViewportCardFilter,
-  canvasCssSize,
   clickLeavesPinnedCard,
   dismissPinnedCard,
   dismissPinnedCardIfHidden,
@@ -209,14 +208,12 @@ export function overviewFrame(
   ];
 }
 
-/** The narrow city strip must not sit below the fullscreen city zoom. */
-export function narrowCityZoom(
-  fittedZoom: number,
-  cityZoom: number | null,
-  narrow: boolean,
-): number {
-  if (!narrow || cityZoom === null) return fittedZoom;
-  return Math.max(fittedZoom, cityZoom);
+/**
+ * Paper fade over a strip, in pixels from the map's top edge: it ends 16px
+ * under the filter sentence. No sentence, no fade.
+ */
+export function fadeBelowText(mapTop: number, textBottom: number): number {
+  return Math.max(0, Math.round(textBottom - mapTop + 16));
 }
 
 /**
@@ -430,6 +427,23 @@ export const CLUSTER_RADIUS_STOPS: readonly { min: number; radius: number }[] =
     { min: 200, radius: 26 },
   ];
 
+/** Narrow screens cap the disc at 36px, so a big count does not cover the city. */
+export const NARROW_CLUSTER_MAX_RADIUS = 18;
+
+/** The stops for one screen width. Capped stops that repeat a radius drop out. */
+export function clusterRadiusStops(
+  narrow: boolean,
+): readonly { min: number; radius: number }[] {
+  if (!narrow) return CLUSTER_RADIUS_STOPS;
+  const out: { min: number; radius: number }[] = [];
+  for (const stop of CLUSTER_RADIUS_STOPS) {
+    const radius = Math.min(stop.radius, NARROW_CLUSTER_MAX_RADIUS);
+    if (out.at(-1)?.radius === radius) continue;
+    out.push({ min: stop.min, radius });
+  }
+  return out;
+}
+
 const CLUSTER_STROKE = 2;
 const CLUSTER_MARKER_PIXEL_RATIO = 2;
 
@@ -445,8 +459,11 @@ function whenSelected(
   ];
 }
 
-function clusterIconStep(type: EntityTypeKey): ExpressionSpecification {
-  const [first, ...rest] = CLUSTER_RADIUS_STOPS;
+function clusterIconStep(
+  type: EntityTypeKey,
+  narrow: boolean,
+): ExpressionSpecification {
+  const [first, ...rest] = clusterRadiusStops(narrow);
   const step: (string | number | ExpressionSpecification)[] = [
     "step",
     ["get", "point_count"],
@@ -520,8 +537,9 @@ export function clusterMarkerImages(
   type: EntityTypeKey,
   fill: string,
   stroke: string,
+  narrow = false,
 ): { id: string; image: ClusterImage }[] {
-  const discs = CLUSTER_RADIUS_STOPS.map((stop) => ({
+  const discs = clusterRadiusStops(narrow).map((stop) => ({
     id: clusterMarkerImageId(type, stop.radius),
     image: clusterMarkerImage({
       fill,
@@ -552,6 +570,7 @@ export function clusterMarkerLayer(
   textColor: string,
   offset: [number, number],
   selected = false,
+  narrow = false,
 ): maplibregl.SymbolLayerSpecification {
   const shown = whenSelected(selected ? 1 : 0, selected ? 0 : 1);
   return {
@@ -562,7 +581,7 @@ export function clusterMarkerLayer(
     layout: {
       "icon-image": selected
         ? clusterSelectedImageId(type)
-        : clusterIconStep(type),
+        : clusterIconStep(type, narrow),
       "icon-size": 1,
       "icon-anchor": "center",
       "icon-allow-overlap": true,
@@ -570,7 +589,7 @@ export function clusterMarkerLayer(
       "icon-pitch-alignment": "viewport",
       "text-field": "{point_count}",
       "text-font": [CLUSTER_COUNT_FONT],
-      "text-size": 14,
+      "text-size": narrow ? 12 : 14,
       "text-anchor": "center",
       "text-allow-overlap": true,
       "text-ignore-placement": true,
@@ -965,6 +984,23 @@ type MapFocusTarget = {
   ): { focus(options?: FocusOptions): void } | null;
 };
 
+/**
+ * A closed strip or hero map is hidden from screen readers and the tab order.
+ * Opened full screen (with a mouse or touch), it comes back.
+ */
+export function setSmallMapHidden(
+  wrap: HTMLElement | null,
+  hidden: boolean,
+): void {
+  if (!wrap) return;
+  if (hidden) wrap.setAttribute("aria-hidden", "true");
+  else wrap.removeAttribute("aria-hidden");
+  const info = wrap.querySelector<HTMLElement>(".karte-attribution__info");
+  if (!info) return;
+  if (hidden) info.tabIndex = -1;
+  else info.removeAttribute("tabindex");
+}
+
 /** Closed strip and hero maps disable keyboard gestures, so the canvas leaves the tab order. */
 export function canvasTabIndex(keyboardOn: boolean): 0 | -1 {
   return keyboardOn ? 0 : -1;
@@ -1132,6 +1168,28 @@ export function mountKarte(opts: {
   const quartier = opts.quartier ?? null;
   const kamera = opts.kamera ?? { stadt: null, kreis: new Map() };
   const canvasPx = () => opts.container.clientWidth || window.innerWidth;
+  const wrapEl = opts.container.closest<HTMLElement>("[data-karte-wrap]");
+  /** The filter sentence over a strip. The fade ends 16px under it. */
+  const satzKopf = strip
+    ? document.querySelector<HTMLElement>('.satz-kopf[data-mount="karte"]')
+    : null;
+  const fadePx = (): number => {
+    if (!satzKopf || satzKopf.offsetParent === null) {
+      delete opts.container.dataset.karteFade;
+      return 0;
+    }
+    const mapTop = opts.container.getBoundingClientRect().top;
+    const fade = fadeBelowText(mapTop, satzKopf.getBoundingClientRect().bottom);
+    // The cards and the viewport list read it back from here.
+    opts.container.dataset.karteFade = String(fade);
+    return fade;
+  };
+  /** The filter bar lies over the bottom of the full-screen map. */
+  const filterBarPx = (): number => {
+    const bar = document.querySelector<HTMLElement>(".filter-leiste");
+    if (!bar || bar.offsetParent === null) return 0;
+    return bar.getBoundingClientRect().height;
+  };
   const stripCamera = () =>
     stripCameraFor({
       kreis,
@@ -1140,6 +1198,7 @@ export function mountKarte(opts: {
       config: kamera,
       reducedMotion: false,
       flat,
+      fadePx: fadePx(),
     });
   const heroCamera = () => {
     if (heroLayout === null) {
@@ -1163,22 +1222,11 @@ export function mountKarte(opts: {
       config: kamera,
       reducedMotion: false,
       flat,
+      fadePx: fadePx(),
+      coverBottomPx: filterBarPx(),
     });
   let areaBounds: [[number, number], [number, number]] | null = null;
   let cityBox: [[number, number], [number, number]] | null = null;
-  /** Narrow city strip: do not sit below the fullscreen city zoom. */
-  const closedStripZoom = (fittedZoom: number): number => {
-    if (kreis !== null || cityBox === null) return fittedZoom;
-    if (cameraWidthFor(canvasPx()) !== "schmal") return fittedZoom;
-    const full = vollbildCamera();
-    const floor = paddedFitZoom(
-      cityBox,
-      { width: window.innerWidth, height: window.innerHeight },
-      full.padding,
-      full.bearing,
-    );
-    return narrowCityZoom(fittedZoom, floor, true);
-  };
   let vollbild: ReturnType<typeof bindKarteVollbild> | null = null;
   /** Set where the cards are bound. The fullscreen map calls it once it is framed. */
   let showAuswahl: (ref: AuswahlRef | null) => void = () => {};
@@ -1241,7 +1289,10 @@ export function mountKarte(opts: {
   const zoomLimit = opts.zoomOutBounds ?? opts.initialBounds;
   // After the map is fullscreen-sized. The closed strip is shorter and would be clamped.
   const limitZoomOut = (open: boolean) => {
-    if (strip || hero) map.getCanvas().tabIndex = canvasTabIndex(open);
+    if (strip || hero) {
+      map.getCanvas().tabIndex = canvasTabIndex(open);
+      setSmallMapHidden(wrapEl, !open);
+    }
     if (!zoomLimit) return;
     if (!open) {
       map.setMaxBounds(null);
@@ -1347,7 +1398,6 @@ export function mountKarte(opts: {
         cameraFor: (context) =>
           context === "vollbild" ? vollbildCamera() : stripCamera(),
         bounds: () => areaBounds,
-        closedZoom: closedStripZoom,
         onOpenChange: limitZoomOut,
         toggleGestures: strip,
         reducedMotion: () =>
@@ -1425,10 +1475,7 @@ export function mountKarte(opts: {
     list != null && emptyNote != null
       ? () => {
           const container = map.getContainer();
-          const fullscreen =
-            container.getAttribute("data-karte-vollbild") === "true";
-          const cssWidth = canvasCssSize(map.getCanvas()).width;
-          const ring = viewportRing(map, viewportFadePx(cssWidth, fullscreen));
+          const ring = viewportRing(map, viewportFadePx(container));
           if (
             !ring.every(
               ([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat),
@@ -1505,6 +1552,7 @@ export function mountKarte(opts: {
       }
     }
     let stackBeforeId: string | undefined;
+    const narrow = cameraWidthFor(canvasPx()) === "schmal";
     for (const type of PIN_DRAW_ORDER) {
       const sourceId = pinSourceId(type);
       map.addSource(
@@ -1519,17 +1567,17 @@ export function mountKarte(opts: {
       );
       map.addLayer(selectedRingLayerSpec(type, primary, offset));
       if (clustered) {
-        for (const marker of clusterMarkerImages(type, fill, stroke)) {
+        for (const marker of clusterMarkerImages(type, fill, stroke, narrow)) {
           if (!map.hasImage(marker.id)) {
             map.addImage(marker.id, marker.image, {
               pixelRatio: CLUSTER_MARKER_PIXEL_RATIO,
             });
           }
         }
-        const cluster = clusterMarkerLayer(type, stroke, offset);
+        const cluster = clusterMarkerLayer(type, stroke, offset, false, narrow);
         if (stackBeforeId === undefined) stackBeforeId = cluster.id;
         map.addLayer(cluster);
-        map.addLayer(clusterMarkerLayer(type, stroke, offset, true));
+        map.addLayer(clusterMarkerLayer(type, stroke, offset, true, narrow));
       }
       const pins = unclusteredPinLayerSpec(
         type,
@@ -1587,8 +1635,6 @@ export function mountKarte(opts: {
       const framed = areaBounds ?? opts.initialBounds;
       if (!framed) return;
       map.fitBounds(framed, stripFitBoundsOptions(stripCamera()));
-      const zoom = closedStripZoom(map.getZoom());
-      if (zoom > map.getZoom()) map.jumpTo({ zoom });
     };
     if (!bounds.isEmpty()) {
       if (strip && vollbild?.isOpen()) {
@@ -1596,7 +1642,8 @@ export function mountKarte(opts: {
       } else if (strip) {
         fitClosedStrip();
       } else if (hero) {
-        const area = opts.initialBounds ?? bounds;
+        // Start: the pins inside the city. Kreis: its outline.
+        const area = areaBounds ?? opts.initialBounds ?? bounds;
         if (vollbild?.isOpen()) vollbild.frame(false);
         else map.fitBounds(area, stripFitBoundsOptions(heroCamera()));
       } else {
@@ -1657,7 +1704,10 @@ export function mountKarte(opts: {
           vollbild.frame(false);
           return;
         }
-        const area = opts.initialBounds ?? (bounds.isEmpty() ? null : bounds);
+        const area =
+          areaBounds ??
+          opts.initialBounds ??
+          (bounds.isEmpty() ? null : bounds);
         if (area) map.fitBounds(area, stripFitBoundsOptions(heroCamera()));
       });
     }
@@ -1931,6 +1981,10 @@ export function mountKarte(opts: {
         window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       );
     };
+    /** A click on empty small map opens it full screen, centred on that spot. */
+    const openFullscreenAt = (point: { x: number; y: number }) => {
+      vollbild?.openCentredOn(map.unproject([point.x, point.y]));
+    };
     const openAt = (point: { x: number; y: number }, fromKeyboard: boolean) => {
       const hasLayer = (id: string) => map.getLayer(id) !== undefined;
       const clusters = presentLayerIds(clusterLayerIds, hasLayer);
@@ -1962,7 +2016,12 @@ export function mountKarte(opts: {
       const clicked = hits.find(
         (candidate) => candidate.geometry.type === "Point",
       );
-      if (clicked?.geometry.type !== "Point") return;
+      if (clicked?.geometry.type !== "Point") {
+        if (!fromKeyboard && (strip || hero) && !fullscreenNow()) {
+          openFullscreenAt(point);
+        }
+        return;
+      }
       openingPopup = true;
       queueMicrotask(() => {
         openingPopup = false;

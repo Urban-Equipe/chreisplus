@@ -51,8 +51,8 @@ export function cameraWidthFor(canvasPx: number): "breit" | "schmal" {
   return canvasPx >= 1024 ? "breit" : "schmal";
 }
 
-/** MapLibre clamps pitch to 60 unless this is raised. The wide strip is 62. */
-export const STRIP_MAX_PITCH = 85;
+/** MapLibre's default ceiling. Every map stays at or under 30°. */
+export const STRIP_MAX_PITCH = 60;
 
 export const STRIP_MAP_GESTURES = {
   interactive: true,
@@ -70,13 +70,20 @@ export function vollbildCameraFor(args: {
   config: CameraConfig;
   reducedMotion: boolean;
   flat?: boolean;
+  fadePx?: number;
+  coverBottomPx?: number;
 }): { bearing: number; pitch: number; padding: CameraPadding } {
   return cameraFor(
     { kreis: args.kreis, quartier: args.quartier },
     "vollbild",
     cameraWidthFor(args.canvasPx),
     args.config,
-    { reducedMotion: args.reducedMotion, flat: args.flat },
+    {
+      reducedMotion: args.reducedMotion,
+      flat: args.flat,
+      fadePx: args.fadePx,
+      coverBottomPx: args.coverBottomPx,
+    },
   );
 }
 
@@ -87,13 +94,20 @@ export function stripCameraFor(args: {
   config: CameraConfig;
   reducedMotion: boolean;
   flat?: boolean;
+  fadePx?: number;
+  coverBottomPx?: number;
 }): { bearing: number; pitch: number; padding: CameraPadding } {
   return cameraFor(
     { kreis: args.kreis, quartier: args.quartier },
     "streifen",
     cameraWidthFor(args.canvasPx),
     args.config,
-    { reducedMotion: args.reducedMotion, flat: args.flat },
+    {
+      reducedMotion: args.reducedMotion,
+      flat: args.flat,
+      fadePx: args.fadePx,
+      coverBottomPx: args.coverBottomPx,
+    },
   );
 }
 
@@ -105,13 +119,20 @@ export function heroCameraFor(args: {
   config: CameraConfig;
   reducedMotion: boolean;
   flat?: boolean;
+  fadePx?: number;
+  coverBottomPx?: number;
 }): { bearing: number; pitch: number; padding: CameraPadding } {
   return cameraFor(
     { kreis: args.kreis, quartier: args.quartier },
     args.layout,
     cameraWidthFor(args.canvasPx),
     args.config,
-    { reducedMotion: args.reducedMotion, flat: args.flat },
+    {
+      reducedMotion: args.reducedMotion,
+      flat: args.flat,
+      fadePx: args.fadePx,
+      coverBottomPx: args.coverBottomPx,
+    },
   );
 }
 
@@ -130,7 +151,7 @@ export function stripFitBoundsOptions(camera: {
     bearing: camera.bearing,
     pitch: camera.pitch,
     padding: { ...camera.padding },
-    maxZoom: 16,
+    maxZoom: 15,
     duration: 0,
   };
 }

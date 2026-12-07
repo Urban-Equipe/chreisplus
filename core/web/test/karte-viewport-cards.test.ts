@@ -123,18 +123,14 @@ const TRAPEZOID_RING: [number, number][] = [
 ];
 
 describe("viewportFadePx", () => {
-  it("returns 0 in fullscreen", () => {
-    expect(viewportFadePx(800, true)).toBe(0);
-    expect(viewportFadePx(1200, true)).toBe(0);
+  it("reads the measured fade from the container", () => {
+    expect(viewportFadePx({ dataset: { karteFade: "212" } })).toBe(212);
   });
 
-  it("returns 246 when the strip is at least 64rem wide", () => {
-    expect(viewportFadePx(1024, false)).toBe(246);
-    expect(viewportFadePx(2000, false)).toBe(246);
-  });
-
-  it("returns 262 on a narrow strip", () => {
-    expect(viewportFadePx(1023, false)).toBe(262);
+  it("returns 0 without a fade, in fullscreen hero maps and for junk values", () => {
+    expect(viewportFadePx({ dataset: {} })).toBe(0);
+    expect(viewportFadePx({ dataset: { karteFade: "-4" } })).toBe(0);
+    expect(viewportFadePx({ dataset: { karteFade: "abc" } })).toBe(0);
   });
 });
 
@@ -179,7 +175,7 @@ describe("viewportRing", () => {
         return { lng: x / 100, lat: y / 100 };
       },
     };
-    viewportRing(map, viewportFadePx(800, false));
+    viewportRing(map, viewportFadePx({ dataset: { karteFade: "262" } }));
     expect(calls).toEqual([
       [0, 262],
       [800, 262],
@@ -607,7 +603,6 @@ describe("viewport card markup", () => {
     expect(client).toContain("idsInPolygon");
     expect(client).toContain("viewportRing");
     expect(client).toContain("viewportFadePx");
-    expect(client).toContain("canvasCssSize");
     expect(client).not.toContain("getBounds");
     expect(client).toContain("applyViewportCardFilter");
     expect(client).toContain("revealPinnedCard");

@@ -381,18 +381,11 @@ export type AuswahlMap = {
   jumpTo(camera: { center: LngLat }): unknown;
 };
 
-/** Fullscreen header fade ends at transparent: 246px from 64rem, 262px below. */
-const VOLLBILD_FADE_WIDE = 246;
-const VOLLBILD_FADE_NARROW = 262;
-
-/**
- * Space at the top the card keeps clear. `viewportFadePx` is 0 in fullscreen
- * because it also counts the viewport ring there. The card still has to stay
- * out from under the paper fade of the fullscreen header.
- */
-export function auswahlTopInset(widthPx: number, fullscreen: boolean): number {
-  if (!fullscreen) return viewportFadePx(widthPx, false);
-  return widthPx >= 1024 ? VOLLBILD_FADE_WIDE : VOLLBILD_FADE_NARROW;
+/** Space at the top the card keeps clear: the measured paper fade, if any. */
+export function auswahlTopInset(container: {
+  dataset: Record<string, string | undefined>;
+}): number {
+  return viewportFadePx(container);
 }
 
 /** A hidden or zero-height filter bar does not cover the map. */
@@ -555,7 +548,7 @@ export function bindAuswahl(args: {
         card: { w: dialog.offsetWidth, h: dialog.offsetHeight },
         viewport: { w: viewport.width, h: viewport.height },
         insets: {
-          top: auswahlTopInset(viewport.width, fullscreen),
+          top: auswahlTopInset(container),
           bottom: filterLeisteInset(),
         },
         wide,
@@ -801,7 +794,7 @@ export function bindOrtKarte(args: {
       card: { w: cardWidth, h: height },
       viewport,
       insets: {
-        top: auswahlTopInset(viewport.w, fullscreen),
+        top: auswahlTopInset(container),
         bottom: leisteInset(),
       },
       wide,

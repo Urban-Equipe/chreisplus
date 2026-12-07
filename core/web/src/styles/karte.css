@@ -285,31 +285,39 @@ body:has(.karte-wrap--vollbild) {
   position: relative;
 }
 
+/*
+ * The strip and the filter sentence share the first grid row. The sentence
+ * sets its height (its own height plus the free area as bottom margin), the
+ * map stretches to it, so the map always starts under the header and the
+ * pins get the same free area however many lines the sentence takes.
+ */
+main:has(> .karte-wrap--streifen) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  --karte-frei: 320px;
+}
+
+main > .karte-wrap--streifen,
+main > .satz-kopf[data-mount="karte"] {
+  grid-row: 1;
+  grid-column: 1;
+}
+
 .karte-wrap--streifen {
-  position: absolute;
-  top: 0;
-  left: 50%;
+  position: relative;
   z-index: 1;
+  align-self: stretch;
   width: 100vw;
-  height: 430px;
-  margin: 0;
-  transform: translateX(-50%);
+  margin: 0 calc(50% - 50vw);
   touch-action: pan-y;
 }
 
-.karte-wrap--streifen::before {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    var(--color-paper, #fff) 0,
-    var(--color-paper, #fff) 222px,
-    color-mix(in srgb, var(--color-paper, #fff) 55%, transparent) 240px,
-    transparent 262px
-  );
+.karte-wrap--streifen:not(.karte-wrap--vollbild) .maplibregl-canvas-container,
+.karte-wrap--hero:not(.karte-wrap--vollbild) .maplibregl-canvas-container,
+.karte-wrap--streifen:not(.karte-wrap--vollbild) .maplibregl-canvas,
+.karte-wrap--hero:not(.karte-wrap--vollbild) .maplibregl-canvas {
+  /* A click anywhere opens the map full screen. */
+  cursor: pointer;
 }
 
 .karte-wrap--streifen .karte-canvas,
@@ -437,18 +445,8 @@ body:has(.karte-wrap--vollbild) {
 }
 
 @media (min-width: 64rem) {
-  .karte-wrap--streifen {
-    height: 440px;
-  }
-
-  .karte-wrap--streifen::before {
-    background: linear-gradient(
-      to bottom,
-      var(--color-paper, #fff) 0,
-      var(--color-paper, #fff) 200px,
-      color-mix(in srgb, var(--color-paper, #fff) 55%, transparent) 222px,
-      transparent 246px
-    );
+  main:has(> .karte-wrap--streifen) {
+    --karte-frei: 380px;
   }
 }
 
@@ -544,9 +542,17 @@ body:has(.karte-wrap--vollbild) {
   }
 }
 
+/*
+ * Wide hero: 620px, but never so tall that the next section drops below the
+ * first screen. 96px of it always shows.
+ */
+:root {
+  --karte-hero-hoehe: clamp(520px, calc(100svh - 96px), 620px);
+}
+
 @media (min-width: 64rem) {
   .karte-wrap--hero {
-    height: 620px;
+    height: var(--karte-hero-hoehe);
   }
 }
 
@@ -570,31 +576,37 @@ body:has(.karte-wrap--vollbild) {
 }
 
 .satz-kopf[data-mount="karte"] {
-  position: absolute;
+  position: relative;
   z-index: 2;
-  top: 112px;
-  right: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-right, 0px));
-  left: max(clamp(1rem, 3vw, 1.5rem), env(safe-area-inset-left, 0px));
-  margin: 0;
+  align-self: start;
+  margin: 0 0 var(--karte-frei, 320px);
+  padding-top: 1.5rem;
+}
+
+/* The paper fade over the map: solid behind the sentence, clear 16px under it. */
+.satz-kopf[data-mount="karte"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--site-header-hoehe, 0px));
+  bottom: -16px;
+  left: calc(50% - 50vw);
+  right: calc(50% - 50vw);
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    transparent 0,
+    var(--color-paper, #fff) 16px
+  );
 }
 
 .page-shell:has(.satz-titel[data-mount="karte"]) > main > .karte-ergebnisse {
-  margin-top: calc(
-    446px -
-    0.75rem -
-    8.5rem *
-    96.19 / 175.45 -
-    var(--kopf-luft, 0px)
-  );
+  margin-top: 1.5rem;
 }
 
 @media (min-width: 64rem) {
   .satz-kopf[data-mount="karte"] {
-    top: 136px;
-  }
-
-  .page-shell:has(.satz-titel[data-mount="karte"]) > main > .karte-ergebnisse {
-    margin-top: calc(464px - 0.75rem - 8rem * 96.19 / 175.45 - 1px);
+    padding-top: 3.25rem;
   }
 }
 
@@ -604,7 +616,6 @@ html:has(.karte-wrap--vollbild) {
 }
 
 html:has(.karte-wrap--vollbild) .satz-kopf {
-  position: absolute;
   z-index: 5;
 }
 
@@ -615,13 +626,14 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
   z-index: 4;
 }
 
+/* Full screen runs from the header down. Only the filter sentence keeps a fade. */
 .karte-wrap--streifen.karte-wrap--vollbild {
   position: fixed;
-  inset: 0;
+  inset: var(--site-header-hoehe, 0px) 0 0;
   /* Above card quartier markers (z-index 2). Header 6, sentence 5, filter 4 stay on top. */
   z-index: 3;
   width: auto;
-  height: 100dvh;
+  height: auto;
   margin: 0;
   transform: none;
   touch-action: none;
@@ -629,27 +641,7 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
 
 .karte-wrap--streifen.karte-wrap--vollbild::before,
 .karte-wrap--hero.karte-wrap--vollbild::before {
-  content: "";
-  background: linear-gradient(
-    to bottom,
-    var(--color-paper, #fff) 0,
-    var(--color-paper, #fff) 222px,
-    color-mix(in srgb, var(--color-paper, #fff) 55%, transparent) 240px,
-    transparent 262px
-  );
-}
-
-@media (min-width: 64rem) {
-  .karte-wrap--streifen.karte-wrap--vollbild::before,
-  .karte-wrap--hero.karte-wrap--vollbild::before {
-    background: linear-gradient(
-      to bottom,
-      var(--color-paper, #fff) 0,
-      var(--color-paper, #fff) 200px,
-      color-mix(in srgb, var(--color-paper, #fff) 55%, transparent) 222px,
-      transparent 246px
-    );
-  }
+  content: none;
 }
 
 .karte-wrap--streifen.karte-wrap--vollbild .karte-canvas {
@@ -699,10 +691,10 @@ html:has(.karte-wrap--vollbild) .filter-leiste {
 
 .karte-wrap--hero.karte-wrap--vollbild {
   position: fixed;
-  inset: 0;
+  inset: var(--site-header-hoehe, 0px) 0 0;
   z-index: 3;
   width: auto;
-  height: 100dvh;
+  height: auto;
   margin: 0;
   transform: none;
   touch-action: none;
