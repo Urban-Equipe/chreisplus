@@ -1,0 +1,56 @@
+id: kath-hoengg
+name: Agenda Katholische Kirche Heilig Geist Höngg
+organisation:
+  name: Katholische Kirche Heilig Geist Höngg
+  website: https://kathhoengg.ch
+adapter: crawl
+url: https://kathhoengg.ch/agenda/
+frequenz: taeglich
+entitaet: aktivitaet
+# Verowa: the agenda page loads its list in batches of JSON, the list's HTML
+# in "content"; a batch past the last one is empty.
+pagination:
+  url_template: "https://kathhoengg.ch/wp-json/verowa/v1/agenda_event/{n}/"
+  start: 1
+  json_content: content
+external_id: id
+item_selector: .event_list_item
+selectors:
+  id: "::attr(data-id)"
+  karte_datum: "::attr(data-date)"
+  zeit: .time
+  title: .event_title
+  url: .event_date a::attr(href)
+  ort: .event_location
+# Activities only: services and prayer, faith groups, rehearsals, the
+# sacrament courses (Unti, Firmung, Erstkommunion), team-internal dates and
+# cancelled dates are left out.
+skip_records:
+  field: title
+  pattern: '(?i)^entf|eucharist|gottesdienst|anbetung|rosenkranz|^maiandacht|rorate|christmette|solemnitas|abendgebet|gebetstag|wallfahrt|versöhnung|karfreitag|osternacht|osterfeier|gründonnerstag|palmsonntag|segnungsfeier|friedenslicht|taufe|firm|erstkommunion|\bunti\b|probe|^gp\b|glaubenskreis|bibelgespräch|kontemplation|mystik|fastengruppe|pfarrei-team|dankeschön|einpacken|kirchgemeindeversammlung|krippenspiel|gestaltung|jubilarenfest|freiwilligenfest|grillabend'
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - const: "Ort:"
+      - path: ort
+    separator: " "
+  weblokalisierung: url
+  adresse:
+    lookup: ort
+    values:
+      Kirche: Limmattalstrasse 146, 8049 Zürich
+      Pfarreizentrum: Limmattalstrasse 146, 8049 Zürich
+      Saal 2: Limmattalstrasse 146, 8049 Zürich
+      Start im Foyer des Pfarreizentrums: Limmattalstrasse 146, 8049 Zürich
+      Ref. Kirche Höngg: Am Wettingertobel 38, 8049 Zürich
+      reformierte Kirche Höngg: Am Wettingertobel 38, 8049 Zürich
+      Sonnegg, Lounge: Bauherrenstrasse 53, 8049 Zürich
+      Pflegezentrum Bombach: Limmattalstrasse 371, 8049 Zürich
+    default: null
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

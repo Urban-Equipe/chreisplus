@@ -92,6 +92,9 @@ class CrawlFollow:
     selectors: dict[str, str]
     exclude: tuple[str, ...]
     required: bool
+    # read every detail page on every run, also when the listing is unchanged:
+    # for sources whose dates live only on the detail page
+    refetch: bool = False
 
 
 @dataclass(frozen=True)
@@ -176,6 +179,28 @@ class GeoConfig:
 
 
 @dataclass(frozen=True)
+class SplitTermine:
+    """Turn one crawled record with a written date list into one per date.
+
+    ``liste`` names the field with the list ("2026 24./31. OKTOBER ...").
+    Each copy gets ``karte_datum`` (the date as dd.mm.yyyy, so the date step
+    adds the ``zeit`` field's clock) and ``termin_id``: the ``key`` field's
+    value and the ISO date, for use as ``external_id``.
+    """
+
+    liste: str
+    key: str
+
+
+@dataclass(frozen=True)
+class SkipRecords:
+    """Drop crawled records whose ``field`` matches the regex ``pattern``."""
+
+    field: str
+    pattern: str
+
+
+@dataclass(frozen=True)
 class Source:
     id: str
     name: str
@@ -213,3 +238,7 @@ class Source:
     fotos: LocalFotos | None = None
     # ics only: IANA zone the feed's wall-clock times really are in.
     zeitzone: str | None = None
+    # crawl only: one record per date of a written date list
+    split_termine: SplitTermine | None = None
+    # crawl only: records left out before any detail page is read
+    skip_records: SkipRecords | None = None

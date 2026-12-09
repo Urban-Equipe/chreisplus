@@ -2,10 +2,22 @@ from pathlib import Path
 
 import pytest
 
-from chreisplus.adapters.crawl import FollowPrior, _extract_page, listing_fingerprint
+from chreisplus.adapters.crawl import (
+    FollowPrior,
+    _extract_page,
+    listing_fingerprint,
+    skip_records,
+    split_termine,
+)
 from chreisplus.adapters.files import get_payload as real_get_payload
 from chreisplus.adapters.registry import fetch, fetch_batch
-from chreisplus.register.models import CrawlEnrichment, CrawlFollow, Source
+from chreisplus.register.models import (
+    CrawlEnrichment,
+    CrawlFollow,
+    SkipRecords,
+    Source,
+    SplitTermine,
+)
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
@@ -1300,3 +1312,83 @@ def test_datum_join_leaves_two_entries_on_one_day_alone(tmp_path: Path):
     batch = fetch_batch(_datum_src(), tmp_path)
 
     assert [row.get("zeit") for row in batch.records] == [None, None]
+
+
+ROWS = (
+    "<div class='row'><h2>Freitag 11.12.2026 - Apéro</h2></div>"
+    "<div class='row'><div class='text'><p>Am 11. Dezember<br>Zeit: 16 Uhr</p></div></div>"
+    "<div class='row'><h2>Freitag 05.02.2027 - Konzert</h2></div>"
+)
+
+
+def test_next_reads_the_row_after_the_item():
+    rows = _extract_page(
+        ROWS.encode(),
+        ".row:has(h2)",
+        {
+            "title": "h2",
+            "text": "::next(.text)",
+            "html": "::next-html(.text)",
+        },
+        page_url="https://example.org/",
+    )
+
+    # like any plain selector, <br> joins without a space; ::next-html keeps it
+    assert rows[0]["text"] == "Am 11. DezemberZeit: 16 Uhr"
+    assert rows[0]["html"] == "<p>Am 11. Dezember<br>Zeit: 16 Uhr</p>"
+    # the last heading has no row after it
+    assert rows[1]["text"] is None
+
+
+def test_next_with_a_second_suffix_is_invalid():
+    with pytest.raises(ValueError, match="invalid selector"):
+        _extract_page(
+            ROWS.encode(),
+            ".row",
+            {"x": "::next(a::attr(href))"},
+            page_url="https://example.org/",
+        )
+
+
+def test_split_termine_makes_one_record_per_date():
+    records = [
+        {
+            "url": "https://example.org/a",
+            "termine": "2026 24./31. OKTOBER",
+            "zeit": "19 Uhr",
+        },
+        {"url": "https://example.org/b", "termine": None},
+        {"url": None, "termine": "2026 7. NOVEMBER"},
+    ]
+
+    out = split_termine(records, SplitTermine(liste="termine", key="url"))
+
+    assert out == [
+        {
+            "url": "https://example.org/a",
+            "zeit": "19 Uhr",
+            "karte_datum": "24.10.2026",
+            "termin_id": "https://example.org/a|2026-10-24",
+        },
+        {
+            "url": "https://example.org/a",
+            "zeit": "19 Uhr",
+            "karte_datum": "31.10.2026",
+            "termin_id": "https://example.org/a|2026-10-31",
+        },
+    ]
+
+
+def test_skip_records_drops_matching_titles():
+    records = [
+        {"title": "Eucharistiefeier"},
+        {"title": "Turnen 60+"},
+        {"title": "Probe Cantata Prima"},
+        {"title": None},
+    ]
+
+    out = skip_records(
+        records, SkipRecords(field="title", pattern="(?i)eucharist|probe")
+    )
+
+    assert out == [{"title": "Turnen 60+"}, {"title": None}]

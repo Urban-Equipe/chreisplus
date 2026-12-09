@@ -1,0 +1,29 @@
+id: maennerchor-hoengg
+name: Auftritte Männerchor Höngg
+organisation:
+  name: Männerchor Höngg
+  website: https://maennerchor-hoengg.ch
+adapter: crawl
+url: https://maennerchor-hoengg.ch/events/
+frequenz: taeglich
+entitaet: aktivitaet
+# no page per event: date and title name it
+external_id: id
+item_selector: table.mch-events-table tbody tr
+selectors:
+  id: "td.date-col, .event-title::texts(|)"
+  karte_datum: td.date-col
+  zeit: td.time-col
+  title: .event-title
+  details: .event-details
+mapping:
+  titel: title
+  beschreibung: details
+  weblokalisierung:
+    const: https://maennerchor-hoengg.ch/events/
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

@@ -1,0 +1,37 @@
+id: frauenchor-hoengg
+name: Konzerte Frauenchor Höngg
+organisation:
+  name: Frauenchor Höngg
+  website: https://www.frauenchorhoengg.ch
+adapter: crawl
+url: https://www.frauenchorhoengg.ch/aktuelles/konzerte
+frequenz: taeglich
+entitaet: aktivitaet
+# no page per concert: the heading names it
+external_id: title
+# one row per concert programme: left the dates and venue ("Konzert: 10. April
+# 2027 - 19 Uhr & 11. April 2027 17 Uhr ref. Kirche Höngg"), right the heading
+# and text. A row that lists several dates is read at its first date.
+item_selector: main .cd-row:has(h3)
+selectors:
+  title: h3
+  karte_datum: .cd-col:first-child .cd-block[data-block-type="0"]
+  termine: .cd-col:first-child .cd-block[data-block-type="0"] .cd-block-content::html
+  detail: .cd-col:last-child .cd-block[data-block-type="0"] .cd-block-content::html
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - path: termine
+        transform: html_text
+      - path: detail
+        transform: html_text
+    separator: "\n"
+  weblokalisierung:
+    const: https://www.frauenchorhoengg.ch/aktuelles/konzerte
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

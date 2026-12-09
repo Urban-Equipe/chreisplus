@@ -337,6 +337,10 @@
         "required": {
           "type": "boolean",
           "description": "Aggregate guard, not a per-record flag. true fails the whole source before any upsert when at least one primary record has a usable follow URL and zero follow pages were successfully read. Individual missing URLs or fetch failures stay non-fatal warnings. false keeps the listing even when every follow fetch fails."
+        },
+        "refetch": {
+          "type": "boolean",
+          "description": "true reads every detail page on every run. Use it when the detail page holds data, such as dates, that can change while the listing stays the same. Default false skips a detail page whose listing entry is unchanged."
         }
       }
     },
@@ -498,6 +502,26 @@
       "type": "array",
       "items": {"type": "string", "minLength": 1}
     },
+    "split_termine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["liste", "key"],
+      "description": "Crawl only. Turns a record whose field `liste` holds a written date list into one record per date. Each copy gets `karte_datum` (dd.mm.yyyy) and `termin_id` (the `key` field's value, a pipe and the ISO date); use `external_id: termin_id`. A record without a usable date is dropped.",
+      "properties": {
+        "liste": {"type": "string", "minLength": 1},
+        "key": {"type": "string", "minLength": 1}
+      }
+    },
+    "skip_records": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "pattern"],
+      "description": "Crawl only. Drops every listing record whose field `field` matches the regular expression `pattern` (Python syntax, searched anywhere in the value; use (?i) to ignore case), before detail pages are read.",
+      "properties": {
+        "field": {"type": "string", "minLength": 1},
+        "pattern": {"type": "string", "minLength": 1}
+      }
+    },
     "exclude_ids": {
       "type": "array",
       "uniqueItems": true,
@@ -524,7 +548,12 @@
           "required": ["url_template"],
           "properties": {
             "url_template": {"type": "string", "minLength": 1},
-            "start": {"type": "integer", "minimum": 1}
+            "start": {"type": "integer", "minimum": 1},
+            "json_content": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Each page is a JSON object; read the HTML from this key. Paging stops at the first page without items."
+            }
           }
         },
         {
@@ -572,7 +601,9 @@
           "pagination": false,
           "enrichments": false,
           "follow": false,
-          "exclude": false
+          "exclude": false,
+          "split_termine": false,
+          "skip_records": false
         }
       }
     },

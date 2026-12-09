@@ -987,6 +987,28 @@ def test_follow_second_run_skips_detail_and_keeps_beschreibung(tmp_path: Path):
     assert later["beschreibung"] == yoga["beschreibung"]
 
 
+def test_follow_refetch_reads_unchanged_detail_again(tmp_path: Path):
+    instance, fixtures = _follow_instance(tmp_path)
+    write_quelle(
+        instance,
+        "prog.yml",
+        FOLLOW_YML.replace("  required: ", "  refetch: true\n  required: ", 1),
+    )
+
+    run(instance, fixtures_dir=fixtures, force=True, now=NOW)
+    assert "gratis" in _prog_yoga(instance)["beschreibung"]["de"]
+    (fixtures / "detail.html").write_text(
+        "<div class='partial'><p>neue Daten</p></div>", encoding="utf-8"
+    )
+    code, report = run(
+        instance, fixtures_dir=fixtures, force=True, now=NOW + timedelta(hours=1)
+    )
+
+    assert code == 0
+    assert source_by_id(report, "prog")["status"] == "ok"
+    assert "neue Daten" in _prog_yoga(instance)["beschreibung"]["de"]
+
+
 def test_follow_without_selectors_hash_refetches_once(tmp_path: Path):
     instance, fixtures = _follow_instance(tmp_path)
     run(instance, fixtures_dir=fixtures, force=True, now=NOW)

@@ -6,6 +6,7 @@ from chreisplus.transform.termine import (
     TerminError,
     apply_occurrences,
     apply_termine,
+    termin_liste_daten,
     titel_ohne_termin,
 )
 
@@ -667,3 +668,49 @@ def test_mixed_occurrences_summary():
 def test_empty_occurrences_raises():
     with pytest.raises(TerminError, match="no usable dates"):
         apply_occurrences([])
+
+
+def test_named_date_without_space_after_the_dot():
+    result = apply_termine(termine_html=None, karte_datum="3.Dezember 2026")
+    assert result.start == "2026-12-03T00:00:00+01:00"
+
+
+def test_compact_date_attribute_dates_the_clock_after_it():
+    result = apply_termine(
+        termine_html=None, karte_datum="20261209 17.30\u201318.00\xa0Uhr"
+    )
+    assert result.start == "2026-12-09T17:30:00+01:00"
+    assert result.ende == "2026-12-09T18:00:00+01:00"
+
+
+def test_compact_date_gives_way_to_a_full_date_after_it():
+    result = apply_termine(
+        termine_html=None, karte_datum="20270210 10. Februar bis 14. M\u00e4rz 2027"
+    )
+    assert result.start == "2027-02-10T00:00:00+01:00"
+    assert result.ende == "2027-03-14T00:00:00+01:00"
+
+
+def test_termin_liste_reads_every_date_under_its_year_heading():
+    text = "Hauptnavigation 2026 24./31. OKTOBER 14. NOVEMBER 2027 06./13. MÄRZ"
+
+    assert termin_liste_daten(text) == [
+        date(2026, 10, 24),
+        date(2026, 10, 31),
+        date(2026, 11, 14),
+        date(2027, 3, 6),
+        date(2027, 3, 13),
+    ]
+
+
+def test_termin_liste_without_year_rolls_forward_and_drops_repeats():
+    days = termin_liste_daten(
+        "14. November 14. November 9. Januar", today=date(2026, 12, 9)
+    )
+
+    assert days == [date(2027, 11, 14), date(2027, 1, 9)]
+
+
+def test_termin_liste_empty_or_without_dates():
+    assert termin_liste_daten(None) == []
+    assert termin_liste_daten("Termine folgen") == []

@@ -366,7 +366,7 @@ def _run_source(
             )
     entity_index = load_index(instance_dir, source.entitaet, source.id)
     follow_prior: dict[str, FollowPrior] | None = None
-    if source.follow is not None:
+    if source.follow is not None and not source.follow.refetch:
         try:
             all_fingerprints = load_follow_fingerprints(instance_dir)
         except ValueError as exc:
