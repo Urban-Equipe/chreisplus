@@ -18,6 +18,7 @@ import {
   jsonLd,
   mapFeatures,
   pagefindBundleText,
+  stripFilterSentenceScripts,
   stripUmamiScripts,
   webRoot,
 } from "./helpers/build-harness";
@@ -363,10 +364,10 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(agendaResponse.status).toBe(200);
       const agenda = await agendaResponse.text();
       expectSiteKopf(agenda);
-      expect(agenda).toMatch(/<h1>\s*Agenda\s*<\/h1>/);
-      expect(agenda).not.toMatch(
-        /<h1 class="visually-hidden">\s*Agenda\s*<\/h1>/,
-      );
+      // The filter sentence is the page's one visible heading.
+      expect(agenda).toContain('<h1 class="satz-titel" data-mount="agenda"');
+      expect(agenda.match(/<h1[\s>]/g)).toHaveLength(1);
+      expect(agenda).not.toMatch(/<h1 class="visually-hidden"/);
       expect(agenda).not.toContain("Stand: 01.09.2026, 10:30");
       expect(agenda).not.toContain('datetime="2026-09-01T08:30:00.000Z"');
       expect(agenda).toMatch(
@@ -383,7 +384,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(agenda).toContain('class="abo-panel"');
       expect(agenda).toContain('class="site-fuss"');
       expect(agenda).toContain('href="/de/kalender/filter/aktivitaet/"');
-      assertNoClientJs(agenda);
+      assertNoClientJs(stripFilterSentenceScripts(agenda));
 
       const heuteAgendaResponse = await fetchSsr(
         server.origin,
@@ -439,18 +440,16 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       );
       expect(treffAgendaResponse.status).toBe(200);
       const treffAgenda = await treffAgendaResponse.text();
-      expect(ansichtHtml(treffAgenda)).toContain("Agenda");
+      // why: Agenda pages carry the filter sentence and the Filterleiste; the
+      // Ansicht switch and the old FilterBar time chips are gone.
+      expect(treffAgenda).toContain(
+        '<h1 class="satz-titel" data-mount="agenda"',
+      );
+      expect(treffAgenda).toContain('class="filter-leiste"');
+      expect(treffAgenda).not.toContain('aria-label="Ansicht"');
+      expect(heuteAgenda).not.toContain('aria-label="Ansicht"');
       expect(ansichtHtml(heuteListe)).not.toContain("Liste");
-      const heuteAgendaFilter = heuteAgenda.slice(
-        heuteAgenda.indexOf('aria-label="Filter"'),
-      );
-      const heuteAgendaBar = heuteAgenda.slice(
-        heuteAgenda.indexOf('class="filter-bar"'),
-        heuteAgenda.indexOf("data-agenda-rail"),
-      );
-      expect(heuteAgendaBar).not.toContain(">Heute<");
-      expect(heuteAgendaBar).not.toContain(">Dieses Wochenende<");
-      expect(heuteAgendaFilter).not.toContain('<span aria-current="page">');
+      expect(heuteAgenda).not.toContain('class="filter-bar"');
 
       const heuteKarteResponse = await fetchSsr(
         server.origin,
