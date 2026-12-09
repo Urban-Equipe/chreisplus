@@ -268,6 +268,15 @@ export function stripHervorhebenFormModuleScripts(html: string): string {
   return html.replace(HERVORHEBEN_FORM_MODULE_SCRIPT, "");
 }
 
+// The filter sentence (SatzTitel) and its Filter-Blatt enhance a page that
+// already works without JS: the sentence links jump to the sheet.
+const FILTER_SENTENCE_SCRIPTS =
+  /<script\b[^>]*\btype=["']module["'][^>]*\bsrc="[^"]*(?:SatzTitel|FilterBlatt)\.astro_astro_type_script[^"]*"[^>]*>\s*<\/script>|<script\b[^>]*\bid="filter-blatt-meta"[^>]*\btype="application\/json"[^>]*>[\s\S]*?<\/script>/gi;
+
+export function stripFilterSentenceScripts(html: string): string {
+  return html.replace(FILTER_SENTENCE_SCRIPTS, "");
+}
+
 export function assertNoClientJs(html: string) {
   const withoutAllowed = stripSiteHeaderModuleScripts(
     stripHervorhebenFormModuleScripts(
