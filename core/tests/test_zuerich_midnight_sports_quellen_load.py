@@ -1,5 +1,8 @@
+import shutil
 from dataclasses import replace
 from pathlib import Path
+
+import pytest
 
 from chreisplus.adapters.registry import fetch
 from chreisplus.register.loader import load_quelle_file
@@ -85,3 +88,14 @@ def test_midnight_sports_rows_get_clock_place_and_description():
     assert sihlfeld_march["start"] == "2027-03-20T20:00:00+01:00"
     assert sihlfeld_march["ende"] == "2027-03-20T23:00:00+01:00"
     assert len({doc["id"] for doc in documents}) == len(documents)
+
+
+def test_midnight_sports_fails_when_a_standort_page_is_missing(tmp_path: Path):
+    # Without its page a Standort has no dates; a run that went on would
+    # delete its stored Saturdays, so the fetch fails and they are kept.
+    fixtures = tmp_path / "fixtures"
+    shutil.copytree(FIXTURES / "midnight-sports", fixtures / "midnight-sports")
+    (fixtures / "midnight-sports" / "midnight-sports-sihlfeld.html").unlink()
+
+    with pytest.raises(ValueError, match="split_termine"):
+        fetch(_source(), fixtures)

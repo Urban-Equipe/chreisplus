@@ -115,6 +115,14 @@ def fetch_batch(
         )
         issues.extend(follow_issues)
     if source.split_termine is not None:
+        failed = [issue for issue in issues if issue.kind == "follow_failed"]
+        if failed:
+            # A record whose detail page failed has no date list, so its
+            # dates would be missing and the run would delete the stored ones.
+            raise ValueError(
+                f"crawl split_termine: {len(failed)} detail page(s) could not be "
+                "fetched; keeping the stored dates"
+            )
         records = split_termine(records, source.split_termine)
     return AdapterBatch(
         records=records,
