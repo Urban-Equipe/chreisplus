@@ -1,0 +1,35 @@
+id: wuemmetfaescht
+name: Höngger Wümmetfäscht
+organisation:
+  name: Höngger Wümmetfäscht
+  website: https://www.wuemmetfaescht.ch
+adapter: crawl
+url: https://www.wuemmetfaescht.ch/
+frequenz: woechentlich
+entitaet: aktivitaet
+# the next festival as one entry: the home page names it and its days
+# ("47. Höngger Wümmetfäscht", "22. – 24. September 2028"). The programme
+# page is per year and only out shortly before the festival.
+external_id: title
+item_selector: .kt-inside-inner-col:has(h1)
+selectors:
+  title: h1
+  karte_datum: h2
+mapping:
+  titel: title
+  beschreibung:
+    const: >-
+      Das grosse Quartierfest in Zürich-Höngg mit Markt, Beizen, Bühnen,
+      Weinbau, Jugend- und Kinderangeboten rund um Kirchplatz, Ackerstein- und
+      Bauherrenstrasse.
+  weblokalisierung:
+    const: https://www.wuemmetfaescht.ch/
+  adresse:
+    const: Ackersteinstrasse, 8049 Zürich
+defaults:
+  kategorien:
+    - treffen
+    - essen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

@@ -15,10 +15,20 @@ from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig
 from chreisplus.adapters.result import AdapterBatch
 from chreisplus.issues import RecordIssue
-from chreisplus.register.models import CrawlEnrichment, CrawlFollow, Source
+from chreisplus.register.models import (
+    CrawlEnrichment,
+    CrawlFollow,
+    SkipRecords,
+    Source,
+    SplitTermine,
+)
 from chreisplus.store.identity import upsert_key
 from chreisplus.transform.mapping import get_by_dotted_path
-from chreisplus.transform.termine import TerminError, apply_termine
+from chreisplus.transform.termine import (
+    TerminError,
+    apply_termine,
+    termin_liste_daten,
+)
 
 MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
@@ -30,11 +40,12 @@ _PLUS_ROOT = re.compile(r"^::plus-root\((.+)\)\s*$")
 _TEXTS = re.compile(r"^(.*?)::texts\((.*)\)\s*$")
 _LABELED = re.compile(r"^(.*?)::labeled\((.+)\)\s*$")
 _STYLE_URL = re.compile(r"^(.*)::style-url\s*$")
+_NEXT = re.compile(r"^::next(?P<html>-html)?\((?P<css>.+)\)\s*$")
 _CSS_URL = re.compile(r"url\(\s*(['\"]?)(?P<url>[^'\")]+)\1\s*\)")
 _DATED_ITEM = re.compile(r"\d{1,2}\.")
 _SUFFIX_TOKEN = re.compile(
     r"::(?:html-except\(|html(?!-)|attr\(|following\(|preceding\(|plus-root\("
-    r"|texts\(|labeled\(|style-url)"
+    r"|texts\(|labeled\(|style-url|next\(|next-html\()"
 )
 _STATED_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _LINE_BREAK = re.compile(r"<br\s*/?>|</(?:p|div|li|h[1-6])\s*>", flags=re.IGNORECASE)
@@ -76,6 +87,8 @@ def fetch_batch(
     follow_prior: Mapping[str, FollowPrior] | None = None,
 ) -> AdapterBatch:
     records = _fetch_primary(source, fixtures_dir, http)
+    if source.skip_records is not None:
+        records = skip_records(records, source.skip_records)
     issues: list[RecordIssue] = []
     skipped_follow: tuple[str, ...] = ()
     followed_ok: dict[str, str] = {}
@@ -101,12 +114,45 @@ def fetch_batch(
             follow_prior=follow_prior or {},
         )
         issues.extend(follow_issues)
+    if source.split_termine is not None:
+        records = split_termine(records, source.split_termine)
     return AdapterBatch(
         records=records,
         issues=issues,
         skipped_follow=skipped_follow,
         followed_ok=followed_ok,
     )
+
+
+def skip_records(
+    records: list[dict[str, Any]], skip: SkipRecords
+) -> list[dict[str, Any]]:
+    """Leave out the records whose ``skip.field`` matches ``skip.pattern``."""
+    pattern = re.compile(skip.pattern)
+    return [
+        record
+        for record in records
+        if not pattern.search(str(record.get(skip.field) or ""))
+    ]
+
+
+def split_termine(
+    records: list[dict[str, Any]], split: SplitTermine
+) -> list[dict[str, Any]]:
+    """One record per date of each record's written date list."""
+    out: list[dict[str, Any]] = []
+    for record in records:
+        key = _join_key(record.get(split.key))
+        if key is None:
+            continue
+        for day in termin_liste_daten(record.get(split.liste)):
+            copy = {
+                name: value for name, value in record.items() if name != split.liste
+            }
+            copy["karte_datum"] = day.strftime("%d.%m.%Y")
+            copy["termin_id"] = f"{key}|{day.isoformat()}"
+            out.append(copy)
+    return out
 
 
 def _fetch_primary(
@@ -136,6 +182,8 @@ def _fetch_primary(
             raise ValueError(f"crawl pagination cycle at {url}")
         seen.add(url)
         html = get_payload(url, fixtures_dir, http)
+        if pagination.get("json_content"):
+            html = _json_content(html, pagination["json_content"], url)
         page_rows = _extract_page(
             html,
             source.item_selector,
@@ -156,6 +204,21 @@ def _fetch_primary(
         if url is not None and pages >= MAX_PAGES:
             raise ValueError(f"crawl pagination exceeded {MAX_PAGES} pages")
     return rows
+
+
+def _json_content(body: bytes, key: str, url: str) -> bytes:
+    try:
+        payload = json.loads(body)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError(f"crawl page {url} is not JSON") from exc
+    if not isinstance(payload, dict):
+        raise TypeError(f"crawl page {url} is not a JSON object")
+    content = payload.get(key)
+    if content is None:
+        return b""
+    if not isinstance(content, str):
+        raise TypeError(f"crawl page {url}: {key} is not a string")
+    return content.encode()
 
 
 def parse_ajax_posts(html: bytes) -> tuple[str, str]:
@@ -788,10 +851,41 @@ def _style_url(node: Any, page_url: str) -> str | None:
     return urljoin(page_url, value)
 
 
+def _next_field(node: Any, css: str, as_html: bool) -> str | None:
+    """``css`` inside the element right after the item.
+
+    Page builders often put an event's heading in one row and its text in the
+    next, so the text belongs to the item before it. Only the next element
+    sibling is read; nothing further.
+    """
+    sibling = node.next
+    while sibling is not None and (
+        not sibling.tag or sibling.tag.startswith(("-", "_"))
+    ):
+        sibling = sibling.next
+    if sibling is None:
+        return None
+    try:
+        found = sibling.css(css)
+    except Exception as exc:
+        raise ValueError(f"invalid selector {css!r}") from exc
+    if not found:
+        return None
+    if as_html:
+        return _inner_html(found[0]).strip() or None
+    text = found[0].text(deep=True) or ""
+    return re.sub(r"\s+", " ", text).strip() or None
+
+
 def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     stripped = spec.strip()
     if len(_SUFFIX_TOKEN.findall(stripped)) > 1:
         raise ValueError(f"invalid selector {spec!r}")
+    following_row = _NEXT.fullmatch(stripped)
+    if following_row:
+        return _next_field(
+            node, following_row.group("css").strip(), bool(following_row.group("html"))
+        )
     html_except = _HTML_EXCEPT.fullmatch(stripped)
     if html_except:
         css = html_except.group(1).strip()

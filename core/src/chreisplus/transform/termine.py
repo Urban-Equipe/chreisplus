@@ -73,8 +73,9 @@ _CLOCK_STOP = re.compile(
     r"\b(?!(?:uhr|um|zeit|bis)\b)[A-Za-zÄÖÜäöü]{3,}",
     re.IGNORECASE,
 )
+# "3. Dezember", "3 Dezember" and "3.Dezember" (no space after the dot)
 _NAMED_DATE = re.compile(
-    r"(?P<day>\d{1,2})\.?\s+(?P<month>[A-Za-zäöüÄÖÜ]+)\.?(?:\s+(?P<year>\d{4}))?"
+    r"(?P<day>\d{1,2})(?:\.\s*|\s+)(?P<month>[A-Za-zäöüÄÖÜ]+)\.?(?:\s+(?P<year>\d{4}))?"
 )
 _RECURRENCE = re.compile(r"\b(?:jeweils|jeden|jede)\b", re.IGNORECASE)
 _MONTHS = {
@@ -215,10 +216,27 @@ def _parse_fallback(value: str | None) -> datetime | None:
     return _as_zurich(parsed)
 
 
+_COMPACT_DATE = re.compile(
+    r"(?P<year>(?:19|20)\d{2})(?P<month>[01]\d)(?P<day>[0-3]\d)(?!\d)"
+)
+_FULL_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+
+
 def _parse_karte_datum(value: str | None, *, today: date) -> TerminResult | None:
     if not value or not value.strip():
         return None
-    text = html.unescape(value).replace("\xa0", " ")
+    text = html.unescape(value).replace("\xa0", " ").strip()
+    compact = _COMPACT_DATE.match(text)
+    if compact is not None:
+        # A leading yyyymmdd (a data-date attribute) dates the clock after it;
+        # when the rest names its own full date ("1.–23. Dezember 2026"), the
+        # rest is the more exact one.
+        rest = text[compact.end() :]
+        if _FULL_YEAR.search(rest):
+            own = _parse_karte_datum(rest, today=today)
+            if own is not None and own.start is not None:
+                return own
+        text = f"{int(compact['day'])}.{int(compact['month'])}.{compact['year']}{rest}"
     dates = list(_KARTE_DATE.finditer(text))
     if dates:
         return _numeric_span(text, dates)
@@ -771,3 +789,37 @@ def _date_prefix_end(text: str) -> int | None:
     if not saw_date or cut == 0:
         return None
     return cut
+
+
+_LIST_TOKEN = re.compile(
+    r"(?P<year>(?<!\d)(?:19|20)\d{2}(?!\d))"
+    r"|(?P<days>(?<![\d.])\d{1,2}\.(?:\s*/\s*\d{1,2}\.)*)\s*(?P<month>[A-Za-zÄÖÜäöü]+)",
+)
+
+
+def termin_liste_daten(value: str | None, *, today: date | None = None) -> list[date]:
+    """Every date of a written list, in page order, without repeats.
+
+    "2026 24./31. OKTOBER 14. NOVEMBER 2027 16. JANUAR" is four days. A year
+    heading holds for the dates after it; a date before any year rolls forward
+    to its next occurrence. Words that are not months are skipped.
+    """
+    if not value or not value.strip():
+        return []
+    text = html.unescape(value).replace("\xa0", " ")
+    reference = today or datetime.now(_ZURICH).date()
+    year: int | None = None
+    days: list[date] = []
+    for token in _LIST_TOKEN.finditer(text):
+        if token.group("year"):
+            year = int(token.group("year"))
+            continue
+        month = _MONTHS.get(token.group("month").lower())
+        if month is None:
+            continue
+        for raw_day in re.findall(r"\d{1,2}", token.group("days")):
+            day = int(raw_day)
+            on = _safe_date(year or _next_year(month, day, reference), month, day)
+            if on is not None and on.date() not in days:
+                days.append(on.date())
+    return days

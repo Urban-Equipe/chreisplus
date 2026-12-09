@@ -18,7 +18,9 @@ from chreisplus.register.models import (
     LocalFotos,
     MediaConfig,
     MediaLimits,
+    SkipRecords,
     Source,
+    SplitTermine,
     StaticImageMediaConfig,
 )
 from chreisplus.transform.validate import validate_quelle
@@ -40,6 +42,24 @@ def _load_enrichments(raw: dict) -> tuple[CrawlEnrichment, ...]:
     )
 
 
+def _load_skip_records(raw: dict) -> SkipRecords | None:
+    item = raw.get("skip_records")
+    if item is None:
+        return None
+    try:
+        re.compile(item["pattern"])
+    except re.error as exc:
+        raise ValueError(f"skip_records.pattern is not a valid regex: {exc}") from exc
+    return SkipRecords(field=item["field"], pattern=item["pattern"])
+
+
+def _load_split_termine(raw: dict) -> SplitTermine | None:
+    item = raw.get("split_termine")
+    if item is None:
+        return None
+    return SplitTermine(liste=item["liste"], key=item["key"])
+
+
 def _load_follow(raw: dict) -> CrawlFollow | None:
     item = raw.get("follow")
     if item is None:
@@ -49,6 +69,7 @@ def _load_follow(raw: dict) -> CrawlFollow | None:
         selectors=dict(item["selectors"]),
         exclude=tuple(item.get("exclude") or ()),
         required=item["required"],
+        refetch=bool(item.get("refetch", False)),
     )
 
 
@@ -319,6 +340,8 @@ def load_quelle_file(path: Path) -> Source:
         variants=_load_variants(raw),
         merge=raw.get("merge"),
         zeitzone=_load_zeitzone(raw),
+        split_termine=_load_split_termine(raw),
+        skip_records=_load_skip_records(raw),
     )
 
 

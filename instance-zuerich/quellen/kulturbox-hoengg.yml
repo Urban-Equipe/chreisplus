@@ -1,0 +1,42 @@
+id: kulturbox-hoengg
+name: Veranstaltungen KulturBox Höngg
+organisation:
+  name: KulturBox Höngg
+  website: https://www.kulturbox-hoengg.ch
+adapter: crawl
+url: https://www.kulturbox-hoengg.ch/
+frequenz: taeglich
+entitaet: aktivitaet
+# no page per event: the heading ("Freitag 11.12.2026 - Höngger Adventsapéro")
+# names it
+external_id: title
+# each event is a heading row followed by a row with picture and text
+item_selector: main .cd-row:has(h2)
+selectors:
+  title: h2
+  # date only: the time sits in the running text ("Zeit: 16–20 Uhr",
+  # "Start: 19:30 Uhr") and stays in the description
+  karte_datum: h2
+  detail: ::next-html(.cd-block[data-block-type="0"] .cd-block-content)
+  tickets: ::next(.cd-block[data-block-type="27"])
+mapping:
+  titel:
+    path: title
+    transform: titel_ohne_termin
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung:
+    const: https://www.kulturbox-hoengg.ch/
+  # "Ort: Ref. Kirchgemeindehaus Höngg, Ackersteinstrasse 190, 8049 Zürich"
+  adresse:
+    match:
+      path: detail
+      transform: html_text
+    pattern: "Ort:\\s*([^\\n]+)"
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

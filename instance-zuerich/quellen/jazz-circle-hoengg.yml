@@ -1,0 +1,50 @@
+id: jazz-circle-hoengg
+name: Jazz Events Jazz Circle Höngg
+organisation:
+  name: Jazz Circle Höngg
+  website: https://www.jazzinhoengg.ch
+adapter: crawl
+url: https://www.jazzinhoengg.ch/Jahresprogramm.html
+frequenz: taeglich
+entitaet: aktivitaet
+# not every event has its own page yet, so title and date name it
+external_id: id
+item_selector: div.event-div
+selectors:
+  id: "td .large, td .emphasize::texts(|)"
+  title: td .large
+  karte_datum: td .emphasize
+  url: a[href*="_Events/"]::attr(href)
+  detail: .invisible-div::html-except(button)
+follow:
+  url: url
+  required: false
+  # the address falls back to Grünwald when there is no event page, so a
+  # skipped page would change it: read the dozen pages every run
+  refetch: true
+  selectors:
+    # "Donnerstag, 5. Februar 2026 von 19:30 bis 22 Uhr"
+    zeit: .header-place-date
+    # Restaurant Grünwald or Gesundheitszentrum Bombach
+    adresse: .header-place-date a
+mapping:
+  titel: title
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung:
+    coalesce:
+      - url
+      - const: https://www.jazzinhoengg.ch/Jahresprogramm.html
+  # the programme page: first Thursday of the month in the Gartenschüür of
+  # Restaurant Grünwald unless the event page names another place
+  adresse:
+    coalesce:
+      - adresse
+      - const: Regensdorferstrasse 237, 8049 Zürich
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

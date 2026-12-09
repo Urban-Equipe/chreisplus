@@ -1,0 +1,30 @@
+id: musikverein-hoengg
+name: Konzerte Musikverein Zürich-Höngg
+organisation:
+  name: Musikverein Zürich-Höngg
+  website: https://hoenggermusik.ch
+adapter: crawl
+url: https://hoenggermusik.ch/konzerte-2/
+frequenz: taeglich
+entitaet: aktivitaet
+# no page per concert, and titles repeat ("Sommerkonzert"): the first cell
+# with title, date and time names it
+external_id: id
+item_selector: table.concerttable tr
+selectors:
+  # "Neujahrskonzert 2027 Sa 23.01.2027 20:00 – 22:00"
+  id: td:nth-child(1)
+  title: td:nth-child(1) b
+  karte_datum: td:nth-child(1)
+  ort: td:nth-child(2)
+mapping:
+  titel: title
+  weblokalisierung:
+    const: https://hoenggermusik.ch/konzerte-2/
+  adresse: ort
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

@@ -1,0 +1,51 @@
+id: midnight-sports
+name: Midnight-Sports OJA
+organisation:
+  name: Midnight-Sports (OJA Offene Jugendarbeit Zürich)
+  website: https://www.oja.ch/einrichtungen/midnight-sports/
+adapter: crawl
+url: https://www.oja.ch/einrichtungen/midnight-sports/
+frequenz: taeglich
+entitaet: aktivitaet
+# one record per Standort and Samstag: each Standort page lists the season's
+# dates under year headings ("2026 24./31. OKTOBER 14. NOVEMBER 2027 ...")
+external_id: termin_id
+# the overview grid also lists the team; only Standort tiles link to a
+# midnight-sports-… page
+item_selector: .vc_grid-item:has(h4 a[href*="midnight-sports-"])
+selectors:
+  title: h4 a
+  url: h4 a::attr(href)
+  adresse: .wk-staffGridContent
+follow:
+  url: url
+  required: true
+  # the dates live only on the Standort page and change while the overview
+  # stays the same
+  refetch: true
+  selectors:
+    termine: ".vc_row.vc_inner .wpb_text_column p::texts( )"
+    # <h3>Wann</h3><p>Samstags, 19-22 Uhr</p>
+    zeit: h3::labeled(Wann)
+    was: h3::labeled(Was)
+split_termine:
+  liste: termine
+  key: url
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - const: >-
+          Offene Turnhalle am Samstagabend für Jugendliche von 12 bis 20 Jahren.
+          Gratis, ohne Anmeldung.
+      - was
+    separator: "\n"
+  weblokalisierung: url
+  adresse: adresse
+defaults:
+  kategorien:
+    - spielen
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
