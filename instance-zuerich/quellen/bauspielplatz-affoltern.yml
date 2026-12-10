@@ -1,0 +1,45 @@
+id: bauspielplatz-affoltern
+name: Programm Bauspielplatz Zürich-Affoltern
+organisation:
+  name: Bauspielplatz Zürich-Affoltern
+  website: https://www.bauspielspass.ch
+  adresse: Fronwaldstrasse 2, 8046 Zürich
+adapter: crawl
+url: https://www.bauspielspass.ch/programm.html
+frequenz: taeglich
+entitaet: aktivitaet
+# the Jahresprogramm lists one card per Themennachmittag: "<emoji> Titel · Sa. 11. April 2026"
+external_id: id
+item_selector: .event-grid .card:has(h3)
+selectors:
+  id: h3
+  heading: h3
+  karte_datum: h3
+  detail: "p::texts( )"
+  image: img::attr(src)
+mapping:
+  titel:
+    match: heading
+    pattern: '^[^\w„«]*([^·]+?)\s*·'
+  beschreibung: detail
+  weblokalisierung:
+    const: https://www.bauspielspass.ch/programm.html
+  adresse:
+    const: Fronwaldstrasse 2, 8046 Zürich
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [spielen, machen]
+  zielgruppen: [kinder]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

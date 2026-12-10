@@ -1,0 +1,39 @@
+id: waldlabor-treffpunkt
+name: Waldlabor Zürich
+organisation:
+  name: Waldlabor Zürich
+  website: https://www.waldlabor.ch
+  adresse: Wolfgang-Pauli-Strasse 14, 8093 Zürich
+adapter: manuell
+url: https://www.waldlabor.ch/entdecken
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+# Lern- und Forschungswald auf dem Hönggerberg; the public Anlässe start at the ETH Campus Info
+records:
+  - id: waldlabor
+    titel: Waldlabor Zürich
+    beschreibung: >-
+      Öffentlich zugängliches Freiluft-Labor auf dem Hönggerberg: Der Kulturwald
+      kann auf eigene Faust erkundet werden, dazu gibt es Führungen und Anlässe.
+    adresse: Stefano-Franscini-Platz 5, 8093 Zürich
+    website: https://www.waldlabor.ch/entdecken
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  adresse: adresse
+  weblokalisierung: website
+  slug:
+    const: waldlabor-zuerich
+defaults:
+  kategorien: [lernen, spielen]
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

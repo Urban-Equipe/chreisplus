@@ -1,0 +1,40 @@
+id: repair-cafe-recreazzz
+name: Offene Reparaturwerkstatt ReCreaZZZ
+organisation:
+  name: ReCreaZZZ
+  website: https://www.recreazzz.repair
+  adresse: Neue Hard 12, 8005 Zürich
+adapter: crawl
+# repair-cafe.ch lists the dated Montag sessions of the Reparaturwerkstatt on
+# its Café page; recreazzz.repair itself only states the weekly rhythm in text
+url: https://www.repair-cafe.ch/repaircafe/recreazzz-reparaturwerkstatt/
+frequenz: taeglich
+entitaet: aktivitaet
+# the URL carries the date ("…/offene-reparaturwerkstatt-2/?date=14.12.2026")
+external_id: url
+item_selector: "#eventlist .teaser_box"
+selectors:
+  title: h2
+  url: a.img_outer::attr(href)
+  karte_datum: .events_date
+follow:
+  url: url
+  required: true
+  selectors:
+    detail: ".inner_rcdetails_content::html"
+    zeit: ".cafeAddressLine::labeled(Uhrzeit:)"
+mapping:
+  titel: title
+  weblokalisierung: url
+  beschreibung:
+    path: detail
+    transform: html_text
+  adresse:
+    const: Neue Hard 12, 8005 Zürich
+  treffpunkt_id:
+    const: tp_recreazzz
+defaults:
+  kategorien: [machen, treffen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

@@ -216,6 +216,25 @@ def _parse_fallback(value: str | None) -> datetime | None:
     return _as_zurich(parsed)
 
 
+_DATE_ONLY = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def as_local_iso(value: object, zone: str) -> object:
+    """A start/ende without a UTC offset, read as wall-clock time in ``zone``.
+
+    A date-only value (an all-day date) has no clock and stays as it is.
+    """
+    if not isinstance(value, str) or _DATE_ONLY.fullmatch(value.strip()):
+        return value
+    try:
+        parsed = datetime.fromisoformat(value.strip())
+    except ValueError:
+        return value
+    if parsed.tzinfo is not None:
+        return value
+    return parsed.replace(tzinfo=ZoneInfo(zone)).isoformat(timespec="seconds")
+
+
 _COMPACT_DATE = re.compile(
     r"(?P<year>(?:19|20)\d{2})(?P<month>[01]\d)(?P<day>[0-3]\d)(?!\d)"
 )

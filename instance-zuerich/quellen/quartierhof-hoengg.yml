@@ -1,0 +1,48 @@
+id: quartierhof-hoengg
+name: Events Quartierhof Höngg
+organisation:
+  name: Quartierhof Höngg
+  website: https://www.quartierhof-hoengg.ch
+  adresse: Regensdorferstrasse 189, 8049 Zürich
+adapter: crawl
+url: https://www.quartierhof-hoengg.ch/aktuelles
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+# "Nächste Events" are the featured tiles; the news list below is past.
+item_selector: .layout_short.featured
+selectors:
+  title: h3 a
+  url: h3 a::attr(href)
+  start: time::attr(datetime)
+mapping:
+  titel: title
+  weblokalisierung: url
+  start: start
+  adresse:
+    const: Regensdorferstrasse 189, 8049 Zürich
+  beschreibung:
+    path: detail
+    transform: html_text
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+follow:
+  url: url
+  required: false
+  selectors:
+    detail: .mod_newsreader .ce_text::html
+    image: ".enclosure a::attr(href)"
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 50
+    max_total_bytes: 104857600
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
