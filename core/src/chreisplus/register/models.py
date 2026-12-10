@@ -226,6 +226,8 @@ class Source:
     media: MediaConfig | HttpImagesMediaConfig | StaticImageMediaConfig | None = None
     query: str | None = None
     records_path: str | None = None
+    # rest only: dotted path to the next page's URL in each response
+    next_link: str | None = None
     adapter_timeout_s: float | None = None
     records: tuple[dict[str, Any], ...] = ()
     exclude: tuple[str, ...] = ()

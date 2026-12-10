@@ -15,14 +15,14 @@ item_selector: li[data-hook="events-card"]
 selectors:
   title: a[data-hook="title"]
   url: a[data-hook="title"]::attr(href)
-  karte_datum: '[data-hook="ev-short-date-location"]'
-  teaser: ".PLst2a"
+  # full date with clock ("10. Dez. 2026, 14:00 – 17:00"), so the event keeps
+  # its time even if the detail page cannot be read
+  karte_datum: '[data-hook="ev-full-date-location"]'
 follow:
   url: url
   selectors:
     # <meta property="og:image">, the card only has a 147 px thumbnail
     image: 'meta[property="og:image"]::attr(content)'
-    karte_datum: '[data-hook="event-full-date"]'
     ort: '[data-hook="event-full-location"]'
     detail: '[data-hook="event-description"]::html'
   required: false

@@ -331,6 +331,7 @@ def load_quelle_file(path: Path) -> Source:
         fotos=_load_fotos(raw, path),
         query=raw.get("query"),
         records_path=raw.get("records_path"),
+        next_link=raw.get("next_link"),
         adapter_timeout_s=raw.get("adapter_timeout_s"),
         records=tuple(raw.get("records") or ()),
         exclude=tuple(raw.get("exclude") or ()),

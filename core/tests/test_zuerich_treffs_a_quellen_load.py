@@ -65,6 +65,8 @@ def test_schenkhaus_skips_ranges_and_closing_days_and_reads_clean_titles():
     ]
     assert documents[0]["start"] == "2026-12-11T19:00:00+01:00"
     assert documents[1]["start"] == "2026-12-17T18:00:00+01:00"
+    assert documents[0]["ende"] == "2026-12-11T22:00:00+01:00"
+    assert documents[1]["ende"] == "2026-12-17T20:30:00+01:00"
     assert all(row["image"].startswith("https://schenkhaus.ch/") for row in rows)
     assert documents[0]["weblokalisierung"].endswith(
         "/event/weihnachtsfeier-offenes-singen-2/"
@@ -81,6 +83,12 @@ def test_galotti_courses_take_clock_and_description_from_the_detail_page():
     assert jodel["ende"] == "2026-12-12T16:00:00+01:00"
     assert "Naturjodel" in jodel["beschreibung"]["de"]
     assert jodel["treffpunkt_id"] == "tp_galotti-musikwerkstatt"
+    assert "Kosten" in jodel["beschreibung"]["de"]
+
+    # "Kursort:" names another venue: that is the address, no Galotti Treffpunkt
+    klagelied = next(doc for doc in documents if doc["titel"]["de"] == "Klagelied")
+    assert klagelied["adresse"] == "Quartierhaus Hottingen"
+    assert klagelied.get("treffpunkt_id") is None
 
 
 def test_galotti_events_read_day_and_clock_from_the_detail_page():
@@ -199,3 +207,56 @@ def test_rest_attach_included_resolves_relationships_only_when_present():
     untouched = [{"relationships": {"image": {"data": {"type": "file", "id": "1"}}}}]
     _attach_included(untouched, None)
     assert "_related" not in untouched[0]
+
+
+def test_lokal_fluntern_card_date_keeps_the_clock_without_the_detail_page(tmp_path):
+    import shutil
+
+    shutil.copytree(FIXTURES / "treffs-a", tmp_path / "treffs-a")
+    for detail in (tmp_path / "treffs-a").glob("lokal-fluntern-detail-*.html"):
+        detail.unlink()
+    source = _source("lokal-fluntern", "lokal-fluntern-programm.html")
+    rows = fetch(source, tmp_path)
+
+    assert rows
+    assert all(
+        "14:00" in (row["karte_datum"] or "") or ":" in row["karte_datum"]
+        for row in rows
+    )
+
+
+def _page(items, next_url):
+    import json
+
+    body = {"data": items}
+    if next_url:
+        body["links"] = {"next": {"href": next_url}}
+    return json.dumps(body)
+
+
+def _paged_source(**changes):
+    return replace(
+        load_quelle_file(INSTANCE / "quellen" / "dynamo-events.yml"),
+        url="file:p1.json",
+        merge=None,
+        external_id_path="id",
+        **changes,
+    )
+
+
+def test_rest_follows_next_links_until_the_last_page(tmp_path):
+    (tmp_path / "p1.json").write_text(_page([{"id": "a"}], "file:p2.json"))
+    (tmp_path / "p2.json").write_text(_page([{"id": "b"}], "file:p3.json"))
+    (tmp_path / "p3.json").write_text(_page([{"id": "c"}], None))
+
+    rows = fetch(_paged_source(), tmp_path)
+
+    assert [row["id"] for row in rows] == ["a", "b", "c"]
+
+
+def test_rest_next_link_cycle_fails_loudly(tmp_path):
+    (tmp_path / "p1.json").write_text(_page([{"id": "a"}], "file:p2.json"))
+    (tmp_path / "p2.json").write_text(_page([{"id": "b"}], "file:p2.json"))
+
+    with pytest.raises(ValueError, match="cycle"):
+        fetch(_paged_source(), tmp_path)

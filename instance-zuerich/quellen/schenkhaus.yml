@@ -16,8 +16,9 @@ selectors:
   title: img.post-image::attr(alt)
   url: a.link::attr(href)
   karte_datum: .date-day
-  # <time datetime="18:00"> of the start; the visible text drops the colon
-  zeit: ".date-time time::attr(datetime)"
+  # <time datetime="18:00"> of start and end, joined as "18:00-20:30"; the
+  # visible text drops the colon
+  zeit: ".date-time time::attrs(datetime,-)"
   image: img.post-image::attr(src)
   # date and headline, only to filter on (see skip_records)
   filter_text: ".date-day, h3::texts( )"

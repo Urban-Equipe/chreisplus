@@ -10,6 +10,8 @@ adapter: rest
 url: https://dynamo.nodehive.app/jsonapi/node/event
 public_url: https://www.dynamo.ch/events-kurse
 records_path: data
+# JSON:API pages by `links.next`, not by offset
+next_link: links.next.href
 frequenz: taeglich
 entitaet: aktivitaet
 external_id: path

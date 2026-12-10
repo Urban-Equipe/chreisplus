@@ -196,6 +196,8 @@ def _fetch_records_payload(
     records_path = source.records_path
     if not records_path:
         raise ValueError("REST paging requires records_path")
+    if source.next_link:
+        return _follow_next_links(source, query, fixtures_dir, http)
     if source.url.startswith("file:"):
         payload = json.loads(_load_url(source, query, fixtures_dir, http))
         return _records_from_object(payload, records_path)
@@ -261,6 +263,38 @@ def fetch(
     if not dropped:
         return merged
     return [row for row in merged if row.get("path") not in dropped]
+
+
+MAX_LINK_PAGES = 50
+
+
+def _follow_next_links(
+    source: Source,
+    query: dict[str, str],
+    fixtures_dir: Path,
+    http: HttpConfig | None,
+) -> list[dict[str, Any]]:
+    """Read every page by following the next-page URL the payload names."""
+    assert source.records_path and source.next_link
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    url: str | None = None
+    for _ in range(MAX_LINK_PAGES):
+        if url is None:
+            raw = _load_url(source, query, fixtures_dir, http)
+        else:
+            raw = get_payload(url, fixtures_dir, http)
+        payload = json.loads(raw)
+        chunk, _total = _records_page(payload, source.records_path)
+        rows.extend(chunk)
+        found = get_by_dotted_path(payload, source.next_link)
+        if not isinstance(found, str) or not found.strip():
+            return rows
+        url = found.strip()
+        if url in seen:
+            raise ValueError(f"REST paging cycle at {url}")
+        seen.add(url)
+    raise ValueError(f"REST paging exceeded {MAX_LINK_PAGES} pages")
 
 
 def _attach_included(rows: list[dict[str, Any]], included: Any) -> None:
