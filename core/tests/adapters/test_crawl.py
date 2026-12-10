@@ -1422,6 +1422,23 @@ def test_split_termine_lines_use_the_trailing_year_and_the_heading_year():
     ]
 
 
+def test_split_termine_lines_without_key_ids_ignore_headings():
+    def ids(heading):
+        records = [
+            {
+                "termine": f"<h4>{heading}</h4><div>Sonntag 17. Januar, 16:30</div>"
+                "<div>Kirche Hoengg</div>",
+            }
+        ]
+        out = split_termine(
+            records, SplitTermine(liste="termine", key=None, lines=True)
+        )
+        return [r["termin_id"] for r in out]
+
+    assert ids("Konzert 2027") == ids("Auftritte 2027")
+    assert ids("Konzert 2027") == ["2027-01-17|Kirche Hoengg"]
+
+
 def test_skip_records_drops_matching_titles():
     records = [
         {"title": "Eucharistiefeier"},

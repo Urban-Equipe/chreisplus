@@ -59,7 +59,7 @@ def _load_split_termine(raw: dict) -> SplitTermine | None:
         return None
     return SplitTermine(
         liste=item["liste"],
-        key=item["key"],
+        key=item.get("key"),
         lines=bool(item.get("lines", False)),
         skip_lines=item.get("skip_lines"),
     )

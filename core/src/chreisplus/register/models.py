@@ -189,7 +189,7 @@ class SplitTermine:
     """
 
     liste: str
-    key: str
+    key: str | None
     # Each line of the list (a <br> or newline break) is one date and keeps its
     # own clock, instead of the day alone.
     lines: bool = False

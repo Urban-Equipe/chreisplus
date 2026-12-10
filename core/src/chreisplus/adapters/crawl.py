@@ -152,8 +152,8 @@ def split_termine(
     """One record per date of each record's written date list."""
     out: list[dict[str, Any]] = []
     for record in records:
-        key = _join_key(record.get(split.key))
-        if key is None:
+        key = _join_key(record.get(split.key)) if split.key else None
+        if split.key and key is None:
             continue
         for day, text, following in _termin_entries(record.get(split.liste), split):
             copy = {
@@ -162,7 +162,10 @@ def split_termine(
             copy["karte_datum"] = text or day.strftime("%d.%m.%Y")
             if split.lines:
                 copy["folgezeile"] = following
-            copy["termin_id"] = f"{key}|{day.isoformat()}"
+            if key is None:
+                copy["termin_id"] = f"{day.isoformat()}|{following or ''}"
+            else:
+                copy["termin_id"] = f"{key}|{day.isoformat()}"
             out.append(copy)
     return out
 

@@ -13,12 +13,11 @@ entitaet: aktivitaet
 # dates after it, and the line after a date is its venue.
 external_id: termin_id
 item_selector: '#auftritte ~ .c-content-box center'
+# the id is the date and the venue line: headings may be renamed
 selectors:
-  key: h4
   termine: ::html
 split_termine:
   liste: termine
-  key: key
   lines: true
   # a church in Bachs, outside the city
   skip_lines: Bachs
