@@ -600,9 +600,19 @@
           "selectors": false,
           "pagination": false,
           "enrichments": false,
-          "follow": false,
           "exclude": false,
-          "split_termine": false,
+          "split_termine": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"adapter": {"enum": ["crawl", "rest"]}},
+        "required": ["adapter"]
+      },
+      "else": {
+        "properties": {
+          "follow": false,
           "skip_records": false
         }
       }

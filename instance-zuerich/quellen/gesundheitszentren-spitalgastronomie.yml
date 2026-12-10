@@ -1,0 +1,71 @@
+id: gesundheitszentren-spitalgastronomie
+name: Restaurants der Stadtspitäler Triemli und Waid
+organisation:
+  name: Stadtspital Zürich
+  website: https://www.stadt-zuerich.ch/stadtspital
+adapter: manuell
+# the restaurants are not part of the restaurant overview of the
+# Gesundheitszentren, they are listed on one page of the Stadtspital
+url: https://www.stadt-zuerich.ch/stadtspital/de/aufenthalt-besuch/services/gastronomie.html
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: restaurant-triemli
+    titel: Restaurant Triemli
+    adresse: Birmensdorferstrasse 497, 8063 Zürich
+    website: https://www.stadt-zuerich.ch/stadtspital/de/aufenthalt-besuch/services/gastronomie.html#gastronomie_triemli
+    beschreibung: Restaurant im Stadtspital Triemli (Haus 2, Etage A), offen für Patientinnen und Patienten, Besuchende, Mitarbeitende und externe Gäste. Mittagessen mit Salatbuffet, warmen Snacks, Sandwiches und Suppen; dazu Bistro und Caffè Atrio.
+    werktags: "06:30–19:30"
+    wochenende: "06:30–19:00"
+    image: https://s7g10.scene7.com/is/image/zuerich/triemli-restaurant-bueffet:2-1?wid=1280&qlt=85&hei=640&bfc=on
+  - id: restaurant-waid
+    titel: Restaurant Waid
+    adresse: Tièchestrasse 99, 8037 Zürich
+    website: https://www.stadt-zuerich.ch/stadtspital/de/aufenthalt-besuch/services/gastronomie.html
+    beschreibung: Restaurant im Stadtspital Waid direkt beim Haupteingang, offen für Patientinnen und Patienten, Besuchende, Mitarbeitende und externe Gäste; dazu Cafeteria.
+    werktags: "07:00–18:30"
+    wochenende: "09:00–18:30"
+mapping:
+  titel: titel
+  adresse: adresse
+  beschreibung: beschreibung
+  weblokalisierung: website
+  oeffnungszeiten:
+    list:
+      - object:
+          bezeichnung:
+            object:
+              de: {const: Restaurant}
+          wochentage:
+            object:
+              montag: werktags
+              dienstag: werktags
+              mittwoch: werktags
+              donnerstag: werktags
+              freitag: werktags
+              samstag: wochenende
+              sonntag: wochenende
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [essen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 10
+    max_total_bytes: 20971520
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

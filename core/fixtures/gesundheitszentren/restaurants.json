@@ -1,0 +1,46 @@
+{
+  "results": [
+    {
+      "href": "/gesundheitszentren/de/quartier/restaurants/bistro-im-winkel.html",
+      "heading": "Bistro Im Winkel",
+      "description": "Gesundheitszentrum für das Alter Wolfswinkel",
+      "image": "https://s7g10.scene7.com/is/image/zuerich/oeffentliches-restaurant-bistro-im-winkel-terrasse?qlt=85&hei=319&bfc=on",
+      "picture": {
+        "image": {
+          "src": "https://s7g10.scene7.com/is/image/zuerich/oeffentliches-restaurant-bistro-im-winkel-terrasse:2-1?wid=1280&qlt=85&hei=640&bfc=on"
+        }
+      }
+    },
+    {
+      "href": "/gesundheitszentren/de/quartier/restaurants/hidden.html",
+      "heading": "Hidden Content",
+      "image": ""
+    },
+    {
+      "href": "/gesundheitszentren/de/quartier/restaurants/farfalla.html",
+      "heading": "Restaurant Farfalla",
+      "description": "Gesundheitszentrum für das Alter Mathysweg",
+      "image": "https://s7g10.scene7.com/is/image/zuerich/oeffentliches-restaurant-farfalla?qlt=85&hei=319&bfc=on",
+      "picture": {
+        "image": {
+          "src": "https://s7g10.scene7.com/is/image/zuerich/oeffentliches-restaurant-farfalla:2-1?wid=1280&qlt=85&hei=640&bfc=on"
+        }
+      }
+    },
+    {
+      "href": "/gesundheitszentren/de/quartier/restaurants/rondino.html",
+      "heading": "Restaurant Rondino",
+      "description": "Gesundheitszentrum für das Alter Stampfenbach",
+      "image": "https://s7g10.scene7.com/is/image/zuerich/oeffentliches-restaurant-rondino-terrasse?qlt=85&hei=319&bfc=on",
+      "picture": {
+        "image": {
+          "src": "https://s7g10.scene7.com/is/image/zuerich/oeffentliches-restaurant-rondino-terrasse:2-1?wid=1280&qlt=85&hei=640&bfc=on"
+        }
+      }
+    }
+  ],
+  "meta": {
+    "total": 4
+  },
+  "error": false
+}
