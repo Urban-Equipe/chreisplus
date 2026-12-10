@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -794,6 +795,44 @@ def test_ressource_with_coordinates_gets_quartier():
     assert isinstance(result, TransformOutcome)
     assert result.document["quartier"] == "Testquartier"
     assert result.document["ausserhalb_perimeter"] is False
+
+
+def _zielgruppen_source(*, defaults_zg=None, mapping=None) -> Source:
+    base = _ressource_source()
+    defaults = dict(base.defaults or {})
+    if defaults_zg is not None:
+        defaults["zielgruppen"] = defaults_zg
+    return replace(
+        base,
+        mapping={**base.mapping, "zielgruppen": "publikum"},
+        defaults=defaults,
+        zielgruppen_mapping=mapping,
+    )
+
+
+def _zielgruppen_doc(source: Source, **raw) -> dict:
+    result = transform_record(
+        {"id": "a", "title": "Hilfe", **raw}, source, INSTANCE, now_iso=NOW
+    )
+    assert isinstance(result, TransformOutcome)
+    return result.document
+
+
+def test_zielgruppen_mapping_sorted_and_unknown_dropped():
+    source = _zielgruppen_source(mapping={"Senior": "senioren", "Kids": "kinder"})
+    doc = _zielgruppen_doc(source, publikum="Senioren, Kids, Hunde")
+    assert doc["zielgruppen"] == ["kinder", "senioren"]
+
+
+def test_zielgruppen_default_when_field_missing():
+    doc = _zielgruppen_doc(_zielgruppen_source(defaults_zg=["erwachsene"]))
+    assert doc["zielgruppen"] == ["erwachsene"]
+
+
+def test_zielgruppen_absent_without_data_or_default():
+    source = _zielgruppen_source(mapping={"Kids": "kinder"})
+    doc = _zielgruppen_doc(source, publikum="Hunde")
+    assert "zielgruppen" not in doc
 
 
 def test_ressource_without_coordinates_has_no_quartier():

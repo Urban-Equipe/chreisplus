@@ -24,6 +24,7 @@ from chreisplus.register.models import (
     StaticImageMediaConfig,
 )
 from chreisplus.transform.validate import validate_quelle
+from chreisplus.transform.zielgruppen_map import validate_zielgruppen_config
 
 
 def _load_enrichments(raw: dict) -> tuple[CrawlEnrichment, ...]:
@@ -310,6 +311,13 @@ def load_quelle_file(path: Path) -> Source:
     errors = validate_quelle(raw)
     if errors:
         raise ValueError(f"{path}: {'; '.join(errors)}")
+    try:
+        validate_zielgruppen_config(
+            raw.get("zielgruppen_mapping"),
+            (raw.get("defaults") or {}).get("zielgruppen"),
+        )
+    except ValueError as exc:
+        raise ValueError(f"{path}: {exc}") from exc
     return Source(
         id=raw["id"],
         name=raw["name"],
@@ -321,6 +329,7 @@ def load_quelle_file(path: Path) -> Source:
         external_id_path=raw["external_id"],
         mapping=raw["mapping"],
         kategorien_mapping=raw.get("kategorien_mapping"),
+        zielgruppen_mapping=raw.get("zielgruppen_mapping"),
         defaults=raw.get("defaults"),
         lizenz=raw["lizenz"],
         bildrechte=raw["bildrechte"],
