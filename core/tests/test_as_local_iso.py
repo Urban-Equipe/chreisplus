@@ -21,3 +21,7 @@ def test_values_with_an_offset_or_unparsable_text_stay():
         as_local_iso("2026-12-12T17:30:00Z", "Europe/Zurich") == "2026-12-12T17:30:00Z"
     )
     assert as_local_iso("bald", "Europe/Zurich") == "bald"
+
+
+def test_date_only_values_stay_all_day():
+    assert as_local_iso("2026-12-12", "Europe/Zurich") == "2026-12-12"
