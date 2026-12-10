@@ -347,6 +347,7 @@ def load_quelle_file(path: Path) -> Source:
         zeitzone=_load_zeitzone(raw),
         split_termine=_load_split_termine(raw),
         skip_records=_load_skip_records(raw),
+        jahr_rueckblick_tage=int(raw.get("jahr_rueckblick_tage", 0)),
     )
 
 

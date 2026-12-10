@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from chreisplus.geo.geocode import (
@@ -144,6 +145,7 @@ def transform_record(
             karte_datum = f"{karte_datum} {zeit.strip()}"
         try:
             termine = apply_termine(
+                today=_rueckblick_heute(source, now_iso),
                 termine_html=raw.get("termine_html"),
                 nextdate2=raw.get("nextdate2"),
                 nextdate=raw.get("nextdate"),
@@ -258,3 +260,11 @@ def transform_record(
             message="; ".join(errors),
         )
     return TransformOutcome(document=doc, issues=tuple(issues), geocode=lookup)
+
+
+def _rueckblick_heute(source: Source, now_iso: str) -> date | None:
+    """The reference day for yearless dates, moved back by the source's grace."""
+    days = source.jahr_rueckblick_tage
+    if days <= 0:
+        return None
+    return datetime.fromisoformat(now_iso).date() - timedelta(days=days)

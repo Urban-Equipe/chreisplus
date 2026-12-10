@@ -11,6 +11,9 @@ entitaet: aktivitaet
 # a date div ("Sonntag 17. Januar, 16:30") is followed by a venue div. The
 # date divs are the ones with a div right after them.
 external_id: id
+# "Sonntag 6. Dezember" has no year: when it is a few days past it is this
+# year's (past) date, not next year's
+jahr_rueckblick_tage: 90
 item_selector: '#auftritte ~ .c-content-box center > div:has(+ div)'
 selectors:
   id: ::html

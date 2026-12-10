@@ -514,6 +514,11 @@
         "skip_lines": {"type": "string", "minLength": 1, "description": "With `lines`: a regular expression (Python syntax); lines it matches are left out."}
       }
     },
+    "jahr_rueckblick_tage": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "A date written without a year that lies at most this many days before the run date is read as this year (so it counts as past) instead of rolling to next year. Default 0: always the next occurrence."
+    },
     "skip_records": {
       "type": "object",
       "additionalProperties": false,
