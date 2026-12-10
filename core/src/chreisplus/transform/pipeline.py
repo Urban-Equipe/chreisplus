@@ -215,6 +215,9 @@ def transform_record(
             geocode_issues = [
                 issue for issue in geocode_issues if issue.kind != "geocode_ambiguous"
             ]
+    if source.entitaet == "ressource":
+        # The address only places the Ressource; its schema has no address.
+        doc.pop("adresse", None)
     if source.entitaet in {"treffpunkt", "aktivitaet"}:
         doc.setdefault("lat", None)
         doc.setdefault("lon", None)
