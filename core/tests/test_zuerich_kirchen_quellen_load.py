@@ -130,6 +130,7 @@ def test_reformiert_zuerich_agenda_skips_services_but_keeps_community_events():
         "Vorstandssitzung",
         "Mittagessen für alle !!!AUSGEBUCHT!!!",
         "Heiligabend-Gottesdienst",
+        "ABGESAGT: «Wenn der Himmel Weihnachten berührt»",
     ):
         assert skip.search(title), title
     for title in (
@@ -161,9 +162,7 @@ def test_reformiert_zuerich_agenda_drops_a_notice_only_for_a_listed_event():
     titles = [
         "Petrina at five",
         "Keine Petrina at five",
-        "ABGESAGT: «Petrina at five»",
         "Keine Angst vor Computern",
-        "Abgesagt: Event ohne Original",
         "Café",
     ]
     rows = [{"texts": {"title": title}} for title in titles]
@@ -171,6 +170,5 @@ def test_reformiert_zuerich_agenda_drops_a_notice_only_for_a_listed_event():
     assert [row["texts"]["title"] for row in kept] == [
         "Petrina at five",
         "Keine Angst vor Computern",
-        "Abgesagt: Event ohne Original",
         "Café",
     ]
