@@ -43,6 +43,7 @@ mapping:
   weblokalisierung: url
   adresse: adresse
 defaults:
+  zielgruppen: [jugendliche]
   kategorien:
     - spielen
     - treffen
