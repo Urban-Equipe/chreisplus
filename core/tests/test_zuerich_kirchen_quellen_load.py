@@ -175,3 +175,78 @@ def test_reformiert_zuerich_agenda_drops_a_notice_only_for_a_listed_event():
         "Keine Angst vor Computern",
         "Café",
     ]
+
+
+def _agenda_rows(rows: list[dict]) -> list[dict]:
+    from chreisplus.adapters.rest import _merge_rows
+    from chreisplus.adapters.skip import drop_rows
+    from chreisplus.transform.mapping import get_by_dotted_path
+
+    source = load_quelle_file(INSTANCE / "quellen" / "reformiert-zuerich-agenda.yml")
+    kept = drop_rows(rows, source.skip_records, get_by_dotted_path)
+    return _merge_rows(kept, source.merge, source.public_url)
+
+
+def _event(id_, title, location, zip_, street="Hauptstr.", number="1", venue=None):
+    return {
+        "id": id_,
+        "texts": {"title": title},
+        "key_data": {"begin": f"2026-12-{10 + id_:02d}T10:00:00+01:00"},
+        "address": {
+            "street": street,
+            "number": number,
+            "zip": zip_,
+            "location": location,
+        },
+        "elements": [{"name": venue}] if venue else [],
+    }
+
+
+def test_reformiert_zuerich_agenda_keeps_only_the_city_before_merging():
+    rows = [
+        _event(1, "Singen", "Zürich", "8001"),
+        _event(2, "Singen", "Oberengstringen", "8102"),
+        _event(3, "Singen", "Rüschlikon", "8803"),
+        _event(4, "Singen", "Zürich", "8001"),
+        _event(5, "Café", "", "", street="", number="", venue=None),
+    ]
+    merged = _agenda_rows(rows)
+    by_title = {row["texts"]["title"]: row for row in merged}
+    assert len(by_title["Singen"]["occurrences"]) == 2
+    assert "Café" in by_title  # no address at all: stays
+
+
+def test_reformiert_zuerich_agenda_series_key_has_the_town_and_the_venue():
+    rows = [
+        _event(1, "Singen", "Zürich", "8001"),
+        _event(2, "Singen", "Dübendorf", "8600"),
+        # no street: merged only by title and venue name
+        _event(3, "Wandern", "Zürich", "8001", street="", number="", venue="Wiese"),
+        _event(4, "Wandern", "Zürich", "8001", street="", number="", venue="Wiese"),
+        _event(5, "Wandern", "Zürich", "8001", street="", number="", venue="Wald"),
+        # no street and no venue: every date is its own Aktivität
+        _event(6, "Treff", "Zürich", "8001", street="", number=""),
+        _event(7, "Treff", "Zürich", "8001", street="", number=""),
+    ]
+    merged = _agenda_rows(rows)
+    sizes = sorted((row["texts"]["title"], len(row["occurrences"])) for row in merged)
+    # Singen in Dübendorf is dropped as outside the city
+    assert sizes == [
+        ("Singen", 1),
+        ("Treff", 1),
+        ("Treff", 1),
+        ("Wandern", 1),
+        ("Wandern", 2),
+    ]
+
+
+def test_herzjesu_same_title_on_one_day_keeps_both_times():
+    source = load_quelle_file(INSTANCE / "quellen" / "herzjesu-wiedikon.yml")
+    source = replace(source, url="file:herzjesu-wiedikon/events.html")
+    docs = _rows_documents(source)
+    rows = fetch(source, FIXTURES)
+    assert len({row["termin_id"] for row in rows}) == len(rows)
+    assert all(
+        "|" in row["termin_id"] and row["zeit"] in row["termin_id"] for row in rows
+    )
+    assert len(docs) == len({doc["id"] for doc in docs})

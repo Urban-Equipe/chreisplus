@@ -1451,3 +1451,18 @@ def test_skip_records_notice_needs_another_record_with_the_rest_of_the_title():
     out = skip_records(records, SkipRecords(field="title", notice="(?i)^keine\\s+"))
 
     assert [row["title"] for row in out] == ["Yoga", "Keine Angst"]
+
+
+def test_split_termine_key_list_joins_the_fields():
+    records = [
+        {"datum": "10. Dezember", "title": "Café", "zeit": "10:00", "ort": "A"},
+        {"datum": "10. Dezember", "title": "Café", "zeit": "14:00", "ort": "A"},
+    ]
+    split = SplitTermine(liste="datum", key=("title", "zeit", "ort"))
+
+    out = split_termine(records, split, today=date(2026, 12, 1))
+
+    assert [row["termin_id"] for row in out] == [
+        "Café|10:00|A|2026-12-10",
+        "Café|14:00|A|2026-12-10",
+    ]

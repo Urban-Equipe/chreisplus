@@ -103,15 +103,28 @@ def _unique_by_path(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
     return leftover + list(seen.values())
 
 
+def _key_part(row: dict[str, Any], part: str | list[str]) -> str:
+    for path in [part] if isinstance(part, str) else part:
+        text = " ".join(str(get_by_dotted_path(row, path) or "").split())
+        if text:
+            return text
+    return ""
+
+
 def _group_key(row: dict[str, Any], merge: dict) -> str | None:
     paths = merge["key"]
     if isinstance(paths, list):
-        # several fields together identify one series; the first must be
+        # several fields together identify one series; a part may itself be a
+        # list of paths (the first filled one counts); the first part must be
         # present, a missing later one counts as empty
-        parts = [
-            " ".join(str(get_by_dotted_path(row, path) or "").split()) for path in paths
-        ]
-        return "|".join(parts) if parts[0] else None
+        parts = [_key_part(row, part) for part in paths]
+        if not parts[0]:
+            return None
+        alone = merge.get("alone")
+        if alone and not any(_key_part(row, path) for path in alone["without"]):
+            # nothing says where it is: this row is its own series
+            return "|".join(parts) + "|#" + _key_part(row, alone["id"])
+        return "|".join(parts)
     raw_key = get_by_dotted_path(row, paths)
     if raw_key is None or not str(raw_key).strip():
         return None

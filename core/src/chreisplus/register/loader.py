@@ -71,7 +71,7 @@ def _load_split_termine(raw: dict) -> SplitTermine | None:
         return None
     return SplitTermine(
         liste=item["liste"],
-        key=item["key"],
+        key=item["key"] if isinstance(item["key"], str) else tuple(item["key"]),
         chronological=bool(item.get("chronological", False)),
     )
 

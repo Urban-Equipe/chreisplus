@@ -501,15 +501,38 @@
       "required": ["key", "occurrences"],
       "properties": {
         "key": {
-          "description": "Path of the field that groups occurrences, or a list of paths that together identify one series (the first must be present).",
+          "description": "Path of the field that groups occurrences, or a list of parts that together identify one series (the first must be present). A part is a path, or a list of paths of which the first filled one counts.",
           "oneOf": [
             { "type": "string", "minLength": 1 },
             {
               "type": "array",
               "minItems": 1,
-              "items": { "type": "string", "minLength": 1 }
+              "items": {
+                "oneOf": [
+                  { "type": "string", "minLength": 1 },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                  }
+                ]
+              }
             }
           ]
+        },
+        "alone": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["without", "id"],
+          "description": "With a list `key`: a row for which every path in `without` is empty is its own series, keyed by its `id` path (rows that say nothing about where they are are never merged).",
+          "properties": {
+            "without": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "id": { "type": "string", "minLength": 1 }
+          }
         },
         "strip_query": { "type": "boolean" },
         "occurrences": {
@@ -546,7 +569,17 @@
       "description": "Crawl only. Turns a record whose field `liste` holds a written date list into one record per date. Each copy gets `karte_datum` (dd.mm.yyyy) and `termin_id` (the `key` field's value, a pipe and the ISO date); use `external_id: termin_id`. A record without a usable date is dropped.",
       "properties": {
         "liste": {"type": "string", "minLength": 1},
-        "key": {"type": "string", "minLength": 1},
+        "key": {
+          "description": "Field whose value identifies the record, or a list of fields whose values are joined (for example title, clock and room).",
+          "oneOf": [
+            {"type": "string", "minLength": 1},
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {"type": "string", "minLength": 1}
+            }
+          ]
+        },
         "chronological": {
           "type": "boolean",
           "description": "The records are a listing in date order and the dates carry no year: each date is the first occurrence on or after the date above it (the first one counts from half a year back), so a day that just passed keeps its year."

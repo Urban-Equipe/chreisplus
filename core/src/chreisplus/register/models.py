@@ -189,7 +189,7 @@ class SplitTermine:
     """
 
     liste: str
-    key: str
+    key: str | tuple[str, ...]
     # the records are a listing in date order and the dates carry no year
     chronological: bool = False
 

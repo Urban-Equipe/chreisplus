@@ -10,7 +10,7 @@ entitaet: aktivitaet
 # A table (Datum | Wochentag | Zeit | Anlass | Ort | Details) that names the
 # date only on the first row of a day, without a year and without a link per
 # row: the date is filled down, then split into one record per day whose id is
-# the title and the day. The years are worked out from the listing's order, so
+# the title, clock, room and day. The years are worked out from the listing's order, so
 # a day that has just passed keeps its year.
 external_id: termin_id
 item_selector: table.Data tbody tr:has(td.NoBreak)
@@ -22,7 +22,8 @@ selectors:
 fill_down: [datum]
 split_termine:
   liste: datum
-  key: title
+  # title, clock and room: two same-day events of one title stay apart
+  key: [title, zeit, ort]
   chronological: true
 # Activities only: Eucharistiefeiern, services, penance and funeral memorials
 # are left out.

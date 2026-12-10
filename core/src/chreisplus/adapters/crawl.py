@@ -185,9 +185,11 @@ def split_termine(
     now = today or datetime.now(_ZURICH).date()
     reference = now - timedelta(days=183)
     for record in records:
-        key = _join_key(record.get(split.key))
-        if key is None:
+        names = (split.key,) if isinstance(split.key, str) else split.key
+        parts = [_join_key(record.get(name)) for name in names]
+        if parts[0] is None:
             continue
+        key = "|".join(part or "" for part in parts)
         days = termin_liste_daten(
             record.get(split.liste),
             today=reference if split.chronological else now,
