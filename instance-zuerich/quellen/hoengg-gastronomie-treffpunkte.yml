@@ -1,0 +1,94 @@
+id: hoengg-gastronomie-treffpunkte
+name: Öffentliche Cafeterias und Restaurants der Höngger Alters- und Pflegezentren
+organisation:
+  name: Alters- und Pflegezentrum Riedhof, Tertianum Residenz im Brühl
+  website: https://riedhof.ch
+adapter: manuell
+url: https://riedhof.ch/gastronomie/cafeteria/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: riedhof-cafeteria
+    slug: riedhof-cafeteria
+    titel: Cafeteria Riedhof
+    adresse: Riedhofweg 4, 8049 Zürich
+    website: https://riedhof.ch/gastronomie/cafeteria/
+    telefon: +41 44 344 60 01
+    beschreibung: >-
+      Die öffentlich zugängliche Cafeteria des Alters- und Pflegezentrums
+      Riedhof in der Lobby und auf der Terrasse. Kaffee und Kuchen, Mittagessen
+      (Tischreservation bis 10 Uhr empfohlen). Externe Gäste sind willkommen.
+    image: https://riedhof.ch/site/assets/files/1448/riedhof-cefeteria-1.jpg
+    oeffnungszeiten:
+      - bezeichnung:
+          de: Täglich und an Feiertagen
+        wochentage:
+          montag: "08:00–17:00"
+          dienstag: "08:00–17:00"
+          mittwoch: "08:00–17:00"
+          donnerstag: "08:00–17:00"
+          freitag: "08:00–17:00"
+          samstag: "08:00–17:00"
+          sonntag: "08:00–17:00"
+    kategorien: [essen, treffen]
+  - id: tertianum-am-bruehlbach
+    slug: tertianum-restaurant-am-bruehlbach
+    titel: Restaurant Am Brühlbach
+    adresse: Kappenbühlweg 11, 8049 Zürich
+    website: https://www.tertianum.ch/seniorenresidenz/tertianum-residenz-im-bruehl/restaurant
+    telefon: +41 44 344 43 36
+    email: restaurant@ambruehlbach.ch
+    beschreibung: >-
+      Öffentliches Restaurant der Tertianum Residenz im Brühl in Höngg:
+      Mittagsmenus, saisonale Karte, mittwochs Spezialitäten-Abend, Räume für
+      Anlässe und Bankette.
+    oeffnungszeiten:
+      - bezeichnung:
+          de: Restaurant
+        wochentage:
+          montag: "08:30–21:30"
+          dienstag: "08:30–21:30"
+          mittwoch: "08:30–21:30"
+          donnerstag: "08:30–21:30"
+          freitag: "08:30–21:30"
+          samstag: "08:30–21:30"
+          sonntag: "11:00–21:30"
+    kategorien: [essen, treffen]
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  adresse: adresse
+  weblokalisierung: website
+  slug: slug
+  kontakt:
+    object:
+      website: website
+      email: email
+      telefonnummern:
+        list:
+          - telefon
+  oeffnungszeiten: oeffnungszeiten
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [essen, treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 20
+    max_total_bytes: 52428800
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

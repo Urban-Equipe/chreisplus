@@ -1379,6 +1379,27 @@ def test_split_termine_makes_one_record_per_date():
     ]
 
 
+def test_split_termine_lines_keeps_each_lines_clock():
+    records = [
+        {
+            "ort": "Haus",
+            "termine": "Sa 03. April 2027, 19:30 Uhr&nbsp;Premi\u00e8re<br>"
+            "So 04. April 2027, 14:30 Uhr<br>Zusatz ohne Datum<br>"
+            "Mo 05. April 2027, 10:00 Uhr, Baden",
+        }
+    ]
+
+    out = split_termine(
+        records,
+        SplitTermine(liste="termine", key="ort", lines=True, skip_lines="Baden"),
+    )
+
+    assert [(r["karte_datum"], r["termin_id"]) for r in out] == [
+        ("Sa 03. April 2027, 19:30 Uhr Premi\u00e8re", "Haus|2027-04-03"),
+        ("So 04. April 2027, 14:30 Uhr", "Haus|2027-04-04"),
+    ]
+
+
 def test_skip_records_drops_matching_titles():
     records = [
         {"title": "Eucharistiefeier"},

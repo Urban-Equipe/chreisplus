@@ -1,0 +1,63 @@
+{
+ "events": [
+  {
+   "id": 12896,
+   "url": "https://zeitgut-zuerich.ch/anlass/digitale-unterstuetzung-bei-guthirt-50/",
+   "title": "Digitale Unterstützung bei Guthirt",
+   "description": "<p><img decoding=\"async\" src=\"https://zeitgut-zuerich.ch/wp-content/uploads/2024/08/Digitale-Unterstuetzung-Guthirt.png\" title=\"\" alt=\"\" loading=\"lazy\" /><br />\n<img decoding=\"async\" width=\"724\" height=\"1024\" src=\"https://zeitgut-zuerich.ch/wp-content/uploads/2026/10/zeitgut_flyer-a5_digitale-unterstuetzung-wipkingen-1-724x1024.jpg\" alt=\"\" srcset=\"https://zeitgut-zuerich.ch/wp-content/uploads/2026",
+   "start_date": "2026-12-12 10:00:00",
+   "end_date": "2026-12-12 11:00:00",
+   "timezone": "Europe/Zurich",
+   "all_day": false,
+   "categories": [
+    {
+     "name": "Digitale Unterstützung",
+     "slug": "digitale-unterstuetzung"
+    }
+   ],
+   "image": {
+    "url": "https://zeitgut-zuerich.ch/wp-content/uploads/2026/10/zeitgut_flyer-a5_digitale-unterstuetzung-wipkingen-1.jpg"
+   }
+  },
+  {
+   "id": 13417,
+   "url": "https://zeitgut-zuerich.ch/anlass/stammtisch-hoengg-weinbeiz-zweifel-1898-12/",
+   "title": "Stammtisch Höngg: Weinbeiz &#8211; Zweifel 1898",
+   "description": "<h2>Stammtisch Zeitgut</h2>\n<p>Unser Stammtisch für den Austausch unserer Freiwilligen findet wieder statt! Jeden <strong>zweiten</strong> Mittwoch im Monat.</p>\n<p><img decoding=\"async\" width=\"724\" height=\"1024\" src=\"https://zeitgut-zuerich.ch/wp-content/uploads/2026/10/zeitgut_flyer-a5_stammtisch-hoengg_10_26-1-724x1024.jpg\" alt=\"\" srcset=\"https://zeitgut-zuerich.ch/wp-content/uploads/2026/10/ze",
+   "start_date": "2027-01-13 18:00:00",
+   "end_date": "2027-01-13 20:00:00",
+   "timezone": "Europe/Zurich",
+   "all_day": false,
+   "categories": [
+    {
+     "name": "Stammtisch",
+     "slug": "stammtisch"
+    }
+   ],
+   "image": {
+    "url": "https://zeitgut-zuerich.ch/wp-content/uploads/2026/10/zeitgut_flyer-a5_stammtisch-hoengg_10_26-1.jpg"
+   }
+  },
+  {
+   "id": 12655,
+   "url": "https://zeitgut-zuerich.ch/anlass/stammtisch-wipkingen-lokal-25-11-2026/",
+   "title": "Stammtisch Wipkingen: LOK.AL",
+   "description": "<h2>Stammtisch Zeitgut</h2>\n<p>Unser Stammtisch für den Austausch unserer Freiwilligen findet wieder statt! Jeden letzten Mittwoch im Monat.</p>\n<p><img decoding=\"async\" width=\"724\" height=\"1024\" src=\"https://zeitgut-zuerich.ch/wp-content/uploads/2026/10/zeitgut_flyer-a5_stammtisch-wipkingen_10_26-1-724x1024.jpg\" alt=\"\" srcset=\"https://zeitgut-zuerich.ch/wp-content/uploads/2026/10/zeitgut_flyer-a5",
+   "start_date": "2027-01-27 18:00:00",
+   "end_date": "2027-01-27 20:00:00",
+   "timezone": "Europe/Zurich",
+   "all_day": false,
+   "categories": [
+    {
+     "name": "Stammtisch",
+     "slug": "stammtisch"
+    }
+   ],
+   "image": {
+    "url": "https://zeitgut-zuerich.ch/wp-content/uploads/2026/10/zeitgut_flyer-a5_stammtisch-wipkingen_10_26-1.jpg"
+   }
+  }
+ ],
+ "total": 3,
+ "total_pages": 1
+}

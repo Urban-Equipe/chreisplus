@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import re
 from collections.abc import Mapping
@@ -153,14 +154,34 @@ def split_termine(
         key = _join_key(record.get(split.key))
         if key is None:
             continue
-        for day in termin_liste_daten(record.get(split.liste)):
+        for day, text in _termin_entries(record.get(split.liste), split):
             copy = {
                 name: value for name, value in record.items() if name != split.liste
             }
-            copy["karte_datum"] = day.strftime("%d.%m.%Y")
+            copy["karte_datum"] = text or day.strftime("%d.%m.%Y")
             copy["termin_id"] = f"{key}|{day.isoformat()}"
             out.append(copy)
     return out
+
+
+def _termin_entries(value: Any, split: SplitTermine) -> list[tuple[Any, str | None]]:
+    """(day, own text) per date; the text is only set when read line by line."""
+    if not split.lines:
+        return [(day, None) for day in termin_liste_daten(value)]
+    skip = re.compile(split.skip_lines) if split.skip_lines else None
+    text = re.sub(r"(?i)<br\s*/?>", "\n", str(value or ""))
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text)).replace("\xa0", " ")
+    entries: list[tuple[Any, str | None]] = []
+    seen: set[Any] = set()
+    for line in text.splitlines():
+        line = " ".join(line.split())
+        if skip is not None and skip.search(line):
+            continue
+        days = termin_liste_daten(line)
+        if days and days[0] not in seen:
+            seen.add(days[0])
+            entries.append((days[0], line))
+    return entries
 
 
 def _fetch_primary(

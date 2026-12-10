@@ -509,7 +509,9 @@
       "description": "Crawl only. Turns a record whose field `liste` holds a written date list into one record per date. Each copy gets `karte_datum` (dd.mm.yyyy) and `termin_id` (the `key` field's value, a pipe and the ISO date); use `external_id: termin_id`. A record without a usable date is dropped.",
       "properties": {
         "liste": {"type": "string", "minLength": 1},
-        "key": {"type": "string", "minLength": 1}
+        "key": {"type": "string", "minLength": 1},
+        "lines": {"type": "boolean", "description": "Read the list line by line (<br> or newline breaks): each line with a date is one record and its `karte_datum` is the whole line, so it keeps its own clock."},
+        "skip_lines": {"type": "string", "minLength": 1, "description": "With `lines`: a regular expression (Python syntax); lines it matches are left out."}
       }
     },
     "skip_records": {

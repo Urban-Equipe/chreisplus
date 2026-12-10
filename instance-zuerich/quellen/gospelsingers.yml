@@ -1,0 +1,48 @@
+id: gospelsingers
+name: Auftritte Gospelsingers Höngg
+organisation:
+  name: Gospelsingers.ch Höngg
+  website: https://www.gospelsingers.ch
+adapter: crawl
+url: https://www.gospelsingers.ch/
+frequenz: taeglich
+entitaet: aktivitaet
+# "Geplante Auftritte": under a heading ("Gottesdienst 2027", "Konzert 2027")
+# a date div ("Sonntag 17. Januar, 16:30") is followed by a venue div. The
+# date divs are the ones with a div right after them.
+external_id: id
+item_selector: '#auftritte ~ .c-content-box center > div:has(+ div)'
+selectors:
+  id: ::html
+  karte_datum: ::html
+  ort: ::next(div)
+# Gottesdienst and Jahreskonzert: venues named only by church
+skip_records:
+  field: ort
+  pattern: Bachs
+mapping:
+  titel:
+    join:
+      - const: Gospelsingers
+      - ort
+    separator: ": "
+  beschreibung:
+    join:
+      - const: Auftritt des Gospelchors Höngg.
+      - ort
+    separator: " "
+  adresse:
+    lookup: ort
+    default: null
+    values:
+      kath. Kirche Höngg: Limmattalstrasse 146, 8049 Zürich
+      kath. Kirche Guthirt: Guthirtstrasse 3, 8037 Zürich
+  weblokalisierung:
+    const: https://www.gospelsingers.ch/
+defaults:
+  kategorien:
+    - machen
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
