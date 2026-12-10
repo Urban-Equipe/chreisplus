@@ -279,7 +279,7 @@ def _fetch_numbered_pages(
         payload = json.loads(_load_url(source, page_query, fixtures_dir, http))
         chunk, _ = _records_page(payload, str(source.records_path))
         rows.extend(chunk)
-        if not isinstance(payload, dict) or not payload.get("next") or not chunk:
+        if not isinstance(payload, dict) or not payload.get("next"):
             return rows
     raise ValueError("REST paging did not end")
 

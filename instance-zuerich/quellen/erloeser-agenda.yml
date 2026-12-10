@@ -27,9 +27,10 @@ selectors:
 # out.
 skip_records:
   - field: title
-    pattern: '(?i)messe|gottesdienst|wort-gottes|religionunterricht|religionsunterricht|krippenspiel|rorate|sternsinger|erstkommunion|gründonnerstag|karfreitag|osternacht|kreuzweg|emmausgang|tag des judentums|lichtmesse|bussfeier'
+    pattern: '(?i)\bmesse\b|gottesdienst|wort-gottes|religionunterricht|religionsunterricht|krippenspiel|rorate|sternsinger|erstkommunion|gründonnerstag|karfreitag|osternacht|kreuzweg|emmausgang|tag des judentums|lichtmesse|bussfeier'
+  # allow-list of the places in the city; a blank or other place is left out
   - field: ort
-    pattern: '^(TBD|Klosters|Kloster Fahr|Quartier|Pfarrei Heilig Kreuz)'
+    pattern: '^(?!(?:Pfarreizentrum|Kirche Erlöser|EPI-Kirche|Gesundheitszentrum für das Alter Wildbach|Raum der Stille / Spitalkirche PUK|Degenried)$)'
 mapping:
   titel: title
   beschreibung:

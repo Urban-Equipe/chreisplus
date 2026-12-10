@@ -252,3 +252,46 @@ def test_herzjesu_same_title_on_one_day_keeps_both_times():
         "|" in row["termin_id"] and row["zeit"] in row["termin_id"] for row in rows
     )
     assert len(docs) == len({doc["id"] for doc in docs})
+
+
+def test_konferenz_and_messen_titles_are_not_services():
+    import re
+
+    agenda = load_quelle_file(INSTANCE / "quellen" / "reformiert-zuerich-agenda.yml")
+    skip = re.compile(next(r for r in agenda.skip_records if r.pattern).pattern)
+    for title in ("Konf 2 Themenabend", "Konf-Unti", "Konfirmationsunterricht"):
+        assert skip.search(title), title
+    assert not skip.search("Konferenz der Freiwilligen")
+    assert agenda.media.url_path == "attachments[view_format=1].url"
+    assert (
+        get_by_dotted_path_for_test(
+            {
+                "attachments": [
+                    {"view_format": 2, "url": "https://x/a.pdf"},
+                    {"view_format": 1, "url": "https://x/b.jpg"},
+                ]
+            },
+            agenda.media.url_path,
+        )
+        == "https://x/b.jpg"
+    )
+
+    erloeser = load_quelle_file(INSTANCE / "quellen" / "erloeser-agenda.yml")
+    title_skip = re.compile(
+        next(r for r in erloeser.skip_records if r.field == "title").pattern
+    )
+    assert title_skip.search("Messe zum 3. Advent")
+    assert not title_skip.search("Gemessen und angemessen: Wandern")
+    place = re.compile(
+        next(r for r in erloeser.skip_records if r.field == "ort").pattern
+    )
+    for ort in ("", "TBD", "Klosters (GR)", "Café Irgendwo"):
+        assert place.search(ort), ort
+    for ort in ("Pfarreizentrum", "Kirche Erlöser", "EPI-Kirche"):
+        assert not place.search(ort), ort
+
+
+def get_by_dotted_path_for_test(record, path):
+    from chreisplus.transform.mapping import get_by_dotted_path
+
+    return get_by_dotted_path(record, path)

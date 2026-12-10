@@ -827,3 +827,23 @@ def test_rest_skip_records_drops_matching_rows():
     )
 
     assert fetch(src, FIXTURES) == []
+
+
+def test_rest_page_param_goes_on_past_an_empty_page_while_next_is_set(monkeypatch):
+    pages = {
+        "1": {"next": "x", "results": [{"id": "a"}]},
+        "2": {"next": "x", "results": []},
+        "3": {"next": None, "results": [{"id": "c"}]},
+    }
+
+    def fake_get(url, fixtures_dir, http=None):
+        return json.dumps(pages[parse_qs(urlparse(url).query)["page"][0]]).encode()
+
+    monkeypatch.setattr("chreisplus.adapters.rest.get_payload", fake_get)
+    src = _source(
+        url="https://example.org/e",
+        records_path="results",
+        external_id_path="id",
+        page_param="page",
+    )
+    assert [row["id"] for row in rest_fetch(src, FIXTURES)] == ["a", "c"]

@@ -51,7 +51,7 @@ merge:
 # ...) so that community events with similar words stay.
 skip_records:
   - field: texts.title
-    pattern: '(?i)gottesdienst|andacht\b|^abgesagt\b|abendfeier|christnacht|\bunti\b|\bunti\d|^konf|^juki\b|proben?\b|gospelkirche|\btaufe\b|\bfiire\b|kontemplation|ausgebucht|\bgeschlossen\b|\babendmahl\b|taizé|eucharist|vesper\b|gebet(s\w*)?\b|liturgi|abdankung|trauung|bestattung|service of the|evensong|\bbesinnung\b|krippenspiel|weihnachtsspiel|familienweihnacht|heiligabendfeier|ökumenische feier\b|gedenkfeier|^feier\b.*(gott|segen)|kirchgemeindeversammlung|kirchenpflege|sitzung\b'
+    pattern: '(?i)gottesdienst|andacht\b|^abgesagt\b|abendfeier|christnacht|\bunti\b|\bunti\d|^konf(?:irmation\w*)?\b|^juki\b|proben?\b|gospelkirche|\btaufe\b|\bfiire\b|kontemplation|ausgebucht|\bgeschlossen\b|\babendmahl\b|taizé|eucharist|vesper\b|gebet(s\w*)?\b|liturgi|abdankung|trauung|bestattung|service of the|evensong|\bbesinnung\b|krippenspiel|weihnachtsspiel|familienweihnacht|heiligabendfeier|ökumenische feier\b|gedenkfeier|^feier\b.*(gott|segen)|kirchgemeindeversammlung|kirchenpflege|sitzung\b'
   # "Keine X" is dropped only when X is another event's
   # title in the run; "Keine Angst vor Computern" stays.
   - field: texts.title
@@ -97,7 +97,8 @@ defaults:
   kategorien: [treffen]
 media:
   type: http_images
-  url_path: attachments.0.url
+  # view_format 1 is a picture, 2 a PDF or a link
+  url_path: "attachments[view_format=1].url"
   limit: 1
   bild_herkunft: quelle
   limits:
