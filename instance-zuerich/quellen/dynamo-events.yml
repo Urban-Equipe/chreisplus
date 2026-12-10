@@ -62,6 +62,7 @@ mapping:
     path: _media.bilder
 defaults:
   kategorien: [machen, treffen]
+  zielgruppen: [jugendliche]
 media:
   type: http_images
   url_path: _related.field_teaser_image_extern.image_style_uri.large

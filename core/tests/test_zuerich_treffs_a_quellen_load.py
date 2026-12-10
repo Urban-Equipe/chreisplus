@@ -130,6 +130,7 @@ def test_dynamo_events_resolve_the_teaser_image_through_included():
     titles = {doc["titel"]["de"] for doc in documents}
     assert "Resonance Jam Session" in titles
     assert all(doc["start"] and doc["ende"] for doc in documents)
+    assert all(doc["zielgruppen"] == ["jugendliche"] for doc in documents)
     assert all(
         doc["weblokalisierung"].startswith("https://www.dynamo.ch/veranstaltung/")
         for doc in documents
@@ -174,6 +175,10 @@ def test_manual_places_and_resources_map(name, entitaet, slugs):
     _rows, documents = _documents(source)
 
     assert {doc["slug"] for doc in documents} == slugs
+    if name == "treffs-a-ressourcen":
+        tagged = {doc["slug"]: doc.get("zielgruppen") for doc in documents}
+        assert tagged["dynamo-werkbereich"] == ["jugendliche"]
+        assert tagged["dynamo-mobil"] is None
 
 
 def test_rest_attach_included_resolves_relationships_only_when_present():

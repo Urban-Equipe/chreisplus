@@ -20,6 +20,7 @@ records:
     ressourcenart: material
     zugang: frei_nutzbar
     kategorien: [machen]
+    zielgruppen: [jugendliche]
   - id: dynamo-mobil
     slug: dynamo-mobil
     titel: Soziokultur Mobil des Dynamo
@@ -70,6 +71,7 @@ mapping:
   ressourcenart: ressourcenart
   zugang: zugang
   kategorien: kategorien
+  zielgruppen: zielgruppen
   slug: slug
 lizenz: urheberrecht-vorbehalten
 bildrechte: keine
