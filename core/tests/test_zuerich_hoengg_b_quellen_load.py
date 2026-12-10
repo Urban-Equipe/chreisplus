@@ -80,8 +80,6 @@ def test_gospelsingers_reads_date_and_venue_divs_and_skips_other_places():
     docs = _documents("gospelsingers.yml", "gospelsingers.html")
 
     assert len(docs) == 7
-    # "Sonntag 6. Dezember" (four days ago) is this year's, not next year's
-    assert docs[0]["start"] == "2026-12-06T10:00:00+01:00"
     assert docs[2]["titel"]["de"] == "Gospelsingers: kath. Kirche Guthirt"
     assert docs[2]["adresse"] == "Guthirtstrasse 3, 8037 Zürich"
     assert docs[-1]["start"] == "2027-01-24T15:00:00+01:00"
@@ -136,15 +134,3 @@ def test_ressourcen_are_rentable_without_detail_page():
 
     assert {doc["ressourcenart"] for doc in docs} == {"material", "raeume"}
     assert {doc["zugang"] for doc in docs} == {"mietbar"}
-
-
-def test_yearless_recent_past_date_rolls_forward_without_the_grace():
-    source = load_quelle_file(INSTANCE / "quellen" / "gospelsingers.yml")
-    source = replace(
-        source, url="file:hoengg-b/gospelsingers.html", jahr_rueckblick_tage=0
-    )
-    row = next(iter(fetch(source, FIXTURES)))
-    result = transform_record(row, source, INSTANCE, now_iso=NOW)
-
-    assert not isinstance(result, TransformError)
-    assert result.document["start"] == "2027-12-06T10:00:00+01:00"

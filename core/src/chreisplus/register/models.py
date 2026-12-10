@@ -247,6 +247,3 @@ class Source:
     split_termine: SplitTermine | None = None
     # crawl only: records left out before any detail page is read
     skip_records: SkipRecords | None = None
-    # A yearless date up to this many days in the past is read as this year
-    # (and so is past) instead of rolling to next year. 0 = always roll.
-    jahr_rueckblick_tage: int = 0
