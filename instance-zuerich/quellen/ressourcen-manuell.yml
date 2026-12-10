@@ -30,10 +30,10 @@ records:
     slug: cevi-haeuser
     titel: Cevi-Häuser Zürich
     website: https://www.cevizuerich.ch/ueber_uns/ferienhaeuser_und_raeume
-    beschreibung: Häuser des Cevi zum Mieten.
+    beschreibung: Der Cevi Zürich vermittelt Lager- und Ferienhäuser (u. a. das eigene Haus in Greifensee mit Platz für 48 Personen) sowie Räume in Altstetten und im Neumünster für Lager, Kurse und Anlässe.
     ressourcenart: raeume
     zugang: mietbar
-    kategorien: []
+    kategorien: [machen, treffen, spielen]
   - id: karl-der-grosse
     slug: karl-der-grosse
     titel: Debattierhaus Karl der Grosse
@@ -46,34 +46,36 @@ records:
     slug: einfach-besser
     titel: Einfach besser
     website: https://www.einfach-besser.ch/privatpersonen-kurse/zh/
-    beschreibung: Kurse zu Lesen, Schreiben, Rechnen und Computer.
+    beschreibung: Kurse für Erwachsene zu Lesen, Schreiben, Rechnen und Computer im Kanton Zürich, auch für Menschen mit wenig Schulerfahrung.
     ressourcenart: wissen
     zugang: auf_anfrage
     kategorien: [lernen]
+    zielgruppen: [erwachsene]
   - id: gemeinschaftszentren
     slug: gemeinschaftszentren
     titel: Gemeinschaftszentren
     website: https://gz-zh.ch/angebot/raumvermietung/
-    beschreibung: Säle und Räume in den Gemeinschaftszentren.
+    beschreibung: Säle, Gruppen- und Kursräume sowie Ateliers in den Zürcher Gemeinschaftszentren, für private Feiern, Kurse und Vereinsanlässe.
     ressourcenart: raeume
     zugang: mietbar
-    kategorien: []
+    kategorien: [machen, treffen, essen]
   - id: heilsarmee-zuerich
     slug: heilsarmee-zuerich
     titel: Heilsarmee Zürich
-    website: https://heilsarmee.ch/wohnung-suchen-und-wohnung-finden-tipps/
-    beschreibung: Notschlafstelle, Mahlzeiten, Kleiderhilfe und Seelsorge.
+    website: https://heilsarmee.ch/hilfe-finden/
+    beschreibung: "Hilfsangebote der Heilsarmee: Beratung, Notschlafstelle, Mahlzeiten, Kleiderhilfe und Tipps zur Wohnungssuche."
     ressourcenart: unterstuetzung
     zugang: auf_anfrage
-    kategorien: []
+    kategorien: [essen]
   - id: home-60
     slug: home-60
     titel: "Home 60: Wohnen im Alter"
     website: https://www.home60.ch
-    beschreibung: Wohnungen und Informationen fürs Wohnen im Alter.
+    beschreibung: Informationen und Wohnungen zum Wohnen im Alter in Zürich und Umgebung.
     ressourcenart: wissen
     zugang: frei_nutzbar
     kategorien: []
+    zielgruppen: [senioren]
   - id: dynamo
     slug: dynamo
     titel: Jugendkulturhaus Dynamo
@@ -142,7 +144,7 @@ records:
     slug: mieterverband
     titel: Mieter*innenverband Zürich
     website: https://www.mieterverband.ch/mv-zh/hilfe-von-fachleuten/
-    beschreibung: Beratung des Mieterinnen- und Mieterverbands Zürich.
+    beschreibung: Persönliche, telefonische und schriftliche Beratung bei Mietproblemen, Mängelberatung und Vertretung. Mitglieder profitieren von weiteren Dienstleistungen.
     ressourcenart: wissen
     zugang: auf_anfrage
     kategorien: []
@@ -182,7 +184,8 @@ records:
     slug: pro-infirmis
     titel: Pro Infirmis
     website: https://www.proinfirmis.ch/angebot/zuerich/begleitetes-wohnen.html
-    beschreibung: Begleitetes Wohnen von Pro Infirmis Zürich.
+    adresse: Hohlstrasse 560, 8048 Zürich
+    beschreibung: "Begleitetes Wohnen: Pro Infirmis Zürich unterstützt Menschen mit Behinderungen, die selbstbestimmt in der eigenen Wohnung leben wollen. Dazu Sozialberatung."
     ressourcenart: unterstuetzung
     zugang: auf_anfrage
     kategorien: []
@@ -190,7 +193,7 @@ records:
     slug: procap
     titel: Procap
     website: https://www.procap.ch/angebote/online-service/wohnungsboerse/
-    beschreibung: Wohnungsbörse von Procap.
+    beschreibung: Wohnungsbörse mit rollstuhlgängigen Wohnungen. Mietgesuche können kostenlos aufgegeben werden.
     ressourcenart: unterstuetzung
     zugang: frei_nutzbar
     kategorien: []
@@ -262,10 +265,11 @@ records:
     slug: alterswohnen
     titel: Stiftung Alterswohnen Stadt Zürich
     website: https://www.wohnenab60.ch
-    beschreibung: Wohnangebote der Stiftung Alterswohnen der Stadt Zürich.
+    beschreibung: Wohnungen und Dienstleistungen der Stiftung Alterswohnen für Menschen ab 60 in der Stadt Zürich.
     ressourcenart: unterstuetzung
     zugang: auf_anfrage
     kategorien: []
+    zielgruppen: [senioren]
   - id: sozialhilfeberatung
     slug: sozialhilfeberatung
     titel: Unabhängige Fachstelle für Sozialhilferecht
@@ -306,7 +310,117 @@ records:
     ressourcenart: raeume
     zugang: mietbar
     kategorien: [essen]
+  - id: spitex-zuerich
+    slug: spitex-zuerich
+    titel: Spitex Zürich
+    website: https://www.spitex-zuerich.ch/weitere-angebote
+    beschreibung: "Zusatzangebote der Spitex: Hilfsmittel wie Rollatoren mieten, Kurse und Ratgeber, Unterstützung im Alltag."
+    ressourcenart: material
+    zugang: mietbar
+    kategorien: []
+  - id: bg-glattal
+    slug: bg-glattal
+    titel: Baugenossenschaft Glattal Zürich
+    website: https://www.bg-glattal.ch/mieterservices/gemeinschaftsraeume
+    beschreibung: Gemeinschaftsräume, Schöpfe, Gästezimmer und Gästewohnungen in den Siedlungen der BGZ (u. a. Seebach, Saatlen, Schuppis, Luchswiesen) für Feste und Anlässe der Mieterschaft.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen, essen]
+  - id: linth-escher
+    slug: linth-escher
+    titel: Baugenossenschaft Linth-Escher
+    website: https://www.linthescher.ch/vermietung/gemeinschaftsraeume-1
+    beschreibung: Gemeinschaftsräume in Oerlikon, Leimbach und Seebach mit Küche und Geschirr, für Feiern, Sitzungen, Basteln und Spielen.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen, essen, spielen]
+  - id: fgz-raeume
+    slug: fgz-raeume
+    titel: "FGZ Familienheim-Genossenschaft Zürich: Räume mieten"
+    website: https://fgzzh.ch/weitere-mietangebote/
+    adresse: Friesenbergplatz 1, 8045 Zürich
+    beschreibung: Gemeinschaftsräume und Säle für 20 bis 75 Personen (u. a. Saal Grünmatt, Zentrum Gemeindestube) und Gästezimmer, online buchbar, auch für Dritte.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen, essen, machen]
+  - id: baufreunde
+    slug: baufreunde
+    titel: Genossenschaft der Baufreunde
+    website: https://baufreunde.ch/mieterservices/gemeinschaftsraeume/
+    beschreibung: Vier Gemeinschaftsräume (Holzmatt V in Affoltern, Burriweg und Luegisland in Schwamendingen, Arbon) für private Anlässe; externe Personen in zweiter Priorität über Online-Formular.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen, essen]
+  - id: rotach-hard
+    slug: rotach-hard
+    titel: "Genossenschaft Rotach: Gemeinschaftsraum Hard"
+    website: https://www.rotach.ch/zusammenleben/gemeinschaftsraeume/gemeinschaftsraum-hard
+    adresse: Hardstrasse 61, 8004 Zürich
+    beschreibung: Raum für bis zu 26 Personen mit kleiner Küche, Beamer und Leinwand; für Mietende der Siedlung, auf Anfrage auch für Externe.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen, essen]
+  - id: gomore
+    slug: gomore
+    titel: GoMore
+    website: https://gomore.ch
+    beschreibung: "Private Autovermietung: Autos von Privatpersonen stundenweise bis 90 Tage mieten, zum Beispiel für Transporte und Ausflüge."
+    ressourcenart: material
+    zugang: mietbar
+    kategorien: []
+  - id: handwerkerinnen-verzeichnis
+    slug: handwerkerinnen-verzeichnis
+    titel: Handwerker*innen-Verzeichnis Schweiz
+    website: https://gemeinsambauenwirneu.ch/handwerkerinnen-verzeichnis/
+    beschreibung: Verzeichnis von Handwerkerinnen und Handwerkern (Bau, Innenausbau, Möbelbau, Medientechnik) für gemeinschaftliche Bau- und Umbauprojekte.
+    ressourcenart: wissen
+    zugang: frei_nutzbar
+    kategorien: [machen]
+  - id: kalkbreite-raeume
+    slug: kalkbreite-raeume
+    titel: "Kalkbreite: Räume mieten"
+    website: https://flex-kalkbreite.ch/
+    adresse: Kalkbreitestrasse 2, 8003 Zürich
+    beschreibung: Mietbare Räume der Genossenschaft Kalkbreite, online buchbar über das Portal WyBy.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen, machen]
+  - id: offcut-zuerich
+    slug: offcut-zuerich
+    titel: OFFCUT Zürich
+    website: https://www.offcut.ch/zh/de.html
+    adresse: Badenerstrasse 757, 8048 Zürich
+    beschreibung: Materialmarkt für Künstler-, Bastel- und Dekomaterial (Stoffe, Holz, Bänder, Kunstleder), dazu Kurse.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    kategorien: [machen]
+  - id: uccelli-cv-creator
+    slug: uccelli-cv-creator
+    titel: "Uccelli Society: CV Creator"
+    website: https://uccelli-society.ch/community/cv-creator
+    beschreibung: Kostenloses Community-Tool im Browser, um einen Lebenslauf zu erstellen und als PDF zu exportieren.
+    ressourcenart: wissen
+    zugang: frei_nutzbar
+    kategorien: [lernen]
+  - id: flex-zollhaus
+    slug: flex-zollhaus
+    titel: Flex Zollhaus
+    website: https://www.flex-zollhaus.ch
+    adresse: Zollstrasse 121, 8005 Zürich
+    beschreibung: Sieben Sitzungs-, Seminar- und Bewegungsräume (8 bis 90 Personen, ab CHF 40 pro Stunde) im Genossenschaftsbau Zollhaus, digital buchbar.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen, machen, lernen]
+  - id: salza
+    slug: salza
+    titel: Salza
+    website: https://salza.ch
+    beschreibung: Online-Plattform für gebrauchte Bauteile aus Abbrüchen zur Wiederverwendung, mit Umkreissuche und Abbruch-Alarm.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    kategorien: [machen]
 mapping:
+  adresse: adresse
   titel: titel
   beschreibung: beschreibung
   weblokalisierung: website
