@@ -80,6 +80,7 @@ def test_caritas_agenda_keeps_zuerich_entries_and_reads_detail_pages():
     assert course["adresse"].endswith("Hohlstrasse 500, 8048 Zürich")
     assert course["kategorien"] == ["lernen"]
     assert docs[0]["kategorien"] == ["treffen"]
+    assert docs[2]["start"] == "2026-12-24T18:00:00+01:00"
     assert docs[2]["adresse"] == "Volkshaus, Stauffacherstrasse 60, 8004 Zürich"
 
 

@@ -25,8 +25,8 @@ follow:
   url: url
   required: true
   selectors:
-    # <dl><dt>Zeit</dt><dd>09.30–11.30 Uhr</dd></dl> on course pages
-    zeit: dl::labeled(Zeit)
+    # <dl><dt>Zeit</dt><dd>09.30–11.30 Uhr</dd></dl>; event pages say "Datum/Zeit"
+    zeit: dl::labeled(Zeit|Datum/Zeit)
     adresse: dl::labeled(Ort)
     detail: .list-cols-wrap::html
 mapping:

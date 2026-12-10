@@ -741,3 +741,17 @@ def test_karte_datum_span_whose_first_date_has_no_year_takes_the_end_year():
     assert same_year.ende == "2026-12-10T11:30:00+01:00"
     assert over_new_year.start == "2026-12-20T00:00:00+01:00"
     assert over_new_year.ende == "2027-01-10T00:00:00+01:00"
+
+
+def test_karte_datum_span_inside_one_month_runs_forward():
+    from chreisplus.transform.termine import apply_termine
+
+    result = apply_termine(termine_html=None, karte_datum="30.12. — 02.12.2027")
+
+    assert result.start == "2026-12-30T00:00:00+01:00"
+
+
+def test_termin_liste_numeric_date_sets_the_year_for_later_month_names():
+    days = termin_liste_daten("18.08.2026 und 3. September", today=date(2026, 12, 9))
+
+    assert days == [date(2026, 8, 18), date(2026, 9, 3)]

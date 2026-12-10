@@ -225,7 +225,7 @@ _FULL_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 _OPEN_YEAR_SPAN = re.compile(
     r"(?<![\d.])(?P<day>\d{1,2})\.(?P<month>\d{1,2})\."
     r"(?P<gap>\s*(?:[–—−-]|bis)\s*)"
-    r"(?=\d{1,2}\.(?P<end_month>\d{1,2})\.(?P<year>\d{4})(?!\d))",
+    r"(?=(?P<end_day>\d{1,2})\.(?P<end_month>\d{1,2})\.(?P<year>\d{4})(?!\d))",
     re.IGNORECASE,
 )
 
@@ -234,7 +234,10 @@ def _fill_span_year(match: re.Match[str]) -> str:
     # "20.12. - 10.01.2027": the first date has no year of its own and lies
     # before the end, so it is in the end's year, or the year before.
     year = int(match["year"])
-    if int(match["month"]) > int(match["end_month"]):
+    month, end_month = int(match["month"]), int(match["end_month"])
+    if month > end_month or (
+        month == end_month and int(match["day"]) > int(match["end_day"])
+    ):
         year -= 1
     return f"{match['day']}.{match['month']}.{year}{match['gap']}"
 
@@ -841,8 +844,10 @@ def termin_liste_daten(value: str | None, *, today: date | None = None) -> list[
     for token in _LIST_TOKEN.finditer(text):
         if token.group("numeric"):
             on = _safe_date_numeric(token.group("numeric"))
-            if on is not None and on not in days:
-                days.append(on)
+            if on is not None:
+                year = on.year
+                if on not in days:
+                    days.append(on)
             continue
         if token.group("year"):
             year = int(token.group("year"))

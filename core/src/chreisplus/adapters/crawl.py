@@ -777,14 +777,16 @@ def _labeled_text(node: Any, css: str, label: str) -> str | None:
         found = node.css(css)
     except Exception as exc:
         raise ValueError(f"invalid selector {css!r}") from exc
-    wanted = label.strip()
+    # "Zeit|Datum/Zeit": any one of several labels
+    wanted_labels = [part.strip() for part in label.split("|") if part.strip()]
     for item in found:
         text = re.sub(r"\s+", " ", item.text(deep=True) or "").strip()
-        if text.casefold().startswith(wanted.casefold()):
-            rest = text[len(wanted) :].strip()
-            if rest:
-                return rest
-            return _sibling_value(item)
+        for wanted in wanted_labels:
+            if text.casefold().startswith(wanted.casefold()):
+                rest = text[len(wanted) :].strip()
+                if rest:
+                    return rest
+                return _sibling_value(item)
     return None
 
 
