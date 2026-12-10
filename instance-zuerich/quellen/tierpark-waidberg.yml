@@ -1,0 +1,45 @@
+id: tierpark-waidberg
+name: Tierpark Waidberg
+organisation:
+  name: Tierpark Waidberg
+  website: https://tierpark-waidberg.ch
+adapter: manuell
+url: https://tierpark-waidberg.ch/besucherinfo/
+public_url: https://tierpark-waidberg.ch/besucherinfo/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+# Besucherinfo: free entry, always open, between Waidbadstrasse and Obere
+# Waidstrasse. The site has no events (only news posts), so just the place.
+records:
+  - id: tierpark-waidberg
+    titel: Tierpark Waidberg
+    beschreibung: Frei zugänglicher Tierpark mit Damhirschen zwischen Waidbadstrasse und Obere Waidstrasse. Kein Eintritt, jederzeit offen.
+    adresse: Obere Waidstrasse, 8037 Zürich
+    lat: 47.3950
+    lon: 8.5175
+    website: https://tierpark-waidberg.ch/
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  adresse: adresse
+  lat: lat
+  lon: lon
+  weblokalisierung: website
+  slug:
+    const: tierpark-waidberg
+  kontakt:
+    object:
+      website: website
+defaults:
+  kategorien: [treffen, spielen]
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

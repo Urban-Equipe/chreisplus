@@ -1,0 +1,41 @@
+id: kiwanis-hoengg
+name: Sozialaktionen Kiwanis Club Höngg
+organisation:
+  name: Kiwanis Club Höngg
+  website: https://kiwanis-hoengg.ch
+adapter: crawl
+url: https://kiwanis-hoengg.ch/sozialaktionen/
+frequenz: taeglich
+entitaet: aktivitaet
+# Only a card with a date block (Wann/Wo) is an event: "Nächste Ausgabe
+# folgt" cards and the closed projects below have none.
+external_id: url
+item_selector: "main article:has(dl)"
+selectors:
+  title: h2
+  url: 'a[href^="/sozialaktionen/"]::attr(href)'
+  karte_datum: "dl dd:nth-of-type(1)"
+  ort: "dl div:nth-child(2) dd"
+  beschreibung: "p.mt-4"
+  image: "img::attr(src)"
+mapping:
+  titel: title
+  beschreibung: beschreibung
+  weblokalisierung: url
+  adresse: ort
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [essen, treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 20
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

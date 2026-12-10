@@ -1,0 +1,61 @@
+id: hauserstiftung-hoengg
+name: Anlässe Hauserstiftung Höngg
+organisation:
+  name: Hauserstiftung Höngg
+  website: https://www.hauserstiftung.ch
+  adresse: Hohenklingenstrasse 40, 8049 Zürich
+adapter: manuell
+url: https://www.hauserstiftung.ch/anlaesse/
+public_url: https://www.hauserstiftung.ch/anlaesse/
+frequenz: monatlich
+entitaet: aktivitaet
+external_id: id
+# The page lists the public offers as free text ("Jeden Montag, 9.30 Uhr",
+# "Sonntag, 20. Dezember 2026, 11.50 Uhr") and no feed, so they are entered
+# by hand here. Everything takes place in the Cafeteria of the house unless
+# stated otherwise.
+records:
+  - id: quartiermittagessen-2026-12-20
+    titel: Quartiermittagessen
+    beschreibung: Dreigang-Mittagessen mit Mineral und Kaffee für die Quartierbevölkerung in der Cafeteria, CHF 30. Anmeldung bis spätestens Freitagmittag.
+    start: "2026-12-20T11:50:00+01:00"
+  - id: quartiermittagessen-2026-12-06
+    titel: Quartiermittagessen
+    beschreibung: Dreigang-Mittagessen mit Mineral und Kaffee für die Quartierbevölkerung in der Cafeteria, CHF 30. Anmeldung bis spätestens Freitagmittag.
+    start: "2026-12-06T11:50:00+01:00"
+  - id: senioren-yoga
+    titel: Senioren-Yoga mit Andri Sigg
+    beschreibung: Wöchentliches Yoga für Seniorinnen und Senioren in der Hauserstiftung.
+    zielgruppen: [senioren]
+    start: "2026-12-14T09:30:00+01:00"
+    wiederholung: "FREQ=WEEKLY;BYDAY=MO"
+  - id: gedaechtnistraining
+    titel: Gedächtnistraining mit Brigitt Heyner
+    beschreibung: Wöchentliches Gedächtnistraining in der Hauserstiftung.
+    start: "2026-12-15T10:00:00+01:00"
+    wiederholung: "FREQ=WEEKLY;BYDAY=TU"
+  - id: basteln
+    titel: Basteln mit Brigitt Heyner
+    beschreibung: Wöchentliches Basteln in der Hauserstiftung.
+    start: "2026-12-15T14:00:00+01:00"
+    wiederholung: "FREQ=WEEKLY;BYDAY=TU"
+  - id: turnen
+    titel: Turnen mit Annabeth Juchli
+    beschreibung: Wöchentliches Turnen in der Hauserstiftung.
+    start: "2026-12-10T09:45:00+01:00"
+    wiederholung: "FREQ=WEEKLY;BYDAY=TH"
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  start: start
+  wiederholung: wiederholung
+  zielgruppen: zielgruppen
+  weblokalisierung:
+    const: https://www.hauserstiftung.ch/anlaesse/
+  adresse:
+    const: Hohenklingenstrasse 40, 8049 Zürich
+defaults:
+  kategorien: [treffen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
