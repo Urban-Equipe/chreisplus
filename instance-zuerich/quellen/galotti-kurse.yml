@@ -20,6 +20,7 @@ follow:
   url: url
   selectors:
     lead: .page-title__lead::html
+    ort: ".content-single-event__col:first-child p::labeled(Ort:)"
     info: ".content-single-event__col:first-child::html"
   required: false
 mapping:
@@ -32,10 +33,30 @@ mapping:
       - path: info
         transform: html_text
     separator: "\n\n"
+  # "Ort:" of the detail page; Galotti itself or no Ort means the Musikwerkstatt,
+  # any other venue (e.g. "GZ Oerlikon") is the address and gets no Treffpunkt
   adresse:
-    const: Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich
+    coalesce:
+      - lookup:
+          join:
+            - const: "ort:"
+            - ort
+          separator: ""
+        values:
+          "ort:": Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich
+          "ort:Galotti Musikwerkstatt": Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich
+        default: null
+      - ort
   treffpunkt_id:
-    const: tp_galotti-musikwerkstatt
+    lookup:
+      join:
+        - const: "ort:"
+        - ort
+      separator: ""
+    values:
+      "ort:": tp_galotti-musikwerkstatt
+      "ort:Galotti Musikwerkstatt": tp_galotti-musikwerkstatt
+    default: null
 defaults:
   kategorien: [machen, lernen]
 lizenz: urheberrecht-vorbehalten

@@ -91,6 +91,13 @@ def test_galotti_events_read_day_and_clock_from_the_detail_page():
     assert documents[0]["titel"]["de"] == "Weihnachts-Singen"
     assert documents[0]["start"] == "2026-12-13T17:00:00+01:00"
     assert documents[0]["ende"] == "2026-12-13T18:30:00+01:00"
+    assert documents[0]["adresse"].startswith("Galotti Musikwerkstatt, Hohlstrasse")
+    assert documents[0]["treffpunkt_id"] == "tp_galotti-musikwerkstatt"
+
+    # an event at another venue keeps that venue and gets no Galotti Treffpunkt
+    assert rows[1]["ort"] == "GZ Oerlikon"
+    assert documents[1]["adresse"] == "GZ Oerlikon"
+    assert documents[1].get("treffpunkt_id") is None
 
 
 def test_lokal_fluntern_cards_follow_to_image_and_description():

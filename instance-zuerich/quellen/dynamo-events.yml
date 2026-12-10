@@ -34,6 +34,9 @@ merge:
   occurrences:
     start: attributes.field_event_date.value
     ende: attributes.field_event_date.end_value
+# The API times match the detail pages on dynamo.ch (e.g. 19:00 to 23:00 for the
+# Resonance Jam in winter and summer). Only the events list on /events-kurse
+# shows winter times one hour early (18:00), so the API is the canonical source.
 mapping:
   # node titles end in the date ("Resonance Jam Session - 10.12.2026"),
   # field_title is the bare name
