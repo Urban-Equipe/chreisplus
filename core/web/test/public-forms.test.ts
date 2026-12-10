@@ -119,27 +119,29 @@ describe("public Meldung forms", { timeout: BUILD_TEST_TIMEOUT }, () => {
     expect(rechtliches).toContain('id="spielregeln"');
     expect(rechtliches).toContain("<h2>Spielregeln</h2>");
     expect(rechtliches).toContain(
-      "Chreis+ sammelt öffentlich zugängliche Angaben zu Treffpunkten, Aktivitäten und Ressourcen und veröffentlicht sie als Verzeichnis.",
+      "Chreis+ sammelt öffentlich zugängliche Angaben zu soziokulturellen Treffpunkten, Aktivitäten und Ressourcen in der Stadt Zürich und veröffentlicht diese als Verzeichnis.",
     );
     expect(rechtliches).toContain(
-      "Wer eine Organisation einträgt, erklärt, für sie sprechen zu dürfen, und stimmt zu, dass Chreis+ die angegebene Website abruft und abgeleitete Einträge öffentlich zeigt.",
+      "erklärt, für sie sprechen zu dürfen, und stimmt zu, dass Chreis+ die angegebene Website abruft und daraus Einträge öffentlich zeigt.",
     );
     expect(rechtliches).toContain(
-      "Veröffentlichte Daten stehen unter CC BY-SA 4.0. Details:",
-    );
-    expect(rechtliches).toContain(
-      "Ursprungstexte und Bilder der Quelle sind davon nicht automatisch erfasst.",
+      "Bilder und die originalen Texte der Quellen stehen nicht unter dieser Lizenz.",
     );
     expect(rechtliches).toContain(
       "Anfragen werden geprüft. Eine Aufnahme ist nicht garantiert.",
     );
     expect(rechtliches).toContain(
-      "Kontaktangaben dienen nur dieser Anfrage und werden nach Abschluss oder Ablehnung gelöscht.",
+      "Die E-Mail-Adresse löschen wir aus der Anfrage, sobald sie erledigt oder abgelehnt ist.",
     );
     expect(rechtliches).toContain("Kein Konto, kein Login.");
+    expect(rechtliches).toContain("Besuche zählen wir mit Umami");
     expect(rechtliches).toContain('href="/de/quellen/#organisation-eintragen"');
+    expect(rechtliches).toContain("<h2>Impressum</h2>");
+    expect(rechtliches).toContain("Verein Urban Equipe");
+    expect(rechtliches).toContain("Badenerstrasse 734");
+    expect(rechtliches).toContain("8048 Zürich");
+    expect(rechtliches).toContain('href="mailto:equipe@urban-equipe.ch"');
     expect(rechtliches).not.toContain("Datenschutzerklärung");
-    expect(rechtliches).not.toContain("Impressum");
 
     const openDataPath = join(clientDist, "de", "open-data", "index.html");
     expect(existsSync(openDataPath)).toBe(true);
