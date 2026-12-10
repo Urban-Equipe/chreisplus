@@ -24,6 +24,7 @@ from chreisplus.transform.source_geo import prepare_source_geo
 from chreisplus.transform.termine import TerminError, apply_occurrences, apply_termine
 from chreisplus.transform.treffpunkt_ref import gz_slug_from_url, treffpunkt_id_from_url
 from chreisplus.transform.validate import validate_entity
+from chreisplus.transform.zielgruppen_map import apply_zielgruppen_mapping
 
 # Raw fields the date step reads directly, not through the mapping.
 DATE_RAW_KEYS = ("termine_html", "nextdate2", "nextdate", "karte_datum", "zeit")
@@ -119,6 +120,19 @@ def transform_record(
         )
     elif doc.get("kategorien") is None and defaults is not None:
         doc["kategorien"] = defaults
+
+    if doc.get("zielgruppen") is None:
+        doc.pop("zielgruppen", None)
+    if doc.get("zielgruppen") is not None or source.zielgruppen_mapping is not None:
+        zielgruppen = apply_zielgruppen_mapping(
+            doc.get("zielgruppen"),
+            source.zielgruppen_mapping,
+            (source.defaults or {}).get("zielgruppen"),
+        )
+        if zielgruppen:
+            doc["zielgruppen"] = zielgruppen
+        else:
+            doc.pop("zielgruppen", None)
 
     if carried_termine is not None:
         for key in ("start", "ende", "wiederholung"):

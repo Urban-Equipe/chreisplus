@@ -17,6 +17,7 @@ records:
     ressourcenart: wissen
     zugang: auf_anfrage
     kategorien: []
+    zielgruppen: [senioren]
   - id: caritas-zuerich
     slug: caritas-zuerich
     titel: Caritas Zürich
@@ -423,6 +424,7 @@ mapping:
   ressourcenart: ressourcenart
   zugang: zugang
   kategorien: kategorien
+  zielgruppen: zielgruppen
   slug: slug
 lizenz: urheberrecht-vorbehalten
 bildrechte: keine
