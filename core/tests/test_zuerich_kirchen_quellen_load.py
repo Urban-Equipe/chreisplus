@@ -72,6 +72,9 @@ def test_erloeser_agenda_keeps_activities_in_the_city():
     kurs = next(d for d in docs if d["titel"]["de"].startswith("Deutschkurs"))
     assert kurs["adresse"] == "Zollikerstrasse 160, 8008 Zürich"
     assert kurs["start"] is not None and kurs["ende"] is not None
+    mittagstisch = next(d for d in docs if d["titel"]["de"].startswith("Mittagstisch"))
+    assert mittagstisch["zielgruppen"] == ["senioren"]
+    assert "zielgruppen" not in kurs
 
 
 def test_herzjesu_wiedikon_fills_the_date_down_and_skips_services():

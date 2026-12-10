@@ -54,6 +54,8 @@ mapping:
     coalesce:
       - path: texts.text
       - path: texts.subtitle
+  # title keywords only: Senioren, Familien, Kinder, Jugend
+  zielgruppen: texts.title
   weblokalisierung:
     join:
       - const: https://reformiert-zuerich.ch/event/
@@ -72,6 +74,11 @@ mapping:
     separator: ", "
   bilder:
     path: _media.bilder
+zielgruppen_mapping:
+  '\b(Senioren|Seniorinnen|60\+|ab 60)': senioren
+  '\bFamilien': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend': jugendliche
 defaults:
   kategorien: [treffen]
 media:

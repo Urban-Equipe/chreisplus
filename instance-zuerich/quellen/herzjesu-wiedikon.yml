@@ -36,6 +36,8 @@ mapping:
       - const: "Ort:"
       - path: ort
     separator: " "
+  # title keywords only: Senioren, Familien, Kinder, Jugend
+  zielgruppen: title
   weblokalisierung:
     const: https://www.herzjesu-wiedikon.ch/events.aspx
   adresse:
@@ -52,6 +54,11 @@ mapping:
       Marienkapelle Oberkirche, Aemtlerstrasse 49, 8003 Zürich: Aemtlerstrasse 49, 8003 Zürich
       Seniorama Burstwiese, Burstwiesenstrasse 20, 8055 Zürich: Burstwiesenstrasse 20, 8055 Zürich
     default: null
+zielgruppen_mapping:
+  '\b(Senioren|Seniorinnen|60\+|ab 60)': senioren
+  '\bFamilien': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend': jugendliche
 defaults:
   kategorien:
     - treffen
