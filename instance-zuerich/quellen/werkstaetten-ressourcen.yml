@@ -20,7 +20,7 @@ records:
       Kunststoff, mit Betreuung bei Bedarf. Donnerstag und Freitag 10 bis 17.30
       Uhr, Aargauerstrasse 90. Einmalige Einführung CHF 40, danach CHF 18 pro
       Stunde.
-    ressourcenart: material
+    ressourcenart: raeume
     zugang: frei_nutzbar
     treffpunkt_id: tp_atelier-masswerk
     kategorien: [machen]
@@ -32,7 +32,7 @@ records:
       Offene Holzwerkstatt am Freitag und Samstag mit CNC-Fräse, Bandsäge,
       Tischkreissäge und weiteren Maschinen. Mit fachkundiger Anleitung, eine
       Werkstatteinführung ist nicht nötig.
-    ressourcenart: material
+    ressourcenart: raeume
     zugang: frei_nutzbar
     treffpunkt_id: tp_gz-loogarten
     kategorien: [machen]
@@ -45,7 +45,7 @@ records:
       mit Maschinenpark, Holz, Metall und Fachteam. Keine Anmeldung nötig;
       Eintritt und Maschinenstunden werden verrechnet, mit Kulturlegi 50 Prozent
       Ermässigung.
-    ressourcenart: material
+    ressourcenart: raeume
     zugang: frei_nutzbar
     treffpunkt_id: tp_gz-hirzenbach
     kategorien: [machen]
@@ -57,7 +57,7 @@ records:
       Holzwerkstatt mit Beratung, Handwerkzeugen und professionellen Maschinen,
       ohne Anmeldung und ohne Reservierung. Donnerstag bis Samstag, Sonntag an
       einzelnen Daten. Für Erwachsene, Jugendliche ab 16 Jahren und Familien.
-    ressourcenart: material
+    ressourcenart: raeume
     zugang: frei_nutzbar
     treffpunkt_id: tp_gz-buchegg
     kategorien: [machen]
@@ -70,7 +70,7 @@ records:
       14.30 bis 18.30 Uhr im Quartiertreff Enge, Gablerstrasse 20. Eine
       Fachperson hilft bei Fragen. Kinder nur in Begleitung Erwachsener; die
       Kosten hängen von Maschinenzeit und Material ab.
-    ressourcenart: material
+    ressourcenart: raeume
     zugang: frei_nutzbar
     kategorien: [machen]
   - id: revamp-it

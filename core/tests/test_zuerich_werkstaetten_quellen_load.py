@@ -44,6 +44,8 @@ def test_reparaturia_events_use_the_cafe_as_title():
     rows = fetch(
         replace(source, url="file:werkstaetten/reparaturia-venue.html"), FIXTURES
     )
+    assert source.follow is not None
+    assert source.follow.refetch is True
     assert len(rows) == 1
 
     result = transform_record(rows[0], source, INSTANCE, now_iso=NOW)
@@ -84,6 +86,7 @@ def test_werkstaetten_treffpunkte_and_ressourcen_validate():
     assert docs["gz-buchegg-werkstatt"]["treffpunkt_id"] == "tp_gz-buchegg"
     assert docs["atelier-masswerk-werkstatt"]["treffpunkt_id"] == "tp_atelier-masswerk"
     assert docs["revamp-it"]["zugang"] == "auf_anfrage"
+    assert docs["gz-buchegg-werkstatt"]["ressourcenart"] == "raeume"
     assert docs["quartiertreff-enge-werkstatt"]["kategorien"] == ["machen"]
 
 

@@ -19,6 +19,8 @@ selectors:
 follow:
   url: url
   required: true
+  # the description joins the card headline with this page, so read it every run
+  refetch: true
   selectors:
     detail: ".inner_rcdetails_content::html"
     zeit: ".cafeAddressLine::labeled(Uhrzeit:)"
