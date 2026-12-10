@@ -1,0 +1,69 @@
+id: treffs-a-treffpunkte
+name: Treffpunkte Quartiertreffs und Kulturhäuser (Gruppe A)
+organisation:
+  name: Chreis+ Redaktion
+  website: https://chreis.plus
+adapter: manuell
+url: https://chreis.plus
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: dynamo
+    slug: dynamo
+    titel: Jugendkulturhaus Dynamo
+    beschreibung: >-
+      Offenes Kulturhaus an der Limmat mit Veranstaltungen, Kursen,
+      Werkstätten, offenen Tanz- und Trainingsräumen (täglich 8 bis 22 Uhr)
+      sowie Restaurant und Bar «Chuchi am Wasser».
+    adresse: Wasserwerkstrasse 21, 8006 Zürich
+    website: https://www.dynamo.ch/offene-angebote
+    kategorien: [machen, essen, treffen]
+  - id: lokal-fluntern
+    slug: lokal-fluntern
+    titel: LOKAL Fluntern, Quartiertreff
+    beschreibung: >-
+      Quartiertreff mit Café, Foyer, Garten und Jugendraum: Mittagstisch,
+      Kinder- und Seniorenangebote, Kurse und Veranstaltungen.
+    adresse: Voltastrasse 58, 8044 Zürich
+    website: https://www.lokalfluntern.ch
+    kategorien: [essen, treffen]
+  - id: galotti-musikwerkstatt
+    slug: galotti-musikwerkstatt
+    titel: Galotti Musikwerkstatt und Kafi
+    beschreibung: >-
+      Musikwerkstatt im silbernen Pavillon unter der Hardbrücke mit Kafi,
+      Kursen, Jams und Konzerten.
+    adresse: Hohlstrasse 290, 8004 Zürich
+    website: https://www.galotti.ch/
+    kategorien: [machen, essen, treffen]
+  - id: quartierhaus-kreis-6-garten
+    slug: quartierhaus-kreis-6-garten
+    titel: Garten und Spielplatz Quartierhaus Kreis 6
+    beschreibung: >-
+      Öffentlicher Garten ums Quartierhaus mit Spielplatz (Schaukel, Sandkasten,
+      Rutschbahn), Ping-Pong-Tisch aus Stein und Festbänken. Der Garten kann
+      nicht gemietet werden; jährlich findet das Apfelfest statt.
+    adresse: Langmauerstrasse 7, 8006 Zürich
+    website: https://qh6.ch/raeume-mieten/garten-und-spielplatz/
+    kategorien: [spielen, treffen]
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  adresse: adresse
+  weblokalisierung: website
+  slug: slug
+  kategorien: kategorien
+  kontakt:
+    object:
+      website: website
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

@@ -34,6 +34,7 @@ from chreisplus.transform.termine import (
 
 MAX_PAGES = 50
 _ATTR = re.compile(r"^(.*)::attr\(([A-Za-z0-9_-]+)\)\s*$")
+_ATTRS = re.compile(r"^(.*)::attrs\(([A-Za-z0-9_-]+),(.*)\)\s*$")
 _HTML = re.compile(r"^(.*)::html\s*$")
 _HTML_EXCEPT = re.compile(r"^(.*?)::html-except\((.+)\)\s*$")
 _FOLLOWING = re.compile(r"^(.*)::following\(([A-Za-z0-9_-]+)\)\s*$")
@@ -46,7 +47,7 @@ _NEXT = re.compile(r"^::next(?P<html>-html)?\((?P<css>.+)\)\s*$")
 _CSS_URL = re.compile(r"url\(\s*(['\"]?)(?P<url>[^'\")]+)\1\s*\)")
 _DATED_ITEM = re.compile(r"\d{1,2}\.")
 _SUFFIX_TOKEN = re.compile(
-    r"::(?:html-except\(|html(?!-)|attr\(|following\(|preceding\(|plus-root\("
+    r"::(?:html-except\(|html(?!-)|attr\(|attrs\(|following\(|preceding\(|plus-root\("
     r"|texts\(|labeled\(|style-url|next\(|next-html\()"
 )
 _STATED_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
@@ -843,13 +844,18 @@ def _labeled_text(node: Any, css: str, label: str) -> str | None:
         found = node.css(css)
     except Exception as exc:
         raise ValueError(f"invalid selector {css!r}") from exc
-    # "Zeit|Datum/Zeit": any one of several labels
-    wanted_labels = [part.strip() for part in label.split("|") if part.strip()]
+    # "Zeit|Datum/Zeit": any one of several labels;
+    # "Kursort:>>Kursnummer:": cut the value where the stop text starts
+    labels, _sep, stop = label.partition(">>")
+    stop = stop.strip()
+    wanted_labels = [part.strip() for part in labels.split("|") if part.strip()]
     for item in found:
         text = re.sub(r"\s+", " ", item.text(deep=True) or "").strip()
         for wanted in wanted_labels:
             if text.casefold().startswith(wanted.casefold()):
                 rest = text[len(wanted) :].strip()
+                if stop and stop.casefold() in rest.casefold():
+                    rest = rest[: rest.casefold().index(stop.casefold())].strip()
                 if rest:
                     return rest
                 return _sibling_value(item)
@@ -1024,6 +1030,17 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
         if found is None:
             return None
         return _attr_value(found, attr, page_url)
+    many = _ATTRS.fullmatch(stripped)
+    if many:
+        css, attr, sep = many.group(1).strip(), many.group(2), many.group(3)
+        if not css:
+            raise ValueError(f"invalid selector {spec!r}")
+        try:
+            found = node.css(css)
+        except Exception as exc:
+            raise ValueError(f"invalid selector {spec!r}") from exc
+        values = [_attr_value(item, attr, page_url) for item in found]
+        return sep.join(value for value in values if value) or None
     match = _ATTR.fullmatch(stripped)
     if match:
         css, attr = match.group(1).strip(), match.group(2)

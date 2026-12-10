@@ -232,6 +232,8 @@ class Source:
     query: str | None = None
     records_path: str | None = None
     json_script_id: str | None = None
+    # rest only: dotted path to the next page's URL in each response
+    next_link: str | None = None
     adapter_timeout_s: float | None = None
     records: tuple[dict[str, Any], ...] = ()
     zielgruppen_mapping: dict[str, list[str] | str] | None = None

@@ -348,6 +348,7 @@ def load_quelle_file(path: Path) -> Source:
         query=raw.get("query"),
         records_path=raw.get("records_path"),
         json_script_id=raw.get("json_script_id"),
+        next_link=raw.get("next_link"),
         adapter_timeout_s=raw.get("adapter_timeout_s"),
         records=tuple(raw.get("records") or ()),
         exclude=tuple(raw.get("exclude") or ()),

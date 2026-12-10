@@ -1,0 +1,63 @@
+id: galotti-events
+name: Konzerte und Jams Galotti
+organisation:
+  name: Galotti Musikwerkstatt
+  website: https://www.galotti.ch/
+  adresse: Hohlstrasse 290, 8004 Zürich
+adapter: crawl
+url: https://www.galotti.ch/events/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+# the cards only show the day ("So 13.12.26"); the detail page has day and clock
+item_selector: a.event-card
+selectors:
+  title: .event-card__title
+  url: ::attr(href)
+follow:
+  url: url
+  selectors:
+    karte_datum: .page-title__sub-title
+    ort: ".content-single-event__col:first-child p::labeled(Ort:)"
+    lead: .page-title__lead::html
+    info: ".content-single-event__col:first-child::html"
+  required: false
+mapping:
+  titel: title
+  weblokalisierung: url
+  beschreibung:
+    join:
+      - path: lead
+        transform: html_text
+      - path: info
+        transform: html_text
+    separator: "\n\n"
+  # "Ort:" of the detail page; Galotti itself or no Ort means the Musikwerkstatt,
+  # any other venue (e.g. "GZ Oerlikon") is the address and gets no Treffpunkt
+  adresse:
+    coalesce:
+      - lookup:
+          join:
+            - const: "ort:"
+            - ort
+          separator: ""
+        values:
+          "ort:": Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich
+          "ort:Galotti Musikwerkstatt": Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich
+        default: null
+      - ort
+  treffpunkt_id:
+    lookup:
+      join:
+        - const: "ort:"
+        - ort
+      separator: ""
+    values:
+      "ort:": tp_galotti-musikwerkstatt
+      "ort:Galotti Musikwerkstatt": tp_galotti-musikwerkstatt
+    default: null
+defaults:
+  kategorien: [machen, treffen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

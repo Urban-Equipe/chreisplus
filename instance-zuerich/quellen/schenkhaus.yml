@@ -1,0 +1,50 @@
+id: schenkhaus
+name: Agenda Schenkhaus
+organisation:
+  name: Schenkhaus Zürich
+  website: https://schenkhaus.ch/
+  adresse: Seefeldstrasse 91, 8008 Zürich
+adapter: crawl
+url: https://schenkhaus.ch/agenda/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+# one tile per event; the tile headline is split into single letters by the
+# page's lettering effect, the picture's alt text carries the clean title
+item_selector: flynt-component[name="TileEvent"]
+selectors:
+  title: img.post-image::attr(alt)
+  url: a.link::attr(href)
+  karte_datum: .date-day
+  # <time datetime="18:00"> of start and end, joined as "18:00-20:30"; the
+  # visible text drops the colon
+  zeit: ".date-time time::attrs(datetime,-)"
+  image: img.post-image::attr(src)
+  # date and headline, only to filter on (see skip_records)
+  filter_text: ".date-day, h3::texts( )"
+# "Geschlossen" tiles mark closing days, and date ranges ("26.5. – 22.12.2026")
+# are long-running exhibitions or courses without a single start day
+skip_records:
+  field: filter_text
+  pattern: "(?i)geschlossen|–"
+mapping:
+  titel: title
+  weblokalisierung: url
+  adresse:
+    const: Schenkhaus, Seefeldstrasse 91, 8008 Zürich
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [machen, treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

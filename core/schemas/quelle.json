@@ -433,6 +433,11 @@
     },
     "query": {"type": "string", "minLength": 1},
     "records_path": {"type": "string", "minLength": 1},
+    "next_link": {
+      "type": "string",
+      "minLength": 1,
+      "description": "rest only: dotted path in each page to the URL of the next page (JSON:API: links.next.href). Pages are followed until it is absent; a cycle or too many pages fails the fetch."
+    },
     "json_script_id": {
       "type": "string",
       "minLength": 1,
@@ -676,6 +681,7 @@
       "else": {
         "properties": {
           "params": false,
+          "next_link": false,
           "zeitraum": false,
           "variants": false,
           "merge": false,

@@ -1,0 +1,67 @@
+id: galotti-kurse
+name: Kurse und Workshops Galotti
+organisation:
+  name: Galotti Musikwerkstatt
+  website: https://www.galotti.ch/
+  adresse: Hohlstrasse 290, 8004 Zürich
+adapter: crawl
+url: https://www.galotti.ch/kurse/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+# "Do 10.12.26, 14:30—15:45 → Mit Leila Erdin"; the date line also says
+# "10× ab" for multi-evening courses, which only the first date is taken from
+item_selector: a.course-entry
+selectors:
+  title: .course-entry__title
+  url: ::attr(href)
+  karte_datum: .course-entry__details
+follow:
+  url: url
+  selectors:
+    lead: .page-title__lead::html
+    info: ".content-single-course__col:first-child::html"
+    # Kursort and Kursnummer share one paragraph: cut at the Kursnummer
+    ort: ".content-single-course__col:first-child p::labeled(Kursort:>>Kursnummer:)"
+  required: false
+mapping:
+  titel: title
+  weblokalisierung: url
+  beschreibung:
+    join:
+      - path: lead
+        transform: html_text
+      - path: info
+        transform: html_text
+    separator: "\n\n"
+  # "Kursort:" of the course page; Galotti itself or no Ort means the Musikwerkstatt,
+  # any other venue (e.g. "GZ Oerlikon") is the address and gets no Treffpunkt
+  adresse:
+    coalesce:
+      - lookup:
+          join:
+            - const: "ort:"
+            - ort
+          separator: ""
+        values:
+          "ort:": Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich
+          "ort:Galotti Musikwerkstatt": Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich
+          "ort:Galotti Musikwerkstatt, Galotti Musikwerkstatt": Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich
+        default: null
+      - ort
+  treffpunkt_id:
+    lookup:
+      join:
+        - const: "ort:"
+        - ort
+      separator: ""
+    values:
+      "ort:": tp_galotti-musikwerkstatt
+      "ort:Galotti Musikwerkstatt": tp_galotti-musikwerkstatt
+      "ort:Galotti Musikwerkstatt, Galotti Musikwerkstatt": tp_galotti-musikwerkstatt
+    default: null
+defaults:
+  kategorien: [machen, lernen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

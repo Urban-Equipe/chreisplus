@@ -213,6 +213,8 @@ def _fetch_records_payload(
     records_path = source.records_path
     if not records_path:
         raise ValueError("REST paging requires records_path")
+    if source.next_link:
+        return _follow_next_links(source, query, fixtures_dir, http)
     if source.url.startswith("file:"):
         payload = _parse_json(source, _load_url(source, query, fixtures_dir, http))
         return _records_from_object(payload, records_path)
@@ -280,6 +282,73 @@ def fetch(
     return [row for row in merged if row.get("path") not in dropped]
 
 
+MAX_LINK_PAGES = 50
+
+
+def _follow_next_links(
+    source: Source,
+    query: dict[str, str],
+    fixtures_dir: Path,
+    http: HttpConfig | None,
+) -> list[dict[str, Any]]:
+    """Read every page by following the next-page URL the payload names."""
+    assert source.records_path and source.next_link
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    url: str | None = None
+    for _ in range(MAX_LINK_PAGES):
+        if url is None:
+            raw = _load_url(source, query, fixtures_dir, http)
+        else:
+            raw = get_payload(url, fixtures_dir, http)
+        payload = json.loads(raw)
+        chunk, _total = _records_page(payload, source.records_path)
+        rows.extend(chunk)
+        found = get_by_dotted_path(payload, source.next_link)
+        if not isinstance(found, str) or not found.strip():
+            return rows
+        url = found.strip()
+        if url in seen:
+            raise ValueError(f"REST paging cycle at {url}")
+        seen.add(url)
+    raise ValueError(f"REST paging exceeded {MAX_LINK_PAGES} pages")
+
+
+def _attach_included(rows: list[dict[str, Any]], included: Any) -> None:
+    """Resolve JSON:API relationships against the payload's ``included`` list.
+
+    A record that has ``relationships`` gets ``_related.<name>`` set to the
+    attributes of the included resource it points to (a list for to-many
+    relationships), so mappings can read e.g. ``_related.field_image.uri.url``.
+    Payloads without ``included`` are left untouched.
+    """
+    if not isinstance(included, list):
+        return
+    index = {
+        (item.get("type"), item.get("id")): item.get("attributes") or {}
+        for item in included
+        if isinstance(item, dict)
+    }
+    for row in rows:
+        relationships = row.get("relationships")
+        if not isinstance(relationships, dict):
+            continue
+        related: dict[str, Any] = {}
+        for name, rel in relationships.items():
+            data = rel.get("data") if isinstance(rel, dict) else None
+            if isinstance(data, dict):
+                found = index.get((data.get("type"), data.get("id")))
+                if found is not None:
+                    related[name] = found
+            elif isinstance(data, list):
+                items = [index.get((d.get("type"), d.get("id"))) for d in data]
+                items = [item for item in items if item is not None]
+                if items:
+                    related[name] = items
+        if related:
+            row["_related"] = related
+
+
 def _records_page(
     payload: Any, records_path: str
 ) -> tuple[list[dict[str, Any]], int | None]:
@@ -291,6 +360,7 @@ def _records_page(
     if isinstance(meta, dict) and meta.get("error") is True:
         raise ValueError("REST payload error")
     rows = flatten_records(payload, records_path)
+    _attach_included(rows, payload.get("included"))
     total: int | None = None
     if isinstance(meta, dict) and isinstance(meta.get("total"), int):
         total = meta["total"]

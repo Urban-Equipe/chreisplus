@@ -1,0 +1,36 @@
+id: baramegge-events
+name: Events Bar am Egge
+organisation:
+  name: Bar am Egge Quartierbar
+  website: https://baramegge.ch/
+  adresse: Asylstrasse 11, 8032 Zürich
+adapter: crawl
+url: https://baramegge.ch/programm/events
+frequenz: taeglich
+entitaet: aktivitaet
+# one .el-item per event: "Fr 11.12.2026 / 20:00", band, genre
+external_id: id
+item_selector: .el-item
+selectors:
+  id: ".el-meta, .el-title::texts(|)"
+  title: .el-title
+  karte_datum: .el-meta
+  genre: .el-content
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - const: Event in der Bar am Egge.
+      - genre
+    separator: " "
+  weblokalisierung:
+    const: https://baramegge.ch/programm/events
+  adresse:
+    const: Bar am Egge, Asylstrasse 11, 8032 Zürich
+  treffpunkt_id:
+    const: tp_bar-am-egge
+defaults:
+  kategorien: [treffen, spielen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
