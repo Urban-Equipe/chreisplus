@@ -104,7 +104,7 @@ def fetch_batch(
             )
         )
     if source.follow is not None:
-        follow_issues, skipped_follow, followed_ok = _apply_follow(
+        follow_issues, skipped_follow, followed_ok = apply_follow(
             records,
             source.follow,
             fixtures_dir,
@@ -434,7 +434,7 @@ def _apply_exclude(tree: Any, exclude: tuple[str, ...]) -> None:
             node.decompose()
 
 
-def _apply_follow(
+def apply_follow(
     records: list[dict[str, Any]],
     follow: CrawlFollow,
     fixtures_dir: Path,
@@ -443,6 +443,7 @@ def _apply_follow(
     source_id: str,
     external_id_path: str,
     follow_prior: Mapping[str, FollowPrior],
+    base_url: str | None = None,
 ) -> tuple[list[RecordIssue], tuple[str, ...], dict[str, str]]:
     probe = HTMLParser(b"<html></html>")
     _apply_exclude(probe, follow.exclude)
@@ -460,6 +461,10 @@ def _apply_follow(
             record.setdefault(field, None)
         fingerprint = listing_fingerprint(record, selector_keys)
         follow_url = _join_key(record.get(follow.url_field))
+        if follow_url is not None and follow_url.startswith("/") and base_url:
+            # a JSON listing carries site-relative links; crawled links are
+            # already absolute
+            follow_url = urljoin(base_url, follow_url)
         external_id = _external_id(record, source_id, external_id_path)
         if follow_url is None:
             issues.append(

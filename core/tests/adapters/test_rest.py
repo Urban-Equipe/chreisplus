@@ -694,3 +694,47 @@ def test_truncated_exempt_variant_fails_the_source(monkeypatch):
     )
     with pytest.raises(ValueError, match="truncated"):
         rest_fetch(src, FIXTURES)
+
+
+def test_rest_listing_follows_site_relative_links_and_skips_records(monkeypatch):
+    from chreisplus.adapters import crawl
+    from chreisplus.register.models import CrawlFollow, SkipRecords
+
+    requested: list[str] = []
+
+    def get_payload(url, fixtures_dir, http=None):
+        requested.append(url)
+        return b'<html><meta property="og:description" content="Details"></html>'
+
+    monkeypatch.setattr(crawl, "get_payload", get_payload)
+    src = _source(
+        url="file:stadt-zuerich-search.json",
+        records_path="results",
+        external_id_path="href",
+        skip_records=SkipRecords(field="heading", pattern="^Nothing$"),
+        follow=CrawlFollow(
+            url_field="href",
+            selectors={
+                "beschreibung": 'meta[property="og:description"]::attr(content)'
+            },
+            exclude=(),
+            required=True,
+        ),
+    )
+
+    batch = fetch_batch(src, FIXTURES)
+
+    assert requested == ["https://www.example.org/de/alpha.html"]
+    assert batch.records[0]["beschreibung"] == "Details"
+
+
+def test_rest_skip_records_drops_matching_rows():
+    from chreisplus.register.models import SkipRecords
+
+    src = _source(
+        url="file:stadt-zuerich-search.json",
+        records_path="results",
+        skip_records=SkipRecords(field="heading", pattern="^Alpha$"),
+    )
+
+    assert fetch(src, FIXTURES) == []
