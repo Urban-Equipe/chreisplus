@@ -43,6 +43,9 @@ mapping:
   kategorien:
     match: href
     pattern: '/veranstaltungen/([a-z-]+)/'
+  zielgruppen:
+    match: href
+    pattern: '/veranstaltungen/([a-z-]+)/'
   bilder:
     path: _media.bilder
 kategorien_mapping:
@@ -51,6 +54,9 @@ kategorien_mapping:
   memory-clinic: [lernen]
   hr: [lernen]
   quartier: [treffen]
+# every event type is for residents, relatives and older people; the "hr" recruiting events are not
+zielgruppen_mapping:
+  '^(computercorner|besichtigungstermine|memory-clinic|quartier)$': senioren
 defaults:
   kategorien: [treffen]
 media:

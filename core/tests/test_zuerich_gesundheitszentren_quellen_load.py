@@ -117,6 +117,8 @@ def test_veranstaltungen_merge_dates_per_event_and_map_categories():
     assert computercorner["adresse"].startswith("Gesundheitszentrum")
     assert "weitere Daten" not in computercorner["adresse"]
     assert documents["DenkFit im Zentrum"]["kategorien"] == ["treffen"]
+    assert computercorner["zielgruppen"] == ["senioren"]
+    assert documents["DenkFit im Zentrum"]["zielgruppen"] == ["senioren"]
     assert rows[0]["image"].startswith("https://s7g10.scene7.com/")
     assert "?" not in computercorner["weblokalisierung"]
     assert computercorner["wiederholung"].endswith("2 Termine")
