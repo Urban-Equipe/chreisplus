@@ -1,16 +1,15 @@
-id: reformiert-zuerich-kk10
-name: Agenda Reformierte Kirche Zürich, Kirchenkreis zehn (Höngg und Wipkingen)
+id: reformiert-zuerich-agenda
+name: Agenda Reformierte Kirche Zürich
 organisation:
-  name: Reformierte Kirche Zürich, Kirchenkreis zehn
-  website: https://reformiert-zuerich.ch/kirchenkreise/zehn/
+  name: Reformierte Kirche Zürich
+  website: https://reformiert-zuerich.ch
 adapter: rest
 # The Nuxt agenda at reformiert-zuerich.ch/agenda/ reads this JSON endpoint:
-# one record per date, filtered by Kirchenkreis (KK_10 = Höngg, Wipkingen,
-# Rütihof and Oberengstringen). It is the one source for the Kirchenkreis, the
-# Familien- und Generationenhaus Sonnegg and the WipWest Huus, so a date is
-# never listed twice.
+# one record per date, for all Kirchenkreise. It is the one source for the
+# Kirchenkreise, Kirchgemeindehäuser, the Familien- und Generationenhaus
+# Sonnegg and the WipWest Huus, so a date is never listed twice.
 url: https://reformiert-zuerich.ch/frontend-api/v1/erpkg/events/
-public_url: https://reformiert-zuerich.ch/kirchenkreise/zehn/
+public_url: https://reformiert-zuerich.ch/agenda/
 frequenz: taeglich
 adapter_timeout_s: 120
 entitaet: aktivitaet
@@ -18,7 +17,6 @@ external_id: path
 records_path: results
 page_param: page
 params:
-  church_district: KK_10
   page_size: 200
 zeitraum:
   von: heute
@@ -26,24 +24,29 @@ zeitraum:
   param_von: begin_date__gte
   param_bis: begin_date__lte
   format: "%Y-%m-%d"
-# The dates of one series (Coworking, kafi & zyt, ...) become the occurrences
-# of one Aktivität.
+# The dates of one series (same title at the same address) become the
+# occurrences of one Aktivität.
 merge:
-  key: texts.title
+  # the same title in another house is another Aktivität
+  key: [texts.title, address.street, address.number]
   occurrences:
     start: key_data.begin
     ende: key_data.end
-# Activities only: services, prayer, choir rehearsals, church school (Unti,
-# Konf) and cancelled or fully booked dates are left out, and so is
+# Activities only: services, prayer and liturgies (Andacht, Abendmahl, Taizé,
+# Evensong, Fiirabig), church school (Unti, Konf, Juki), rehearsals, team and
+# board dates, cancelled and fully booked dates are left out, and so is
 # Oberengstringen, which lies outside the city of Zürich.
 skip_records:
   - field: texts.title
-    pattern: '(?i)gottesdienst|andacht|abendfeier|christnachtfeier|^unti|^konf|probe|gospelkirche|taufe|fiire|kontemplation|^abgesagt|ausgebucht'
+    pattern: '(?i)gottesdienst|andacht|abendfeier|christnacht|\bunti|^konf|^juki|probe|gospelkirche|taufe|fiire|kontemplation|^abgesagt|^keine |ausgebucht|geschlossen|abendmahl|taiz|eucharist|vesper|gebet|liturgi|abdankung|trauung|bestattung|service of|evensong|besinnung|innehalten|krippenspiel|weihnachtsspiel|familienweihnacht|heiligabend|friedenslicht|handauflegen|ökumenische feier|^feier\b|gedenkfeier|kirchgemeindeversammlung|kirchenpflege|vorstand|sitzung|\bteam'
   - field: address.location
     pattern: '^Oberengstringen$'
 mapping:
   titel: texts.title
-  beschreibung: texts.text
+  beschreibung:
+    coalesce:
+      - path: texts.text
+      - path: texts.subtitle
   weblokalisierung:
     join:
       - const: https://reformiert-zuerich.ch/event/

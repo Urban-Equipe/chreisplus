@@ -23,12 +23,14 @@ def _documents(source_id: str, url: str) -> list[dict]:
 
 
 def test_reformiert_zuerich_kk10_merges_series_and_skips_services():
-    source = load_quelle_file(INSTANCE / "quellen" / "reformiert-zuerich-kk10.yml")
+    source = load_quelle_file(INSTANCE / "quellen" / "reformiert-zuerich-agenda.yml")
     assert source.adapter == "rest"
     assert source.page_param == "page"
-    assert source.params["church_district"] == "KK_10"
+    assert "church_district" not in source.params
 
-    docs = _documents("reformiert-zuerich-kk10", "file:reformiert-zuerich/events.json")
+    docs = _documents(
+        "reformiert-zuerich-agenda", "file:reformiert-zuerich/events.json"
+    )
 
     titles = [doc["titel"]["de"] for doc in docs]
     # services, the Oberengstringen date and the fully booked date are left out
@@ -86,7 +88,10 @@ def test_herzjesu_wiedikon_fills_the_date_down_and_skips_services():
 
 def test_kirchen_treffpunkte_fetch_and_map():
     for source_id, ids in (
-        ("reformiert-zuerich-treffpunkte", {"sonnegg", "wipwest-huus"}),
+        (
+            "reformiert-zuerich-treffpunkte",
+            {"sonnegg", "wipwest-huus", "kirche-enge", "chilehuus-gruenau"},
+        ),
         ("kath-kirchen-treffpunkte", {"erloeser", "herzjesu-wiedikon"}),
     ):
         source = load_quelle_file(INSTANCE / "quellen" / f"{source_id}.yml")
@@ -96,3 +101,11 @@ def test_kirchen_treffpunkte_fetch_and_map():
         for row in rows:
             assert row["adresse"].endswith("Zürich")
             assert row["beschreibung"]
+
+
+def test_reformiert_zuerich_agenda_describes_series_from_the_subtitle():
+    docs = _documents(
+        "reformiert-zuerich-agenda", "file:reformiert-zuerich/events.json"
+    )
+    kafi = next(doc for doc in docs if doc["titel"]["de"].startswith("kafi"))
+    assert kafi["beschreibung"]["de"]

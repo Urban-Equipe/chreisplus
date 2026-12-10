@@ -104,7 +104,15 @@ def _unique_by_path(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
 
 
 def _group_key(row: dict[str, Any], merge: dict) -> str | None:
-    raw_key = get_by_dotted_path(row, merge["key"])
+    paths = merge["key"]
+    if isinstance(paths, list):
+        # several fields together identify one series; the first must be
+        # present, a missing later one counts as empty
+        parts = [
+            " ".join(str(get_by_dotted_path(row, path) or "").split()) for path in paths
+        ]
+        return "|".join(parts) if parts[0] else None
+    raw_key = get_by_dotted_path(row, paths)
     if raw_key is None or not str(raw_key).strip():
         return None
     key = str(raw_key).strip()

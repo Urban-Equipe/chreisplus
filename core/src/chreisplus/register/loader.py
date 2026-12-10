@@ -62,7 +62,11 @@ def _load_split_termine(raw: dict) -> SplitTermine | None:
     item = raw.get("split_termine")
     if item is None:
         return None
-    return SplitTermine(liste=item["liste"], key=item["key"])
+    return SplitTermine(
+        liste=item["liste"],
+        key=item["key"],
+        chronological=bool(item.get("chronological", False)),
+    )
 
 
 def _load_follow(raw: dict) -> CrawlFollow | None:

@@ -190,6 +190,8 @@ class SplitTermine:
 
     liste: str
     key: str
+    # the records are a listing in date order and the dates carry no year
+    chronological: bool = False
 
 
 @dataclass(frozen=True)

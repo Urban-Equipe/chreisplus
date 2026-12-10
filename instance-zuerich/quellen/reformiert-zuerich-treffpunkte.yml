@@ -1,8 +1,8 @@
 id: reformiert-zuerich-treffpunkte
-name: Treffpunkte der Reformierten Kirche Zürich, Kirchenkreis zehn
+name: Treffpunkte der Reformierten Kirche Zürich
 organisation:
-  name: Reformierte Kirche Zürich, Kirchenkreis zehn
-  website: https://reformiert-zuerich.ch/kirchenkreise/zehn/
+  name: Reformierte Kirche Zürich
+  website: https://reformiert-zuerich.ch
 adapter: manuell
 url: https://reformiert-zuerich.ch/kirchenkreise/zehn/orte-der-begegnung/
 frequenz: monatlich
@@ -21,6 +21,18 @@ records:
     adresse: Hönggerstrasse 76, 8037 Zürich
     website: https://reformiert-zuerich.ch/kirchenkreise/zehn/orte-der-begegnung/wipwest-huus/
     beschreibung: Das WipWest Huus im alten Pfarrhaus von Wipkingen ist ein Ort für Begegnung, Veranstaltungen, Kurse und gemeinsames Quartierleben, mit Coworking-Raum, Sitzungszimmern und Garten.
+  - id: kirche-enge
+    slug: kirche-enge
+    titel: Kirche Enge
+    adresse: Bürglistrasse 15, 8002 Zürich
+    website: https://reformiert-zuerich.ch/kirchgemeinde/kirchen/kirche-enge/
+    beschreibung: Kirche der Reformierten Kirchgemeinde Zürich-Enge mit Konzerten, Eltern-Kind-Singen, Klangmeditation und weiteren Angeboten.
+  - id: chilehuus-gruenau
+    slug: chilehuus-gruenau
+    titel: Chilehuus Grüenau
+    adresse: Bändlistrasse 15, 8064 Zürich
+    website: https://reformiert-zuerich.ch/kirchgemeinde/kirchen/chilehuus-grueenau/
+    beschreibung: Kirchliches Quartierhaus in der Grüenau mit Deutschunterricht und Mittagstisch für Geflüchtete und weiteren Angeboten.
 mapping:
   titel: titel
   beschreibung: beschreibung
@@ -49,6 +61,8 @@ fotos:
   dateien:
     sonnegg: assets/sonnegg.jpg
     wipwest-huus: assets/wipwest-huus.jpg
+    kirche-enge: assets/kirche-enge.jpg
+    chilehuus-gruenau: assets/chilehuus-gruenau.jpg
 lizenz: urheberrecht-vorbehalten
 bildrechte: urheberrecht-vorbehalten
 aktiv: true

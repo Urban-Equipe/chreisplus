@@ -5,9 +5,11 @@ import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
+from zoneinfo import ZoneInfo
 
 from selectolax.parser import HTMLParser
 
@@ -49,6 +51,8 @@ _SUFFIX_TOKEN = re.compile(
 )
 _STATED_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _LINE_BREAK = re.compile(r"<br\s*/?>|</(?:p|div|li|h[1-6])\s*>", flags=re.IGNORECASE)
+
+_ZURICH = ZoneInfo("Europe/Zurich")
 
 
 @dataclass(frozen=True)
@@ -171,15 +175,32 @@ def skip_records(
 
 
 def split_termine(
-    records: list[dict[str, Any]], split: SplitTermine
+    records: list[dict[str, Any]],
+    split: SplitTermine,
+    *,
+    today: date | None = None,
 ) -> list[dict[str, Any]]:
-    """One record per date of each record's written date list."""
+    """One record per date of each record's written date list.
+
+    With ``split.chronological`` the records are a listing in date order whose
+    dates carry no year: each date is read as the first occurrence on or after
+    the date above it, and the first one after ``today`` minus half a year, so
+    a day that has just passed keeps its year instead of rolling to the next.
+    """
     out: list[dict[str, Any]] = []
+    now = today or datetime.now(_ZURICH).date()
+    reference = now - timedelta(days=183)
     for record in records:
         key = _join_key(record.get(split.key))
         if key is None:
             continue
-        for day in termin_liste_daten(record.get(split.liste)):
+        days = termin_liste_daten(
+            record.get(split.liste),
+            today=reference if split.chronological else now,
+        )
+        if split.chronological and days:
+            reference = days[-1]
+        for day in days:
             copy = {
                 name: value for name, value in record.items() if name != split.liste
             }

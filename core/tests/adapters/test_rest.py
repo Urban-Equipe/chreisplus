@@ -742,3 +742,21 @@ def test_rest_skip_records_drops_rows_matching_any_rule(tmp_path: Path):
         ),
     )
     assert [row["id"] for row in rest_fetch(src, tmp_path)] == ["3"]
+
+
+def test_merge_key_list_separates_series_by_place():
+    merge = {
+        "key": ["title", "place"],
+        "occurrences": {"start": "start", "ende": "ende"},
+    }
+    rows = [
+        {"title": "Singen", "place": "A", "start": "2026-12-01T10:00:00"},
+        {"title": "Singen", "place": "B", "start": "2026-12-02T10:00:00"},
+        {"title": "Singen", "place": "A", "start": "2026-12-08T10:00:00"},
+        {"title": "Singen", "start": "2026-12-09T10:00:00"},
+        {"place": "A", "start": "2026-12-10T10:00:00"},
+    ]
+    merged = _merge_rows(rows, merge, None)
+    by_path = {row["path"]: row for row in merged}
+    assert sorted(by_path) == ["Singen|", "Singen|A", "Singen|B"]
+    assert len(by_path["Singen|A"]["occurrences"]) == 2

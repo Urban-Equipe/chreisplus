@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -1414,3 +1415,27 @@ def test_fill_down_copies_the_value_of_the_row_above():
         "11. Dezember",
     ]
     assert records[1]["datum"] == ""
+
+
+def test_split_termine_chronological_keeps_the_year_of_a_day_that_just_passed():
+    records = [
+        {"datum": "30. Dezember", "title": "A"},
+        {"datum": "2. Januar", "title": "A"},
+        {"datum": "5. Januar", "title": "B"},
+    ]
+    split = SplitTermine(liste="datum", key="title", chronological=True)
+
+    # the listing still shows the 30th two days later: it stays in 2026
+    out = split_termine(records, split, today=date(2027, 1, 1))
+    assert [row["karte_datum"] for row in out] == [
+        "30.12.2026",
+        "02.01.2027",
+        "05.01.2027",
+    ]
+    out = split_termine(records, split, today=date(2026, 12, 30))
+    assert out[0]["karte_datum"] == "30.12.2026"
+    # without the flag a passed day jumps to next year
+    plain = split_termine(
+        records[:1], SplitTermine(liste="datum", key="title"), today=date(2027, 1, 1)
+    )
+    assert plain[0]["karte_datum"] == "30.12.2027"
