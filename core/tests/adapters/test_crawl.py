@@ -1436,7 +1436,30 @@ def test_split_termine_lines_without_key_ids_ignore_headings():
         return [r["termin_id"] for r in out]
 
     assert ids("Konzert 2027") == ids("Auftritte 2027")
-    assert ids("Konzert 2027") == ["2027-01-17|Kirche Hoengg"]
+    assert ids("Konzert 2027") == [
+        "2027-01-17|Sonntag 17. Januar 2027, 16:30|Kirche Hoengg"
+    ]
+
+
+def test_split_termine_lines_ids_differ_for_two_times_at_one_church():
+    records = [
+        {
+            "termine": "<div>Sonntag 17. Januar 2027, 10:00</div><div>Kirche</div>"
+            "<div>Sonntag 17. Januar 2027, 17:00</div><div>Kirche</div>",
+        }
+    ]
+
+    out = split_termine(records, SplitTermine(liste="termine", key=None, lines=True))
+
+    assert len({r["termin_id"] for r in out}) == len(out)
+
+
+def test_split_termine_without_lines_requires_a_key(tmp_path):
+    from chreisplus.register.loader import _load_split_termine
+
+    with pytest.raises(ValueError, match="key is required"):
+        _load_split_termine({"split_termine": {"liste": "termine"}})
+    assert _load_split_termine({"split_termine": {"liste": "t", "lines": True}})
 
 
 def test_skip_records_drops_matching_titles():

@@ -58,6 +58,8 @@ def _load_split_termine(raw: dict) -> SplitTermine | None:
     item = raw.get("split_termine")
     if item is None:
         return None
+    if not item.get("key") and not item.get("lines"):
+        raise ValueError("split_termine.key is required unless lines is true")
     return SplitTermine(
         liste=item["liste"],
         key=item.get("key"),

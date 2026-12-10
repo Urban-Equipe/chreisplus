@@ -163,7 +163,7 @@ def split_termine(
             if split.lines:
                 copy["folgezeile"] = following
             if key is None:
-                copy["termin_id"] = f"{day.isoformat()}|{following or ''}"
+                copy["termin_id"] = f"{day.isoformat()}|{text or ''}|{following or ''}"
             else:
                 copy["termin_id"] = f"{key}|{day.isoformat()}"
             out.append(copy)
@@ -201,9 +201,10 @@ def _termin_entries(
             continue
         if skip is not None and skip.search(f"{line} {following or ''}"):
             continue
-        if days[0] in known:
+        identity = (days[0], line, following)
+        if identity in known:
             continue
-        known.add(days[0])
+        known.add(identity)
         shown = line if own or not year else _insert_year(line, year)
         entries.append((days[0], shown, following))
     return entries
