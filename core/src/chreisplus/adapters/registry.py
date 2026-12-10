@@ -40,7 +40,28 @@ def fetch_batch(
     if source.adapter == "geojson":
         return geojson.fetch_batch(source, fixtures_dir, http)
     if source.adapter == "rest":
-        return AdapterBatch(records=rest.fetch(source, fixtures_dir, http, now=now))
+        records = rest.fetch(source, fixtures_dir, http, now=now)
+        if source.skip_records is not None:
+            records = crawl.skip_records(records, source.skip_records)
+        if source.follow is None:
+            return AdapterBatch(records=records)
+        # a JSON listing may point at HTML detail pages, read like a crawl follow
+        issues, skipped, followed_ok = crawl.apply_follow(
+            records,
+            source.follow,
+            fixtures_dir,
+            http,
+            source_id=source.id,
+            external_id_path=source.external_id_path,
+            follow_prior=follow_prior or {},
+            base_url=source.public_url or source.url,
+        )
+        return AdapterBatch(
+            records=records,
+            issues=issues,
+            skipped_follow=skipped,
+            followed_ok=followed_ok,
+        )
     try:
         fn = ADAPTERS[source.adapter]
     except KeyError as exc:

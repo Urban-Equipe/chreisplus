@@ -1,0 +1,92 @@
+id: pbz-treffpunkt
+name: Bibliotheken der Pestalozzi-Bibliothek Zürich (PBZ)
+organisation:
+  name: Pestalozzi-Bibliothek Zürich (PBZ)
+  website: https://www.pbz.ch
+adapter: manuell
+url: https://www.pbz.ch/standorte/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+# the addresses come from the location pages of pbz.ch
+records:
+  - id: pbz-altstadt
+    titel: PBZ Altstadt
+    adresse: Zähringerstrasse 17, 8001 Zürich
+    website: https://www.pbz.ch/location/pbz-altstadt/
+  - id: pbz-affoltern
+    titel: PBZ Affoltern
+    adresse: Bodenacker 25, 8046 Zürich
+    website: https://www.pbz.ch/location/affoltern/
+  - id: pbz-altstetten
+    titel: PBZ Altstetten
+    adresse: Lindenplatz 4, 8048 Zürich
+    website: https://www.pbz.ch/location/altstetten/
+  - id: pbz-aussersihl
+    titel: PBZ Aussersihl
+    adresse: Zweierstrasse 50, 8004 Zürich
+    website: https://www.pbz.ch/location/aussersihl/
+  - id: pbz-hardau
+    titel: PBZ Hardau
+    adresse: Norastrasse 20, 8004 Zürich
+    website: https://www.pbz.ch/location/hardau/
+  - id: pbz-hoengg
+    titel: PBZ Höngg
+    adresse: Ackersteinstrasse 190, 8049 Zürich
+    website: https://www.pbz.ch/location/hoengg/
+  - id: pbz-leimbach
+    titel: PBZ Leimbach
+    adresse: Rebenweg 6, 8041 Zürich
+    website: https://www.pbz.ch/location/leimbach/
+  - id: pbz-oerlikon
+    titel: PBZ Oerlikon
+    adresse: Hofwiesenstrasse 379, 8050 Zürich
+    website: https://www.pbz.ch/location/pbz-oerlikon/
+  - id: pbz-riesbach
+    titel: PBZ Riesbach
+    adresse: Seefeldstrasse 93, 8008 Zürich
+    website: https://www.pbz.ch/location/pbz-riesbach/
+  - id: pbz-schuetze
+    titel: PBZ Schütze
+    adresse: Heinrichstrasse 238, 8005 Zürich
+    website: https://www.pbz.ch/location/pbz-schuetze/
+  - id: pbz-schwamendingen
+    titel: PBZ Schwamendingen
+    adresse: Winterthurerstrasse 531, 8051 Zürich
+    website: https://www.pbz.ch/location/pbz-schwamendingen/
+  - id: pbz-sihlcity
+    titel: PBZ Sihlcity
+    adresse: Kalanderplatz 5, 8045 Zürich
+    website: https://www.pbz.ch/location/pbz-sihlcity/
+  - id: pbz-unterstrass
+    titel: PBZ Unterstrass
+    adresse: Scheuchzerstrasse 184, 8057 Zürich
+    website: https://www.pbz.ch/location/unterstrass/
+  - id: pbz-witikon
+    titel: PBZ Witikon
+    adresse: Witikonerstrasse 397, 8053 Zürich
+    website: https://www.pbz.ch/location/pbz-witikon/
+mapping:
+  titel: titel
+  adresse: adresse
+  weblokalisierung: website
+  slug: id
+  beschreibung:
+    const: >-
+      Bibliothek der Pestalozzi-Bibliothek Zürich mit Medien, Lese- und
+      Arbeitsplätzen, Veranstaltungen und Deutschkursen für alle Altersgruppen.
+  kontakt:
+    object:
+      website: website
+defaults:
+  kategorien: [lernen, treffen]
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

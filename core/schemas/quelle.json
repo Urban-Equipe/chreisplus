@@ -438,6 +438,11 @@
       "minLength": 1,
       "description": "rest only: dotted path in each page to the URL of the next page (JSON:API: links.next.href). Pages are followed until it is absent; a cycle or too many pages fails the fetch."
     },
+    "json_script_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "REST only. The response is an HTML page whose JSON data sits in the script element with this id (for example a site builder's warm-up data); records_path then starts inside that JSON."
+    },
     "params": {
       "type": "object",
       "additionalProperties": {
@@ -522,11 +527,15 @@
     "split_termine": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["liste", "key"],
+      "required": ["liste"],
+      "if": {"not": {"properties": {"lines": {"const": true}}, "required": ["lines"]}},
+      "then": {"required": ["key"]},
       "description": "Crawl only. Turns a record whose field `liste` holds a written date list into one record per date. Each copy gets `karte_datum` (dd.mm.yyyy) and `termin_id` (the `key` field's value, a pipe and the ISO date); use `external_id: termin_id`. A record without a usable date is dropped.",
       "properties": {
         "liste": {"type": "string", "minLength": 1},
-        "key": {"type": "string", "minLength": 1}
+        "key": {"type": "string", "minLength": 1, "description": "Optional. Required unless `lines` is true; without it `termin_id` is the ISO date, the date line and the line after it, which must not depend on headings or position."},
+        "lines": {"type": "boolean", "description": "Read the list line by line (<br> or newline breaks): each line with a date is one record and its `karte_datum` is the whole line, so it keeps its own clock."},
+        "skip_lines": {"type": "string", "minLength": 1, "description": "With `lines`: a regular expression (Python syntax); lines it matches are left out."}
       }
     },
     "skip_records": {
@@ -548,7 +557,7 @@
     "zeitzone": {
       "type": "string",
       "pattern": "^[A-Za-z]+(/[A-Za-z0-9_+-]+)+$",
-      "description": "ics only: IANA zone whose wall-clock the feed's DTSTART/DTEND times really are, overriding a wrong TZID or X-WR-TIMEZONE. UTC (Z) times stay as they are."
+      "description": "ics and rest: IANA zone whose wall-clock the feed's times really are. ics: overrides a wrong TZID or X-WR-TIMEZONE, UTC (Z) times stay as they are. rest: a mapped start/ende without a UTC offset is read in this zone."
     },
     "pagination": {
       "type": "object",
@@ -565,7 +574,7 @@
           "required": ["url_template"],
           "properties": {
             "url_template": {"type": "string", "minLength": 1},
-            "start": {"type": "integer", "minimum": 1},
+            "start": {"type": "integer", "minimum": 0},
             "json_content": {
               "type": "string",
               "minLength": 1,
@@ -596,7 +605,7 @@
   "allOf": [
     {
       "if": {
-        "properties": {"adapter": {"const": "ics"}},
+        "properties": {"adapter": {"enum": ["ics", "rest"]}},
         "required": ["adapter"]
       },
       "else": {
@@ -617,9 +626,19 @@
           "selectors": false,
           "pagination": false,
           "enrichments": false,
-          "follow": false,
           "exclude": false,
-          "split_termine": false,
+          "split_termine": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"adapter": {"enum": ["crawl", "rest"]}},
+        "required": ["adapter"]
+      },
+      "else": {
+        "properties": {
+          "follow": false,
           "skip_records": false
         }
       }
@@ -665,7 +684,8 @@
           "next_link": false,
           "zeitraum": false,
           "variants": false,
-          "merge": false
+          "merge": false,
+          "json_script_id": false
         }
       }
     },

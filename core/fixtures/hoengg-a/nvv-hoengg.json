@@ -1,0 +1,61 @@
+{
+ "events": [
+  {
+   "id": 4142,
+   "url": "https://nvvhoengg.ch/event/waldweihnacht-in-zusammenarbeit-mit-dem-quartierverein-2/",
+   "title": "Waldweihnacht – in Zusammenarbeit mit dem Quartierverein",
+   "description": "<p><strong>Samstag, 12. Dezember 2026, von 18:30 – ca. 20:00 Uhr</strong></p>\n<p><b>Offen für alle – ohne Voranmeldung – die Veranstaltung findet bei jedem Wetter statt</b></p>\n<p>Ein grosses Feuer, Fackeln, Lieder und eine schöne Geschichte sind Programm dieses stimmungsvollen Anlasses. Zum Abschluss gibt es Tee am Stand des NVV, wo fertig gebratene Würste gekauft werden können. Selbst mitgebrachte Würste können am Feuer mit extra langen Stecken gebraten werden.</p>\n<p><strong>Treffpunkt:</strong> Parkplatz beim Sportplatz Hönggerberg (Kreuzung Kappenbühlstrasse/Michelstrasse)</p>",
+   "all_day": false,
+   "start_date": "2026-12-12 18:30:00",
+   "end_date": "2026-12-12 20:00:00",
+   "timezone": "Europe/Zurich",
+   "categories": [
+    {
+     "name": "Waldweihnacht"
+    },
+    {
+     "name": "Weitere Anlässe"
+    }
+   ],
+   "image": {
+    "url": "https://nvvhoengg.ch/wp-content/uploads/sites/37/2025/12/P1050992-scaled.jpg"
+   },
+   "venue": []
+  },
+  {
+   "id": 4415,
+   "url": "https://nvvhoengg.ch/event/vortrag-baeume-in-der-stadt-aufbaeumen/",
+   "title": "Vortrag: Bäume in der Stadt: Aufbäumen!",
+   "description": "<p><strong>Donnerstag, 14. Januar 2027, 18:00 Uhr</strong></p>\n<p>Conrad Amber setzt sich schon seit langer Zeit als «Stimme der Bäume» für mehr Natur in der Siedlung ein. Er zeigt, dass selbst auf kleinsten Flächen Pflanzen gedeihen können und dass jeder Baum ein Schritt in die richtige Richtung ist. Er motiviert zum Entsiegeln und Begrünen, weckt die Lust, mehr Grün im eigenen Umfeld zu schaffen – und inspiriert zum Mitmachen</p>\n<p>Wo: Naturhistorischen Museum, Karl-Schmid-Str. 4, 8006 Zürich<br />\nEintritt frei, Kollekte</p>\n<p>Diese Veranstaltungen findet im Rahmen der Reihe «Wissen to go – abends im Museum» statt.</p>",
+   "all_day": false,
+   "start_date": "2027-01-14 18:00:00",
+   "end_date": "2027-01-14 20:00:00",
+   "timezone": "Europe/Zurich",
+   "categories": [],
+   "image": {
+    "url": "https://nvvhoengg.ch/wp-content/uploads/sites/37/2025/12/Bosco_Verticale_Mailand_Bild_Conrad_Amber_1.jpg"
+   },
+   "venue": []
+  },
+  {
+   "id": 4145,
+   "url": "https://nvvhoengg.ch/event/gemeinsam-birden/",
+   "title": "Gemeinsam Birden",
+   "description": "<p><strong>Sonntag, 17. Januar 2027, ganztägig</strong></p>\n<p><b>Ornithologischer Hotspot &#8211; mit Feldstecher &#8211; mit Anmeldung</b></p>\n<p>Unser letzter Ausflug «Gemeinsam birden» hat uns im Frühling 2025 ins Fanel geführt. Wohin wir im Januar 2027 gehen werden, ist noch offen. Gemeinsam erkunden wir ein Gebiet und lassen uns überraschen. Die Rahmenbedingungen bleiben wie gehabt: Barbara Li Sanli schlägt Ort und Fahrplan vor, wir sind sicher einen ganzen Tag und mit öffentlichen Verkehrsmitteln unterwegs.</p>\n<p><strong>Leitung:</strong> Barbara Li Sanli</p>\n<p><strong>Treffpunkt:</strong> Die angemeldeten Teilnehmenden werden per E-Mail informiert.</p>\n<p><strong>Mitnehmen:</strong> Gutes Schuhwerk, dem Wetter angepasste Kleidung, Feldstecher, Fernrohr falls vorhanden, Picknick</p>\n<p><strong>Besonderes:</strong>  Teilnehmerzahl begrenzt. Anmeldung bis zum 10. Januar 2027 an: <a href=\"&#x6d;&#97;&#105;l&#x74;&#x6f;&#58;m&#x61;&#x69;&#108;&#64;s&#x61;&#110;&#108;i&#x2e;&#x63;&#104;\">m&#97;&#105;&#108;&#x40;&#x73;&#x61;nl&#105;&#46;&#x63;&#x68;</a></p>\n<p>Durchführung nur bei passablen Bedingungen. Bei Absage erhalten die angemeldeten Personen einen Tag vor dem Anlass eine Nachricht per E-Mail.</p>",
+   "all_day": true,
+   "start_date": "2027-01-17 00:00:00",
+   "end_date": "2027-01-17 23:59:59",
+   "timezone": "Europe/Zurich",
+   "categories": [
+    {
+     "name": "Exkursion"
+    }
+   ],
+   "image": {
+    "url": "https://nvvhoengg.ch/wp-content/uploads/sites/37/2025/12/Bild-Gemeinsam-Birden-1-17.jpg"
+   },
+   "venue": []
+  }
+ ],
+ "total": 3
+}

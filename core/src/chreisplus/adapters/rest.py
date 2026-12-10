@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import calendar
 import json
+import re
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,22 @@ def _query_map(source: Source, now: datetime | None) -> dict[str, str]:
     if source.zeitraum is not None:
         query.update(_zeitraum_params(source.zeitraum, now))
     return query
+
+
+def _parse_json(source: Source, body: bytes) -> Any:
+    """Parse the response; with json_script_id the JSON sits in that script tag of an HTML page."""
+    if not source.json_script_id:
+        return json.loads(body)
+    match = re.search(
+        r"<script\b[^>]*\bid=[\"']"
+        + re.escape(source.json_script_id)
+        + r"[\"'][^>]*>(.*?)</script>",
+        body.decode("utf-8", errors="replace"),
+        re.DOTALL,
+    )
+    if match is None:
+        raise ValueError(f"REST page has no script element #{source.json_script_id}")
+    return json.loads(match.group(1))
 
 
 def _load_url(
@@ -199,7 +216,7 @@ def _fetch_records_payload(
     if source.next_link:
         return _follow_next_links(source, query, fixtures_dir, http)
     if source.url.startswith("file:"):
-        payload = json.loads(_load_url(source, query, fixtures_dir, http))
+        payload = _parse_json(source, _load_url(source, query, fixtures_dir, http))
         return _records_from_object(payload, records_path)
     rows: list[dict[str, Any]] = []
     offset = 0
@@ -209,7 +226,7 @@ def _fetch_records_payload(
         page_query = dict(query)
         if offset:
             page_query["offset"] = str(offset)
-        payload = json.loads(_load_url(source, page_query, fixtures_dir, http))
+        payload = _parse_json(source, _load_url(source, page_query, fixtures_dir, http))
         chunk, page_total = _records_page(payload, records_path)
         if total is None and page_total is not None:
             total = page_total
@@ -241,7 +258,7 @@ def fetch(
         if source.records_path:
             chunk = _fetch_records_payload(source, query, fixtures_dir, http)
         else:
-            payload = json.loads(_load_url(source, query, fixtures_dir, http))
+            payload = _parse_json(source, _load_url(source, query, fixtures_dir, http))
             if not isinstance(payload, list):
                 raise TypeError("REST payload must be a JSON array")
             chunk = [item for item in payload if isinstance(item, dict)]

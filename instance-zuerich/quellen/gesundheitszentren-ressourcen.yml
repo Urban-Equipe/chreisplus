@@ -1,0 +1,38 @@
+id: gesundheitszentren-ressourcen
+name: Räume und Freiwilligenarbeit der Gesundheitszentren für das Alter
+organisation:
+  name: Gesundheitszentren für das Alter Stadt Zürich
+  website: https://www.stadt-zuerich.ch/gesundheitszentren
+adapter: manuell
+url: https://www.stadt-zuerich.ch/gesundheitszentren
+frequenz: monatlich
+entitaet: ressource
+external_id: id
+records:
+  - id: gfa-raumvermietung
+    slug: gfa-raumvermietung
+    titel: Raumvermietung in den Gesundheitszentren für das Alter
+    website: https://www.stadt-zuerich.ch/gesundheitszentren/de/quartier/raumvermietung.html
+    beschreibung: Seminarräume, Sitzungszimmer und Mehrzwecksäle für Meetings, Tagungen, Seminare und private oder öffentliche Feiern, mit oder ohne Essen. Anfragen gehen direkt an das jeweilige Gesundheitszentrum.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen, essen]
+  - id: gfa-freiwilligenarbeit
+    slug: gfa-freiwilligenarbeit
+    titel: Freiwilligenarbeit in den Gesundheitszentren für das Alter
+    website: https://www.stadt-zuerich.ch/gesundheitszentren/de/karriere/freiwillige.html
+    beschreibung: Über 700 Freiwillige begleiten Bewohnende bei Spaziergängen, im Gespräch, beim Spielen, bei der Nutzung von PC und Handy sowie an Festen. Kostenlose Weiterbildungen; auch Corporate-Volunteering ist möglich.
+    ressourcenart: wissen
+    zugang: auf_anfrage
+    kategorien: [treffen]
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  weblokalisierung: website
+  ressourcenart: ressourcenart
+  zugang: zugang
+  kategorien: kategorien
+  slug: slug
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

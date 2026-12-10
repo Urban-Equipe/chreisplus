@@ -1,0 +1,80 @@
+id: gesundheitszentren-veranstaltungen
+name: Veranstaltungen der Gesundheitszentren für das Alter
+organisation:
+  name: Gesundheitszentren für das Alter Stadt Zürich
+  website: https://www.stadt-zuerich.ch/gesundheitszentren
+adapter: rest
+# client-side listing over the city search API, same component as the city's
+# event calendar; recurring events come as one row per date
+url: https://www.stadt-zuerich.ch/stzh/search
+public_url: https://www.stadt-zuerich.ch/gesundheitszentren/de/ueber-uns/veranstaltungen.html
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: path
+records_path: results
+params:
+  lang: de
+  compResource: /content/betriebssites/gesundheitszentren/de/ueber-uns/veranstaltungen/jcr:content/mainparsys/search_copy
+  limit: 1000
+  q: ""
+zeitraum:
+  von: heute
+  bis: P3M
+  param_von: q_date
+  param_bis: q_dateend
+  format: "%d.%m.%Y"
+merge:
+  key: href
+  strip_query: true
+  occurrences:
+    start: eventDateStart
+    ende: eventDateEnd
+  strip_prefixes:
+    eventLocation: "(weitere Daten vorhanden)"
+mapping:
+  titel: heading
+  beschreibung: description
+  # without the ?calentry=N of the single dates
+  weblokalisierung:
+    match: href
+    pattern: '^([^?]+)'
+  adresse: eventLocation
+  # the folder of the page: computercorner, quartier, besichtigungstermine, ...
+  kategorien:
+    match: href
+    pattern: '/veranstaltungen/([a-z-]+)/'
+  zielgruppen:
+    match: href
+    pattern: '/veranstaltungen/([a-z-]+)/'
+  bilder:
+    path: _media.bilder
+kategorien_mapping:
+  computercorner: [lernen]
+  besichtigungstermine: [lernen]
+  memory-clinic: [lernen]
+  hr: [lernen]
+  quartier: [treffen]
+# every event type is for residents, relatives and older people; the "hr" recruiting events are not
+zielgruppen_mapping:
+  '^(computercorner|besichtigungstermine|memory-clinic|quartier)$': senioren
+defaults:
+  kategorien: [treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 104857600
+geo:
+  required: false
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

@@ -1,0 +1,42 @@
+id: benevol-jobs-zuerich
+name: Freiwilligeneinsätze Zürich (benevol-jobs.ch)
+organisation:
+  name: Benevol Schweiz
+  website: https://www.benevol-jobs.ch
+adapter: crawl
+# page=0 is the first page of the Zürich listing
+url: https://www.benevol-jobs.ch/de/einsaetze/zuerich
+frequenz: taeglich
+entitaet: ressource
+external_id: url
+pagination:
+  url_template: "{url}?page={n}"
+  start: 0
+item_selector: article.node-job
+selectors:
+  title: h2.node__title a
+  url: h2.node__title a::attr(href)
+  organisation: .recruiter-company-profile-job-organization
+  ort: .location span
+  themen: .terms
+# the search radius reaches into other districts: keep postings located in
+# the city ("Zürich", "Zürich, Arbon"), not "Winterthur, Zürich, Schweiz"
+skip_records:
+  field: ort
+  pattern: "^(?!Zürich\\b)"
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - organisation
+      - themen
+    separator: "\n"
+  weblokalisierung: url
+defaults:
+  ressourcenart: unterstuetzung
+  zugang: auf_anfrage
+  kategorien:
+    - machen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

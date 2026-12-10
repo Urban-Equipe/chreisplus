@@ -22,7 +22,7 @@ follow:
     lead: .page-title__lead::html
     info: ".content-single-course__col:first-child::html"
     # Kursort and Kursnummer share one paragraph: cut at the Kursnummer
-    ort: ".content-single-course__col:first-child p::labeled(Kursort:|Kursnummer:)"
+    ort: ".content-single-course__col:first-child p::labeled(Kursort:>>Kursnummer:)"
   required: false
 mapping:
   titel: title

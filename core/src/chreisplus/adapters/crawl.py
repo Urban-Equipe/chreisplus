@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import re
 from collections.abc import Mapping
@@ -24,6 +25,7 @@ from chreisplus.register.models import (
 )
 from chreisplus.store.identity import upsert_key
 from chreisplus.transform.mapping import get_by_dotted_path
+from chreisplus.transform.termine import _MONTHS as _MONTH_NAMES
 from chreisplus.transform.termine import (
     TerminError,
     apply_termine,
@@ -105,7 +107,7 @@ def fetch_batch(
             )
         )
     if source.follow is not None:
-        follow_issues, skipped_follow, followed_ok = _apply_follow(
+        follow_issues, skipped_follow, followed_ok = apply_follow(
             records,
             source.follow,
             fixtures_dir,
@@ -151,17 +153,76 @@ def split_termine(
     """One record per date of each record's written date list."""
     out: list[dict[str, Any]] = []
     for record in records:
-        key = _join_key(record.get(split.key))
-        if key is None:
+        key = _join_key(record.get(split.key)) if split.key else None
+        if split.key and key is None:
             continue
-        for day in termin_liste_daten(record.get(split.liste)):
+        for day, text, following in _termin_entries(record.get(split.liste), split):
             copy = {
                 name: value for name, value in record.items() if name != split.liste
             }
-            copy["karte_datum"] = day.strftime("%d.%m.%Y")
-            copy["termin_id"] = f"{key}|{day.isoformat()}"
+            copy["karte_datum"] = text or day.strftime("%d.%m.%Y")
+            if split.lines:
+                copy["folgezeile"] = following
+            if key is None:
+                copy["termin_id"] = f"{day.isoformat()}|{text or ''}|{following or ''}"
+            else:
+                copy["termin_id"] = f"{key}|{day.isoformat()}"
             out.append(copy)
     return out
+
+
+def _termin_entries(
+    value: Any, split: SplitTermine
+) -> list[tuple[Any, str | None, str | None]]:
+    """(day, own text, line after it) per date.
+
+    The text and the following line are only set when read line by line. A year
+    on the line itself (before or after the day) is that line's year; a line
+    that is only a heading with a year ("Konzert 2027") holds for the dates
+    after it, and is put into their text.
+    """
+    if not split.lines:
+        return [(day, None, None) for day in termin_liste_daten(value)]
+    skip = re.compile(split.skip_lines) if split.skip_lines else None
+    text = re.sub(r"(?i)<br\s*/?>|</(?:div|p|li|h\d)>", "\n", str(value or ""))
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text)).replace("\xa0", " ")
+    rows = [" ".join(row.split()) for row in text.splitlines()]
+    rows = [row for row in rows if row]
+    entries: list[tuple[Any, str | None, str | None]] = []
+    known: set[Any] = set()
+    heading_year: str | None = None
+    for index, line in enumerate(rows):
+        following = rows[index + 1] if index + 1 < len(rows) else None
+        own = _YEAR.search(line)
+        year = own.group(1) if own else heading_year
+        days = termin_liste_daten(f"{year} {line}" if year else line)
+        if not days:
+            if own:
+                heading_year = own.group(1)
+            continue
+        if skip is not None and skip.search(f"{line} {following or ''}"):
+            continue
+        identity = (days[0], line, following)
+        if identity in known:
+            continue
+        known.add(identity)
+        shown = line if own or not year else _insert_year(line, year)
+        entries.append((days[0], shown, following))
+    return entries
+
+
+_YEAR = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
+_DAY_MONTH = re.compile(
+    r"(\d{1,2}\.\s*)([A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc]+)"
+)
+
+
+def _insert_year(line: str, year: str) -> str:
+    """\"Sonntag 17. Januar, 16:30\" becomes \"Sonntag 17. Januar 2027, 16:30\"."""
+    for match in _DAY_MONTH.finditer(line):
+        if match.group(2).lower() in _MONTH_NAMES:
+            return f"{line[: match.end()]} {year}{line[match.end() :]}"
+    return line
 
 
 def _fetch_primary(
@@ -175,7 +236,7 @@ def _fetch_primary(
     if "wordpress_ajax" in pagination:
         return _fetch_wordpress_ajax(source, fixtures_dir, http)
     if "url_template" in pagination:
-        n = int(pagination.get("start") or 1)
+        n = int(pagination.get("start", 1))
         url: str | None = pagination["url_template"].format(url=source.url, n=n)
     else:
         n = 0
@@ -435,7 +496,7 @@ def _apply_exclude(tree: Any, exclude: tuple[str, ...]) -> None:
             node.decompose()
 
 
-def _apply_follow(
+def apply_follow(
     records: list[dict[str, Any]],
     follow: CrawlFollow,
     fixtures_dir: Path,
@@ -444,6 +505,7 @@ def _apply_follow(
     source_id: str,
     external_id_path: str,
     follow_prior: Mapping[str, FollowPrior],
+    base_url: str | None = None,
 ) -> tuple[list[RecordIssue], tuple[str, ...], dict[str, str]]:
     probe = HTMLParser(b"<html></html>")
     _apply_exclude(probe, follow.exclude)
@@ -461,6 +523,10 @@ def _apply_follow(
             record.setdefault(field, None)
         fingerprint = listing_fingerprint(record, selector_keys)
         follow_url = _join_key(record.get(follow.url_field))
+        if follow_url is not None and follow_url.startswith("/") and base_url:
+            # a JSON listing carries site-relative links; crawled links are
+            # already absolute
+            follow_url = urljoin(base_url, follow_url)
         external_id = _external_id(record, source_id, external_id_path)
         if follow_url is None:
             issues.append(
@@ -778,17 +844,21 @@ def _labeled_text(node: Any, css: str, label: str) -> str | None:
         found = node.css(css)
     except Exception as exc:
         raise ValueError(f"invalid selector {css!r}") from exc
-    wanted, _bar, stop = label.strip().partition("|")
-    wanted, stop = wanted.strip(), stop.strip()
+    # "Zeit|Datum/Zeit": any one of several labels;
+    # "Kursort:>>Kursnummer:": cut the value where the stop text starts
+    labels, _sep, stop = label.partition(">>")
+    stop = stop.strip()
+    wanted_labels = [part.strip() for part in labels.split("|") if part.strip()]
     for item in found:
         text = re.sub(r"\s+", " ", item.text(deep=True) or "").strip()
-        if text.casefold().startswith(wanted.casefold()):
-            rest = text[len(wanted) :].strip()
-            if stop and stop.casefold() in rest.casefold():
-                rest = rest[: rest.casefold().index(stop.casefold())].strip()
-            if rest:
-                return rest
-            return _sibling_value(item)
+        for wanted in wanted_labels:
+            if text.casefold().startswith(wanted.casefold()):
+                rest = text[len(wanted) :].strip()
+                if stop and stop.casefold() in rest.casefold():
+                    rest = rest[: rest.casefold().index(stop.casefold())].strip()
+                if rest:
+                    return rest
+                return _sibling_value(item)
     return None
 
 

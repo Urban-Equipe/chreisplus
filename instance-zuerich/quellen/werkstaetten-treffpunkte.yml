@@ -1,0 +1,62 @@
+id: werkstaetten-treffpunkte
+name: Reparatur- und offene Werkstätten
+organisation:
+  name: Offene Werkstätten Zürich
+  website: https://www.repair-cafe.ch
+adapter: manuell
+url: https://www.repair-cafe.ch/reparieren/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: recreazzz
+    slug: recreazzz
+    titel: ReCreaZZZ
+    adresse: Neue Hard 12, 8005 Zürich
+    website: https://www.recreazzz.repair
+    beschreibung: >-
+      Offene Reparaturwerkstatt im 1. OG an der Neuen Hard, betreut von
+      Freiwilligen (Elektro, Elektronik, Textil, Velo). Montags 17 bis 21 Uhr
+      offen, gegen Spende oder Pauschale. Am ersten Mittwoch im Monat trifft
+      sich hier der Linuxtreff.
+    kategorien: [machen, treffen]
+  - id: reparaturia-oerlikon
+    slug: reparaturia-oerlikon
+    titel: Reparaturia Oerlikon
+    adresse: Jungstrasse 17, 8050 Zürich
+    website: https://reparaturia.ch
+    beschreibung: >-
+      Repair Café in Oerlikon: Gegenstände selber reparieren, das Team hilft
+      mit Werkzeug und Fachwissen. Jeden Mittwoch offen.
+    kategorien: [machen, treffen]
+  - id: atelier-masswerk
+    slug: atelier-masswerk
+    titel: Atelier Masswerk
+    adresse: Aargauerstrasse 90, 8048 Zürich
+    website: https://ateliermasswerk.ch
+    beschreibung: >-
+      Offene Werkstatt für Projekte in Holz, Metall, Stein und Kunststoff mit
+      Maschinen, Werkzeug und Betreuung. Donnerstag und Freitag 10 bis 17.30
+      Uhr; nach einer einmaligen Einführung (CHF 40) kostet die Benutzung CHF 18
+      pro Stunde.
+    kategorien: [machen]
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  adresse: adresse
+  weblokalisierung: website
+  slug: slug
+  kontakt:
+    object:
+      website: website
+  kategorien: kategorien
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

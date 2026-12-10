@@ -1,0 +1,42 @@
+id: nvv-hoengg
+name: Anlässe Natur- und Vogelschutzverein Höngg
+organisation:
+  name: Natur- und Vogelschutzverein Höngg
+  website: https://nvvhoengg.ch
+adapter: rest
+url: https://nvvhoengg.ch/wp-json/tribe/events/v1/events
+public_url: https://nvvhoengg.ch/events/
+# the feed gives local wall-clock times without an offset
+zeitzone: Europe/Zurich
+frequenz: taeglich
+entitaet: aktivitaet
+# The Events Calendar (WordPress): upcoming events only, with their image.
+external_id: id
+records_path: events
+params:
+  per_page: "100"
+  limit: "100"
+mapping:
+  titel: title
+  beschreibung:
+    path: description
+    transform: html_text
+  start: start_date
+  ende: end_date
+  weblokalisierung: url
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [lernen]
+media:
+  type: http_images
+  url_path: image.url
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 100
+    max_total_bytes: 104857600
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

@@ -58,7 +58,14 @@ def _load_split_termine(raw: dict) -> SplitTermine | None:
     item = raw.get("split_termine")
     if item is None:
         return None
-    return SplitTermine(liste=item["liste"], key=item["key"])
+    if not item.get("key") and not item.get("lines"):
+        raise ValueError("split_termine.key is required unless lines is true")
+    return SplitTermine(
+        liste=item["liste"],
+        key=item.get("key"),
+        lines=bool(item.get("lines", False)),
+        skip_lines=item.get("skip_lines"),
+    )
 
 
 def _load_follow(raw: dict) -> CrawlFollow | None:
@@ -340,6 +347,7 @@ def load_quelle_file(path: Path) -> Source:
         fotos=_load_fotos(raw, path),
         query=raw.get("query"),
         records_path=raw.get("records_path"),
+        json_script_id=raw.get("json_script_id"),
         next_link=raw.get("next_link"),
         adapter_timeout_s=raw.get("adapter_timeout_s"),
         records=tuple(raw.get("records") or ()),

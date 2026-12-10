@@ -1,0 +1,38 @@
+id: zfb-hoengg
+name: Aufführungen Zürcher Freizeit-Bühne Höngg
+organisation:
+  name: Zürcher Freizeit-Bühne Höngg
+  website: https://www.zfb-hoengg.ch
+adapter: crawl
+url: https://www.zfb-hoengg.ch/
+frequenz: taeglich
+entitaet: aktivitaet
+# The homepage announces the next production in one text block: the play, then
+# "Theateraufführung in <Ort>", venue, address and one line per show
+# ("Do 08. April 2027, 19:30 Uhr"). Each line is one Aktivität with its own
+# clock. The venues (Wollishofen, Höngg) stay in the description.
+external_id: termin_id
+item_selector: 'div[data-testid="richTextElement"]:has(p.font_8 br)'
+selectors:
+  key: p.font_7
+  termine: ::html
+  detail: ::html
+split_termine:
+  liste: termine
+  key: key
+  lines: true
+mapping:
+  titel:
+    const: Theateraufführung der Zürcher Freizeit-Bühne
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung:
+    const: https://www.zfb-hoengg.ch/
+defaults:
+  kategorien:
+    - machen
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
