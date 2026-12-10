@@ -1,0 +1,98 @@
+id: werkstaetten-ressourcen
+name: Offene Werkstätten und Reparaturhilfe
+organisation:
+  name: Offene Werkstätten Zürich
+  website: https://www.repair-cafe.ch
+adapter: manuell
+url: https://www.repair-cafe.ch/reparieren/
+frequenz: monatlich
+entitaet: ressource
+external_id: id
+# The GZ workshops also appear as dated Aktivitäten through gz-zh; here they
+# are the standing resource (room, machines, advice).
+records:
+  - id: atelier-masswerk-werkstatt
+    slug: atelier-masswerk-werkstatt
+    titel: Offene Werkstatt Atelier Masswerk
+    website: https://ateliermasswerk.ch/workshops
+    beschreibung: >-
+      Werkstatt mit Maschinen und Werkzeug für Holz, Metall, Stein und
+      Kunststoff, mit Betreuung bei Bedarf. Donnerstag und Freitag 10 bis 17.30
+      Uhr, Aargauerstrasse 90. Einmalige Einführung CHF 40, danach CHF 18 pro
+      Stunde.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    treffpunkt_id: tp_atelier-masswerk
+    kategorien: [machen]
+  - id: gz-loogarten-holzwerkstatt
+    slug: gz-loogarten-holzwerkstatt
+    titel: Offene Holzwerkstatt GZ Loogarten
+    website: https://gz-zh.ch/gz-loogarten/angebote/offene-werkstatt-am-samstag-fuer-alle/
+    beschreibung: >-
+      Offene Holzwerkstatt am Freitag und Samstag mit CNC-Fräse, Bandsäge,
+      Tischkreissäge und weiteren Maschinen. Mit fachkundiger Anleitung, eine
+      Werkstatteinführung ist nicht nötig.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    treffpunkt_id: tp_gz-loogarten
+    kategorien: [machen]
+  - id: gz-hirzenbach-holzwerkstatt
+    slug: gz-hirzenbach-holzwerkstatt
+    titel: Offene Holzwerkstatt GZ Hirzenbach
+    website: https://gz-zh.ch/gz-hirzenbach/angebote/offene-holzwerkstatt-gz-hirzenbach/
+    beschreibung: >-
+      Offene Holzwerkstatt am Dienstag und Samstag für Erwachsene und Familien,
+      mit Maschinenpark, Holz, Metall und Fachteam. Keine Anmeldung nötig;
+      Eintritt und Maschinenstunden werden verrechnet, mit Kulturlegi 50 Prozent
+      Ermässigung.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    treffpunkt_id: tp_gz-hirzenbach
+    kategorien: [machen]
+  - id: gz-buchegg-werkstatt
+    slug: gz-buchegg-werkstatt
+    titel: Offene Werkstatt GZ Buchegg
+    website: https://gz-zh.ch/gz-buchegg/bei-uns/werkstatt/
+    beschreibung: >-
+      Holzwerkstatt mit Beratung, Handwerkzeugen und professionellen Maschinen,
+      ohne Anmeldung und ohne Reservierung. Donnerstag bis Samstag, Sonntag an
+      einzelnen Daten. Für Erwachsene, Jugendliche ab 16 Jahren und Familien.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    treffpunkt_id: tp_gz-buchegg
+    kategorien: [machen]
+  - id: quartiertreff-enge-werkstatt
+    slug: quartiertreff-enge-werkstatt
+    titel: Offene Werkstatt Quartiertreff Enge
+    website: https://www.quartiertreff.ch/aktuell-detail/offene-werkstatt-fuer-eigene-projekte-5
+    beschreibung: >-
+      Offene Werkstatt für eigene Projekte, jeden ersten Sonntag im Monat von
+      14.30 bis 18.30 Uhr im Quartiertreff Enge, Gablerstrasse 20. Eine
+      Fachperson hilft bei Fragen. Kinder nur in Begleitung Erwachsener; die
+      Kosten hängen von Maschinenzeit und Material ab.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    kategorien: [machen]
+  - id: revamp-it
+    slug: revamp-it
+    titel: revamp-it
+    website: https://www.revamp-it.ch/de/pages/about
+    beschreibung: >-
+      Gemeinnütziger Verein, der gebrauchte IT-Geräte aufbereitet, repariert
+      und verkauft. Beratung und Support bei Computerproblemen, vor allem unter
+      Linux. Verkaufsstelle an der Birmensdorferstrasse 379, 8055 Zürich.
+    ressourcenart: unterstuetzung
+    zugang: auf_anfrage
+    kategorien: []
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  weblokalisierung: website
+  ressourcenart: ressourcenart
+  zugang: zugang
+  kategorien: kategorien
+  slug: slug
+  treffpunkt_id: treffpunkt_id
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

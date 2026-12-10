@@ -1,0 +1,45 @@
+id: repair-cafe-reparaturia
+name: Repair Café Reparaturia Oerlikon
+organisation:
+  name: Reparaturia Oerlikon
+  website: https://reparaturia.ch
+  adresse: Jungstrasse 17, 8050 Zürich
+adapter: crawl
+# repair-cafe.ch lists the dated Mittwoch sessions on the Café page
+url: https://www.repair-cafe.ch/repaircafe/reparaturia-oerlikon/
+frequenz: taeglich
+entitaet: aktivitaet
+# the URL carries the date ("…/?date=16.12.2026")
+external_id: url
+item_selector: "#eventlist .teaser_box"
+selectors:
+  title: h2
+  url: a.img_outer::attr(href)
+  karte_datum: .events_date
+follow:
+  url: url
+  required: true
+  selectors:
+    detail: ".inner_rcdetails_content::html"
+    zeit: ".cafeAddressLine::labeled(Uhrzeit:)"
+mapping:
+  # the event headlines are seasonal slogans, so the Café name is the title
+  # and the slogan opens the description
+  titel:
+    const: Repair Café Reparaturia Oerlikon
+  weblokalisierung: url
+  beschreibung:
+    join:
+      - title
+      - path: detail
+        transform: html_text
+    separator: "\n"
+  adresse:
+    const: Jungstrasse 17, 8050 Zürich
+  treffpunkt_id:
+    const: tp_reparaturia-oerlikon
+defaults:
+  kategorien: [machen, treffen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
