@@ -174,7 +174,7 @@ def _fetch_primary(
     if "wordpress_ajax" in pagination:
         return _fetch_wordpress_ajax(source, fixtures_dir, http)
     if "url_template" in pagination:
-        n = int(pagination.get("start") or 1)
+        n = int(pagination.get("start", 1))
         url: str | None = pagination["url_template"].format(url=source.url, n=n)
     else:
         n = 0

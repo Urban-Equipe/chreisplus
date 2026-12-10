@@ -1,0 +1,49 @@
+id: caritas-zuerich-agenda
+name: Agenda Caritas Zürich
+organisation:
+  name: Caritas Zürich
+  website: https://caritas-regio.ch/ueber-caritas/zuerich
+  adresse: Beckenhofstrasse 16, 8006 Zürich
+adapter: crawl
+# the agenda of all Caritas regions; the regional filter is a script-driven
+# component, so the Zürich entries are picked by their URL path
+url: https://caritas-regio.ch/agenda
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: a.teaser--agenda
+selectors:
+  title: .teaser__title
+  url: ::attr(href)
+  karte_datum: .teaser__heading p
+  ort: ".teaser__list li span"
+  thema: .subtitle
+skip_records:
+  field: url
+  pattern: "^(?!.*/ueber-caritas/zuerich/)"
+follow:
+  url: url
+  required: true
+  selectors:
+    # <dl><dt>Zeit</dt><dd>09.30–11.30 Uhr</dd></dl> on course pages
+    zeit: dl::labeled(Zeit)
+    adresse: dl::labeled(Ort)
+    detail: .list-cols-wrap::html
+mapping:
+  titel: title
+  weblokalisierung: url
+  adresse:
+    coalesce:
+      - path: adresse
+        transform: nur_adresse
+      - path: ort
+        transform: nur_adresse
+  kategorien: thema
+kategorien_mapping:
+  "Kurse & Bildung": [lernen]
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

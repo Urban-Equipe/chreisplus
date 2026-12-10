@@ -548,7 +548,7 @@
           "required": ["url_template"],
           "properties": {
             "url_template": {"type": "string", "minLength": 1},
-            "start": {"type": "integer", "minimum": 1},
+            "start": {"type": "integer", "minimum": 0},
             "json_content": {
               "type": "string",
               "minLength": 1,
