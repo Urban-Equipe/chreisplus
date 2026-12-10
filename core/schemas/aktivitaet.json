@@ -60,6 +60,11 @@
       "minItems": 1,
       "uniqueItems": true
     },
+    "zielgruppen": {
+      "type": "array",
+      "items": {"enum": ["kinder", "jugendliche", "familien", "erwachsene", "senioren"]},
+      "uniqueItems": true
+    },
     "start": {"type": ["string", "null"]},
     "ende": {"type": ["string", "null"]},
     "wiederholung": {"type": ["string", "null"]},
