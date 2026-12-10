@@ -26,6 +26,7 @@ records:
   - id: senioren-yoga
     titel: Senioren-Yoga mit Andri Sigg
     beschreibung: Wöchentliches Yoga für Seniorinnen und Senioren in der Hauserstiftung.
+    zielgruppen: [senioren]
     start: "2026-12-14T09:30:00+01:00"
     wiederholung: "FREQ=WEEKLY;BYDAY=MO"
   - id: gedaechtnistraining
@@ -48,6 +49,7 @@ mapping:
   beschreibung: beschreibung
   start: start
   wiederholung: wiederholung
+  zielgruppen: zielgruppen
   weblokalisierung:
     const: https://www.hauserstiftung.ch/anlaesse/
   adresse:

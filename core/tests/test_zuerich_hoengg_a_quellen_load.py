@@ -33,6 +33,9 @@ def test_hoengger_reads_one_tile_per_date():
     ]
     assert docs[0]["start"] == "2026-12-10T09:30:00+01:00"
     assert "Limmattalstrasse 214" in docs[0]["adresse"]
+    tagged = {d["titel"]["de"]: d.get("zielgruppen") for d in docs}
+    assert ["kinder", "jugendliche"] in tagged.values()
+    assert None in tagged.values()
 
 
 def test_nvv_reads_the_events_calendar_json():
@@ -83,6 +86,9 @@ def test_hauserstiftung_lists_dinners_and_weekly_courses():
 
     assert len(docs) == 6
     assert {d.get("wiederholung") for d in docs} >= {"FREQ=WEEKLY;BYDAY=MO"}
+    tagged = {d["titel"]["de"]: d.get("zielgruppen") for d in docs}
+    assert tagged["Senioren-Yoga mit Andri Sigg"] == ["senioren"]
+    assert tagged["Turnen mit Annabeth Juchli"] is None
 
 
 def test_tierpark_and_ressourcen_load():

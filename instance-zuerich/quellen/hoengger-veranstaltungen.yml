@@ -31,6 +31,7 @@ mapping:
     const: https://hoengger.ch/veranstaltungen/
   adresse: ort
   kategorien: tags
+  zielgruppen: tags
   bilder:
     path: _media.bilder
 kategorien_mapping:
@@ -46,6 +47,8 @@ kategorien_mapping:
   Tanzen: [machen]
   Ausstellung: [lernen]
   Vortrag / Lesung: [lernen]
+zielgruppen_mapping:
+  '^Kinder & Jugendliche$': [kinder, jugendliche]
 defaults:
   kategorien: [treffen]
 media:
