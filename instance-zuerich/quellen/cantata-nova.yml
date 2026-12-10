@@ -1,0 +1,51 @@
+id: cantata-nova
+name: Konzerte Cantata Nova
+organisation:
+  name: Cantata Nova
+  website: https://cantata-nova.ch
+adapter: crawl
+# the programme page is named after the year; the next season gets a new URL
+url: https://cantata-nova.ch/programm-2026/
+frequenz: taeglich
+entitaet: aktivitaet
+# Each programme block is a coloured paragraph: bold title, then one line per
+# date ("Sonntag, 01. März 2026, 17.00 Uhr, kath. Kirche Heilig Geist,
+# Zürich-Höngg"). The paragraph after it lists the pieces.
+external_id: termin_id
+item_selector: '.entry-content p:has(> strong):has(br)'
+selectors:
+  title: strong
+  termine: ::html
+  detail: ::next(p)
+split_termine:
+  liste: termine
+  key: title
+  lines: true
+  # concerts in Baden and the Chorakademie in Ascona are not in Zürich
+  skip_lines: Baden|Ascona|^Mittwoch bis Samstag
+mapping:
+  titel: title
+  beschreibung: detail
+  weblokalisierung:
+    const: https://cantata-nova.ch/programm-2026/
+  # the venue ends the date line
+  adresse:
+    replace:
+      match: karte_datum
+      pattern: ",\\s*((?:[Kk]ath|[Rr]ef)\\.[^\\n]*)$"
+    from: "Heilig Geist, Zürich-Höngg"
+    to: "Heilig Geist, Limmattalstrasse 146, 8049 Zürich"
+defaults:
+  kategorien:
+    - treffen
+    - machen
+geo:
+  required: false
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

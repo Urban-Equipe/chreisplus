@@ -1,0 +1,52 @@
+id: sinfonietta-hoengg
+name: Konzerte Sinfonietta Höngg
+organisation:
+  name: Sinfonietta Höngg
+  website: https://sinfonietta-hoengg.ch/sh/
+adapter: crawl
+url: https://sinfonietta-hoengg.ch/sh/
+frequenz: taeglich
+entitaet: aktivitaet
+# The home page announces the next concert: a heading ("Winterkonzert"), then
+# "Unser nächstes Konzert findet statt am Sonntag 24. Januar 2027 um 17 Uhr im
+# reformierten Kirchgemeindehaus, Ackersteinstrasse 190, Zürich-Höngg."
+external_id: title
+item_selector: '.entry-content > h3'
+selectors:
+  title: ::html
+  karte_datum: ::next(p)
+  detail: ::next-html(p)
+  # the soloist's picture follows the text; the sponsors' logos come after it
+  image: img::following(src)
+mapping:
+  titel:
+    join:
+      - const: Sinfonietta Höngg
+      - title
+    separator: ": "
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung:
+    const: https://sinfonietta-hoengg.ch/sh/
+  adresse:
+    match: karte_datum
+    pattern: "(?:Kirchgemeindehaus|Kirche|Saal),\\s*([^.]+)\\."
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien:
+    - machen
+    - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 20
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

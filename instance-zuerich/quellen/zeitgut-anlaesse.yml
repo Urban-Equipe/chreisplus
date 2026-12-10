@@ -1,0 +1,56 @@
+id: zeitgut-anlaesse
+name: Anlässe Zeitgut Höngg-Wipkingen
+organisation:
+  name: Zeitgut Nachbarschaftshilfe Zürich Höngg-Wipkingen
+  website: https://zeitgut-zuerich.ch
+adapter: rest
+# The Events Calendar (WordPress) REST API: all upcoming events in one page
+url: https://zeitgut-zuerich.ch/wp-json/tribe/events/v1/events
+public_url: https://zeitgut-zuerich.ch/anlass/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: id
+records_path: events
+params:
+  per_page: 100
+mapping:
+  titel:
+    path: title
+    transform: html_text
+  beschreibung:
+    path: description
+    transform: html_text
+  # "2027-01-13 18:00:00" (Europe/Zurich wall clock) as an ISO date-time
+  start:
+    join:
+      - match: start_date
+        pattern: "^(\\S+)"
+      - match: start_date
+        pattern: "\\s(\\S+)$"
+    separator: T
+  ende:
+    join:
+      - match: end_date
+        pattern: "^(\\S+)"
+      - match: end_date
+        pattern: "\\s(\\S+)$"
+    separator: T
+  weblokalisierung: url
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien:
+    - treffen
+    - lernen
+media:
+  type: http_images
+  url_path: image.url
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 100
+    max_total_bytes: 104857600
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

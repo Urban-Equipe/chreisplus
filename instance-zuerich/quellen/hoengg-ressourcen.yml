@@ -1,0 +1,50 @@
+id: hoengg-ressourcen
+name: Ressourcen Höngg (Krankenmobilien, Clubhaus Berg-Club)
+organisation:
+  name: Quartierverein Höngg
+  website: https://www.zuerich-hoengg.ch
+adapter: manuell
+url: https://www.zuerich-hoengg.ch/hoengg/vereine-institutionen
+frequenz: monatlich
+entitaet: ressource
+external_id: id
+records:
+  - id: krankenmobilienmagazin-hoengg
+    slug: krankenmobilienmagazin-hoengg
+    titel: Krankenmobilienmagazine Kreis 10 (Höngg und Wipkingen)
+    website: https://www.zuerich-hoengg.ch/hoengg/vereine-institutionen/detail/38/krankenmobilienmagazine-kreis-10-hoenggwipkingen
+    beschreibung: >-
+      Rollatoren, Rollstühle, Duschhocker, Nachtstühle und weitere Hilfsmittel
+      zum günstigen Mieten, auf Wunsch auch zum Kaufen. Höngg: Ackersteinstrasse 190
+      (beim ref. Kirchgemeindehaus), Mo und Fr 10-12 Uhr, Mi 17-19 Uhr, Telefon
+      044 341 51 20. Wipkingen: Hönggerstrasse 60.
+    ressourcenart: material
+    zugang: mietbar
+    kategorien: [treffen]
+    lat: 47.400951
+    lon: 8.500176
+  - id: bergclub-hoengg-clubhaus
+    slug: bergclub-hoengg-clubhaus
+    titel: Clubhaus des Berg-Clubs Höngg mieten
+    website: https://www.bergclub-hoengg.ch/vermietung
+    beschreibung: >-
+      Das Clubhaus Altberg kann für Anlässe gemietet werden (pauschal CHF 250,
+      bis 25 Personen, ohne Übernachtung, Bewirtung durch den Berg-Club). Nur
+      zu Fuss erreichbar. Anfragen an den Hüttenverwalter oder über das
+      Kontaktformular.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [essen, treffen]
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  weblokalisierung: website
+  ressourcenart: ressourcenart
+  zugang: zugang
+  kategorien: kategorien
+  slug: slug
+  lat: lat
+  lon: lon
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

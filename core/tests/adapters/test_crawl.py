@@ -1402,6 +1402,89 @@ def test_split_termine_makes_one_record_per_date():
     ]
 
 
+def test_split_termine_lines_keeps_each_lines_clock():
+    records = [
+        {
+            "ort": "Haus",
+            "termine": "Sa 03. April 2027, 19:30 Uhr&nbsp;Premi\u00e8re<br>"
+            "So 04. April 2027, 14:30 Uhr<br>Zusatz ohne Datum<br>"
+            "Mo 05. April 2027, 10:00 Uhr, Baden",
+        }
+    ]
+
+    out = split_termine(
+        records,
+        SplitTermine(liste="termine", key="ort", lines=True, skip_lines="Baden"),
+    )
+
+    assert [(r["karte_datum"], r["termin_id"]) for r in out] == [
+        ("Sa 03. April 2027, 19:30 Uhr Premi\u00e8re", "Haus|2027-04-03"),
+        ("So 04. April 2027, 14:30 Uhr", "Haus|2027-04-04"),
+    ]
+
+
+def test_split_termine_lines_use_the_trailing_year_and_the_heading_year():
+    records = [
+        {
+            "k": "x",
+            "termine": "<div>So 01. M\u00e4rz 2026, 17.00 Uhr, Kirche</div>"
+            "<h4>Konzert 2027</h4><div>Sonntag 17. Januar, 16:30</div>"
+            "<div>Kirche Bachs</div><div>Samstag 23. Januar, 20:00</div>"
+            "<div>Kirche Hoengg</div>",
+        }
+    ]
+
+    out = split_termine(
+        records,
+        SplitTermine(liste="termine", key="k", lines=True, skip_lines="Bachs"),
+    )
+
+    assert [(r["termin_id"], r["karte_datum"], r["folgezeile"]) for r in out] == [
+        ("x|2026-03-01", "So 01. M\u00e4rz 2026, 17.00 Uhr, Kirche", "Konzert 2027"),
+        ("x|2027-01-23", "Samstag 23. Januar 2027, 20:00", "Kirche Hoengg"),
+    ]
+
+
+def test_split_termine_lines_without_key_ids_ignore_headings():
+    def ids(heading):
+        records = [
+            {
+                "termine": f"<h4>{heading}</h4><div>Sonntag 17. Januar, 16:30</div>"
+                "<div>Kirche Hoengg</div>",
+            }
+        ]
+        out = split_termine(
+            records, SplitTermine(liste="termine", key=None, lines=True)
+        )
+        return [r["termin_id"] for r in out]
+
+    assert ids("Konzert 2027") == ids("Auftritte 2027")
+    assert ids("Konzert 2027") == [
+        "2027-01-17|Sonntag 17. Januar 2027, 16:30|Kirche Hoengg"
+    ]
+
+
+def test_split_termine_lines_ids_differ_for_two_times_at_one_church():
+    records = [
+        {
+            "termine": "<div>Sonntag 17. Januar 2027, 10:00</div><div>Kirche</div>"
+            "<div>Sonntag 17. Januar 2027, 17:00</div><div>Kirche</div>",
+        }
+    ]
+
+    out = split_termine(records, SplitTermine(liste="termine", key=None, lines=True))
+
+    assert len({r["termin_id"] for r in out}) == len(out)
+
+
+def test_split_termine_without_lines_requires_a_key(tmp_path):
+    from chreisplus.register.loader import _load_split_termine
+
+    with pytest.raises(ValueError, match="key is required"):
+        _load_split_termine({"split_termine": {"liste": "termine"}})
+    assert _load_split_termine({"split_termine": {"liste": "t", "lines": True}})
+
+
 def test_skip_records_drops_matching_titles():
     records = [
         {"title": "Eucharistiefeier"},

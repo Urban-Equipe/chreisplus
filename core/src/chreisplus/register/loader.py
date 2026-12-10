@@ -58,7 +58,14 @@ def _load_split_termine(raw: dict) -> SplitTermine | None:
     item = raw.get("split_termine")
     if item is None:
         return None
-    return SplitTermine(liste=item["liste"], key=item["key"])
+    if not item.get("key") and not item.get("lines"):
+        raise ValueError("split_termine.key is required unless lines is true")
+    return SplitTermine(
+        liste=item["liste"],
+        key=item.get("key"),
+        lines=bool(item.get("lines", False)),
+        skip_lines=item.get("skip_lines"),
+    )
 
 
 def _load_follow(raw: dict) -> CrawlFollow | None:

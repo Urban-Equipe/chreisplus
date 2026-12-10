@@ -1,0 +1,34 @@
+id: musicalprojekt-zh10
+name: Aufführungen Musicalprojekt Zürich 10
+organisation:
+  name: Musicalprojekt Zürich 10
+  website: https://www.musicalprojekt.ch
+adapter: crawl
+url: https://www.musicalprojekt.ch/
+frequenz: taeglich
+entitaet: aktivitaet
+# "Nächste Aufführungen": one line per show ("Freitag, 05.03.2027, 20.00 Uhr")
+external_id: datum
+item_selector: '#content_area .j-header + .j-text p span'
+selectors:
+  datum: ::html
+  karte_datum: ::html
+mapping:
+  titel:
+    const: Musical «Starch» des Musicalprojekts Zürich 10
+  beschreibung:
+    const: >-
+      Aufführung des Musicalprojekts Zürich 10: «Starch – Zwüsched Himmel und
+      Hades», ein Musical in der griechischen Mythologie.
+  weblokalisierung:
+    const: https://www.musicalprojekt.ch/
+  # the Anfahrtsplan page names the venue
+  adresse:
+    const: Ref. Kirchgemeindehaus Höngg, Ackersteinstrasse 190, 8049 Zürich
+defaults:
+  kategorien:
+    - machen
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true
