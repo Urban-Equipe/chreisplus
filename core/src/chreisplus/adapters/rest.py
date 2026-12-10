@@ -294,6 +294,8 @@ def _records_page(
     total: int | None = None
     if isinstance(meta, dict) and isinstance(meta.get("total"), int):
         total = meta["total"]
+    elif isinstance(payload.get("total_items"), int):
+        total = payload["total_items"]
     return rows, total
 
 

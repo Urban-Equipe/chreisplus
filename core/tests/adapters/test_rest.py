@@ -91,6 +91,13 @@ def test_rest_json_script_id_fails_without_the_script_element():
         fetch(src, FIXTURES)
 
 
+def test_rest_total_items_guards_against_truncated_page(tmp_path):
+    (tmp_path / "p.json").write_text('{"items": [{"path": "a"}], "total_items": 2}')
+    src = _source(url="file:p.json", records_path="items")
+    with pytest.raises(ValueError, match="truncated"):
+        fetch(src, tmp_path)
+
+
 def test_rest_array_without_records_path_still_works():
     rows = fetch(_source(url="file:treffpunkte.json"), FIXTURES)
     assert rows[0]["id"] == "park-1"

@@ -16,7 +16,8 @@ external_id: path
 records_path: items
 params:
   page: "1"
-  per_page: "100"
+  # far above the rows of the 3-month window; the adapter fails if total_items is larger
+  per_page: "500"
 zeitraum:
   von: heute
   bis: P3M

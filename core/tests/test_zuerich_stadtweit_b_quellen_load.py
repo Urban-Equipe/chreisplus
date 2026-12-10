@@ -1,9 +1,11 @@
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 from chreisplus.adapters.registry import fetch
 from chreisplus.media.local_fotos import overlay_local_fotos
 from chreisplus.register.loader import load_quelle_file
+from chreisplus.transform import termine as termine_module
 from chreisplus.transform.pipeline import TransformError, transform_record
 
 INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
@@ -117,7 +119,15 @@ def test_kikuka_calendar_with_detail_pages():
     assert source.geo is not None and source.geo.drop_outside
 
 
-def test_pbz_events_get_library_address():
+def test_pbz_events_get_library_address(monkeypatch):
+    # the list dates carry no year: pin "today" so the year is stable
+    class _FixedDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 10, 12, 0, tzinfo=tz)
+
+    monkeypatch.setattr(termine_module, "datetime", _FixedDatetime)
+
     source = load_quelle_file(INSTANCE / "quellen" / "pbz.yml")
     rows = fetch(replace(source, url="file:stadtweit-b/pbz-kalender.html"), FIXTURES)
 
@@ -128,6 +138,8 @@ def test_pbz_events_get_library_address():
     assert docs[2]["ende"] == "2026-12-10T10:45:00+01:00"
     assert docs[2]["adresse"] == "Witikonerstrasse 397, 8053 Zürich"
     assert docs[1]["adresse"] == "Bodenacker 25, 8046 Zürich"
+    assert docs[0]["kategorien"] == ["lernen"]
+    assert docs[2]["kategorien"] == ["spielen", "lernen"]
     assert rows[1]["image"].startswith("https://www.pbz.ch/app/uploads/")
 
 

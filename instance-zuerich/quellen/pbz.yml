@@ -30,6 +30,7 @@ mapping:
     path: detail
     transform: html_text
   weblokalisierung: url
+  kategorien: tags
   adresse:
     lookup: ort
     values:
