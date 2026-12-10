@@ -1,0 +1,40 @@
+id: vitamin-b
+name: Seminare Fachstelle vitamin B (Zürich)
+organisation:
+  name: Fachstelle vitamin B
+  website: https://vitaminb.ch
+adapter: crawl
+url: https://vitaminb.ch/bildung/uebersicht/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: "#accordionEvents .card"
+selectors:
+  title: ".event-tags span"
+  # the registration link is the only address of an event
+  url: "a.btn-primary::attr(href)"
+  # <h6>Termin</h6><p>Samstag, 27. Februar 2027, 09:00-16:00 Uhr Anmeldeschluss: ...</p>
+  karte_datum: h6::labeled(Termin)
+  ort: h6::labeled(Ort)
+  art: ".card-body h2"
+  detail: ".card-body .col-lg-5 > p"
+  kosten: h6::labeled(Kosten)
+# in person only in the city; the other seminars take place online
+skip_records:
+  field: ort
+  pattern: "^(?!Zürich)"
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - art
+      - detail
+      - path: kosten
+    separator: "\n"
+  weblokalisierung: url
+defaults:
+  kategorien:
+    - lernen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

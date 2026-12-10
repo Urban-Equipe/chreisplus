@@ -1,0 +1,64 @@
+id: pro-senectute-zuerich
+name: Aktivitäten Pro Senectute Kanton Zürich (Stadt Zürich)
+organisation:
+  name: Pro Senectute Kanton Zürich
+  website: https://pszh.ch
+  adresse: Forchstrasse 145, 8032 Zürich
+adapter: crawl
+# FacetWP filter on the page URL: coordinates of Zürich (radius step 2) keeps
+# the city's courses; fwp_paged is appended by the pagination
+url: https://pszh.ch/aktivitaeten/?fwp__coord=47.38181489999999%2C8.535326099999999%2C2%2C8000%2520Z%25C3%25BCrich%252C%2520Schweiz
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: termin_id
+pagination:
+  url_template: "{url}&fwp_paged={n}"
+  start: 1
+# the header row has no link
+item_selector: "tr:has(td a)"
+selectors:
+  title: "td:nth-child(2) a"
+  url: "td:nth-child(2) a::attr(href)"
+  ort: "td:nth-child(3)"
+# only courses held in the city of Zürich ("Zürich", "Zürich, Kreis 4", "Zürich-Oberstrass")
+skip_records:
+  field: ort
+  pattern: "^(?!Zürich)"
+follow:
+  url: url
+  required: true
+  selectors:
+    # every Termin of a course is listed as "18.08.2026, 10:00 - 11:00 Uhr"
+    termine: ".dp-cols-occurences li::texts( )"
+    # <h2>Zeiten</h2><p>Dienstag, 10.00 - 11.00 Uhr</p>
+    zeit: h2::labeled(Zeiten)
+    adresse: h2::labeled(Ort)
+    detail: p.content
+    zielgruppe: h2::labeled(Zielgruppe)
+split_termine:
+  liste: termine
+  key: url
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - path: detail
+      - path: zielgruppe
+    separator: "\n"
+  weblokalisierung: url
+  zielgruppen: zielgruppe
+  adresse:
+    path: adresse
+    transform: nur_adresse
+# the detail page names the audience ("für alle ab 60 Jahren"); Pro Senectute serves older people
+zielgruppen_mapping:
+  '60|Senior|Ältere|Betagte': senioren
+  'Familie|Eltern': familien
+defaults:
+  kategorien:
+    - machen
+    - treffen
+  zielgruppen: [senioren]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

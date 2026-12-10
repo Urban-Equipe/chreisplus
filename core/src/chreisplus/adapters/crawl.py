@@ -174,7 +174,7 @@ def _fetch_primary(
     if "wordpress_ajax" in pagination:
         return _fetch_wordpress_ajax(source, fixtures_dir, http)
     if "url_template" in pagination:
-        n = int(pagination.get("start") or 1)
+        n = int(pagination.get("start", 1))
         url: str | None = pagination["url_template"].format(url=source.url, n=n)
     else:
         n = 0
@@ -782,14 +782,16 @@ def _labeled_text(node: Any, css: str, label: str) -> str | None:
         found = node.css(css)
     except Exception as exc:
         raise ValueError(f"invalid selector {css!r}") from exc
-    wanted = label.strip()
+    # "Zeit|Datum/Zeit": any one of several labels
+    wanted_labels = [part.strip() for part in label.split("|") if part.strip()]
     for item in found:
         text = re.sub(r"\s+", " ", item.text(deep=True) or "").strip()
-        if text.casefold().startswith(wanted.casefold()):
-            rest = text[len(wanted) :].strip()
-            if rest:
-                return rest
-            return _sibling_value(item)
+        for wanted in wanted_labels:
+            if text.casefold().startswith(wanted.casefold()):
+                rest = text[len(wanted) :].strip()
+                if rest:
+                    return rest
+                return _sibling_value(item)
     return None
 
 

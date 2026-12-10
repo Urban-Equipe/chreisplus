@@ -734,3 +734,44 @@ def test_termin_liste_without_year_rolls_forward_and_drops_repeats():
 def test_termin_liste_empty_or_without_dates():
     assert termin_liste_daten(None) == []
     assert termin_liste_daten("Termine folgen") == []
+
+
+def test_termin_liste_reads_numeric_dates_with_year_and_ignores_clocks():
+    text = (
+        "18.08.2026, 10:00 - 11:00 Uhr 25.08.2026, 10.00 - 11.00 Uhr "
+        "18.08.2026, 10:00 - 11:00 Uhr 31.02.2026 01.09.2026"
+    )
+
+    assert termin_liste_daten(text) == [
+        date(2026, 8, 18),
+        date(2026, 8, 25),
+        date(2026, 9, 1),
+    ]
+
+
+def test_karte_datum_span_whose_first_date_has_no_year_takes_the_end_year():
+    from chreisplus.transform.termine import apply_termine
+
+    same_year = apply_termine(
+        termine_html=None, karte_datum="22.10. — 10.12.2026 09.30–11.30 Uhr"
+    )
+    over_new_year = apply_termine(termine_html=None, karte_datum="20.12. — 10.01.2027")
+
+    assert same_year.start == "2026-10-22T09:30:00+02:00"
+    assert same_year.ende == "2026-12-10T11:30:00+01:00"
+    assert over_new_year.start == "2026-12-20T00:00:00+01:00"
+    assert over_new_year.ende == "2027-01-10T00:00:00+01:00"
+
+
+def test_karte_datum_span_inside_one_month_runs_forward():
+    from chreisplus.transform.termine import apply_termine
+
+    result = apply_termine(termine_html=None, karte_datum="30.12. — 02.12.2027")
+
+    assert result.start == "2026-12-30T00:00:00+01:00"
+
+
+def test_termin_liste_numeric_date_sets_the_year_for_later_month_names():
+    days = termin_liste_daten("18.08.2026 und 3. September", today=date(2026, 12, 9))
+
+    assert days == [date(2026, 8, 18), date(2026, 9, 3)]

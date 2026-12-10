@@ -489,6 +489,29 @@ def test_url_template_skips_bare_source_url(monkeypatch: pytest.MonkeyPatch):
     assert seen == ["file:programm.html?page=1", "file:programm.html?page=2"]
 
 
+def test_url_template_can_start_at_page_zero(monkeypatch: pytest.MonkeyPatch):
+    seen: list[str] = []
+    pages = {
+        "file:jobs.html?page=0": b"<article class='grid-item'><h2>A</h2></article>",
+        "file:jobs.html?page=1": b"<article class='grid-item'><h2>B</h2></article>",
+        "file:jobs.html?page=2": b"<html></html>",
+    }
+
+    def fake(url, fixtures_dir, http=None):
+        seen.append(url)
+        return pages[url]
+
+    monkeypatch.setattr("chreisplus.adapters.crawl.get_payload", fake)
+    src = _src(
+        url="file:jobs.html",
+        selectors={"title": "h2"},
+        pagination={"url_template": "{url}?page={n}", "start": 0},
+    )
+    rows = fetch(src, Path("."))
+    assert [r["title"] for r in rows] == ["A", "B"]
+    assert seen[0] == "file:jobs.html?page=0"
+
+
 def test_page_cap_raises(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr("chreisplus.adapters.crawl.MAX_PAGES", 2)
     pages = {
