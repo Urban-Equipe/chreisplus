@@ -39,7 +39,7 @@ def test_manuelle_ressourcen_are_citywide_links():
         docs.append(result.document)
 
     by_slug = {doc["slug"]: doc for doc in docs}
-    assert len(by_slug) == 52
+    assert len(by_slug) == 50
     assert by_slug["caritas-zuerich"]["ressourcenart"] == "unterstuetzung"
     assert by_slug["caritas-zuerich"]["weblokalisierung"] == (
         "https://caritas-regio.ch/angebote/guenstiger-leben/kulturlegi"

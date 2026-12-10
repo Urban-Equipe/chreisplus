@@ -330,27 +330,10 @@ records:
     ressourcenart: raeume
     zugang: mietbar
     kategorien: [treffen, essen, spielen]
-  - id: schoenheim-siedlungsraum
-    slug: schoenheim-siedlungsraum
-    titel: "Baugenossenschaft Schönheim: Siedlungsraum in der Ey"
-    website: https://schoenheim.ch/raeume-mieten/siedlungsraum-zuerich/
-    adresse: In der Ey 22, 8047 Zürich
-    beschreibung: Heller Siedlungsraum für bis zu 50 Personen mit Küche und Präsentationstechnik, CHF 25 pro Reservation. Nur für Genossenschafterinnen und Genossenschafter reservierbar.
-    ressourcenart: raeume
-    zugang: mietbar
-    kategorien: [treffen, essen]
-  - id: bauteilladen
-    slug: bauteilladen
-    titel: Bauteilladen Winterthur
-    website: https://bauteilladen.ch
-    beschreibung: Börse für gebrauchte Bauteile (Türen, Fenster, Küchen, Sanitär) im Online-Shop; Standort in Winterthur, Lieferung auf Anfrage.
-    ressourcenart: material
-    zugang: frei_nutzbar
-    kategorien: [machen]
   - id: fgz-raeume
     slug: fgz-raeume
     titel: "FGZ Familienheim-Genossenschaft Zürich: Räume mieten"
-    website: https://booking.locaboo.com/de/fablab/
+    website: https://fgzzh.ch/weitere-mietangebote/
     adresse: Friesenbergplatz 1, 8045 Zürich
     beschreibung: Gemeinschaftsräume und Säle für 20 bis 75 Personen (u. a. Saal Grünmatt, Zentrum Gemeindestube) und Gästezimmer, online buchbar, auch für Dritte.
     ressourcenart: raeume
