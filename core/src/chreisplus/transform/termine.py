@@ -216,6 +216,14 @@ def _parse_fallback(value: str | None) -> datetime | None:
     return _as_zurich(parsed)
 
 
+def zurich_iso(value: object) -> object:
+    """A mapped start/ende without a UTC offset is read as local time."""
+    if not isinstance(value, str) or re.search(r"(?:Z|[+-]\d\d:?\d\d)$", value.strip()):
+        return value
+    parsed = _parse_fallback(value)
+    return value if parsed is None else parsed.isoformat(timespec="seconds")
+
+
 _COMPACT_DATE = re.compile(
     r"(?P<year>(?:19|20)\d{2})(?P<month>[01]\d)(?P<day>[0-3]\d)(?!\d)"
 )

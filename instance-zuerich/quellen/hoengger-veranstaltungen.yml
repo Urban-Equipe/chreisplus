@@ -1,0 +1,62 @@
+id: hoengger-veranstaltungen
+name: Veranstaltungskalender Höngger
+organisation:
+  name: Quartierzeitung Höngger GmbH
+  website: https://hoengger.ch
+adapter: crawl
+url: https://hoengger.ch/veranstaltungen/
+frequenz: taeglich
+# the page lists every date of every event (a few hundred tiles); the
+# WordPress REST API holds the same events but with dates in a repeater field
+adapter_timeout_s: 120
+entitaet: aktivitaet
+# one tile per date and no page per event: date, title and place name it
+external_id: id
+item_selector: article.kachel_event
+selectors:
+  id: ".event_date, h2.headline, .location::texts(|)"
+  title: h2.headline
+  karte_datum: .event_date
+  zeit: .zeiten
+  detail: .text::html
+  ort: .location
+  tags: ".term_badge::texts(,)"
+  image: .image::style-url
+mapping:
+  titel: title
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung:
+    const: https://hoengger.ch/veranstaltungen/
+  adresse: ort
+  kategorien: tags
+  bilder:
+    path: _media.bilder
+kategorien_mapping:
+  Gemeinschaft: [treffen]
+  Fest: [treffen]
+  Kirche: [treffen]
+  Dies & das: [treffen]
+  Kinder & Jugendliche: [spielen]
+  Sport: [spielen]
+  Natur: [spielen]
+  Kultur: [machen]
+  Konzert: [machen]
+  Tanzen: [machen]
+  Ausstellung: [lernen]
+  Vortrag / Lesung: [lernen]
+defaults:
+  kategorien: [treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 209715200
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

@@ -1,0 +1,90 @@
+"""Höngg associations, shops and clubs: one source each, parsed offline."""
+
+from dataclasses import replace
+from pathlib import Path
+
+from chreisplus.adapters.registry import fetch
+from chreisplus.register.loader import load_quelle_file
+from chreisplus.transform.pipeline import TransformError, transform_record
+
+INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+NOW = "2026-12-10T12:00:00+01:00"
+
+
+def _documents(quelle: str, fixture: str) -> list[dict]:
+    source = load_quelle_file(INSTANCE / "quellen" / quelle)
+    source = replace(source, url=f"file:hoengg-a/{fixture}")
+    documents = []
+    for row in fetch(source, FIXTURES):
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert not isinstance(result, TransformError), result.message
+        documents.append(result.document)
+    assert len({doc["id"] for doc in documents}) == len(documents)
+    return documents
+
+
+def test_hoengger_reads_one_tile_per_date():
+    docs = _documents("hoengger-veranstaltungen.yml", "hoengger-veranstaltungen.html")
+
+    assert [d["titel"]["de"] for d in docs][:2] == [
+        "Indoorspielplatz",
+        "Geschichten aus dem Koffer (im GZ)",
+    ]
+    assert docs[0]["start"] == "2026-12-10T09:30:00+01:00"
+    assert "Limmattalstrasse 214" in docs[0]["adresse"]
+
+
+def test_nvv_reads_the_events_calendar_json():
+    docs = _documents("nvv-hoengg.yml", "nvv-hoengg.json")
+
+    assert len(docs) == 3
+    assert docs[0]["start"].startswith("2026-12-12T18:30")
+    assert docs[0]["weblokalisierung"].startswith("https://nvvhoengg.ch/event/")
+
+
+def test_vvhoengg_reads_the_event_table():
+    docs = _documents("vvhoengg-kalender.yml", "vvhoengg-kalender.html")
+
+    assert docs
+    assert all(d["start"].startswith("2027-") for d in docs)
+
+
+def test_quartierhof_reads_the_featured_events():
+    docs = _documents("quartierhof-hoengg.yml", "quartierhof-hoengg.html")
+
+    assert [d["titel"]["de"] for d in docs][:2] == [
+        "Grittibänz selber formen & backen",
+        "Hofversammlung",
+    ]
+    assert docs[0]["start"] == "2026-12-05T14:00:00+01:00"
+
+
+def test_kiwanis_keeps_only_cards_with_a_date():
+    docs = _documents("kiwanis-hoengg.yml", "kiwanis-hoengg.html")
+
+    assert [d["titel"]["de"] for d in docs] == ["Fischknusperli 2027"]
+    assert docs[0]["start"].startswith("2027-06-12")
+    assert "Kappenbühlstrasse 60" in docs[0]["adresse"]
+
+
+def _manual(quelle: str) -> list[dict]:
+    source = load_quelle_file(INSTANCE / "quellen" / quelle)
+    documents = []
+    for row in fetch(source, FIXTURES):
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert not isinstance(result, TransformError), result.message
+        documents.append(result.document)
+    return documents
+
+
+def test_hauserstiftung_lists_dinners_and_weekly_courses():
+    docs = _manual("hauserstiftung-hoengg.yml")
+
+    assert len(docs) == 6
+    assert {d.get("wiederholung") for d in docs} >= {"FREQ=WEEKLY;BYDAY=MO"}
+
+
+def test_tierpark_and_ressourcen_load():
+    assert _manual("tierpark-waidberg.yml")[0]["titel"]["de"] == "Tierpark Waidberg"
+    assert len(_manual("hoengg-a-ressourcen.yml")) == 3

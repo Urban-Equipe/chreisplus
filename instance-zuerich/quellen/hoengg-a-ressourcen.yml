@@ -1,0 +1,46 @@
+id: hoengg-a-ressourcen
+name: Ressourcen Höngger Vereine
+organisation:
+  name: Quartiervereine Höngg
+  website: https://www.zuerich-hoengg.ch
+adapter: manuell
+url: https://www.zuerich-hoengg.ch
+frequenz: monatlich
+entitaet: ressource
+external_id: id
+records:
+  - id: vvhoengg-oral-history
+    slug: vvhoengg-oral-history
+    titel: Oral History Höngg
+    website: https://www.vvhoengg.ch/ortsmuseum/oral_history
+    beschreibung: Audioprojekt des Ortsmuseums Höngg mit Gesprächen mit Zeitzeuginnen und Zeitzeugen aus dem Quartier.
+    ressourcenart: wissen
+    zugang: frei_nutzbar
+    kategorien: [lernen]
+  - id: nvv-rat-u-tat
+    slug: nvv-rat-u-tat
+    titel: Rat und Tat zu Natur im Garten
+    website: https://nvvhoengg.ch/rat-u-tat/
+    beschreibung: Tipps des Natur- und Vogelschutzvereins Höngg zu Jungvögeln, Nistkästen, Kleinstrukturen und einheimischen Pflanzen.
+    ressourcenart: wissen
+    zugang: frei_nutzbar
+    kategorien: [lernen]
+  - id: quartierhof-raeume
+    slug: quartierhof-raeume
+    titel: Räume im Quartierhof Höngg mieten
+    website: https://www.quartierhof-hoengg.ch/vermietung
+    beschreibung: Einige Räume des Quartierhofs können stunden- oder tageweise privat gemietet werden. Anfrage über den Kalender des jeweiligen Raums.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: []
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  weblokalisierung: website
+  ressourcenart: ressourcenart
+  zugang: zugang
+  kategorien: kategorien
+  slug: slug
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

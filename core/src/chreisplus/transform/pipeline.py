@@ -21,7 +21,12 @@ from chreisplus.transform.kategorien_map import apply_kategorien_mapping
 from chreisplus.transform.mapping import get_by_dotted_path, map_record
 from chreisplus.transform.normalize import normalize
 from chreisplus.transform.source_geo import prepare_source_geo
-from chreisplus.transform.termine import TerminError, apply_occurrences, apply_termine
+from chreisplus.transform.termine import (
+    TerminError,
+    apply_occurrences,
+    apply_termine,
+    zurich_iso,
+)
 from chreisplus.transform.treffpunkt_ref import gz_slug_from_url, treffpunkt_id_from_url
 from chreisplus.transform.validate import validate_entity
 
@@ -158,6 +163,10 @@ def transform_record(
         doc["start"] = termine.start
         doc["ende"] = termine.ende
         doc["wiederholung"] = termine.wiederholung
+    else:
+        for key in ("start", "ende"):
+            if doc.get(key):
+                doc[key] = zurich_iso(doc[key])
 
     if source.entitaet == "aktivitaet" and doc.get("treffpunkt_id") is None:
         url = doc.get("weblokalisierung") or raw.get("url")
