@@ -102,9 +102,35 @@ TRANSFORMS = {
 }
 
 
+_LIST_FILTER = re.compile(r"(\w+)\[(\w+)=([^\]]*)\]")
+
+
 def get_by_dotted_path(record: dict, path: str) -> Any:
     current: Any = record
     for part in path.split("."):
+        if isinstance(current, list) and part.isdigit():
+            # a numeric segment indexes a list: "attachments.0.url"
+            index = int(part)
+            if index >= len(current):
+                return None
+            current = current[index]
+            continue
+        picked = _LIST_FILTER.fullmatch(part)
+        if picked is not None:
+            # "elements[class_type=1]": the first list item with that value
+            name, field, wanted = picked.groups()
+            items = current.get(name) if isinstance(current, dict) else None
+            current = next(
+                (
+                    item
+                    for item in items or []
+                    if isinstance(item, dict) and str(item.get(field)) == wanted
+                ),
+                None,
+            )
+            if current is None:
+                return None
+            continue
         if not isinstance(current, dict) or part not in current:
             return None
         current = current[part]

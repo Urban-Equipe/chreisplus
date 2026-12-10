@@ -1,0 +1,64 @@
+id: erloeser-agenda
+name: Agenda Katholische Pfarrei Erlöser (Seefeld)
+organisation:
+  name: Katholische Pfarrei Erlöser
+  website: https://erloeser.ch
+adapter: crawl
+url: https://erloeser.ch/agenda/
+frequenz: taeglich
+entitaet: aktivitaet
+# Verowa: the agenda page loads its list in batches of JSON, the list's HTML
+# in "content"; a batch past the last one is empty.
+pagination:
+  url_template: "https://erloeser.ch/wp-json/verowa/v1/agenda_event/{n}/"
+  start: 1
+  json_content: content
+external_id: id
+item_selector: .event_list_item
+selectors:
+  id: "::attr(data-id)"
+  karte_datum: "::attr(data-date)"
+  zeit: .event_date
+  title: .event_title
+  url: .event_container a::attr(href)
+  ort: .event_location
+# Activities only: Messen, services, religious education, rehearsals, the
+# sacrament courses and dates outside the city (or without a place) are left
+# out.
+skip_records:
+  - field: title
+    pattern: '(?i)\bmesse\b|gottesdienst|wort-gottes|religionunterricht|religionsunterricht|krippenspiel|rorate|sternsinger|erstkommunion|gründonnerstag|karfreitag|osternacht|kreuzweg|emmausgang|tag des judentums|lichtmesse|bussfeier'
+  # allow-list of the places in the city; a blank or other place is left out
+  - field: ort
+    pattern: '^(?!(?:Pfarreizentrum|Kirche Erlöser|EPI-Kirche|Gesundheitszentrum für das Alter Wildbach|Raum der Stille / Spitalkirche PUK|Degenried)$)'
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - const: "Ort:"
+      - path: ort
+    separator: " "
+  # title keywords only: Senioren, Familien, Kinder, Jugend
+  zielgruppen: title
+  weblokalisierung: url
+  adresse:
+    lookup: ort
+    values:
+      Pfarreizentrum: Zollikerstrasse 160, 8008 Zürich
+      Kirche Erlöser: Zollikerstrasse 160, 8008 Zürich
+      EPI-Kirche: Bleulerstrasse 60, 8008 Zürich
+      Gesundheitszentrum für das Alter Wildbach: Wildbachstrasse 9, 8008 Zürich
+      Raum der Stille / Spitalkirche PUK: Lenggstrasse 31, 8008 Zürich
+      Degenried: Degenriedstrasse 35, 8032 Zürich
+    default: null
+zielgruppen_mapping:
+  '\b(Senioren|Seniorinnen|60\+|ab 60)': senioren
+  '\bFamilien': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend': jugendliche
+defaults:
+  kategorien:
+    - treffen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

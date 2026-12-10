@@ -12,7 +12,8 @@ from zoneinfo import ZoneInfo
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.flatten import flatten_records
 from chreisplus.adapters.http import HttpConfig
-from chreisplus.register.models import Source
+from chreisplus.adapters.skip import drop_rows
+from chreisplus.register.models import SkipRecords, Source
 from chreisplus.transform.mapping import get_by_dotted_path
 
 _ZURICH = ZoneInfo("Europe/Zurich")
@@ -119,11 +120,32 @@ def _unique_by_path(rows: list[dict[str, Any]], path: str) -> list[dict[str, Any
     return leftover + list(seen.values())
 
 
+def _key_part(row: dict[str, Any], part: str | list[str]) -> str:
+    for path in [part] if isinstance(part, str) else part:
+        text = " ".join(str(get_by_dotted_path(row, path) or "").split())
+        if text:
+            return text
+    return ""
+
+
 def _group_key(row: dict[str, Any], merge: dict) -> str | None:
-    raw_key = get_by_dotted_path(row, merge["key"])
+    paths = merge["key"]
+    if isinstance(paths, list):
+        # several fields together identify one series; a part may itself be a
+        # list of paths (the first filled one counts); the first part must be
+        # present, a missing later one counts as empty
+        parts = [_key_part(row, part) for part in paths]
+        if not parts[0]:
+            return None
+        alone = merge.get("alone")
+        if alone and not any(_key_part(row, path) for path in alone["without"]):
+            # nothing says where it is: this row is its own series
+            return "|".join(parts) + "|#" + _key_part(row, alone["id"])
+        return "|".join(parts)
+    raw_key = get_by_dotted_path(row, paths)
     if raw_key is None or not str(raw_key).strip():
         return None
-    key = str(raw_key)
+    key = str(raw_key).strip()
     if merge.get("strip_query"):
         key = urlparse(key).path
     return key or None
@@ -218,6 +240,8 @@ def _fetch_records_payload(
     if source.url.startswith("file:"):
         payload = _parse_json(source, _load_url(source, query, fixtures_dir, http))
         return _records_from_object(payload, records_path)
+    if source.page_param:
+        return _fetch_numbered_pages(source, query, fixtures_dir, http)
     rows: list[dict[str, Any]] = []
     offset = 0
     total: int | None = None
@@ -239,6 +263,27 @@ def _fetch_records_payload(
     if total is not None and total > len(rows):
         raise ValueError("REST payload is truncated (meta.total)")
     return rows
+
+
+_MAX_PAGES = 200
+
+
+def _fetch_numbered_pages(
+    source: Source,
+    query: dict[str, str],
+    fixtures_dir: Path,
+    http: HttpConfig | None,
+) -> list[dict[str, Any]]:
+    """Read ``page=1, 2, ...`` until the payload's ``next`` link is empty."""
+    rows: list[dict[str, Any]] = []
+    for number in range(1, _MAX_PAGES + 1):
+        page_query = {**query, str(source.page_param): str(number)}
+        payload = json.loads(_load_url(source, page_query, fixtures_dir, http))
+        chunk, _ = _records_page(payload, str(source.records_path))
+        rows.extend(chunk)
+        if not isinstance(payload, dict) or not payload.get("next"):
+            return rows
+    raise ValueError("REST paging did not end")
 
 
 def fetch(
@@ -273,6 +318,11 @@ def fetch(
             continue
         inject = variant.get("inject") or {}
         rows.extend(_inject(item, inject) for item in chunk)
+    if source.skip_records:
+        skips = source.skip_records
+        if isinstance(skips, SkipRecords):
+            skips = (skips,)
+        rows = drop_rows(rows, skips, get_by_dotted_path)
     if source.merge is None:
         return _unique_by_path(rows, source.external_id_path)
     merged = _merge_rows(rows, source.merge, source.public_url)

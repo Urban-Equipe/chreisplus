@@ -34,6 +34,13 @@ def test_dotted_path():
     assert get_by_dotted_path({}, "uid") is None
 
 
+def test_get_by_dotted_path_indexes_lists():
+    record = {"attachments": [{"url": "a.jpg"}, {"url": "b.jpg"}]}
+    assert get_by_dotted_path(record, "attachments.1.url") == "b.jpg"
+    assert get_by_dotted_path(record, "attachments.2.url") is None
+    assert get_by_dotted_path({"attachments": []}, "attachments.0.url") is None
+
+
 def test_map_record_applies_mapping():
     source = base_source()
     out = map_record({"summary": "X", "uid": "1"}, source)
@@ -241,3 +248,16 @@ def test_rejects_non_string_transform():
             {"properties": {"note": "x"}},
             {"path": "properties.note", "transform": None},
         )
+
+
+def test_get_by_dotted_path_picks_the_list_item_by_value():
+    record = {
+        "elements": [
+            {"class_type": 9, "name": "Bettina Balli"},
+            {"class_type": 1, "name": "Saal"},
+            {"class_type": 1, "name": "Café"},
+        ]
+    }
+    assert get_by_dotted_path(record, "elements[class_type=1].name") == "Saal"
+    assert get_by_dotted_path(record, "elements[class_type=10].name") is None
+    assert get_by_dotted_path({}, "elements[class_type=1].name") is None

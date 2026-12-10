@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -5,6 +6,7 @@ import pytest
 from chreisplus.adapters.crawl import (
     FollowPrior,
     _extract_page,
+    fill_down,
     listing_fingerprint,
     skip_records,
     split_termine,
@@ -1498,3 +1500,75 @@ def test_skip_records_drops_matching_titles():
     )
 
     assert out == [{"title": "Turnen 60+"}, {"title": None}]
+
+
+def test_fill_down_copies_the_value_of_the_row_above():
+    records = [
+        {"datum": "10. Dezember", "zeit": "09:00"},
+        {"datum": "", "zeit": "12:00"},
+        {"datum": None, "zeit": "16:30"},
+        {"datum": "11. Dezember", "zeit": "08:00"},
+        {"datum": " ", "zeit": "19:00"},
+    ]
+
+    out = fill_down(records, ("datum",))
+
+    assert [row["datum"] for row in out] == [
+        "10. Dezember",
+        "10. Dezember",
+        "10. Dezember",
+        "11. Dezember",
+        "11. Dezember",
+    ]
+    assert records[1]["datum"] == ""
+
+
+def test_split_termine_chronological_keeps_the_year_of_a_day_that_just_passed():
+    records = [
+        {"datum": "30. Dezember", "title": "A"},
+        {"datum": "2. Januar", "title": "A"},
+        {"datum": "5. Januar", "title": "B"},
+    ]
+    split = SplitTermine(liste="datum", key="title", chronological=True)
+
+    # the listing still shows the 30th two days later: it stays in 2026
+    out = split_termine(records, split, today=date(2027, 1, 1))
+    assert [row["karte_datum"] for row in out] == [
+        "30.12.2026",
+        "02.01.2027",
+        "05.01.2027",
+    ]
+    out = split_termine(records, split, today=date(2026, 12, 30))
+    assert out[0]["karte_datum"] == "30.12.2026"
+    # without the flag a passed day jumps to next year
+    plain = split_termine(
+        records[:1], SplitTermine(liste="datum", key="title"), today=date(2027, 1, 1)
+    )
+    assert plain[0]["karte_datum"] == "30.12.2027"
+
+
+def test_skip_records_notice_needs_another_record_with_the_rest_of_the_title():
+    records = [
+        {"title": "Yoga"},
+        {"title": "Keine Yoga!"},
+        {"title": "Keine Angst"},
+    ]
+
+    out = skip_records(records, SkipRecords(field="title", notice="(?i)^keine\\s+"))
+
+    assert [row["title"] for row in out] == ["Yoga", "Keine Angst"]
+
+
+def test_split_termine_key_list_joins_the_fields():
+    records = [
+        {"datum": "10. Dezember", "title": "Café", "zeit": "10:00", "ort": "A"},
+        {"datum": "10. Dezember", "title": "Café", "zeit": "14:00", "ort": "A"},
+    ]
+    split = SplitTermine(liste="datum", key=("title", "zeit", "ort"))
+
+    out = split_termine(records, split, today=date(2026, 12, 1))
+
+    assert [row["termin_id"] for row in out] == [
+        "Café|10:00|A|2026-12-10",
+        "Café|14:00|A|2026-12-10",
+    ]

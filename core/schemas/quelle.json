@@ -1,6 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "skip_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field"],
+      "oneOf": [{"required": ["pattern"]}, {"required": ["notice"]}],
+      "properties": {
+        "field": {"type": "string", "minLength": 1},
+        "pattern": {"type": "string", "minLength": 1},
+        "notice": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Regular expression for the start of a notice (\"Keine X\", \"Abgesagt: X\"). A record whose field matches it is dropped only when the rest of the value, X (case and punctuation ignored), is the field value of another record of the same run."
+        }
+      }
+    },
     "transformName": {
       "type": "string",
       "description": "Generic, source-independent value transforms. html_text turns markup into plain text lines, collapse_doubled_text folds a value that is exactly its own first half repeated twice, drop_null_segments removes semicolon-separated segments that are exact null placeholders, strip_empty_parens removes empty parentheses and trims, titel_ohne_termin cuts a leading date and clock (and a trailing [mehr]) off a title, nur_adresse keeps a value only when it names a street with a house number or a postcode.",
@@ -495,7 +510,40 @@
       "additionalProperties": false,
       "required": ["key", "occurrences"],
       "properties": {
-        "key": { "type": "string", "minLength": 1 },
+        "key": {
+          "description": "Path of the field that groups occurrences, or a list of parts that together identify one series (the first must be present). A part is a path, or a list of paths of which the first filled one counts.",
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "oneOf": [
+                  { "type": "string", "minLength": 1 },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string", "minLength": 1 }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "alone": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["without", "id"],
+          "description": "With a list `key`: a row for which every path in `without` is empty is its own series, keyed by its `id` path (rows that say nothing about where they are are never merged).",
+          "properties": {
+            "without": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "id": { "type": "string", "minLength": 1 }
+          }
+        },
         "strip_query": { "type": "boolean" },
         "occurrences": {
           "type": "object",
@@ -533,20 +581,42 @@
       "description": "Crawl only. Turns a record whose field `liste` holds a written date list into one record per date. Each copy gets `karte_datum` (dd.mm.yyyy) and `termin_id` (the `key` field's value, a pipe and the ISO date); use `external_id: termin_id`. A record without a usable date is dropped.",
       "properties": {
         "liste": {"type": "string", "minLength": 1},
-        "key": {"type": "string", "minLength": 1, "description": "Optional. Required unless `lines` is true; without it `termin_id` is the ISO date, the date line and the line after it, which must not depend on headings or position."},
+        "key": {
+          "description": "Field whose value identifies the record, or a list of fields whose values are joined (for example title, clock and room). Required unless `lines` is true; without it `termin_id` is the ISO date, the date line and the line after it.",
+          "oneOf": [
+            {"type": "string", "minLength": 1},
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {"type": "string", "minLength": 1}
+            }
+          ]
+        },
+        "chronological": {
+          "type": "boolean",
+          "description": "The records are a listing in date order and the dates carry no year: each date is the first occurrence on or after the date above it (the first one counts from half a year back), so a day that just passed keeps its year."
+        },
         "lines": {"type": "boolean", "description": "Read the list line by line (<br> or newline breaks): each line with a date is one record and its `karte_datum` is the whole line, so it keeps its own clock."},
         "skip_lines": {"type": "string", "minLength": 1, "description": "With `lines`: a regular expression (Python syntax); lines it matches are left out."}
       }
     },
     "skip_records": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["field", "pattern"],
-      "description": "Crawl only. Drops every listing record whose field `field` matches the regular expression `pattern` (Python syntax, searched anywhere in the value; use (?i) to ignore case), before detail pages are read.",
-      "properties": {
-        "field": {"type": "string", "minLength": 1},
-        "pattern": {"type": "string", "minLength": 1}
-      }
+      "description": "Crawl and REST. Drops every listing record whose field `field` (a dotted path for REST) matches the regular expression `pattern` (Python syntax, searched anywhere in the value; use (?i) to ignore case), before detail pages are read. A list drops a record that matches any of its rules.",
+      "oneOf": [
+        {"$ref": "#/$defs/skip_rule"},
+        {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/skip_rule"}}
+      ]
+    },
+    "fill_down": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1},
+      "description": "Crawl only. A listing record with an empty value in one of these fields takes the value of the record above (a table that names the date only on the first row of a day). Runs before skip_records."
+    },
+    "page_param": {
+      "type": "string",
+      "minLength": 1,
+      "description": "REST only, with records_path. Query parameter that carries the page number (1, 2, ...); pages are read until the payload's `next` link is empty."
     },
     "exclude_ids": {
       "type": "array",
@@ -627,7 +697,8 @@
           "pagination": false,
           "enrichments": false,
           "exclude": false,
-          "split_termine": false
+          "split_termine": false,
+          "fill_down": false
         }
       }
     },
@@ -685,6 +756,7 @@
           "zeitraum": false,
           "variants": false,
           "merge": false,
+          "page_param": false,
           "json_script_id": false
         }
       }

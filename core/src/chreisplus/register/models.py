@@ -189,7 +189,9 @@ class SplitTermine:
     """
 
     liste: str
-    key: str | None
+    key: str | tuple[str, ...] | None
+    # the records are a listing in date order and the dates carry no year
+    chronological: bool = False
     # Each line of the list (a <br> or newline break) is one date and keeps its
     # own clock, instead of the day alone.
     lines: bool = False
@@ -199,10 +201,15 @@ class SplitTermine:
 
 @dataclass(frozen=True)
 class SkipRecords:
-    """Drop crawled records whose ``field`` matches the regex ``pattern``."""
+    """Drop records whose ``field`` matches the regex ``pattern``.
+
+    Or, with ``notice``, a record whose field starts like a notice ("Keine X")
+    when X is the field of another record of the run.
+    """
 
     field: str
-    pattern: str
+    pattern: str = ""
+    notice: str = ""
 
 
 @dataclass(frozen=True)
@@ -244,10 +251,14 @@ class Source:
     zeitraum: dict | None = None
     variants: tuple[dict, ...] = ()
     merge: dict | None = None
+    # rest only, with records_path: read numbered pages until `next` is empty
+    page_param: str | None = None
     fotos: LocalFotos | None = None
     # ics only: IANA zone the feed's wall-clock times really are in.
     zeitzone: str | None = None
     # crawl only: one record per date of a written date list
     split_termine: SplitTermine | None = None
     # crawl only: records left out before any detail page is read
-    skip_records: SkipRecords | None = None
+    skip_records: tuple[SkipRecords, ...] = ()
+    # crawl only: an empty value in these fields takes the one of the row above
+    fill_down: tuple[str, ...] = ()

@@ -6,15 +6,18 @@ import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
+from zoneinfo import ZoneInfo
 
 from selectolax.parser import HTMLParser
 
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig
 from chreisplus.adapters.result import AdapterBatch
+from chreisplus.adapters.skip import drop_rows
 from chreisplus.issues import RecordIssue
 from chreisplus.register.models import (
     CrawlEnrichment,
@@ -53,6 +56,8 @@ _SUFFIX_TOKEN = re.compile(
 _STATED_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _LINE_BREAK = re.compile(r"<br\s*/?>|</(?:p|div|li|h[1-6])\s*>", flags=re.IGNORECASE)
 
+_ZURICH = ZoneInfo("Europe/Zurich")
+
 
 @dataclass(frozen=True)
 class FollowPrior:
@@ -90,7 +95,9 @@ def fetch_batch(
     follow_prior: Mapping[str, FollowPrior] | None = None,
 ) -> AdapterBatch:
     records = _fetch_primary(source, fixtures_dir, http)
-    if source.skip_records is not None:
+    if source.fill_down:
+        records = fill_down(records, source.fill_down)
+    if source.skip_records:
         records = skip_records(records, source.skip_records)
     issues: list[RecordIssue] = []
     skipped_follow: tuple[str, ...] = ()
@@ -135,28 +142,67 @@ def fetch_batch(
     )
 
 
-def skip_records(
-    records: list[dict[str, Any]], skip: SkipRecords
+def fill_down(
+    records: list[dict[str, Any]], fields: tuple[str, ...]
 ) -> list[dict[str, Any]]:
-    """Leave out the records whose ``skip.field`` matches ``skip.pattern``."""
-    pattern = re.compile(skip.pattern)
-    return [
-        record
-        for record in records
-        if not pattern.search(str(record.get(skip.field) or ""))
-    ]
+    """Give a record with an empty ``fields`` value the one of the record above.
+
+    A table names the date only on the first row of a day.
+    """
+    last: dict[str, Any] = {}
+    out: list[dict[str, Any]] = []
+    for record in records:
+        copy = dict(record)
+        for name in fields:
+            value = copy.get(name)
+            if isinstance(value, str) and value.strip():
+                last[name] = value
+            elif name in last:
+                copy[name] = last[name]
+        out.append(copy)
+    return out
+
+
+def skip_records(
+    records: list[dict[str, Any]], skip: SkipRecords | tuple[SkipRecords, ...]
+) -> list[dict[str, Any]]:
+    """Leave out the records that match a skip rule."""
+    skips = (skip,) if isinstance(skip, SkipRecords) else skip
+    return drop_rows(records, skips, lambda record, field: record.get(field))
 
 
 def split_termine(
-    records: list[dict[str, Any]], split: SplitTermine
+    records: list[dict[str, Any]],
+    split: SplitTermine,
+    *,
+    today: date | None = None,
 ) -> list[dict[str, Any]]:
-    """One record per date of each record's written date list."""
+    """One record per date of each record's written date list.
+
+    With ``split.chronological`` the records are a listing in date order whose
+    dates carry no year: each date is read as the first occurrence on or after
+    the date above it, and the first one after ``today`` minus half a year, so
+    a day that has just passed keeps its year instead of rolling to the next.
+    """
     out: list[dict[str, Any]] = []
+    now = today or datetime.now(_ZURICH).date()
+    reference = now - timedelta(days=183)
     for record in records:
-        key = _join_key(record.get(split.key)) if split.key else None
-        if split.key and key is None:
-            continue
-        for day, text, following in _termin_entries(record.get(split.liste), split):
+        key: str | None = None
+        if split.key:
+            names = (split.key,) if isinstance(split.key, str) else split.key
+            parts = [_join_key(record.get(name)) for name in names]
+            if parts[0] is None:
+                continue
+            key = "|".join(part or "" for part in parts)
+        entries = _termin_entries(
+            record.get(split.liste),
+            split,
+            today=reference if split.chronological else now,
+        )
+        if split.chronological and entries:
+            reference = entries[-1][0]
+        for day, text, following in entries:
             copy = {
                 name: value for name, value in record.items() if name != split.liste
             }
@@ -172,7 +218,7 @@ def split_termine(
 
 
 def _termin_entries(
-    value: Any, split: SplitTermine
+    value: Any, split: SplitTermine, *, today: date | None = None
 ) -> list[tuple[Any, str | None, str | None]]:
     """(day, own text, line after it) per date.
 
@@ -182,7 +228,7 @@ def _termin_entries(
     after it, and is put into their text.
     """
     if not split.lines:
-        return [(day, None, None) for day in termin_liste_daten(value)]
+        return [(day, None, None) for day in termin_liste_daten(value, today=today)]
     skip = re.compile(split.skip_lines) if split.skip_lines else None
     text = re.sub(r"(?i)<br\s*/?>|</(?:div|p|li|h\d)>", "\n", str(value or ""))
     text = html.unescape(re.sub(r"<[^>]+>", " ", text)).replace("\xa0", " ")
