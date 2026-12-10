@@ -21,7 +21,12 @@ from chreisplus.transform.kategorien_map import apply_kategorien_mapping
 from chreisplus.transform.mapping import get_by_dotted_path, map_record
 from chreisplus.transform.normalize import normalize
 from chreisplus.transform.source_geo import prepare_source_geo
-from chreisplus.transform.termine import TerminError, apply_occurrences, apply_termine
+from chreisplus.transform.termine import (
+    TerminError,
+    apply_occurrences,
+    apply_termine,
+    as_local_iso,
+)
 from chreisplus.transform.treffpunkt_ref import gz_slug_from_url, treffpunkt_id_from_url
 from chreisplus.transform.validate import validate_entity
 from chreisplus.transform.zielgruppen_map import apply_zielgruppen_mapping
@@ -172,6 +177,10 @@ def transform_record(
         doc["start"] = termine.start
         doc["ende"] = termine.ende
         doc["wiederholung"] = termine.wiederholung
+    elif source.zeitzone:
+        for key in ("start", "ende"):
+            if doc.get(key):
+                doc[key] = as_local_iso(doc[key], source.zeitzone)
 
     if source.entitaet == "aktivitaet" and doc.get("treffpunkt_id") is None:
         url = doc.get("weblokalisierung") or raw.get("url")
@@ -215,6 +224,9 @@ def transform_record(
             geocode_issues = [
                 issue for issue in geocode_issues if issue.kind != "geocode_ambiguous"
             ]
+    if source.entitaet == "ressource":
+        # The address only places the Ressource; its schema has no address.
+        doc.pop("adresse", None)
     if source.entitaet in {"treffpunkt", "aktivitaet"}:
         doc.setdefault("lat", None)
         doc.setdefault("lon", None)

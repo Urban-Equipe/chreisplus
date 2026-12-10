@@ -1,0 +1,63 @@
+{
+ "results": [
+  {
+   "tag": "Veranstaltung",
+   "href": "/gesundheitszentren/de/ueber-uns/veranstaltungen/computercorner/eichrain.html?calentry=1",
+   "heading": "Computercorner",
+   "description": "Erhalten Sie im Gesundheitszentrum für das Alter Eichrain unkomplizierte Hilfe im Umgang mit Computer, Laptop, Handy und Tablet.",
+   "image": "https://s7g10.scene7.com/is/image/zuerich/computercorner?qlt=85&hei=319&bfc=on",
+   "imageFileReference": "/content/dam/gfa/de/ueber-uns/veranstaltungen/computercorner.png",
+   "eventDateStart": "2026-12-10T13:30:00",
+   "eventDateEnd": "2026-12-10T15:30:00",
+   "eventLocation": "(weitere Daten vorhanden) Gesundheitszentrum für das Alter Eichrain, Eichrainstrasse 20, 8052 Zürich"
+  },
+  {
+   "tag": "Veranstaltung",
+   "href": "/gesundheitszentren/de/ueber-uns/veranstaltungen/computercorner/eichrain.html?calentry=2",
+   "heading": "Computercorner",
+   "description": "Erhalten Sie im Gesundheitszentrum für das Alter Eichrain unkomplizierte Hilfe im Umgang mit Computer, Laptop, Handy und Tablet.",
+   "image": "https://s7g10.scene7.com/is/image/zuerich/computercorner?qlt=85&hei=319&bfc=on",
+   "imageFileReference": "/content/dam/gfa/de/ueber-uns/veranstaltungen/computercorner.png",
+   "eventDateStart": "2027-01-14T13:30:00",
+   "eventDateEnd": "2027-01-14T15:30:00",
+   "eventLocation": "(weitere Daten vorhanden) Gesundheitszentrum für das Alter Eichrain, Eichrainstrasse 20, 8052 Zürich"
+  },
+  {
+   "tag": "Veranstaltung",
+   "href": "/gesundheitszentren/de/ueber-uns/veranstaltungen/quartier/mathysweg/2026-05-denkfit.html?calentry=21",
+   "heading": "DenkFit im Zentrum",
+   "description": "Mit spielerischen Übungen in der Gruppe das Gedächtnis fit und beweglich halten.",
+   "image": "https://s7g10.scene7.com/is/image/zuerich/gedaechtnistraining?qlt=85&hei=319&bfc=on",
+   "imageFileReference": "/content/dam/gfa/de/ueber-uns/veranstaltungen/gedaechtnistraining.png",
+   "eventDateStart": "2026-12-16T15:30:00",
+   "eventDateEnd": "2026-12-16T16:30:00",
+   "eventLocation": "(weitere Daten vorhanden) Gesundheitszentrum für das Alter Mathysweg, Altstetterstrasse 261, 8047 Zürich"
+  },
+  {
+   "tag": "Veranstaltung",
+   "href": "/gesundheitszentren/de/ueber-uns/veranstaltungen/quartier/mathysweg/2026-05-denkfit.html?calentry=22",
+   "heading": "DenkFit im Zentrum",
+   "description": "Mit spielerischen Übungen in der Gruppe das Gedächtnis fit und beweglich halten.",
+   "image": "https://s7g10.scene7.com/is/image/zuerich/gedaechtnistraining?qlt=85&hei=319&bfc=on",
+   "imageFileReference": "/content/dam/gfa/de/ueber-uns/veranstaltungen/gedaechtnistraining.png",
+   "eventDateStart": "2027-01-13T15:30:00",
+   "eventDateEnd": "2027-01-13T16:30:00",
+   "eventLocation": "(weitere Daten vorhanden) Gesundheitszentrum für das Alter Mathysweg, Altstetterstrasse 261, 8047 Zürich"
+  },
+  {
+   "tag": "Veranstaltung",
+   "href": "/gesundheitszentren/de/ueber-uns/veranstaltungen/besichtigungstermine/laubegg.html?calentry=6",
+   "heading": "Besichtigung Gesundheitszentrum für das Alter Laubegg",
+   "description": "Schauen Sie vorbei und machen Sie sich Ihr eigenes Bild vom Leben im Gesundheitszentrum für das Alter Laubegg. Dazu gibt es Kaffee und Gipfeli.",
+   "image": "https://s7g10.scene7.com/is/image/zuerich/besichtigung-laubegg?qlt=85&hei=319&bfc=on",
+   "imageFileReference": "/content/dam/gfa/de/ueber-uns/veranstaltungen/besichtigung-laubegg.png",
+   "eventDateStart": "2026-12-13T08:30:00",
+   "eventDateEnd": "2026-12-13T11:30:00",
+   "eventLocation": " Gesundheitszentrum für das Alter Laubegg, Hegianwandweg 16, 8045 Zürich"
+  }
+ ],
+ "meta": {
+  "total": 5
+ },
+ "error": false
+}

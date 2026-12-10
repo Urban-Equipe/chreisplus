@@ -7,7 +7,11 @@ from typing import Literal, Protocol
 
 from chreisplus.issues import RecordIssue
 
-GEOCODE_ENTITY_TYPES = frozenset({"treffpunkt", "aktivitaet", "organisation"})
+# A Ressource has no address field of its own: its source may still map
+# ``adresse`` to place it, and the pipeline drops the address afterwards.
+GEOCODE_ENTITY_TYPES = frozenset(
+    {"treffpunkt", "aktivitaet", "organisation", "ressource"}
+)
 ALLOWED_ORIGINS = frozenset({"address", "gazetteer", "swissnames"})
 GEOCODER_ID = "geoadmin-searchserver"
 # 4: streets without designator ("Neumarkt 4"), house-number ranges, cleaned

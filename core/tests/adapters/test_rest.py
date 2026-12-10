@@ -68,6 +68,29 @@ def test_rest_records_path_reads_object_results():
     assert rows[0]["heading"] == "Alpha"
 
 
+def test_rest_json_script_id_reads_json_embedded_in_html():
+    src = _source(
+        url="file:stadtweit-b/expotranskultur-kalender.html",
+        json_script_id="wix-warmup-data",
+        records_path=(
+            "appsWarmupData.140603ad-af8d-84a5-2c80-a0f60cb47351."
+            "widgetcomp-m5sn50cj.events.events"
+        ),
+    )
+    rows = fetch(src, FIXTURES)
+    assert rows[0]["title"] == "Reconnect with your Superpowers"
+
+
+def test_rest_json_script_id_fails_without_the_script_element():
+    src = _source(
+        url="file:stadtweit-b/kikuka-kalender.html",
+        json_script_id="wix-warmup-data",
+        records_path="x",
+    )
+    with pytest.raises(ValueError, match="wix-warmup-data"):
+        fetch(src, FIXTURES)
+
+
 def test_rest_array_without_records_path_still_works():
     rows = fetch(_source(url="file:treffpunkte.json"), FIXTURES)
     assert rows[0]["id"] == "park-1"
@@ -760,3 +783,47 @@ def test_merge_key_list_separates_series_by_place():
     by_path = {row["path"]: row for row in merged}
     assert sorted(by_path) == ["Singen|", "Singen|A", "Singen|B"]
     assert len(by_path["Singen|A"]["occurrences"]) == 2
+
+
+def test_rest_listing_follows_site_relative_links_and_skips_records(monkeypatch):
+    from chreisplus.adapters import crawl
+    from chreisplus.register.models import CrawlFollow, SkipRecords
+
+    requested: list[str] = []
+
+    def get_payload(url, fixtures_dir, http=None):
+        requested.append(url)
+        return b'<html><meta property="og:description" content="Details"></html>'
+
+    monkeypatch.setattr(crawl, "get_payload", get_payload)
+    src = _source(
+        url="file:stadt-zuerich-search.json",
+        records_path="results",
+        external_id_path="href",
+        skip_records=SkipRecords(field="heading", pattern="^Nothing$"),
+        follow=CrawlFollow(
+            url_field="href",
+            selectors={
+                "beschreibung": 'meta[property="og:description"]::attr(content)'
+            },
+            exclude=(),
+            required=True,
+        ),
+    )
+
+    batch = fetch_batch(src, FIXTURES)
+
+    assert requested == ["https://www.example.org/de/alpha.html"]
+    assert batch.records[0]["beschreibung"] == "Details"
+
+
+def test_rest_skip_records_drops_matching_rows():
+    from chreisplus.register.models import SkipRecords
+
+    src = _source(
+        url="file:stadt-zuerich-search.json",
+        records_path="results",
+        skip_records=SkipRecords(field="heading", pattern="^Alpha$"),
+    )
+
+    assert fetch(src, FIXTURES) == []

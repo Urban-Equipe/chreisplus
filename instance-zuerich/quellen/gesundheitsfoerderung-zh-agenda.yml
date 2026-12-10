@@ -1,0 +1,46 @@
+id: gesundheitsfoerderung-zh-agenda
+name: Agenda Gesundheitsförderung und Prävention Kanton Zürich (Stadt Zürich)
+organisation:
+  name: Prävention und Gesundheitsförderung Kanton Zürich
+  website: https://www.gesundheitsfoerderung-zh.ch
+adapter: crawl
+url: https://www.gesundheitsfoerderung-zh.ch/veranstaltungen/agenda
+frequenz: taeglich
+entitaet: aktivitaet
+# no detail page per entry: date, title and place identify it
+external_id: id
+pagination:
+  url_template: "https://www.gesundheitsfoerderung-zh.ch/veranstaltungen/agenda~p{n}.html"
+  start: 1
+item_selector: "#main-content li:has(.event-list-card)"
+selectors:
+  id: ".event-head small, .event-head h4::texts(|)"
+  title: .event-head h4
+  karte_datum: .event-head small
+  # "Zeit/Ort: Donnerstag, 9.40-10:30 Uhr / Johanneskirche Zürich / Limmatstrasse ..."
+  zeitort: "p::labeled(Zeit/Ort)"
+  zeit: "p::labeled(Zeit/Ort)"
+  detail: .event-description::html
+# the agenda is cantonal: keep what is held in the city of Zürich (the
+# OpenSunday hall Aegerten gives only its street)
+skip_records:
+  field: zeitort
+  pattern: "^(?!.*(Zürich|Aegerten))"
+mapping:
+  titel: title
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung:
+    const: https://www.gesundheitsfoerderung-zh.ch/veranstaltungen/agenda
+  adresse:
+    match:
+      path: detail
+      transform: html_text
+    pattern: "Uhr\\n((?:(?!kostenlos|gratis|Fr\\.|CHF|ohne Anmeldung|Anmeldung|Veranstalter)[^\\n]+)(?:\\n(?!kostenlos|gratis|Fr\\.|CHF|ohne Anmeldung|Anmeldung|Veranstalter)[^\\n]+){0,2})"
+defaults:
+  kategorien:
+    - machen
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

@@ -1,0 +1,57 @@
+id: caritas-zuerich-statisch
+name: Dauerangebote Caritas Zürich
+organisation:
+  name: Caritas Zürich
+  website: https://caritas-regio.ch/ueber-caritas/zuerich
+adapter: manuell
+url: https://caritas-regio.ch/ueber-caritas/zuerich
+frequenz: monatlich
+entitaet: ressource
+external_id: id
+# the Kulturlegi entry lives in ressourcen-manuell.yml
+records:
+  - id: caritas-zuerich-freiwilligenarbeit
+    slug: caritas-zuerich-freiwilligenarbeit
+    titel: Freiwilligenarbeit bei Caritas
+    website: https://caritas-regio.ch/aktiv-werden/freiwilligenarbeit
+    beschreibung: Möglichkeiten für freiwilliges Engagement bei Caritas.
+    ressourcenart: unterstuetzung
+    zugang: auf_anfrage
+    kategorien: [machen]
+  - id: caritas-zuerich-patenschaften
+    slug: caritas-zuerich-patenschaften
+    titel: «mit mir»-Patenschaften
+    website: https://caritas-regio.ch/angebote/familie/mit-mir-patenschaften
+    beschreibung: Eine weitere Bezugsperson für Kinder, vermittelt von Caritas.
+    ressourcenart: unterstuetzung
+    zugang: auf_anfrage
+    kategorien: [treffen]
+    zielgruppen: [kinder]
+  - id: caritas-zuerich-markt
+    slug: caritas-zuerich-markt
+    titel: Caritas-Markt
+    website: https://caritas-regio.ch/angebote/guenstiger-leben/caritas-markt
+    beschreibung: Lebensmittel und Güter des täglichen Bedarfs zu vergünstigten Preisen für Menschen mit wenig Geld.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    kategorien: [essen]
+  - id: caritas-zuerich-deutsch-lernen
+    slug: caritas-zuerich-deutsch-lernen
+    titel: Deutsch lernen bei Caritas
+    website: https://caritas-regio.ch/angebote/kurse-bildung/deutsch-lernen
+    beschreibung: Sprachkurse für Gruppen für Menschen, die neu in der Schweiz leben.
+    ressourcenart: wissen
+    zugang: auf_anfrage
+    kategorien: [lernen]
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  weblokalisierung: website
+  ressourcenart: ressourcenart
+  zugang: zugang
+  kategorien: kategorien
+  zielgruppen: zielgruppen
+  slug: slug
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

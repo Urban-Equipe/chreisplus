@@ -1,0 +1,44 @@
+id: vvhoengg-kalender
+name: Kalender Verschönerungsverein Höngg
+organisation:
+  name: Verschönerungsverein Höngg
+  website: https://www.vvhoengg.ch
+adapter: crawl
+url: https://www.vvhoengg.ch/verein/kalender
+frequenz: taeglich
+entitaet: aktivitaet
+# Event list of the club's website builder; the detail links carry a session
+# signature, so the row id from the anchor is the identity.
+external_id: id
+item_selector: tr.cd-tr-value
+selectors:
+  id: ".cd-back-anchor::attr(id)"
+  title: "td:nth-child(2)::html-except(.cd-table-value-detail)"
+  karte_datum: td.cd-table-date
+  ort: .cd-table-value-detail
+# Board and committee meetings are internal.
+skip_records:
+  field: title
+  pattern: '(?i)sitzung|vorstand|generalversammlung'
+mapping:
+  titel:
+    path: title
+    transform: html_text
+  weblokalisierung:
+    const: https://www.vvhoengg.ch/verein/kalender
+  adresse:
+    lookup: ort
+    values:
+      Ortsmuseum Höngg: Vogtsrain 2, 8049 Zürich
+      Ortsmuseum: Vogtsrain 2, 8049 Zürich
+    default: null
+  beschreibung:
+    join:
+      - const: "Ort:"
+      - path: ort
+    separator: " "
+defaults:
+  kategorien: [treffen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

@@ -69,10 +69,18 @@ def _load_split_termine(raw: dict) -> SplitTermine | None:
     item = raw.get("split_termine")
     if item is None:
         return None
+    if not item.get("key") and not item.get("lines"):
+        raise ValueError("split_termine.key is required unless lines is true")
     return SplitTermine(
         liste=item["liste"],
-        key=item["key"] if isinstance(item["key"], str) else tuple(item["key"]),
+        key=(
+            item.get("key")
+            if isinstance(item.get("key"), str) or item.get("key") is None
+            else tuple(item["key"])
+        ),
         chronological=bool(item.get("chronological", False)),
+        lines=bool(item.get("lines", False)),
+        skip_lines=item.get("skip_lines"),
     )
 
 
@@ -355,6 +363,7 @@ def load_quelle_file(path: Path) -> Source:
         fotos=_load_fotos(raw, path),
         query=raw.get("query"),
         records_path=raw.get("records_path"),
+        json_script_id=raw.get("json_script_id"),
         adapter_timeout_s=raw.get("adapter_timeout_s"),
         records=tuple(raw.get("records") or ()),
         exclude=tuple(raw.get("exclude") or ()),

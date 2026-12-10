@@ -41,7 +41,7 @@ _WEEKDAYS = {
 _ZURICH = ZoneInfo("Europe/Zurich")
 _TIME_RANGE = re.compile(
     r"(?<!\d)(?P<start>\d{1,2}(?:[:.]\d{2})?)(?!\d)"
-    r"(?:\s*(?:[–—−-]|bis)\s*(?:ca\.?\s*)?(?P<end>\d{1,2}(?:[:.]\d{2})?)(?!\d))?",
+    r"(?:\s*(?:uhr\s*)?(?:[–—−-]|bis)\s*(?:ca\.?\s*)?(?P<end>\d{1,2}(?:[:.]\d{2})?)(?!\d))?",
     re.IGNORECASE,
 )
 _KARTE_DATE = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?P<year>\d{4})")
@@ -52,7 +52,7 @@ _DAY_BIS_MONTH = re.compile(
 )
 _YEAR_WORD = re.compile(r"\b(20\d{2})\b")
 _DAY_RANGE_NAMED = re.compile(
-    r"(?<![\d.:])(?P<day>\d{1,2})\.\s*(?:bis|[–—−-])\s*(?P<end_day>\d{1,2})\.?\s*"
+    r"(?<![\d.:])(?P<day>\d{1,2})\.\s*(?:bis|[–—−/-])\s*(?P<end_day>\d{1,2})\.?\s*"
     r"(?P<month>[A-Za-zÄÖÜäöü]+)\.?(?:\s+(?P<year>\d{4}))?",
     re.IGNORECASE,
 )
@@ -216,16 +216,56 @@ def _parse_fallback(value: str | None) -> datetime | None:
     return _as_zurich(parsed)
 
 
+_DATE_ONLY = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def as_local_iso(value: object, zone: str) -> object:
+    """A start/ende without a UTC offset, read as wall-clock time in ``zone``.
+
+    A date-only value (an all-day date) has no clock and stays as it is.
+    """
+    if not isinstance(value, str) or _DATE_ONLY.fullmatch(value.strip()):
+        return value
+    try:
+        parsed = datetime.fromisoformat(value.strip())
+    except ValueError:
+        return value
+    if parsed.tzinfo is not None:
+        return value
+    return parsed.replace(tzinfo=ZoneInfo(zone)).isoformat(timespec="seconds")
+
+
 _COMPACT_DATE = re.compile(
     r"(?P<year>(?:19|20)\d{2})(?P<month>[01]\d)(?P<day>[0-3]\d)(?!\d)"
 )
 _FULL_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 
 
+_OPEN_YEAR_SPAN = re.compile(
+    r"(?<![\d.])(?P<day>\d{1,2})\.(?P<month>\d{1,2})\."
+    r"(?P<gap>\s*(?:[–—−-]|bis)\s*)"
+    r"(?=(?P<end_day>\d{1,2})\.(?P<end_month>\d{1,2})\.(?P<year>\d{4})(?!\d))",
+    re.IGNORECASE,
+)
+
+
+def _fill_span_year(match: re.Match[str]) -> str:
+    # "20.12. - 10.01.2027": the first date has no year of its own and lies
+    # before the end, so it is in the end's year, or the year before.
+    year = int(match["year"])
+    month, end_month = int(match["month"]), int(match["end_month"])
+    if month > end_month or (
+        month == end_month and int(match["day"]) > int(match["end_day"])
+    ):
+        year -= 1
+    return f"{match['day']}.{match['month']}.{year}{match['gap']}"
+
+
 def _parse_karte_datum(value: str | None, *, today: date) -> TerminResult | None:
     if not value or not value.strip():
         return None
     text = html.unescape(value).replace("\xa0", " ").strip()
+    text = _OPEN_YEAR_SPAN.sub(_fill_span_year, text)
     compact = _COMPACT_DATE.match(text)
     if compact is not None:
         # A leading yyyymmdd (a data-date attribute) dates the clock after it;
@@ -792,16 +832,26 @@ def _date_prefix_end(text: str) -> int | None:
 
 
 _LIST_TOKEN = re.compile(
-    r"(?P<year>(?<!\d)(?:19|20)\d{2}(?!\d))"
+    r"(?<![\d.])(?P<numeric>\d{1,2}\.\d{1,2}\.(?:19|20)\d{2})(?!\d)"
+    r"|(?P<year>(?<!\d)(?:19|20)\d{2}(?!\d))"
     r"|(?P<days>(?<![\d.])\d{1,2}\.(?:\s*/\s*\d{1,2}\.)*)\s*(?P<month>[A-Za-zÄÖÜäöü]+)",
 )
+
+
+def _safe_date_numeric(value: str) -> date | None:
+    day, month, year = (int(part) for part in value.split("."))
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
 
 
 def termin_liste_daten(value: str | None, *, today: date | None = None) -> list[date]:
     """Every date of a written list, in page order, without repeats.
 
-    "2026 24./31. OKTOBER 14. NOVEMBER 2027 16. JANUAR" is four days. A year
-    heading holds for the dates after it; a date before any year rolls forward
+    "2026 24./31. OKTOBER 14. NOVEMBER 2027 16. JANUAR" is four days, and so
+    is "24.10.2026, 31.10.2026, 14.11.2026" for numeric dates with a year
+    (a clock after the date is ignored). A year heading holds for the dates after it; a date before any year rolls forward
     to its next occurrence. Words that are not months are skipped.
     """
     if not value or not value.strip():
@@ -811,6 +861,13 @@ def termin_liste_daten(value: str | None, *, today: date | None = None) -> list[
     year: int | None = None
     days: list[date] = []
     for token in _LIST_TOKEN.finditer(text):
+        if token.group("numeric"):
+            on = _safe_date_numeric(token.group("numeric"))
+            if on is not None:
+                year = on.year
+                if on not in days:
+                    days.append(on)
+            continue
         if token.group("year"):
             year = int(token.group("year"))
             continue

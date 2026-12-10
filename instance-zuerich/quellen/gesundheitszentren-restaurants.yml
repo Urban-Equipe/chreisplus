@@ -1,0 +1,126 @@
+id: gesundheitszentren-restaurants
+name: Restaurants der Gesundheitszentren für das Alter
+organisation:
+  name: Gesundheitszentren für das Alter Stadt Zürich
+  website: https://www.stadt-zuerich.ch/gesundheitszentren
+adapter: rest
+# the restaurant overview is a client-side listing over the city search API;
+# every entry links to a detail page that carries address, phone and hours
+url: https://www.stadt-zuerich.ch/stzh/search
+public_url: https://www.stadt-zuerich.ch/gesundheitszentren/de/quartier/restaurants.html
+frequenz: woechentlich
+entitaet: treffpunkt
+external_id: href
+records_path: results
+params:
+  lang: de
+  noPaging: "true"
+  limit: 100
+  compResource: /content/betriebssites/gesundheitszentren/de/quartier/restaurants/jcr:content/mainparsys/teaser
+# an unpublished placeholder page sits in the listing; Bistro Uetliblick is in
+# Zollikon, outside the city
+skip_records:
+  field: heading
+  pattern: ^(?:Hidden Content|Bistro Uetliblick)$
+follow:
+  url: href
+  required: true
+  # opening hours change while the listing stays the same
+  refetch: true
+  selectors:
+    beschreibung: meta[property="og:description"]::attr(content)
+    # the <stzh-contact> element carries the data as JSON attributes:
+    # street='["Gesundheitszentrum Stampfenbach","Lindenbachstrasse 1"]'
+    strasse: stzh-contact::attr(street)
+    plz: stzh-contact::attr(postal-code)
+    ort: stzh-contact::attr(location)
+    telefon: stzh-contact::attr(numbers)
+    # "Mo–Fr 08.00–16.30 Uhr Sa 13.30–16.30 Uhr" or "Täglich 08.30–16.30 Uhr"
+    zeiten: stzh-accordion-item[heading="Öffnungszeiten"] stzh-richtext::texts( )
+mapping:
+  titel: heading
+  weblokalisierung:
+    join:
+      - const: https://www.stadt-zuerich.ch
+      - href
+    separator: ""
+  adresse:
+    join:
+      - match: strasse
+        pattern: '"([^"]+)"\]$'
+      - join:
+          - plz
+          - ort
+        separator: " "
+    separator: ", "
+  beschreibung:
+    join:
+      - description
+      - beschreibung
+    separator: "\n"
+  kontakt:
+    object:
+      website:
+        join:
+          - const: https://www.stadt-zuerich.ch
+          - href
+        separator: ""
+      telefonnummern:
+        list:
+          - match: telefon
+            pattern: '"number":"([^"]+)"'
+  oeffnungszeiten:
+    list:
+      - object:
+          bezeichnung:
+            object:
+              de: {const: Restaurant}
+          wochentage:
+            object:
+              montag:
+                match: zeiten
+                pattern: '(?:^| )(?:Täglich|Mo–Fr|Mo) (\d[\d.]*–[\d.]+)'
+              dienstag:
+                match: zeiten
+                pattern: '(?:^| )(?:Täglich|Mo–Fr|Di) (\d[\d.]*–[\d.]+)'
+              mittwoch:
+                match: zeiten
+                pattern: '(?:^| )(?:Täglich|Mo–Fr|Mi) (\d[\d.]*–[\d.]+)'
+              donnerstag:
+                match: zeiten
+                pattern: '(?:^| )(?:Täglich|Mo–Fr|Do) (\d[\d.]*–[\d.]+)'
+              freitag:
+                match: zeiten
+                pattern: '(?:^| )(?:Täglich|Mo–Fr|Fr) (\d[\d.]*–[\d.]+)'
+              samstag:
+                match: zeiten
+                pattern: '(?:^| )(?:Täglich|Sa) (\d[\d.]*–[\d.]+)'
+              sonntag:
+                match: zeiten
+                pattern: '(?:^| )(?:Täglich|So) (\d[\d.]*–[\d.]+)'
+        when:
+          - zeiten
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [essen]
+media:
+  type: http_images
+  url_path: picture.image.src
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 50
+    max_total_bytes: 20971520
+# no coordinates on the page: the street address is geocoded by the runner
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

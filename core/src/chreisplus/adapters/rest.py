@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import calendar
 import json
+import re
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,7 @@ from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.flatten import flatten_records
 from chreisplus.adapters.http import HttpConfig
 from chreisplus.adapters.skip import drop_rows
-from chreisplus.register.models import Source
+from chreisplus.register.models import SkipRecords, Source
 from chreisplus.transform.mapping import get_by_dotted_path
 
 _ZURICH = ZoneInfo("Europe/Zurich")
@@ -48,6 +49,22 @@ def _query_map(source: Source, now: datetime | None) -> dict[str, str]:
     if source.zeitraum is not None:
         query.update(_zeitraum_params(source.zeitraum, now))
     return query
+
+
+def _parse_json(source: Source, body: bytes) -> Any:
+    """Parse the response; with json_script_id the JSON sits in that script tag of an HTML page."""
+    if not source.json_script_id:
+        return json.loads(body)
+    match = re.search(
+        r"<script\b[^>]*\bid=[\"']"
+        + re.escape(source.json_script_id)
+        + r"[\"'][^>]*>(.*?)</script>",
+        body.decode("utf-8", errors="replace"),
+        re.DOTALL,
+    )
+    if match is None:
+        raise ValueError(f"REST page has no script element #{source.json_script_id}")
+    return json.loads(match.group(1))
 
 
 def _load_url(
@@ -219,7 +236,7 @@ def _fetch_records_payload(
     if not records_path:
         raise ValueError("REST paging requires records_path")
     if source.url.startswith("file:"):
-        payload = json.loads(_load_url(source, query, fixtures_dir, http))
+        payload = _parse_json(source, _load_url(source, query, fixtures_dir, http))
         return _records_from_object(payload, records_path)
     if source.page_param:
         return _fetch_numbered_pages(source, query, fixtures_dir, http)
@@ -231,7 +248,7 @@ def _fetch_records_payload(
         page_query = dict(query)
         if offset:
             page_query["offset"] = str(offset)
-        payload = json.loads(_load_url(source, page_query, fixtures_dir, http))
+        payload = _parse_json(source, _load_url(source, page_query, fixtures_dir, http))
         chunk, page_total = _records_page(payload, records_path)
         if total is None and page_total is not None:
             total = page_total
@@ -284,7 +301,7 @@ def fetch(
         if source.records_path:
             chunk = _fetch_records_payload(source, query, fixtures_dir, http)
         else:
-            payload = json.loads(_load_url(source, query, fixtures_dir, http))
+            payload = _parse_json(source, _load_url(source, query, fixtures_dir, http))
             if not isinstance(payload, list):
                 raise TypeError("REST payload must be a JSON array")
             chunk = [item for item in payload if isinstance(item, dict)]
@@ -300,7 +317,10 @@ def fetch(
         inject = variant.get("inject") or {}
         rows.extend(_inject(item, inject) for item in chunk)
     if source.skip_records:
-        rows = drop_rows(rows, source.skip_records, get_by_dotted_path)
+        skips = source.skip_records
+        if isinstance(skips, SkipRecords):
+            skips = (skips,)
+        rows = drop_rows(rows, skips, get_by_dotted_path)
     if source.merge is None:
         return _unique_by_path(rows, source.external_id_path)
     merged = _merge_rows(rows, source.merge, source.public_url)
