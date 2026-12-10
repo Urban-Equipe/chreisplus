@@ -248,3 +248,16 @@ def test_rejects_non_string_transform():
             {"properties": {"note": "x"}},
             {"path": "properties.note", "transform": None},
         )
+
+
+def test_get_by_dotted_path_picks_the_list_item_by_value():
+    record = {
+        "elements": [
+            {"class_type": 9, "name": "Bettina Balli"},
+            {"class_type": 1, "name": "Saal"},
+            {"class_type": 1, "name": "Café"},
+        ]
+    }
+    assert get_by_dotted_path(record, "elements[class_type=1].name") == "Saal"
+    assert get_by_dotted_path(record, "elements[class_type=10].name") is None
+    assert get_by_dotted_path({}, "elements[class_type=1].name") is None

@@ -198,7 +198,8 @@ def _event(id_, title, location, zip_, street="Hauptstr.", number="1", venue=Non
             "zip": zip_,
             "location": location,
         },
-        "elements": [{"name": venue}] if venue else [],
+        "elements": ([{"class_type": 1, "name": venue}] if venue else [])
+        + [{"class_type": 9, "name": "Bettina Balli (Diakonie)"}],
     }
 
 
@@ -225,6 +226,7 @@ def test_reformiert_zuerich_agenda_series_key_has_the_town_and_the_venue():
         _event(4, "Wandern", "Zürich", "8001", street="", number="", venue="Wiese"),
         _event(5, "Wandern", "Zürich", "8001", street="", number="", venue="Wald"),
         # no street and no venue: every date is its own Aktivität
+        # only a person as element: no room, so no merge
         _event(6, "Treff", "Zürich", "8001", street="", number=""),
         _event(7, "Treff", "Zürich", "8001", street="", number=""),
     ]

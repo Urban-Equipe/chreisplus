@@ -28,16 +28,16 @@ zeitraum:
 # occurrences of one Aktivität.
 merge:
   # the same title in another house or town is another Aktivität; a date
-  # without a street is grouped by its venue name, and without both it stays
-  # a series of its own
+  # without a street is grouped by its room name (class_type 1; the other
+  # elements are people), and without both it stays a series of its own
   key:
     - texts.title
     - address.zip
     - address.location
-    - [address.street, elements.0.name]
+    - [address.street, "elements[class_type=1].name"]
     - address.number
   alone:
-    without: [address.street, elements.0.name]
+    without: [address.street, "elements[class_type=1].name"]
     id: id
   occurrences:
     start: key_data.begin
