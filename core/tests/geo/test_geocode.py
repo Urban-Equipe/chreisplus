@@ -113,14 +113,14 @@ def test_skips_without_geocoder():
     assert lookup is None
 
 
-def test_skips_ressource():
+def test_geocodes_ressource_with_address():
     fake = FakeGeocoder(HIT)
     doc = {"adresse": "Teststrasse 1", "lat": None, "lon": None}
     out, issues, lookup = apply_geocode(doc, "ressource", fake)
-    assert lookup is None
+    assert lookup is not None
     assert issues == []
-    assert out["lat"] is None
-    assert fake.calls == []
+    assert out["lat"] == HIT.lat
+    assert fake.calls == ["Teststrasse 1"]
 
 
 def test_geocodes_organisation():
