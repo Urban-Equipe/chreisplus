@@ -25,6 +25,7 @@ from chreisplus.register.models import (
 )
 from chreisplus.store.identity import upsert_key
 from chreisplus.transform.mapping import get_by_dotted_path
+from chreisplus.transform.termine import _MONTHS as _MONTH_NAMES
 from chreisplus.transform.termine import (
     TerminError,
     apply_termine,
@@ -154,34 +155,69 @@ def split_termine(
         key = _join_key(record.get(split.key))
         if key is None:
             continue
-        for day, text in _termin_entries(record.get(split.liste), split):
+        for day, text, following in _termin_entries(record.get(split.liste), split):
             copy = {
                 name: value for name, value in record.items() if name != split.liste
             }
             copy["karte_datum"] = text or day.strftime("%d.%m.%Y")
+            if split.lines:
+                copy["folgezeile"] = following
             copy["termin_id"] = f"{key}|{day.isoformat()}"
             out.append(copy)
     return out
 
 
-def _termin_entries(value: Any, split: SplitTermine) -> list[tuple[Any, str | None]]:
-    """(day, own text) per date; the text is only set when read line by line."""
+def _termin_entries(
+    value: Any, split: SplitTermine
+) -> list[tuple[Any, str | None, str | None]]:
+    """(day, own text, line after it) per date.
+
+    The text and the following line are only set when read line by line. A year
+    on the line itself (before or after the day) is that line's year; a line
+    that is only a heading with a year ("Konzert 2027") holds for the dates
+    after it, and is put into their text.
+    """
     if not split.lines:
-        return [(day, None) for day in termin_liste_daten(value)]
+        return [(day, None, None) for day in termin_liste_daten(value)]
     skip = re.compile(split.skip_lines) if split.skip_lines else None
-    text = re.sub(r"(?i)<br\s*/?>", "\n", str(value or ""))
+    text = re.sub(r"(?i)<br\s*/?>|</(?:div|p|li|h\d)>", "\n", str(value or ""))
     text = html.unescape(re.sub(r"<[^>]+>", " ", text)).replace("\xa0", " ")
-    entries: list[tuple[Any, str | None]] = []
-    seen: set[Any] = set()
-    for line in text.splitlines():
-        line = " ".join(line.split())
-        if skip is not None and skip.search(line):
+    rows = [" ".join(row.split()) for row in text.splitlines()]
+    rows = [row for row in rows if row]
+    entries: list[tuple[Any, str | None, str | None]] = []
+    known: set[Any] = set()
+    heading_year: str | None = None
+    for index, line in enumerate(rows):
+        following = rows[index + 1] if index + 1 < len(rows) else None
+        own = _YEAR.search(line)
+        year = own.group(1) if own else heading_year
+        days = termin_liste_daten(f"{year} {line}" if year else line)
+        if not days:
+            if own:
+                heading_year = own.group(1)
             continue
-        days = termin_liste_daten(line)
-        if days and days[0] not in seen:
-            seen.add(days[0])
-            entries.append((days[0], line))
+        if skip is not None and skip.search(f"{line} {following or ''}"):
+            continue
+        if days[0] in known:
+            continue
+        known.add(days[0])
+        shown = line if own or not year else _insert_year(line, year)
+        entries.append((days[0], shown, following))
     return entries
+
+
+_YEAR = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
+_DAY_MONTH = re.compile(
+    r"(\d{1,2}\.\s*)([A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc]+)"
+)
+
+
+def _insert_year(line: str, year: str) -> str:
+    """\"Sonntag 17. Januar, 16:30\" becomes \"Sonntag 17. Januar 2027, 16:30\"."""
+    for match in _DAY_MONTH.finditer(line):
+        if match.group(2).lower() in _MONTH_NAMES:
+            return f"{line[: match.end()]} {year}{line[match.end() :]}"
+    return line
 
 
 def _fetch_primary(

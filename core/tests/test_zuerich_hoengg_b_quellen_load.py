@@ -80,6 +80,8 @@ def test_gospelsingers_reads_date_and_venue_divs_and_skips_other_places():
     docs = _documents("gospelsingers.yml", "gospelsingers.html")
 
     assert len(docs) == 7
+    # the heading year ("Gottesdienst 2026") dates the past "Sonntag 6. Dezember"
+    assert docs[0]["start"] == "2026-12-06T10:00:00+01:00"
     assert docs[2]["titel"]["de"] == "Gospelsingers: kath. Kirche Guthirt"
     assert docs[2]["adresse"] == "Guthirtstrasse 3, 8037 Zürich"
     assert docs[-1]["start"] == "2027-01-24T15:00:00+01:00"

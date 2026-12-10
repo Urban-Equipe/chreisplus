@@ -1400,6 +1400,28 @@ def test_split_termine_lines_keeps_each_lines_clock():
     ]
 
 
+def test_split_termine_lines_use_the_trailing_year_and_the_heading_year():
+    records = [
+        {
+            "k": "x",
+            "termine": "<div>So 01. M\u00e4rz 2026, 17.00 Uhr, Kirche</div>"
+            "<h4>Konzert 2027</h4><div>Sonntag 17. Januar, 16:30</div>"
+            "<div>Kirche Bachs</div><div>Samstag 23. Januar, 20:00</div>"
+            "<div>Kirche Hoengg</div>",
+        }
+    ]
+
+    out = split_termine(
+        records,
+        SplitTermine(liste="termine", key="k", lines=True, skip_lines="Bachs"),
+    )
+
+    assert [(r["termin_id"], r["karte_datum"], r["folgezeile"]) for r in out] == [
+        ("x|2026-03-01", "So 01. M\u00e4rz 2026, 17.00 Uhr, Kirche", "Konzert 2027"),
+        ("x|2027-01-23", "Samstag 23. Januar 2027, 20:00", "Kirche Hoengg"),
+    ]
+
+
 def test_skip_records_drops_matching_titles():
     records = [
         {"title": "Eucharistiefeier"},
