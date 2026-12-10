@@ -1,0 +1,44 @@
+id: tram-museum
+name: Agenda Tram-Museum Zürich
+organisation:
+  name: Verein Tram-Museum Zürich
+  website: https://www.tram-museum.ch
+  adresse: Forchstrasse 260, 8008 Zürich
+adapter: crawl
+url: https://www.tram-museum.ch/agenda
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: a.agenda__article
+selectors:
+  title: .agenda__article__info .agenda__article__info__title
+  url: ::attr(href)
+  # "13. Dezember 2026", "16./17. Januar 2027"
+  karte_datum: .agenda__article__info .agenda__article__info__date
+  detail: .agenda__article__info__data::html
+  image: .agenda__article__image-holder img::attr(src)
+mapping:
+  titel: title
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung: url
+  # Museumslinien and Betriebstage start at the museum in the Burgwies depot
+  adresse:
+    const: Forchstrasse 260, 8008 Zürich
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

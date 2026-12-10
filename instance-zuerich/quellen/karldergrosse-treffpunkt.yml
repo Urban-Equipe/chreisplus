@@ -1,0 +1,68 @@
+id: karldergrosse-treffpunkt
+name: Debattierhaus Karl der Grosse
+organisation:
+  name: Debattierhaus Karl der Grosse
+  website: https://www.karldergrosse.ch
+  adresse: Kirchgasse 14, 8001 Zürich
+adapter: manuell
+url: https://www.karldergrosse.ch/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: karldergrosse
+    titel: Debattierhaus Karl der Grosse
+    adresse: Kirchgasse 14, 8001 Zürich
+    website: https://www.karldergrosse.ch/
+    email: karl.essen@zuerich.ch
+    telefon: 044 415 68 60
+    beschreibung: >-
+      Debattierhaus mit Bistro in der Altstadt: ein Raum für Ideen und
+      kreativen Austausch, wo Bürger*innen auf Wissenschaftler*innen,
+      Aktivist*innen und Politiker*innen treffen. Das Programm ist offen für
+      Vorschläge aus der Bevölkerung.
+mapping:
+  titel: titel
+  adresse: adresse
+  beschreibung: beschreibung
+  weblokalisierung: website
+  slug:
+    const: karldergrosse
+  kontakt:
+    object:
+      website: website
+      email: email
+      telefonnummern:
+        list:
+          - telefon
+  oeffnungszeiten:
+    const:
+      - bezeichnung:
+          de: Bistro
+        wochentage:
+          montag: "09:00–17:00"
+          dienstag: "09:00–23:00"
+          mittwoch: "09:00–23:00"
+          donnerstag: "09:00–23:00"
+          freitag: "09:00–23:00"
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [essen, lernen, treffen]
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+fotos:
+  herkunft: quelle
+  lizenz: urheberrecht-vorbehalten
+  urheber: Nelly Rodriguez
+  quelle_url: https://www.karldergrosse.ch
+  dateien:
+    karldergrosse: assets/karldergrosse.jpg
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

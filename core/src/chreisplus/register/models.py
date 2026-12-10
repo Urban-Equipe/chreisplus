@@ -226,6 +226,7 @@ class Source:
     media: MediaConfig | HttpImagesMediaConfig | StaticImageMediaConfig | None = None
     query: str | None = None
     records_path: str | None = None
+    json_script_id: str | None = None
     adapter_timeout_s: float | None = None
     records: tuple[dict[str, Any], ...] = ()
     exclude: tuple[str, ...] = ()

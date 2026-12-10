@@ -421,6 +421,11 @@
     },
     "query": {"type": "string", "minLength": 1},
     "records_path": {"type": "string", "minLength": 1},
+    "json_script_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "REST only. The response is an HTML page whose JSON data sits in the script element with this id (for example a site builder's warm-up data); records_path then starts inside that JSON."
+    },
     "params": {
       "type": "object",
       "additionalProperties": {
@@ -647,7 +652,8 @@
           "params": false,
           "zeitraum": false,
           "variants": false,
-          "merge": false
+          "merge": false,
+          "json_script_id": false
         }
       }
     },

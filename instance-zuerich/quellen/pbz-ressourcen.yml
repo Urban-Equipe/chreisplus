@@ -1,0 +1,43 @@
+id: pbz-ressourcen
+name: Ressourcen der Pestalozzi-Bibliothek Zürich (PBZ)
+organisation:
+  name: Pestalozzi-Bibliothek Zürich (PBZ)
+  website: https://www.pbz.ch
+adapter: manuell
+url: https://www.pbz.ch
+frequenz: monatlich
+entitaet: ressource
+external_id: id
+records:
+  - id: pbz-raeume-mieten
+    slug: pbz-raeume-mieten
+    titel: Sitzungszimmer und Bibliotheken der PBZ mieten
+    website: https://www.pbz.ch/raum-mieten/
+    beschreibung: >-
+      Sitzungszimmer für Gruppen bis 25 Personen in der PBZ Altstadt und der
+      PBZ Schütze, auf Anfrage auch ganze Bibliotheken für Veranstaltungen.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [lernen, treffen]
+  - id: pbz-drucken-kopieren-scannen
+    slug: pbz-drucken-kopieren-scannen
+    titel: Drucken, kopieren und scannen in der PBZ
+    website: https://www.pbz.ch/drucken-kopieren-und-scannen/
+    beschreibung: >-
+      In jeder PBZ-Bibliothek stehen Drucker für A4 und A3, farbig und
+      schwarz-weiss, zur Verfügung. Bezahlt wird über die Kuario App oder
+      mit Twint.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    kategorien: [machen]
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  weblokalisierung: website
+  ressourcenart: ressourcenart
+  zugang: zugang
+  kategorien: kategorien
+  slug: slug
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

@@ -1,0 +1,90 @@
+{
+ "items": [
+  {
+   "id": 19783,
+   "title": "A Place to Be, Together",
+   "subtitle": "Vision Board Party",
+   "slug": "a-place-to-be-together-19",
+   "execution_index": 0,
+   "status": "",
+   "taxonomies": [
+    {
+     "name": "Allgemein",
+     "slug": "allgemein",
+     "taxonomy": "category"
+    },
+    {
+     "name": "Englisch",
+     "slug": "englisch",
+     "taxonomy": "languages"
+    },
+    {
+     "name": "MIT KARL*A",
+     "slug": "mit-karl-a",
+     "taxonomy": "category"
+    }
+   ],
+   "execution_start": "2026-12-12 13:00:00",
+   "execution_end": "2026-12-12 19:00:00",
+   "stream": false
+  },
+  {
+   "id": 19785,
+   "title": "Absof*ckinglutely!",
+   "subtitle": "Das Pubquiz für sexuelle Bildung",
+   "slug": "absofckinglutely-3",
+   "execution_index": 0,
+   "status": "",
+   "taxonomies": [
+    {
+     "name": "Allgemein",
+     "slug": "allgemein",
+     "taxonomy": "category"
+    },
+    {
+     "name": "BEI KARL*A",
+     "slug": "bei-karl-a",
+     "taxonomy": "category"
+    }
+   ],
+   "execution_start": "2026-12-16 19:00:00",
+   "execution_end": "2026-12-16 22:00:00",
+   "stream": false
+  },
+  {
+   "id": 19905,
+   "title": "Winterreden 2027: Ivo Bieri",
+   "subtitle": "Gemeinderatspräsident Stadt Zürich und Unternehmer",
+   "slug": "winterreden-2027-ivo-bieri",
+   "execution_index": 0,
+   "status": "",
+   "taxonomies": [
+    {
+     "name": "Allgemein",
+     "slug": "allgemein",
+     "taxonomy": "category"
+    },
+    {
+     "name": "Deutsch",
+     "slug": "deutsch",
+     "taxonomy": "languages"
+    },
+    {
+     "name": "VON KARL*A",
+     "slug": "von-karl-a",
+     "taxonomy": "category"
+    },
+    {
+     "name": "Winterreden 2027",
+     "slug": "winterreden-2027",
+     "taxonomy": "winterreden"
+    }
+   ],
+   "execution_start": "2027-01-11 18:00:00",
+   "execution_end": "2027-01-11 19:30:00",
+   "stream": false
+  }
+ ],
+ "total_items": 3,
+ "total_pages": 1
+}

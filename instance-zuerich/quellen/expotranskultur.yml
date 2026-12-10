@@ -1,0 +1,55 @@
+id: expotranskultur
+name: Kalender Expo Transkultur
+organisation:
+  name: Expo Transkultur
+  website: https://www.expotranskultur.org
+  adresse: Hüttenkopfstrasse 14, 8051 Zürich
+adapter: rest
+# Wix site: the Kalender page embeds its events as JSON in the script
+# element "wix-warmup-data", there is no separate endpoint.
+url: https://www.expotranskultur.org/kalender
+public_url: https://www.expotranskultur.org/kalender
+json_script_id: wix-warmup-data
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: path
+records_path: appsWarmupData.140603ad-af8d-84a5-2c80-a0f60cb47351.widgetcomp-m5sn50cj.events.events
+merge:
+  key: slug
+  occurrences:
+    start: scheduling.config.startDate
+    ende: scheduling.config.endDate
+mapping:
+  titel: title
+  beschreibung: description
+  weblokalisierung:
+    join:
+      - const: https://www.expotranskultur.org/event-details/
+      - slug
+    separator: ""
+  adresse: location.address
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+media:
+  type: http_images
+  url_path: mainImage.url
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 100
+    max_total_bytes: 52428800
+# online events (Zoom) have no address and events in Winterthur are outside the city
+geo:
+  required: false
+  drop_outside: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

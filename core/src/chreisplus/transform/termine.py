@@ -41,7 +41,7 @@ _WEEKDAYS = {
 _ZURICH = ZoneInfo("Europe/Zurich")
 _TIME_RANGE = re.compile(
     r"(?<!\d)(?P<start>\d{1,2}(?:[:.]\d{2})?)(?!\d)"
-    r"(?:\s*(?:[–—−-]|bis)\s*(?:ca\.?\s*)?(?P<end>\d{1,2}(?:[:.]\d{2})?)(?!\d))?",
+    r"(?:\s*(?:uhr\s*)?(?:[–—−-]|bis)\s*(?:ca\.?\s*)?(?P<end>\d{1,2}(?:[:.]\d{2})?)(?!\d))?",
     re.IGNORECASE,
 )
 _KARTE_DATE = re.compile(r"(?P<day>\d{1,2})\.(?P<month>\d{1,2})\.(?P<year>\d{4})")
@@ -52,7 +52,7 @@ _DAY_BIS_MONTH = re.compile(
 )
 _YEAR_WORD = re.compile(r"\b(20\d{2})\b")
 _DAY_RANGE_NAMED = re.compile(
-    r"(?<![\d.:])(?P<day>\d{1,2})\.\s*(?:bis|[–—−-])\s*(?P<end_day>\d{1,2})\.?\s*"
+    r"(?<![\d.:])(?P<day>\d{1,2})\.\s*(?:bis|[–—−/-])\s*(?P<end_day>\d{1,2})\.?\s*"
     r"(?P<month>[A-Za-zÄÖÜäöü]+)\.?(?:\s+(?P<year>\d{4}))?",
     re.IGNORECASE,
 )
