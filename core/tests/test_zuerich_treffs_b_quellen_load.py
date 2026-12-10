@@ -34,6 +34,7 @@ def test_bauspielplatz_affoltern_programm_cards():
     assert docs[1]["start"].startswith("2026-04-11")
     assert "·" not in docs[1]["beschreibung"]["de"]
     assert docs[0]["adresse"] == "Fronwaldstrasse 2, 8046 Zürich"
+    assert docs[0]["zielgruppen"] == ["kinder"]
 
 
 def test_waldlabor_agenda_items():

@@ -30,6 +30,7 @@ mapping:
     path: _media.bilder
 defaults:
   kategorien: [spielen, machen]
+  zielgruppen: [kinder]
 media:
   type: http_images
   url_path: image
