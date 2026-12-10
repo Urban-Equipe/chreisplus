@@ -109,3 +109,41 @@ def test_reformiert_zuerich_agenda_describes_series_from_the_subtitle():
     )
     kafi = next(doc for doc in docs if doc["titel"]["de"].startswith("kafi"))
     assert kafi["beschreibung"]["de"]
+
+
+def test_reformiert_zuerich_agenda_skips_services_but_keeps_community_events():
+    import re
+
+    source = load_quelle_file(INSTANCE / "quellen" / "reformiert-zuerich-agenda.yml")
+    rule = next(r for r in source.skip_records if r.field == "texts.title")
+    skip = re.compile(rule.pattern)
+    for title in (
+        "Gottesdienst am Werktag",
+        "Dinner-Gottesdienst mit Abendmahl",
+        "Abendmahl am Freitag",
+        "Chorvesper mit Cello-Solo",
+        "Ökumenisches Nachtgebet",
+        'Feier "Gott ist keine Spiesserin"',
+        "Kantoreiprobe",
+        "Konf 2 Themenabend",
+        "Teamsitzung Kirchenpflege",
+        "Vorstandssitzung",
+        "Mittagessen für alle !!!AUSGEBUCHT!!!",
+    ):
+        assert skip.search(title), title
+    for title in (
+        "Gemeinsame Abendmahlzeit",
+        "Teamevent der Jugend",
+        "Feier zum Quartierfest",
+        "Keine Angst vor Computern",
+        "Sitzungszimmer-Café",
+        "Probetag Coworking",
+        "Handauflegen",
+        "Innehalten im Advent",
+        "Weihnachtsfeier im Riedhof",
+        "Adventsfeier für Familien",
+        "Petrina at five",
+        "Yoga nach Iyengar",
+        "Team Bildung und Begegnung",
+    ):
+        assert not skip.search(title), title

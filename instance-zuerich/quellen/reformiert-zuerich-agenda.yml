@@ -32,13 +32,16 @@ merge:
   occurrences:
     start: key_data.begin
     ende: key_data.end
-# Activities only: services, prayer and liturgies (Andacht, Abendmahl, Taizé,
-# Evensong, Fiirabig), church school (Unti, Konf, Juki), rehearsals, team and
-# board dates, cancelled and fully booked dates are left out, and so is
-# Oberengstringen, which lies outside the city of Zürich.
+# Activities only: services, prayer and liturgies (Andacht, Vesper, Abendmahl,
+# Taizé, Evensong), church school (Unti, Konf, Juki), rehearsals, committee
+# meetings, cancelled and fully booked dates are left out, and so is
+# Oberengstringen, which lies outside the city of Zürich. The agenda's own
+# area "Gottesdienst & Feiern" is not used: it also tags yoga, youth and
+# family afternoons. The words are matched whole (\babendmahl\b, sitzung\b,
+# ...) so that community events with similar words stay.
 skip_records:
   - field: texts.title
-    pattern: '(?i)gottesdienst|andacht|abendfeier|christnacht|\bunti|^konf|^juki|probe|gospelkirche|taufe|fiire|kontemplation|^abgesagt|^keine |ausgebucht|geschlossen|abendmahl|taiz|eucharist|vesper|gebet|liturgi|abdankung|trauung|bestattung|service of|evensong|besinnung|innehalten|krippenspiel|weihnachtsspiel|familienweihnacht|heiligabend|friedenslicht|handauflegen|ökumenische feier|^feier\b|gedenkfeier|kirchgemeindeversammlung|kirchenpflege|vorstand|sitzung|\bteam'
+    pattern: '(?i)gottesdienst|andacht\b|abendfeier|christnacht|\bunti\b|\bunti\d|^konf|^juki\b|proben?\b|gospelkirche|\btaufe\b|\bfiire\b|kontemplation|^abgesagt|ausgebucht|\bgeschlossen\b|\babendmahl\b|taizé|eucharist|vesper\b|gebet(s\w*)?\b|liturgi|abdankung|trauung|bestattung|service of the|evensong|\bbesinnung\b|krippenspiel|weihnachtsspiel|familienweihnacht|heiligabendfeier|friedenslicht|ökumenische feier\b|gedenkfeier|^feier\b.*(gott|segen)|kirchgemeindeversammlung|kirchenpflege|sitzung\b'
   - field: address.location
     pattern: '^Oberengstringen$'
 mapping:
