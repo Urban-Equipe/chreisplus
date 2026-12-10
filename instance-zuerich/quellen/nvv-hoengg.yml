@@ -6,6 +6,8 @@ organisation:
 adapter: rest
 url: https://nvvhoengg.ch/wp-json/tribe/events/v1/events
 public_url: https://nvvhoengg.ch/events/
+# the feed gives local wall-clock times without an offset
+zeitzone: Europe/Zurich
 frequenz: taeglich
 entitaet: aktivitaet
 # The Events Calendar (WordPress): upcoming events only, with their image.

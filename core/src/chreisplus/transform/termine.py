@@ -216,12 +216,17 @@ def _parse_fallback(value: str | None) -> datetime | None:
     return _as_zurich(parsed)
 
 
-def zurich_iso(value: object) -> object:
-    """A mapped start/ende without a UTC offset is read as local time."""
-    if not isinstance(value, str) or re.search(r"(?:Z|[+-]\d\d:?\d\d)$", value.strip()):
+def as_local_iso(value: object, zone: str) -> object:
+    """A start/ende without a UTC offset, read as wall-clock time in ``zone``."""
+    if not isinstance(value, str):
         return value
-    parsed = _parse_fallback(value)
-    return value if parsed is None else parsed.isoformat(timespec="seconds")
+    try:
+        parsed = datetime.fromisoformat(value.strip())
+    except ValueError:
+        return value
+    if parsed.tzinfo is not None:
+        return value
+    return parsed.replace(tzinfo=ZoneInfo(zone)).isoformat(timespec="seconds")
 
 
 _COMPACT_DATE = re.compile(
