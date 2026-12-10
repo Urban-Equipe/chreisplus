@@ -38,16 +38,26 @@ const jsonLd = {
       <main id="inhalt" tabindex="-1">
         <div class="page-shell page-shell--detail-prose">
           <h1>Rechtliches</h1>
+          <section id="impressum">
+            <h2>Impressum</h2>
+            <p>
+              Verein Urban Equipe<br>
+              Badenerstrasse 734<br>
+              8048 Zürich<br>
+              <a href="mailto:equipe@urban-equipe.ch">E-Mail</a>
+            </p>
+          </section>
           <p>
-            Chreisplus wird betrieben von
+            Chreis+ wird vom Verein{" "}
             <a
               href="https://urban-equipe.ch"
               {...externalLinkAttrs("https://urban-equipe.ch", Astro.url.href)}
               >Urban Equipe</a
-            >.
+            >{" "}
+            betrieben.
           </p>
           <p>
-            Das Angebot entsteht in Kooperation mit dem
+            Das Angebot entsteht in Kooperation mit dem{" "}
             <a
               href="https://www.stadt-zuerich.ch/de/politik-und-verwaltung/stadtverwaltung/sd.html"
               {...externalLinkAttrs(
@@ -55,12 +65,12 @@ const jsonLd = {
                 Astro.url.href,
               )}
             >
-              Stadt Zürich Sozialdepartement
+              Sozialdepartement der Stadt Zürich
             </a
             >.
           </p>
           <p>
-            Die Software steht unter der
+            Die Software steht unter der{" "}
             <a
               href="https://github.com/Urban-Equipe/chreisplus/blob/main/LICENSE"
               {...externalLinkAttrs(
@@ -72,30 +82,80 @@ const jsonLd = {
             </a
             >.
           </p>
-          <p>
-            Die veröffentlichten Daten stehen unter CC BY-SA 4.0. Details und
-            Downloads: <a href={`${base}de/open-data/`}>Open Data</a>.
-          </p>
+          <section id="verzeichnis">
+            <h2>Verzeichnis</h2>
+            <p>
+              Chreis+ sammelt öffentlich zugängliche Angaben zu soziokulturellen
+              Treffpunkten, Aktivitäten und Ressourcen in der Stadt Zürich und
+              veröffentlicht diese als Verzeichnis. Das Verzeichnis erhebt
+              keinen Anspruch auf Vollständigkeit und wir freuen uns über eure{" "}
+              <a href={`${base}de/quellen/#organisation-eintragen`}
+                >Ergänzungen</a
+              >.
+            </p>
+            <p>
+              Übernommen werden Titel, Zeit, Ort, Organisation und der Link zur
+              Quelle. Beschreibungstexte werden gekürzt oder zusammengefasst.
+            </p>
+            <p>
+              Für die Richtigkeit und Aktualität der veröffentlichten Angaben
+              übernehmen wir keine Gewähr. Für Inhalte und Datenschutz anderer
+              Websites, auf die wir verweisen, ebenfalls nicht.
+            </p>
+            <p>
+              Besuche zählen wir mit Umami auf einem eigenen Server. Dabei
+              entstehen kein Cookie und kein Profil. Erfasst werden aufgerufene
+              Seite, Herkunft, Browser, Gerät und Land.
+            </p>
+          </section>
+          <section id="lizenzen">
+            <h2>Lizenzen</h2>
+            <p>
+              Unter{" "}
+              <a
+                href="https://creativecommons.org/licenses/by-sa/4.0/"
+                {...externalLinkAttrs(
+                  "https://creativecommons.org/licenses/by-sa/4.0/",
+                  Astro.url.href,
+                )}
+                >CC BY-SA 4.0</a
+              >{" "}
+              stehen die von Chreis+ erhobenen und aufbereiteten Daten: Titel,
+              Zeiten, Orte, Kategorien, Geokodierung, Quartierzuordnung und
+              Verknüpfungen. Details und Downloads:{" "}
+              <a href={`${base}de/open-data/`}>Open Data</a>.
+            </p>
+            <p>
+              Bilder und die originalen Texte der Quellen stehen nicht unter
+              dieser Lizenz. Die Rechte bleiben bei den Urheberinnen und
+              Urhebern.
+            </p>
+            <p>
+              Wer die Daten weiterverwendet, nennt Chreis+ und gibt
+              Bearbeitungen unter derselben Lizenz weiter.
+            </p>
+          </section>
           <section id="spielregeln">
             <h2>Spielregeln</h2>
             <p>
-              Chreis+ sammelt öffentlich zugängliche Angaben zu Treffpunkten,
-              Aktivitäten und Ressourcen und veröffentlicht sie als Verzeichnis.
-            </p>
-            <p>
-              Wer eine Organisation einträgt, erklärt, für sie sprechen zu
-              dürfen, und stimmt zu, dass Chreis+ die angegebene Website abruft
-              und abgeleitete Einträge öffentlich zeigt.
-            </p>
-            <p>
-              Veröffentlichte Daten stehen unter CC BY-SA 4.0. Details:
-              <a href={`${base}de/open-data/`}>Open Data</a>. Ursprungstexte und
-              Bilder der Quelle sind davon nicht automatisch erfasst.
+              Wer eine{" "}
+              <a href={`${base}de/quellen/#organisation-eintragen`}
+                >Organisation einträgt</a
+              >, erklärt, für sie sprechen zu dürfen, und stimmt zu, dass
+              Chreis+ die angegebene Website abruft und daraus Einträge
+              öffentlich zeigt.
             </p>
             <p>Anfragen werden geprüft. Eine Aufnahme ist nicht garantiert.</p>
             <p>
-              Kontaktangaben dienen nur dieser Anfrage und werden nach Abschluss
-              oder Ablehnung gelöscht.
+              Wir können Einträge löschen, die diskriminierend, extremistisch
+              oder illegal sind, oder die irreführend, unvollständig oder nicht
+              zum soziokulturellen Zweck des Verzeichnisses passen.
+            </p>
+            <p>
+              Die E-Mail-Adresse aus einer Anfrage nutzen wir nur für Rückfragen
+              dazu. Name und Zustimmung behalten wir, damit nachvollziehbar
+              bleibt, wer die Aufnahme verlangt hat. Die E-Mail-Adresse löschen
+              wir aus der Anfrage, sobald sie erledigt oder abgelehnt ist.
             </p>
             <p>Kein Konto, kein Login.</p>
             <p>
