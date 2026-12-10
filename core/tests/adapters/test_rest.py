@@ -68,6 +68,29 @@ def test_rest_records_path_reads_object_results():
     assert rows[0]["heading"] == "Alpha"
 
 
+def test_rest_json_script_id_reads_json_embedded_in_html():
+    src = _source(
+        url="file:stadtweit-b/expotranskultur-kalender.html",
+        json_script_id="wix-warmup-data",
+        records_path=(
+            "appsWarmupData.140603ad-af8d-84a5-2c80-a0f60cb47351."
+            "widgetcomp-m5sn50cj.events.events"
+        ),
+    )
+    rows = fetch(src, FIXTURES)
+    assert rows[0]["title"] == "Reconnect with your Superpowers"
+
+
+def test_rest_json_script_id_fails_without_the_script_element():
+    src = _source(
+        url="file:stadtweit-b/kikuka-kalender.html",
+        json_script_id="wix-warmup-data",
+        records_path="x",
+    )
+    with pytest.raises(ValueError, match="wix-warmup-data"):
+        fetch(src, FIXTURES)
+
+
 def test_rest_array_without_records_path_still_works():
     rows = fetch(_source(url="file:treffpunkte.json"), FIXTURES)
     assert rows[0]["id"] == "park-1"

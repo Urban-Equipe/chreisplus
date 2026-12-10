@@ -477,6 +477,26 @@ def test_karte_datum_day_bis_day_named_month():
     assert r.wiederholung is None
 
 
+def test_karte_datum_time_range_with_uhr_after_start():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="10. Dezember 2026 10.00 Uhr – 10.45 Uhr",
+        today=date(2026, 12, 10),
+    )
+    assert r.start == "2026-12-10T10:00:00+01:00"
+    assert r.ende == "2026-12-10T10:45:00+01:00"
+
+
+def test_karte_datum_day_slash_day_named_month_with_year():
+    r = apply_termine(
+        termine_html=None,
+        karte_datum="16./17. Januar 2027",
+        today=date(2026, 12, 10),
+    )
+    assert r.start == "2027-01-16T00:00:00+01:00"
+    assert r.ende == "2027-01-17T00:00:00+01:00"
+
+
 def test_karte_datum_day_dash_day_named_month_with_year():
     r = apply_termine(
         termine_html=None,

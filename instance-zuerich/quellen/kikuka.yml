@@ -1,0 +1,70 @@
+id: kikuka
+name: Kinderkultur Kalender (KiKuKa)
+organisation:
+  name: Kinderkultur Kalender
+  website: https://kikuka.ch
+adapter: crawl
+url: https://kikuka.ch/kalender
+frequenz: taeglich
+entitaet: aktivitaet
+# an event with several dates is listed once per date, the id carries the date
+external_id: id
+item_selector: .c-event-entry
+selectors:
+  id: ".list-title h2, .list-title .venue, .list-title .time .schedule-date, .list-title .time .schedule-time::texts(|)"
+  title: .list-title h2
+  url: a.js-event-link::attr(href)
+  # "Do. 10. Dezember 2026" or a range "22. Februar 2024 – 31. Dezember 2026"
+  karte_datum: .list-title .time .schedule-date
+  zeit: .list-title .time .schedule-time
+  veranstalter: .list-title .venue
+  alter: .list-view-age
+follow:
+  url: url
+  required: true
+  selectors:
+    untertitel: .full-description .subtitle
+    detail: .full-description .description::html
+    ort: ".full-description .sub-info a::texts(|)"
+    image: ".event-image img::attr(src)"
+mapping:
+  titel: title
+  beschreibung:
+    join:
+      - untertitel
+      - path: detail
+        transform: html_text
+      - alter
+      - join:
+          - const: "Veranstalter:"
+          - veranstalter
+        separator: " "
+    separator: "\n"
+  weblokalisierung: url
+  adresse: ort
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [spielen, treffen]
+  zielgruppen: [kinder]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
+# the calendar covers the canton: only events in the city of Zürich are kept
+geo:
+  required: false
+  drop_outside: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

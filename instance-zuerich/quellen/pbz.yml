@@ -1,0 +1,73 @@
+id: pbz
+name: Eventkalender Pestalozzi-Bibliothek Zürich (PBZ)
+organisation:
+  name: Pestalozzi-Bibliothek Zürich (PBZ)
+  website: https://www.pbz.ch
+adapter: crawl
+# the list shows the next nine events; "Mehr anzeigen" loads further ones
+# through a nonce-protected AJAX call that is not crawled
+url: https://www.pbz.ch/event-kalender/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+item_selector: li.event
+selectors:
+  title: h4.title a
+  url: h4.title a::attr(href)
+  # "10 Dezember 08:30 - 10:00", the year rolls forward in termine
+  karte_datum: .date-full
+  ort: .location-terms li
+  tags: ".all-terms li::texts(,)"
+  image: img.wp-post-image::attr(src)
+follow:
+  url: url
+  required: true
+  selectors:
+    detail: ".section-post-intro .description::html"
+mapping:
+  titel: title
+  beschreibung:
+    path: detail
+    transform: html_text
+  weblokalisierung: url
+  kategorien: tags
+  # the tags Kinder, Jugendliche and Erwachsene already are audience words
+  zielgruppen: tags
+  adresse:
+    lookup: ort
+    values:
+      PBZ Affoltern: Bodenacker 25, 8046 Zürich
+      PBZ Altstadt: Zähringerstrasse 17, 8001 Zürich
+      PBZ Altstetten: Lindenplatz 4, 8048 Zürich
+      PBZ Aussersihl: Zweierstrasse 50, 8004 Zürich
+      PBZ Hardau: Norastrasse 20, 8004 Zürich
+      PBZ Höngg: Ackersteinstrasse 190, 8049 Zürich
+      PBZ Leimbach: Rebenweg 6, 8041 Zürich
+      PBZ Oerlikon: Hofwiesenstrasse 379, 8050 Zürich
+      PBZ Riesbach: Seefeldstrasse 93, 8008 Zürich
+      PBZ Schütze: Heinrichstrasse 238, 8005 Zürich
+      PBZ Schwamendingen: Winterthurerstrasse 531, 8051 Zürich
+      PBZ Sihlcity: Kalanderplatz 5, 8045 Zürich
+      PBZ Unterstrass: Scheuchzerstrasse 184, 8057 Zürich
+      PBZ Witikon: Witikonerstrasse 397, 8053 Zürich
+    default: null
+  bilder:
+    path: _media.bilder
+kategorien_mapping:
+  Kinder: [spielen, lernen]
+  Jugendliche: [lernen]
+  Erwachsene: [lernen]
+defaults:
+  kategorien: [lernen, treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 100
+    max_total_bytes: 52428800
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
