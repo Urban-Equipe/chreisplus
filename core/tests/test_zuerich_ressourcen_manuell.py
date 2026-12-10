@@ -3,6 +3,7 @@ from pathlib import Path
 import yaml
 
 from chreisplus.adapters.registry import fetch
+from chreisplus.geo.geocode import GeoLookup
 from chreisplus.register.loader import load_quelle_file
 from chreisplus.transform.kategorien import load_kategorien
 from chreisplus.transform.pipeline import (
@@ -38,7 +39,7 @@ def test_manuelle_ressourcen_are_citywide_links():
         docs.append(result.document)
 
     by_slug = {doc["slug"]: doc for doc in docs}
-    assert len(by_slug) == 37
+    assert len(by_slug) == 52
     assert by_slug["caritas-zuerich"]["ressourcenart"] == "unterstuetzung"
     assert by_slug["caritas-zuerich"]["weblokalisierung"] == (
         "https://caritas-regio.ch/angebote/guenstiger-leben/kulturlegi"
@@ -63,4 +64,27 @@ def test_manuelle_ressourcen_are_citywide_links():
         "treffen",
     ]
     assert by_slug["dynamo"]["ressourcenart"] == "raeume"
-    assert "material" not in {doc["ressourcenart"] for doc in docs}
+    assert by_slug["offcut-zuerich"]["ressourcenart"] == "material"
+    assert by_slug["salza"]["ressourcenart"] == "material"
+    assert by_slug["flex-zollhaus"]["zugang"] == "mietbar"
+    assert all("adresse" not in doc for doc in docs)
+
+
+class _FakeGeocoder:
+    def geocode(self, address: str) -> GeoLookup:
+        assert address == "Zollstrasse 121, 8005 Zürich"
+        return GeoLookup(kind="hit", lat=47.386, lon=8.52, message="")
+
+
+def test_ressource_with_address_is_placed_without_keeping_address():
+    source = load_quelle_file(QUELLE)
+    row = next(r for r in fetch(source, INSTANCE) if r["id"] == "flex-zollhaus")
+    result = transform_record(
+        row, source, INSTANCE, now_iso=NOW, geocoder=_FakeGeocoder()
+    )
+    assert isinstance(result, TransformOutcome)
+    assert result.document["lat"] == 47.386
+    assert result.document["lon"] == 8.52
+    assert "adresse" not in result.document
+    allowed = load_kategorien(INSTANCE)
+    assert validate_entity(result.document, "ressource", allowed) == []
