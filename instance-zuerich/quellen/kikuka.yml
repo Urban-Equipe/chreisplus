@@ -46,6 +46,7 @@ mapping:
     path: _media.bilder
 defaults:
   kategorien: [spielen, treffen]
+  zielgruppen: [kinder]
 media:
   type: http_images
   url_path: image

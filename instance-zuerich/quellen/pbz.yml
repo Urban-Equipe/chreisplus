@@ -31,6 +31,8 @@ mapping:
     transform: html_text
   weblokalisierung: url
   kategorien: tags
+  # the tags Kinder, Jugendliche and Erwachsene already are audience words
+  zielgruppen: tags
   adresse:
     lookup: ort
     values:

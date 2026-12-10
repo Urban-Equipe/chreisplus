@@ -76,6 +76,7 @@ def test_kikuka_calendar_with_detail_pages():
     assert "Veranstalter: PBZ Bibliothek Witikon" in docs[0]["beschreibung"]["de"]
     assert rows[0]["image"].startswith("https://kikuka.ch/data/")
     assert docs[1]["adresse"] == "Technoramastrasse 1, 8404 Winterthur"
+    assert all(doc["zielgruppen"] == ["kinder"] for doc in docs)
     assert source.geo is not None and source.geo.drop_outside
 
 
@@ -100,6 +101,9 @@ def test_pbz_events_get_library_address(monkeypatch):
     assert docs[1]["adresse"] == "Bodenacker 25, 8046 Zürich"
     assert docs[0]["kategorien"] == ["lernen"]
     assert docs[2]["kategorien"] == ["spielen", "lernen"]
+    assert docs[0]["zielgruppen"] == ["erwachsene"]
+    assert docs[1]["zielgruppen"] == ["kinder"]
+    assert docs[2]["zielgruppen"] == ["kinder"]
     assert rows[1]["image"].startswith("https://www.pbz.ch/app/uploads/")
 
 
