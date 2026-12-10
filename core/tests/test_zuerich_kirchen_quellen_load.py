@@ -1,0 +1,98 @@
+from dataclasses import replace
+from pathlib import Path
+
+from chreisplus.adapters.registry import fetch
+from chreisplus.register.loader import load_quelle_file
+from chreisplus.transform.pipeline import TransformError, transform_record
+
+INSTANCE = Path(__file__).resolve().parents[2] / "instance-zuerich"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+NOW = "2026-12-09T12:00:00+01:00"
+
+
+def _documents(source_id: str, url: str) -> list[dict]:
+    source = replace(
+        load_quelle_file(INSTANCE / "quellen" / f"{source_id}.yml"), url=url
+    )
+    documents = []
+    for row in fetch(source, FIXTURES):
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert not isinstance(result, TransformError), result.message
+        documents.append(result.document)
+    return documents
+
+
+def test_reformiert_zuerich_kk10_merges_series_and_skips_services():
+    source = load_quelle_file(INSTANCE / "quellen" / "reformiert-zuerich-kk10.yml")
+    assert source.adapter == "rest"
+    assert source.page_param == "page"
+    assert source.params["church_district"] == "KK_10"
+
+    docs = _documents("reformiert-zuerich-kk10", "file:reformiert-zuerich/events.json")
+
+    titles = [doc["titel"]["de"] for doc in docs]
+    # services, the Oberengstringen date and the fully booked date are left out
+    assert "Kindergottesdienst" not in titles
+    assert "Singe mit de Chinde" not in titles
+    assert not any("AUSGEBUCHT" in title for title in titles)
+    # every series is one Aktivität
+    assert len(titles) == len(set(titles))
+    cowork = next(doc for doc in docs if doc["titel"]["de"].startswith("Coworking"))
+    assert cowork["adresse"] == "Hönggerstrasse 76, 8037 Zürich"
+    assert cowork["weblokalisierung"].startswith("https://reformiert-zuerich.ch/event/")
+    assert cowork["wiederholung"].startswith("mehrere Termine (3)")
+    assert cowork["kategorien"] == ["treffen"]
+
+
+def _rows_documents(source, fixtures=FIXTURES):
+    documents = []
+    for row in fetch(source, fixtures):
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert not isinstance(result, TransformError), result.message
+        documents.append(result.document)
+    return documents
+
+
+def test_erloeser_agenda_keeps_activities_in_the_city():
+    source = load_quelle_file(INSTANCE / "quellen" / "erloeser-agenda.yml")
+    assert source.url == "https://erloeser.ch/agenda/"
+    source = replace(
+        source,
+        pagination={
+            **source.pagination,
+            "url_template": "file:erloeser/agenda-{n}.json",
+        },
+    )
+    docs = _rows_documents(source)
+    titles = {doc["titel"]["de"] for doc in docs}
+    assert not any("Messe" in title for title in titles)
+    assert "Deutschkurs für Geflüchtete" in titles
+    kurs = next(d for d in docs if d["titel"]["de"].startswith("Deutschkurs"))
+    assert kurs["adresse"] == "Zollikerstrasse 160, 8008 Zürich"
+    assert kurs["start"] is not None and kurs["ende"] is not None
+
+
+def test_herzjesu_wiedikon_fills_the_date_down_and_skips_services():
+    source = load_quelle_file(INSTANCE / "quellen" / "herzjesu-wiedikon.yml")
+    assert source.url == "https://www.herzjesu-wiedikon.ch/events.aspx"
+    source = replace(source, url="file:herzjesu-wiedikon/events.html")
+    docs = _rows_documents(source)
+    titles = [doc["titel"]["de"] for doc in docs]
+    assert not any("Eucharisti" in title for title in titles)
+    mittag = next(d for d in docs if d["titel"]["de"] == "Mittagessen")
+    assert mittag["start"].endswith("T12:00:00+01:00")
+    assert mittag["adresse"] == "Aemtlerstrasse 43a, 8003 Zürich"
+
+
+def test_kirchen_treffpunkte_fetch_and_map():
+    for source_id, ids in (
+        ("reformiert-zuerich-treffpunkte", {"sonnegg", "wipwest-huus"}),
+        ("kath-kirchen-treffpunkte", {"erloeser", "herzjesu-wiedikon"}),
+    ):
+        source = load_quelle_file(INSTANCE / "quellen" / f"{source_id}.yml")
+        assert source.entitaet == "treffpunkt"
+        rows = fetch(source, FIXTURES)
+        assert {row["id"] for row in rows} == ids
+        for row in rows:
+            assert row["adresse"].endswith("Zürich")
+            assert row["beschreibung"]

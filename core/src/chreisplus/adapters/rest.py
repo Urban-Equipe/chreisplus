@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import calendar
 import json
+import re
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -11,7 +12,7 @@ from zoneinfo import ZoneInfo
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.flatten import flatten_records
 from chreisplus.adapters.http import HttpConfig
-from chreisplus.register.models import Source
+from chreisplus.register.models import SkipRecords, Source
 from chreisplus.transform.mapping import get_by_dotted_path
 
 _ZURICH = ZoneInfo("Europe/Zurich")
@@ -106,7 +107,7 @@ def _group_key(row: dict[str, Any], merge: dict) -> str | None:
     raw_key = get_by_dotted_path(row, merge["key"])
     if raw_key is None or not str(raw_key).strip():
         return None
-    key = str(raw_key)
+    key = str(raw_key).strip()
     if merge.get("strip_query"):
         key = urlparse(key).path
     return key or None
@@ -199,6 +200,8 @@ def _fetch_records_payload(
     if source.url.startswith("file:"):
         payload = json.loads(_load_url(source, query, fixtures_dir, http))
         return _records_from_object(payload, records_path)
+    if source.page_param:
+        return _fetch_numbered_pages(source, query, fixtures_dir, http)
     rows: list[dict[str, Any]] = []
     offset = 0
     total: int | None = None
@@ -220,6 +223,41 @@ def _fetch_records_payload(
     if total is not None and total > len(rows):
         raise ValueError("REST payload is truncated (meta.total)")
     return rows
+
+
+_MAX_PAGES = 200
+
+
+def _fetch_numbered_pages(
+    source: Source,
+    query: dict[str, str],
+    fixtures_dir: Path,
+    http: HttpConfig | None,
+) -> list[dict[str, Any]]:
+    """Read ``page=1, 2, ...`` until the payload's ``next`` link is empty."""
+    rows: list[dict[str, Any]] = []
+    for number in range(1, _MAX_PAGES + 1):
+        page_query = {**query, str(source.page_param): str(number)}
+        payload = json.loads(_load_url(source, page_query, fixtures_dir, http))
+        chunk, _ = _records_page(payload, str(source.records_path))
+        rows.extend(chunk)
+        if not isinstance(payload, dict) or not payload.get("next") or not chunk:
+            return rows
+    raise ValueError("REST paging did not end")
+
+
+def _skip_rows(
+    rows: list[dict[str, Any]], skips: tuple[SkipRecords, ...]
+) -> list[dict[str, Any]]:
+    patterns = [(skip.field, re.compile(skip.pattern)) for skip in skips]
+    return [
+        row
+        for row in rows
+        if not any(
+            pattern.search(str(get_by_dotted_path(row, field) or ""))
+            for field, pattern in patterns
+        )
+    ]
 
 
 def fetch(
@@ -254,6 +292,8 @@ def fetch(
             continue
         inject = variant.get("inject") or {}
         rows.extend(_inject(item, inject) for item in chunk)
+    if source.skip_records:
+        rows = _skip_rows(rows, source.skip_records)
     if source.merge is None:
         return _unique_by_path(rows, source.external_id_path)
     merged = _merge_rows(rows, source.merge, source.public_url)

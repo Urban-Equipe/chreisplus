@@ -1,0 +1,54 @@
+id: reformiert-zuerich-treffpunkte
+name: Treffpunkte der Reformierten Kirche Zürich, Kirchenkreis zehn
+organisation:
+  name: Reformierte Kirche Zürich, Kirchenkreis zehn
+  website: https://reformiert-zuerich.ch/kirchenkreise/zehn/
+adapter: manuell
+url: https://reformiert-zuerich.ch/kirchenkreise/zehn/orte-der-begegnung/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: sonnegg
+    slug: sonnegg
+    titel: Familien- und Generationenhaus Sonnegg
+    adresse: Bauherrenstrasse 53, 8049 Zürich
+    website: https://reformiert-zuerich.ch/kirchenkreise/zehn/orte-der-begegnung/familien-und-generationenhaus-sonnegg/
+    beschreibung: Das Sonnegg in Höngg verbindet Generationen. Begegnung, Café, Atelier, Chinderhuus, Jugendtreff und Räume für Feste unter einem Dach. Einmal im Monat gibt es das Mittagessen für alle.
+  - id: wipwest-huus
+    slug: wipwest-huus
+    titel: WipWest Huus
+    adresse: Hönggerstrasse 76, 8037 Zürich
+    website: https://reformiert-zuerich.ch/kirchenkreise/zehn/orte-der-begegnung/wipwest-huus/
+    beschreibung: Das WipWest Huus im alten Pfarrhaus von Wipkingen ist ein Ort für Begegnung, Veranstaltungen, Kurse und gemeinsames Quartierleben, mit Coworking-Raum, Sitzungszimmern und Garten.
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  adresse: adresse
+  weblokalisierung: website
+  slug: slug
+  kontakt:
+    object:
+      website: website
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+fotos:
+  herkunft: quelle
+  lizenz: urheberrecht-vorbehalten
+  urheber: Reformierte Kirche Zürich
+  quelle_url: https://reformiert-zuerich.ch/kirchenkreise/zehn/orte-der-begegnung/
+  dateien:
+    sonnegg: assets/sonnegg.jpg
+    wipwest-huus: assets/wipwest-huus.jpg
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

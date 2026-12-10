@@ -34,6 +34,13 @@ def test_dotted_path():
     assert get_by_dotted_path({}, "uid") is None
 
 
+def test_get_by_dotted_path_indexes_lists():
+    record = {"attachments": [{"url": "a.jpg"}, {"url": "b.jpg"}]}
+    assert get_by_dotted_path(record, "attachments.1.url") == "b.jpg"
+    assert get_by_dotted_path(record, "attachments.2.url") is None
+    assert get_by_dotted_path({"attachments": []}, "attachments.0.url") is None
+
+
 def test_map_record_applies_mapping():
     source = base_source()
     out = map_record({"summary": "X", "uid": "1"}, source)

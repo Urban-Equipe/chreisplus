@@ -9,7 +9,7 @@ import pytest
 from chreisplus.adapters.registry import fetch, fetch_batch
 from chreisplus.adapters.rest import _merge_rows
 from chreisplus.adapters.rest import fetch as rest_fetch
-from chreisplus.register.models import Source
+from chreisplus.register.models import SkipRecords, Source
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
@@ -694,3 +694,51 @@ def test_truncated_exempt_variant_fails_the_source(monkeypatch):
     )
     with pytest.raises(ValueError, match="truncated"):
         rest_fetch(src, FIXTURES)
+
+
+def test_rest_page_param_reads_pages_until_next_is_empty(monkeypatch):
+    pages = {
+        "1": {"next": "https://example.org/e?page=2", "results": [{"id": "a"}]},
+        "2": {"next": "https://example.org/e?page=3", "results": [{"id": "b"}]},
+        "3": {"next": None, "results": [{"id": "c"}]},
+    }
+    captured: list[str] = []
+
+    def fake_get(url, fixtures_dir, http=None):
+        captured.append(url)
+        page = parse_qs(urlparse(url).query)["page"][0]
+        return json.dumps(pages[page]).encode()
+
+    monkeypatch.setattr("chreisplus.adapters.rest.get_payload", fake_get)
+    src = _source(
+        url="https://example.org/e",
+        records_path="results",
+        external_id_path="id",
+        page_param="page",
+        params={"page_size": "1"},
+    )
+    rows = rest_fetch(src, FIXTURES)
+    assert [row["id"] for row in rows] == ["a", "b", "c"]
+    assert len(captured) == 3
+
+
+def test_rest_skip_records_drops_rows_matching_any_rule(tmp_path: Path):
+    (tmp_path / "e.json").write_text(
+        json.dumps(
+            [
+                {"id": "1", "title": "Gottesdienst", "address": {"city": "Zürich"}},
+                {"id": "2", "title": "Café", "address": {"city": "Oberengstringen"}},
+                {"id": "3", "title": "Café", "address": {"city": "Zürich"}},
+            ]
+        ),
+        encoding="utf-8",
+    )
+    src = _source(
+        url="file:e.json",
+        external_id_path="id",
+        skip_records=(
+            SkipRecords(field="title", pattern="(?i)gottesdienst"),
+            SkipRecords(field="address.city", pattern="^Oberengstringen$"),
+        ),
+    )
+    assert [row["id"] for row in rest_fetch(src, tmp_path)] == ["3"]

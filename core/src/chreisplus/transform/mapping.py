@@ -105,6 +105,13 @@ TRANSFORMS = {
 def get_by_dotted_path(record: dict, path: str) -> Any:
     current: Any = record
     for part in path.split("."):
+        if isinstance(current, list) and part.isdigit():
+            # a numeric segment indexes a list: "attachments.0.url"
+            index = int(part)
+            if index >= len(current):
+                return None
+            current = current[index]
+            continue
         if not isinstance(current, dict) or part not in current:
             return None
         current = current[part]

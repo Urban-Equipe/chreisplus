@@ -42,15 +42,20 @@ def _load_enrichments(raw: dict) -> tuple[CrawlEnrichment, ...]:
     )
 
 
-def _load_skip_records(raw: dict) -> SkipRecords | None:
-    item = raw.get("skip_records")
-    if item is None:
-        return None
-    try:
-        re.compile(item["pattern"])
-    except re.error as exc:
-        raise ValueError(f"skip_records.pattern is not a valid regex: {exc}") from exc
-    return SkipRecords(field=item["field"], pattern=item["pattern"])
+def _load_skip_records(raw: dict) -> tuple[SkipRecords, ...]:
+    items = raw.get("skip_records")
+    if items is None:
+        return ()
+    if isinstance(items, dict):
+        items = [items]
+    for item in items:
+        try:
+            re.compile(item["pattern"])
+        except re.error as exc:
+            raise ValueError(
+                f"skip_records.pattern is not a valid regex: {exc}"
+            ) from exc
+    return tuple(SkipRecords(field=i["field"], pattern=i["pattern"]) for i in items)
 
 
 def _load_split_termine(raw: dict) -> SplitTermine | None:
@@ -339,9 +344,11 @@ def load_quelle_file(path: Path) -> Source:
         zeitraum=raw.get("zeitraum"),
         variants=_load_variants(raw),
         merge=raw.get("merge"),
+        page_param=raw.get("page_param"),
         zeitzone=_load_zeitzone(raw),
         split_termine=_load_split_termine(raw),
         skip_records=_load_skip_records(raw),
+        fill_down=tuple(raw.get("fill_down") or ()),
     )
 
 

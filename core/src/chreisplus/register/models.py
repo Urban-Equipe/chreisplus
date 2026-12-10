@@ -235,10 +235,14 @@ class Source:
     zeitraum: dict | None = None
     variants: tuple[dict, ...] = ()
     merge: dict | None = None
+    # rest only, with records_path: read numbered pages until `next` is empty
+    page_param: str | None = None
     fotos: LocalFotos | None = None
     # ics only: IANA zone the feed's wall-clock times really are in.
     zeitzone: str | None = None
     # crawl only: one record per date of a written date list
     split_termine: SplitTermine | None = None
     # crawl only: records left out before any detail page is read
-    skip_records: SkipRecords | None = None
+    skip_records: tuple[SkipRecords, ...] = ()
+    # crawl only: an empty value in these fields takes the one of the row above
+    fill_down: tuple[str, ...] = ()

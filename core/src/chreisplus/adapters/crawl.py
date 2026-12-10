@@ -87,7 +87,9 @@ def fetch_batch(
     follow_prior: Mapping[str, FollowPrior] | None = None,
 ) -> AdapterBatch:
     records = _fetch_primary(source, fixtures_dir, http)
-    if source.skip_records is not None:
+    if source.fill_down:
+        records = fill_down(records, source.fill_down)
+    if source.skip_records:
         records = skip_records(records, source.skip_records)
     issues: list[RecordIssue] = []
     skipped_follow: tuple[str, ...] = ()
@@ -132,15 +134,39 @@ def fetch_batch(
     )
 
 
-def skip_records(
-    records: list[dict[str, Any]], skip: SkipRecords
+def fill_down(
+    records: list[dict[str, Any]], fields: tuple[str, ...]
 ) -> list[dict[str, Any]]:
-    """Leave out the records whose ``skip.field`` matches ``skip.pattern``."""
-    pattern = re.compile(skip.pattern)
+    """Give a record with an empty ``fields`` value the one of the record above.
+
+    A table names the date only on the first row of a day.
+    """
+    last: dict[str, Any] = {}
+    out: list[dict[str, Any]] = []
+    for record in records:
+        copy = dict(record)
+        for name in fields:
+            value = copy.get(name)
+            if isinstance(value, str) and value.strip():
+                last[name] = value
+            elif name in last:
+                copy[name] = last[name]
+        out.append(copy)
+    return out
+
+
+def skip_records(
+    records: list[dict[str, Any]], skip: SkipRecords | tuple[SkipRecords, ...]
+) -> list[dict[str, Any]]:
+    """Leave out the records whose ``field`` matches the ``pattern``."""
+    skips = (skip,) if isinstance(skip, SkipRecords) else skip
+    patterns = [(item.field, re.compile(item.pattern)) for item in skips]
     return [
         record
         for record in records
-        if not pattern.search(str(record.get(skip.field) or ""))
+        if not any(
+            pattern.search(str(record.get(field) or "")) for field, pattern in patterns
+        )
     ]
 
 

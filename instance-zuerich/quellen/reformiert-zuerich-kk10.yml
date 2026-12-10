@@ -1,0 +1,85 @@
+id: reformiert-zuerich-kk10
+name: Agenda Reformierte Kirche Zürich, Kirchenkreis zehn (Höngg und Wipkingen)
+organisation:
+  name: Reformierte Kirche Zürich, Kirchenkreis zehn
+  website: https://reformiert-zuerich.ch/kirchenkreise/zehn/
+adapter: rest
+# The Nuxt agenda at reformiert-zuerich.ch/agenda/ reads this JSON endpoint:
+# one record per date, filtered by Kirchenkreis (KK_10 = Höngg, Wipkingen,
+# Rütihof and Oberengstringen). It is the one source for the Kirchenkreis, the
+# Familien- und Generationenhaus Sonnegg and the WipWest Huus, so a date is
+# never listed twice.
+url: https://reformiert-zuerich.ch/frontend-api/v1/erpkg/events/
+public_url: https://reformiert-zuerich.ch/kirchenkreise/zehn/
+frequenz: taeglich
+adapter_timeout_s: 120
+entitaet: aktivitaet
+external_id: path
+records_path: results
+page_param: page
+params:
+  church_district: KK_10
+  page_size: 200
+zeitraum:
+  von: heute
+  bis: P3M
+  param_von: begin_date__gte
+  param_bis: begin_date__lte
+  format: "%Y-%m-%d"
+# The dates of one series (Coworking, kafi & zyt, ...) become the occurrences
+# of one Aktivität.
+merge:
+  key: texts.title
+  occurrences:
+    start: key_data.begin
+    ende: key_data.end
+# Activities only: services, prayer, choir rehearsals, church school (Unti,
+# Konf) and cancelled or fully booked dates are left out, and so is
+# Oberengstringen, which lies outside the city of Zürich.
+skip_records:
+  - field: texts.title
+    pattern: '(?i)gottesdienst|andacht|abendfeier|christnachtfeier|^unti|^konf|probe|gospelkirche|taufe|fiire|kontemplation|^abgesagt|ausgebucht'
+  - field: address.location
+    pattern: '^Oberengstringen$'
+mapping:
+  titel: texts.title
+  beschreibung: texts.text
+  weblokalisierung:
+    join:
+      - const: https://reformiert-zuerich.ch/event/
+      - path: slug
+    separator: ""
+  adresse:
+    join:
+      - join:
+          - path: address.street
+          - path: address.number
+        separator: " "
+      - join:
+          - path: address.zip
+          - path: address.location
+        separator: " "
+    separator: ", "
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+media:
+  type: http_images
+  url_path: attachments.0.url
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 1000
+    max_total_bytes: 209715200
+geo:
+  required: false
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

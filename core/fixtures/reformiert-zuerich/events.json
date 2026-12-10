@@ -1,0 +1,863 @@
+{
+ "count": 11,
+ "next": null,
+ "previous": null,
+ "results": [
+  {
+   "id": 12146,
+   "slug": "coworking-im-wipwest-huus-12146",
+   "display_name": "Coworking im WipWest Huus",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "Coworking im WipWest Huus",
+    "short_title": "WipWest Coworking",
+    "subtitle": "",
+    "text": "Suchst Du einen entspannten Ort zum Arbeiten? Wir haben einen schönen Coworking-Space im alten Pfarrhaus von Wipkingen. Komm vorbei für einen Gratis-Probetag! Das Haus verfügt über einen grösseren Coworking-Raum im EG, zwei Sitzungszimmer & Küche.",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-10T08:00:00+01:00",
+    "end": "2026-12-10T18:00:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": false,
+    "announce_deadline": null,
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Hönggerstrasse",
+    "number": "76",
+    "addition": "",
+    "zip": "8037",
+    "location": "Zürich"
+   },
+   "location": {
+    "latitude": 47.39385325,
+    "longitude": 8.521952238
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": null,
+     "audience_type": 3,
+     "language_type": null,
+     "name": "Erwachsene"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 1,
+     "name": "WipWest Huus, grosser Gemeinschaftsraum"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "",
+     "description": "Quelle: Nina Müller",
+     "url": "https://publicerpkg.kirche-zh.ch/files/39/publication/202608131248346a7da1027e570.jpg",
+     "view_format": 1
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 12148,
+   "slug": "coworking-im-wipwest-huus-12148",
+   "display_name": "Coworking im WipWest Huus",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "Coworking im WipWest Huus",
+    "short_title": "WipWest Coworking",
+    "subtitle": "",
+    "text": "Suchst Du einen entspannten Ort zum Arbeiten? Wir haben einen schönen Coworking-Space im alten Pfarrhaus von Wipkingen. Komm vorbei für einen Gratis-Probetag! Das Haus verfügt über einen grösseren Coworking-Raum im EG, zwei Sitzungszimmer & Küche.",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-11T08:00:00+01:00",
+    "end": "2026-12-11T18:00:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": false,
+    "announce_deadline": null,
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Hönggerstrasse",
+    "number": "76",
+    "addition": "",
+    "zip": "8037",
+    "location": "Zürich"
+   },
+   "location": {
+    "latitude": 47.39385325,
+    "longitude": 8.521952238
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": null,
+     "audience_type": 3,
+     "language_type": null,
+     "name": "Erwachsene"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 1,
+     "name": "WipWest Huus, grosser Gemeinschaftsraum"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "",
+     "description": "Quelle: Nina Müller",
+     "url": "https://publicerpkg.kirche-zh.ch/files/39/publication/202608131248346a7da1027e570.jpg",
+     "view_format": 1
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 12150,
+   "slug": "coworking-im-wipwest-huus-12150",
+   "display_name": "Coworking im WipWest Huus",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "Coworking im WipWest Huus",
+    "short_title": "WipWest Coworking",
+    "subtitle": "",
+    "text": "Suchst Du einen entspannten Ort zum Arbeiten? Wir haben einen schönen Coworking-Space im alten Pfarrhaus von Wipkingen. Komm vorbei für einen Gratis-Probetag! Das Haus verfügt über einen grösseren Coworking-Raum im EG, zwei Sitzungszimmer & Küche.",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-14T08:00:00+01:00",
+    "end": "2026-12-14T18:00:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": false,
+    "announce_deadline": null,
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Hönggerstrasse",
+    "number": "76",
+    "addition": "",
+    "zip": "8037",
+    "location": "Zürich"
+   },
+   "location": {
+    "latitude": 47.39385325,
+    "longitude": 8.521952238
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": null,
+     "audience_type": 3,
+     "language_type": null,
+     "name": "Erwachsene"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 1,
+     "name": "WipWest Huus, grosser Gemeinschaftsraum"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "",
+     "description": "Quelle: Nina Müller",
+     "url": "https://publicerpkg.kirche-zh.ch/files/39/publication/202608131248346a7da1027e570.jpg",
+     "view_format": 1
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 12514,
+   "slug": "kafi-zyt-das-generationencafe-12514",
+   "display_name": "kafi & zyt - das Generationencafé",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "kafi & zyt - das Generationencafé",
+    "short_title": "kafi & zyt - das Generationencafé .",
+    "subtitle": " Ein Ort zum Sein und Handeln mit Chinderhuus und Spielplatz",
+    "text": "",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-10T14:00:00+01:00",
+    "end": "2026-12-10T17:30:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": false,
+    "announce_deadline": null,
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Bauherrenstrasse",
+    "number": "53",
+    "addition": "",
+    "zip": "8049",
+    "location": "Zürich"
+   },
+   "location": {
+    "latitude": 47.401719,
+    "longitude": 8.497544
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": null,
+     "audience_type": 3,
+     "language_type": null,
+     "name": "Erwachsene"
+    },
+    {
+     "area_type": null,
+     "audience_type": 4,
+     "language_type": null,
+     "name": "Familien"
+    },
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "Gemeinschaft"
+    },
+    {
+     "area_type": null,
+     "audience_type": 1,
+     "language_type": null,
+     "name": "Kinder"
+    },
+    {
+     "area_type": null,
+     "audience_type": 5,
+     "language_type": null,
+     "name": "Senior:innen"
+    },
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "ZyteAngebote"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 1,
+     "name": "Sonnegg - Café"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "",
+     "description": "Quelle: Kirchenkreis zehn",
+     "url": "https://publicerpkg.kirche-zh.ch/files/39/publication/202608131256226a7da2d6ddc32.png",
+     "view_format": 1
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 12515,
+   "slug": "kafi-zyt-das-generationencafe-12515",
+   "display_name": "kafi & zyt - das Generationencafé",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "kafi & zyt - das Generationencafé",
+    "short_title": "kafi & zyt - das Generationencafé .",
+    "subtitle": " Ein Ort zum Sein und Handeln mit Chinderhuus und Spielplatz",
+    "text": "",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-11T14:00:00+01:00",
+    "end": "2026-12-11T17:30:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": false,
+    "announce_deadline": null,
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Bauherrenstrasse",
+    "number": "53",
+    "addition": "",
+    "zip": "8049",
+    "location": "Zürich"
+   },
+   "location": {
+    "latitude": 47.401719,
+    "longitude": 8.497544
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": null,
+     "audience_type": 3,
+     "language_type": null,
+     "name": "Erwachsene"
+    },
+    {
+     "area_type": null,
+     "audience_type": 4,
+     "language_type": null,
+     "name": "Familien"
+    },
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "Gemeinschaft"
+    },
+    {
+     "area_type": null,
+     "audience_type": 1,
+     "language_type": null,
+     "name": "Kinder"
+    },
+    {
+     "area_type": null,
+     "audience_type": 5,
+     "language_type": null,
+     "name": "Senior:innen"
+    },
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "ZyteAngebote"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 1,
+     "name": "Sonnegg - Café"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "",
+     "description": "Quelle: Kirchenkreis zehn",
+     "url": "https://publicerpkg.kirche-zh.ch/files/39/publication/202608131256226a7da2d6ddc32.png",
+     "view_format": 1
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 12516,
+   "slug": "kafi-zyt-das-generationencafe-12516",
+   "display_name": "kafi & zyt - das Generationencafé",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "kafi & zyt - das Generationencafé",
+    "short_title": "kafi & zyt - das Generationencafé .",
+    "subtitle": " Ein Ort zum Sein und Handeln mit Chinderhuus und Spielplatz",
+    "text": "",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-14T14:00:00+01:00",
+    "end": "2026-12-14T17:30:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": false,
+    "announce_deadline": null,
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Bauherrenstrasse",
+    "number": "53",
+    "addition": "",
+    "zip": "8049",
+    "location": "Zürich"
+   },
+   "location": {
+    "latitude": 47.401719,
+    "longitude": 8.497544
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": null,
+     "audience_type": 3,
+     "language_type": null,
+     "name": "Erwachsene"
+    },
+    {
+     "area_type": null,
+     "audience_type": 4,
+     "language_type": null,
+     "name": "Familien"
+    },
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "Gemeinschaft"
+    },
+    {
+     "area_type": null,
+     "audience_type": 1,
+     "language_type": null,
+     "name": "Kinder"
+    },
+    {
+     "area_type": null,
+     "audience_type": 5,
+     "language_type": null,
+     "name": "Senior:innen"
+    },
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "ZyteAngebote"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 1,
+     "name": "Sonnegg - Café"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "",
+     "description": "Quelle: Kirchenkreis zehn",
+     "url": "https://publicerpkg.kirche-zh.ch/files/39/publication/202608131256226a7da2d6ddc32.png",
+     "view_format": 1
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 11386,
+   "slug": "singe-mit-de-chinde-11386",
+   "display_name": "Singe mit de Chinde",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "Singe mit de Chinde",
+    "short_title": "Singe mit de Chinde",
+    "subtitle": "Singe",
+    "text": "",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-11T09:00:00+01:00",
+    "end": "2026-12-11T11:00:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": false,
+    "announce_deadline": null,
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Goldschmiedstrasse",
+    "number": "7",
+    "addition": "",
+    "zip": "8102",
+    "location": "Oberengstringen"
+   },
+   "location": {
+    "latitude": 47.40834,
+    "longitude": 8.462286
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": null,
+     "audience_type": 4,
+     "language_type": null,
+     "name": "Familien"
+    },
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "Gemeinschaft"
+    },
+    {
+     "area_type": null,
+     "audience_type": 1,
+     "language_type": null,
+     "name": "Kinder"
+    },
+    {
+     "area_type": 16,
+     "audience_type": null,
+     "language_type": null,
+     "name": "Musik"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 1,
+     "name": "Kirche Oberengstringen - Foyer"
+    },
+    {
+     "class_type": 1,
+     "name": "Kirche Oberengstringen - Clubraum"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "",
+     "description": "L. Gilli",
+     "url": "https://publicerpkg.kirche-zh.ch/files/39/publication/202606260842226a3e1f4e0cebf.png",
+     "view_format": 1
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 13693,
+   "slug": "kindergottesdienst-13693",
+   "display_name": "Kindergottesdienst",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "Kindergottesdienst",
+    "short_title": "Kindergottesdienst",
+    "subtitle": "",
+    "text": "Ein Gottesdienst für Kinder ab dem 1. Kindergarten bis zur 6. Klasse. Wir singen, hören eine biblische Geschichte und vertiefen das Gehörte in einem Spiel oder einer Bastelarbeit.",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-11T15:45:00+01:00",
+    "end": "2026-12-11T16:45:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": false,
+    "announce_deadline": null,
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Goldschmiedstrasse",
+    "number": "7",
+    "addition": "",
+    "zip": "8102",
+    "location": "Oberengstringen"
+   },
+   "location": {
+    "latitude": 47.40834,
+    "longitude": 8.462286
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": null,
+     "audience_type": 4,
+     "language_type": null,
+     "name": "Familien"
+    },
+    {
+     "area_type": 9,
+     "audience_type": null,
+     "language_type": null,
+     "name": "Gottesdienste, Andachten & Feiern"
+    },
+    {
+     "area_type": null,
+     "audience_type": 1,
+     "language_type": null,
+     "name": "Kinder"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 9,
+     "name": "Franziska Lissa-Bracher (Sozialdiakon:in)"
+    },
+    {
+     "class_type": 1,
+     "name": "Kirche Oberengstringen - Foyer"
+    }
+   ],
+   "attachments": [],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 8930,
+   "slug": "die-herbstzeitlosen-8930",
+   "display_name": "Die Herbstzeitlosen",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "Die Herbstzeitlosen",
+    "short_title": "Die Herbstzeitlosen",
+    "subtitle": "«Gaumenschmaus» – Weihnachtsessen im Restaurant Grünwald",
+    "text": "Gemütliches Abendessen und Beisammensein während der Adventszeit.",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-11T17:30:00+01:00",
+    "end": "2026-12-11T20:00:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": true,
+    "announce_deadline": "2026-12-01T23:59:00+01:00",
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "",
+    "number": "",
+    "addition": "",
+    "zip": "",
+    "location": ""
+   },
+   "location": {
+    "latitude": null,
+    "longitude": null
+   },
+   "miscellaneous": {
+    "wheelchair": false
+   },
+   "publications": [
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "Gemeinschaft"
+    },
+    {
+     "area_type": null,
+     "audience_type": 5,
+     "language_type": null,
+     "name": "Senior:innen"
+    }
+   ],
+   "elements": [],
+   "attachments": [
+    {
+     "name": "Restaurant Grünwald",
+     "description": "",
+     "url": "https://gruenwald.ch/",
+     "view_format": 2
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 10635,
+   "slug": "mittagessen-fur-alle-10635",
+   "display_name": "Mittagessen für alle !!!AUSGEBUCHT!!!",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "Mittagessen für alle !!!AUSGEBUCHT!!!",
+    "short_title": "Mittagessen für alle !!!AUSGEBUCHT!!!",
+    "subtitle": "Mittagessen für Menschen jeder Generation AUSGEBUCHT",
+    "text": "3-Gang-Menü, frisch gekocht von Freiwilligen im Familien- und Generationenhaus Sonnegg. ",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2026-12-16T11:30:00+01:00",
+    "end": "2026-12-16T13:45:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": false,
+    "announce_deadline": "2026-12-11T18:00:00+01:00",
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Bauherrenstrasse",
+    "number": "53",
+    "addition": "",
+    "zip": "8049",
+    "location": "Zürich"
+   },
+   "location": {
+    "latitude": 47.401719,
+    "longitude": 8.497544
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "Gemeinschaft"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 9,
+     "name": "Gastroteam Mittagessen für alle"
+    },
+    {
+     "class_type": 1,
+     "name": "Sonnegg - Café"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "Flyer Mittagstisch",
+     "description": "",
+     "url": "https://secure.verowa.ch/users/kk10/docs/events/081578/Flyer_Mittagstisch_1_Halbjahr_2026.pdf",
+     "view_format": 2
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  },
+  {
+   "id": 10636,
+   "slug": "mittagessen-fur-alle-10636",
+   "display_name": "Mittagessen für alle",
+   "church_district": "KK_10",
+   "contact": {},
+   "texts": {
+    "title": "Mittagessen für alle",
+    "short_title": "Mittagessen für alle",
+    "subtitle": "Mittagessen für Menschen jeder Generation",
+    "text": "3-Gang-Menü, frisch gekocht von Freiwilligen im Familien- und Generationenhaus Sonnegg. ",
+    "description": [],
+    "keywords": ""
+   },
+   "key_data": {
+    "begin": "2027-01-27T11:30:00+01:00",
+    "end": "2027-01-27T13:45:00+01:00",
+    "published": null,
+    "status": 2,
+    "announce": true,
+    "announce_deadline": "2027-01-22T18:00:00+01:00",
+    "announce_comment": "",
+    "announce_label": "",
+    "announce_url": "",
+    "announce_link": null
+   },
+   "address": {
+    "street": "Bauherrenstrasse",
+    "number": "53",
+    "addition": "",
+    "zip": "8049",
+    "location": "Zürich"
+   },
+   "location": {
+    "latitude": 47.401719,
+    "longitude": 8.497544
+   },
+   "miscellaneous": {
+    "wheelchair": true
+   },
+   "publications": [
+    {
+     "area_type": 12,
+     "audience_type": null,
+     "language_type": null,
+     "name": "Gemeinschaft"
+    }
+   ],
+   "elements": [
+    {
+     "class_type": 9,
+     "name": "Gastroteam Mittagessen für alle"
+    },
+    {
+     "class_type": 1,
+     "name": "Sonnegg - Café"
+    }
+   ],
+   "attachments": [
+    {
+     "name": "Flyer Mittagstisch",
+     "description": "",
+     "url": "https://secure.verowa.ch/users/kk10/docs/events/081578/Flyer_Mittagstisch_1_Halbjahr_2026.pdf",
+     "view_format": 2
+    }
+   ],
+   "collections": [],
+   "responsible": null,
+   "seo_indexing_enabled": true
+  }
+ ]
+}

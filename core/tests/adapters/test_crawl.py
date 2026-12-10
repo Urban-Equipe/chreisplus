@@ -5,6 +5,7 @@ import pytest
 from chreisplus.adapters.crawl import (
     FollowPrior,
     _extract_page,
+    fill_down,
     listing_fingerprint,
     skip_records,
     split_termine,
@@ -1392,3 +1393,24 @@ def test_skip_records_drops_matching_titles():
     )
 
     assert out == [{"title": "Turnen 60+"}, {"title": None}]
+
+
+def test_fill_down_copies_the_value_of_the_row_above():
+    records = [
+        {"datum": "10. Dezember", "zeit": "09:00"},
+        {"datum": "", "zeit": "12:00"},
+        {"datum": None, "zeit": "16:30"},
+        {"datum": "11. Dezember", "zeit": "08:00"},
+        {"datum": " ", "zeit": "19:00"},
+    ]
+
+    out = fill_down(records, ("datum",))
+
+    assert [row["datum"] for row in out] == [
+        "10. Dezember",
+        "10. Dezember",
+        "10. Dezember",
+        "11. Dezember",
+        "11. Dezember",
+    ]
+    assert records[1]["datum"] == ""
