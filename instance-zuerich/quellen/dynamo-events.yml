@@ -1,0 +1,71 @@
+id: dynamo-events
+name: Events Jugendkulturhaus Dynamo
+organisation:
+  name: Jugendkulturhaus Dynamo
+  website: https://www.dynamo.ch/
+  adresse: Wasserwerkstrasse 21, 8006 Zürich
+adapter: rest
+# Drupal JSON:API behind dynamo.ch: published events of the next three months,
+# soonest first, with the teaser picture resolved through `include`
+url: https://dynamo.nodehive.app/jsonapi/node/event
+public_url: https://www.dynamo.ch/events-kurse
+records_path: data
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: path
+params:
+  page[limit]: "50"
+  sort: field_event_date.value
+  include: field_teaser_image_extern
+  filter[status][condition][path]: status
+  filter[status][condition][value]: "1"
+  filter[von][condition][path]: field_event_date.value
+  filter[von][condition][operator]: ">="
+  filter[bis][condition][path]: field_event_date.value
+  filter[bis][condition][operator]: "<="
+zeitraum:
+  von: heute
+  bis: P3M
+  param_von: filter[von][condition][value]
+  param_bis: filter[bis][condition][value]
+  format: "%Y-%m-%d"
+merge:
+  key: attributes.path.alias
+  occurrences:
+    start: attributes.field_event_date.value
+    ende: attributes.field_event_date.end_value
+mapping:
+  # node titles end in the date ("Resonance Jam Session - 10.12.2026"),
+  # field_title is the bare name
+  titel:
+    coalesce:
+      - attributes.field_title
+      - attributes.title
+  beschreibung:
+    path: attributes.field_event_description.processed
+    transform: html_text
+  weblokalisierung:
+    join:
+      - const: https://www.dynamo.ch
+      - attributes.path.alias
+    separator: ""
+  adresse:
+    const: Jugendkulturhaus Dynamo, Wasserwerkstrasse 21, 8006 Zürich
+  treffpunkt_id:
+    const: tp_dynamo
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [machen, treffen]
+media:
+  type: http_images
+  url_path: _related.field_teaser_image_extern.image_style_uri.large
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 83886080
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true

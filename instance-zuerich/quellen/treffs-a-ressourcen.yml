@@ -1,0 +1,76 @@
+id: treffs-a-ressourcen
+name: Ressourcen Quartiertreffs und Kulturhäuser (Gruppe A)
+organisation:
+  name: Chreis+ Redaktion
+  website: https://chreis.plus
+adapter: manuell
+url: https://chreis.plus
+frequenz: monatlich
+entitaet: ressource
+external_id: id
+# Dynamo Raumvermietung steht bereits in ressourcen-manuell (id dynamo).
+records:
+  - id: dynamo-werkbereich
+    slug: dynamo-werkbereich
+    titel: Werkbereich Jugendkulturhaus Dynamo
+    website: https://www.dynamo.ch/werkbereich
+    beschreibung: >-
+      Offene Werkstätten für Druck, Metall, Digitales und Textil im Dynamo,
+      Mittwoch bis Freitag 14 bis 21 Uhr, Samstag 14 bis 19 Uhr.
+    ressourcenart: material
+    zugang: frei_nutzbar
+    kategorien: [machen]
+  - id: dynamo-mobil
+    slug: dynamo-mobil
+    titel: Soziokultur Mobil des Dynamo
+    website: https://www.dynamo.ch/inventar/das-mobil
+    beschreibung: >-
+      Lastwagen mit ausklappbarer 27-m2-Bühne samt Ton- und Lichtanlage für
+      öffentliche, nichtkommerzielle Livekonzerte; Transport, Technikperson
+      und Auf- und Abbau sind im Preis inbegriffen.
+    ressourcenart: material
+    zugang: mietbar
+    kategorien: [machen]
+  - id: lokal-fluntern-raeume
+    slug: lokal-fluntern-raeume
+    titel: Räume im LOKAL Fluntern
+    website: https://www.lokalfluntern.ch/mieten
+    beschreibung: >-
+      Foyer (ca. 110 m2, 50 bis 70 Personen), Café, Jugendraum und «Tür &
+      Tor» für Feste und Anlässe, täglich bis 22 Uhr mietbar; Mitglieder des
+      Trägervereins zahlen weniger.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen]
+  - id: quartierhaus-kreis-6-raeume
+    slug: quartierhaus-kreis-6-raeume
+    titel: Räume im Quartierhaus Kreis 6
+    website: https://qh6.ch/raeume-mieten/
+    beschreibung: >-
+      Zwei Gruppenräume und eine Wohnküche für Kurse, Sitzungen, Kinderfeste
+      und Treffen. Quartierbewohner:innen aus dem Kreis 6 haben Vorrang.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen]
+  - id: quartiertreff-huettenkopf-raum
+    slug: quartiertreff-huettenkopf-raum
+    titel: Quartiertreff Hüttenkopf
+    website: https://www.qvs.ch/vermietung_raeume/quartiertreff_huettenkopf
+    beschreibung: >-
+      Raum mit 40 m2 für bis zu 30 Personen an der Hüttenkopfstrasse 14 für
+      Kurse, Sitzungen, Apéros und Familienfeste, mit Küche. Vermietung durch
+      den Quartierverein Schwamendingen.
+    ressourcenart: raeume
+    zugang: mietbar
+    kategorien: [treffen]
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  weblokalisierung: website
+  ressourcenart: ressourcenart
+  zugang: zugang
+  kategorien: kategorien
+  slug: slug
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

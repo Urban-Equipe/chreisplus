@@ -1,0 +1,42 @@
+id: baramegge-treffpunkt
+name: Bar am Egge
+organisation:
+  name: Bar am Egge Quartierbar
+  website: https://baramegge.ch/
+  adresse: Asylstrasse 11, 8032 Zürich
+adapter: manuell
+url: https://baramegge.ch/
+frequenz: monatlich
+entitaet: treffpunkt
+external_id: id
+records:
+  - id: bar-am-egge
+    titel: Bar am Egge
+    beschreibung: >-
+      Quartierbar für Jung und Alt mit Livemusik, Flipperkasten und Dart.
+      Geöffnet Montag bis Samstag 17 bis 24 Uhr. Samstags von 10 bis 12 Uhr
+      Marktcafé mit Naturprodukten vom Hüttenhof.
+    adresse: Asylstrasse 11, 8032 Zürich
+    website: https://baramegge.ch/
+mapping:
+  titel: titel
+  beschreibung: beschreibung
+  adresse: adresse
+  weblokalisierung: website
+  slug:
+    const: bar-am-egge
+  kontakt:
+    object:
+      website: website
+defaults:
+  kategorien: [essen, treffen]
+geo:
+  required: true
+  bounds:
+    min_lat: 47.30
+    max_lat: 47.45
+    min_lon: 8.44
+    max_lon: 8.63
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

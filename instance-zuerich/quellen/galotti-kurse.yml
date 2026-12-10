@@ -1,0 +1,43 @@
+id: galotti-kurse
+name: Kurse und Workshops Galotti
+organisation:
+  name: Galotti Musikwerkstatt
+  website: https://www.galotti.ch/
+  adresse: Hohlstrasse 290, 8004 Zürich
+adapter: crawl
+url: https://www.galotti.ch/kurse/
+frequenz: taeglich
+entitaet: aktivitaet
+external_id: url
+# "Do 10.12.26, 14:30—15:45 → Mit Leila Erdin"; the date line also says
+# "10× ab" for multi-evening courses, which only the first date is taken from
+item_selector: a.course-entry
+selectors:
+  title: .course-entry__title
+  url: ::attr(href)
+  karte_datum: .course-entry__details
+follow:
+  url: url
+  selectors:
+    lead: .page-title__lead::html
+    info: ".content-single-event__col:first-child::html"
+  required: false
+mapping:
+  titel: title
+  weblokalisierung: url
+  beschreibung:
+    join:
+      - path: lead
+        transform: html_text
+      - path: info
+        transform: html_text
+    separator: "\n\n"
+  adresse:
+    const: Galotti Musikwerkstatt, Hohlstrasse 290, 8004 Zürich
+  treffpunkt_id:
+    const: tp_galotti-musikwerkstatt
+defaults:
+  kategorien: [machen, lernen]
+lizenz: urheberrecht-vorbehalten
+bildrechte: keine
+aktiv: true

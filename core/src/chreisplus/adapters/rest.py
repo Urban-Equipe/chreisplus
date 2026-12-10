@@ -263,6 +263,41 @@ def fetch(
     return [row for row in merged if row.get("path") not in dropped]
 
 
+def _attach_included(rows: list[dict[str, Any]], included: Any) -> None:
+    """Resolve JSON:API relationships against the payload's ``included`` list.
+
+    A record that has ``relationships`` gets ``_related.<name>`` set to the
+    attributes of the included resource it points to (a list for to-many
+    relationships), so mappings can read e.g. ``_related.field_image.uri.url``.
+    Payloads without ``included`` are left untouched.
+    """
+    if not isinstance(included, list):
+        return
+    index = {
+        (item.get("type"), item.get("id")): item.get("attributes") or {}
+        for item in included
+        if isinstance(item, dict)
+    }
+    for row in rows:
+        relationships = row.get("relationships")
+        if not isinstance(relationships, dict):
+            continue
+        related: dict[str, Any] = {}
+        for name, rel in relationships.items():
+            data = rel.get("data") if isinstance(rel, dict) else None
+            if isinstance(data, dict):
+                found = index.get((data.get("type"), data.get("id")))
+                if found is not None:
+                    related[name] = found
+            elif isinstance(data, list):
+                items = [index.get((d.get("type"), d.get("id"))) for d in data]
+                items = [item for item in items if item is not None]
+                if items:
+                    related[name] = items
+        if related:
+            row["_related"] = related
+
+
 def _records_page(
     payload: Any, records_path: str
 ) -> tuple[list[dict[str, Any]], int | None]:
@@ -274,6 +309,7 @@ def _records_page(
     if isinstance(meta, dict) and meta.get("error") is True:
         raise ValueError("REST payload error")
     rows = flatten_records(payload, records_path)
+    _attach_included(rows, payload.get("included"))
     total: int | None = None
     if isinstance(meta, dict) and isinstance(meta.get("total"), int):
         total = meta["total"]

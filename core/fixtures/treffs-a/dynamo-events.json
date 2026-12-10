@@ -1,0 +1,435 @@
+{
+ "jsonapi": {
+  "version": "1.0"
+ },
+ "data": [
+  {
+   "type": "node--event",
+   "id": "15f1cf2a-ce42-4e98-8313-e692df4e0fd1",
+   "attributes": {
+    "drupal_internal__nid": 3398,
+    "drupal_internal__vid": 12408,
+    "langcode": "de",
+    "revision_timestamp": "2026-09-02T14:35:29+00:00",
+    "status": true,
+    "title": "Resonance Jam Session - 10.12.2026",
+    "created": "2026-09-02T14:35:21+00:00",
+    "changed": "2026-09-02T14:35:29+00:00",
+    "promote": true,
+    "sticky": false,
+    "default_langcode": true,
+    "revision_translation_affected": true,
+    "path": {
+     "alias": "/veranstaltung/resonance-jam-session-55",
+     "pid": 3976,
+     "langcode": "de"
+    },
+    "publish_on": null,
+    "unpublish_on": null,
+    "content_translation_source": "und",
+    "content_translation_outdated": false,
+    "field_conditions_consent": true,
+    "field_event_date": {
+     "value": "2026-12-10T19:00:00+01:00",
+     "end_value": "2026-12-10T23:00:00+01:00"
+    },
+    "field_event_description": {
+     "value": "<p><strong>Come make some music with us!</strong></p><p>Hey there, we're Resonance! We organise beginner-friendly open jam-sessions and we'd like you to be part of it. Whether you're a seasoned veteran and have jamed with us many times at Planet 5 or have never heard of us, we're more than happy to have you on board!<br><br>The concept is simple: We supply the instruments, you supply the vibes.&nb",
+     "format": "basic_html",
+     "processed": "<p><strong>Come make some music with us!</strong></p><p>Hey there, we're Resonance! We organise beginner-friendly open jam-sessions and we'd like you to be part of it. Whether you're a seasoned veteran and have jamed with us many times at Planet 5 or have never heard of us, we're more than happy to have you on board!<br><br>The concept is simple: We supply the instruments, you supply the vibes.&nb"
+    },
+    "field_event_organizer_email": "info.resonancejams@gmail.com",
+    "field_event_organizer_name": "Resonance Jams",
+    "field_event_organizer_phone": "+41 76 790 09 88",
+    "field_event_organizer_website": {
+     "uri": "https://www.instagram.com/resonancejams/",
+     "resolvable_uri": "https://www.instagram.com/resonancejams/",
+     "title": "",
+     "options": []
+    },
+    "field_event_ticket_link": null,
+    "field_event_ticket_price": "Free Entry <3",
+    "field_event_videos": [
+     {
+      "uri": "https://www.instagram.com/resonancejams/",
+      "resolvable_uri": "https://www.instagram.com/resonancejams/",
+      "title": "",
+      "options": []
+     }
+    ],
+    "field_title": "Resonance Jam Session"
+   },
+   "relationships": {
+    "node_type": {
+     "data": {
+      "type": "node_type--node_type",
+      "id": "74ceba11-d387-42cc-b24e-e0be5cb8e5d8",
+      "meta": {
+       "drupal_internal__target_id": "event"
+      }
+     }
+    },
+    "revision_uid": {
+     "data": null
+    },
+    "uid": {
+     "data": null
+    },
+    "nodehive_space": {
+     "data": [
+      {
+       "type": "nodehive_space--nodehive_space",
+       "id": "5d48c5d4-6a3c-4988-b396-ab7bbcee9a20",
+       "meta": {
+        "drupal_internal__target_id": 1
+       }
+      }
+     ]
+    },
+    "template": {
+     "data": {
+      "type": "node--event",
+      "id": "8a30e18a-35f0-477c-9e98-2c44ac0ba73e",
+      "meta": {
+       "drupal_internal__target_id": 3397
+      }
+     }
+    },
+    "field_categories": {
+     "data": [
+      {
+       "type": "taxonomy_term--event_category",
+       "id": "c858514d-e59e-48ab-9c87-0dbe7fca081f",
+       "meta": {
+        "drupal_internal__target_id": 20
+       }
+      },
+      {
+       "type": "taxonomy_term--event_category",
+       "id": "db7c59c9-59d9-4c3f-a476-3500a686b386",
+       "meta": {
+        "drupal_internal__target_id": 61
+       }
+      },
+      {
+       "type": "taxonomy_term--event_category",
+       "id": "e20c4edf-d1e1-47c7-8657-149bfa0f7976",
+       "meta": {
+        "drupal_internal__target_id": 18
+       }
+      },
+      {
+       "type": "taxonomy_term--event_category",
+       "id": "aaad92cb-6a05-4e08-aba7-14d95fc8fb86",
+       "meta": {
+        "drupal_internal__target_id": 15
+       }
+      },
+      {
+       "type": "taxonomy_term--event_category",
+       "id": "3af2a8a6-8245-49a1-bf3c-5dbe8e292c2a",
+       "meta": {
+        "drupal_internal__target_id": 32
+       }
+      }
+     ]
+    },
+    "field_event_images": {
+     "data": [
+      {
+       "type": "file--file",
+       "id": "49a4913f-a9fa-4b25-b773-8f74757930cd",
+       "meta": {
+        "alt": "Resonance Logo",
+        "title": "",
+        "width": 601,
+        "height": 601,
+        "drupal_internal__target_id": 3893
+       }
+      },
+      {
+       "type": "file--file",
+       "id": "c88530b4-3f72-476a-bc50-176935e401b4",
+       "meta": {
+        "alt": "Symbolic picture of a Resonance Stage",
+        "title": "",
+        "width": 3000,
+        "height": 4000,
+        "drupal_internal__target_id": 3891
+       }
+      },
+      {
+       "type": "file--file",
+       "id": "7183fefd-1edb-4a67-b80a-b6e31a6d65b0",
+       "meta": {
+        "alt": "Crowd at a Resonance Jam",
+        "title": "",
+        "width": 4000,
+        "height": 3000,
+        "drupal_internal__target_id": 3894
+       }
+      },
+      {
+       "type": "file--file",
+       "id": "f8ee0ee5-a1cf-4cb9-a5c3-94acf9e40461",
+       "meta": {
+        "alt": "The Resonance Team with the Resonance Sign",
+        "title": "",
+        "width": 3000,
+        "height": 4000,
+        "drupal_internal__target_id": 3896
+       }
+      }
+     ]
+    },
+    "field_location": {
+     "data": {
+      "type": "taxonomy_term--location",
+      "id": "b10d5b5e-a21c-47d2-861f-3293aa77550b",
+      "meta": {
+       "drupal_internal__target_id": 29
+      }
+     }
+    },
+    "field_paragraphs": {
+     "data": []
+    },
+    "field_stickers": {
+     "data": []
+    },
+    "field_teaser_image_extern": {
+     "data": {
+      "type": "file--file",
+      "id": "df40b9e6-c02a-4f03-897d-a26d78665e94",
+      "meta": {
+       "alt": "Resonance Stage in front of a crowd",
+       "title": "",
+       "width": 4000,
+       "height": 3000,
+       "drupal_internal__target_id": 3890
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "node--event",
+   "id": "67d6a483-2038-47ea-ab14-7b45b5dd7c36",
+   "attributes": {
+    "drupal_internal__nid": 3055,
+    "drupal_internal__vid": 12361,
+    "langcode": "de",
+    "revision_timestamp": "2026-08-26T11:17:43+00:00",
+    "status": true,
+    "title": "Mika Noé (ausverkauft) - 10.12.2026",
+    "created": "2026-04-21T08:02:11+00:00",
+    "changed": "2026-08-26T11:17:43+00:00",
+    "promote": true,
+    "sticky": false,
+    "default_langcode": true,
+    "revision_translation_affected": true,
+    "path": {
+     "alias": "/veranstaltung/mika-noe-ausverkauft",
+     "pid": 3634,
+     "langcode": "de"
+    },
+    "publish_on": null,
+    "unpublish_on": null,
+    "content_translation_source": "und",
+    "content_translation_outdated": false,
+    "field_conditions_consent": true,
+    "field_event_date": {
+     "value": "2026-12-10T19:00:00+01:00",
+     "end_value": "2026-12-10T23:00:00+01:00"
+    },
+    "field_event_description": {
+     "value": "<p><strong>EXIL präsentiert:</strong> Es wird intensiv – nach seiner restlos ausverkauften ersten Tour kommt <strong>Mika Noé</strong> mit neuer Musik und einer emotional aufgeladenen und rohen Liveperformance nach Zürich ins Dynamo und sorgt für zerbrechliche Momente und kraftvolle Arrangements.</p>",
+     "format": "basic_html",
+     "processed": "<p><strong>EXIL präsentiert:</strong> Es wird intensiv – nach seiner restlos ausverkauften ersten Tour kommt <strong>Mika Noé</strong> mit neuer Musik und einer emotional aufgeladenen und rohen Liveperformance nach Zürich ins Dynamo und sorgt für zerbrechliche Momente und kraftvolle Arrangements.</p>"
+    },
+    "field_event_organizer_email": "info@exil.cl",
+    "field_event_organizer_name": "EXIL",
+    "field_event_organizer_phone": "043 366 86 84",
+    "field_event_organizer_website": {
+     "uri": "https://exil.club/",
+     "resolvable_uri": "https://exil.club/",
+     "title": "",
+     "options": []
+    },
+    "field_event_ticket_link": {
+     "uri": "https://www.seetickets.com/ch/event/mika-noe/dynamo/3610060",
+     "resolvable_uri": "https://www.seetickets.com/ch/event/mika-noe/dynamo/3610060",
+     "title": "",
+     "options": []
+    },
+    "field_event_ticket_price": "48.-",
+    "field_event_videos": [
+     {
+      "uri": "https://www.youtube.com/watch?v=Ik-lVb2AjX0&list=RDIk-lVb2AjX0&start_radio=1",
+      "resolvable_uri": "https://www.youtube.com/watch?v=Ik-lVb2AjX0&list=RDIk-lVb2AjX0&start_radio=1",
+      "title": "",
+      "options": []
+     }
+    ],
+    "field_title": "Mika Noé (ausverkauft)"
+   },
+   "relationships": {
+    "node_type": {
+     "data": {
+      "type": "node_type--node_type",
+      "id": "74ceba11-d387-42cc-b24e-e0be5cb8e5d8",
+      "meta": {
+       "drupal_internal__target_id": "event"
+      }
+     }
+    },
+    "revision_uid": {
+     "data": null
+    },
+    "uid": {
+     "data": null
+    },
+    "nodehive_space": {
+     "data": [
+      {
+       "type": "nodehive_space--nodehive_space",
+       "id": "5d48c5d4-6a3c-4988-b396-ab7bbcee9a20",
+       "meta": {
+        "drupal_internal__target_id": 1
+       }
+      }
+     ]
+    },
+    "template": {
+     "data": null
+    },
+    "field_categories": {
+     "data": [
+      {
+       "type": "taxonomy_term--event_category",
+       "id": "c858514d-e59e-48ab-9c87-0dbe7fca081f",
+       "meta": {
+        "drupal_internal__target_id": 20
+       }
+      },
+      {
+       "type": "taxonomy_term--event_category",
+       "id": "e20c4edf-d1e1-47c7-8657-149bfa0f7976",
+       "meta": {
+        "drupal_internal__target_id": 18
+       }
+      }
+     ]
+    },
+    "field_event_images": {
+     "data": [
+      {
+       "type": "file--file",
+       "id": "112ae8ac-04ff-49af-b99f-bfcf2e39a08d",
+       "meta": {
+        "alt": "",
+        "title": "",
+        "width": 4896,
+        "height": 3264,
+        "drupal_internal__target_id": 5599
+       }
+      }
+     ]
+    },
+    "field_location": {
+     "data": {
+      "type": "taxonomy_term--location",
+      "id": "993a5e36-2709-44b0-9fc5-7c2579547093",
+      "meta": {
+       "drupal_internal__target_id": 27
+      }
+     }
+    },
+    "field_paragraphs": {
+     "data": []
+    },
+    "field_stickers": {
+     "data": []
+    },
+    "field_teaser_image_extern": {
+     "data": {
+      "type": "file--file",
+      "id": "122a268c-65b2-45a2-8b56-f7309f3e016c",
+      "meta": {
+       "alt": "",
+       "title": "",
+       "width": 4896,
+       "height": 3264,
+       "drupal_internal__target_id": 5598
+      }
+     }
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "type": "file--file",
+   "id": "df40b9e6-c02a-4f03-897d-a26d78665e94",
+   "attributes": {
+    "drupal_internal__fid": 3890,
+    "langcode": "de",
+    "filename": "WhatsApp Image 2025-07-02 at 17.55.25.jpeg",
+    "uri": {
+     "value": "public://2025-07/WhatsApp Image 2025-07-02 at 17.55.25.jpeg",
+     "url": "/sites/default/files/2025-07/WhatsApp%20Image%202025-07-02%20at%2017.55.25.jpeg"
+    },
+    "filemime": "image/jpeg",
+    "filesize": 570321,
+    "status": true,
+    "created": "2025-07-02T16:23:35+00:00",
+    "changed": "2025-07-02T16:32:53+00:00",
+    "image_style_uri": {
+     "large": "https://dynamo.nodehive.app/sites/default/files/styles/large/public/2025-07/WhatsApp%20Image%202025-07-02%20at%2017.55.25.jpeg?itok=zrHkEkVE"
+    }
+   },
+   "relationships": {
+    "uid": {
+     "data": null,
+     "links": {
+      "self": {
+       "href": "https://dynamo.nodehive.app/jsonapi/file/file/df40b9e6-c02a-4f03-897d-a26d78665e94/relationships/uid"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "file--file",
+   "id": "122a268c-65b2-45a2-8b56-f7309f3e016c",
+   "attributes": {
+    "drupal_internal__fid": 5598,
+    "langcode": "de",
+    "filename": "Mika Noé Pressefoto_(c)Malu Ebenau2.jpg",
+    "uri": {
+     "value": "public://2026-04/Mika Noé Pressefoto_(c)Malu Ebenau2.jpg",
+     "url": "/sites/default/files/2026-04/Mika%20Noe%CC%81%20Pressefoto_%28c%29Malu%20Ebenau2.jpg"
+    },
+    "filemime": "image/jpeg",
+    "filesize": 6641236,
+    "status": true,
+    "created": "2026-04-21T08:05:07+00:00",
+    "changed": "2026-04-21T08:07:06+00:00",
+    "image_style_uri": {
+     "large": "https://dynamo.nodehive.app/sites/default/files/styles/large/public/2026-04/Mika%20Noe%CC%81%20Pressefoto_%28c%29Malu%20Ebenau2.jpg?itok=tpd1xAZk"
+    }
+   },
+   "relationships": {
+    "uid": {
+     "data": null,
+     "links": {
+      "self": {
+       "href": "https://dynamo.nodehive.app/jsonapi/file/file/122a268c-65b2-45a2-8b56-f7309f3e016c/relationships/uid"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "links": {}
+}

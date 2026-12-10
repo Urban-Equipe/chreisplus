@@ -1,0 +1,54 @@
+id: lokal-fluntern
+name: Programm LOKAL Fluntern
+organisation:
+  name: LOKAL Fluntern, Quartiertreff
+  website: https://www.lokalfluntern.ch
+  adresse: Voltastrasse 58, 8044 Zürich
+adapter: crawl
+url: https://www.lokalfluntern.ch/programm
+frequenz: taeglich
+entitaet: aktivitaet
+# Wix events list: one card per date ("10. Dez. 2026, 14:00 – 17:00"); the
+# page repeats each card for the mobile layout, same detail URL
+external_id: url
+item_selector: li[data-hook="events-card"]
+selectors:
+  title: a[data-hook="title"]
+  url: a[data-hook="title"]::attr(href)
+  karte_datum: '[data-hook="ev-short-date-location"]'
+  teaser: ".PLst2a"
+follow:
+  url: url
+  selectors:
+    # <meta property="og:image">, the card only has a 147 px thumbnail
+    image: 'meta[property="og:image"]::attr(content)'
+    karte_datum: '[data-hook="event-full-date"]'
+    ort: '[data-hook="event-full-location"]'
+    detail: '[data-hook="event-description"]::html'
+  required: false
+mapping:
+  titel: title
+  weblokalisierung: url
+  beschreibung:
+    path: detail
+    transform: html_text
+  adresse:
+    const: LOKAL Fluntern, Voltastrasse 58, 8044 Zürich
+  treffpunkt_id:
+    const: tp_lokal-fluntern
+  bilder:
+    path: _media.bilder
+defaults:
+  kategorien: [treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 83886080
+lizenz: urheberrecht-vorbehalten
+bildrechte: urheberrecht-vorbehalten
+aktiv: true
