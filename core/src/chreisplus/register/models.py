@@ -230,6 +230,7 @@ class Source:
     next_link: str | None = None
     adapter_timeout_s: float | None = None
     records: tuple[dict[str, Any], ...] = ()
+    zielgruppen_mapping: dict[str, list[str] | str] | None = None
     exclude: tuple[str, ...] = ()
     # raw external ids whose records are dropped before import
     exclude_ids: frozenset[str] = frozenset()

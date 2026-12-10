@@ -8,6 +8,8 @@ from datetime import datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
+from chreisplus.transform.zielgruppen_map import ZIELGRUPPEN
+
 ZURICH = ZoneInfo("Europe/Zurich")
 MIXED_TIME_TOLERANCE_S = 30 * 60
 
@@ -434,6 +436,7 @@ NAMED_MERGE_KEYS = frozenset(
         "titel",
         "beschreibung",
         "kategorien",
+        "zielgruppen",
         "merkmale",
         "oeffnungszeiten",
         "bilder",
@@ -682,6 +685,14 @@ def merge_documents(survivor: dict, others: list[dict]) -> dict:
                     cats.append(item)
     if cats:
         merged["kategorien"] = sorted(cats)
+    zielgruppen = {
+        item
+        for doc in members
+        for item in (doc.get("zielgruppen") or [])
+        if item in ZIELGRUPPEN
+    }
+    if zielgruppen:
+        merged["zielgruppen"] = sorted(zielgruppen, key=ZIELGRUPPEN.index)
     merkmale = _merge_merkmale(members)
     if merkmale is not None:
         merged["merkmale"] = merkmale
