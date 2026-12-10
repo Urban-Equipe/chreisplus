@@ -88,6 +88,16 @@ def test_werkstaetten_treffpunkte_and_ressourcen_validate():
     assert docs["revamp-it"]["zugang"] == "auf_anfrage"
     assert docs["gz-buchegg-werkstatt"]["ressourcenart"] == "raeume"
     assert docs["quartiertreff-enge-werkstatt"]["kategorien"] == ["machen"]
+    assert docs["gz-buchegg-werkstatt"]["zielgruppen"] == [
+        "jugendliche",
+        "familien",
+        "erwachsene",
+    ]
+    assert docs["gz-hirzenbach-holzwerkstatt"]["zielgruppen"] == [
+        "familien",
+        "erwachsene",
+    ]
+    assert "zielgruppen" not in docs["revamp-it"]
 
 
 def _raw(name: str) -> dict:

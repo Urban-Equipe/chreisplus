@@ -49,6 +49,7 @@ records:
     zugang: frei_nutzbar
     treffpunkt_id: tp_gz-hirzenbach
     kategorien: [machen]
+    zielgruppen: [erwachsene, familien]
   - id: gz-buchegg-werkstatt
     slug: gz-buchegg-werkstatt
     titel: Offene Werkstatt GZ Buchegg
@@ -61,6 +62,7 @@ records:
     zugang: frei_nutzbar
     treffpunkt_id: tp_gz-buchegg
     kategorien: [machen]
+    zielgruppen: [jugendliche, familien, erwachsene]
   - id: quartiertreff-enge-werkstatt
     slug: quartiertreff-enge-werkstatt
     titel: Offene Werkstatt Quartiertreff Enge
@@ -90,6 +92,7 @@ mapping:
   weblokalisierung: website
   ressourcenart: ressourcenart
   zugang: zugang
+  zielgruppen: zielgruppen
   kategorien: kategorien
   slug: slug
   treffpunkt_id: treffpunkt_id
