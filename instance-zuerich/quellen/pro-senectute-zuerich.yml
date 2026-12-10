@@ -46,13 +46,19 @@ mapping:
       - path: zielgruppe
     separator: "\n"
   weblokalisierung: url
+  zielgruppen: zielgruppe
   adresse:
     path: adresse
     transform: nur_adresse
+# the detail page names the audience ("für alle ab 60 Jahren"); Pro Senectute serves older people
+zielgruppen_mapping:
+  '60|Senior|Ältere|Betagte': senioren
+  'Familie|Eltern': familien
 defaults:
   kategorien:
     - machen
     - treffen
+  zielgruppen: [senioren]
 lizenz: urheberrecht-vorbehalten
 bildrechte: keine
 aktiv: true

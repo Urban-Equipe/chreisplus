@@ -26,6 +26,7 @@ records:
     ressourcenart: unterstuetzung
     zugang: auf_anfrage
     kategorien: [treffen]
+    zielgruppen: [kinder]
   - id: caritas-zuerich-markt
     slug: caritas-zuerich-markt
     titel: Caritas-Markt
@@ -49,6 +50,7 @@ mapping:
   ressourcenart: ressourcenart
   zugang: zugang
   kategorien: kategorien
+  zielgruppen: zielgruppen
   slug: slug
 lizenz: urheberrecht-vorbehalten
 bildrechte: keine

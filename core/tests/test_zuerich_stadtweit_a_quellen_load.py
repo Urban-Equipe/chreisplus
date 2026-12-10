@@ -43,6 +43,7 @@ def test_pro_senectute_one_record_per_course_date():
     assert len(qi_gong) == 14
     assert qi_gong[0]["start"] == "2026-08-18T10:00:00+02:00"
     assert qi_gong[0]["ende"] == "2026-08-18T11:00:00+02:00"
+    assert all(doc["zielgruppen"] == ["senioren"] for doc in docs)
     assert "Pilates Zürich GmbH, Friedaustrasse 17" in qi_gong[0]["adresse"]
 
 
@@ -127,3 +128,7 @@ def test_caritas_statisch_loads():
     for row in rows:
         result = transform_record(row, source, INSTANCE, now_iso=NOW)
         assert not isinstance(result, TransformError), result.message
+        tagged = result.document.get("zielgruppen")
+        assert tagged == (
+            ["kinder"] if row["id"] == "caritas-zuerich-patenschaften" else None
+        )
