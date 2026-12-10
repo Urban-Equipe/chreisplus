@@ -49,13 +49,19 @@ def _load_skip_records(raw: dict) -> tuple[SkipRecords, ...]:
     if isinstance(items, dict):
         items = [items]
     for item in items:
-        try:
-            re.compile(item["pattern"])
-        except re.error as exc:
-            raise ValueError(
-                f"skip_records.pattern is not a valid regex: {exc}"
-            ) from exc
-    return tuple(SkipRecords(field=i["field"], pattern=i["pattern"]) for i in items)
+        for key in ("pattern", "notice"):
+            try:
+                re.compile(item.get(key, ""))
+            except re.error as exc:
+                raise ValueError(
+                    f"skip_records.{key} is not a valid regex: {exc}"
+                ) from exc
+    return tuple(
+        SkipRecords(
+            field=i["field"], pattern=i.get("pattern", ""), notice=i.get("notice", "")
+        )
+        for i in items
+    )
 
 
 def _load_split_termine(raw: dict) -> SplitTermine | None:

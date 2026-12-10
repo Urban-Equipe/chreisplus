@@ -115,7 +115,7 @@ def test_reformiert_zuerich_agenda_skips_services_but_keeps_community_events():
     import re
 
     source = load_quelle_file(INSTANCE / "quellen" / "reformiert-zuerich-agenda.yml")
-    rule = next(r for r in source.skip_records if r.field == "texts.title")
+    rule = next(r for r in source.skip_records if r.pattern)
     skip = re.compile(rule.pattern)
     for title in (
         "Gottesdienst am Werktag",
@@ -129,6 +129,7 @@ def test_reformiert_zuerich_agenda_skips_services_but_keeps_community_events():
         "Teamsitzung Kirchenpflege",
         "Vorstandssitzung",
         "Mittagessen für alle !!!AUSGEBUCHT!!!",
+        "Heiligabend-Gottesdienst",
     ):
         assert skip.search(title), title
     for title in (
@@ -139,6 +140,9 @@ def test_reformiert_zuerich_agenda_skips_services_but_keeps_community_events():
         "Sitzungszimmer-Café",
         "Probetag Coworking",
         "Handauflegen",
+        "Heiligabend im Quartier «Friedenslicht»",
+        "Gemeinsam Heiligabend feiern",
+        "Heiligabend mit KLEIN und gross",
         "Innehalten im Advent",
         "Weihnachtsfeier im Riedhof",
         "Adventsfeier für Familien",
@@ -147,3 +151,26 @@ def test_reformiert_zuerich_agenda_skips_services_but_keeps_community_events():
         "Team Bildung und Begegnung",
     ):
         assert not skip.search(title), title
+
+
+def test_reformiert_zuerich_agenda_drops_a_notice_only_for_a_listed_event():
+    from chreisplus.adapters.skip import drop_rows
+    from chreisplus.transform.mapping import get_by_dotted_path
+
+    source = load_quelle_file(INSTANCE / "quellen" / "reformiert-zuerich-agenda.yml")
+    titles = [
+        "Petrina at five",
+        "Keine Petrina at five",
+        "ABGESAGT: «Petrina at five»",
+        "Keine Angst vor Computern",
+        "Abgesagt: Event ohne Original",
+        "Café",
+    ]
+    rows = [{"texts": {"title": title}} for title in titles]
+    kept = drop_rows(rows, source.skip_records, get_by_dotted_path)
+    assert [row["texts"]["title"] for row in kept] == [
+        "Petrina at five",
+        "Keine Angst vor Computern",
+        "Abgesagt: Event ohne Original",
+        "Café",
+    ]

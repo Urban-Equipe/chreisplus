@@ -16,6 +16,7 @@ from selectolax.parser import HTMLParser
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.http import HttpConfig
 from chreisplus.adapters.result import AdapterBatch
+from chreisplus.adapters.skip import drop_rows
 from chreisplus.issues import RecordIssue
 from chreisplus.register.models import (
     CrawlEnrichment,
@@ -162,16 +163,9 @@ def fill_down(
 def skip_records(
     records: list[dict[str, Any]], skip: SkipRecords | tuple[SkipRecords, ...]
 ) -> list[dict[str, Any]]:
-    """Leave out the records whose ``field`` matches the ``pattern``."""
+    """Leave out the records that match a skip rule."""
     skips = (skip,) if isinstance(skip, SkipRecords) else skip
-    patterns = [(item.field, re.compile(item.pattern)) for item in skips]
-    return [
-        record
-        for record in records
-        if not any(
-            pattern.search(str(record.get(field) or "")) for field, pattern in patterns
-        )
-    ]
+    return drop_rows(records, skips, lambda record, field: record.get(field))
 
 
 def split_termine(

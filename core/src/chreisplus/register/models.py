@@ -196,10 +196,15 @@ class SplitTermine:
 
 @dataclass(frozen=True)
 class SkipRecords:
-    """Drop crawled records whose ``field`` matches the regex ``pattern``."""
+    """Drop records whose ``field`` matches the regex ``pattern``.
+
+    Or, with ``notice``, a record whose field starts like a notice ("Keine X")
+    when X is the field of another record of the run.
+    """
 
     field: str
-    pattern: str
+    pattern: str = ""
+    notice: str = ""
 
 
 @dataclass(frozen=True)

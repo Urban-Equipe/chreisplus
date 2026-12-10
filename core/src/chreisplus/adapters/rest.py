@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import calendar
 import json
-import re
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -12,7 +11,8 @@ from zoneinfo import ZoneInfo
 from chreisplus.adapters.files import get_payload
 from chreisplus.adapters.flatten import flatten_records
 from chreisplus.adapters.http import HttpConfig
-from chreisplus.register.models import SkipRecords, Source
+from chreisplus.adapters.skip import drop_rows
+from chreisplus.register.models import Source
 from chreisplus.transform.mapping import get_by_dotted_path
 
 _ZURICH = ZoneInfo("Europe/Zurich")
@@ -254,20 +254,6 @@ def _fetch_numbered_pages(
     raise ValueError("REST paging did not end")
 
 
-def _skip_rows(
-    rows: list[dict[str, Any]], skips: tuple[SkipRecords, ...]
-) -> list[dict[str, Any]]:
-    patterns = [(skip.field, re.compile(skip.pattern)) for skip in skips]
-    return [
-        row
-        for row in rows
-        if not any(
-            pattern.search(str(get_by_dotted_path(row, field) or ""))
-            for field, pattern in patterns
-        )
-    ]
-
-
 def fetch(
     source: Source,
     fixtures_dir: Path,
@@ -301,7 +287,7 @@ def fetch(
         inject = variant.get("inject") or {}
         rows.extend(_inject(item, inject) for item in chunk)
     if source.skip_records:
-        rows = _skip_rows(rows, source.skip_records)
+        rows = drop_rows(rows, source.skip_records, get_by_dotted_path)
     if source.merge is None:
         return _unique_by_path(rows, source.external_id_path)
     merged = _merge_rows(rows, source.merge, source.public_url)

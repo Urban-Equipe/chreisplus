@@ -1439,3 +1439,15 @@ def test_split_termine_chronological_keeps_the_year_of_a_day_that_just_passed():
         records[:1], SplitTermine(liste="datum", key="title"), today=date(2027, 1, 1)
     )
     assert plain[0]["karte_datum"] == "30.12.2027"
+
+
+def test_skip_records_notice_needs_another_record_with_the_rest_of_the_title():
+    records = [
+        {"title": "Yoga"},
+        {"title": "Keine Yoga!"},
+        {"title": "Keine Angst"},
+    ]
+
+    out = skip_records(records, SkipRecords(field="title", notice="(?i)^keine\\s+"))
+
+    assert [row["title"] for row in out] == ["Yoga", "Keine Angst"]
