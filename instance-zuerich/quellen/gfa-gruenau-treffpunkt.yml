@@ -2,10 +2,10 @@ id: gfa-gruenau-treffpunkt
 name: Gesundheitszentrum für das Alter Grünau
 organisation:
   name: Gesundheitszentrum für das Alter Grünau (ehemals Alterszentrum Grünau)
-  website: https://www.stadt-zuerich.ch/gfa-gruenau
+  website: https://www.stadt-zuerich.ch/gesundheitszentren/de/standorte/wohnen-im-alter/gruenau.html
   adresse: Bändlistrasse 10, 8064 Zürich
 adapter: manuell
-url: https://www.stadt-zuerich.ch/gfa-gruenau
+url: https://www.stadt-zuerich.ch/gesundheitszentren/de/standorte/wohnen-im-alter/gruenau.html
 frequenz: monatlich
 entitaet: treffpunkt
 external_id: id
@@ -18,7 +18,7 @@ records:
       Ehemaliges Alterszentrum der Stadt Zürich mit öffentlichem Restaurant,
       Bibliothek und Begegnungsräumen, offen auch für das Quartier.
     adresse: Bändlistrasse 10, 8064 Zürich
-    website: https://www.stadt-zuerich.ch/gfa-gruenau
+    website: https://www.stadt-zuerich.ch/gesundheitszentren/de/standorte/wohnen-im-alter/gruenau.html
 mapping:
   titel: titel
   beschreibung: beschreibung

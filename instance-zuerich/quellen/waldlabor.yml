@@ -18,12 +18,26 @@ selectors:
   karte_datum: .yellow-label:not(.w-condition-invisible)
   teaser: .agenda-list-item-text
   image: img.agenda-list-image::attr(src)
+# every event page carries hidden form fields with the clock and the meeting point
+follow:
+  url: url
+  required: false
+  # a skipped page would turn the meeting point back into the fallback
+  refetch: true
+  selectors:
+    # "14.00–16.15 Uhr"
+    zeit: input[name="Uhrzeit Anlass"]::attr(value)
+    # "Karl-Schmid-Strasse 4, 8006 Zürich, KO2" or "ETH Campus Info ... Stefano-Franscini-Platz 5"
+    adresse: input[name="Treffpunkt"]::attr(value)
 mapping:
   titel: title
   beschreibung: teaser
   weblokalisierung: url
+  # the venue differs per event; the ETH Campus Info is the usual meeting point
   adresse:
-    const: Stefano-Franscini-Platz 5, 8093 Zürich
+    coalesce:
+      - adresse
+      - const: Stefano-Franscini-Platz 5, 8093 Zürich
   bilder:
     path: _media.bilder
 defaults:

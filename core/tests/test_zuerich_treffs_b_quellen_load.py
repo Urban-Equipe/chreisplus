@@ -42,7 +42,7 @@ def test_waldlabor_agenda_items():
     assert source.adapter == "crawl"
     assert source.url == "https://www.waldlabor.ch/agenda"
 
-    rows = fetch(replace(source, url="file:waldlabor-agenda.html"), FIXTURES)
+    rows = fetch(replace(source, url="file:waldlabor/agenda.html"), FIXTURES)
 
     assert len(rows) == 2
     assert rows[0]["title"] == "Buchvernissage: «Globi und der Wald»"
@@ -50,7 +50,13 @@ def test_waldlabor_agenda_items():
     assert rows[0]["image"].startswith("https://cdn.prod.website-files.com/")
     result = transform_record(rows[0], source, INSTANCE, now_iso=NOW)
     assert not isinstance(result, TransformError), result.message
-    assert result.document["start"].startswith("2025-11-26")
+    assert result.document["start"] == "2025-11-26T14:00:00+01:00"
+    assert "Stefano-Franscini-Platz 5" in result.document["adresse"]
+
+    vortrag = transform_record(rows[1], source, INSTANCE, now_iso=NOW)
+    assert not isinstance(vortrag, TransformError), vortrag.message
+    assert vortrag.document["start"] == "2025-11-20T18:00:00+01:00"
+    assert vortrag.document["adresse"].startswith("Karl-Schmid-Strasse 4")
 
 
 def test_manual_treffpunkte_load():
