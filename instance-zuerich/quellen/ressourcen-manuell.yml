@@ -50,6 +50,7 @@ records:
     ressourcenart: wissen
     zugang: auf_anfrage
     kategorien: [lernen]
+    zielgruppen: [erwachsene]
   - id: gemeinschaftszentren
     slug: gemeinschaftszentren
     titel: Gemeinschaftszentren
@@ -74,6 +75,7 @@ records:
     ressourcenart: wissen
     zugang: frei_nutzbar
     kategorien: []
+    zielgruppen: [senioren]
   - id: dynamo
     slug: dynamo
     titel: Jugendkulturhaus Dynamo
@@ -267,6 +269,7 @@ records:
     ressourcenart: unterstuetzung
     zugang: auf_anfrage
     kategorien: []
+    zielgruppen: [senioren]
   - id: sozialhilfeberatung
     slug: sozialhilfeberatung
     titel: Unabhängige Fachstelle für Sozialhilferecht

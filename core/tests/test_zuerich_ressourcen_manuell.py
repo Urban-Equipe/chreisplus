@@ -48,6 +48,10 @@ def test_manuelle_ressourcen_are_citywide_links():
         "https://www.cevizuerich.ch/ueber_uns/ferienhaeuser_und_raeume"
     )
     assert by_slug["erloeser"]["ressourcenart"] == "raeume"
+    assert by_slug["alterswohnen"]["zielgruppen"] == ["senioren"]
+    assert by_slug["home-60"]["zielgruppen"] == ["senioren"]
+    assert by_slug["einfach-besser"]["zielgruppen"] == ["erwachsene"]
+    assert "zielgruppen" not in by_slug["caritas-zuerich"]
     assert by_slug["erloeser-fonds"]["ressourcenart"] == "finanzierung"
     assert by_slug["caritas-zuerich"]["kategorien"] == []
     assert by_slug["heilsarmee-zuerich"]["ressourcenart"] == "unterstuetzung"
