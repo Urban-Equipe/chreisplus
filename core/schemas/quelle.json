@@ -261,6 +261,18 @@
       ]
     },
     "kategorien_mapping": {"type": "object"},
+    "zielgruppen_mapping": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {"enum": ["kinder", "jugendliche", "familien", "erwachsene", "senioren"]},
+          {
+            "type": "array",
+            "items": {"enum": ["kinder", "jugendliche", "familien", "erwachsene", "senioren"]}
+          }
+        ]
+      }
+    },
     "defaults": {"type": "object"},
     "lizenz": {"type": "string"},
     "bildrechte": {"type": "string"},

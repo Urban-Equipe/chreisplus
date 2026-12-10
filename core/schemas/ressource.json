@@ -59,6 +59,11 @@
       "minItems": 0,
       "uniqueItems": true
     },
+    "zielgruppen": {
+      "type": "array",
+      "items": {"enum": ["kinder", "jugendliche", "familien", "erwachsene", "senioren"]},
+      "uniqueItems": true
+    },
     "treffpunkt_id": {"type": ["string", "null"]},
     "lat": {"type": ["number", "null"]},
     "lon": {"type": ["number", "null"]},
