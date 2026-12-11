@@ -283,9 +283,11 @@ function parseWallStart(raw: string | null | undefined): WallStart | null {
     return null;
   }
   const [, year, month, day, hour, minute] = match;
+  // A Zurich midnight start is how sources write an all-day event, as the list reads it.
+  const timed = hour !== undefined && `${hour}:${minute}` !== "00:00";
   return {
     day: `${year}-${month}-${day}`,
-    time: hour !== undefined ? `${hour}:${minute}` : null,
+    time: timed ? `${hour}:${minute}` : null,
   };
 }
 
@@ -326,9 +328,11 @@ function groupAdditions(
   const dated = additions
     .map((addition) => ({ addition, start: parseWallStart(addition.start) }))
     .sort((a, b) => {
-      if (a.start === null || b.start === null) return 0;
-      const ka = `${a.start.day} ${a.start.time ?? "00:00"}`;
-      const kb = `${b.start.day} ${b.start.time ?? "00:00"}`;
+      // Undated entries sort last, so every pair of dated ones compares.
+      const ka =
+        a.start === null ? "~" : `${a.start.day} ${a.start.time ?? ""}`;
+      const kb =
+        b.start === null ? "~" : `${b.start.day} ${b.start.time ?? ""}`;
       return ka < kb ? -1 : ka > kb ? 1 : 0;
     });
 

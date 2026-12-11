@@ -457,6 +457,36 @@ describe("digest layout", () => {
     expect(mail.text).toContain("Aktivitäten im Kreis 5 | wöchentlich");
   });
 
+  it("keeps times in order when undated entries sit between dated ones", () => {
+    const mail = renderDigestMail({
+      ...digestFixtures(),
+      today: "2026-12-11",
+      totalAdditions: 3,
+      additions: [
+        item("Abend", "2026-12-13T19:00:00+01:00"),
+        item("Quartiertreff", null, "treffpunkt"),
+        item("Morgen", "2026-12-13T09:00:00+01:00"),
+      ],
+    });
+
+    expect(mail.text.indexOf("09:00  Morgen")).toBeGreaterThan(-1);
+    expect(mail.text.indexOf("09:00  Morgen")).toBeLessThan(
+      mail.text.indexOf("19:00  Abend"),
+    );
+  });
+
+  it("shows a Zurich midnight start as Ganztags", () => {
+    const mail = renderDigestMail({
+      ...digestFixtures(),
+      today: "2026-12-11",
+      totalAdditions: 1,
+      additions: [item("Markt", "2026-12-13T00:00:00+01:00")],
+    });
+
+    expect(mail.text).toContain("Ganztags  Markt");
+    expect(mail.text).not.toContain("00:00");
+  });
+
   it("lists entries that started before the digest as running, and undated ones by type", () => {
     const mail = renderDigestMail({
       ...digestFixtures(),

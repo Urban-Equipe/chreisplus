@@ -10,6 +10,8 @@ import { cardModel, type PlaceView } from "../liste/card";
 import { compareByTitelDe } from "../liste/sort";
 import type { EntityTypeKey } from "../theme/types";
 import type { JoinedEntity } from "../types";
+import { occurrences } from "../zeit/occurrences";
+import { getZurichParts } from "../zeit/zurich";
 import { assertMailUrl } from "./mail";
 
 export type DigestItem = {
@@ -102,11 +104,34 @@ function placeContext(place: PlaceView | null): string {
   return context.length > 0 ? context : CONTEXT_FALLBACK;
 }
 
+const LOOKAHEAD_MS = 400 * 86_400_000;
+
+function zurichWallIso(instant: Date): string {
+  const p = getZurichParts(instant);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
+}
+
+/**
+ * The occurrence a reader can still go to: for a series its next (or running)
+ * occurrence, not the stored first start. Wall clock in Zurich.
+ */
+function nextStart(entity: JoinedEntity, through: Date): string | null {
+  const next = occurrences(entity, {
+    start: through,
+    end: new Date(through.getTime() + LOOKAHEAD_MS),
+  })[0];
+  return next !== undefined
+    ? zurichWallIso(next.start)
+    : stringField(entity, "start");
+}
+
 function toDigestItem(
   entity: JoinedEntity,
   entities: JoinedEntity[],
   base: string,
   siteOrigin: string,
+  through: Date,
 ): DigestItem {
   const card = cardModel(entity, entities, new Map(), base);
   const sourceUrl = resolveSourceUrl(entity.id, card.quelleHref);
@@ -123,7 +148,7 @@ function toDigestItem(
         : canonicalUrl(card.href, siteOrigin),
     sourceLabel: card.quelleText ?? quelleLinkText(sourceUrl),
     sourceUrl,
-    start: stringField(entity, "start"),
+    start: nextStart(entity, through),
   };
 }
 
@@ -155,7 +180,13 @@ export function selectAdditions(input: SelectAdditionsInput): DigestSelection {
     items: matches
       .slice(0, 10)
       .map(({ entity }) =>
-        toDigestItem(entity, input.entities, input.base, input.siteOrigin),
+        toDigestItem(
+          entity,
+          input.entities,
+          input.base,
+          input.siteOrigin,
+          input.through,
+        ),
       ),
   };
 }

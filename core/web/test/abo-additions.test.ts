@@ -408,4 +408,38 @@ describe("selectAdditions", () => {
       );
     },
   );
+
+  it("dates a weekly series by its next occurrence, not its first start", () => {
+    const weekly = entity({
+      id: "ak_weekly",
+      entitaet: "aktivitaet",
+      slug: "weekly",
+      titel: { de: "Weekly" },
+      start: "2026-09-01T18:00:00+02:00",
+      ende: "2026-09-01T20:00:00+02:00",
+      wiederholung: "FREQ=WEEKLY",
+      first_seen: "2026-09-15T12:00:00+02:00",
+    });
+
+    const result = selectAdditions(buildInput([weekly]));
+
+    // through is 2026-09-30 02:00 Zurich; the next Tuesday is 6 October.
+    expect(result.items[0]?.start).toBe("2026-10-06T18:00");
+  });
+
+  it("keeps a one-off's own start in Zurich wall time", () => {
+    const later = entity({
+      id: "ak_later",
+      entitaet: "aktivitaet",
+      slug: "later",
+      titel: { de: "Later" },
+      start: "2026-10-03T00:00:00+02:00",
+      first_seen: "2026-09-15T12:00:00+02:00",
+    });
+
+    const result = selectAdditions(buildInput([later]));
+
+    expect(result.items[0]?.start).toBe("2026-10-03T00:00");
+    expect(result.items[0]?.typeKey).toBe("aktivitaet");
+  });
 });
