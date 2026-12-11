@@ -419,6 +419,14 @@ records:
     ressourcenart: material
     zugang: frei_nutzbar
     kategorien: [machen]
+  - id: openki
+    slug: openki
+    titel: Openki
+    website: https://openki.net
+    beschreibung: "Offene Plattform für selbstorganisierte Kurse: Wissen teilen, einen Kurs vorschlagen oder freiwillig selbst einen anbieten, kostenlos und gemeinnützig."
+    ressourcenart: unterstuetzung
+    zugang: frei_nutzbar
+    kategorien: [lernen]
 mapping:
   adresse: adresse
   titel: titel
