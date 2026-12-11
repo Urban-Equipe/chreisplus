@@ -1,5 +1,6 @@
 import { Temporal } from "@js-temporal/polyfill";
 
+import { stringField } from "../detail/accessors";
 import { quelleLinkText } from "../detail/format";
 import { canonicalUrl } from "../detail/paths";
 import type { QuartierDef } from "../export/load-config";
@@ -7,16 +8,23 @@ import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
 import { cardModel, type PlaceView } from "../liste/card";
 import { compareByTitelDe } from "../liste/sort";
+import type { EntityTypeKey } from "../theme/types";
 import type { JoinedEntity } from "../types";
+import { occurrences } from "../zeit/occurrences";
+import { openRemainingWindow } from "../zeit/windows";
+import { getZurichParts } from "../zeit/zurich";
 import { assertMailUrl } from "./mail";
 
 export type DigestItem = {
+  typeKey: EntityTypeKey;
   typeLabel: string;
   title: string;
   context: string;
   detailUrl: string;
   sourceLabel: string;
   sourceUrl: string;
+  /** Start as the source wrote it (Zurich wall clock); null when it has none. */
+  start: string | null;
 };
 
 export type DigestSelection = {
@@ -97,16 +105,43 @@ function placeContext(place: PlaceView | null): string {
   return context.length > 0 ? context : CONTEXT_FALLBACK;
 }
 
+const LOOKAHEAD_MS = 400 * 86_400_000;
+
+function zurichWallIso(instant: Date): string {
+  const p = getZurichParts(instant);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
+}
+
+/**
+ * The occurrence a reader can still go to: for a series its next (or running)
+ * occurrence, not the stored first start. Wall clock in Zurich.
+ */
+function nextStart(entity: JoinedEntity, through: Date): string | null {
+  // The near window keeps long daily series cheap; the open window is the
+  // same horizon the list filter keeps an Aktivität for.
+  const next =
+    occurrences(entity, {
+      start: through,
+      end: new Date(through.getTime() + LOOKAHEAD_MS),
+    })[0] ?? occurrences(entity, openRemainingWindow(through))[0];
+  return next !== undefined
+    ? zurichWallIso(next.start)
+    : stringField(entity, "start");
+}
+
 function toDigestItem(
   entity: JoinedEntity,
   entities: JoinedEntity[],
   base: string,
   siteOrigin: string,
+  through: Date,
 ): DigestItem {
   const card = cardModel(entity, entities, new Map(), base);
   const sourceUrl = resolveSourceUrl(entity.id, card.quelleHref);
 
   return {
+    typeKey: card.typeKey,
     typeLabel: card.typeLabel,
     title: card.title,
     context: placeContext(card.place),
@@ -117,6 +152,7 @@ function toDigestItem(
         : canonicalUrl(card.href, siteOrigin),
     sourceLabel: card.quelleText ?? quelleLinkText(sourceUrl),
     sourceUrl,
+    start: nextStart(entity, through),
   };
 }
 
@@ -148,7 +184,13 @@ export function selectAdditions(input: SelectAdditionsInput): DigestSelection {
     items: matches
       .slice(0, 10)
       .map(({ entity }) =>
-        toDigestItem(entity, input.entities, input.base, input.siteOrigin),
+        toDigestItem(
+          entity,
+          input.entities,
+          input.base,
+          input.siteOrigin,
+          input.through,
+        ),
       ),
   };
 }

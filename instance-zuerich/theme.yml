@@ -37,3 +37,10 @@ assets:
       - theme/assets/illustrations/spielen-1.svg
       - theme/assets/illustrations/spielen-2.svg
     treffen: theme/assets/illustrations/treffen-1.svg
+
+# Mail-Abo: the logo travels inside each mail (no remote image), the credit
+# closes every footer.
+mail:
+  logo: theme/assets/logo-mail.png
+  logo_alt: "Chreis+"
+  credit: "Chreisplus ist ein Projekt der Urban Equipe in Kooperation mit dem Sozialdepartement der Stadt Zürich"

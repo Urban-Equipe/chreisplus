@@ -6,6 +6,7 @@ import {
   renderConfirmationMail,
   renderManagementMail,
 } from "./mail";
+import type { MailBrand } from "./mail-brand";
 import { aboAbsoluteUrl } from "./paths";
 import { nextDueAfter } from "./schedule";
 import {
@@ -44,6 +45,7 @@ export type SubscribeDeps = {
   smtpFrom: string;
   validationConfig: SubscribeValidationConfig;
   resolveScope: (filterPath: string) => string;
+  mailBrand?: MailBrand;
 };
 
 export type ConfirmDeps = {
@@ -120,6 +122,7 @@ async function sendConfirmationMail(
     scope: deps.resolveScope(record.filterPath),
     cadence: cadenceLabel(record.frequenz),
     confirmUrl: buildConfirmUrl(deps, token),
+    brand: deps.mailBrand,
   });
   await deps.mail.send({
     from: deps.smtpFrom,
@@ -127,6 +130,7 @@ async function sendConfirmationMail(
     subject: rendered.subject,
     text: rendered.text,
     html: rendered.html,
+    attachments: rendered.attachments,
     messageId: confirmationMessageId(record.id),
   });
 }
@@ -147,6 +151,7 @@ async function sendManagementMail(
   const rendered = renderManagementMail({
     scope: deps.resolveScope(record.filterPath),
     manageUrl: buildManageUrl(deps, token),
+    brand: deps.mailBrand,
   });
   await deps.mail.send({
     from: deps.smtpFrom,
@@ -154,6 +159,7 @@ async function sendManagementMail(
     subject: rendered.subject,
     text: rendered.text,
     html: rendered.html,
+    attachments: rendered.attachments,
     messageId: managementMessageId(record.id),
   });
 }

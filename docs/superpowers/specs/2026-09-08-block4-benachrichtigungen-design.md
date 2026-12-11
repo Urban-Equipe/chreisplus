@@ -298,7 +298,7 @@ Weekly/monthly cadence does not reduce the daily build requirement. Document one
 - lease ownership and stale recovery;
 - SMTP failure leaves boundaries unchanged; success advances rolling state;
 - HTML/plain confirmation, management, and digest content parity;
-- no remote resources, pixels, tracking links, or mail-body images;
+- no remote resources, pixels, or tracking links; the only mail-body image is the instance logo, sent inside the mail as an inline (CID) attachment (changed 2026-12-11);
 - RFC 3464 hard, soft, delayed, malformed, duplicate, and wrong-Abo DSN fixtures;
 - no-final-DSN grace reset and third-consecutive-hard-bounce deletion.
 
