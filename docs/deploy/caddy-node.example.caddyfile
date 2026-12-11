@@ -209,8 +209,17 @@ example.org {
 # : "${SMTP_PASS:?stage-release.sh requires SMTP_PASS for harvest alerts}"
 # : "${SMTP_FROM:?stage-release.sh requires SMTP_FROM for harvest alerts}"
 # export CHREISPLUS_SITE="${CHREISPLUS_SITE:-https://example.org}"
+# # Same default as pipeline-alert.sh, so harvest and pipeline alerts reach one
+# # mailbox. Without it the harvest falls back to its own DEFAULT_ALERT_EMAIL.
+# export PIPELINE_ALERT_EMAIL="${PIPELINE_ALERT_EMAIL:-info@chreis.plus}"
 # 
-# uv run --project "$STAGED/core" chreisplus run --instance "$STAGED/instance" --force
+# # Default deploy crawls every source (--force). HARVEST_DUE_ONLY=1 is the daily
+# # schedule (daily-harvest.sh): chreisplus run without --force, due sources only.
+# HARVEST_ARGS=(--force)
+# if [ "${HARVEST_DUE_ONLY:-}" = "1" ]; then
+#   HARVEST_ARGS=()
+# fi
+# uv run --project "$STAGED/core" chreisplus run --instance "$STAGED/instance" "${HARVEST_ARGS[@]}"
 # 
 # cd "$STAGED/core/web"
 # npm ci                                    # all deps incl. pagefind devDependency for build
