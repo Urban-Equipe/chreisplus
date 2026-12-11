@@ -274,15 +274,33 @@ def _fetch_numbered_pages(
     fixtures_dir: Path,
     http: HttpConfig | None,
 ) -> list[dict[str, Any]]:
-    """Read ``page=1, 2, ...`` until the payload's ``next`` link is empty."""
+    """Read ``page=1, 2, ...`` until the payload says the list is finished.
+
+    A ``next`` link is the usual stop. The Events Calendar has no ``next``;
+    it reports ``total_pages`` or ``total`` at the top of the JSON instead.
+    """
     rows: list[dict[str, Any]] = []
     for number in range(1, _MAX_PAGES + 1):
         page_query = {**query, str(source.page_param): str(number)}
         payload = json.loads(_load_url(source, page_query, fixtures_dir, http))
         chunk, _ = _records_page(payload, str(source.records_path))
         rows.extend(chunk)
-        if not isinstance(payload, dict) or not payload.get("next"):
-            return rows
+        if not isinstance(payload, dict) or payload.get("next"):
+            if not isinstance(payload, dict):
+                return rows
+            continue
+        total_pages = payload.get("total_pages")
+        if isinstance(total_pages, int) and number < total_pages:
+            continue
+        total = payload.get("total")
+        if (
+            not isinstance(total_pages, int)
+            and isinstance(total, int)
+            and chunk
+            and len(rows) < total
+        ):
+            continue
+        return rows
     raise ValueError("REST paging did not end")
 
 

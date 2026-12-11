@@ -6,7 +6,6 @@ organisation:
 adapter: crawl
 url: https://gz-zh.ch/
 frequenz: taeglich
-adapter_timeout_s: 1800
 entitaet: aktivitaet
 external_id: url
 item_selector: article.grid-item

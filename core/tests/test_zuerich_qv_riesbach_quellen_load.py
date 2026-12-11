@@ -35,7 +35,7 @@ def test_qv_riesbach_rows_get_dates_from_the_agenda_year():
     )
     seefeld = starts["Seefeldfest"]
     assert seefeld["start"] == "2026-07-03T00:00:00+02:00"
-    assert seefeld["ende"] == "2026-07-04T00:00:00+02:00"
+    assert seefeld["ende"] == "2026-07-05T00:00:00+02:00"
 
 
 def test_qv_riesbach_full_titles_from_the_agenda_line():

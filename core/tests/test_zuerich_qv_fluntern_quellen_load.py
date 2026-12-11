@@ -46,7 +46,7 @@ def test_qv_fluntern_day_span_and_two_slots():
         "Weihnachtssingen der Schule Fluntern-Heubeeribüel in der Grossen Kirche Fluntern"
     ]
     assert singen["start"] == "2026-12-14T00:00:00+01:00"
-    assert singen["ende"] == "2026-12-16T00:00:00+01:00"
+    assert singen["ende"] == "2026-12-17T00:00:00+01:00"
 
     vortrag = next(
         doc for title, doc in documents.items() if title.startswith("Professoren")

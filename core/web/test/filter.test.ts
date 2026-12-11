@@ -313,6 +313,49 @@ describe("applyFilter", () => {
   const all = [park, parkWithQ, child, ownQ, kueche];
   const byId = indexById(all);
 
+  it("drops an activity whose start has no offset", () => {
+    const now = new Date("2026-11-01T10:00:00+01:00");
+    const floating = entity({
+      id: "ak_float",
+      entitaet: "aktivitaet",
+      start: "2026-10-25T02:00:00",
+    });
+    const current = entity({
+      id: "ak_now",
+      entitaet: "aktivitaet",
+      start: "2026-11-02T18:00:00+01:00",
+    });
+    const allday = entity({
+      id: "ak_day",
+      entitaet: "aktivitaet",
+      start: "2026-11-02",
+    });
+    const pastDay = entity({
+      id: "ak_past_day",
+      entitaet: "aktivitaet",
+      start: "2026-10-31",
+    });
+    const spaced = entity({
+      id: "ak_space",
+      entitaet: "aktivitaet",
+      start: "2026-11-02 18:00:00",
+    });
+    const hits = applyFilter(
+      [floating, current, allday, pastDay, spaced],
+      {
+        typ: "aktivitaet",
+        kategorien: [],
+        quartier: null,
+        kreis: null,
+        zeit: null,
+        page: 1,
+      },
+      indexById([floating, current, allday, pastDay, spaced]),
+      { mount: "liste", now },
+    );
+    expect(hits.map((e) => e.id)).toEqual(["ak_now", "ak_day"]);
+  });
+
   it("ORs category keys and ANDs typ and quartier", () => {
     const food = applyFilter(
       all,
@@ -626,7 +669,6 @@ describe("applyFilter", () => {
       "ak_future",
       "ak_weekly",
       "ak_untimed",
-      "ak_naive",
     ]);
     expect(
       applyFilter(entities, state, byIdLocal, {

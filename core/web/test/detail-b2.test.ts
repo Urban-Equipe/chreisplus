@@ -51,6 +51,27 @@ describe("stripDate (Aktivität type strip)", () => {
     expect(range?.endDate).toBe("Sa 02.01.2027");
   });
 
+  it("shows a midnight end as the day before", () => {
+    const range = stripDate(
+      "2026-12-14T00:00:00+01:00",
+      "2026-12-17T00:00:00+01:00",
+    );
+    expect(range?.date).toBe("Mo 14.12.");
+    expect(range?.endDate).toBe("Mi 16.12.2026");
+    expect(range?.endIso).toBe("2026-12-16T00:00:00+01:00");
+    expect(range?.startTime).toBe("");
+    expect(range?.endTime).toBe("");
+  });
+
+  it("keeps a timed end on the day it is written", () => {
+    const range = stripDate(
+      "2026-12-14T10:00:00+01:00",
+      "2026-12-16T17:00:00+01:00",
+    );
+    expect(range?.endDate).toBe("Mi 16.12.2026");
+    expect(range?.endTime).toBe("17:00");
+  });
+
   it("returns null without any date", () => {
     expect(stripDate(null, null)).toBeNull();
     expect(stripDate("kein Datum", null)).toBeNull();

@@ -4,6 +4,7 @@ organisation:
   name: Stadt Zürich
   website: https://mitwirken.stadt-zuerich.ch
 adapter: ics
+zeitzone: Europe/Zurich
 url: https://mitwirken.stadt-zuerich.ch/meetings/calendar.ics?filter[with_any_date]=all
 public_url: https://mitwirken.stadt-zuerich.ch/meetings
 frequenz: taeglich

@@ -18,7 +18,7 @@ def test_veranstaltungen_quelle_load():
         "https://www.stadt-zuerich.ch/de/aktuell/veranstaltungen.html"
     )
     assert source.frequenz == "taeglich"
-    assert source.adapter_timeout_s == 120
+    assert source.adapter_timeout_s is None
     assert source.external_id_path == "path"
     assert source.records_path == "results"
     assert source.zeitraum is not None

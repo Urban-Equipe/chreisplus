@@ -4,6 +4,7 @@ organisation:
   name: Quartierverein Schwamendingen
   website: https://www.qvs.ch
 adapter: ics
+zeitzone: Europe/Zurich
 url: https://calendar.clubdesk.com/clubdesk/ical/6919/1000239/djEtALvhHU4ZcYKrxPb8OYgaAfdMZ4UWw4zoW_UfqlfwCPU=/basic.ics
 frequenz: taeglich
 entitaet: aktivitaet

@@ -39,6 +39,119 @@ class HttpConfig:
     last_start: dict[str, float] = field(default_factory=dict)
 
 
+class FetchCancelled(Exception):
+    """The runner gave up on this fetch; no further request may go out.
+
+    Deliberately not an OSError/ValueError, so adapters that skip one failed
+    page do not swallow it and keep crawling.
+    """
+
+
+_READ_CHUNK = 64 * 1024
+
+
+class FetchWatch:
+    """Progress and cancellation for one source fetch.
+
+    The runner creates one per fetch and binds it to the worker thread. Every
+    chunk of response data counts as progress; the runner gives up when none
+    arrives for the idle limit and then cancels, so the abandoned worker thread
+    stops before its next request instead of crawling on in the background.
+    """
+
+    def __init__(self, monotonic: Callable[[], float] = time.monotonic) -> None:
+        self._monotonic = monotonic
+        self._cancelled = threading.Event()
+        self._holding = threading.Event()
+        self.last_progress = monotonic()
+
+    def beat(self) -> None:
+        self.last_progress = self._monotonic()
+
+    def hold(self) -> None:
+        """A retry wait is intentional silence. Idle time does not run while held."""
+        self.beat()
+        self._holding.set()
+
+    def release(self) -> None:
+        self.beat()
+        self._holding.clear()
+
+    def cancel(self) -> None:
+        self._cancelled.set()
+
+    @property
+    def cancelled(self) -> bool:
+        return self._cancelled.is_set()
+
+    @property
+    def holding(self) -> bool:
+        return self._holding.is_set()
+
+
+_watch_local = threading.local()
+
+
+def bind_watch(watch: FetchWatch | None) -> None:
+    """Attach ``watch`` to the calling thread's HTTP requests (None detaches)."""
+    _watch_local.watch = watch
+
+
+def _current_watch() -> FetchWatch | None:
+    return getattr(_watch_local, "watch", None)
+
+
+def _check_cancelled() -> None:
+    watch = _current_watch()
+    if watch is not None and watch.cancelled:
+        raise FetchCancelled("fetch cancelled by the runner")
+
+
+def _beat() -> None:
+    watch = _current_watch()
+    if watch is not None:
+        watch.beat()
+
+
+# Cancel is checked between slices, so a long Retry-After still stops once the runner gives up.
+_WAIT_SLICE_S = 5.0
+
+
+def _wait(cfg: HttpConfig, seconds: float) -> None:
+    """Sleep through a retry in slices.
+
+    The watch is held for the whole wait, so the runner's idle limit does not
+    fire during Retry-After. Each slice checks cancel.
+    """
+    watch = _current_watch()
+    if watch is not None:
+        watch.hold()
+    try:
+        left = seconds
+        while left > 0:
+            _check_cancelled()
+            step = min(left, _WAIT_SLICE_S)
+            cfg.sleep(step)
+            left -= step
+    finally:
+        if watch is not None:
+            watch.release()
+
+
+def _read_body(response: Any) -> bytes:
+    """Read the body in chunks, counting each chunk as progress."""
+    chunks: list[bytes] = []
+    while True:
+        _check_cancelled()
+        chunk = response.read(_READ_CHUNK)
+        if not chunk:
+            break
+        chunks.append(chunk)
+        _beat()
+    _beat()
+    return b"".join(chunks)
+
+
 # Budget for one TCP connect when another resolved address is still left to try.
 # A host whose IPv6 address black-holes (qv-hottingen) would otherwise spend the
 # whole read timeout on the dead address and never reach IPv4.
@@ -270,6 +383,7 @@ def _encoded_request_url(url: str) -> str:
 
 
 def _http_get(url: str, cfg: HttpConfig) -> bytes:
+    _check_cancelled()
     host = urlparse(url).hostname or ""
     last = cfg.last_start.get(host)
     if last is not None:
@@ -281,10 +395,13 @@ def _http_get(url: str, cfg: HttpConfig) -> bytes:
     request = Request(_encoded_request_url(url), headers={"User-Agent": cfg.user_agent})
     attempts = cfg.max_retries + 1
     for i in range(attempts):
+        _check_cancelled()
         try:
             with urlopen(request, timeout=cfg.timeout_s) as response:
-                return response.read()
+                return _read_body(response)
         except HTTPError as exc:
+            # the server answered, even if with an error status
+            _beat()
             if exc.code != 429 and not (500 <= exc.code <= 599):
                 raise
             if i == attempts - 1:
@@ -295,7 +412,7 @@ def _http_get(url: str, cfg: HttpConfig) -> bytes:
             )
             if retry_after is not None and retry_after.strip().isdigit():
                 wait = int(retry_after)
-            cfg.sleep(wait)
+            _wait(cfg, wait)
             cfg.last_start[host] = cfg.monotonic()
     raise RuntimeError("unreachable")
 
@@ -308,6 +425,7 @@ def _http_post(url: str, data: dict[str, str], cfg: HttpConfig) -> bytes:
 def _http_post_bytes(
     url: str, body: bytes, content_type: str, cfg: HttpConfig
 ) -> bytes:
+    _check_cancelled()
     host = urlparse(url).hostname or ""
     last = cfg.last_start.get(host)
     if last is not None:
@@ -327,10 +445,13 @@ def _http_post_bytes(
     )
     attempts = cfg.max_retries + 1
     for i in range(attempts):
+        _check_cancelled()
         try:
             with urlopen(request, timeout=cfg.timeout_s) as response:
-                return response.read()
+                return _read_body(response)
         except HTTPError as exc:
+            # the server answered, even if with an error status
+            _beat()
             if exc.code != 429 and not (500 <= exc.code <= 599):
                 raise
             if i == attempts - 1:
@@ -341,6 +462,6 @@ def _http_post_bytes(
             )
             if retry_after is not None and retry_after.strip().isdigit():
                 wait = int(retry_after)
-            cfg.sleep(wait)
+            _wait(cfg, wait)
             cfg.last_start[host] = cfg.monotonic()
     raise RuntimeError("unreachable")

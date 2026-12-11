@@ -4,13 +4,15 @@ organisation:
   name: Zeitgut Nachbarschaftshilfe Zürich Höngg-Wipkingen
   website: https://zeitgut-zuerich.ch
 adapter: rest
-# The Events Calendar (WordPress) REST API: all upcoming events in one page
+# The Events Calendar (WordPress) REST API. Pages are page=1, 2, ... until
+# total_pages. per_page is the page size the API understands.
 url: https://zeitgut-zuerich.ch/wp-json/tribe/events/v1/events
 public_url: https://zeitgut-zuerich.ch/anlass/
 frequenz: taeglich
 entitaet: aktivitaet
 external_id: id
 records_path: events
+page_param: page
 params:
   per_page: 100
 mapping:

@@ -84,4 +84,4 @@ def test_qv_wollishofen_stated_year_and_day_span():
     assert august["start"] == "2026-08-01T00:00:00+02:00"
     markt = by_title["Weihnachtsmarkt"]
     assert markt["start"] == "2026-11-27T00:00:00+01:00"
-    assert markt["ende"] == "2026-11-29T00:00:00+01:00"
+    assert markt["ende"] == "2026-11-30T00:00:00+01:00"

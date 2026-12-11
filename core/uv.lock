@@ -29,7 +29,6 @@ dependencies = [
     { name = "icalendar" },
     { name = "jsonschema" },
     { name = "pyproj" },
-    { name = "pytest" },
     { name = "pyyaml" },
     { name = "selectolax" },
     { name = "shapely" },
@@ -37,6 +36,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "pytest" },
     { name = "ruff" },
 ]
 
@@ -46,14 +46,16 @@ requires-dist = [
     { name = "icalendar", specifier = ">=6.0" },
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "pyproj", specifier = ">=3.6" },
-    { name = "pytest", specifier = ">=8" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "selectolax", specifier = ">=0.4.11" },
     { name = "shapely", specifier = ">=2.0" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "ruff", specifier = ">=0.12" }]
+dev = [
+    { name = "pytest", specifier = ">=8" },
+    { name = "ruff", specifier = ">=0.12" },
+]
 
 [[package]]
 name = "colorama"

@@ -7,7 +7,6 @@ adapter: rest
 url: https://www.stadt-zuerich.ch/stzh/search
 public_url: https://www.stadt-zuerich.ch/de/aktuell/veranstaltungen.html
 frequenz: taeglich
-adapter_timeout_s: 120
 entitaet: aktivitaet
 external_id: path
 records_path: results

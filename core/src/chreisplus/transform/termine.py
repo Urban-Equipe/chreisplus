@@ -316,11 +316,7 @@ def _numeric_span(text: str, dates: list[re.Match[str]]) -> TerminResult | None:
             text[dates[0].end() : dates[1].start()],
             text[dates[1].end() :],
         )
-        return TerminResult(
-            start=_combine(start_date, start_clock),
-            ende=_combine(end_date, end_clock),
-            wiederholung=None,
-        )
+        return _date_span(start_date, end_date, start_clock, end_clock)
     return _clocks_for(text, dates[0].end(), start_date)
 
 
@@ -334,11 +330,7 @@ def _short_year_span(text: str, dates: list[re.Match[str]]) -> TerminResult | No
             text[dates[0].end() : dates[1].start()],
             text[dates[1].end() :],
         )
-        return TerminResult(
-            start=_combine(start_date, start_clock),
-            ende=_combine(end_date, end_clock),
-            wiederholung=None,
-        )
+        return _date_span(start_date, end_date, start_clock, end_clock)
     return _clocks_for(text, dates[0].end(), start_date)
 
 
@@ -374,11 +366,7 @@ def _day_und_named(text: str, match: re.Match[str], today: date) -> TerminResult
     end_date = _safe_date(year, month, int(match.group("end_day")))
     if start_date is None or end_date is None:
         return None
-    return TerminResult(
-        start=_combine(start_date, "00:00"),
-        ende=_combine(end_date, "00:00"),
-        wiederholung=None,
-    )
+    return _date_span(start_date, end_date, None, None)
 
 
 def _day_bis_month(text: str, match: re.Match[str], today: date) -> TerminResult | None:
@@ -388,11 +376,7 @@ def _day_bis_month(text: str, match: re.Match[str], today: date) -> TerminResult
     end_date = _safe_date(year, month, int(match.group("end_day")))
     if start_date is None or end_date is None:
         return None
-    return TerminResult(
-        start=_combine(start_date, "00:00"),
-        ende=_combine(end_date, "00:00"),
-        wiederholung=None,
-    )
+    return _date_span(start_date, end_date, None, None)
 
 
 def _day_range_named(text: str, today: date) -> TerminResult | None:
@@ -415,11 +399,7 @@ def _day_range_named(text: str, today: date) -> TerminResult | None:
         if start_date is None or end_date is None or end_date < start_date:
             return None
         start_clock, end_clock = _span_clocks("", _clock_window(text[match.end() :]))
-        return TerminResult(
-            start=_combine(start_date, start_clock),
-            ende=_combine(end_date, end_clock),
-            wiederholung=None,
-        )
+        return _date_span(start_date, end_date, start_clock, end_clock)
     return None
 
 
@@ -497,11 +477,7 @@ def _named_span(
         if start_date is None or end_date is None:
             return None
         start_clock, end_clock = _span_clocks(gap, text[second_match.end() :])
-        return TerminResult(
-            start=_combine(start_date, start_clock),
-            ende=_combine(end_date, end_clock),
-            wiederholung=None,
-        )
+        return _date_span(start_date, end_date, start_clock, end_clock)
     year = first_year or next((item[3] for item in named[1:] if item[3]), None)
     if year is None:
         # "Die 1. August - Feier 2026": a year stated anywhere beats the roll-forward.
@@ -612,15 +588,36 @@ def _clock_token(match: re.Match[str], text: str) -> bool:
     return re.match(r"\s*\.?\s*[A-Za-zÄÖÜäöü]{3,}", rest) is None
 
 
-def _span_clocks(gap: str, after: str) -> tuple[str, str]:
+def _date_span(
+    start_date: datetime,
+    end_date: datetime,
+    start_clock: str | None,
+    end_clock: str | None,
+) -> TerminResult:
+    """A range with no end clock runs through the named last day.
+
+    Readers treat midnight as the start of that day, so the stored end is the
+    next midnight. A clock written in the text, including 00:00, stays put.
+    """
+    if end_clock is None:
+        end_date += timedelta(days=1)
+        end_clock = "00:00"
+    return TerminResult(
+        start=_combine(start_date, start_clock or "00:00"),
+        ende=_combine(end_date, end_clock),
+        wiederholung=None,
+    )
+
+
+def _span_clocks(gap: str, after: str) -> tuple[str | None, str | None]:
     start_clock = _explicit_time(gap)
     end_clock = _explicit_time(after)
     if start_clock is None and end_clock is not None and end_clock.group("end"):
         # "05.09.2026 – 05.12.2026 14:00 — 18:00": daily hours, not an end clock.
         return end_clock.group("start"), end_clock.group("end")
     return (
-        start_clock.group("start") if start_clock else "00:00",
-        end_clock.group("start") if end_clock else "00:00",
+        start_clock.group("start") if start_clock else None,
+        end_clock.group("start") if end_clock else None,
     )
 
 

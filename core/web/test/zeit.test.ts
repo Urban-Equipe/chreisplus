@@ -493,6 +493,53 @@ describe("occurrences", () => {
     ).toEqual([]);
   });
 
+  it("keeps a date-only start on that Zurich day and drops it once the day has passed", () => {
+    const open = openRemainingWindow(new Date("2026-11-01T10:00:00+01:00"));
+    expect(
+      occurrences(ak({ id: "today", start: "2026-11-01" }), open),
+    ).toHaveLength(1);
+    expect(
+      occurrences(
+        ak({ id: "span", start: "2026-10-31", ende: "2026-11-02" }),
+        open,
+      ),
+    ).toHaveLength(1);
+    expect(occurrences(ak({ id: "past", start: "2026-10-31" }), open)).toEqual(
+      [],
+    );
+    expect(
+      occurrences(ak({ id: "space", start: "2026-11-02 18:00:00" }), open),
+    ).toEqual([]);
+    const weekly = occurrences(
+      ak({
+        id: "weekly",
+        start: "2026-10-26",
+        wiederholung: "FREQ=WEEKLY;BYDAY=MO",
+      }),
+      open,
+    );
+    expect(weekly[0]?.start.toISOString()).toBe("2026-11-01T23:00:00.000Z");
+    const fallBack = occurrences(
+      ak({
+        id: "sundays",
+        start: "2026-10-18",
+        wiederholung: "FREQ=WEEKLY;BYDAY=SU",
+      }),
+      openRemainingWindow(new Date("2026-10-25T23:30:00+01:00")),
+    );
+    expect(fallBack[0]?.start.toISOString()).toBe("2026-10-24T22:00:00.000Z");
+    expect(fallBack[0]?.ende?.toISOString()).toBe("2026-10-25T23:00:00.000Z");
+    expect(
+      seriesEnd(
+        ak({
+          id: "counted",
+          start: "2026-10-26",
+          wiederholung: "FREQ=WEEKLY;BYDAY=MO;COUNT=2",
+        }),
+      )?.lastDay,
+    ).toBe("2026-11-02");
+  });
+
   it("returns [] for a naive start", () => {
     expect(
       occurrences(ak({ id: "ak_3", start: "2026-09-02T18:00:00" }), windowTue),

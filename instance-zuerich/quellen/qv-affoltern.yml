@@ -6,9 +6,6 @@ organisation:
 adapter: crawl
 url: https://portal.zh-affoltern.ch/veranstaltungen.html
 frequenz: taeglich
-# the first run (and any change of the follow selectors) reads every detail
-# page at one request per second
-adapter_timeout_s: 300
 entitaet: aktivitaet
 external_id: url
 item_selector: .mod_eventlist .layout_latest
