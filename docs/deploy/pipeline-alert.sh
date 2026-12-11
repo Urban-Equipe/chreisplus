@@ -2,8 +2,9 @@
 # Shared failure alert for the daily pipeline scripts (daily-harvest.sh,
 # abo-batch.sh). Source it, then call: send_alert "<subject>" "<body>".
 #
-# Mails PIPELINE_ALERT_EMAIL (default info@chreis.plus, the same address as the
-# per-source harvest alerts) from inside the Node container with the regular
+# Mails PIPELINE_ALERT_EMAIL (default info@chreis.plus, the same default
+# stage-release.sh exports for the per-source harvest alerts; set it in the
+# cron environment to change both) from inside the Node container with the regular
 # site login (SMTP_USER / SMTP_FROM), like confirmation mails. The host has no
 # Node. If the container is down, the alert cannot be sent; that is logged.
 #
@@ -46,7 +47,7 @@ JS
 
 # Last lines of a log without the build's long per-page listing.
 alert_log_tail() {
-  grep -v -E '^[0-9:]* *[├└]─' "$1" | tail -"${2:-30}"
+  { grep -v -E '^[0-9:]* *[├└]─' "$1" || true; } | tail -"${2:-30}"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" && "${1:-}" == "--test" ]]; then

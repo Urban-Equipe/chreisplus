@@ -44,7 +44,8 @@ set -e
 printf '%s\n' "$output"
 
 if [[ $status -ne 0 ]]; then
-  summary="$(printf '%s\n' "$output" | grep -E '^\{' | tail -1)"
+  # No JSON line (docker exec or npm failed first) must still send the alert.
+  summary="$(printf '%s\n' "$output" | grep -E '^\{' | tail -1 || true)"
   send_alert "Chreis+ Abo-Batch fehlgeschlagen (Exit $status)" \
     "Der tägliche Abo-Batch auf $(hostname) ist um $(date -u +%FT%TZ) fehlgeschlagen (Exit $status).
 
