@@ -1292,12 +1292,16 @@ def _fetch_with_timeout(
                 raise TimeoutError(
                     f"adapter {source.adapter!r} exceeded the {ADAPTER_CAP_S}s cap"
                 )
-            if idle_left <= 0:
+            # A retry wait holds the clock: Retry-After is not silence.
+            if not watch.holding and idle_left <= 0:
                 raise TimeoutError(
                     f"adapter {source.adapter!r} timed out after {idle_limit}s"
                     " without new data"
                 )
-            done, _ = wait([future], timeout=min(cap_left, idle_left))
+            step = cap_left if watch.holding else min(cap_left, idle_left)
+            if watch.holding:
+                step = min(step, 1.0)
+            done, _ = wait([future], timeout=step)
             if done:
                 return future.result()
     finally:

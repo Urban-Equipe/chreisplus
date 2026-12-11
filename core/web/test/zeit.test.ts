@@ -493,6 +493,25 @@ describe("occurrences", () => {
     ).toEqual([]);
   });
 
+  it("keeps a date-only start on that Zurich day and drops it once the day has passed", () => {
+    const open = openRemainingWindow(new Date("2026-11-01T10:00:00+01:00"));
+    expect(
+      occurrences(ak({ id: "today", start: "2026-11-01" }), open),
+    ).toHaveLength(1);
+    expect(
+      occurrences(
+        ak({ id: "span", start: "2026-10-31", ende: "2026-11-02" }),
+        open,
+      ),
+    ).toHaveLength(1);
+    expect(occurrences(ak({ id: "past", start: "2026-10-31" }), open)).toEqual(
+      [],
+    );
+    expect(
+      occurrences(ak({ id: "space", start: "2026-11-02 18:00:00" }), open),
+    ).toEqual([]);
+  });
+
   it("returns [] for a naive start", () => {
     expect(
       occurrences(ak({ id: "ak_3", start: "2026-09-02T18:00:00" }), windowTue),

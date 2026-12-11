@@ -330,8 +330,18 @@ describe("applyFilter", () => {
       entitaet: "aktivitaet",
       start: "2026-11-02",
     });
+    const pastDay = entity({
+      id: "ak_past_day",
+      entitaet: "aktivitaet",
+      start: "2026-10-31",
+    });
+    const spaced = entity({
+      id: "ak_space",
+      entitaet: "aktivitaet",
+      start: "2026-11-02 18:00:00",
+    });
     const hits = applyFilter(
-      [floating, current, allday],
+      [floating, current, allday, pastDay, spaced],
       {
         typ: "aktivitaet",
         kategorien: [],
@@ -340,7 +350,7 @@ describe("applyFilter", () => {
         zeit: null,
         page: 1,
       },
-      indexById([floating, current, allday]),
+      indexById([floating, current, allday, pastDay, spaced]),
       { mount: "liste", now },
     );
     expect(hits.map((e) => e.id)).toEqual(["ak_now", "ak_day"]);

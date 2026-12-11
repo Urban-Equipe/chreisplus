@@ -5,7 +5,11 @@ import { intervalsOverlap } from "./overlap";
 import { parseInstant } from "./parse-instant";
 import { rruleValue } from "./rrule-value";
 import type { TimeWindow } from "./windows";
-import { floatingFromInstant, instantFromFloating } from "./zurich";
+import {
+  floatingFromInstant,
+  instantFromFloating,
+  zurichMidnight,
+} from "./zurich";
 
 const { rrulestr } = rrule;
 
@@ -26,6 +30,62 @@ export type Occurrence = {
 };
 
 const DAY_MS = 86_400_000;
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function calendarDay(year: number, month: number, day: number): Date | null {
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  if (
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() + 1 !== month ||
+    probe.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return zurichMidnight(year, month, day);
+}
+
+function shiftDay(year: number, month: number, day: number, delta: number) {
+  const shifted = new Date(Date.UTC(year, month - 1, day + delta));
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+  };
+}
+
+/** An all-day start (`YYYY-MM-DD`) covers that Zurich day, end exclusive.
+ * A date-only `ende` is the exclusive last day, the way ICS stores DTEND. */
+function dateOnlyOccurrence(start: string, ende: unknown): Occurrence | null {
+  const match = DATE_ONLY.exec(start);
+  if (match === null) {
+    return null;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const startInstant = calendarDay(year, month, day);
+  if (startInstant === null) {
+    return null;
+  }
+  const endMatch = typeof ende === "string" ? DATE_ONLY.exec(ende) : null;
+  const endYmd =
+    endMatch === null
+      ? shiftDay(year, month, day, 1)
+      : {
+          year: Number(endMatch[1]),
+          month: Number(endMatch[2]),
+          day: Number(endMatch[3]),
+        };
+  let endInstant = calendarDay(endYmd.year, endYmd.month, endYmd.day);
+  if (endInstant === null || endInstant.getTime() <= startInstant.getTime()) {
+    const next = shiftDay(year, month, day, 1);
+    endInstant = calendarDay(next.year, next.month, next.day);
+  }
+  if (endInstant === null) {
+    return null;
+  }
+  return { start: startInstant, ende: endInstant };
+}
 
 /** The repeat shape of an Aktivität: a machine rule plus the first occurrence's end. */
 export type SeriesShape = {
@@ -80,6 +140,15 @@ export function occurrences(
 ): Occurrence[] {
   if (entity.entitaet !== "aktivitaet") {
     return [];
+  }
+
+  if (typeof entity.start === "string") {
+    const allDay = dateOnlyOccurrence(entity.start, entity.ende);
+    if (allDay !== null) {
+      return intervalsOverlap(allDay.start, allDay.ende, window)
+        ? [allDay]
+        : [];
+    }
   }
 
   const start = parseInstant(entity.start);

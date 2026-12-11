@@ -4,7 +4,6 @@ import { effectiveQuartier } from "../geo/effective";
 import type { JoinedEntity } from "../types";
 import { resolveNow } from "../zeit/now";
 import { occurrences } from "../zeit/occurrences";
-import { parseInstant } from "../zeit/parse-instant";
 import {
   type BrowseMount,
   openRemainingWindow,
@@ -120,17 +119,10 @@ export function applyFilter(
     if (
       remainingOpen !== null &&
       entity.entitaet === "aktivitaet" &&
-      typeof entity.start === "string"
+      typeof entity.start === "string" &&
+      occurrences(entity, remainingOpen).length === 0
     ) {
-      const parsed = parseInstant(entity.start);
-      // Date-only starts are all-day events. A clock with no offset is not.
-      if (parsed === null) {
-        if (entity.start.includes("T")) {
-          return false;
-        }
-      } else if (occurrences(entity, remainingOpen).length === 0) {
-        return false;
-      }
+      return false;
     }
     return true;
   });

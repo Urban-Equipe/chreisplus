@@ -884,6 +884,31 @@ def test_adapter_timeout_is_idle_time_not_total_time(
     assert source_by_id(report, "orte")["status"] == "ok"
 
 
+def test_retry_wait_does_not_trip_a_short_idle_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from chreisplus.adapters import http as http_mod
+    from chreisplus.adapters.registry import fetch_batch as real
+
+    instance = seed_instance(tmp_path / "inst")
+
+    def retrying(source, fixtures_dir, http=None, **kwargs):
+        http_mod._wait(http_mod.HttpConfig(sleep=time.sleep), 0.25)
+        return real(source, fixtures_dir, http)
+
+    monkeypatch.setattr("chreisplus.runner.fetch_batch", retrying)
+    write_quelle(
+        instance,
+        "orte.yml",
+        ORTE_YML.replace("aktiv: true", "adapter_timeout_s: 0.1\naktiv: true"),
+    )
+
+    code, report = run(instance, fixtures_dir=FIXTURES, force=True, now=NOW)
+
+    assert code == 0
+    assert source_by_id(report, "orte")["status"] == "ok"
+
+
 def test_adapter_cap_stops_a_fetch_that_never_goes_quiet(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

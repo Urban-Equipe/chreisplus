@@ -62,10 +62,20 @@ class FetchWatch:
     def __init__(self, monotonic: Callable[[], float] = time.monotonic) -> None:
         self._monotonic = monotonic
         self._cancelled = threading.Event()
+        self._holding = threading.Event()
         self.last_progress = monotonic()
 
     def beat(self) -> None:
         self.last_progress = self._monotonic()
+
+    def hold(self) -> None:
+        """A retry wait is intentional silence. Idle time does not run while held."""
+        self.beat()
+        self._holding.set()
+
+    def release(self) -> None:
+        self.beat()
+        self._holding.clear()
 
     def cancel(self) -> None:
         self._cancelled.set()
@@ -73,6 +83,10 @@ class FetchWatch:
     @property
     def cancelled(self) -> bool:
         return self._cancelled.is_set()
+
+    @property
+    def holding(self) -> bool:
+        return self._holding.is_set()
 
 
 _watch_local = threading.local()
@@ -99,23 +113,29 @@ def _beat() -> None:
         watch.beat()
 
 
-# Shorter than the runner's idle limit, so a retry wait keeps counting as progress.
+# Cancel is checked between slices, so a long Retry-After still stops once the runner gives up.
 _WAIT_SLICE_S = 5.0
 
 
 def _wait(cfg: HttpConfig, seconds: float) -> None:
     """Sleep through a retry in slices.
 
-    Each slice counts as progress and checks cancel, so a long Retry-After
-    neither trips the idle limit nor keeps going after the runner gave up.
+    The watch is held for the whole wait, so the runner's idle limit does not
+    fire during Retry-After. Each slice checks cancel.
     """
-    left = seconds
-    while left > 0:
-        _check_cancelled()
-        _beat()
-        step = min(left, _WAIT_SLICE_S)
-        cfg.sleep(step)
-        left -= step
+    watch = _current_watch()
+    if watch is not None:
+        watch.hold()
+    try:
+        left = seconds
+        while left > 0:
+            _check_cancelled()
+            step = min(left, _WAIT_SLICE_S)
+            cfg.sleep(step)
+            left -= step
+    finally:
+        if watch is not None:
+            watch.release()
 
 
 def _read_body(response: Any) -> bytes:
