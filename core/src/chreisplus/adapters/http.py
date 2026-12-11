@@ -99,6 +99,25 @@ def _beat() -> None:
         watch.beat()
 
 
+# Shorter than the runner's idle limit, so a retry wait keeps counting as progress.
+_WAIT_SLICE_S = 5.0
+
+
+def _wait(cfg: HttpConfig, seconds: float) -> None:
+    """Sleep through a retry in slices.
+
+    Each slice counts as progress and checks cancel, so a long Retry-After
+    neither trips the idle limit nor keeps going after the runner gave up.
+    """
+    left = seconds
+    while left > 0:
+        _check_cancelled()
+        _beat()
+        step = min(left, _WAIT_SLICE_S)
+        cfg.sleep(step)
+        left -= step
+
+
 def _read_body(response: Any) -> bytes:
     """Read the body in chunks, counting each chunk as progress."""
     chunks: list[bytes] = []
@@ -373,7 +392,7 @@ def _http_get(url: str, cfg: HttpConfig) -> bytes:
             )
             if retry_after is not None and retry_after.strip().isdigit():
                 wait = int(retry_after)
-            cfg.sleep(wait)
+            _wait(cfg, wait)
             cfg.last_start[host] = cfg.monotonic()
     raise RuntimeError("unreachable")
 
@@ -423,6 +442,6 @@ def _http_post_bytes(
             )
             if retry_after is not None and retry_after.strip().isdigit():
                 wait = int(retry_after)
-            cfg.sleep(wait)
+            _wait(cfg, wait)
             cfg.last_start[host] = cfg.monotonic()
     raise RuntimeError("unreachable")

@@ -278,3 +278,39 @@ def test_cancelled_watch_stops_the_next_request():
     finally:
         bind_watch(None)
     assert H.hits == []
+
+
+def test_retry_wait_counts_as_progress_and_sees_cancel():
+    from chreisplus.adapters.http import FetchCancelled, FetchWatch, bind_watch
+
+    class H(_BodyHandler):
+        hits: ClassVar[list[str]] = []
+
+        def do_GET(self) -> None:
+            if self.path == "/robots.txt":
+                self.send_error(404)
+                return
+            type(self).hits.append(self.path)
+            self.send_response(429)
+            self.send_header("Retry-After", "120")
+            self.end_headers()
+
+    H.hits = []
+    watch = FetchWatch()
+    slices: list[float] = []
+
+    def nap(seconds: float) -> None:
+        slices.append(seconds)
+        watch.cancel()
+
+    bind_watch(watch)
+    try:
+        with _serve(H) as origin, pytest.raises(FetchCancelled):
+            get(
+                f"{origin}/x",
+                HttpConfig(rate_limit_seconds=0, max_retries=1, sleep=nap),
+            )
+    finally:
+        bind_watch(None)
+    assert slices == [5.0]
+    assert H.hits == ["/x"]

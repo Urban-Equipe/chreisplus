@@ -120,11 +120,17 @@ export function applyFilter(
     if (
       remainingOpen !== null &&
       entity.entitaet === "aktivitaet" &&
-      typeof entity.start === "string" &&
-      (parseInstant(entity.start) === null ||
-        occurrences(entity, remainingOpen).length === 0)
+      typeof entity.start === "string"
     ) {
-      return false;
+      const parsed = parseInstant(entity.start);
+      // Date-only starts are all-day events. A clock with no offset is not.
+      if (parsed === null) {
+        if (entity.start.includes("T")) {
+          return false;
+        }
+      } else if (occurrences(entity, remainingOpen).length === 0) {
+        return false;
+      }
     }
     return true;
   });
