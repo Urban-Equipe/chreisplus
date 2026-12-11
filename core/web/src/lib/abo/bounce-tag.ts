@@ -5,8 +5,6 @@ import { ABO_BOUNCE_TTL_MS, type AboKeyRing } from "./token";
 export const BOUNCE_TAG_VERSION = 1;
 export const BOUNCE_TAG_MAC_BYTES = 12;
 export const BOUNCE_TAG_DELIVERY_HASH_BYTES = 8;
-export const BOUNCE_TAG_MAX_LOCAL_OCTETS = 64;
-export const BOUNCE_TAG_MAX_ADDRESS_OCTETS = 254;
 export const BOUNCE_TAG_ISSUED_AT_MAX_SECONDS = 0xffff_ffff;
 
 export type SignBounceTagInput = {
@@ -140,26 +138,6 @@ function unixSeconds(value: Date): number | null {
   return seconds;
 }
 
-function worstCaseBounceTag(keyRing: Pick<AboKeyRing, "current">): string {
-  return signBounceTag(
-    {
-      aboId: "zzzzzzzzzzzzzzz",
-      issuedAt: new Date("2099-01-01T00:00:00.000Z"),
-      expiresAt: new Date("2099-01-15T00:00:00.000Z"),
-      deliveryKey: base64UrlEncode(
-        Buffer.alloc(BOUNCE_TAG_DELIVERY_HASH_BYTES, 0xff),
-      ),
-    },
-    keyRing,
-  );
-}
-
-/** Maximum ASCII octets for ABO_BOUNCE_LOCAL with the current compact tag wire format. */
-export function maxBounceLocalOctets(keyRing: AboKeyRing): number {
-  const tagOctets = Buffer.byteLength(worstCaseBounceTag(keyRing), "utf8");
-  return BOUNCE_TAG_MAX_LOCAL_OCTETS - 1 - tagOctets;
-}
-
 export function signBounceTag(
   input: SignBounceTagInput,
   keyRing: Pick<AboKeyRing, "current">,
@@ -279,65 +257,21 @@ export function verifyBounceTag(
   }
 }
 
-export function describeBounceEnvelopeRejection(
-  local: string,
-  domain: string,
-  tag: string,
-): string | null {
-  if (local === "") {
-    return "empty bounce local part";
-  }
-  if (domain === "") {
-    return "empty bounce domain";
-  }
-  if (tag === "") {
-    return "empty bounce tag";
-  }
-  if (/[\r\n\s@]/.test(local)) {
-    return "bounce local part contains whitespace or at-sign";
-  }
-  if (/[\r\n\s@]/.test(domain)) {
-    return "bounce domain contains whitespace or at-sign";
-  }
-  if (/[\r\n\s@+]/.test(tag)) {
-    return "bounce tag contains whitespace, at-sign, or plus";
-  }
-  const localPart = `${local}+${tag}`;
-  if (Buffer.byteLength(localPart, "utf8") > BOUNCE_TAG_MAX_LOCAL_OCTETS) {
-    return "bounce envelope local part exceeds 64 octets";
-  }
-  const address = `${localPart}@${domain}`;
-  if (Buffer.byteLength(address, "utf8") > BOUNCE_TAG_MAX_ADDRESS_OCTETS) {
-    return "bounce envelope address exceeds 254 octets";
-  }
-  return null;
+/**
+ * Header that carries the signed bounce tag on a digest. The envelope sender
+ * is one fixed address the SMTP account may use, so a DSN is matched to its
+ * Abo and delivery through this header in the returned original headers.
+ */
+export const BOUNCE_TAG_HEADER = "X-Chreisplus-Bounce-Tag";
+
+const HEADER_TAG = /^b1\.[A-Za-z0-9_-]+$/;
+
+/** The tag as a header value, or null if it could not be a valid tag. */
+export function bounceTagHeaderValue(tag: string): string | null {
+  return HEADER_TAG.test(tag) && tag.length <= MAX_TAG_LENGTH ? tag : null;
 }
 
-export function composeBounceEnvelopeAddress(
-  local: string,
-  domain: string,
-  tag: string,
-): string | null {
-  if (describeBounceEnvelopeRejection(local, domain, tag) !== null) {
-    return null;
-  }
-  const localPart = `${local}+${tag}`;
-  return `${localPart}@${domain}`;
-}
-
-export function assertBounceEnvelopeCapacity(
-  local: string,
-  domain: string,
-  keyRing: AboKeyRing,
-): void {
-  const address = composeBounceEnvelopeAddress(
-    local,
-    domain,
-    worstCaseBounceTag(keyRing),
-  );
-  if (address === null) {
-    throw new Error(
-      "ABO_BOUNCE_LOCAL/ABO_BOUNCE_DOMAIN cannot fit a worst-case bounce tag within RFC 5321 limits",
-    );
-  }
+/** Bounce tag from a returned header value, or null if it is not one. */
+export function bounceTagFromHeaderValue(value: string): string | null {
+  return bounceTagHeaderValue(value.trim());
 }

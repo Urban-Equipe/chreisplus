@@ -9,9 +9,9 @@ import {
 import { domainFromEmailAddress, formatSmtpTransportError } from "./batch-smtp";
 import { resetBounceStreakIfGraceElapsed } from "./bounce";
 import {
+  BOUNCE_TAG_HEADER,
+  bounceTagHeaderValue,
   compactDeliveryKey,
-  composeBounceEnvelopeAddress,
-  describeBounceEnvelopeRejection,
   signBounceTag,
 } from "./bounce-tag";
 import { aboScopeHeading, parseAboFilter } from "./canonical-filter";
@@ -94,6 +94,7 @@ export type BatchDeps = {
       html: string;
       messageId: string;
       envelopeFrom?: string;
+      headers?: Record<string, string>;
     }): Promise<void>;
   };
   pollBounces: () => Promise<MailboxSummary>;
@@ -361,21 +362,12 @@ async function processDueAbo(
       },
       deps.keys,
     );
-    const envelopeFrom = composeBounceEnvelopeAddress(
-      deps.bounce.local,
-      deps.bounce.domain,
-      bounceTag,
-    );
-    if (envelopeFrom === null) {
-      const rejection = describeBounceEnvelopeRejection(
-        deps.bounce.local,
-        deps.bounce.domain,
-        bounceTag,
-      );
+    const bounceTagValue = bounceTagHeaderValue(bounceTag);
+    if (bounceTagValue === null) {
       pushAboError(summary, {
         aboId: leased.id,
         class: "SmtpError",
-        detail: rejection ?? "bounce envelope address rejected",
+        detail: "bounce tag header rejected",
       });
       return;
     }
@@ -421,7 +413,11 @@ async function processDueAbo(
           after,
           domainFromEmailAddress(deps.smtpFrom) ?? deps.bounce.domain,
         ),
-        envelopeFrom,
+        // One fixed envelope sender: Infomaniak rejects per-mail plus-tagged
+        // senders with "550 5.7.1 Sender mismatch". DSNs are matched through
+        // the signed tag header instead.
+        envelopeFrom: deps.bounce.address,
+        headers: { [BOUNCE_TAG_HEADER]: bounceTagValue },
       });
     } catch (error) {
       primaryError = {

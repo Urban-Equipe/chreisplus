@@ -299,7 +299,8 @@ describe("createAboMailSender", () => {
       text: "Plain text body",
       html: "<p>HTML body</p>",
       messageId: "<abo-digest-abc123@example.org>",
-      envelopeFrom: "bounce+token@bounce.example.org",
+      envelopeFrom: "bounce@bounce.example.org",
+      headers: { "X-Chreisplus-Bounce-Tag": "b1.token" },
     });
 
     expect(sendMail).toHaveBeenCalledWith({
@@ -309,8 +310,9 @@ describe("createAboMailSender", () => {
       text: "Plain text body",
       html: "<p>HTML body</p>",
       messageId: "<abo-digest-abc123@example.org>",
+      headers: { "X-Chreisplus-Bounce-Tag": "b1.token" },
       envelope: {
-        from: "bounce+token@bounce.example.org",
+        from: "bounce@bounce.example.org",
         to: ["person@example.org"],
       },
     });

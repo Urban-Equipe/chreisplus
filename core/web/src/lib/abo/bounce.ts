@@ -1,6 +1,9 @@
 import { type ParsedMail, simpleParser } from "mailparser";
-import { verifyBounceTag } from "./bounce-tag";
-import type { AboBounceConfig } from "./env";
+import {
+  BOUNCE_TAG_HEADER,
+  bounceTagFromHeaderValue,
+  verifyBounceTag,
+} from "./bounce-tag";
 import type { AboKeyRing } from "./token";
 import type { AboBounceApplyResult, AboBounceResetResult } from "./types";
 
@@ -22,7 +25,6 @@ export type BounceMessage = {
 };
 
 export type ProcessBounceDeps = {
-  bounce: AboBounceConfig;
   keys: AboKeyRing;
   now: () => Date;
   pb: {
@@ -40,7 +42,7 @@ export type BounceResult = {
   action?: "incremented" | "duplicate" | "deleted_abo" | "rejected";
 };
 
-export type EnvelopeTokenResult = string | null | { kind: "conflict" };
+export type BounceTokenResult = string | null | { kind: "conflict" };
 
 const HARD_STATUS = /^5\.\d+\.\d+$/;
 const SOFT_STATUS = /^4\.\d+\.\d+$/;
@@ -399,80 +401,50 @@ export async function classifyDeliveryStatus(
   return parseStrictDeliveryStatus(deliveryStatusParts[0]);
 }
 
-export function extractBounceToken(
-  address: string,
-  bounce: AboBounceConfig,
-): string | null {
-  const at = address.lastIndexOf("@");
-  if (at <= 0) {
-    return null;
-  }
+/** DSN parts that return the original message or its header section. */
+const RETURNED_MESSAGE_TYPES = new Set([
+  "message/rfc822",
+  "message/global",
+  "text/rfc822-headers",
+  "message/rfc822-headers",
+  "message/global-headers",
+]);
 
-  const local = address.slice(0, at);
-  const domain = address.slice(at + 1).toLowerCase();
-  if (domain !== bounce.domain) {
-    return null;
-  }
-
-  const prefix = `${bounce.local}+`;
-  if (!local.startsWith(prefix) || local.length <= prefix.length) {
-    return null;
-  }
-
-  return local.slice(prefix.length);
+function returnedBounceTagValues(part: Buffer): string[] {
+  const text = part.toString("utf8").replace(/\r\n/g, "\n");
+  const blank = text.search(/\n[ \t]*\n/);
+  const headerSection = blank === -1 ? text : text.slice(0, blank);
+  const name = `${BOUNCE_TAG_HEADER.toLowerCase()}:`;
+  return unfoldHeaderBlock(headerSection)
+    .split("\n")
+    .filter((line) => line.toLowerCase().startsWith(name))
+    .map((line) => line.slice(name.length).trim());
 }
 
-function collectHeaderAddresses(value: unknown): string[] {
-  if (value === undefined || value === null) {
-    return [];
-  }
-
-  if (typeof value === "string") {
-    return [value];
-  }
-
-  if (Array.isArray(value)) {
-    return value.flatMap((entry) => collectHeaderAddresses(entry));
-  }
-
-  if (typeof value === "object") {
-    if (
-      "address" in value &&
-      typeof (value as { address?: unknown }).address === "string"
-    ) {
-      return [(value as { address: string }).address];
-    }
-
-    if (
-      "value" in value &&
-      Array.isArray((value as { value?: unknown }).value)
-    ) {
-      return collectHeaderAddresses((value as { value: unknown[] }).value);
-    }
-  }
-
-  return [];
-}
-
-function collectEnvelopeAddresses(parsed: ParsedMail): string[] {
-  return [
-    ...collectHeaderAddresses(parsed.headers.get("delivered-to")),
-    ...collectHeaderAddresses(parsed.headers.get("x-original-to")),
-    ...collectHeaderAddresses(parsed.headers.get("envelope-to")),
-  ];
-}
-
-export async function extractEnvelopeBounceToken(
+/**
+ * Signed bounce tag from the original digest headers that the DSN returns
+ * (as message/rfc822 or text/rfc822-headers). The envelope sender is one fixed
+ * address, so the returned tag header is the only correlation.
+ */
+export async function extractReturnedBounceToken(
   raw: Buffer,
-  bounce: AboBounceConfig,
-): Promise<EnvelopeTokenResult> {
+): Promise<BounceTokenResult> {
   const parsed = await parseMail(raw);
   const tokens = new Set<string>();
 
-  for (const address of collectEnvelopeAddresses(parsed)) {
-    const token = extractBounceToken(address, bounce);
-    if (token !== null) {
-      tokens.add(token);
+  for (const attachment of parsed.attachments ?? []) {
+    const contentType = attachment.contentType?.toLowerCase() ?? "";
+    if (!RETURNED_MESSAGE_TYPES.has(contentType) || !attachment.content) {
+      continue;
+    }
+    const content = Buffer.isBuffer(attachment.content)
+      ? attachment.content
+      : Buffer.from(attachment.content);
+    for (const value of returnedBounceTagValues(content)) {
+      const token = bounceTagFromHeaderValue(value);
+      if (token !== null) {
+        tokens.add(token);
+      }
     }
   }
 
@@ -507,10 +479,7 @@ export async function processBounceMessage(
     return { outcome: "quarantined", disposition: "quarantine" };
   }
 
-  const tokenResult = await extractEnvelopeBounceToken(
-    message.raw,
-    deps.bounce,
-  );
+  const tokenResult = await extractReturnedBounceToken(message.raw);
   if (
     tokenResult === null ||
     (typeof tokenResult === "object" && tokenResult.kind === "conflict")

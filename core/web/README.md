@@ -141,14 +141,15 @@ They require the shared PocketBase/SMTP variables above plus:
 
 - `CHREISPLUS_SITE` — required in production for signed links and digest URLs
 - `ABO_HMAC_CURRENT_KID`, `ABO_HMAC_CURRENT_SECRET` — sign confirmation,
-  management, unsubscribe, and bounce-envelope tokens (min. 32 bytes)
+  management, unsubscribe, and bounce tags (min. 32 bytes)
 - optional `ABO_HMAC_PREVIOUS_KID`, `ABO_HMAC_PREVIOUS_SECRET` — accept links
   signed with the previous key during rotation; remove both after retirement
 - `ABO_RATE_LIMIT_SALT` — hashed IP salt for `POST /de/abo/anmelden/` (required
   in production)
-- `ABO_BOUNCE_LOCAL`, `ABO_BOUNCE_DOMAIN` — envelope return address for digest
-  delivery (`local@domain`); operate a dedicated TLS mailbox with catch-all on
-  that domain for DSN correlation
+- `ABO_BOUNCE_LOCAL`, `ABO_BOUNCE_DOMAIN` — fixed envelope sender for digest
+  delivery (`local@domain`), a dedicated TLS mailbox that receives the DSNs;
+  `SMTP_USER` must be allowed to send with it. DSNs are matched through the
+  signed `X-Chreisplus-Bounce-Tag` header they return
 - `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASS`, `IMAP_TLS` — poll the DSN
   mailbox; production requires `IMAP_TLS=true`
 - optional `PB_URL`, optional `CHREISPLUS_BASE` (must match Caddy matchers and

@@ -97,7 +97,6 @@ function buildBatchDeps(
           processBounceMessage(
             { raw: message.raw },
             {
-              bounce: env.bounce,
               keys: env.keys,
               now: deps.now,
               pb,

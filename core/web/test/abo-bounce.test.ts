@@ -5,8 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   BOUNCE_GRACE_MS,
   classifyDeliveryStatus,
-  extractBounceToken,
-  extractEnvelopeBounceToken,
+  extractReturnedBounceToken,
   processBounceMessage,
   resetBounceStreakIfGraceElapsed,
 } from "../src/lib/abo/bounce";
@@ -25,11 +24,6 @@ const NOW = new Date("2026-09-08T10:00:00.000Z");
 const KEYS = {
   current: { id: "k2", secret: "b".repeat(64) },
   previous: { id: "k1", secret: "a".repeat(64) },
-};
-const BOUNCE = {
-  local: "bounce",
-  domain: "bounce.example.org",
-  address: "bounce@bounce.example.org",
 };
 const ABO_ID = "abcdefghijklmno";
 const DELIVERY_KEY = compactDeliveryKey(
@@ -68,21 +62,14 @@ function signBounceToken(
   );
 }
 
-function bounceAddress(token: string): string {
-  return `${BOUNCE.local}+${token}@${BOUNCE.domain}`;
-}
-
 function tokenizedFixture(
   token: string,
-  envelopeOverrides: Record<string, string> = {},
+  returnedType = "message/rfc822",
 ): Buffer {
-  const address = bounceAddress(token);
-  let source = readFixture("final-with-token.eml")
+  const source = readFixture("final-with-token.eml")
     .toString("utf8")
-    .replaceAll("{{ENVELOPE_ADDRESS}}", address);
-  for (const [key, value] of Object.entries(envelopeOverrides)) {
-    source = source.replaceAll(key, value);
-  }
+    .replaceAll("{{BOUNCE_TAG}}", token)
+    .replaceAll("{{RETURNED_TYPE}}", returnedType);
   return Buffer.from(source);
 }
 
@@ -100,7 +87,6 @@ function makeDeps(
   } = {},
 ) {
   return {
-    bounce: BOUNCE,
     keys: KEYS,
     now: () => overrides.now ?? NOW,
     pb: {
@@ -247,51 +233,71 @@ describe("classifyDeliveryStatus", () => {
   });
 });
 
-describe("extractEnvelopeBounceToken", () => {
-  it("extracts exactly one token from delivery envelope headers", async () => {
+describe("extractReturnedBounceToken", () => {
+  it("extracts the tag from the returned message/rfc822 headers", async () => {
     const token = signBounceToken(ABO_ID, DELIVERY_KEY);
     await expect(
-      extractEnvelopeBounceToken(tokenizedFixture(token), BOUNCE),
+      extractReturnedBounceToken(tokenizedFixture(token)),
     ).resolves.toBe(token);
   });
 
-  it("ignores visible To and requires envelope headers", async () => {
+  it("extracts the tag from returned text/rfc822-headers", async () => {
     const token = signBounceToken(ABO_ID, DELIVERY_KEY);
-    const onlyVisibleTo = Buffer.from(
-      tokenizedFixture(token)
-        .toString("utf8")
-        .replace(/^Delivered-To:.*$/m, "")
-        .replace(/^X-Original-To:.*$/m, "")
-        .replace(/^Envelope-To:.*$/m, ""),
-    );
     await expect(
-      extractEnvelopeBounceToken(onlyVisibleTo, BOUNCE),
-    ).resolves.toBeNull();
+      extractReturnedBounceToken(
+        tokenizedFixture(token, "text/rfc822-headers"),
+      ),
+    ).resolves.toBe(token);
   });
 
-  it("quarantines conflicting envelope tokens", async () => {
+  it("reads a folded tag header", async () => {
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
+    const folded = Buffer.from(
+      tokenizedFixture(token)
+        .toString("utf8")
+        .replace(
+          `X-Chreisplus-Bounce-Tag: ${token}`,
+          `x-chreisplus-bounce-tag:\r\n ${token}`,
+        ),
+    );
+    await expect(extractReturnedBounceToken(folded)).resolves.toBe(token);
+  });
+
+  it("ignores a tag outside the returned original headers", async () => {
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
+    const outerOnly = Buffer.from(
+      `X-Chreisplus-Bounce-Tag: ${token}\r\n${tokenizedFixture(token)
+        .toString("utf8")
+        .replace(/^X-Chreisplus-Bounce-Tag:.*\r?\n/m, "")}`,
+    );
+    await expect(extractReturnedBounceToken(outerOnly)).resolves.toBeNull();
+  });
+
+  it("ignores a tag that only appears in the returned body", async () => {
+    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
+    const bodyOnly = Buffer.from(
+      tokenizedFixture(token)
+        .toString("utf8")
+        .replace(/^X-Chreisplus-Bounce-Tag:.*\r?\n/m, "")
+        .replace("Digest body omitted.", `X-Chreisplus-Bounce-Tag: ${token}`),
+    );
+    await expect(extractReturnedBounceToken(bodyOnly)).resolves.toBeNull();
+  });
+
+  it("quarantines conflicting returned tags", async () => {
     const tokenA = signBounceToken(ABO_ID, DELIVERY_KEY);
     const tokenB = signBounceToken(ABO_ID_B, DELIVERY_KEY);
     const conflicting = Buffer.from(
-      readFixture("final-with-token.eml")
+      tokenizedFixture(tokenA)
         .toString("utf8")
-        .replace(/^Delivered-To:.*$/m, `Delivered-To: ${bounceAddress(tokenA)}`)
         .replace(
-          /^X-Original-To:.*$/m,
-          `X-Original-To: ${bounceAddress(tokenA)}`,
-        )
-        .replace(/^Envelope-To:.*$/m, `Envelope-To: ${bounceAddress(tokenB)}`),
+          `X-Chreisplus-Bounce-Tag: ${tokenA}`,
+          `X-Chreisplus-Bounce-Tag: ${tokenA}\r\nX-Chreisplus-Bounce-Tag: ${tokenB}`,
+        ),
     );
-    await expect(
-      extractEnvelopeBounceToken(conflicting, BOUNCE),
-    ).resolves.toEqual({ kind: "conflict" });
-  });
-});
-
-describe("extractBounceToken", () => {
-  it("extracts a signed bounce token from the configured plus address", () => {
-    const token = signBounceToken(ABO_ID, DELIVERY_KEY);
-    expect(extractBounceToken(bounceAddress(token), BOUNCE)).toBe(token);
+    await expect(extractReturnedBounceToken(conflicting)).resolves.toEqual({
+      kind: "conflict",
+    });
   });
 });
 

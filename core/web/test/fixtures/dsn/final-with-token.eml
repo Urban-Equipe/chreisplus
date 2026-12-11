@@ -1,7 +1,7 @@
 Return-Path: <MAILER-DAEMON@mail.example.org>
-Delivered-To: {{ENVELOPE_ADDRESS}}
-X-Original-To: {{ENVELOPE_ADDRESS}}
-Envelope-To: {{ENVELOPE_ADDRESS}}
+Delivered-To: bounce@bounce.example.org
+X-Original-To: bounce@bounce.example.org
+Envelope-To: bounce@bounce.example.org
 From: Mail Delivery System <MAILER-DAEMON@mail.example.org>
 To: visible-recipient@example.org
 Subject: Undelivered Mail Returned to Sender
@@ -24,8 +24,10 @@ Action: failed
 Status: 5.1.1
 
 --dsn-token
-Content-Type: message/rfc822
+Content-Type: {{RETURNED_TYPE}}
 
+Message-ID: <abo-digest-abcdefghijklmno-2026-09-01T10-00-00.000Z@example.org>
+X-Chreisplus-Bounce-Tag: {{BOUNCE_TAG}}
 From: noreply@example.org
 To: subscriber@example.org
 Subject: Neu in: Aktivitäten

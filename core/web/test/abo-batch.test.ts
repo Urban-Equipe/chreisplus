@@ -9,7 +9,7 @@ import {
   MAX_BUILD_AGE_MS,
   runAboBatch,
 } from "../src/lib/abo/batch";
-import { verifyBounceTag } from "../src/lib/abo/bounce-tag";
+import { BOUNCE_TAG_HEADER, verifyBounceTag } from "../src/lib/abo/bounce-tag";
 import type { AboMailMessage, AboMailSender } from "../src/lib/abo/mail";
 import { nextDueAfter } from "../src/lib/abo/schedule";
 import { verifyAboToken } from "../src/lib/abo/token";
@@ -438,7 +438,7 @@ describe("runAboBatch", () => {
     expect(pb.releaseLease).not.toHaveBeenCalled();
   });
 
-  it("uses deterministic Message-ID and compact bounce envelope for the comparison window", async () => {
+  it("uses deterministic Message-ID, a fixed envelope sender, and a signed tag header", async () => {
     const store = makeStore([confirmedRecord()]);
     const sent: AboMailMessage[] = [];
     const mail = {
@@ -463,16 +463,11 @@ describe("runAboBatch", () => {
     );
     expect(sent).toHaveLength(1);
     expect(sent[0]?.messageId).toBe(expectedMessageId);
-    expect(sent[0]?.envelopeFrom).toMatch(
-      new RegExp(`^${BOUNCE.local}\\+b1\\.`),
-    );
-    const tag = sent[0]?.envelopeFrom?.slice(
-      BOUNCE.local.length + 1,
-      sent[0]?.envelopeFrom?.indexOf("@"),
-    );
+    expect(sent[0]?.envelopeFrom).toBe(BOUNCE.address);
+    const tag = sent[0]?.headers?.[BOUNCE_TAG_HEADER];
     expect(tag).toBeTruthy();
     if (!tag) {
-      throw new Error("expected bounce tag");
+      throw new Error("expected bounce tag header");
     }
     const verified = verifyBounceTag(tag, KEYS, NOW);
     expect(verified.ok).toBe(true);
@@ -480,9 +475,6 @@ describe("runAboBatch", () => {
       expect(verified.payload.aboId).toBe(PRIMARY_ABO_ID);
       expect(verified.payload.deliveryKey).toBe(deliveryKey);
     }
-    expect(
-      Buffer.byteLength(sent[0]?.envelopeFrom ?? "", "utf8"),
-    ).toBeLessThanOrEqual(254);
   });
 
   it("keeps the same Message-ID across batch runs with different build instants", async () => {
@@ -1210,24 +1202,6 @@ describe("runAboBatch", () => {
     expect(summary.ok).toBe(false);
     expect(summary.skippedLease).toBe(0);
     expect(mail.send).not.toHaveBeenCalled();
-  });
-
-  it("keeps generated bounce envelope within RFC 5321 limits for batch delivery", async () => {
-    const store = makeStore([confirmedRecord()]);
-    const sent: AboMailMessage[] = [];
-    const mail = {
-      send: vi.fn(async (message: AboMailMessage) => {
-        sent.push(message);
-      }),
-    };
-    const deps = makeDeps(store, { mail, entities: [entity()] });
-
-    await runAboBatch(deps);
-
-    const envelopeFrom = sent[0]?.envelopeFrom ?? "";
-    const localPart = envelopeFrom.split("@")[0] ?? "";
-    expect(Buffer.byteLength(localPart, "utf8")).toBeLessThanOrEqual(64);
-    expect(Buffer.byteLength(envelopeFrom, "utf8")).toBeLessThanOrEqual(254);
   });
 });
 

@@ -1,8 +1,4 @@
 import { parseSiteOrigin } from "../detail/site";
-import {
-  assertBounceEnvelopeCapacity,
-  maxBounceLocalOctets,
-} from "./bounce-tag";
 import { readBasePath } from "./paths";
 import type { AboKeyRing } from "./token";
 
@@ -151,7 +147,10 @@ function readPublicOrigin(
   return "http://127.0.0.1:4321";
 }
 
-function assertBounceLocalPart(raw: string, keyRing: AboKeyRing): string {
+/** RFC 5321 local-part limit. The bounce address carries no per-mail tag. */
+const MAX_BOUNCE_LOCAL_OCTETS = 64;
+
+function assertBounceLocalPart(raw: string): string {
   const local = raw.trim();
   if (local === "") {
     throw new Error("ABO_BOUNCE_LOCAL must not be empty");
@@ -168,10 +167,9 @@ function assertBounceLocalPart(raw: string, keyRing: AboKeyRing): string {
   if (localOctets !== local.length) {
     throw new Error("ABO_BOUNCE_LOCAL must be ASCII (one octet per character)");
   }
-  const maxLocalOctets = maxBounceLocalOctets(keyRing);
-  if (localOctets > maxLocalOctets) {
+  if (localOctets > MAX_BOUNCE_LOCAL_OCTETS) {
     throw new Error(
-      `ABO_BOUNCE_LOCAL must be at most ${maxLocalOctets} ASCII bytes with the current compact bounce tag format`,
+      `ABO_BOUNCE_LOCAL must be at most ${MAX_BOUNCE_LOCAL_OCTETS} ASCII bytes`,
     );
   }
   if (local.includes(".") && BOUNCE_HOSTNAME.test(local.toLowerCase())) {
@@ -282,13 +280,9 @@ export function readAboEnv(
     ...(previous ? { previous } : {}),
   };
 
-  const bounceLocal = assertBounceLocalPart(
-    env.ABO_BOUNCE_LOCAL as string,
-    keys,
-  );
+  const bounceLocal = assertBounceLocalPart(env.ABO_BOUNCE_LOCAL as string);
   const bounceDomain = assertBounceDomain(env.ABO_BOUNCE_DOMAIN as string);
   const bounceAddress = composeBounceAddress(bounceLocal, bounceDomain);
-  assertBounceEnvelopeCapacity(bounceLocal, bounceDomain, keys);
 
   return {
     pb: {

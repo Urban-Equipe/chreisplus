@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  assertBounceEnvelopeCapacity,
   BOUNCE_TAG_ISSUED_AT_MAX_SECONDS,
-  BOUNCE_TAG_MAX_ADDRESS_OCTETS,
-  BOUNCE_TAG_MAX_LOCAL_OCTETS,
+  bounceTagFromHeaderValue,
+  bounceTagHeaderValue,
   compactDeliveryKey,
-  composeBounceEnvelopeAddress,
-  describeBounceEnvelopeRejection,
-  maxBounceLocalOctets,
   signBounceTag,
   verifyBounceTag,
 } from "../src/lib/abo/bounce-tag";
@@ -110,7 +106,7 @@ describe("compact bounce tag", () => {
     });
   });
 
-  it("keeps composed envelope addresses within RFC 5321 limits", () => {
+  it("round-trips the tag through the bounce tag header", () => {
     const deliveryKey = compactDeliveryKey(ABO_ID, AFTER, BUILD);
     const tag = signBounceTag(
       {
@@ -121,24 +117,17 @@ describe("compact bounce tag", () => {
       },
       KEYS,
     );
-    const address = composeBounceEnvelopeAddress(
-      "bounce",
-      "bounce.example.org",
-      tag,
-    );
-    expect(address).not.toBeNull();
-    expect(Buffer.byteLength(address ?? "", "utf8")).toBeLessThanOrEqual(
-      BOUNCE_TAG_MAX_ADDRESS_OCTETS,
-    );
-    expect(
-      Buffer.byteLength(address?.split("@")[0] ?? "", "utf8"),
-    ).toBeLessThanOrEqual(BOUNCE_TAG_MAX_LOCAL_OCTETS);
+    expect(bounceTagHeaderValue(tag)).toBe(tag);
+    expect(bounceTagFromHeaderValue(` ${tag}\t`)).toBe(tag);
   });
 
-  it("validates worst-case bounce envelope capacity at startup", () => {
-    expect(() =>
-      assertBounceEnvelopeCapacity("bounce", "bounce.example.org", KEYS),
-    ).not.toThrow();
+  it("fail-closes header values that cannot be a bounce tag", () => {
+    expect(bounceTagHeaderValue("")).toBeNull();
+    expect(bounceTagHeaderValue("x1.abc")).toBeNull();
+    expect(bounceTagHeaderValue("b1.a b")).toBeNull();
+    expect(bounceTagHeaderValue("b1.abc\r\nBcc: x@example.org")).toBeNull();
+    expect(bounceTagHeaderValue(`b1.${"a".repeat(200)}`)).toBeNull();
+    expect(bounceTagFromHeaderValue("<abo-digest@example.org>")).toBeNull();
   });
 
   it("uses deterministic compact delivery keys with >=60 bits", () => {
@@ -161,67 +150,7 @@ describe("compactDeliveryKey contract", () => {
   });
 });
 
-describe("bounce envelope capacity", () => {
-  it("allows exactly six ASCII bytes for ABO_BOUNCE_LOCAL with the current tag", () => {
-    expect(maxBounceLocalOctets(KEYS)).toBe(6);
-    expect(() =>
-      assertBounceEnvelopeCapacity("bounce", "bounce.example.org", KEYS),
-    ).not.toThrow();
-    expect(() =>
-      assertBounceEnvelopeCapacity("bounce1", "bounce.example.org", KEYS),
-    ).toThrow(/RFC 5321/);
-  });
-
-  it("fail-closes composeBounceEnvelopeAddress on unsafe or oversized input", () => {
-    const deliveryKey = compactDeliveryKey(ABO_ID, AFTER, BUILD);
-    const tag = signBounceTag(
-      {
-        aboId: ABO_ID,
-        issuedAt: NOW,
-        expiresAt: expiry(NOW),
-        deliveryKey,
-      },
-      KEYS,
-    );
-    expect(composeBounceEnvelopeAddress("", "example.org", tag)).toBeNull();
-    expect(composeBounceEnvelopeAddress("local", "", tag)).toBeNull();
-    expect(composeBounceEnvelopeAddress("local", "example.org", "")).toBeNull();
-    expect(
-      composeBounceEnvelopeAddress("has space", "example.org", tag),
-    ).toBeNull();
-    expect(
-      composeBounceEnvelopeAddress("toolonglocalpart", "example.org", tag),
-    ).toBeNull();
-    expect(
-      composeBounceEnvelopeAddress(
-        "x".repeat(BOUNCE_TAG_MAX_LOCAL_OCTETS),
-        "example.org",
-        tag,
-      ),
-    ).toBeNull();
-    const longDomain = `${"a".repeat(BOUNCE_TAG_MAX_ADDRESS_OCTETS)}.org`;
-    expect(composeBounceEnvelopeAddress("b", longDomain, tag)).toBeNull();
-  });
-
-  it("describes why a bounce envelope address was rejected", () => {
-    const deliveryKey = compactDeliveryKey(ABO_ID, AFTER, BUILD);
-    const tag = signBounceTag(
-      {
-        aboId: ABO_ID,
-        issuedAt: NOW,
-        expiresAt: expiry(NOW),
-        deliveryKey,
-      },
-      KEYS,
-    );
-    expect(describeBounceEnvelopeRejection("bounce", "example.org", tag)).toBe(
-      null,
-    );
-    expect(describeBounceEnvelopeRejection("", "example.org", tag)).toBe(
-      "empty bounce local part",
-    );
-  });
-
+describe("bounce tag signing", () => {
   it("requires exact 14-day expiry when signing bounce tags", () => {
     const deliveryKey = compactDeliveryKey(ABO_ID, AFTER, BUILD);
     expect(() =>

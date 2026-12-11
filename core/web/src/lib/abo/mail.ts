@@ -43,6 +43,7 @@ export type AboMailMessage = {
   text: string;
   html: string;
   messageId: string;
+  headers?: Record<string, string>;
   envelopeFrom?: string;
 };
 
@@ -263,6 +264,7 @@ export function createAboMailSender(
         text: message.text,
         html: message.html,
         messageId: message.messageId,
+        ...(message.headers ? { headers: message.headers } : {}),
         ...(message.envelopeFrom
           ? {
               envelope: {

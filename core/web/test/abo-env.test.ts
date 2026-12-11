@@ -218,12 +218,16 @@ describe("readAboEnv", () => {
     ).toThrow(/ABO_BOUNCE_LOCAL/);
   });
 
-  it("rejects ABO_BOUNCE_LOCAL longer than six ASCII bytes for the compact tag", () => {
+  it("accepts any ABO_BOUNCE_LOCAL up to the 64-byte RFC 5321 local-part limit", () => {
+    const env = readAboEnv(completeEnv({ ABO_BOUNCE_LOCAL: "x".repeat(64) }), {
+      isProd: false,
+    });
+    expect(env.bounce.address).toBe(`${"x".repeat(64)}@bounce.example.org`);
     expect(() =>
-      readAboEnv(completeEnv({ ABO_BOUNCE_LOCAL: "bounce1" }), {
+      readAboEnv(completeEnv({ ABO_BOUNCE_LOCAL: "x".repeat(65) }), {
         isProd: false,
       }),
-    ).toThrow(/at most 6 ASCII bytes/);
+    ).toThrow(/at most 64 ASCII bytes/);
   });
 
   it("rejects non-ASCII ABO_BOUNCE_LOCAL before octet sizing", () => {

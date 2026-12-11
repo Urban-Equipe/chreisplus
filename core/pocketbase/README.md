@@ -309,11 +309,11 @@ PocketBase data or a live subscriber mailbox without an explicit maintenance pla
    the mailbox.
 3. **IMAP MOVE** — confirm the provider can move malformed DSN bodies into the
    configured alternate mailbox folder (Infomaniak **MOVE** or equivalent).
-4. **Bounce plus-addressing** — must be smoked before release on Infomaniak (or
-   the production provider): send a single outbound digest to a test Abo and
-   confirm the SMTP envelope return path accepts
-   `ABO_BOUNCE_LOCAL+<compact-tag>@ABO_BOUNCE_DOMAIN` within provider length
-   limits (see below).
+4. **Bounce envelope sender** — the SMTP account (`SMTP_USER`) must be allowed
+   to send with `ABO_BOUNCE_LOCAL@ABO_BOUNCE_DOMAIN` as envelope sender and
+   `SMTP_FROM` as header sender. Send a single digest to a test Abo before
+   release; Infomaniak answers a disallowed sender with
+   `550 5.7.1 Sender mismatch`.
 
 ## DSN mailbox (Infomaniak)
 
@@ -326,33 +326,24 @@ there is no bounce webhook. Configure:
   from `INBOX` (Infomaniak provides UIDPLUS)
 - **MOVE** (or an equivalent IMAP move operation) — unparseable DSN bodies go
   to a `Quarantine` mailbox folder; content is not copied into PocketBase
-- a catch-all or dedicated address on `ABO_BOUNCE_DOMAIN` matching
-  `ABO_BOUNCE_LOCAL@ABO_BOUNCE_DOMAIN` for signed envelope return paths
+- a dedicated address `ABO_BOUNCE_LOCAL@ABO_BOUNCE_DOMAIN` that receives the
+  DSNs and that `SMTP_USER` may use as envelope sender
 
-### Bounce local-part limits (`ABO_BOUNCE_LOCAL`)
+### Bounce correlation
 
-Digest batches embed a compact authenticated bounce tag in the SMTP envelope
-return path: `ABO_BOUNCE_LOCAL+<tag>@ABO_BOUNCE_DOMAIN`. The tag uses a fixed
-96-bit truncated HMAC and a 64-bit delivery correlation hash; wire length does
-not vary with Abo id beyond the 15-character PocketBase id already encoded in
-the tag.
+Digests go out with one fixed envelope sender, `ABO_BOUNCE_LOCAL@ABO_BOUNCE_DOMAIN`.
+Each digest carries a compact authenticated bounce tag in the
+`X-Chreisplus-Bounce-Tag` header. The tag uses a fixed 96-bit truncated HMAC and
+a 64-bit delivery correlation hash over the Abo id and the comparison window.
 
-RFC 5321 limits enforced at composition time:
+A final DSN is matched to its Abo and delivery through that header in the
+original headers the DSN returns (`message/rfc822` or `text/rfc822-headers`).
+A DSN without a valid, unexpired tag there is quarantined, never applied.
 
-- local part (before `@`): **64 octets** maximum
-- full reverse path / address: **254 octets** maximum
-
-With the current compact `b1.*` tag format, the worst-case tag occupies **57
-ASCII octets**, leaving **exactly six ASCII octets** for `ABO_BOUNCE_LOCAL`
-before the `+` separator (`bounce` fits exactly). The relay validates
-`ABO_BOUNCE_LOCAL` by **UTF-8 octet length**, not JavaScript string length, and
-rejects non-ASCII characters. At startup, `readAboEnv()` fail-closes when
-either the configured local/domain cannot fit a worst-case tag or
-`ABO_BOUNCE_LOCAL` exceeds the computed maximum.
-
-Infomaniak plus-addressing for the composed envelope return path must be smoked
-before release; keep the local part at six ASCII bytes unless the tag format
-changes. Do not reduce the bounce MAC below 96 bits to reclaim local-part space.
+An earlier version put the tag in the envelope sender
+(`ABO_BOUNCE_LOCAL+<tag>@ABO_BOUNCE_DOMAIN`). Infomaniak rejects such
+plus-tagged senders that the SMTP account does not own, so no digest was sent.
+Do not reduce the bounce MAC below 96 bits.
 
 Processed final DSNs are deleted from `INBOX` by UID. Unconfirmed Abos older than
 seven days are removed by the daily batch, not by a separate daemon.
