@@ -4,6 +4,7 @@ organisation:
   name: Quartierverein Hirslanden
   website: https://www.qv-hirslanden.ch
 adapter: ics
+zeitzone: Europe/Zurich
 url: https://calendar.clubdesk.com/clubdesk/ical/31685/1000455/djEtZ0xP-mhoGmkANXB8emBbP48inIx8lTfNFxc4fBkVjg8=/basic.ics
 frequenz: taeglich
 entitaet: aktivitaet

@@ -48,4 +48,4 @@ def test_qv_oberstrass_documents_get_address_and_daily_hours():
     assert "Galerie Litar" in blasen["beschreibung"]["de"]
     assert kirchturm["adresse"] == "Kirche Oberstrass"
     assert kirchturm["start"] == "2026-11-29T00:00:00+01:00"
-    assert kirchturm["ende"] == "2026-12-31T00:00:00+01:00"
+    assert kirchturm["ende"] == "2027-01-01T00:00:00+01:00"

@@ -200,7 +200,7 @@ def test_karte_datum_und_weekday_keeps_the_first_day():
         karte_datum="Samstag, 14. und Sonntag, 15. November 2026: Design Markt",
     )
     assert r.start == "2026-11-14T00:00:00+01:00"
-    assert r.ende == "2026-11-15T00:00:00+01:00"
+    assert r.ende == "2026-11-16T00:00:00+01:00"
 
 
 def test_karte_datum_bis_hour_keeps_the_start():
@@ -236,7 +236,7 @@ def test_karte_datum_named_month_range_borrows_year():
         karte_datum="26. Oktober bis 21. Dezember 2026",
     )
     assert r.start == "2026-10-26T00:00:00+01:00"
-    assert r.ende == "2026-12-21T00:00:00+01:00"
+    assert r.ende == "2026-12-22T00:00:00+01:00"
     assert r.wiederholung is None
 
 
@@ -285,7 +285,7 @@ def test_karte_datum_numeric_range_is_not_a_clock():
         karte_datum="29.11.2026 – 31.12.2026",
     )
     assert r.start == "2026-11-29T00:00:00+01:00"
-    assert r.ende == "2026-12-31T00:00:00+01:00"
+    assert r.ende == "2027-01-01T00:00:00+01:00"
 
 
 def test_karte_datum_numeric_range_with_daily_hours():
@@ -332,7 +332,7 @@ def test_karte_datum_day_bis_day_month():
         today=date(2026, 10, 26),
     )
     assert r.start == "2026-07-03T00:00:00+02:00"
-    assert r.ende == "2026-07-04T00:00:00+02:00"
+    assert r.ende == "2026-07-05T00:00:00+02:00"
 
 
 def test_karte_datum_heading_year_beats_a_year_in_the_title():
@@ -374,7 +374,7 @@ def test_karte_datum_maer_abbreviation():
 def test_karte_datum_two_digit_year_range():
     r = apply_termine(termine_html=None, karte_datum="30.10.26 – 31.10.26")
     assert r.start == "2026-10-30T00:00:00+01:00"
-    assert r.ende == "2026-10-31T00:00:00+01:00"
+    assert r.ende == "2026-11-01T00:00:00+01:00"
 
 
 def test_karte_datum_invalid_clock_is_a_termin_error():
@@ -473,7 +473,7 @@ def test_karte_datum_day_bis_day_named_month():
         today=date(2026, 11, 30),
     )
     assert r.start == "2026-12-14T00:00:00+01:00"
-    assert r.ende == "2026-12-16T00:00:00+01:00"
+    assert r.ende == "2026-12-17T00:00:00+01:00"
     assert r.wiederholung is None
 
 
@@ -494,7 +494,7 @@ def test_karte_datum_day_slash_day_named_month_with_year():
         today=date(2026, 12, 10),
     )
     assert r.start == "2027-01-16T00:00:00+01:00"
-    assert r.ende == "2027-01-17T00:00:00+01:00"
+    assert r.ende == "2027-01-18T00:00:00+01:00"
 
 
 def test_karte_datum_day_dash_day_named_month_with_year():
@@ -504,7 +504,7 @@ def test_karte_datum_day_dash_day_named_month_with_year():
         today=date(2026, 10, 1),
     )
     assert r.start == "2026-11-27T00:00:00+01:00"
-    assert r.ende == "2026-11-29T00:00:00+01:00"
+    assert r.ende == "2026-11-30T00:00:00+01:00"
 
 
 def test_karte_datum_day_range_named_month_keeps_daily_hours():
@@ -708,7 +708,7 @@ def test_compact_date_gives_way_to_a_full_date_after_it():
         termine_html=None, karte_datum="20270210 10. Februar bis 14. M\u00e4rz 2027"
     )
     assert result.start == "2027-02-10T00:00:00+01:00"
-    assert result.ende == "2027-03-14T00:00:00+01:00"
+    assert result.ende == "2027-03-15T00:00:00+01:00"
 
 
 def test_termin_liste_reads_every_date_under_its_year_heading():
@@ -760,7 +760,7 @@ def test_karte_datum_span_whose_first_date_has_no_year_takes_the_end_year():
     assert same_year.start == "2026-10-22T09:30:00+02:00"
     assert same_year.ende == "2026-12-10T11:30:00+01:00"
     assert over_new_year.start == "2026-12-20T00:00:00+01:00"
-    assert over_new_year.ende == "2027-01-10T00:00:00+01:00"
+    assert over_new_year.ende == "2027-01-11T00:00:00+01:00"
 
 
 def test_karte_datum_span_inside_one_month_runs_forward():

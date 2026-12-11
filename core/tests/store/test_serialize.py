@@ -18,3 +18,4 @@ def test_write_json_roundtrip(tmp_path: Path):
     path = tmp_path / "x.json"
     write_json(path, {"id": "tp_a"})
     assert path.read_text(encoding="utf-8") == dumps({"id": "tp_a"})
+    assert list(tmp_path.iterdir()) == [path]

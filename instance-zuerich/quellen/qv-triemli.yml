@@ -4,6 +4,8 @@ organisation:
   name: Quartierverein Triemli
   website: https://www.quartierverein-triemli.ch
 adapter: ics
+# Floating times in this feed are Zurich wall clock.
+zeitzone: Europe/Zurich
 url: https://www.quartierverein-triemli.ch/events.ics
 public_url: https://www.quartierverein-triemli.ch/aktivitaeten/
 frequenz: taeglich

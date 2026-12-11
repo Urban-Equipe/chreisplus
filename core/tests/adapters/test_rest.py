@@ -745,6 +745,36 @@ def test_rest_page_param_reads_pages_until_next_is_empty(monkeypatch):
     assert len(captured) == 3
 
 
+def test_rest_page_param_reads_total_pages_when_next_is_missing(monkeypatch):
+    pages = {
+        "1": {
+            "total": 3,
+            "total_pages": 2,
+            "events": [{"id": "a"}, {"id": "b"}],
+        },
+        "2": {"total": 3, "total_pages": 2, "events": [{"id": "c"}]},
+    }
+    captured: list[str] = []
+
+    def fake_get(url, fixtures_dir, http=None):
+        captured.append(url)
+        page = parse_qs(urlparse(url).query)["page"][0]
+        return json.dumps(pages[page]).encode()
+
+    monkeypatch.setattr("chreisplus.adapters.rest.get_payload", fake_get)
+    src = _source(
+        url="https://example.org/events",
+        records_path="events",
+        external_id_path="id",
+        page_param="page",
+        params={"per_page": "2"},
+    )
+    rows = rest_fetch(src, FIXTURES)
+    assert [row["id"] for row in rows] == ["a", "b", "c"]
+    assert len(captured) == 2
+    assert all("offset=" not in url for url in captured)
+
+
 def test_rest_skip_records_drops_rows_matching_any_rule(tmp_path: Path):
     (tmp_path / "e.json").write_text(
         json.dumps(

@@ -1,7 +1,8 @@
 /**
  * The Aktivität type strip (spec 2026-11-11 «Detailseiten B2», §4 and §8.4):
  * `Do 17.09.2026`, a range as `Do 17.09. – Sa 19.09.2026`, the time as
- * `18:00–20:00`. Wall-clock parts as written in the data, never shifted.
+ * `18:00–20:00`. Wall-clock parts as written in the data. A midnight end is
+ * the start of that day, so the strip shows the day before.
  */
 import { rruleValue } from "../zeit/rrule-value";
 import { formatWallDate, formatWallTime } from "./format";
@@ -30,6 +31,25 @@ function sameDay(a: WallDay, b: WallDay): boolean {
   return a.day === b.day && a.month === b.month && a.year === b.year;
 }
 
+/** `2026-12-17T00:00:00+01:00` → the same clock on the previous calendar day. */
+function dayBeforeMidnight(iso: string): string {
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})T00:00(?::00(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/u.exec(
+      iso,
+    );
+  if (match === null) {
+    return iso;
+  }
+  const shown = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  );
+  shown.setUTCDate(shown.getUTCDate() - 1);
+  const year = String(shown.getUTCFullYear());
+  const month = String(shown.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(shown.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}${iso.slice(10)}`;
+}
+
 export type StripDate = {
   /** First visible date, e.g. "Do 17.09.2026" or "Do 17.09." in a range. */
   date: string;
@@ -54,7 +74,8 @@ export function stripDate(
   if (first === null) {
     return null;
   }
-  const last = start !== null && ende !== null ? wallDay(ende) : null;
+  const endShown = ende === null ? null : dayBeforeMidnight(ende);
+  const last = start !== null && endShown !== null ? wallDay(endShown) : null;
   const isRange = last !== null && !sameDay(first, last);
   const fullFirst = `${first.weekday} ${first.day}.${first.month}.${first.year}`;
   let date = fullFirst;
@@ -70,9 +91,13 @@ export function stripDate(
     date,
     dateIso: firstIso,
     endDate,
-    endIso: isRange ? ende : null,
-    startTime: start === null ? "" : formatWallTime(start),
-    endTime: ende === null ? "" : formatWallTime(ende),
+    endIso: isRange ? endShown : null,
+    startTime:
+      start === null || (endShown !== ende && formatWallTime(start) === "00:00")
+        ? ""
+        : formatWallTime(start),
+    endTime:
+      ende === null || endShown !== ende ? "" : formatWallTime(ende),
   };
 }
 

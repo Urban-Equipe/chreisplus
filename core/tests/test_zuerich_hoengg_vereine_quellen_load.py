@@ -121,7 +121,7 @@ def test_wuemmetfaescht_is_the_next_festival():
     assert len(docs) == 1
     assert docs[0]["titel"]["de"] == "47. Höngger Wümmetfäscht"
     assert docs[0]["start"] == "2028-09-22T00:00:00+02:00"
-    assert docs[0]["ende"] == "2028-09-24T00:00:00+02:00"
+    assert docs[0]["ende"] == "2028-09-25T00:00:00+02:00"
     assert docs[0]["kategorien"] == ["treffen", "essen"]
 
 
@@ -159,7 +159,7 @@ def test_kath_hoengg_pages_the_verowa_agenda_and_keeps_activities_only():
     assert marfa["beschreibung"]["de"] == "Ort: Kirche"
     # a range in the time field wins over the first day's data-date
     advent = docs["Adventskalendergeschichten"]
-    assert (advent["start"][:10], advent["ende"][:10]) == ("2026-12-01", "2026-12-23")
+    assert (advent["start"][:10], advent["ende"][:10]) == ("2026-12-01", "2026-12-24")
     assert docs['Trauer-Treff: "Trauer - Wir reden darüber"']["adresse"] == (
         "Bauherrenstrasse 53, 8049 Zürich"
     )

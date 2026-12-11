@@ -4,6 +4,7 @@ organisation:
   name: Quartierverein 5 Industrie
   website: https://qv5.ch
 adapter: ics
+zeitzone: Europe/Zurich
 url: https://quartieragenda.qv5.ch/?ical=1
 frequenz: taeglich
 entitaet: aktivitaet

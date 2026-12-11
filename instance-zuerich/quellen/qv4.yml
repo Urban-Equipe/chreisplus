@@ -4,6 +4,7 @@ organisation:
   name: Quartierverein Kreis 4
   website: https://8004.ch
 adapter: ics
+zeitzone: Europe/Zurich
 url: https://8004.ch/api/events.ics
 frequenz: taeglich
 entitaet: aktivitaet

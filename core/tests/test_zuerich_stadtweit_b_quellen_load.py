@@ -32,7 +32,7 @@ def test_tram_museum_agenda_dates_and_images():
     assert docs[1]["beschreibung"]["de"].startswith("Butch & Sundance")
     # "16./17. Januar 2027" is a two-day span
     assert docs[3]["start"] == "2027-01-16T00:00:00+01:00"
-    assert docs[3]["ende"] == "2027-01-17T00:00:00+01:00"
+    assert docs[3]["ende"] == "2027-01-18T00:00:00+01:00"
     assert docs[0]["adresse"] == "Forchstrasse 260, 8008 Zürich"
 
 

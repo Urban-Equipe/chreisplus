@@ -117,13 +117,14 @@ export function applyFilter(
         return false;
       }
     }
-    if (remainingOpen !== null && entity.entitaet === "aktivitaet") {
-      if (
-        parseInstant(entity.start) !== null &&
-        occurrences(entity, remainingOpen).length === 0
-      ) {
-        return false;
-      }
+    if (
+      remainingOpen !== null &&
+      entity.entitaet === "aktivitaet" &&
+      typeof entity.start === "string" &&
+      (parseInstant(entity.start) === null ||
+        occurrences(entity, remainingOpen).length === 0)
+    ) {
+      return false;
     }
     return true;
   });

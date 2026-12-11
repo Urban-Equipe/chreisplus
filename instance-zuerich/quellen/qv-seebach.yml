@@ -4,6 +4,7 @@ organisation:
   name: Quartierverein Seebach
   website: https://seebach.ch
 adapter: ics
+zeitzone: Europe/Zurich
 url: https://seebach.ch/events/?ical=1
 frequenz: taeglich
 entitaet: aktivitaet
