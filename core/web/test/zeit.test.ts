@@ -510,6 +510,15 @@ describe("occurrences", () => {
     expect(
       occurrences(ak({ id: "space", start: "2026-11-02 18:00:00" }), open),
     ).toEqual([]);
+    const weekly = occurrences(
+      ak({
+        id: "weekly",
+        start: "2026-10-26",
+        wiederholung: "FREQ=WEEKLY;BYDAY=MO",
+      }),
+      open,
+    );
+    expect(weekly[0]?.start.toISOString()).toBe("2026-11-01T23:00:00.000Z");
   });
 
   it("returns [] for a naive start", () => {

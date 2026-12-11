@@ -122,51 +122,12 @@ export function impliedDailySeries(
   };
 }
 
-/** The series an Aktivität repeats as, or null for a one-off. */
-export function seriesShape(entity: JoinedEntity): SeriesShape | null {
-  if (entity.entitaet !== "aktivitaet") return null;
-  const start = parseInstant(entity.start);
-  if (start === null) return null;
-  const ende = parseInstant(entity.ende);
-  const rule = rruleValue(entity.wiederholung);
-  if (rule !== null) return { rule, firstEnde: ende, implied: false };
-  const daily = impliedDailySeries(start, ende);
-  return daily === null ? null : { ...daily, implied: true };
-}
-
-export function occurrences(
-  entity: JoinedEntity,
+function expandRule(
+  start: Date,
+  duration: number | null,
+  rule: string,
   window: TimeWindow,
 ): Occurrence[] {
-  if (entity.entitaet !== "aktivitaet") {
-    return [];
-  }
-
-  if (typeof entity.start === "string") {
-    const allDay = dateOnlyOccurrence(entity.start, entity.ende);
-    if (allDay !== null) {
-      return intervalsOverlap(allDay.start, allDay.ende, window)
-        ? [allDay]
-        : [];
-    }
-  }
-
-  const start = parseInstant(entity.start);
-  if (start === null) {
-    return [];
-  }
-
-  const ende = parseInstant(entity.ende);
-  const shape = seriesShape(entity);
-  if (shape === null) {
-    return intervalsOverlap(start, ende, window) ? [{ start, ende }] : [];
-  }
-  const { rule } = shape;
-  const duration =
-    shape.firstEnde === null
-      ? null
-      : shape.firstEnde.getTime() - start.getTime();
-
   try {
     const floatingWindowEnd = floatingFromInstant(window.end);
     // `between` matches occurrence *starts* only, so reach back by the duration to keep
@@ -195,6 +156,61 @@ export function occurrences(
   } catch {
     return [];
   }
+}
+
+/** The series an Aktivität repeats as, or null for a one-off. */
+export function seriesShape(entity: JoinedEntity): SeriesShape | null {
+  if (entity.entitaet !== "aktivitaet") return null;
+  const start = parseInstant(entity.start);
+  if (start === null) return null;
+  const ende = parseInstant(entity.ende);
+  const rule = rruleValue(entity.wiederholung);
+  if (rule !== null) return { rule, firstEnde: ende, implied: false };
+  const daily = impliedDailySeries(start, ende);
+  return daily === null ? null : { ...daily, implied: true };
+}
+
+export function occurrences(
+  entity: JoinedEntity,
+  window: TimeWindow,
+): Occurrence[] {
+  if (entity.entitaet !== "aktivitaet") {
+    return [];
+  }
+
+  if (typeof entity.start === "string") {
+    const allDay = dateOnlyOccurrence(entity.start, entity.ende);
+    if (allDay !== null) {
+      const rule = rruleValue(entity.wiederholung);
+      if (rule === null) {
+        return intervalsOverlap(allDay.start, allDay.ende, window)
+          ? [allDay]
+          : [];
+      }
+      return expandRule(
+        allDay.start,
+        allDay.ende.getTime() - allDay.start.getTime(),
+        rule,
+        window,
+      );
+    }
+  }
+
+  const start = parseInstant(entity.start);
+  if (start === null) {
+    return [];
+  }
+
+  const ende = parseInstant(entity.ende);
+  const shape = seriesShape(entity);
+  if (shape === null) {
+    return intervalsOverlap(start, ende, window) ? [{ start, ende }] : [];
+  }
+  const duration =
+    shape.firstEnde === null
+      ? null
+      : shape.firstEnde.getTime() - start.getTime();
+  return expandRule(start, duration, shape.rule, window);
 }
 
 /** How an RRULE series ends, as a Zurich calendar day. */
