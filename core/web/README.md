@@ -194,6 +194,11 @@ accepts that only from the bounce mailbox's own login (any other login gets
 `550 5.7.1 Sender mismatch`). Other site mail can keep its own `SMTP_USER`.
 `SMTP_FROM` (e.g. `noreply@`) may stay as it is; the bounce login may send with it.
 
+[`docs/deploy/abo-batch.sh`](../../docs/deploy/abo-batch.sh) runs the batch in the
+Node container with that login. When the batch exits non-zero, it mails
+`PIPELINE_ALERT_EMAIL` (the harvest alert address, default `info@chreis.plus`)
+with the JSON summary. `ABO_BATCH_ALERT_TEST=1` sends a test alert only.
+
 Set every required Abo env var from `readAboEnv` (`PB_API_TOKEN`, all `SMTP_*`,
 all `ABO_*` signing/bounce/rate-limit names, all `IMAP_*`).
 
