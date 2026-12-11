@@ -122,11 +122,21 @@ export function impliedDailySeries(
   };
 }
 
+function endAfterCalendarDays(start: Date, days: number): Date {
+  const wall = new Date(floatingFromInstant(start).getTime() + days * DAY_MS);
+  return zurichMidnight(
+    wall.getUTCFullYear(),
+    wall.getUTCMonth() + 1,
+    wall.getUTCDate(),
+  );
+}
+
 function expandRule(
   start: Date,
   duration: number | null,
   rule: string,
   window: TimeWindow,
+  calendarDays?: number,
 ): Occurrence[] {
   try {
     const floatingWindowEnd = floatingFromInstant(window.end);
@@ -145,9 +155,11 @@ function expandRule(
         return {
           start: occurrenceStart,
           ende:
-            duration === null
-              ? null
-              : new Date(occurrenceStart.getTime() + duration),
+            calendarDays !== undefined
+              ? endAfterCalendarDays(occurrenceStart, calendarDays)
+              : duration === null
+                ? null
+                : new Date(occurrenceStart.getTime() + duration),
         };
       })
       .filter((occurrence) =>
@@ -187,11 +199,17 @@ export function occurrences(
           ? [allDay]
           : [];
       }
+      const dayCount = Math.round(
+        (floatingFromInstant(allDay.ende).getTime() -
+          floatingFromInstant(allDay.start).getTime()) /
+          DAY_MS,
+      );
       return expandRule(
         allDay.start,
-        allDay.ende.getTime() - allDay.start.getTime(),
+        dayCount * DAY_MS,
         rule,
         window,
+        dayCount,
       );
     }
   }
@@ -229,6 +247,32 @@ function floatingDay(floating: Date): string {
  * span: search shows those as their date range, not as a regular series.
  */
 export function seriesEnd(entity: JoinedEntity): SeriesEnd | null {
+  if (typeof entity.start === "string" && DATE_ONLY.test(entity.start)) {
+    const allDay = dateOnlyOccurrence(entity.start, entity.ende);
+    const rule = rruleValue(entity.wiederholung);
+    if (allDay === null || rule === null) return null;
+    const dayCount = Math.round(
+      (floatingFromInstant(allDay.ende).getTime() -
+        floatingFromInstant(allDay.start).getTime()) /
+        DAY_MS,
+    );
+    try {
+      const set = rrulestr(rule, {
+        dtstart: floatingFromInstant(allDay.start),
+      });
+      if (set.options.count == null && set.options.until == null) {
+        return { lastDay: null };
+      }
+      const last = set.all().at(-1) ?? floatingFromInstant(allDay.start);
+      return {
+        lastDay: floatingDay(
+          new Date(last.getTime() + (dayCount - 1) * DAY_MS),
+        ),
+      };
+    } catch {
+      return null;
+    }
+  }
   const shape = seriesShape(entity);
   const start = parseInstant(entity.start);
   if (shape === null || shape.implied || start === null) return null;
