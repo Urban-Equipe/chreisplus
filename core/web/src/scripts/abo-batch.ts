@@ -11,6 +11,7 @@ import { processBounceMessage } from "../lib/abo/bounce";
 import { type AboEnv, readAboEnv } from "../lib/abo/env";
 import { pollBounceMailbox } from "../lib/abo/imap";
 import { createAboMailSender } from "../lib/abo/mail";
+import { loadMailBrand } from "../lib/abo/mail-brand";
 import { createAboClient } from "../lib/abo/pocketbase";
 import {
   kreisNumbers,
@@ -133,6 +134,7 @@ function buildBatchDeps(
     workerToken: deps.workerToken,
     bounce: env.bounce,
     smtpFrom: env.smtp.from,
+    mailBrand: loadMailBrand(instanceDir),
     smtpRedactSecrets: [env.smtp.pass, env.smtp.user],
     isProd,
   };

@@ -8,6 +8,7 @@ import { resolveInstanceDir } from "../paths";
 import { aboScopeHeading, parseAboFilter } from "./canonical-filter";
 import { readAboEnv } from "./env";
 import { createAboMailSender } from "./mail";
+import { loadMailBrand } from "./mail-brand";
 import type { ManageDeps } from "./manage";
 import { createAboClient } from "./pocketbase";
 import {
@@ -76,6 +77,7 @@ function allDeps() {
     const mail = createAboMailSender(env.smtp);
     const now = () => new Date();
     const resolveScope = scope.resolveScope;
+    const mailBrand = loadMailBrand(instanceDir());
     cached = {
       subscribe: {
         pb,
@@ -93,6 +95,7 @@ function allDeps() {
           allowedKreis: scope.allowedKreis,
         },
         resolveScope,
+        mailBrand,
       },
       confirm: { pb, keys: env.keys, now, resolveScope, cadenceLabel },
       manage: {
@@ -105,6 +108,7 @@ function allDeps() {
         smtpFrom: env.smtp.from,
         resolveScope,
         cadenceLabel,
+        mailBrand,
       },
     };
   }

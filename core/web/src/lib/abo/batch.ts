@@ -1,6 +1,7 @@
 import { indexById } from "../detail/related";
 import type { QuartierDef } from "../export/load-config";
 import type { JoinedEntity } from "../types";
+import { getZurichParts } from "../zeit/zurich";
 import {
   DigestEntityError,
   type DigestSelection,
@@ -17,7 +18,8 @@ import {
 import { aboScopeHeading, parseAboFilter } from "./canonical-filter";
 import type { AboBounceConfig } from "./env";
 import type { MailboxSummary } from "./imap";
-import { renderDigestMail } from "./mail";
+import { type MailAttachment, renderDigestMail } from "./mail";
+import type { MailBrand } from "./mail-brand";
 import {
   aboAbsoluteUrl,
   aboListViewUrl,
@@ -25,6 +27,7 @@ import {
 } from "./paths";
 import { assertFiniteInstant, parseStoredInstant } from "./pb-datetime";
 import { nextDueAfter } from "./schedule";
+import { cadenceLabel } from "./subscribe";
 import { ABO_BOUNCE_TTL_MS, type AboKeyRing, signAboToken } from "./token";
 import type { AboClient, AboRecord } from "./types";
 
@@ -94,6 +97,7 @@ export type BatchDeps = {
       html: string;
       messageId: string;
       envelopeFrom?: string;
+      attachments?: MailAttachment[];
     }): Promise<void>;
   };
   pollBounces: () => Promise<MailboxSummary>;
@@ -114,9 +118,15 @@ export type BatchDeps = {
   workerToken: () => string;
   bounce: AboBounceConfig;
   smtpFrom: string;
+  mailBrand?: MailBrand;
   smtpRedactSecrets?: string[];
   isProd?: boolean;
 };
+
+function zurichDate(instant: Date): string {
+  const { year, month, day } = getZurichParts(instant);
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
 
 const PENDING_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const LEASE_TTL_MS = 5 * 60 * 1000;
@@ -383,6 +393,9 @@ async function processDueAbo(
       scope,
       additions: selection.items,
       totalAdditions: selection.total,
+      cadence: cadenceLabel(leased.frequenz),
+      today: zurichDate(buildInstant),
+      brand: deps.mailBrand,
       viewUrl: aboListViewUrl(deps.publicOrigin, deps.base, leased.filterPath),
       manageUrl: aboAbsoluteUrl(
         deps.publicOrigin,
@@ -416,6 +429,7 @@ async function processDueAbo(
         subject: rendered.subject,
         text: rendered.text,
         html: rendered.html,
+        attachments: rendered.attachments,
         messageId: digestMessageId(
           leased.id,
           after,

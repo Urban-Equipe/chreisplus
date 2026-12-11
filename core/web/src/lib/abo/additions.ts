@@ -1,5 +1,6 @@
 import { Temporal } from "@js-temporal/polyfill";
 
+import { stringField } from "../detail/accessors";
 import { quelleLinkText } from "../detail/format";
 import { canonicalUrl } from "../detail/paths";
 import type { QuartierDef } from "../export/load-config";
@@ -7,16 +8,20 @@ import { applyFilter } from "../filter/apply";
 import type { FilterState } from "../filter/state";
 import { cardModel, type PlaceView } from "../liste/card";
 import { compareByTitelDe } from "../liste/sort";
+import type { EntityTypeKey } from "../theme/types";
 import type { JoinedEntity } from "../types";
 import { assertMailUrl } from "./mail";
 
 export type DigestItem = {
+  typeKey: EntityTypeKey;
   typeLabel: string;
   title: string;
   context: string;
   detailUrl: string;
   sourceLabel: string;
   sourceUrl: string;
+  /** Start as the source wrote it (Zurich wall clock); null when it has none. */
+  start: string | null;
 };
 
 export type DigestSelection = {
@@ -107,6 +112,7 @@ function toDigestItem(
   const sourceUrl = resolveSourceUrl(entity.id, card.quelleHref);
 
   return {
+    typeKey: card.typeKey,
     typeLabel: card.typeLabel,
     title: card.title,
     context: placeContext(card.place),
@@ -117,6 +123,7 @@ function toDigestItem(
         : canonicalUrl(card.href, siteOrigin),
     sourceLabel: card.quelleText ?? quelleLinkText(sourceUrl),
     sourceUrl,
+    start: stringField(entity, "start"),
   };
 }
 

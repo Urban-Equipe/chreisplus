@@ -7,6 +7,7 @@ import {
   renderMailHref,
   renderManagementMail,
 } from "../src/lib/abo/mail";
+import { DEFAULT_MAIL_BRAND } from "../src/lib/abo/mail-brand";
 
 function decodeHtmlEntities(value: string): string {
   return value
@@ -83,9 +84,14 @@ describe("renderDigestMail", () => {
     expect(mail.text).toContain("Offenes Atelier");
     expect(mail.text).toContain("2 weitere");
     expect(mail.html).toContain("Offenes Atelier");
+    expect(mail.html).toContain("Alle 12 anzeigen");
     expect(mail.html).not.toMatch(/<img|tracking|utm_/i);
     expect(mail.html).not.toMatch(/src\s*=/i);
-    expect(mail.html).not.toMatch(/<table/i);
+    // Layout tables only: screen readers skip them.
+    for (const table of mail.html.match(/<table[^>]*>/g) ?? []) {
+      expect(table).toContain('role="presentation"');
+    }
+    expect(mail.attachments).toEqual([]);
   });
 
   it("computes continuation from rendered item count after slicing to ten", () => {
@@ -103,7 +109,10 @@ describe("renderDigestMail", () => {
       }),
     );
     expect(twelveSupplied.text).toContain("2 weitere");
-    expect(twelveSupplied.html.match(/<li>/g)?.length).toBe(10);
+    expect(
+      twelveSupplied.html.match(/eintrag-\d+\/" style="font-size:17px/g)
+        ?.length,
+    ).toBe(10);
 
     const elevenSupplied = renderDigestMail(
       digestFixtures({
@@ -148,9 +157,9 @@ describe("renderDigestMail", () => {
     expect(mail.html).toContain("&gt;");
     expect(mail.html).toContain("&quot;");
     expect(mail.html).toContain("&#39;");
-    expect(mail.html).toContain(
-      'href="https://source.example/item?q=1&amp;x=2"',
-    );
+    // The source is not part of the mail.
+    expect(mail.html).not.toContain("source.example");
+    expect(mail.text).not.toContain("source.example");
     expect(mail.html).not.toMatch(/<img|tracking|utm_/i);
     expect(mail.html).not.toMatch(/src\s*=/i);
   });
@@ -173,16 +182,6 @@ describe("renderDigestMail", () => {
       "https://example.org/de/aktivitaet/eintrag-8/",
       "https://example.org/de/aktivitaet/eintrag-9/",
       "https://example.org/de/liste/aktivitaet/kategorie/food/",
-      "https://source.example/item/1",
-      "https://source.example/item/10",
-      "https://source.example/item/2",
-      "https://source.example/item/3",
-      "https://source.example/item/4",
-      "https://source.example/item/5",
-      "https://source.example/item/6",
-      "https://source.example/item/7",
-      "https://source.example/item/8",
-      "https://source.example/item/9",
     ]);
   });
 
@@ -398,6 +397,168 @@ describe("createAboMailSender", () => {
           from: "bounce+token@bounce.example.org",
           to: ["person@example.org"],
         },
+      }),
+    );
+  });
+});
+
+describe("digest layout", () => {
+  const brand = {
+    ...DEFAULT_MAIL_BRAND,
+    logo: {
+      cid: "mail-logo",
+      filename: "logo.png",
+      content: Buffer.from("png"),
+      alt: "Logo",
+      width: 92,
+      height: 50,
+    },
+    credit: "Ein Projekt von Beispiel & Partner",
+  };
+
+  function item(title: string, start: string | null, typeKey = "aktivitaet") {
+    return {
+      typeKey: typeKey as "aktivitaet" | "treffpunkt" | "ressource",
+      typeLabel: typeKey === "treffpunkt" ? "Treffpunkt" : "Aktivität",
+      title,
+      context: "Wipkingen",
+      detailUrl: `https://example.org/de/x/${encodeURIComponent(title)}/`,
+      sourceLabel: "Quelle",
+      sourceUrl: `https://source.example/${encodeURIComponent(title)}`,
+      start,
+    };
+  }
+
+  it("groups dated entries by day, earliest first, with times", () => {
+    const mail = renderDigestMail({
+      ...digestFixtures(),
+      scope: "Aktivitäten im Kreis 5",
+      cadence: "wöchentlich",
+      today: "2026-12-11",
+      totalAdditions: 3,
+      additions: [
+        item("Später", "2026-12-14T17:00:00+01:00"),
+        item("Früher", "2026-12-13T11:00:00+01:00"),
+        item("Ganzer Tag", "2026-12-13"),
+      ],
+    });
+
+    expect(mail.subject).toBe("3 neue Aktivitäten im Kreis 5");
+    expect(mail.text).toContain("Dein Wochen-Abo");
+    const order = [
+      "SONNTAG, 13. DEZEMBER",
+      "Ganztags  Ganzer Tag",
+      "11:00  Früher",
+      "MONTAG, 14. DEZEMBER",
+      "17:00  Später",
+    ].map((needle) => mail.text.indexOf(needle));
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(mail.text).toContain("Aktivitäten im Kreis 5 | wöchentlich");
+  });
+
+  it("lists entries that started before the digest as running, and undated ones by type", () => {
+    const mail = renderDigestMail({
+      ...digestFixtures(),
+      scope: "Alles im Kreis 5",
+      today: "2026-12-11",
+      totalAdditions: 2,
+      additions: [
+        item("Seit November", "2026-11-20T10:00:00+01:00"),
+        item("Quartiertreff", null, "treffpunkt"),
+      ],
+    });
+
+    expect(mail.subject).toBe("2 neue Einträge: Alles im Kreis 5");
+    expect(mail.text).toContain("BEREITS LAUFEND");
+    expect(mail.text).toContain("TREFFPUNKTE");
+    expect(mail.html).toContain(
+      `border-bottom:4px solid ${DEFAULT_MAIL_BRAND.types.treffpunkt}`,
+    );
+  });
+
+  it("shows the logo only as an embedded attachment and adds the credit line", () => {
+    const mail = renderDigestMail({ ...digestFixtures(), brand });
+
+    expect([...mail.html.matchAll(/src="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      "cid:mail-logo",
+    ]);
+    expect(mail.attachments).toEqual([
+      {
+        filename: "logo.png",
+        content: Buffer.from("png"),
+        cid: "mail-logo",
+        contentType: "image/png",
+      },
+    ]);
+    expect(mail.html).toContain("Ein Projekt von Beispiel &amp; Partner");
+    expect(mail.text).toContain("Ein Projekt von Beispiel & Partner");
+  });
+
+  it("embeds the logo in confirmation and management mails too", () => {
+    const confirmation = renderConfirmationMail({
+      scope: "Treffpunkte",
+      cadence: "monatlich",
+      confirmUrl: "https://example.org/de/abo/bestaetigen/?token=t",
+      brand,
+    });
+    const management = renderManagementMail({
+      scope: "Treffpunkte",
+      manageUrl: "https://example.org/de/abo/verwalten/?token=t",
+      brand,
+    });
+
+    for (const mail of [confirmation, management]) {
+      expect(mail.html).toContain('src="cid:mail-logo"');
+      expect(mail.attachments).toHaveLength(1);
+      expect(mail.text).toContain("Ein Projekt von Beispiel & Partner");
+    }
+    expect(confirmation.text).toContain("7 Tage gültig");
+  });
+});
+
+describe("createAboMailSender attachments", () => {
+  it("sends attachments inline so the logo shows without loading anything", async () => {
+    const sendMail = vi.fn().mockResolvedValue(undefined);
+    const sender = createAboMailSender(
+      {
+        host: "smtp.example.org",
+        port: 587,
+        user: "u",
+        pass: "p",
+        from: "noreply@example.org",
+      },
+      { transportFactory: () => ({ sendMail }) },
+    );
+
+    await sender.send({
+      from: "noreply@example.org",
+      to: "person@example.org",
+      subject: "s",
+      text: "t",
+      html: "<p>h</p>",
+      messageId: "<m@example.org>",
+      attachments: [
+        {
+          filename: "logo.png",
+          content: Buffer.from("png"),
+          cid: "mail-logo",
+          contentType: "image/png",
+        },
+      ],
+    });
+
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attachments: [
+          {
+            filename: "logo.png",
+            content: Buffer.from("png"),
+            cid: "mail-logo",
+            contentType: "image/png",
+            contentDisposition: "inline",
+          },
+        ],
       }),
     );
   });

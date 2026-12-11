@@ -344,7 +344,7 @@ describe("startEmailReplacement", () => {
     expect(result.kind).toBe("duplicate-resent");
     expect(deps.mail.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        subject: "Bitte bestätigen Sie Ihr Mail-Abo",
+        subject: "Bitte bestätige dein Mail-Abo",
         to: "new@example.org",
       }),
     );
@@ -376,7 +376,7 @@ describe("startEmailReplacement", () => {
     expect(result.kind).toBe("duplicate-resent");
     expect(deps.mail.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        subject: expect.stringMatching(/^Ihr Mail-Abo:/),
+        subject: expect.stringMatching(/^Dein Mail-Abo:/),
         to: "new@example.org",
       }),
     );
@@ -411,7 +411,7 @@ describe("startEmailReplacement", () => {
     expect(result.kind).toBe("started");
     expect(deps.mail.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        subject: "Bitte bestätigen Sie Ihr Mail-Abo",
+        subject: "Bitte bestätige dein Mail-Abo",
         to: "new@example.org",
       }),
     );
