@@ -96,8 +96,7 @@ export function stripDate(
       start === null || (endShown !== ende && formatWallTime(start) === "00:00")
         ? ""
         : formatWallTime(start),
-    endTime:
-      ende === null || endShown !== ende ? "" : formatWallTime(ende),
+    endTime: ende === null || endShown !== ende ? "" : formatWallTime(ende),
   };
 }
 
