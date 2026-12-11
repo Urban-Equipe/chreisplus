@@ -294,8 +294,11 @@ example.org {
 #   Environment=PB_API_TOKEN=replace-with-superuser-token
 #   Environment=SMTP_HOST=mail.infomaniak.com
 #   Environment=SMTP_PORT=587
-#   Environment=SMTP_USER=replace-me
-#   Environment=SMTP_PASS=replace-me
+#   # Log in as the bounce mailbox (same as IMAP_USER/IMAP_PASS): digests use
+#   # bounce+<tag>@ as envelope sender, which Infomaniak only accepts from that
+#   # mailbox's own login ("550 5.7.1 Sender mismatch" otherwise).
+#   Environment=SMTP_USER=bounce@bounce.example.org
+#   Environment=SMTP_PASS=replace-with-bounce-mailbox-password
 #   Environment=SMTP_FROM=noreply@example.org
 #   Environment=ABO_HMAC_CURRENT_KID=k2
 #   Environment=ABO_HMAC_CURRENT_SECRET=replace-with-32-byte-secret

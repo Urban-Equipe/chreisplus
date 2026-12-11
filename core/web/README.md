@@ -187,6 +187,13 @@ deliberately. The command reads CHREISPLUS_BUILD_TIME first, then
 `{CHREISPLUS_INSTANCE}/state/build-meta.json` from the **activated** snapshot;
 runtime must not fall back to wall clock.
 
+The batch must log in to SMTP as the bounce mailbox: set `SMTP_USER`/`SMTP_PASS`
+to the same login as `IMAP_USER`/`IMAP_PASS` for this command only. Digests use
+`ABO_BOUNCE_LOCAL+<tag>@ABO_BOUNCE_DOMAIN` as envelope sender, and Infomaniak
+accepts that only from the bounce mailbox's own login (any other login gets
+`550 5.7.1 Sender mismatch`). Other site mail can keep its own `SMTP_USER`.
+`SMTP_FROM` (e.g. `noreply@`) may stay as it is; the bounce login may send with it.
+
 Set every required Abo env var from `readAboEnv` (`PB_API_TOKEN`, all `SMTP_*`,
 all `ABO_*` signing/bounce/rate-limit names, all `IMAP_*`).
 
