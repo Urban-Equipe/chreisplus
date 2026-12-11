@@ -241,3 +241,40 @@ def test_404_not_retried():
         with pytest.raises(HTTPError) as exc:
             get(f"{origin}/missing", HttpConfig(rate_limit_seconds=0))
         assert exc.value.code == 404
+
+
+def test_response_data_counts_as_progress_on_the_bound_watch():
+    from chreisplus.adapters.http import FetchWatch, bind_watch
+
+    ticks = iter(range(100))
+    watch = FetchWatch(monotonic=lambda: float(next(ticks)))
+    assert watch.last_progress == 0.0
+
+    class H(_BodyHandler):
+        body = b"x" * (200 * 1024)
+
+    bind_watch(watch)
+    try:
+        with _serve(H) as origin:
+            assert get(f"{origin}/big", HttpConfig(rate_limit_seconds=0)) == H.body
+    finally:
+        bind_watch(None)
+    # robots.txt and the body each beat, the body once per 64 KiB chunk
+    assert watch.last_progress > 3.0
+
+
+def test_cancelled_watch_stops_the_next_request():
+    from chreisplus.adapters.http import FetchCancelled, FetchWatch, bind_watch
+
+    class H(_BodyHandler):
+        hits: ClassVar[list[str]] = []
+
+    watch = FetchWatch()
+    watch.cancel()
+    bind_watch(watch)
+    try:
+        with _serve(H) as origin, pytest.raises(FetchCancelled):
+            get(f"{origin}/x", HttpConfig(rate_limit_seconds=0))
+    finally:
+        bind_watch(None)
+    assert H.hits == []

@@ -7,7 +7,6 @@ adapter: rest
 url: https://www.zuerich.com/en/api/v2/data
 public_url: https://www.zuerich.com/en/open-data-version-20
 frequenz: monatlich
-adapter_timeout_s: 600
 entitaet: treffpunkt
 external_id: identifier
 # Parks & gardens, swimming, markets, sightseeing, culture, mountains

@@ -186,7 +186,7 @@
     "adapter_timeout_s": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "Runner wall clock in seconds for this source's fetch_batch. Omitted uses ADAPTER_TIMEOUT_S (30). Distinct from HTTP socket timeout_s."
+      "description": "Idle limit in seconds for this source's fetch_batch: it fails once no response data has arrived for this long. Omitted uses ADAPTER_TIMEOUT_S (60). The whole fetch is also capped at ADAPTER_CAP_S (1800). Distinct from HTTP socket timeout_s."
     },
     "frequenz": {
       "type": "string",

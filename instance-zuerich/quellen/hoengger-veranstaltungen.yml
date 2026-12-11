@@ -8,7 +8,6 @@ url: https://hoengger.ch/veranstaltungen/
 frequenz: taeglich
 # the page lists every date of every event (a few hundred tiles); the
 # WordPress REST API holds the same events but with dates in a repeater field
-adapter_timeout_s: 120
 entitaet: aktivitaet
 # one tile per date and no page per event: date, title and place name it
 external_id: id

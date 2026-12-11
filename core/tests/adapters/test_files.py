@@ -106,8 +106,11 @@ def test_https_url_is_fetched(monkeypatch: pytest.MonkeyPatch):
     seen: dict[str, object] = {}
 
     class _Resp:
-        def read(self) -> bytes:
-            return _ICS
+        def __init__(self) -> None:
+            self._body = BytesIO(_ICS)
+
+        def read(self, amt: int = -1) -> bytes:
+            return self._body.read(amt)
 
         def __enter__(self) -> Self:
             return self

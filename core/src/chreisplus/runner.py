@@ -6,7 +6,7 @@ import os
 import shutil
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from concurrent.futures import TimeoutError as FuturesTimeout
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -15,7 +15,12 @@ from pathlib import Path
 
 from chreisplus.adapters.crawl import FollowPrior, follow_selectors_hash
 from chreisplus.adapters.files import get_payload
-from chreisplus.adapters.http import HttpConfig, load_http_config
+from chreisplus.adapters.http import (
+    FetchWatch,
+    HttpConfig,
+    bind_watch,
+    load_http_config,
+)
 from chreisplus.adapters.registry import fetch_batch
 from chreisplus.adapters.result import AdapterBatch
 from chreisplus.geo.geocode import (
@@ -83,7 +88,14 @@ from chreisplus.transform.source_geo import drop_records_outside_bounds
 from chreisplus.transform.validate import validate_entity
 from chreisplus.transform.veranstalter import VeranstalterResolver
 
-ADAPTER_TIMEOUT_S = 30
+# A source fails once no response data has arrived for this long. A crawl that
+# keeps receiving pages runs on; a host that goes quiet fails quickly and is
+# tried again on the next run. It sits above one HTTP read timeout (30 s), so a
+# single slow request surfaces as its own error first.
+ADAPTER_TIMEOUT_S = 60
+# Safety net for a fetch that keeps receiving answers but never ends, such as a
+# pager that requests the same page again and again.
+ADAPTER_CAP_S = 1800
 # A media archive is a bulk download, not a record batch: the Zurich playground
 # photo archive alone is around 105 MB, so it gets a wider budget than the
 # adapter instead of sharing one.
@@ -1252,23 +1264,45 @@ def _fetch_with_timeout(
     follow_prior: dict[str, FollowPrior] | None = None,
     now: datetime | None = None,
 ) -> AdapterBatch:
-    timeout = _adapter_timeout_s(source)
+    idle_limit = _adapter_timeout_s(source)
+    watch = FetchWatch()
+
+    def watched() -> AdapterBatch:
+        bind_watch(watch)
+        try:
+            return fetch_batch(
+                source,
+                fixtures_dir,
+                http,
+                follow_prior=follow_prior,
+                now=now,
+            )
+        finally:
+            bind_watch(None)
+
     executor = ThreadPoolExecutor(max_workers=1)
+    started = time.monotonic()
     try:
-        future = executor.submit(
-            fetch_batch,
-            source,
-            fixtures_dir,
-            http,
-            follow_prior=follow_prior,
-            now=now,
-        )
-        return future.result(timeout=timeout)
-    except FuturesTimeout as exc:
-        raise TimeoutError(
-            f"adapter {source.adapter!r} timed out after {timeout}s"
-        ) from exc
+        future = executor.submit(watched)
+        while True:
+            clock = time.monotonic()
+            cap_left = ADAPTER_CAP_S - (clock - started)
+            idle_left = idle_limit - (clock - watch.last_progress)
+            if cap_left <= 0:
+                raise TimeoutError(
+                    f"adapter {source.adapter!r} exceeded the {ADAPTER_CAP_S}s cap"
+                )
+            if idle_left <= 0:
+                raise TimeoutError(
+                    f"adapter {source.adapter!r} timed out after {idle_limit}s"
+                    " without new data"
+                )
+            done, _ = wait([future], timeout=min(cap_left, idle_left))
+            if done:
+                return future.result()
     finally:
+        # stops an abandoned worker before its next request
+        watch.cancel()
         executor.shutdown(wait=False, cancel_futures=True)
 
 

@@ -11,7 +11,7 @@ def test_gz_quellen_load():
 
     assert aktivitaet.adapter == "crawl" and aktivitaet.entitaet == "aktivitaet"
     assert aktivitaet.aktiv is True
-    assert aktivitaet.adapter_timeout_s == 1800
+    assert aktivitaet.adapter_timeout_s is None
     assert aktivitaet.selectors["flags"] == "::attr(class)"
     assert "flags" not in aktivitaet.mapping
     assert treffpunkt.adapter == "crawl" and treffpunkt.entitaet == "treffpunkt"
