@@ -442,4 +442,21 @@ describe("selectAdditions", () => {
     expect(result.items[0]?.start).toBe("2026-10-03T00:00");
     expect(result.items[0]?.typeKey).toBe("aktivitaet");
   });
+
+  it("finds a series' next occurrence even when it is more than a year away", () => {
+    const yearly = entity({
+      id: "ak_far",
+      entitaet: "aktivitaet",
+      slug: "far",
+      titel: { de: "Far" },
+      start: "2026-09-01T18:00:00+02:00",
+      ende: "2026-09-01T20:00:00+02:00",
+      wiederholung: "FREQ=YEARLY;INTERVAL=2",
+      first_seen: "2026-09-15T12:00:00+02:00",
+    });
+
+    const result = selectAdditions(buildInput([yearly]));
+
+    expect(result.items[0]?.start).toBe("2028-09-01T18:00");
+  });
 });

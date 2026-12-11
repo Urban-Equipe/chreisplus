@@ -11,6 +11,7 @@ import { compareByTitelDe } from "../liste/sort";
 import type { EntityTypeKey } from "../theme/types";
 import type { JoinedEntity } from "../types";
 import { occurrences } from "../zeit/occurrences";
+import { openRemainingWindow } from "../zeit/windows";
 import { getZurichParts } from "../zeit/zurich";
 import { assertMailUrl } from "./mail";
 
@@ -117,10 +118,13 @@ function zurichWallIso(instant: Date): string {
  * occurrence, not the stored first start. Wall clock in Zurich.
  */
 function nextStart(entity: JoinedEntity, through: Date): string | null {
-  const next = occurrences(entity, {
-    start: through,
-    end: new Date(through.getTime() + LOOKAHEAD_MS),
-  })[0];
+  // The near window keeps long daily series cheap; the open window is the
+  // same horizon the list filter keeps an Aktivität for.
+  const next =
+    occurrences(entity, {
+      start: through,
+      end: new Date(through.getTime() + LOOKAHEAD_MS),
+    })[0] ?? occurrences(entity, openRemainingWindow(through))[0];
   return next !== undefined
     ? zurichWallIso(next.start)
     : stringField(entity, "start");
