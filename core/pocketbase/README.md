@@ -313,7 +313,10 @@ PocketBase data or a live subscriber mailbox without an explicit maintenance pla
    the production provider): send a single outbound digest to a test Abo and
    confirm the SMTP envelope return path accepts
    `ABO_BOUNCE_LOCAL+<compact-tag>@ABO_BOUNCE_DOMAIN` within provider length
-   limits (see below).
+   limits (see below). On Infomaniak the batch must log in to SMTP as the
+   bounce mailbox (`SMTP_USER`/`SMTP_PASS` = the `IMAP_USER`/`IMAP_PASS`
+   login). Logged in as another mailbox, every digest fails with
+   `550 5.7.1 Sender mismatch`, even when that mailbox may send as `SMTP_FROM`.
 
 ## DSN mailbox (Infomaniak)
 
