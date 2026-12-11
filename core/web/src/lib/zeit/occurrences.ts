@@ -55,7 +55,10 @@ function shiftDay(year: number, month: number, day: number, delta: number) {
 
 /** An all-day start (`YYYY-MM-DD`) covers that Zurich day, end exclusive.
  * A date-only `ende` is the exclusive last day, the way ICS stores DTEND. */
-function dateOnlyOccurrence(start: string, ende: unknown): Occurrence | null {
+function dateOnlyOccurrence(
+  start: string,
+  ende: unknown,
+): { start: Date; ende: Date } | null {
   const match = DATE_ONLY.exec(start);
   if (match === null) {
     return null;
