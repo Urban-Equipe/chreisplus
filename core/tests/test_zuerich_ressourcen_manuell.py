@@ -39,7 +39,7 @@ def test_manuelle_ressourcen_are_citywide_links():
         docs.append(result.document)
 
     by_slug = {doc["slug"]: doc for doc in docs}
-    assert len(by_slug) == 50
+    assert len(by_slug) == 51
     assert by_slug["caritas-zuerich"]["ressourcenart"] == "unterstuetzung"
     assert by_slug["caritas-zuerich"]["weblokalisierung"] == (
         "https://caritas-regio.ch/angebote/guenstiger-leben/kulturlegi"
@@ -71,6 +71,8 @@ def test_manuelle_ressourcen_are_citywide_links():
     assert by_slug["offcut-zuerich"]["ressourcenart"] == "material"
     assert by_slug["salza"]["ressourcenart"] == "material"
     assert by_slug["flex-zollhaus"]["zugang"] == "mietbar"
+    assert by_slug["openki"]["ressourcenart"] == "unterstuetzung"
+    assert by_slug["openki"]["weblokalisierung"] == "https://openki.net"
     assert all("adresse" not in doc for doc in docs)
 
 

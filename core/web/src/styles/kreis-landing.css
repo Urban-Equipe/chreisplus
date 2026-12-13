@@ -254,7 +254,8 @@ html:has(.kreis-hero):not(:has(.karte-wrap--vollbild)) {
     transform: translateX(-50%);
   }
 
-  .kreis-hero .karte-wrap--hero::before {
+  /* Closed map only: fullscreen drops the fade (karte.css), and this rule would win on order. */
+  .kreis-hero .karte-wrap--hero:not(.karte-wrap--vollbild)::before {
     background:
       linear-gradient(
         to bottom,
