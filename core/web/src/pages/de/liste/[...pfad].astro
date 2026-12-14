@@ -42,6 +42,12 @@ if (state === null) {
   return new Response(null, { status: 404, statusText: "Not Found" });
 }
 
+// Aktivitäten have no list view: old links (newsletters, bookmarks) go to
+// the Agenda with the same filter.
+if (state.typ === "aktivitaet") {
+  return Astro.redirect(filterPagePath(state, import.meta.env.BASE_URL), 301);
+}
+
 // Ressourcen are one page of sections: an old page number goes to page one.
 if (state.typ === "ressource" && state.page > 1) {
   return Astro.redirect(

@@ -28,27 +28,8 @@ export function listLocs(
   const byId = indexById(entities);
 
   for (const type of LIST_TYPES) {
+    // Aktivitäten have no list view: the Agenda sitemap lists them.
     if (type === "aktivitaet") {
-      const remaining = sortByTitelDe(
-        applyFilter(
-          entities,
-          {
-            typ: "aktivitaet",
-            kategorien: [],
-            quartier: null,
-            kreis: null,
-            zeit: null,
-            page: 1,
-          },
-          byId,
-          { mount: "liste", now, quartiere },
-        ),
-      );
-      locs.push(canonicalUrl(listPagePath("aktivitaet", 1, base), site));
-      const { totalPages } = paginate(remaining, PAGE_SIZE, 1);
-      for (let page = 2; page <= totalPages; page += 1) {
-        locs.push(canonicalUrl(listPagePath("aktivitaet", page, base), site));
-      }
       continue;
     }
     const ofType = sortByTitelDe(entities.filter((e) => e.entitaet === type));
@@ -60,7 +41,10 @@ export function listLocs(
     }
   }
 
-  const typs: (ListType | null)[] = [...LIST_TYPES, null];
+  const typs: (ListType | null)[] = [
+    ...LIST_TYPES.filter((t) => t !== "aktivitaet"),
+    null,
+  ];
   for (const kat of kategorien) {
     for (const typ of typs) {
       // The Ressourcen page filters by Ort only.

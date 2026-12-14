@@ -14,9 +14,9 @@ state/run-report.json
 .DS_Store
 .worktrees/
 
-node_modules/
+node_modules
 .cursor/
-core/web/node_modules/
+core/web/node_modules
 core/web/dist/
 core/web/.astro/
 core/web/public/theme-assets/

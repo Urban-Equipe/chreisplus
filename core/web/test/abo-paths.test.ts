@@ -45,10 +45,22 @@ describe("aboListViewUrl", () => {
       aboListViewUrl(
         "https://stadt.example.org",
         "/portal/",
+        "/treffpunkt/kategorie/food/",
+      ),
+    ).toBe(
+      "https://stadt.example.org/portal/de/liste/treffpunkt/kategorie/food/",
+    );
+  });
+
+  it("opens Aktivitäten in the Agenda, which has no list view", () => {
+    expect(
+      aboListViewUrl(
+        "https://stadt.example.org",
+        "/portal/",
         "/aktivitaet/kategorie/food/",
       ),
     ).toBe(
-      "https://stadt.example.org/portal/de/liste/aktivitaet/kategorie/food/",
+      "https://stadt.example.org/portal/de/agenda/aktivitaet/kategorie/food/",
     );
   });
 });

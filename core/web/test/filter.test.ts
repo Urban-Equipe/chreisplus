@@ -1353,7 +1353,8 @@ describe("listLocs simple facets", () => {
     const locs = listLocs([park, woche], "/", null, kats, quarts);
     expect(locs).toContain("/de/liste/kategorie/meet/");
     expect(locs).toContain("/de/liste/kategorie/food/");
-    expect(locs).toContain("/de/liste/aktivitaet/quartier/testquartier/");
+    // Aktivitäten have no list view: the Agenda sitemap lists them.
+    expect(locs).not.toContain("/de/liste/aktivitaet/quartier/testquartier/");
     expect(locs).toContain("/de/liste/treffpunkt/quartier/testquartier/");
     expect(locs).toContain("/de/liste/kreis/1/");
     expect(locs).not.toContain("/de/liste/kategorie/meet/kreis/1/");
@@ -1377,7 +1378,7 @@ describe("listLocs simple facets", () => {
     const locs = listLocs([today, park], "/", null, [], [], now);
 
     expect(locs).toContain("/de/liste/zeit/heute/");
-    expect(locs).toContain("/de/liste/aktivitaet/zeit/heute/");
+    expect(locs).not.toContain("/de/liste/aktivitaet/zeit/heute/");
     expect(locs).not.toContain("/de/liste/treffpunkt/zeit/heute/");
     expect(locs).not.toContain("/de/liste/zeit/wochenende/");
     expect(locs.some((loc) => loc.endsWith("/2/"))).toBe(false);

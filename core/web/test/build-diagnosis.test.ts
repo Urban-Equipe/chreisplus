@@ -212,7 +212,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(hub).toContain("<h1>Liste</h1>");
       expect(hub).toContain('href="/de/karte/"');
       expect(hub).toContain('href="/de/liste/treffpunkt/"');
-      expect(hub).toContain('href="/de/liste/aktivitaet/"');
+      expect(hub).toContain('href="/de/agenda/aktivitaet/"');
+      expect(hub).not.toContain('href="/de/liste/aktivitaet/"');
       expect(hub).toContain('href="/de/liste/ressource/"');
       expect(jsonLd(hub)["@type"]).toBe("CollectionPage");
       expect(jsonLd(hub)).not.toHaveProperty("mainEntity");
@@ -320,24 +321,16 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(treffListe).not.toContain("fonts.googleapis.com");
       assertNoClientJs(treffListe);
 
+      // Aktivitäten have no list view: the list path goes to the Agenda.
       const akListeResponse = await fetchSsr(
         server.origin,
         "/de/liste/aktivitaet/",
+        { redirect: "manual" },
       );
-      expect(akListeResponse.status).toBe(200);
-      const akListe = await akListeResponse.text();
-      expect(akListe).not.toContain("02.09.2026 18:00");
-      expect(akListe).not.toContain("FREQ=WEEKLY;BYDAY=WE");
-      expect(akListe).toContain("Deutsche Reihe ohne Start");
-      expect(akListe).toContain('href="/de/aktivitaet/woche/"');
-      expect(akListe).toContain(">Vereinsanlass</a>");
-      expect(akListe).not.toContain("Quelle A");
-      expect(akListe).toContain(">Testquartier</span>");
-      expect(akListe).toContain('class="marker-link"');
-      expect(akListe).toContain("--marker-bg: var(--color-primary)");
-      expect(akListe).not.toContain('href="/de/kreis/1/">Testquartier');
-      expect(akListe).toContain('href="/de/aktivitaet/verein/"');
-      assertNoClientJs(akListe);
+      expect(akListeResponse.status).toBe(301);
+      expect(akListeResponse.headers.get("location")).toBe(
+        "/de/agenda/aktivitaet/",
+      );
 
       // The Ressourcen page is sectioned; scripts only enhance it (sentence,
       // Filter-Blatt, "Alle anzeigen"): every card and link is in the HTML.
@@ -402,18 +395,16 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
         /class="filter-leiste__karte" href="\/de\/karte\/aktivitaet\/[^"]*\?karte=voll"/,
       );
 
+      // The zeit facet survives the redirect; the Agenda resolves it to a day.
       const heuteListeResponse = await fetchSsr(
         server.origin,
         "/de/liste/aktivitaet/zeit/heute/",
+        { redirect: "manual" },
       );
-      expect(heuteListeResponse.status).toBe(200);
-      const heuteListe = await heuteListeResponse.text();
-      expect(heuteListe).not.toContain("Deutsche Reihe ohne Start");
-      expect(heuteListe).toContain('href="/de/karte/aktivitaet/zeit/heute/"');
-      expect(heuteListe).toContain('href="/de/agenda/aktivitaet/"');
-      const heutePortal = portalNavHtml(heuteListe);
-      expect(heutePortal).toContain('href="/de/karte/treffpunkt/zeit/heute/"');
-      expect(heutePortal).toContain('href="/de/agenda/aktivitaet/"');
+      expect(heuteListeResponse.status).toBe(301);
+      expect(heuteListeResponse.headers.get("location")).toBe(
+        "/de/agenda/aktivitaet/zeit/heute/",
+      );
       const treffZeitResponse = await fetchSsr(
         server.origin,
         "/de/karte/treffpunkt/zeit/heute/",
@@ -448,7 +439,6 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(treffAgenda).toContain('class="filter-leiste"');
       expect(treffAgenda).not.toContain('aria-label="Ansicht"');
       expect(heuteAgenda).not.toContain('aria-label="Ansicht"');
-      expect(ansichtHtml(heuteListe)).not.toContain("Liste");
       expect(heuteAgenda).not.toContain('class="filter-bar"');
 
       const heuteKarteResponse = await fetchSsr(
@@ -774,9 +764,8 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       expect(sitemap).not.toContain("/de/meldung/fehler/");
       expect(sitemap).toContain("/export/treffpunkte.geojson</loc>");
       expect(sitemap).toContain("/de/liste/quartier/testquartier/</loc>");
-      expect(sitemap).toContain(
-        "/de/liste/aktivitaet/quartier/testquartier/</loc>",
-      );
+      // Aktivitäten have no list view; the Agenda sitemap lists them.
+      expect(sitemap).not.toContain("/de/liste/aktivitaet/");
       expect(sitemap).toContain("/de/liste/kategorie/meet/");
       expect(sitemap).not.toContain(
         "/de/liste/treffpunkt/quartier/testquartier/",
