@@ -143,7 +143,8 @@ test("mobile touch targets meet 44px for filter, view, and card links", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto(new URL("/de/liste/aktivitaet/", baseUrl).toString());
+  // Aktivitäten have no list view; the untyped Liste keeps filter and view.
+  await page.goto(new URL("/de/liste/kategorie/meet/", baseUrl).toString());
 
   for (const selector of [
     'nav[aria-label="Filter"] a',
@@ -157,7 +158,7 @@ test("mobile touch targets meet 44px for filter, view, and card links", async ({
   }
 });
 
-for (const typeKey of ["aktivitaet", "treffpunkt"] as const) {
+for (const typeKey of ["treffpunkt"] as const) {
   test(`entry cards on ${typeKey} lists have no category chips`, async ({
     page,
   }) => {
@@ -213,7 +214,7 @@ test("header type arrows point right", async ({ page }) => {
   expect(transform).toBe("matrix(0, -1, 1, 0, 0, 0)");
 });
 
-const ABO_PANEL_ROUTE = "/de/liste/aktivitaet/kategorie/food/";
+const ABO_PANEL_ROUTE = "/de/liste/kategorie/food/";
 const ABO_TOKENLESS_ROUTES = [
   "/de/abo/hinweis/",
   "/de/abo/bestaetigen/",
