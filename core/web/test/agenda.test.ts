@@ -37,7 +37,8 @@ describe("agenda paths", () => {
     const suffix =
       "aktivitaet/kategorie/bildung+familie/quartier/altstetten/zeit/woche/";
 
-    expect(toggleListeHref(state, "/")).toBe(`/de/liste/${suffix}`);
+    // Aktivitäten have no list view: the Liste toggle leads to the Agenda.
+    expect(toggleListeHref(state, "/")).toBe(`/de/agenda/${suffix}`);
     expect(toggleKarteHref(state, "/")).toBe(`/de/karte/${suffix}`);
     expect(toggleAgendaHref(state, "/")).toBe(
       `/de/agenda/aktivitaet/kategorie/bildung+familie/quartier/altstetten/`,

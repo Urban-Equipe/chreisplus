@@ -426,7 +426,7 @@ describe("list JSON-LD", () => {
 });
 
 describe("listLocs", () => {
-  it("lists hub, empty page 1, and treffpunkt page 2", () => {
+  it("lists hub and treffpunkt page 2, and no Aktivität list pages", () => {
     const treffpunkte = Array.from({ length: 21 }, (_, i) =>
       entity({ id: `tp_${i}`, slug: `p${i}`, titel: { de: `P${i}` } }),
     );
@@ -435,11 +435,11 @@ describe("listLocs", () => {
     expect(locs).toContain("/de/liste/treffpunkt/");
     expect(locs).toContain("/de/liste/treffpunkt/2/");
     expect(locs).not.toContain("/de/liste/treffpunkt/1/");
-    expect(locs).toContain("/de/liste/aktivitaet/");
+    expect(locs).not.toContain("/de/liste/aktivitaet/");
     expect(locs).not.toContain("/de/liste/aktivitaet/2/");
   });
 
-  it("keeps Aktivität page 1 when remaining is empty and does not paginate past-only extras", () => {
+  it("lists no Aktivität list pages, even with past-only extras", () => {
     const now = new Date("2026-09-01T15:00:00+02:00");
     const past = Array.from({ length: 21 }, (_, i) =>
       entity({
@@ -452,7 +452,7 @@ describe("listLocs", () => {
       }),
     );
     const locs = listLocs(past, "/", null, [], [], now);
-    expect(locs).toContain("/de/liste/aktivitaet/");
+    expect(locs).not.toContain("/de/liste/aktivitaet/");
     expect(locs).not.toContain("/de/liste/aktivitaet/2/");
   });
 });

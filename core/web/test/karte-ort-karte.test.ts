@@ -122,7 +122,7 @@ describe("ortFussHref", () => {
     ).toBe("/de/treffpunkt/gz-wollishofen/");
   });
 
-  it("leads to the Liste filtered by Quartier when there is no head", () => {
+  it("leads to the Agenda filtered by Quartier when there is no head", () => {
     expect(
       ortFussHref({
         kopf: null,
@@ -132,7 +132,7 @@ describe("ortFussHref", () => {
         quartierSlugs,
         base: "/",
       }),
-    ).toBe("/de/liste/aktivitaet/quartier/enge/");
+    ).toBe("/de/agenda/aktivitaet/quartier/enge/");
   });
 
   it("slugs the Quartier name the way the filter expects it", () => {
@@ -143,7 +143,7 @@ describe("ortFussHref", () => {
         quartierSlugs,
         base: "/",
       }),
-    ).toBe("/de/liste/aktivitaet/quartier/hirzenbach-sued/");
+    ).toBe("/de/agenda/aktivitaet/quartier/hirzenbach-sued/");
   });
 
   it("uses the slug stored in the table, not a slugified name", () => {
@@ -164,7 +164,7 @@ describe("ortFussHref", () => {
       quartierSlugs,
       base: "/",
     });
-    expect(href).toBe("/de/liste/aktivitaet/");
+    expect(href).toBe("/de/agenda/aktivitaet/");
     expect(href).not.toContain("/quartier/");
   });
 
@@ -193,7 +193,7 @@ describe("ortFussHref", () => {
         quartierSlugs,
         base: "/",
       }),
-    ).toBe("/de/liste/aktivitaet/quartier/enge/");
+    ).toBe("/de/agenda/aktivitaet/quartier/enge/");
   });
 
   it("uses the first Quartier that any row carries", () => {
@@ -207,7 +207,7 @@ describe("ortFussHref", () => {
         quartierSlugs,
         base: "/",
       }),
-    ).toBe("/de/liste/aktivitaet/quartier/enge/");
+    ).toBe("/de/agenda/aktivitaet/quartier/enge/");
   });
 
   it("drops the Quartier filter when no row has one", () => {
@@ -218,7 +218,7 @@ describe("ortFussHref", () => {
         quartierSlugs,
         base: "/",
       }),
-    ).toBe("/de/liste/aktivitaet/");
+    ).toBe("/de/agenda/aktivitaet/");
   });
 
   it("honours the base path", () => {
@@ -229,7 +229,7 @@ describe("ortFussHref", () => {
         quartierSlugs,
         base: "/chreis/",
       }),
-    ).toBe("/chreis/de/liste/aktivitaet/quartier/enge/");
+    ).toBe("/chreis/de/agenda/aktivitaet/quartier/enge/");
   });
 });
 
@@ -299,7 +299,7 @@ describe("ortKarteModel", () => {
     expect(model.titel).toBe("Seestrasse 1, 8002 Zürich");
     expect(model.adresse).toBeNull();
     expect(model.quartier).toBe("Enge");
-    expect(model.fuss.href).toBe("/de/liste/aktivitaet/quartier/enge/");
+    expect(model.fuss.href).toBe("/de/agenda/aktivitaet/quartier/enge/");
   });
 
   it("splits a venue, street and city into a name and one address line", () => {

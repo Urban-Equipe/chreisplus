@@ -30,18 +30,32 @@ describe("AboPanel zero-result build", () => {
         CHREISPLUS_NOW: "2026-09-01T10:30:00+02:00",
       });
       close = server.close;
-      const response = await fetchSsr(server.origin, "/de/liste/aktivitaet/");
+      // Aktivitäten have no list view: list links go to the Agenda.
+      const legacy = await fetchSsr(
+        server.origin,
+        "/de/liste/aktivitaet/kategorie/food/",
+        { redirect: "manual" },
+      );
+      expect(legacy.status).toBe(301);
+      expect(legacy.headers.get("location")).toBe(
+        "/de/agenda/aktivitaet/kategorie/food/",
+      );
+
+      const response = await fetchSsr(
+        server.origin,
+        "/de/liste/treffpunkt/kategorie/food/",
+      );
       expect(response.status).toBe(200);
       const html = await response.text();
       expect(html).toContain("Benachrichtige mich, wenn etwas dazukommt");
       expectAboPanelPlacement(html, {
         mount: "liste",
-        filterPath: "/aktivitaet/",
+        filterPath: "/treffpunkt/kategorie/food/",
         afterMarkers: ["Keine Einträge."],
       });
       expectPresentedAboFields(
         html,
-        aboPanelIdSuffix("liste", "/aktivitaet/"),
+        aboPanelIdSuffix("liste", "/treffpunkt/kategorie/food/"),
         "/de/abo/anmelden/",
       );
     } finally {

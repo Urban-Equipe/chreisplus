@@ -41,6 +41,10 @@ export function aboListViewUrl(
   if (filterPath === "/") {
     return aboAbsoluteUrl(publicOrigin, base, "/de/liste/");
   }
+  // Aktivitäten have no list view: their digest links open the Agenda.
+  if (filterPath.startsWith("/aktivitaet/")) {
+    return aboAbsoluteUrl(publicOrigin, base, `/de/agenda${filterPath}`);
+  }
   return aboAbsoluteUrl(publicOrigin, base, `/de/liste${filterPath}`);
 }
 
