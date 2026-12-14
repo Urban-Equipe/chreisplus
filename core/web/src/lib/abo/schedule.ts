@@ -4,9 +4,13 @@ import type { AboFrequenz } from "./types";
 
 const ZURICH = "Europe/Zurich";
 
-function atSeven(zdt: Temporal.ZonedDateTime): Temporal.ZonedDateTime {
+// Digests are due from the start of their day (00:00 Zurich), not at a
+// clock time on it. The daily batch runs once, after the 03:00 UTC harvest
+// (04:00/05:00 Zurich); a due time later than that, like the former 07:00,
+// is missed by that day's run and the digest goes out a day late.
+function atStartOfDay(zdt: Temporal.ZonedDateTime): Temporal.ZonedDateTime {
   return zdt.with({
-    hour: 7,
+    hour: 0,
     minute: 0,
     second: 0,
     millisecond: 0,
@@ -17,7 +21,7 @@ function atSeven(zdt: Temporal.ZonedDateTime): Temporal.ZonedDateTime {
 
 function nextWeeklyDue(zoned: Temporal.ZonedDateTime): Temporal.ZonedDateTime {
   const daysFromMonday = zoned.dayOfWeek - 1;
-  let candidate = atSeven(zoned.subtract({ days: daysFromMonday }));
+  let candidate = atStartOfDay(zoned.subtract({ days: daysFromMonday }));
   if (Temporal.ZonedDateTime.compare(candidate, zoned) <= 0) {
     candidate = candidate.add({ weeks: 1 });
   }
@@ -25,7 +29,7 @@ function nextWeeklyDue(zoned: Temporal.ZonedDateTime): Temporal.ZonedDateTime {
 }
 
 function nextMonthlyDue(zoned: Temporal.ZonedDateTime): Temporal.ZonedDateTime {
-  let candidate = atSeven(
+  let candidate = atStartOfDay(
     zoned.with({
       day: 1,
     }),

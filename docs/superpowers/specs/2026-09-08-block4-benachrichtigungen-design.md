@@ -107,9 +107,10 @@ Unsubscribe GET shows an interstitial. POST verifies again and physically delete
 
 ### 3.7 Cadence and boundaries
 
-- Weekly: Monday 07:00 Europe/Zurich.
-- Monthly: first day 07:00 Europe/Zurich.
-- Wall-clock scheduling preserves 07:00 across DST.
+- Weekly: due from Monday 00:00 Europe/Zurich.
+- Monthly: due from the first day 00:00 Europe/Zurich.
+- Wall-clock scheduling preserves 00:00 across DST.
+- The due time must lie before the daily batch (after the 03:00 UTC harvest, 04:00/05:00 Zurich). It was 07:00 until December 2026, which that day's run missed, so every digest went out a day late.
 
 A due check compares `first_seen` in `(letzte_pruefung_am, build_instant]`. On a completed no-hit check, advance the check boundary and next due time without mail. On SMTP acceptance, also set `letzter_versand_am`. On SMTP failure, advance neither, so the next daily batch retries.
 
