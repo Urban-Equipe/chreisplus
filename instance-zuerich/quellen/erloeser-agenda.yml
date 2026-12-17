@@ -39,6 +39,13 @@ follow:
   selectors:
     image: .verowa-event-picture img::attr(src)
 mapping:
+  # the parish centre and church share the Treffpunkt's address
+  treffpunkt_id:
+    lookup: ort
+    values:
+      Pfarreizentrum: tp_pfarrei-erloeser
+      Kirche Erlöser: tp_pfarrei-erloeser
+    default: null
   bilder:
     path: _media.bilder
   titel: title

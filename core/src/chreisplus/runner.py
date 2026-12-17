@@ -265,13 +265,51 @@ def run(
         time.perf_counter() - started,
         dedup=dedup_report,
     )
-    report["alerts"] = [*report["alerts"], *dedup_alerts]
+    report["alerts"] = [
+        *report["alerts"],
+        *dedup_alerts,
+        *unknown_treffpunkt_alerts(instance_dir),
+    ]
     if dry_run:
         sys.stdout.write(dumps_report(report))
     else:
         write_json(instance_dir / RUN_REPORT_PATH, report)
 
     return exit_code(entries), report
+
+
+def unknown_treffpunkt_alerts(instance_dir: Path) -> list[dict]:
+    """Warn about published documents that name a Treffpunkt no source publishes.
+
+    A source may name a Treffpunkt by its id (``treffpunkt_id: {const: …}``).
+    When that Treffpunkt is renamed or dropped, the link would break silently.
+    Runs after dedup, which moves links from merged Treffpunkte to the one kept.
+    """
+    data = instance_dir / "data"
+    known = {path.stem for path in (data / FOLDER["treffpunkt"]).glob("*/*.json")}
+    unknown: dict[tuple[str, str], list[str]] = {}
+    for entitaet in ("aktivitaet", "ressource"):
+        for path in sorted((data / FOLDER[entitaet]).glob("*/*.json")):
+            try:
+                doc = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            treffpunkt_id = doc.get("treffpunkt_id")
+            if isinstance(treffpunkt_id, str) and treffpunkt_id not in known:
+                key = (path.parent.name, treffpunkt_id)
+                unknown.setdefault(key, []).append(str(doc.get("external_id")))
+    return [
+        alert(
+            "treffpunkt_unbekannt",
+            "warn",
+            source=source_id,
+            treffpunkt_id=treffpunkt_id,
+            external_id=external_ids,
+            message=f"{source_id} verweist auf {treffpunkt_id}, das keine Quelle "
+            f"veröffentlicht (Einträge: {len(external_ids)})",
+        )
+        for (source_id, treffpunkt_id), external_ids in sorted(unknown.items())
+    ]
 
 
 def _attach_health_log(

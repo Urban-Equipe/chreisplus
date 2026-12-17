@@ -24,8 +24,8 @@ mapping:
     transform: html_text
   weblokalisierung: url
   # Museumslinien and Betriebstage start at the museum in the Burgwies depot
-  adresse:
-    const: Forchstrasse 260, 8008 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
   bilder:
     path: _media.bilder
 defaults:

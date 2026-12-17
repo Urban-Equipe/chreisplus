@@ -30,8 +30,12 @@ skip_records:
 mapping:
   titel: title
   weblokalisierung: url
+  # the organisation's own address, with the venue name
   adresse:
-    const: Schenkhaus, Seefeldstrasse 91, 8008 Zürich
+    join:
+      - const: Schenkhaus
+      - _organisation.adresse
+    separator: ", "
   bilder:
     path: _media.bilder
 defaults:

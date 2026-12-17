@@ -22,7 +22,9 @@ mapping:
   titel:
     join:
       - const: Sinfonietta Höngg
-      - title
+      # the heading is read as HTML (it may hold <br> or entities)
+      - path: title
+        transform: html_text
     separator: ": "
   beschreibung:
     path: detail

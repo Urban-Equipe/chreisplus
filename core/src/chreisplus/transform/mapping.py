@@ -340,9 +340,12 @@ def _compile_match_pattern(pattern: Any) -> re.Pattern[str]:
 
 
 def map_record(raw: dict, source: Source) -> dict:
+    # ``_organisation`` lets a mapping reuse the source's own organisation
+    # fields (``adresse: _organisation.adresse``) instead of repeating them
+    scope = {"_organisation": dict(source.organisation or {}), **raw}
     out: dict = {}
     for field, expression in source.mapping.items():
-        value = evaluate_expression(raw, expression)
+        value = evaluate_expression(scope, expression)
         if isinstance(expression, dict) and not is_usable(value):
             continue
         out[field] = value

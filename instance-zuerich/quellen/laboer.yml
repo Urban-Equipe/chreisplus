@@ -30,8 +30,8 @@ mapping:
     separator: "\n"
   weblokalisierung:
     const: https://www.laboer.ch/programm
-  adresse:
-    const: Affolternstrasse 76, 8050 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
   treffpunkt_id:
     const: tp_laboer
   kategorien: tags

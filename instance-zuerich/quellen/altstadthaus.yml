@@ -21,7 +21,12 @@ follow:
   required: false
   selectors:
     image: .left-inner img::attr(src)
+    # the text beside the dates, without the picture and the "Zurück" link
+    detail: ".left-inner::html-except(div, p:has(a[href^=\"javascript\"]))"
 mapping:
+  beschreibung:
+    path: detail
+    transform: html_text
   bilder:
     path: _media.bilder
   titel: title
@@ -31,8 +36,8 @@ mapping:
       - date
       - time
     separator: " "
-  adresse:
-    const: Obmannamtsgasse 15, 8001 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
 defaults:
   kategorien:
     - treffen

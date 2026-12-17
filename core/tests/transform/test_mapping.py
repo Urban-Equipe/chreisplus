@@ -261,3 +261,22 @@ def test_get_by_dotted_path_picks_the_list_item_by_value():
     assert get_by_dotted_path(record, "elements[class_type=1].name") == "Saal"
     assert get_by_dotted_path(record, "elements[class_type=10].name") is None
     assert get_by_dotted_path({}, "elements[class_type=1].name") is None
+
+
+def test_mapping_reads_the_source_organisation():
+    source = replace(
+        base_source(
+            mapping={
+                "titel": "summary",
+                "adresse": {
+                    "join": [{"const": "Haus"}, "_organisation.adresse"],
+                    "separator": ", ",
+                },
+            }
+        ),
+        organisation={"name": "S", "adresse": "Weg 1, 8000 Zürich"},
+    )
+
+    out = map_record({"summary": "T"}, source)
+
+    assert out["adresse"] == "Haus, Weg 1, 8000 Zürich"

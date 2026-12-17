@@ -52,8 +52,8 @@ mapping:
   zielgruppen: zielgruppen
   weblokalisierung:
     const: https://www.hauserstiftung.ch/anlaesse/
-  adresse:
-    const: Hohenklingenstrasse 40, 8049 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
 defaults:
   kategorien: [treffen]
 lizenz: urheberrecht-vorbehalten

@@ -29,17 +29,24 @@ def test_qh6_quelle_loads():
         "url": "td:first-child a::attr(href)",
         "termine": "td:nth-child(2)",
     }
-    assert source.mapping == {
-        "titel": "title",
-        "weblokalisierung": "url",
-        "wiederholung": "termine",
-        "adresse": {"const": "Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich"},
-        "treffpunkt_id": {"const": "tp_quartierhaus-kreis-6-e1810c8f"},
-        "bilder": {"path": "_media.bilder"},
+    assert source.mapping["titel"] == "title"
+    assert source.mapping["wiederholung"] == "termine"
+    # the venue is the organisation's own address, named once
+    assert source.mapping["adresse"] == {
+        "join": [{"const": "Quartierhaus Kreis 6"}, "_organisation.adresse"],
+        "separator": ", ",
     }
+    assert source.mapping["treffpunkt_id"] == {
+        "const": "tp_quartierhaus-kreis-6-e1810c8f"
+    }
+    # text and audience come from the course page
+    assert source.mapping["beschreibung"] == {
+        "path": "detail",
+        "transform": "html_text",
+    }
+    assert source.mapping["zielgruppen"] == "zielgruppe"
     assert source.defaults == {"kategorien": ["treffen"]}
     assert source.lizenz == "urheberrecht-vorbehalten"
-    assert "beschreibung" not in source.mapping
 
 
 def test_qh6_crawl_extracts_listing_rows():

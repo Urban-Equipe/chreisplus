@@ -9,10 +9,12 @@ frequenz: taeglich
 entitaet: aktivitaet
 # no page per event: the heading ("Freitag 11.12.2026 - Höngger Adventsapéro")
 # names it
-external_id: title
+# ClubDesk keeps a block id per heading; it stays when the title is corrected
+external_id: block_id
 # each event is a heading row followed by a row with picture and text
 item_selector: main .cd-row:has(h2)
 selectors:
+  block_id: '.cd-block[data-block-type="24"]::attr(id)'
   # the event picture in the row after the heading
   image: "::next-attr(.cd-image-block img, src)"
   title: h2

@@ -20,17 +20,30 @@ follow:
   required: false
   selectors:
     image: "picture.content-img img, figure.wp-block-image img::attr(src)"
+    detail: ".content-body::html-except(figure)"
+    # the course's audience tags (Eltern, Erwachsene, Jugendliche, …)
+    zielgruppe: '.ul-tags a[title="Zielgruppe"]::texts(,)'
 mapping:
+  beschreibung:
+    path: detail
+    transform: html_text
+  zielgruppen: zielgruppe
   bilder:
     path: _media.bilder
   titel: title
   weblokalisierung: url
   wiederholung: termine
   # every course on this page takes place in the Quartierhaus itself
+  # the organisation's own address, with the venue name
   adresse:
-    const: Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich
+    join:
+      - const: Quartierhaus Kreis 6
+      - _organisation.adresse
+    separator: ", "
   treffpunkt_id:
     const: tp_quartierhaus-kreis-6-e1810c8f
+zielgruppen_mapping:
+  '^Eltern$': familien
 defaults:
   kategorien: [treffen]
 media:

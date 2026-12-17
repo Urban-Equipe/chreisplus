@@ -32,8 +32,12 @@ mapping:
   beschreibung:
     path: detail
     transform: html_text
+  # the organisation's own address, with the venue name
   adresse:
-    const: LOKAL Fluntern, Voltastrasse 58, 8044 Zürich
+    join:
+      - const: LOKAL Fluntern
+      - _organisation.adresse
+    separator: ", "
   treffpunkt_id:
     const: tp_lokal-fluntern
   bilder:
