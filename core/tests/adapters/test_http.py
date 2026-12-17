@@ -314,3 +314,20 @@ def test_retry_wait_counts_as_progress_and_sees_cancel():
         bind_watch(None)
     assert slices == [5.0]
     assert H.hits == ["/x"]
+
+
+def test_https_trusts_the_certifi_bundle_on_top_of_the_system_store():
+    # a host whose system store lags (macOS lacks DigiCert's G5 root) still
+    # verifies sites that chain to a current Mozilla root
+    import ssl
+
+    import certifi
+
+    from chreisplus.adapters import http as http_adapter
+
+    context = http_adapter._tls_context()
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname
+    bundled = ssl.create_default_context(cafile=certifi.where())
+    have = {cert["serialNumber"] for cert in context.get_ca_certs()}
+    assert {cert["serialNumber"] for cert in bundled.get_ca_certs()} <= have

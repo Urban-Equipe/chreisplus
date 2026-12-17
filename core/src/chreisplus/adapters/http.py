@@ -3,6 +3,7 @@ from __future__ import annotations
 import http.client
 import json
 import socket
+import ssl
 import threading
 import time
 from collections.abc import Callable
@@ -20,6 +21,7 @@ from urllib.request import (
 )
 from urllib.robotparser import RobotFileParser
 
+import certifi
 import yaml
 
 _KNOWN_KEYS = frozenset(
@@ -260,7 +262,21 @@ class _FallbackHTTPSHandler(HTTPSHandler):
         return self.do_open(_FallbackHTTPSConnection, req, context=self._context)
 
 
-_opener: OpenerDirector = build_opener(_FallbackHTTPHandler, _FallbackHTTPSHandler)
+def _tls_context() -> ssl.SSLContext:
+    """The system's CAs plus Mozilla's (certifi).
+
+    A system store can lag behind: macOS's lacks DigiCert's 2021 G5 root that
+    pszh.ch chains to. Adding certifi's bundle makes a run trust the same
+    sites on any host; verification itself stays on.
+    """
+    context = ssl.create_default_context()
+    context.load_verify_locations(cafile=certifi.where())
+    return context
+
+
+_opener: OpenerDirector = build_opener(
+    _FallbackHTTPHandler, _FallbackHTTPSHandler(context=_tls_context())
+)
 
 
 def urlopen(request: Request, timeout: float) -> Any:

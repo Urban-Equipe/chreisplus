@@ -1387,10 +1387,10 @@ def test_relative_urls_resolve_against_the_base_href():
     # ClubDesk pages set <base href="/clubdesk/">, as browsers resolve it
     rows = _extract_page(
         (
-            "<html><head><base href='/clubdesk/'></head><body>"
-            "<div class='item'><img src='fileservlet?id=1'><a href='seite'>x</a></div>"
-            "</body></html>"
-        ).encode(),
+            b"<html><head><base href='/clubdesk/'></head><body>"
+            b"<div class='item'><img src='fileservlet?id=1'><a href='seite'>x</a></div>"
+            b"</body></html>"
+        ),
         ".item",
         {"image": "img::attr(src)", "url": "a::attr(href)"},
         page_url="https://example.org/aktuelles/konzerte",
