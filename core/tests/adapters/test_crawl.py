@@ -1365,6 +1365,41 @@ def test_next_reads_the_row_after_the_item():
     assert rows[1]["text"] is None
 
 
+def test_next_attr_reads_an_attribute_in_the_row_after_the_item():
+    rows = _extract_page(
+        (
+            "<div class='row'><h2>Freitag 11.12.2026 - Apéro</h2></div>"
+            "<div class='row'><div class='pic'><img src='bild.jpg'></div></div>"
+            "<div class='row'><h2>Freitag 05.02.2027 - Konzert</h2></div>"
+        ).encode(),
+        ".row:has(h2)",
+        {"title": "h2", "image": "::next-attr(.pic img, src)"},
+        page_url="https://example.org/programm/",
+    )
+
+    # src is resolved against the page like any ::attr(src)
+    assert rows[0]["image"] == "https://example.org/programm/bild.jpg"
+    # the last heading has no row after it
+    assert rows[1]["image"] is None
+
+
+def test_relative_urls_resolve_against_the_base_href():
+    # ClubDesk pages set <base href="/clubdesk/">, as browsers resolve it
+    rows = _extract_page(
+        (
+            "<html><head><base href='/clubdesk/'></head><body>"
+            "<div class='item'><img src='fileservlet?id=1'><a href='seite'>x</a></div>"
+            "</body></html>"
+        ).encode(),
+        ".item",
+        {"image": "img::attr(src)", "url": "a::attr(href)"},
+        page_url="https://example.org/aktuelles/konzerte",
+    )
+
+    assert rows[0]["image"] == "https://example.org/clubdesk/fileservlet?id=1"
+    assert rows[0]["url"] == "https://example.org/clubdesk/seite"
+
+
 def test_next_with_a_second_suffix_is_invalid():
     with pytest.raises(ValueError, match="invalid selector"):
         _extract_page(

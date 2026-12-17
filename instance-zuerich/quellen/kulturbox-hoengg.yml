@@ -13,6 +13,8 @@ external_id: title
 # each event is a heading row followed by a row with picture and text
 item_selector: main .cd-row:has(h2)
 selectors:
+  # the event picture in the row after the heading
+  image: "::next-attr(.cd-image-block img, src)"
   title: h2
   # date only: the time sits in the running text ("Zeit: 16–20 Uhr",
   # "Start: 19:30 Uhr") and stays in the description
@@ -20,6 +22,8 @@ selectors:
   detail: ::next-html(.cd-block[data-block-type="0"] .cd-block-content)
   tickets: ::next(.cd-block[data-block-type="27"])
 mapping:
+  bilder:
+    path: _media.bilder
   titel:
     path: title
     transform: titel_ohne_termin
@@ -37,6 +41,15 @@ mapping:
 defaults:
   kategorien:
     - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
 bildrechte: urheberrecht-vorbehalten
 aktiv: true

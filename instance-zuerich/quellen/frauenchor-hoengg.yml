@@ -14,11 +14,15 @@ external_id: title
 # and text. A row that lists several dates is read at its first date.
 item_selector: main .cd-row:has(h3)
 selectors:
+  # the concert picture next to the text, when there is one
+  image: img::attr(src)
   title: h3
   karte_datum: .cd-col:first-child .cd-block[data-block-type="0"]
   termine: .cd-col:first-child .cd-block[data-block-type="0"] .cd-block-content::html
   detail: .cd-col:last-child .cd-block[data-block-type="0"] .cd-block-content::html
 mapping:
+  bilder:
+    path: _media.bilder
   titel: title
   beschreibung:
     join:
@@ -32,6 +36,15 @@ mapping:
 defaults:
   kategorien:
     - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
 bildrechte: urheberrecht-vorbehalten
 aktiv: true

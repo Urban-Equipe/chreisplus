@@ -26,7 +26,7 @@ def test_altstadthaus_crawl_fetches_listing_fixture():
     assert source.selectors["time"] == ".event-list-time"
     assert source.selectors["url"] == "a::attr(href)"
 
-    rows = fetch(replace(source, url="file:altstadthaus-angebote.html"), FIXTURES)
+    rows = fetch(replace(source, url="file:altstadthaus-angebote.html", follow=None), FIXTURES)
 
     assert len(rows) >= 1
     for row in rows:

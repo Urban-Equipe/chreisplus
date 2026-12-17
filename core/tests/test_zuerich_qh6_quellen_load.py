@@ -35,6 +35,7 @@ def test_qh6_quelle_loads():
         "wiederholung": "termine",
         "adresse": {"const": "Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich"},
         "treffpunkt_id": {"const": "tp_quartierhaus-kreis-6-e1810c8f"},
+        "bilder": {"path": "_media.bilder"},
     }
     assert source.defaults == {"kategorien": ["treffen"]}
     assert source.lizenz == "urheberrecht-vorbehalten"
@@ -43,7 +44,7 @@ def test_qh6_quelle_loads():
 
 def test_qh6_crawl_extracts_listing_rows():
     source = load_quelle_file(INSTANCE / "quellen" / "qh6.yml")
-    rows = fetch(replace(source, url="file:qh6-was-laeuft.html"), FIXTURES)
+    rows = fetch(replace(source, url="file:qh6-was-laeuft.html", follow=None), FIXTURES)
 
     assert len(rows) == 17
     titles = [row["title"] for row in rows]
@@ -72,7 +73,7 @@ def test_qh6_courses_take_place_at_the_quartierhaus():
     # not checked in, so the id is pinned here rather than looked up.
     assert treffpunkt_id == "tp_quartierhaus-kreis-6-e1810c8f"
 
-    rows = fetch(replace(source, url="file:qh6-was-laeuft.html"), FIXTURES)
+    rows = fetch(replace(source, url="file:qh6-was-laeuft.html", follow=None), FIXTURES)
     sing = next(row for row in rows if row["title"] and "Sing6" in row["title"])
     result = transform_record(sing, source, INSTANCE, now_iso=NOW)
 

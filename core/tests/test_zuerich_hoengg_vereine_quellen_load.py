@@ -134,6 +134,7 @@ def test_kath_hoengg_pages_the_verowa_agenda_and_keeps_activities_only():
             **source.pagination,
             "url_template": "file:kath-hoengg/agenda-{n}.json",
         },
+        follow=None,
     )
     documents = []
     for row in fetch(source, FIXTURES):

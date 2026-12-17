@@ -14,7 +14,15 @@ selectors:
   title: td:first-child a
   url: td:first-child a::attr(href)
   termine: td:nth-child(2)
+# the course page carries its picture, either as header or in the text
+follow:
+  url: url
+  required: false
+  selectors:
+    image: "picture.content-img img, figure.wp-block-image img::attr(src)"
 mapping:
+  bilder:
+    path: _media.bilder
   titel: title
   weblokalisierung: url
   wiederholung: termine
@@ -25,6 +33,15 @@ mapping:
     const: tp_quartierhaus-kreis-6-e1810c8f
 defaults:
   kategorien: [treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
 bildrechte: urheberrecht-vorbehalten
 aktiv: true

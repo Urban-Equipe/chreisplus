@@ -32,6 +32,7 @@ def test_stolze_huesli_quelle_loads():
         "ende": "dtend",
         "weblokalisierung": "url",
         "adresse": "location",
+        "bilder": {"path": "_media.bilder"},
     }
     assert source.lizenz == "urheberrecht-vorbehalten"
     # The feed says Europe/Helsinki, but its clock times are Zurich times.

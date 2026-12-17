@@ -60,6 +60,7 @@ def test_erloeser_agenda_keeps_activities_in_the_city():
     assert source.url == "https://erloeser.ch/agenda/"
     source = replace(
         source,
+        follow=None,
         pagination={
             **source.pagination,
             "url_template": "file:erloeser/agenda-{n}.json",
