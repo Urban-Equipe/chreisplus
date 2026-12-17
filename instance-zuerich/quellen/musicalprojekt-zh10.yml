@@ -7,19 +7,31 @@ adapter: crawl
 url: https://www.musicalprojekt.ch/
 frequenz: taeglich
 entitaet: aktivitaet
-# "Nächste Aufführungen": one line per show ("Freitag, 05.03.2027, 20.00 Uhr")
+# "Nächste Aufführungen": a heading with the show's name, then a grid with one
+# line per show ("Freitag, 05.03.2027, 20.00 Uhr") and the flyer beside it.
+# The older layout had the lines in a text block right after the heading.
 external_id: datum
-item_selector: '#content_area .j-header + .j-text p span'
+item_selector: >-
+  #content_area .j-header + .j-text p span,
+  #content_area .j-header + .j-hgrid .j-text p span
 selectors:
   datum: ::html
   karte_datum: ::html
+  # the line plus the show's name: the heading right before the grid
+  show: "::plus-root(#content_area .j-header:has(+ .j-hgrid))"
+# the donation grid further down uses the same layout (bank details)
+skip_records:
+  - field: datum
+    pattern: '^(?!.*\d{1,2}\.\d{1,2}\.\d{4})'
 mapping:
   titel:
-    const: Musical «Starch» des Musicalprojekts Zürich 10
+    join:
+      - const: Musicalprojekt Zürich 10
+      - match: show
+        pattern: 'Uhr\s+(.+)$'
+    separator: ": "
   beschreibung:
-    const: >-
-      Aufführung des Musicalprojekts Zürich 10: «Starch – Zwüsched Himmel und
-      Hades», ein Musical in der griechischen Mythologie.
+    const: Musical-Aufführung des Musicalprojekts Zürich 10.
   weblokalisierung:
     const: https://www.musicalprojekt.ch/
   # the Anfahrtsplan page names the venue

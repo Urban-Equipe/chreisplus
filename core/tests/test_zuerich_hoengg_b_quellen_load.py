@@ -100,6 +100,23 @@ def test_musicalprojekt_lists_each_show():
     assert docs[0]["adresse"].endswith("Ackersteinstrasse 190, 8049 Zürich")
 
 
+def test_musicalprojekt_reads_the_grid_layout_and_the_show_name():
+    # since late 2026 the dates sit in a grid beside the flyer; the donation
+    # grid further down has the same layout and is left out
+    docs = _documents("musicalprojekt-zh10.yml", "musicalprojekt-2027.html")
+
+    assert [doc["start"][:16] for doc in docs] == [
+        "2027-03-05T20:00",
+        "2027-03-06T20:00",
+        "2027-03-07T15:00",
+        "2027-03-12T20:00",
+        "2027-03-13T20:00",
+    ]
+    assert {doc["titel"]["de"] for doc in docs} == {
+        "Musicalprojekt Zürich 10: Who The F*ck is Alice"
+    }
+
+
 def test_sinfonietta_reads_the_concert_after_the_heading():
     source = load_quelle_file(INSTANCE / "quellen" / "sinfonietta-hoengg.yml")
     source = replace(source, url="file:hoengg-b/sinfonietta.html")
