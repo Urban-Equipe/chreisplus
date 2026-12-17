@@ -768,6 +768,36 @@ def test_loads_http_images_media(tmp_path: Path):
     assert source.media.limits.max_total_bytes == 209715200
 
 
+def test_media_requires_bildrechte_other_than_keine(tmp_path: Path):
+    # images without stated rights would be published without a licence
+    path = tmp_path / "crawl.yml"
+    path.write_text(
+        HTTP_IMAGES_YML.replace(
+            "bildrechte: urheberrecht-vorbehalten", "bildrechte: keine"
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="media needs bildrechte"):
+        load_quelle_file(path)
+
+
+def test_bildrechte_defaults_to_urheberrecht_vorbehalten(tmp_path: Path):
+    path = tmp_path / "crawl.yml"
+    path.write_text(
+        HTTP_IMAGES_YML.replace("bildrechte: urheberrecht-vorbehalten\n", ""),
+        encoding="utf-8",
+    )
+    source = load_quelle_file(path)
+    assert source.bildrechte == "urheberrecht-vorbehalten"
+    assert source.media is not None
+
+
+def test_bildrechte_must_be_a_known_value():
+    raw = yaml.safe_load(HTTP_IMAGES_YML)
+    raw["bildrechte"] = "urheberrecht-vorbehalen"
+    assert validate_quelle(raw)
+
+
 def test_http_images_rejects_zip_keys():
     raw = yaml.safe_load(HTTP_IMAGES_YML)
     raw["media"]["url"] = "file:images.zip"

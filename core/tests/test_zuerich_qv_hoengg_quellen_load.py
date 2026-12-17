@@ -75,10 +75,11 @@ def _follow_source():
 def test_qv_hoengg_detail_page_gives_place_address_and_text():
     source = _follow_source()
     assert source.follow is not None
-    # bildrechte keine: the detail page picture stays unread
-    assert source.bildrechte == "keine"
+    # the picture comes from the listing card, not from the detail page
+    assert source.bildrechte == "urheberrecht-vorbehalten"
     assert "image" not in source.follow.selectors
-    assert source.media is None
+    assert source.media is not None
+    assert source.media.url_path == "image"
 
     rows = fetch(source, FIXTURES)
 
@@ -112,3 +113,13 @@ def test_qv_hoengg_documents_get_address_and_description():
         'Meierhofplatz vor Infozentrum "Höngger Zeitung", Meierhofplatz 2'
     )
     assert "Glögg" in apero["beschreibung"]["de"]
+
+
+def test_qv_hoengg_listing_card_gives_the_event_picture():
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-hoengg.yml")
+    listing = replace(source, url="file:qv-hoengg-anlaesse-bild.html", follow=None)
+    rows = fetch(listing, FIXTURES)
+
+    assert len(rows) == 1
+    # relative on the page; resolved against the page URL (here the fixture)
+    assert "/custom/data/qvhevent/22/hauserstiftung" in rows[0]["image"]

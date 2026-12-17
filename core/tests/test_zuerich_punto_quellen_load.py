@@ -23,7 +23,7 @@ def test_punto_quellen_load():
     assert treffpunkt.mapping["slug"] == {"const": "punto-de-encuentro"}
     assert treffpunkt.geo is not None
     assert treffpunkt.geo.required is True
-    assert treffpunkt.bildrechte == "keine"
+    assert treffpunkt.bildrechte == "urheberrecht-vorbehalten"
     assert treffpunkt.media is None
 
     assert aktivitaet.adapter == "crawl"

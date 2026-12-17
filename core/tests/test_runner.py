@@ -2010,7 +2010,7 @@ defaults:
   kategorien:
     - meet
 lizenz: cc0
-bildrechte: keine
+bildrechte: cc0
 aktiv: true
 """
 

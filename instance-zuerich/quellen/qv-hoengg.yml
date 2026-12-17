@@ -13,6 +13,7 @@ selectors:
   title: .eventItemTitle
   url: a.eventItemLink::attr(href)
   karte_datum: .eventItemDate
+  image: .eventItemContentImage img::attr(src)
 mapping:
   titel: title
   weblokalisierung: url
@@ -24,6 +25,8 @@ mapping:
   beschreibung:
     path: detail
     transform: html_text
+  bilder:
+    path: _media.bilder
 defaults:
   kategorien:
     - treffen
@@ -36,8 +39,15 @@ follow:
     # two spans (street, then postcode and town)
     lokal: .eventDetailInfoRow strong::labeled(Lokal)
     adresse: .eventDetailInfoRow strong::labeled(Adresse)
-    # the page also has an event picture (.eventDetailCardImage), not read
-    # while bildrechte is keine
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

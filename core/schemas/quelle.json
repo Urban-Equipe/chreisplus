@@ -161,7 +161,6 @@
     "external_id",
     "mapping",
     "lizenz",
-    "bildrechte",
     "aktiv"
   ],
   "properties": {
@@ -290,7 +289,12 @@
     },
     "defaults": {"type": "object"},
     "lizenz": {"type": "string"},
-    "bildrechte": {"type": "string"},
+    "bildrechte": {
+      "type": "string",
+      "description": "Rights of the source's pictures. Default urheberrecht-vorbehalten; keine only where the source explicitly forbade using its pictures.",
+      "default": "urheberrecht-vorbehalten",
+      "enum": ["keine", "cc0", "cc-by-sa-4.0", "urheberrecht-vorbehalten"]
+    },
     "aktiv": {"type": "boolean"},
     "fotos": {
       "type": "object",

@@ -20,5 +20,5 @@ defaults:
     - treffen
   weblokalisierung: https://www.qvs.ch/veranstaltungen/alle_veranstaltungen
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

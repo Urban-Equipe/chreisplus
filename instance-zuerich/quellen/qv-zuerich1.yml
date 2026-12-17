@@ -16,6 +16,8 @@ selectors:
   veranstalter: .list-item-info .small
   # <span class="small">Ort</span><p>Altstadthaus<br>Obmannamtsgasse 15<br>…</p>
   ort: .list-item-text > span.small::labeled(Ort)
+  # the event picture shown in the hidden details
+  image: .list-item-image img::attr(src)
   # the hidden details text, without the Ort block and the link list
   detail: ".list-item-text::html-except(span.small, span.small + p, ul.list-item-meta, .list-item-image)"
 mapping:
@@ -24,10 +26,21 @@ mapping:
   beschreibung:
     path: detail
     transform: html_text
+  bilder:
+    path: _media.bilder
 defaults:
   kategorien:
     - treffen
   weblokalisierung: https://www.zuerich1.ch/agenda
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true
