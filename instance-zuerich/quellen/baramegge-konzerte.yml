@@ -25,12 +25,16 @@ mapping:
     separator: " "
   weblokalisierung:
     const: https://baramegge.ch/programm/konzerte
+  # the organisation's own address, with the venue name
   adresse:
-    const: Bar am Egge, Asylstrasse 11, 8032 Zürich
+    join:
+      - const: Bar am Egge
+      - _organisation.adresse
+    separator: ", "
   treffpunkt_id:
     const: tp_bar-am-egge
 defaults:
   kategorien: [machen, treffen]
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

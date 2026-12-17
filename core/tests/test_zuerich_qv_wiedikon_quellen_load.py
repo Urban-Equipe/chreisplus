@@ -24,13 +24,15 @@ def test_qv_wiedikon_crawl_fetches_listing_fixture():
     assert source.organisation["name"] == "Quartierverein Wiedikon"
     assert source.url == "https://www.quartierverein-wiedikon.ch/event-list"
     assert source.pagination is None
-    assert source.follow is None
-    assert source.media is None
+    # the event page only gives the full-size picture
+    assert source.follow is not None
+    assert set(source.follow.selectors) == {"image"}
+    assert source.media is not None
     assert source.selectors is not None
     assert source.selectors["karte_datum"] == '[data-hook="date"]'
     assert "date" not in source.selectors
 
-    rows = fetch(replace(source, url="file:qv-wiedikon.html"), FIXTURES)
+    rows = fetch(replace(source, url="file:qv-wiedikon.html", follow=None), FIXTURES)
 
     assert len(rows) > 1
     for row in rows:
@@ -43,7 +45,7 @@ def test_qv_wiedikon_crawl_fetches_listing_fixture():
 
 def test_qv_wiedikon_fixture_rows_get_start(tmp_path):
     source = load_quelle_file(INSTANCE / "quellen" / "qv-wiedikon.yml")
-    rows = fetch(replace(source, url="file:qv-wiedikon.html"), FIXTURES)
+    rows = fetch(replace(source, url="file:qv-wiedikon.html", follow=None), FIXTURES)
     resolver = VeranstalterResolver.load(source, tmp_path, NOW)
 
     outcomes: list[TransformOutcome | TransformError] = []

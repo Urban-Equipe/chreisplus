@@ -19,7 +19,7 @@ def test_mitwirken_quelle_load():
     assert source.frequenz == "taeglich"
     assert source.external_id_path == "id"
     assert source.lizenz == "cc-by-sa"
-    assert source.bildrechte == "keine"
+    assert source.bildrechte == "urheberrecht-vorbehalten"
     assert source.aktiv is True
     assert source.organisation["name"] == "Stadt Zürich"
     assert source.organisation["website"] == "https://mitwirken.stadt-zuerich.ch"

@@ -38,8 +38,13 @@ mapping:
         pattern: "\\s(\\S+)$"
     separator: T
   weblokalisierung: url
+  # the event categories: Digitale Unterstützung, Stammtisch
+  kategorien: categories[].name
   bilder:
     path: _media.bilder
+kategorien_mapping:
+  Digitale Unterstützung: [lernen]
+  Stammtisch: [treffen]
 defaults:
   kategorien:
     - treffen

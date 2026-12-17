@@ -24,8 +24,14 @@ mapping:
   start: start_date
   ende: end_date
   weblokalisierung: url
+  # the event categories: Kurs, Exkursion, Vereins-Reise
+  kategorien: categories[].name
   bilder:
     path: _media.bilder
+kategorien_mapping:
+  Kurs: [lernen]
+  Exkursion: [lernen]
+  Vereins-Reise: [treffen]
 defaults:
   kategorien: [lernen]
 media:

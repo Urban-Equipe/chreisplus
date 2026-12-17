@@ -83,25 +83,36 @@ variants:
       q_category: events:category/verschiedenes
     inject:
       rubrik: Verschiedenes
-  # Hide an event only when Fachpersonen is its sole Zielgruppe.
+  # Hide an event only when Fachpersonen is its sole Zielgruppe. The other
+  # target groups keep their events and name their audience.
   - params:
       q_target_groups: events:audience/fachpersonen
     drop: true
   - params:
       q_target_groups: events:audience/erwachsene
     exempt: true
+    inject:
+      zielgruppe: Erwachsene
   - params:
       q_target_groups: events:audience/familien
     exempt: true
+    inject:
+      zielgruppe: Familien
   - params:
       q_target_groups: events:audience/jugendliche
     exempt: true
+    inject:
+      zielgruppe: Jugendliche
   - params:
       q_target_groups: events:audience/kinder
     exempt: true
+    inject:
+      zielgruppe: Kinder
   - params:
       q_target_groups: events:audience/aeltere
     exempt: true
+    inject:
+      zielgruppe: Ältere
 merge:
   key: href
   strip_query: true
@@ -116,6 +127,11 @@ mapping:
   weblokalisierung: href
   adresse: eventLocation
   kategorien: rubrik
+  # the city's target groups, then the audience words of the title
+  zielgruppen:
+    list:
+      - zielgruppe
+      - heading
   bilder:
     path: _media.bilder
 kategorien_mapping:
@@ -134,6 +150,12 @@ kategorien_mapping:
   Tagung: [lernen]
   Tanz & Theater: [machen]
   Verschiedenes: [treffen]
+zielgruppen_mapping:
+  '^Ältere$': senioren
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien: [treffen]
 media:

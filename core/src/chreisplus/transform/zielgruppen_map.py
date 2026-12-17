@@ -44,16 +44,15 @@ def apply_zielgruppen_mapping(
 ) -> list[str]:
     """Map scraped audience text to the sorted, deduplicated vocabulary.
 
-    Each comma-separated value is matched case-insensitively against the
+    Each comma-separated value (of a string, or of a list of strings and
+    lists, as a ``list`` mapping of several fields yields) is matched case-insensitively against the
     ``mapping`` regexes (``re.search``). A value that already is a vocabulary
     word counts as itself. Everything else is dropped. When nothing remains the
     ``defaults`` apply; an empty result means "not specified".
     """
-    values = [raw_values] if isinstance(raw_values, str) else raw_values or []
     items = [
         item.strip()
-        for value in values
-        if isinstance(value, str)
+        for value in _flat(raw_values)
         for item in value.split(",")
         if item.strip()
     ]
@@ -67,6 +66,15 @@ def apply_zielgruppen_mapping(
     if not found:
         found = {value for value in defaults or [] if value in _RANK}
     return sorted(found, key=_RANK.__getitem__)
+
+
+def _flat(value: object) -> list[str]:
+    """The strings in a value, a list of them or a list of such lists."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [text for item in value for text in _flat(item)]
+    return []
 
 
 def _as_list(targets: Iterable[str] | str) -> list[str]:

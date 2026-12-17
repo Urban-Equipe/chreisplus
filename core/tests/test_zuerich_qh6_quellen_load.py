@@ -29,21 +29,29 @@ def test_qh6_quelle_loads():
         "url": "td:first-child a::attr(href)",
         "termine": "td:nth-child(2)",
     }
-    assert source.mapping == {
-        "titel": "title",
-        "weblokalisierung": "url",
-        "wiederholung": "termine",
-        "adresse": {"const": "Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich"},
-        "treffpunkt_id": {"const": "tp_quartierhaus-kreis-6-e1810c8f"},
+    assert source.mapping["titel"] == "title"
+    assert source.mapping["wiederholung"] == "termine"
+    # the venue is the organisation's own address, named once
+    assert source.mapping["adresse"] == {
+        "join": [{"const": "Quartierhaus Kreis 6"}, "_organisation.adresse"],
+        "separator": ", ",
     }
+    assert source.mapping["treffpunkt_id"] == {
+        "const": "tp_quartierhaus-kreis-6-e1810c8f"
+    }
+    # text and audience come from the course page
+    assert source.mapping["beschreibung"] == {
+        "path": "detail",
+        "transform": "html_text",
+    }
+    assert source.mapping["zielgruppen"] == {"list": ["zielgruppe", "title"]}
     assert source.defaults == {"kategorien": ["treffen"]}
     assert source.lizenz == "urheberrecht-vorbehalten"
-    assert "beschreibung" not in source.mapping
 
 
 def test_qh6_crawl_extracts_listing_rows():
     source = load_quelle_file(INSTANCE / "quellen" / "qh6.yml")
-    rows = fetch(replace(source, url="file:qh6-was-laeuft.html"), FIXTURES)
+    rows = fetch(replace(source, url="file:qh6-was-laeuft.html", follow=None), FIXTURES)
 
     assert len(rows) == 17
     titles = [row["title"] for row in rows]
@@ -72,7 +80,7 @@ def test_qh6_courses_take_place_at_the_quartierhaus():
     # not checked in, so the id is pinned here rather than looked up.
     assert treffpunkt_id == "tp_quartierhaus-kreis-6-e1810c8f"
 
-    rows = fetch(replace(source, url="file:qh6-was-laeuft.html"), FIXTURES)
+    rows = fetch(replace(source, url="file:qh6-was-laeuft.html", follow=None), FIXTURES)
     sing = next(row for row in rows if row["title"] and "Sing6" in row["title"])
     result = transform_record(sing, source, INSTANCE, now_iso=NOW)
 
@@ -81,3 +89,21 @@ def test_qh6_courses_take_place_at_the_quartierhaus():
     assert result.document["adresse"] == (
         "Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich"
     )
+
+
+def test_qh6_audience_from_the_course_tags_and_the_title():
+    source = load_quelle_file(INSTANCE / "quellen" / "qh6.yml")
+    rows = fetch(replace(source, url="file:qh6-was-laeuft.html", follow=None), FIXTURES)
+    by_title = {row["title"]: row for row in rows}
+
+    def zielgruppen(row):
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert isinstance(result, TransformOutcome)
+        return result.document.get("zielgruppen")
+
+    # the tags come from the course page; here, as the follow would add them
+    tagged = {**by_title["Achtsamkeitsabende"], "zielgruppe": "Eltern,Erwachsene"}
+    assert zielgruppen(tagged) == ["familien", "erwachsene"]
+    assert zielgruppen(by_title["Senioren-Zmittag"]) == ["senioren"]
+    assert zielgruppen(by_title["Nähcamps für Kids von 8 – 14 Jahren"]) == ["kinder"]
+    assert zielgruppen(by_title["Aquarellmalen"]) is None

@@ -8,17 +8,23 @@ url: https://www.frauenchorhoengg.ch/aktuelles/konzerte
 frequenz: taeglich
 entitaet: aktivitaet
 # no page per concert: the heading names it
-external_id: title
+# ClubDesk keeps a block id per heading; it stays when the title is corrected
+external_id: block_id
 # one row per concert programme: left the dates and venue ("Konzert: 10. April
 # 2027 - 19 Uhr & 11. April 2027 17 Uhr ref. Kirche Höngg"), right the heading
 # and text. A row that lists several dates is read at its first date.
 item_selector: main .cd-row:has(h3)
 selectors:
+  block_id: '.cd-block[data-block-type="24"]::attr(id)'
+  # the concert picture next to the text, when there is one
+  image: img::attr(src)
   title: h3
   karte_datum: .cd-col:first-child .cd-block[data-block-type="0"]
   termine: .cd-col:first-child .cd-block[data-block-type="0"] .cd-block-content::html
   detail: .cd-col:last-child .cd-block[data-block-type="0"] .cd-block-content::html
 mapping:
+  bilder:
+    path: _media.bilder
   titel: title
   beschreibung:
     join:
@@ -32,6 +38,15 @@ mapping:
 defaults:
   kategorien:
     - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

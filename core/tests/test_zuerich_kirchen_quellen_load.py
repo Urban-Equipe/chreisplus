@@ -60,6 +60,7 @@ def test_erloeser_agenda_keeps_activities_in_the_city():
     assert source.url == "https://erloeser.ch/agenda/"
     source = replace(
         source,
+        follow=None,
         pagination={
             **source.pagination,
             "url_template": "file:erloeser/agenda-{n}.json",
@@ -295,3 +296,29 @@ def get_by_dotted_path_for_test(record, path):
     from chreisplus.transform.mapping import get_by_dotted_path
 
     return get_by_dotted_path(record, path)
+
+
+def test_reformiert_zuerich_agenda_reads_audience_and_area_tags():
+    source = load_quelle_file(INSTANCE / "quellen" / "reformiert-zuerich-agenda.yml")
+    assert source.mapping["zielgruppen"] == {
+        "list": ["publications[].name", "texts.title"]
+    }
+    assert source.mapping["kategorien"] == "publications[].name"
+
+    docs = _documents(
+        "reformiert-zuerich-agenda", "file:reformiert-zuerich/events.json"
+    )
+    by_title = {doc["titel"]["de"]: doc for doc in docs}
+    # audience tags Kinder & Familien, Erwachsene and Senior:innen
+    assert by_title["kafi & zyt - das Generationencafé"]["zielgruppen"] == [
+        "kinder",
+        "familien",
+        "erwachsene",
+        "senioren",
+    ]
+    assert by_title["Die Herbstzeitlosen"]["zielgruppen"] == ["senioren"]
+    assert by_title["Coworking im WipWest Huus"]["zielgruppen"] == ["erwachsene"]
+    # no audience tag, nothing in the title
+    assert "zielgruppen" not in by_title["Mittagessen für alle"]
+    assert source.kategorien_mapping["Bildung"] == ["lernen"]
+    assert source.kategorien_mapping["Musik"] == ["machen"]

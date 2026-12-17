@@ -19,15 +19,22 @@ selectors:
   image: .agenda__article__image-holder img::attr(src)
 mapping:
   titel: title
+  # the audience words of the title (Kinder, Jugend, Familien, Senioren, 60+)
+  zielgruppen: title
   beschreibung:
     path: detail
     transform: html_text
   weblokalisierung: url
   # Museumslinien and Betriebstage start at the museum in the Burgwies depot
-  adresse:
-    const: Forchstrasse 260, 8008 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
   bilder:
     path: _media.bilder
+zielgruppen_mapping:
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien: [treffen]
 media:

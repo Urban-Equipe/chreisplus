@@ -6,7 +6,8 @@ organisation:
   adresse: Wasserwerkstrasse 21, 8006 Zürich
 adapter: rest
 # Drupal JSON:API behind dynamo.ch: published events of the next three months,
-# soonest first, with the teaser picture resolved through `include`
+# soonest first, with the teaser picture and the categories resolved through
+# `include`
 url: https://dynamo.nodehive.app/jsonapi/node/event
 public_url: https://www.dynamo.ch/events-kurse
 records_path: data
@@ -18,7 +19,7 @@ external_id: path
 params:
   page[limit]: "50"
   sort: field_event_date.value
-  include: field_teaser_image_extern
+  include: field_teaser_image_extern,field_categories
   filter[status][condition][path]: status
   filter[status][condition][value]: "1"
   filter[von][condition][path]: field_event_date.value
@@ -54,12 +55,23 @@ mapping:
       - const: https://www.dynamo.ch
       - attributes.path.alias
     separator: ""
+  # the organisation's own address, with the venue name
   adresse:
-    const: Jugendkulturhaus Dynamo, Wasserwerkstrasse 21, 8006 Zürich
+    join:
+      - const: Jugendkulturhaus Dynamo
+      - _organisation.adresse
+    separator: ", "
   treffpunkt_id:
     const: tp_dynamo
   bilder:
     path: _media.bilder
+  # the event categories; the music genres, Konzert, Party and
+  # Theater/Performance keep the defaults
+  kategorien: _related.field_categories[].name
+kategorien_mapping:
+  Workshops: [machen, lernen]
+  Film: [lernen]
+  Markt: [treffen]
 defaults:
   kategorien: [machen, treffen]
   zielgruppen: [jugendliche]

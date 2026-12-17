@@ -25,6 +25,7 @@ name = "chreisplus"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "certifi" },
     { name = "feedparser" },
     { name = "icalendar" },
     { name = "jsonschema" },
@@ -42,6 +43,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "certifi", specifier = ">=2024.2.2" },
     { name = "feedparser", specifier = ">=6.0" },
     { name = "icalendar", specifier = ">=6.0" },
     { name = "jsonschema", specifier = ">=4.23" },

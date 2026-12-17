@@ -14,13 +14,30 @@ selectors:
   url: 'a[data-hook="ev-rsvp-button"]::attr(href)'
   karte_datum: '[data-hook="date"]'
   adresse: '[data-hook="location"]'
+# the event page shares its picture in full size; the list only has a thumbnail
+follow:
+  url: url
+  required: false
+  selectors:
+    image: 'meta[property="og:image"]::attr(content)'
 mapping:
+  bilder:
+    path: _media.bilder
   titel: title
   weblokalisierung: url
   adresse: adresse
 defaults:
   kategorien:
     - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

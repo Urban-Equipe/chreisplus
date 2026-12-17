@@ -134,6 +134,7 @@ def test_kath_hoengg_pages_the_verowa_agenda_and_keeps_activities_only():
             **source.pagination,
             "url_template": "file:kath-hoengg/agenda-{n}.json",
         },
+        follow=None,
     )
     documents = []
     for row in fetch(source, FIXTURES):
@@ -141,6 +142,9 @@ def test_kath_hoengg_pages_the_verowa_agenda_and_keeps_activities_only():
         assert not isinstance(result, TransformError), result.message
         documents.append(result.document)
     docs = {doc["titel"]["de"]: doc for doc in documents}
+    # the audience only from the title's words
+    assert docs["Turnen 60+"]["zielgruppen"] == ["senioren"]
+    assert "zielgruppen" not in docs["Snowweekend"]
 
     # services, rehearsals and cancelled dates are left out; batch 3 is empty
     assert sorted(docs) == [

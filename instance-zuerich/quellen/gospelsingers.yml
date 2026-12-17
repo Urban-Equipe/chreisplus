@@ -15,6 +15,8 @@ external_id: termin_id
 item_selector: '#auftritte ~ .c-content-box center'
 # the id is the date and the venue line: headings may be renamed
 selectors:
+  # the flyer shown with an appearance, when there is one
+  image: img::attr(src)
   termine: ::html
 split_termine:
   liste: termine
@@ -22,6 +24,8 @@ split_termine:
   # a church in Bachs, outside the city
   skip_lines: Bachs
 mapping:
+  bilder:
+    path: _media.bilder
   titel:
     join:
       - const: Gospelsingers
@@ -44,6 +48,15 @@ defaults:
   kategorien:
     - machen
     - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

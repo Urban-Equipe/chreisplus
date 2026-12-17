@@ -36,12 +36,12 @@ mapping:
       - path: detail
         transform: html_text
     separator: "\n"
-  adresse:
-    const: Jungstrasse 17, 8050 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
   treffpunkt_id:
     const: tp_reparaturia-oerlikon
 defaults:
   kategorien: [machen, treffen]
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

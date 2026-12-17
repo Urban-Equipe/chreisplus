@@ -90,6 +90,16 @@ def _inject(row: dict[str, Any], inject: dict[str, str]) -> dict[str, Any]:
     return out
 
 
+def _collect_tags(
+    tags: dict[str, dict[str, list[str]]], key: str, inject: dict[str, str]
+) -> None:
+    fields = tags.setdefault(key, {})
+    for field, value in inject.items():
+        values = fields.setdefault(field, [])
+        if value not in values:
+            values.append(value)
+
+
 def _absolute(value: str, public_url: str | None) -> str:
     if value.startswith(("http://", "https://", "file:")):
         return value
@@ -315,6 +325,9 @@ def fetch(
     rows: list[dict[str, Any]] = []
     drop_keys: set[str] = set()
     exempt_keys: set[str] = set()
+    # values an exempt variant injects ("zielgruppe: Kinder" for the events
+    # its filter finds), per merged record, added after the merge
+    tags: dict[str, dict[str, list[str]]] = {}
     for variant in variants:
         query = dict(shared)
         query.update(variant.get("params") or {})
@@ -333,6 +346,8 @@ def fetch(
                 key = _group_key(item, source.merge)
                 if key:
                     target.add(key)
+                    if variant.get("exempt"):
+                        _collect_tags(tags, key, variant.get("inject") or {})
             continue
         inject = variant.get("inject") or {}
         rows.extend(_inject(item, inject) for item in chunk)
@@ -344,6 +359,9 @@ def fetch(
     if source.merge is None:
         return _unique_by_path(rows, source.external_id_path)
     merged = _merge_rows(rows, source.merge, source.public_url)
+    for row in merged:
+        for field, values in tags.get(row.get("path") or "", {}).items():
+            row[field] = values
     dropped = drop_keys - exempt_keys
     if not dropped:
         return merged

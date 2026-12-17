@@ -142,6 +142,23 @@ def _geo_coords(component: Any) -> tuple[float, float] | None:
     return lat, lon
 
 
+def _categories(component: Any) -> list[str]:
+    """The event's CATEGORIES values, from one or several properties."""
+    raw = component.get("CATEGORIES")
+    props = raw if isinstance(raw, list) else [raw]
+    found: list[str] = []
+    for prop in props:
+        if prop is None:
+            continue
+        cats = getattr(prop, "cats", None)
+        values = cats if cats is not None else str(prop).split(",")
+        for value in values:
+            text = _unescape_entities(str(value)).strip()
+            if text and text not in found:
+                found.append(text)
+    return found
+
+
 def _attach_image(component: Any) -> str | None:
     raw = component.get("ATTACH")
     props = raw if isinstance(raw, list) else [raw]
@@ -188,6 +205,9 @@ def fetch(
         # no end is known; a zero-length event is no end at all.
         if "dtend" in times and times["dtend"] == times.get("dtstart"):
             del row["dtend"]
+        categories = _categories(component)
+        if categories:
+            row["categories"] = categories
         image = _attach_image(component)
         if image:
             row["attach"] = image

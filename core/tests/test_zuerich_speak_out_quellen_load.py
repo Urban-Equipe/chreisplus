@@ -18,7 +18,7 @@ def test_speak_out_quelle_load():
     assert treffpunkt.mapping["slug"] == {"const": "speak-out"}
     assert treffpunkt.geo is not None
     assert treffpunkt.geo.required is True
-    assert treffpunkt.bildrechte == "keine"
+    assert treffpunkt.bildrechte == "urheberrecht-vorbehalten"
     assert treffpunkt.media is None
 
 

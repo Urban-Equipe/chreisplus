@@ -13,6 +13,9 @@ selectors:
   title: .eventItemTitle
   url: a.eventItemLink::attr(href)
   karte_datum: .eventItemDate
+  image: .eventItemContentImage img::attr(src)
+  # the agenda's categories as classes: "eventItem C1 C3"
+  klassen: ::attr(class)
 mapping:
   titel: title
   weblokalisierung: url
@@ -24,6 +27,24 @@ mapping:
   beschreibung:
     path: detail
     transform: html_text
+  bilder:
+    path: _media.bilder
+  # C1 Kultur & Freizeit, C2 Sport & Bewegung, C3 Familie & Generationen,
+  # C4 Quartierleben & Begegnung, C5 Wissen & Gesellschaft
+  kategorien:
+    list:
+      - {match: klassen, pattern: '\b(C1)\b'}
+      - {match: klassen, pattern: '\b(C2)\b'}
+      - {match: klassen, pattern: '\b(C4)\b'}
+      - {match: klassen, pattern: '\b(C5)\b'}
+  zielgruppen: klassen
+kategorien_mapping:
+  C1: [machen]
+  C2: [spielen]
+  C4: [treffen]
+  C5: [lernen]
+zielgruppen_mapping:
+  '\bC3\b': familien
 defaults:
   kategorien:
     - treffen
@@ -36,8 +57,15 @@ follow:
     # two spans (street, then postcode and town)
     lokal: .eventDetailInfoRow strong::labeled(Lokal)
     adresse: .eventDetailInfoRow strong::labeled(Adresse)
-    # the page also has an event picture (.eventDetailCardImage), not read
-    # while bildrechte is keine
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

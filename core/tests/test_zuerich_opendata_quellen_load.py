@@ -163,7 +163,7 @@ def test_all_zuerich_opendata_sources_load_without_network():
     assert park.url == PARK_URL
     assert park.public_url == "https://data.stadt-zuerich.ch/dataset/geo_park"
     assert park.media is None
-    assert park.bildrechte == "keine"
+    assert park.bildrechte == "urheberrecht-vorbehalten"
     assert park.mapping["bilder"] == {"path": "_media.bilder"}
     assert park.fotos is not None
     assert park.fotos.herkunft == "erlaubnis"
@@ -197,7 +197,7 @@ def test_all_zuerich_opendata_sources_load_without_network():
         "https://data.stadt-zuerich.ch/dataset/geo_nachbarschaftshilfe"
     )
     assert nachbarschaftshilfe.media is None
-    assert nachbarschaftshilfe.bildrechte == "keine"
+    assert nachbarschaftshilfe.bildrechte == "urheberrecht-vorbehalten"
     assert nachbarschaftshilfe.defaults == {
         "ressourcenart": "unterstuetzung",
         "zugang": "auf_anfrage",

@@ -31,6 +31,17 @@ skip_records:
   field: title
   pattern: '(?i)eucharisti|gottesdienst|bussfeier|christmette|gedenkfeier|andacht|krankensalbung'
 mapping:
+  # rooms in the Johanneum, the parish centre the Treffpunkt stands for
+  treffpunkt_id:
+    lookup: ort
+    values:
+      Café Bar, EG, Johanneum, Aemtlerstrasse 43a, 8003 Zürich: tp_pfarrei-herz-jesu-wiedikon
+      Mensa, EG, Johanneum, Aemtlerstrasse 43a, 8003 Zürich: tp_pfarrei-herz-jesu-wiedikon
+      Mozartsaal, 2. OG, Johanneum, Aemtlerstrasse 43a, 8003 Zürich: tp_pfarrei-herz-jesu-wiedikon
+      Multimediaraum, 1. OG, Johanneum, Aemtlerstrasse 43a, 8003 Zürich: tp_pfarrei-herz-jesu-wiedikon
+      Johanneum, Johanneum, Aemtlerstrasse 43a, 8003 Zürich: tp_pfarrei-herz-jesu-wiedikon
+      Saal, EG, Johanneum, Aemtlerstrasse 43a, 8003 Zürich: tp_pfarrei-herz-jesu-wiedikon
+    default: null
   titel: title
   beschreibung:
     join:
@@ -64,5 +75,5 @@ defaults:
   kategorien:
     - treffen
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

@@ -131,6 +131,11 @@ def test_dynamo_events_resolve_the_teaser_image_through_included():
     assert "Resonance Jam Session" in titles
     assert all(doc["start"] and doc["ende"] for doc in documents)
     assert all(doc["zielgruppen"] == ["jugendliche"] for doc in documents)
+    # categories from the included terms: Workshops counts, the genres and
+    # Konzert keep the defaults
+    kategorien = {doc["titel"]["de"]: doc["kategorien"] for doc in documents}
+    assert kategorien["Resonance Jam Session"] == ["machen", "lernen"]
+    assert kategorien["Mika Noé (ausverkauft)"] == ["machen", "treffen"]
     assert all(
         doc["weblokalisierung"].startswith("https://www.dynamo.ch/veranstaltung/")
         for doc in documents

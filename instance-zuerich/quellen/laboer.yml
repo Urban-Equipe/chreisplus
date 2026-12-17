@@ -30,11 +30,16 @@ mapping:
     separator: "\n"
   weblokalisierung:
     const: https://www.laboer.ch/programm
-  adresse:
-    const: Affolternstrasse 76, 8050 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
   treffpunkt_id:
     const: tp_laboer
   kategorien: tags
+  # the #Kinder tag and the audience words of the title
+  zielgruppen:
+    list:
+      - tags
+      - title
   bilder:
     path: _media.bilder
 kategorien_mapping:
@@ -54,6 +59,11 @@ kategorien_mapping:
   "#Achtsamkeit": [lernen]
   "#Kinder": [spielen]
   "#Gemeinschaft": [treffen]
+zielgruppen_mapping:
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien: [treffen]
 media:

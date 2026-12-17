@@ -13,6 +13,8 @@ frequenz: taeglich
 entitaet: aktivitaet
 external_id: uid
 mapping:
+  bilder:
+    path: _media.bilder
   titel: summary
   beschreibung: description
   start: dtstart
@@ -22,6 +24,15 @@ mapping:
 defaults:
   kategorien:
     - treffen
+media:
+  type: http_images
+  url_path: attach
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

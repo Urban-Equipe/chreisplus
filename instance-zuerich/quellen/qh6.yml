@@ -14,17 +14,55 @@ selectors:
   title: td:first-child a
   url: td:first-child a::attr(href)
   termine: td:nth-child(2)
+# the course page carries its picture, either as header or in the text
+follow:
+  url: url
+  required: false
+  selectors:
+    image: "picture.content-img img, figure.wp-block-image img::attr(src)"
+    detail: ".content-body::html-except(figure)"
+    # the course's audience tags (Eltern, Erwachsene, Jugendliche, …)
+    zielgruppe: '.ul-tags a[title="Zielgruppe"]::texts(,)'
 mapping:
+  beschreibung:
+    path: detail
+    transform: html_text
+  # the course's audience tags and the audience words of the title
+  zielgruppen:
+    list:
+      - zielgruppe
+      - title
+  bilder:
+    path: _media.bilder
   titel: title
   weblokalisierung: url
   wiederholung: termine
   # every course on this page takes place in the Quartierhaus itself
+  # the organisation's own address, with the venue name
   adresse:
-    const: Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich
+    join:
+      - const: Quartierhaus Kreis 6
+      - _organisation.adresse
+    separator: ", "
   treffpunkt_id:
     const: tp_quartierhaus-kreis-6-e1810c8f
+zielgruppen_mapping:
+  '^Eltern$': familien
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien: [treffen]
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

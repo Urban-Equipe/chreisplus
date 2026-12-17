@@ -41,9 +41,23 @@ mapping:
         separator: " "
     separator: "\n"
   weblokalisierung: url
+  # the age range ("2-5 Jahre") and the audience words of the title
+  zielgruppen:
+    list:
+      - alter
+      - title
   adresse: ort
   bilder:
     path: _media.bilder
+zielgruppen_mapping:
+  # an age range from 12 or younger is for Kinder, one up to 13 or older for
+  # Jugendliche
+  '^([0-9]|1[0-2]) ?- ?\d{1,2} Jahre$': kinder
+  '^\d{1,2} ?- ?1[3-9] Jahre$': jugendliche
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien: [spielen, treffen]
   zielgruppen: [kinder]

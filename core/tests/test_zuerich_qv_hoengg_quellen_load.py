@@ -75,10 +75,11 @@ def _follow_source():
 def test_qv_hoengg_detail_page_gives_place_address_and_text():
     source = _follow_source()
     assert source.follow is not None
-    # bildrechte keine: the detail page picture stays unread
-    assert source.bildrechte == "keine"
+    # the picture comes from the listing card, not from the detail page
+    assert source.bildrechte == "urheberrecht-vorbehalten"
     assert "image" not in source.follow.selectors
-    assert source.media is None
+    assert source.media is not None
+    assert source.media.url_path == "image"
 
     rows = fetch(source, FIXTURES)
 
@@ -112,3 +113,35 @@ def test_qv_hoengg_documents_get_address_and_description():
         'Meierhofplatz vor Infozentrum "Höngger Zeitung", Meierhofplatz 2'
     )
     assert "Glögg" in apero["beschreibung"]["de"]
+
+
+def test_qv_hoengg_listing_card_gives_the_event_picture():
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-hoengg.yml")
+    listing = replace(source, url="file:qv-hoengg-anlaesse-bild.html", follow=None)
+    rows = fetch(listing, FIXTURES)
+
+    assert len(rows) == 1
+    # relative on the page; resolved against the page URL (here the fixture)
+    assert "/custom/data/qvhevent/22/hauserstiftung" in rows[0]["image"]
+
+
+def test_qv_hoengg_category_classes_give_kategorien_and_familien():
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-hoengg.yml")
+    source = replace(source, url="file:qv-hoengg-anlaesse.html", follow=None)
+    rows = fetch(source, FIXTURES)
+
+    def document(row):
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert isinstance(result, TransformOutcome), result
+        return result.document
+
+    docs = {row["title"]: document(row) for row in rows}
+    assert rows[0]["klassen"] == "eventItem C4"
+    # C4 Quartierleben & Begegnung, C5 Wissen & Gesellschaft
+    assert docs["Geselliges Quartiermittagessen"]["kategorien"] == ["treffen"]
+    assert docs["Dialoganlass für Nachbarsquartiere"]["kategorien"] == ["lernen"]
+    assert all("zielgruppen" not in doc for doc in docs.values())
+    # C1 Kultur & Freizeit with C3 Familie & Generationen, as for the theatre
+    theater = document({**rows[0], "klassen": "eventItem C1 C3"})
+    assert theater["kategorien"] == ["machen"]
+    assert theater["zielgruppen"] == ["familien"]

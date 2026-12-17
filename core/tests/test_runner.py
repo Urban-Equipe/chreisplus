@@ -2010,7 +2010,7 @@ defaults:
   kategorien:
     - meet
 lizenz: cc0
-bildrechte: keine
+bildrechte: cc0
 aktiv: true
 """
 
@@ -3625,3 +3625,32 @@ def test_follow_skip_keeps_a_date_read_only_from_the_detail_page(tmp_path: Path)
     assert entry["errors"] == []
     assert entry["health"] == "ok"
     assert _prog_yoga(instance)["start"] == first["start"]
+
+
+def test_unknown_treffpunkt_alerts_name_links_to_a_missing_treffpunkt(tmp_path: Path):
+    from chreisplus.runner import unknown_treffpunkt_alerts
+
+    data = tmp_path / "data"
+    (data / "treffpunkte" / "orte").mkdir(parents=True)
+    (data / "treffpunkte" / "orte" / "tp_da.json").write_text("{}", encoding="utf-8")
+    kurse = data / "aktivitaeten" / "kurse"
+    kurse.mkdir(parents=True)
+    for name, tid in (("a", "tp_da"), ("b", "tp_weg"), ("c", None)):
+        (kurse / f"ak_{name}.json").write_text(
+            json.dumps({"external_id": f"kurse:{name}", "treffpunkt_id": tid}),
+            encoding="utf-8",
+        )
+
+    alerts = unknown_treffpunkt_alerts(tmp_path)
+
+    assert alerts == [
+        {
+            "kind": "treffpunkt_unbekannt",
+            "severity": "warn",
+            "source": "kurse",
+            "treffpunkt_id": "tp_weg",
+            "external_id": ["kurse:b"],
+            "message": "kurse verweist auf tp_weg, das keine Quelle "
+            "veröffentlicht (Einträge: 1)",
+        }
+    ]

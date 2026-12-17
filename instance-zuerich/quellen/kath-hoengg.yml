@@ -28,8 +28,20 @@ selectors:
 skip_records:
   field: title
   pattern: '(?i)^entf|eucharist|gottesdienst|anbetung|rosenkranz|^maiandacht|rorate|christmette|solemnitas|abendgebet|gebetstag|wallfahrt|versöhnung|karfreitag|osternacht|osterfeier|gründonnerstag|palmsonntag|segnungsfeier|friedenslicht|taufe|firm|erstkommunion|\bunti\b|probe|^gp\b|glaubenskreis|bibelgespräch|kontemplation|mystik|fastengruppe|pfarrei-team|dankeschön|einpacken|kirchgemeindeversammlung|krippenspiel|gestaltung|jubilarenfest|freiwilligenfest|grillabend'
+# Verowa: the list has an empty img; the event picture is only on the detail
+# page (not the contact person photo there), read again only when the list
+# entry changes
+follow:
+  url: url
+  required: false
+  selectors:
+    image: .verowa-event-picture img::attr(src)
 mapping:
+  bilder:
+    path: _media.bilder
   titel: title
+  # the audience words of the title (Kinder, Jugend, Familien, Senioren, 60+)
+  zielgruppen: title
   beschreibung:
     join:
       - const: "Ort:"
@@ -48,9 +60,23 @@ mapping:
       Sonnegg, Lounge: Bauherrenstrasse 53, 8049 Zürich
       Pflegezentrum Bombach: Limmattalstrasse 371, 8049 Zürich
     default: null
+zielgruppen_mapping:
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien:
     - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

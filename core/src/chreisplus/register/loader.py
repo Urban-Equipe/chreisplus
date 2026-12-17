@@ -26,6 +26,8 @@ from chreisplus.register.models import (
 from chreisplus.transform.validate import validate_quelle
 from chreisplus.transform.zielgruppen_map import validate_zielgruppen_config
 
+BILDRECHTE_DEFAULT = "urheberrecht-vorbehalten"
+
 
 def _load_enrichments(raw: dict) -> tuple[CrawlEnrichment, ...]:
     return tuple(
@@ -329,6 +331,11 @@ def load_quelle_file(path: Path) -> Source:
     errors = validate_quelle(raw)
     if errors:
         raise ValueError(f"{path}: {'; '.join(errors)}")
+    # keine only where the source explicitly forbade using its pictures
+    bildrechte = raw.get("bildrechte", BILDRECHTE_DEFAULT)
+    if raw.get("media") is not None and bildrechte == "keine":
+        # images without stated rights would be published without a licence
+        raise ValueError(f"{path}: media needs bildrechte other than keine")
     try:
         validate_zielgruppen_config(
             raw.get("zielgruppen_mapping"),
@@ -350,7 +357,7 @@ def load_quelle_file(path: Path) -> Source:
         zielgruppen_mapping=raw.get("zielgruppen_mapping"),
         defaults=raw.get("defaults"),
         lizenz=raw["lizenz"],
-        bildrechte=raw["bildrechte"],
+        bildrechte=bildrechte,
         aktiv=raw["aktiv"],
         item_selector=raw.get("item_selector"),
         selectors=raw.get("selectors"),

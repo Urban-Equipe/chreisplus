@@ -91,3 +91,19 @@ def test_qv_zuerich1_documents_get_address_and_description():
     assert "Digi - Kafi" in digi["beschreibung"]["de"]
     assert bewegung["beschreibung"]["de"].endswith("Ohne Anmeldung.")
     assert "Kirchgasse" not in bewegung["beschreibung"]["de"]
+
+
+def test_qv_zuerich1_reads_the_event_picture_from_the_details():
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-zuerich1.yml")
+    assert source.bildrechte == "urheberrecht-vorbehalten"
+    assert source.media is not None
+    assert source.media.url_path == "image"
+
+    rows = fetch(replace(source, url="file:qv-zuerich1-agenda-bild.html"), FIXTURES)
+
+    with_image, without_image = rows
+    # relative on the page; resolved against the page URL (here the fixture)
+    assert with_image["image"].endswith(
+        "/uploads/images/agenda/default_agenda_22_20261008081739.jpg"
+    )
+    assert not without_image.get("image")

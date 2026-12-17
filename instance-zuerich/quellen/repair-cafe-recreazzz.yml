@@ -29,12 +29,12 @@ mapping:
   beschreibung:
     path: detail
     transform: html_text
-  adresse:
-    const: Neue Hard 12, 8005 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
   treffpunkt_id:
     const: tp_recreazzz
 defaults:
   kategorien: [machen, treffen]
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

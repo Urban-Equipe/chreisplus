@@ -1,0 +1,24 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Quartierverein Seebach - ECPv6.18.6//NONSGML v1.0//EN
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Zurich:20261201T110000
+DTEND;TZID=Europe/Zurich:20261231T120000
+DTSTAMP:20261122T230740Z
+UID:16420-1796122800-1798718400@seebach.ch
+SUMMARY:Fondue im Dezember: Geselliges Beisammensein
+DESCRIPTION:Fondue mit Brot über Mittag.
+URL:https://seebach.ch/event/fondue-im-dezember-geselliges-beisammensein/
+LOCATION:Bistro 19 im Alters- und Pflegeheim Grünhalde
+ATTACH;FMTTYPE=image/jpeg:https://seebach.ch/wp-content/uploads/2026/11/c74c30925dcf3484658a92769c6ba3229449b1f3r0-3s9QDT.jpg
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Zurich:20261219T140000
+DTEND;TZID=Europe/Zurich:20261219T160000
+DTSTAMP:20261122T230740Z
+UID:16500-1@seebach.ch
+SUMMARY:Anlass ohne Bild
+URL:https://seebach.ch/event/anlass-ohne-bild/
+LOCATION:Seebach
+END:VEVENT
+END:VCALENDAR

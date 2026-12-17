@@ -30,6 +30,16 @@ follow:
     # "Karl-Schmid-Strasse 4, 8006 Zürich, KO2" or "ETH Campus Info ... Stefano-Franscini-Platz 5"
     adresse: input[name="Treffpunkt"]::attr(value)
 mapping:
+  # only events that meet at the Waldlabor on the Hönggerberg; some take
+  # place at ETH Zentrum
+  treffpunkt_id:
+    lookup:
+      match: adresse
+      pattern: (Stefano-Franscini-Platz|Hönggerberg)
+    values:
+      Stefano-Franscini-Platz: tp_waldlabor-zuerich
+      Hönggerberg: tp_waldlabor-zuerich
+    default: null
   titel: title
   beschreibung: teaser
   weblokalisierung: url

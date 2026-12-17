@@ -25,6 +25,25 @@ follow:
   selectors:
     detail: ".section-post-intro .description::html"
 mapping:
+  # each library is a Treffpunkt of pbz-treffpunkt (slug = its id)
+  treffpunkt_id:
+    lookup: ort
+    values:
+      PBZ Altstadt: tp_pbz-altstadt
+      PBZ Affoltern: tp_pbz-affoltern
+      PBZ Altstetten: tp_pbz-altstetten
+      PBZ Aussersihl: tp_pbz-aussersihl
+      PBZ Hardau: tp_pbz-hardau
+      PBZ Höngg: tp_pbz-hoengg
+      PBZ Leimbach: tp_pbz-leimbach
+      PBZ Oerlikon: tp_pbz-oerlikon
+      PBZ Riesbach: tp_pbz-riesbach
+      PBZ Schütze: tp_pbz-schuetze
+      PBZ Schwamendingen: tp_pbz-schwamendingen
+      PBZ Sihlcity: tp_pbz-sihlcity
+      PBZ Unterstrass: tp_pbz-unterstrass
+      PBZ Witikon: tp_pbz-witikon
+    default: null
   titel: title
   beschreibung:
     path: detail

@@ -47,11 +47,12 @@ _TEXTS = re.compile(r"^(.*?)::texts\((.*)\)\s*$")
 _LABELED = re.compile(r"^(.*?)::labeled\((.+)\)\s*$")
 _STYLE_URL = re.compile(r"^(.*)::style-url\s*$")
 _NEXT = re.compile(r"^::next(?P<html>-html)?\((?P<css>.+)\)\s*$")
+_NEXT_ATTR = re.compile(r"^::next-attr\((?P<css>.+),\s*(?P<attr>[A-Za-z0-9_-]+)\)\s*$")
 _CSS_URL = re.compile(r"url\(\s*(['\"]?)(?P<url>[^'\")]+)\1\s*\)")
 _DATED_ITEM = re.compile(r"\d{1,2}\.")
 _SUFFIX_TOKEN = re.compile(
     r"::(?:html-except\(|html(?!-)|attr\(|attrs\(|following\(|preceding\(|plus-root\("
-    r"|texts\(|labeled\(|style-url|next\(|next-html\()"
+    r"|texts\(|labeled\(|style-url|next\(|next-html\(|next-attr\()"
 )
 _STATED_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
 _LINE_BREAK = re.compile(r"<br\s*/?>|</(?:p|div|li|h[1-6])\s*>", flags=re.IGNORECASE)
@@ -482,8 +483,22 @@ def decode_html(raw: bytes) -> bytes:
     return rewritten.decode("utf-8", errors="replace").encode("utf-8")
 
 
+def _document_base(tree: Any, page_url: str) -> str:
+    """The URL relative links on the page resolve against.
+
+    A ``<base href>`` (ClubDesk sets ``/clubdesk/``) moves it away from the
+    page's own URL, as it does in a browser.
+    """
+    base = tree.css_first("base[href]")
+    href = base.attributes.get("href") if base is not None else None
+    if not href or not href.strip():
+        return page_url
+    return urljoin(page_url, href.strip())
+
+
 def _rel_next(html: bytes, page_url: str) -> str | None:
     tree = HTMLParser(decode_html(html))
+    page_url = _document_base(tree, page_url)
     for css in ("link[rel=next]", "a[rel=next]"):
         found = tree.css(css)
         if found:
@@ -502,6 +517,7 @@ def _extract_page(
     exclude: tuple[str, ...] = (),
 ) -> list[dict[str, Any]]:
     tree = HTMLParser(decode_html(html))
+    page_url = _document_base(tree, page_url)
     rows: list[dict[str, Any]] = []
     try:
         nodes = tree.css(item_selector)
@@ -608,8 +624,9 @@ def apply_follow(
             followed_ok[external_id] = fingerprint
         tree = HTMLParser(decode_html(html))
         _apply_exclude(tree, follow.exclude)
+        base_url = _document_base(tree, follow_url)
         extracted = {
-            key: _extract_field(tree, spec, follow_url)
+            key: _extract_field(tree, spec, base_url)
             for key, spec in follow.selectors.items()
         }
         conflicting: list[str] = []
@@ -979,13 +996,7 @@ def _style_url(node: Any, page_url: str) -> str | None:
     return urljoin(page_url, value)
 
 
-def _next_field(node: Any, css: str, as_html: bool) -> str | None:
-    """``css`` inside the element right after the item.
-
-    Page builders often put an event's heading in one row and its text in the
-    next, so the text belongs to the item before it. Only the next element
-    sibling is read; nothing further.
-    """
+def _next_found(node: Any, css: str) -> Any | None:
     sibling = node.next
     while sibling is not None and (
         not sibling.tag or sibling.tag.startswith(("-", "_"))
@@ -997,11 +1008,22 @@ def _next_field(node: Any, css: str, as_html: bool) -> str | None:
         found = sibling.css(css)
     except Exception as exc:
         raise ValueError(f"invalid selector {css!r}") from exc
-    if not found:
+    return found[0] if found else None
+
+
+def _next_field(node: Any, css: str, as_html: bool) -> str | None:
+    """``css`` inside the element right after the item.
+
+    Page builders often put an event's heading in one row and its text in the
+    next, so the text belongs to the item before it. Only the next element
+    sibling is read; nothing further.
+    """
+    found = _next_found(node, css)
+    if found is None:
         return None
     if as_html:
-        return _inner_html(found[0]).strip() or None
-    text = found[0].text(deep=True) or ""
+        return _inner_html(found).strip() or None
+    text = found.text(deep=True) or ""
     return re.sub(r"\s+", " ", text).strip() or None
 
 
@@ -1009,6 +1031,12 @@ def _extract_field(node: Any, spec: str, page_url: str) -> str | None:
     stripped = spec.strip()
     if len(_SUFFIX_TOKEN.findall(stripped)) > 1:
         raise ValueError(f"invalid selector {spec!r}")
+    next_attr = _NEXT_ATTR.fullmatch(stripped)
+    if next_attr:
+        found = _next_found(node, next_attr.group("css").strip())
+        if found is None:
+            return None
+        return _attr_value(found, next_attr.group("attr"), page_url)
     following_row = _NEXT.fullmatch(stripped)
     if following_row:
         return _next_field(

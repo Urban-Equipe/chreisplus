@@ -11,6 +11,8 @@ entitaet: aktivitaet
 external_id: id
 item_selector: div.event-div
 selectors:
+  # the event picture on the programme card
+  image: img::attr(src)
   id: "td .large, td .emphasize::texts(|)"
   title: td .large
   karte_datum: td .emphasize
@@ -28,6 +30,8 @@ follow:
     # Restaurant Grünwald or Gesundheitszentrum Bombach
     adresse: .header-place-date a
 mapping:
+  bilder:
+    path: _media.bilder
   titel: title
   beschreibung:
     path: detail
@@ -45,6 +49,15 @@ mapping:
 defaults:
   kategorien:
     - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

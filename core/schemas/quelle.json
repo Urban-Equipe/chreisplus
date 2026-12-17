@@ -161,7 +161,6 @@
     "external_id",
     "mapping",
     "lizenz",
-    "bildrechte",
     "aktiv"
   ],
   "properties": {
@@ -290,7 +289,12 @@
     },
     "defaults": {"type": "object"},
     "lizenz": {"type": "string"},
-    "bildrechte": {"type": "string"},
+    "bildrechte": {
+      "type": "string",
+      "description": "Rights of the source's pictures. Default urheberrecht-vorbehalten; keine only where the source explicitly forbade using its pictures.",
+      "default": "urheberrecht-vorbehalten",
+      "enum": ["keine", "cc0", "cc-by-sa-4.0", "urheberrecht-vorbehalten"]
+    },
     "aktiv": {"type": "boolean"},
     "fotos": {
       "type": "object",
@@ -499,7 +503,7 @@
           },
           "exempt": {
             "type": "boolean",
-            "description": "When true, event paths from this variant stay imported even if a drop variant also returns them. Exempt variants do not contribute fields and do not add events on their own."
+            "description": "When true, event paths from this variant stay imported even if a drop variant also returns them. Exempt variants do not add events on their own; their inject values are added, as a list per field, to the merged events they return (e.g. the audience of a target-group filter)."
           }
         },
         "not": {"required": ["drop", "exempt"]}

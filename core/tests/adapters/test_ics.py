@@ -147,3 +147,23 @@ def test_ics_zeitzone_handles_summer_time_and_keeps_utc(tmp_path):
     assert by_uid["floating"]["dtstart"] == "2026-12-04T09:00:00+01:00"
     assert by_uid["utc"]["dtstart"] == "2026-12-04T09:00:00+00:00"
     assert by_uid["day"]["dtstart"] == "2026-12-04"
+
+
+def test_ics_reads_the_categories_of_one_or_several_properties(tmp_path):
+    src = _write_ics(
+        tmp_path,
+        "BEGIN:VEVENT\r\nUID:one\r\nSUMMARY:Atelier\r\n"
+        "DTSTART;TZID=Europe/Zurich:20261220T140000\r\n"
+        "CATEGORIES:Familien,Kinder und Jugendliche,Kurs, Kreatives\r\n"
+        "CATEGORIES:Kurs\r\nEND:VEVENT",
+        "BEGIN:VEVENT\r\nUID:none\r\nSUMMARY:Jass\r\n"
+        "DTSTART;TZID=Europe/Zurich:20261221T140000\r\nEND:VEVENT",
+    )
+    by_uid = {row["uid"]: row for row in fetch(src, tmp_path)}
+    assert by_uid["one"]["categories"] == [
+        "Familien",
+        "Kinder und Jugendliche",
+        "Kurs",
+        "Kreatives",
+    ]
+    assert "categories" not in by_uid["none"]

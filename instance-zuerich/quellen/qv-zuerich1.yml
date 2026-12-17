@@ -16,18 +16,38 @@ selectors:
   veranstalter: .list-item-info .small
   # <span class="small">Ort</span><p>Altstadthaus<br>Obmannamtsgasse 15<br>…</p>
   ort: .list-item-text > span.small::labeled(Ort)
+  # the event picture shown in the hidden details
+  image: .list-item-image img::attr(src)
   # the hidden details text, without the Ort block and the link list
   detail: ".list-item-text::html-except(span.small, span.small + p, ul.list-item-meta, .list-item-image)"
 mapping:
   titel: title
+  # the audience words of the title (Kinder, Jugend, Familien, Senioren, 60+)
+  zielgruppen: title
   adresse: ort
   beschreibung:
     path: detail
     transform: html_text
+  bilder:
+    path: _media.bilder
+zielgruppen_mapping:
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien:
     - treffen
   weblokalisierung: https://www.zuerich1.ch/agenda
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 200
+    max_total_bytes: 52428800
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

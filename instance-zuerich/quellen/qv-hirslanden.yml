@@ -20,5 +20,5 @@ defaults:
     - treffen
   weblokalisierung: https://www.qv-hirslanden.ch/Quartieranlass
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

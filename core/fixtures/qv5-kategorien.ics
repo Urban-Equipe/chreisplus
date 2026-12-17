@@ -1,0 +1,135 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Quartieragenda - ECPv6.18.6//NONSGML v1.0//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Quartieragenda
+X-ORIGINAL-URL:https://quartieragenda.qv5.ch
+X-WR-CALDESC:Veranstaltungen im Quartieragenda
+REFRESH-INTERVAL;VALUE=DURATION:PT1H
+X-Robots-Tag:noindex
+X-PUBLISHED-TTL:PT1H
+BEGIN:VTIMEZONE
+TZID:Europe/Berlin
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:20250330T010000
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:20251026T010000
+END:STANDARD
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:20260329T010000
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:20261025T010000
+END:STANDARD
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:20270328T010000
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:20271031T010000
+END:STANDARD
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:20280326T010000
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:20281029T010000
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Berlin:20261220T130000
+DTEND;TZID=Europe/Berlin:20261220T143000
+DTSTAMP:20261026T092411Z
+CREATED:20261026T084307Z
+LAST-MODIFIED:20261026T092411Z
+UID:9587-1797771600-1797777000@quartieragenda.qv5.ch
+SUMMARY:SonntagsAtelier
+DESCRIPTION:Das SonntagsAtelier im Museum Haus Konstruktiv lädt Familien ein\, Kunst spielerisch zu entdecken und gemeinsam kreativ 
+URL:https://quartieragenda.qv5.ch/event/sonntagsatelier/2026-12-20/
+LOCATION:Museum Haus Konstruktiv\, Limmatstrasse 268\, Zürich\, 8005\, Switzerland
+CATEGORIES:Familien,Kinder und Jugendliche,Kurs, Kreatives
+ATTACH;FMTTYPE=image/jpeg:https://quartieragenda.qv5.ch/wp-content/uploads/2026/10/SonntagsAtelier.jpg
+ORGANIZER;CN="Museum Haus Konstruktiv":MAILTO:j.hofer@hauskonstruktiv.ch
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Berlin:20261217T121500
+DTEND;TZID=Europe/Berlin:20261217T124500
+DTSTAMP:20261113T091442Z
+CREATED:20261113T091442Z
+LAST-MODIFIED:20261113T091442Z
+UID:9802-1797509700-1797511500@quartieragenda.qv5.ch
+SUMMARY:«Komm!» Barocke Adventsmusik zur Mittagszeit
+DESCRIPTION:Weckmann\, Schein\, Bach und Praetorius – alles Komponisten\, deren Namen uns zwar vertraut sind\, deren umfassendes Wer
+URL:https://quartieragenda.qv5.ch/event/komm-barocke-adventsmusik-zur-mittagszeit/
+LOCATION:Johanneskirche\, Limmatstrasse 112\, Zürich\, 8005\, Switzerland
+CATEGORIES:Konzert, Theater, Kino
+ATTACH;FMTTYPE=image/jpeg:https://quartieragenda.qv5.ch/wp-content/uploads/2026/11/barocke-Mittagsmusik-2.jpg
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Berlin:20270106T091500
+DTEND;TZID=Europe/Berlin:20270106T101500
+DTSTAMP:20260914T162410Z
+CREATED:20260910T170837Z
+LAST-MODIFIED:20260914T162410Z
+UID:8895-1799226900-1799230500@quartieragenda.qv5.ch
+SUMMARY:Gymnastik 60+ –-- in Bewegung bleiben
+DESCRIPTION:Jeden Mittwoch (ausser in den Schulferien) um 9.15 Uhr leitet Sabrije Tahiraj eine Gymnastikstunde für Frauen und Männer
+URL:https://quartieragenda.qv5.ch/event/gymnastik-60-in-bewegung-bleiben/2027-01-06/
+LOCATION:Kirchgemeindehaus Johanneskirche\, Limmatstrasse 114\, Zürich\, 8005\, Switzerland
+CATEGORIES:60+,Diverses,Kurs, Kreatives,Sport, Bewegung
+ATTACH;FMTTYPE=image/png:https://quartieragenda.qv5.ch/wp-content/uploads/2026/09/plakat-2.png
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Berlin:20270107T094000
+DTEND;TZID=Europe/Berlin:20270107T103000
+DTSTAMP:20260708T153324Z
+CREATED:20260708T153324Z
+LAST-MODIFIED:20260708T153324Z
+UID:8276-1799314800-1799317800@quartieragenda.qv5.ch
+SUMMARY:gesundbewegen
+DESCRIPTION:Wer rastet\, der rostet …\n… deshalb bewegen wir uns: \nJeden Donnerstag um 9.40 Uhr gibt es im Kirchgemeindehaus der Jo
+URL:https://quartieragenda.qv5.ch/event/gesundbewegen/2027-01-07/
+LOCATION:Johanneskirche Kirchgemeindehaus – Hans Bader-Saal\, Limmatstrasse 112\, Zürich\, 8005\, Switzerland
+CATEGORIES:Sport, Bewegung
+ATTACH;FMTTYPE=image/jpeg:https://quartieragenda.qv5.ch/wp-content/uploads/2026/07/ausschnnitt-online-scaled.jpg
+ORGANIZER;CN="Sozialdiakonie":MAILTO:miriam.moser@reformiert-zuerich.ch
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;TZID=Europe/Berlin:20270106T190000
+DTEND;TZID=Europe/Berlin:20270106T210000
+DTSTAMP:20260923T090452Z
+CREATED:20260923T090452Z
+LAST-MODIFIED:20260923T090452Z
+UID:9263-1799262000-1799269200@quartieragenda.qv5.ch
+SUMMARY:Freier Tanz mit der Stella Glitter Band
+DESCRIPTION:Tanzend durch den Winter von November 2026 bis April 2027 \nTanzveranstaltungen im Quartierzentrum Schütze\, organisiert
+URL:https://quartieragenda.qv5.ch/event/freier-tanz-mit-der-stella-glitter-band/2027-01-06/
+LOCATION:Quartierzentrum Schütze\, Heinrichstrasse 238\, Zürich\, Zürich\, 8005\, Switzerland
+ATTACH;FMTTYPE=image/png:https://quartieragenda.qv5.ch/wp-content/uploads/2026/09/Screenshot-2026-09-23-110319.png
+ORGANIZER;CN="Quartierarbeit Kreis 4 und 5":MAILTO:quartierarbeit4u5@zuerich.ch
+END:VEVENT
+END:VCALENDAR

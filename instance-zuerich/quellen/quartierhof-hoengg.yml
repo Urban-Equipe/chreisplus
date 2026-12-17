@@ -19,8 +19,8 @@ mapping:
   titel: title
   weblokalisierung: url
   start: start
-  adresse:
-    const: Regensdorferstrasse 189, 8049 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
   beschreibung:
     path: detail
     transform: html_text

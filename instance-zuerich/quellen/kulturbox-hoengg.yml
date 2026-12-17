@@ -9,10 +9,14 @@ frequenz: taeglich
 entitaet: aktivitaet
 # no page per event: the heading ("Freitag 11.12.2026 - Höngger Adventsapéro")
 # names it
-external_id: title
+# ClubDesk keeps a block id per heading; it stays when the title is corrected
+external_id: block_id
 # each event is a heading row followed by a row with picture and text
 item_selector: main .cd-row:has(h2)
 selectors:
+  block_id: '.cd-block[data-block-type="24"]::attr(id)'
+  # the event picture in the row after the heading
+  image: "::next-attr(.cd-image-block img, src)"
   title: h2
   # date only: the time sits in the running text ("Zeit: 16–20 Uhr",
   # "Start: 19:30 Uhr") and stays in the description
@@ -20,6 +24,8 @@ selectors:
   detail: ::next-html(.cd-block[data-block-type="0"] .cd-block-content)
   tickets: ::next(.cd-block[data-block-type="27"])
 mapping:
+  bilder:
+    path: _media.bilder
   titel:
     path: title
     transform: titel_ohne_termin
@@ -37,6 +43,15 @@ mapping:
 defaults:
   kategorien:
     - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

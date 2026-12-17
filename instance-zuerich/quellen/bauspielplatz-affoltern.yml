@@ -24,8 +24,8 @@ mapping:
   beschreibung: detail
   weblokalisierung:
     const: https://www.bauspielspass.ch/programm.html
-  adresse:
-    const: Fronwaldstrasse 2, 8046 Zürich
+  # the organisation's own address
+  adresse: _organisation.adresse
   bilder:
     path: _media.bilder
 defaults:

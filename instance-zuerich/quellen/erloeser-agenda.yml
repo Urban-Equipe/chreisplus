@@ -31,7 +31,23 @@ skip_records:
   # allow-list of the places in the city; a blank or other place is left out
   - field: ort
     pattern: '^(?!(?:Pfarreizentrum|Kirche Erlöser|EPI-Kirche|Gesundheitszentrum für das Alter Wildbach|Raum der Stille / Spitalkirche PUK|Degenried)$)'
+# Verowa: the list has an empty img; the event picture is only on the detail
+# page, read again only when the list entry changes
+follow:
+  url: url
+  required: false
+  selectors:
+    image: .verowa-event-picture img::attr(src)
 mapping:
+  # the parish centre and church share the Treffpunkt's address
+  treffpunkt_id:
+    lookup: ort
+    values:
+      Pfarreizentrum: tp_pfarrei-erloeser
+      Kirche Erlöser: tp_pfarrei-erloeser
+    default: null
+  bilder:
+    path: _media.bilder
   titel: title
   beschreibung:
     join:
@@ -59,6 +75,15 @@ zielgruppen_mapping:
 defaults:
   kategorien:
     - treffen
+media:
+  type: http_images
+  url_path: image
+  limit: 1
+  bild_herkunft: quelle
+  limits:
+    max_file_bytes: 10485760
+    max_entries: 400
+    max_total_bytes: 104857600
 lizenz: urheberrecht-vorbehalten
-bildrechte: keine
+bildrechte: urheberrecht-vorbehalten
 aktiv: true

@@ -43,6 +43,16 @@ def test_veranstaltungen_quelle_load():
         "events:audience/kinder",
         "events:audience/aeltere",
     ]
+    # the target groups also name the audience of the events they return
+    assert [variant["inject"] for variant in exempt] == [
+        {"zielgruppe": "Erwachsene"},
+        {"zielgruppe": "Familien"},
+        {"zielgruppe": "Jugendliche"},
+        {"zielgruppe": "Kinder"},
+        {"zielgruppe": "Ältere"},
+    ]
+    assert source.mapping["zielgruppen"] == {"list": ["zielgruppe", "heading"]}
+    assert source.zielgruppen_mapping["^Ältere$"] == "senioren"
     assert source.merge is not None
     assert source.merge["key"] == "href"
     assert source.mapping["titel"] == "heading"
