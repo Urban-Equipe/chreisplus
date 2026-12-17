@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from chreisplus.geo.geocode import (
@@ -167,6 +168,8 @@ def transform_record(
                 nextdate2=raw.get("nextdate2"),
                 nextdate=raw.get("nextdate"),
                 karte_datum=karte_datum,
+                # dates without a year count from the run's own day
+                today=datetime.fromisoformat(now_iso).date(),
             )
         except TerminError as exc:
             return TransformError(
