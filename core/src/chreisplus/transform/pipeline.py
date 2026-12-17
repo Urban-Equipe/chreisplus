@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from chreisplus.geo.geocode import (
     Geocoder,
@@ -34,6 +35,8 @@ from chreisplus.transform.zielgruppen_map import apply_zielgruppen_mapping
 
 # Raw fields the date step reads directly, not through the mapping.
 DATE_RAW_KEYS = ("termine_html", "nextdate2", "nextdate", "karte_datum", "zeit")
+
+_ZURICH = ZoneInfo("Europe/Zurich")
 
 
 _GZ_LONG_NAME = re.compile(r"\bgemeinschaftszentrum\b")
@@ -168,8 +171,9 @@ def transform_record(
                 nextdate2=raw.get("nextdate2"),
                 nextdate=raw.get("nextdate"),
                 karte_datum=karte_datum,
-                # dates without a year count from the run's own day
-                today=datetime.fromisoformat(now_iso).date(),
+                # dates without a year count from the run's own day in Zürich
+                # (a run's now_iso is UTC, a day behind just after midnight)
+                today=datetime.fromisoformat(now_iso).astimezone(_ZURICH).date(),
             )
         except TerminError as exc:
             return TransformError(

@@ -66,3 +66,17 @@ def test_qv_fluntern_titles_without_the_date_line():
         "Quartier-Austausch",
         "Gartentag 2027",
     }
+
+
+def test_qv_fluntern_yearless_dates_count_from_the_zurich_day():
+    # 23:30 UTC on 14 December is already 15 December in Zürich, so the
+    # Weihnachtssingen (from 14 December) has started and moves to next year
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-fluntern.yml")
+    rows = fetch(replace(source, url="file:qv-fluntern.html"), FIXTURES)
+    row = next(r for r in rows if "Weihnachtssingen" in r["title"])
+    late = "2026-12-14T23:30:00+00:00"
+
+    result = transform_record(row, source, INSTANCE, now_iso=late)
+
+    assert isinstance(result, TransformOutcome), result
+    assert result.document["start"] == "2027-12-14T00:00:00+01:00"
