@@ -30,7 +30,12 @@ mapping:
     const: https://hoengger.ch/veranstaltungen/
   adresse: ort
   kategorien: tags
-  zielgruppen: tags
+  # the tag "Kinder & Jugendliche" and the audience words of the title
+  # (Turnen 60plus, FamilienTag, Senior*innen-Chor)
+  zielgruppen:
+    list:
+      - tags
+      - title
   bilder:
     path: _media.bilder
 kategorien_mapping:
@@ -48,6 +53,10 @@ kategorien_mapping:
   Vortrag / Lesung: [lernen]
 zielgruppen_mapping:
   '^Kinder & Jugendliche$': [kinder, jugendliche]
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien: [treffen]
 media:

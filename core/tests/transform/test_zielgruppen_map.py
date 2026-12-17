@@ -136,3 +136,12 @@ def test_quelle_schema_checks_mapping_targets():
         == []
     )
     assert validate_quelle(_quelle(zielgruppen_mapping={"Kids": "alle"})) != []
+
+
+def test_nested_lists_from_several_fields_are_read_together():
+    # a `list` mapping of tags and title yields a list holding a list
+    assert apply_zielgruppen_mapping(
+        [["Erwachsene", "Senioren"], "Lernraum für Kinder"],
+        {r"\bKinder\b": "kinder", "^Senioren$": "senioren"},
+        None,
+    ) == ["kinder", "erwachsene", "senioren"]

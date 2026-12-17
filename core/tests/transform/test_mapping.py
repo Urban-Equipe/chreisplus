@@ -280,3 +280,15 @@ def test_mapping_reads_the_source_organisation():
     out = map_record({"summary": "T"}, source)
 
     assert out["adresse"] == "Haus, Weg 1, 8000 Zürich"
+
+
+def test_get_by_dotted_path_reads_every_list_item():
+    record = {
+        "categories": [{"name": "Kurs"}, {"slug": "x"}, {"name": "Exkursion"}],
+        "tags": ["a", "b"],
+    }
+    assert get_by_dotted_path(record, "categories[].name") == ["Kurs", "Exkursion"]
+    assert get_by_dotted_path(record, "tags[]") == ["a", "b"]
+    assert get_by_dotted_path({"categories": []}, "categories[].name") == []
+    assert get_by_dotted_path({}, "categories[].name") is None
+    assert get_by_dotted_path({"categories": "Kurs"}, "categories[].name") is None

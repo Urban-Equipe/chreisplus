@@ -123,3 +123,25 @@ def test_qv_hoengg_listing_card_gives_the_event_picture():
     assert len(rows) == 1
     # relative on the page; resolved against the page URL (here the fixture)
     assert "/custom/data/qvhevent/22/hauserstiftung" in rows[0]["image"]
+
+
+def test_qv_hoengg_category_classes_give_kategorien_and_familien():
+    source = load_quelle_file(INSTANCE / "quellen" / "qv-hoengg.yml")
+    source = replace(source, url="file:qv-hoengg-anlaesse.html", follow=None)
+    rows = fetch(source, FIXTURES)
+
+    def document(row):
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert isinstance(result, TransformOutcome), result
+        return result.document
+
+    docs = {row["title"]: document(row) for row in rows}
+    assert rows[0]["klassen"] == "eventItem C4"
+    # C4 Quartierleben & Begegnung, C5 Wissen & Gesellschaft
+    assert docs["Geselliges Quartiermittagessen"]["kategorien"] == ["treffen"]
+    assert docs["Dialoganlass für Nachbarsquartiere"]["kategorien"] == ["lernen"]
+    assert all("zielgruppen" not in doc for doc in docs.values())
+    # C1 Kultur & Freizeit with C3 Familie & Generationen, as for the theatre
+    theater = document({**rows[0], "klassen": "eventItem C1 C3"})
+    assert theater["kategorien"] == ["machen"]
+    assert theater["zielgruppen"] == ["familien"]

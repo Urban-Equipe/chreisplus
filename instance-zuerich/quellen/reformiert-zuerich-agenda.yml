@@ -67,8 +67,14 @@ mapping:
     coalesce:
       - path: texts.text
       - path: texts.subtitle
-  # title keywords only: Senioren, Familien, Kinder, Jugend
-  zielgruppen: texts.title
+  # the agenda's tags: audiences (Kinder, Familien, Erwachsene, Senior:innen,
+  # ...) and areas (Gemeinschaft, Bildung, Musik, ...), and the audience words
+  # of the title
+  zielgruppen:
+    list:
+      - publications[].name
+      - texts.title
+  kategorien: publications[].name
   weblokalisierung:
     join:
       - const: https://reformiert-zuerich.ch/event/
@@ -87,11 +93,28 @@ mapping:
     separator: ", "
   bilder:
     path: _media.bilder
+kategorien_mapping:
+  Gemeinschaft: [treffen]
+  Gemeinschaft & Engagement: [treffen]
+  Freizeit: [treffen]
+  Bildung: [lernen]
+  Bildung & Kultur: [lernen]
+  Bildung & Spiritualität: [lernen]
+  Führungen: [lernen]
+  Musik: [machen]
+  Konzert: [machen]
+  Konzerte: [machen]
+  Kultur: [machen]
+  Kunst & Kultur: [machen]
+  Atelier Sonnegg: [machen]
+  Bewegung: [machen]
+  Bewegung 60+: [machen]
 zielgruppen_mapping:
-  '\b(Senioren|Seniorinnen|60\+|ab 60)': senioren
-  '\bFamilien': familien
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
   '\b(Kinder|Chinde|Kids)\b': kinder
-  '\bJugend': jugendliche
+  '\bJugend(?!stil)': jugendliche
+  '^(Erwachsene|Frauen|Männer)$': erwachsene
 defaults:
   kategorien: [treffen]
 media:

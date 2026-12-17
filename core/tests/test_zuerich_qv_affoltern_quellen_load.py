@@ -44,6 +44,9 @@ def test_qv_affoltern_documents_get_address():
         docs.append(result.document)
 
     vortrag, markt = docs
+    # the audience from the title's words only
+    assert vortrag["zielgruppen"] == ["senioren"]
+    assert "zielgruppen" not in markt
     assert markt["adresse"] == (
         "Gesundheitszentrum für das Alter Wolfswinkel, Wolfswinkel 9, 8046 Zürich"
     )

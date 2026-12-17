@@ -14,6 +14,8 @@ selectors:
   url: a.eventItemLink::attr(href)
   karte_datum: .eventItemDate
   image: .eventItemContentImage img::attr(src)
+  # the agenda's categories as classes: "eventItem C1 C3"
+  klassen: ::attr(class)
 mapping:
   titel: title
   weblokalisierung: url
@@ -27,6 +29,22 @@ mapping:
     transform: html_text
   bilder:
     path: _media.bilder
+  # C1 Kultur & Freizeit, C2 Sport & Bewegung, C3 Familie & Generationen,
+  # C4 Quartierleben & Begegnung, C5 Wissen & Gesellschaft
+  kategorien:
+    list:
+      - {match: klassen, pattern: '\b(C1)\b'}
+      - {match: klassen, pattern: '\b(C2)\b'}
+      - {match: klassen, pattern: '\b(C4)\b'}
+      - {match: klassen, pattern: '\b(C5)\b'}
+  zielgruppen: klassen
+kategorien_mapping:
+  C1: [machen]
+  C2: [spielen]
+  C4: [treffen]
+  C5: [lernen]
+zielgruppen_mapping:
+  '\bC3\b': familien
 defaults:
   kategorien:
     - treffen

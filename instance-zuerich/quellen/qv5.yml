@@ -16,8 +16,36 @@ mapping:
   ende: dtend
   weblokalisierung: url
   adresse: location
+  # the calendar's categories (Kurs, Konzert, Familien, 60+, ...) and the
+  # audience words of the title
+  kategorien: categories
+  zielgruppen:
+    list:
+      - categories
+      - summary
   bilder:
     path: _media.bilder
+# "Konzert, Theater, Kino", "Kurs, Kreatives" and "Sport, Bewegung" are one
+# category each, split at the comma: Konzert counts for the first, Sport for
+# the last
+kategorien_mapping:
+  Kurs: [lernen]
+  Kreatives: [machen]
+  Führung: [lernen]
+  Ausstellung: [lernen]
+  Konzert: [machen]
+  Gemeinsames Singen: [machen]
+  Sport: [spielen]
+  Fest: [treffen]
+  Diverses: [treffen]
+  Kirche: [treffen]
+# "Kinder und Jugendliche", "Kinder 5-12 Jahre", "Familien" and "60+" are
+# categories as well
+zielgruppen_mapping:
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien:
     - treffen

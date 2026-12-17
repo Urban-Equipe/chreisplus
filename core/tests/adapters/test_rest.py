@@ -654,6 +654,63 @@ def test_exempt_variant_keeps_events_that_also_have_another_zielgruppe(monkeypat
     ]
 
 
+def test_exempt_variant_injects_its_audience_into_the_merged_event(monkeypatch):
+    def result(heading, href, start):
+        return {"heading": heading, "href": href, "eventDateStart": start}
+
+    payloads = {
+        "": [
+            result("Familienkonzert", "/de/konzert.html", "2026-12-20T15:00:00"),
+            result("Familienkonzert", "/de/konzert.html", "2026-12-21T15:00:00"),
+            result("Vortrag", "/de/vortrag.html", "2026-12-22T19:00:00"),
+        ],
+        "events:audience/kinder": [
+            result("Familienkonzert", "/de/konzert.html", "2026-12-20T15:00:00"),
+        ],
+        "events:audience/familien": [
+            result("Familienkonzert", "/de/konzert.html", "2026-12-21T15:00:00"),
+            result("Nur hier", "/de/nur-hier.html", "2026-12-23T15:00:00"),
+        ],
+    }
+
+    def fake_get(url, fixtures_dir, http=None):
+        query = parse_qs(urlparse(url).query)
+        key = query.get("q_target_groups", [""])[0]
+        items = payloads[key]
+        return json.dumps({"results": items, "meta": {"total": len(items)}}).encode()
+
+    monkeypatch.setattr("chreisplus.adapters.rest.get_payload", fake_get)
+    src = _source(
+        url="https://example.org/search",
+        records_path="results",
+        params={"lang": "de"},
+        variants=(
+            {"params": {}, "inject": {}},
+            {
+                "params": {"q_target_groups": "events:audience/kinder"},
+                "inject": {"zielgruppe": "Kinder"},
+                "exempt": True,
+            },
+            {
+                "params": {"q_target_groups": "events:audience/familien"},
+                "inject": {"zielgruppe": "Familien"},
+                "exempt": True,
+            },
+        ),
+        merge={
+            "key": "href",
+            "occurrences": {"start": "eventDateStart", "ende": "eventDateEnd"},
+        },
+    )
+    by_path = {row["path"]: row for row in rest_fetch(src, FIXTURES)}
+
+    # an exempt variant adds no event of its own, only its audience
+    assert set(by_path) == {"/de/konzert.html", "/de/vortrag.html"}
+    assert by_path["/de/konzert.html"]["zielgruppe"] == ["Kinder", "Familien"]
+    assert len(by_path["/de/konzert.html"]["occurrences"]) == 2
+    assert "zielgruppe" not in by_path["/de/vortrag.html"]
+
+
 def test_truncated_exempt_variant_fails_the_source(monkeypatch):
     payloads = {
         "": {

@@ -27,7 +27,11 @@ mapping:
   beschreibung:
     path: detail
     transform: html_text
-  zielgruppen: zielgruppe
+  # the course's audience tags and the audience words of the title
+  zielgruppen:
+    list:
+      - zielgruppe
+      - title
   bilder:
     path: _media.bilder
   titel: title
@@ -44,6 +48,10 @@ mapping:
     const: tp_quartierhaus-kreis-6-e1810c8f
 zielgruppen_mapping:
   '^Eltern$': familien
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien: [treffen]
 media:

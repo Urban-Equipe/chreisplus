@@ -503,7 +503,7 @@
           },
           "exempt": {
             "type": "boolean",
-            "description": "When true, event paths from this variant stay imported even if a drop variant also returns them. Exempt variants do not contribute fields and do not add events on their own."
+            "description": "When true, event paths from this variant stay imported even if a drop variant also returns them. Exempt variants do not add events on their own; their inject values are added, as a list per field, to the merged events they return (e.g. the audience of a target-group filter)."
           }
         },
         "not": {"required": ["drop", "exempt"]}

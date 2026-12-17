@@ -118,3 +118,22 @@ def test_pbz_treffpunkte_and_ressourcen():
     res = load_quelle_file(INSTANCE / "quellen" / "pbz-ressourcen.yml")
     res_docs = [_doc(row, res) for row in fetch(res, FIXTURES)]
     assert {doc["ressourcenart"] for doc in res_docs} == {"raeume", "material"}
+
+
+def test_kikuka_audience_from_the_age_range_and_the_title():
+    source = load_quelle_file(INSTANCE / "quellen" / "kikuka.yml")
+    assert source.mapping["zielgruppen"] == {"list": ["alter", "title"]}
+    rows = fetch(replace(source, url="file:stadtweit-b/kikuka-kalender.html"), FIXTURES)
+    row = rows[0]
+
+    def zielgruppen(**fields):
+        return _doc({**row, **fields}, source)["zielgruppen"]
+
+    assert zielgruppen(alter="2-5 Jahre") == ["kinder"]
+    assert zielgruppen(alter="8-14 Jahre") == ["kinder", "jugendliche"]
+    assert zielgruppen(alter="2-5 Jahre", title="Eltern-Kind-Singen") == [
+        "kinder",
+        "familien",
+    ]
+    # no age and no audience word: the source's default
+    assert zielgruppen(alter=None, title="Strom und Magnete") == ["kinder"]

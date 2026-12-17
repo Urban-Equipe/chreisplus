@@ -94,3 +94,34 @@ def test_hauserstiftung_lists_dinners_and_weekly_courses():
 def test_tierpark_and_ressourcen_load():
     assert _manual("tierpark-waidberg.yml")[0]["titel"]["de"] == "Tierpark Waidberg"
     assert len(_manual("hoengg-a-ressourcen.yml")) == 3
+
+
+def test_hoengger_audience_from_the_tags_and_the_title():
+    source = load_quelle_file(INSTANCE / "quellen" / "hoengger-veranstaltungen.yml")
+    assert source.mapping["zielgruppen"] == {"list": ["tags", "title"]}
+    docs = _documents("hoengger-veranstaltungen.yml", "hoengger-veranstaltungen.html")
+    by_title = {d["titel"]["de"]: d for d in docs}
+    assert by_title["Indoorspielplatz"]["zielgruppen"] == ["kinder", "jugendliche"]
+    assert "zielgruppen" not in by_title["Höngger Adventsapéro"]
+
+    def zielgruppen(tags, title):
+        row = {
+            "id": title,
+            "title": title,
+            "tags": tags,
+            "karte_datum": "Do. 10. Dezember 2026",
+        }
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert not isinstance(result, TransformError), result.message
+        return result.document.get("zielgruppen")
+
+    assert zielgruppen("Gemeinschaft", "Turnen 60plus") == ["senioren"]
+    assert zielgruppen("Fest", "FamilienTag im Winter") == ["familien"]
+
+
+def test_nvv_categories_come_from_the_event_categories():
+    source = load_quelle_file(INSTANCE / "quellen" / "nvv-hoengg.yml")
+    assert source.mapping["kategorien"] == "categories[].name"
+    docs = _documents("nvv-hoengg.yml", "nvv-hoengg.json")
+    assert [d["kategorien"] for d in docs] == [["lernen"], ["lernen"], ["lernen"]]
+    assert source.kategorien_mapping["Vereins-Reise"] == ["treffen"]

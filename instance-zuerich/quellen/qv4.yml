@@ -11,11 +11,18 @@ entitaet: aktivitaet
 external_id: uid
 mapping:
   titel: summary
+  # the audience words of the title (Kinder, Jugend, Familien, Senioren, 60+)
+  zielgruppen: summary
   beschreibung: description
   start: dtstart
   ende: dtend
   weblokalisierung: url
   adresse: location
+zielgruppen_mapping:
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien:
     - treffen

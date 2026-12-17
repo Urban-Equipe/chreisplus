@@ -28,6 +28,8 @@ follow:
   required: false
 mapping:
   titel: title
+  # the audience words of the title (Kinder, Jugend, Familien, Senioren, 60+)
+  zielgruppen: title
   weblokalisierung: url
   beschreibung:
     path: detail
@@ -42,6 +44,11 @@ mapping:
     const: tp_lokal-fluntern
   bilder:
     path: _media.bilder
+zielgruppen_mapping:
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien: [treffen]
 media:

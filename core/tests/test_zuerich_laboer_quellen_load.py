@@ -54,6 +54,9 @@ def test_laboer_crawl_fetches_listing_fixture():
     second = transform_record(rows[1], source, INSTANCE, now_iso=NOW)
     assert not isinstance(second, TransformError)
     assert second.document["kategorien"] == ["spielen", "treffen"]
+    # the #Kinder tag is the audience too
+    assert second.document["zielgruppen"] == ["kinder"]
+    assert "zielgruppen" not in first.document
     assert "-01-06T17:00:00" in second.document["ende"]
 
 

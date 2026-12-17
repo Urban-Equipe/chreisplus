@@ -6,11 +6,14 @@ def apply_kategorien_mapping(
     mapping: dict[str, list[str]] | None,
     defaults: list[str] | None,
 ) -> list[str]:
-    """Map comma-separated Sparten to a stable, deduplicated category list."""
-    raw_values = [raw_sparten] if isinstance(raw_sparten, str) else raw_sparten or []
+    """Map comma-separated Sparten to a stable, deduplicated category list.
+
+    The Sparten may be a string or a list of strings and lists, as a ``list``
+    mapping of several fields yields.
+    """
     sparten = [
         sparte.strip()
-        for raw_value in raw_values
+        for raw_value in _flat(raw_sparten)
         for sparte in raw_value.split(",")
         if sparte.strip()
     ]
@@ -26,6 +29,14 @@ def apply_kategorien_mapping(
     if not categories:
         raise ValueError("category mapping produced an empty result")
     return categories
+
+
+def _flat(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [text for item in value for text in _flat(item)]
+    return []
 
 
 def _stable_unique(values) -> list[str]:

@@ -103,11 +103,27 @@ TRANSFORMS = {
 
 
 _LIST_FILTER = re.compile(r"(\w+)\[(\w+)=([^\]]*)\]")
+_LIST_ALL = re.compile(r"(\w+)\[\]")
 
 
 def get_by_dotted_path(record: dict, path: str) -> Any:
     current: Any = record
-    for part in path.split("."):
+    parts = path.split(".")
+    for position, part in enumerate(parts):
+        every = _LIST_ALL.fullmatch(part)
+        if every is not None:
+            # "categories[].name": the rest of the path read from every list
+            # item, the found values as a list
+            items = current.get(every.group(1)) if isinstance(current, dict) else None
+            if not isinstance(items, list):
+                return None
+            rest = ".".join(parts[position + 1 :])
+            values = [
+                item if not rest else get_by_dotted_path(item, rest)
+                for item in items
+                if isinstance(item, dict) or not rest
+            ]
+            return [value for value in values if value is not None]
         if isinstance(current, list) and part.isdigit():
             # a numeric segment indexes a list: "attachments.0.url"
             index = int(part)

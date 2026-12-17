@@ -153,3 +153,11 @@ def test_ressourcen_are_rentable_without_detail_page():
 
     assert {doc["ressourcenart"] for doc in docs} == {"material", "raeume"}
     assert {doc["zugang"] for doc in docs} == {"mietbar"}
+
+
+def test_zeitgut_categories_come_from_the_event_categories():
+    docs = _documents("zeitgut-anlaesse.yml", "zeitgut-events.json")
+
+    by_title = {doc["titel"]["de"]: doc["kategorien"] for doc in docs}
+    assert by_title["Digitale Unterstützung bei Guthirt"] == ["lernen"]
+    assert by_title["Stammtisch Höngg: Weinbeiz – Zweifel 1898"] == ["treffen"]

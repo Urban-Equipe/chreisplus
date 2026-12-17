@@ -40,6 +40,8 @@ mapping:
   bilder:
     path: _media.bilder
   titel: title
+  # the audience words of the title (Kinder, Jugend, Familien, Senioren, 60+)
+  zielgruppen: title
   beschreibung:
     join:
       - const: "Ort:"
@@ -58,6 +60,11 @@ mapping:
       Sonnegg, Lounge: Bauherrenstrasse 53, 8049 Zürich
       Pflegezentrum Bombach: Limmattalstrasse 371, 8049 Zürich
     default: null
+zielgruppen_mapping:
+  '\b(Senior|60 ?\+|60plus|ab 60\b)': senioren
+  '\bFamilien(?!garten)|\bFamilie\b|\bEltern-Kind': familien
+  '\b(Kinder|Chinde|Kids)\b': kinder
+  '\bJugend(?!stil)': jugendliche
 defaults:
   kategorien:
     - treffen

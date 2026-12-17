@@ -44,7 +44,7 @@ def test_qh6_quelle_loads():
         "path": "detail",
         "transform": "html_text",
     }
-    assert source.mapping["zielgruppen"] == "zielgruppe"
+    assert source.mapping["zielgruppen"] == {"list": ["zielgruppe", "title"]}
     assert source.defaults == {"kategorien": ["treffen"]}
     assert source.lizenz == "urheberrecht-vorbehalten"
 
@@ -89,3 +89,21 @@ def test_qh6_courses_take_place_at_the_quartierhaus():
     assert result.document["adresse"] == (
         "Quartierhaus Kreis 6, Langmauerstrasse 7, 8006 Zürich"
     )
+
+
+def test_qh6_audience_from_the_course_tags_and_the_title():
+    source = load_quelle_file(INSTANCE / "quellen" / "qh6.yml")
+    rows = fetch(replace(source, url="file:qh6-was-laeuft.html", follow=None), FIXTURES)
+    by_title = {row["title"]: row for row in rows}
+
+    def zielgruppen(row):
+        result = transform_record(row, source, INSTANCE, now_iso=NOW)
+        assert isinstance(result, TransformOutcome)
+        return result.document.get("zielgruppen")
+
+    # the tags come from the course page; here, as the follow would add them
+    tagged = {**by_title["Achtsamkeitsabende"], "zielgruppe": "Eltern,Erwachsene"}
+    assert zielgruppen(tagged) == ["familien", "erwachsene"]
+    assert zielgruppen(by_title["Senioren-Zmittag"]) == ["senioren"]
+    assert zielgruppen(by_title["Nähcamps für Kids von 8 – 14 Jahren"]) == ["kinder"]
+    assert zielgruppen(by_title["Aquarellmalen"]) is None
