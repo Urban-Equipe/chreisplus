@@ -63,14 +63,28 @@ export function metaText(beschreibung: string): string {
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter((line) => line !== "");
   const [first, second] = lines;
-  if (
-    first !== undefined &&
-    second !== undefined &&
-    second.toLocaleLowerCase("de").startsWith(first.toLocaleLowerCase("de"))
-  ) {
-    lines.shift();
+  if (first !== undefined && second !== undefined) {
+    if (repeatsHeading(first, second)) lines.shift();
   }
   return lines.join(" ");
+}
+
+/** Longest first line still read as a heading rather than as prose. */
+const HEADING_MAX = 60;
+
+/**
+ * Whether `first` is a heading that `second` repeats in full: short, without
+ * sentence punctuation at its end, and followed in `second` by a word break.
+ * "Kinder" before "Kinderbetreuung ab 3 Jahren" and "Herzlich willkommen."
+ * before "Herzlich willkommen. Wir …" both stay.
+ */
+function repeatsHeading(first: string, second: string): boolean {
+  if (first.length > HEADING_MAX || /[.!?:;,…]$/.test(first)) return false;
+  if (second.length <= first.length) return false;
+  const head = first.toLocaleLowerCase("de");
+  const next = second.toLocaleLowerCase("de");
+  if (!next.startsWith(head)) return false;
+  return /[\s\p{P}]/u.test(next.charAt(head.length));
 }
 
 /** The written description as one capped line, or null when there is none. */

@@ -73,6 +73,20 @@ describe("metaText", () => {
     );
   });
 
+  it("keeps a first line that is prose or only a partial word", () => {
+    expect(metaText("Kinder\nKinderbetreuung ab 3 Jahren")).toBe(
+      "Kinder Kinderbetreuung ab 3 Jahren",
+    );
+    expect(metaText("Herzlich willkommen.\nHerzlich willkommen. Wir …")).toBe(
+      "Herzlich willkommen. Herzlich willkommen. Wir …",
+    );
+    const long =
+      "Ein ziemlich langer erster Satz ohne Punkt am Ende der Zeile hier";
+    expect(metaText(`${long}\n${long} und weiter`)).toBe(
+      `${long} ${long} und weiter`,
+    );
+  });
+
   it("caps the description in entityMetaDescription", () => {
     const long = `${"Wort ".repeat(60)}Ende`;
     const description = entityMetaDescription({

@@ -285,8 +285,29 @@ async function loadFeatures(element: HTMLElement): Promise<FeatureCollection> {
       : (JSON.parse(element.dataset.features) as FeatureCollection);
   }
   const response = await fetch(src);
-  if (!response.ok) throw new Error(`Kartenpunkte: HTTP ${response.status}`);
-  return (await response.json()) as FeatureCollection;
+  if (response.ok) return (await response.json()) as FeatureCollection;
+  if (response.status !== 404) {
+    throw new Error(`Kartenpunkte: HTTP ${response.status}`);
+  }
+  // The server keeps a bounded number of point sets and forgets them on a
+  // restart. Rendering the page again registers its points anew, possibly
+  // under a new hash, so take the URL from the fresh HTML.
+  const fresh = await freshFeaturesSrc(element.id);
+  if (fresh === null) throw new Error("Kartenpunkte: nicht mehr verfügbar");
+  const retry = await fetch(fresh);
+  if (!retry.ok) throw new Error(`Kartenpunkte: HTTP ${retry.status}`);
+  return (await retry.json()) as FeatureCollection;
+}
+
+async function freshFeaturesSrc(containerId: string): Promise<string | null> {
+  const page = await fetch(window.location.href, { cache: "no-store" });
+  if (!page.ok) return null;
+  const html = new DOMParser().parseFromString(await page.text(), "text/html");
+  const fresh =
+    containerId === ""
+      ? html.querySelector<HTMLElement>("[data-karte]")
+      : html.getElementById(containerId);
+  return fresh?.dataset.featuresSrc ?? null;
 }
 
 async function mount(element: HTMLElement): Promise<void> {
