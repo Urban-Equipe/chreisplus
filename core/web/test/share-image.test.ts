@@ -24,4 +24,16 @@ describe("sharePreviewImage", () => {
       }),
     ).toBe("https://chreisplus.test/theme-assets/logo.svg");
   });
+
+  it("prefers the theme share image over the logo", () => {
+    expect(
+      sharePreviewImage({
+        image: { kind: "none" },
+        logo: "theme/assets/logo.svg",
+        shareBild: "theme/assets/share.png",
+        base: "/",
+        site: "https://chreisplus.test",
+      }),
+    ).toBe("https://chreisplus.test/theme-assets/share.png");
+  });
 });

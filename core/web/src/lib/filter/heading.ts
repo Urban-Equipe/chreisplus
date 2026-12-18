@@ -100,41 +100,47 @@ export function agendaPageTitle(
   return `${filterHeading(state, labelByKey, quartierNameBySlug)} – Agenda`;
 }
 
-function withPageSuffix(sentence: string, page: number): string {
-  if (page < 2) {
-    return sentence;
-  }
-  return `${sentence.slice(0, -1)}, Seite ${page}.`;
-}
+/** What a filter page shows, as the subject of its meta description. */
+const DESCRIPTION_SUBJECT = {
+  aktivitaet: "Aktuelle Aktivitäten und Veranstaltungen",
+  treffpunkt: "Treffpunkte und spannende Orte",
+  ressource: "Ressourcen zum Mitmachen",
+} as const;
 
+const DESCRIPTION_ALL = "Aktivitäten, Treffpunkte und Ressourcen";
+
+const DESCRIPTION_TAIL =
+  "Alle Angebote zum Mitmachen in deinem Quartier, gesammelt auf Chreis+.";
+
+/**
+ * Search-result description of a list or map filter page: what it shows,
+ * where and when, then one line about the site.
+ */
 export function filterMetaDescription(
   state: FilterState,
   labelByKey: Map<string, string>,
   quartierNameBySlug: Map<string, string>,
+  view: "liste" | "karte" = "liste",
 ): string {
   const cats = categoryPhrase(state.kategorien, labelByKey);
   const place = placeParts(state, quartierNameBySlug);
-  let core: string;
-  if (state.typ !== null) {
-    core = `Liste der ${LIST_HEADING[state.typ]}`;
-    if (cats.length > 0) {
-      core = `${core}, ${cats}`;
-    }
-    if (place !== null) {
-      core = `${core} ${place.mid} ${place.label}`;
-    }
-  } else if (cats.length > 0) {
-    core =
-      place !== null
-        ? `Liste, ${cats} ${place.mid} ${place.label}`
-        : `Liste, ${cats}`;
-  } else if (place !== null) {
-    core = `Liste ${place.mid} ${place.label}`;
-  } else {
-    core = "Liste";
+  let core =
+    state.typ === null ? DESCRIPTION_ALL : DESCRIPTION_SUBJECT[state.typ];
+  if (cats.length > 0) {
+    core = `${core} rund um ${cats}`;
   }
+  core =
+    place === null
+      ? `${core} in ganz Zürich`
+      : `${core} ${place.mid} ${place.label}`;
   if (state.zeit !== null && state.typ !== "treffpunkt") {
     core = `${core}, ${ZEIT_DESCRIPTION[state.zeit]}`;
   }
-  return withPageSuffix(`${core}.`, state.page);
+  if (view === "karte") {
+    core = `${core}, auf der Karte`;
+  }
+  if (state.page >= 2) {
+    core = `${core} – Seite ${state.page}`;
+  }
+  return `${core}. ${DESCRIPTION_TAIL}`;
 }

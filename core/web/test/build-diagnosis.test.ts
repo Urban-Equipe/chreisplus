@@ -762,7 +762,7 @@ describe("astro build diagnosis", { timeout: BUILD_TEST_TIMEOUT }, () => {
       // noindex confirmation pages stay out of the sitemap
       expect(sitemap).not.toContain("/de/meldung/danke/");
       expect(sitemap).not.toContain("/de/meldung/fehler/");
-      expect(sitemap).toContain("/export/treffpunkte.geojson</loc>");
+      expect(sitemap).not.toContain("/export/");
       expect(sitemap).toContain("/de/liste/quartier/testquartier/</loc>");
       // Aktivitäten have no list view; the Agenda sitemap lists them.
       expect(sitemap).not.toContain("/de/liste/aktivitaet/");

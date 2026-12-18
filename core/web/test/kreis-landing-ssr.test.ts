@@ -98,7 +98,7 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
     expect(html).not.toContain("agenda-stand");
     expect(html).not.toContain("Stand:");
     expect(html).toContain("<title>Kreis 1 – Chreis+</title>");
-    expect(html).toContain("Aktivitäten und Treffpunkte im Kreis 1.");
+    expect(html).toContain("Was läuft im Kreis 1? Aktuelle Aktivitäten");
     expect(html).not.toContain("Das läuft heute");
     expect(html).toContain("Mittwoch, 02. September 2026");
     expect(html).toContain('class="activity-day__date"');
@@ -345,10 +345,21 @@ describe("Kreis landing SSR", { timeout: BUILD_TEST_TIMEOUT * 3 }, () => {
       ).toBe("/de/");
     }
 
+    // why: the root forwards for good to /de/, keeping any other query.
+    const root = await fetchSsr(origin, "/", { redirect: "manual" });
+    expect(root.status).toBe(301);
+    expect(new URL(root.headers.get("location") ?? "", origin).pathname).toBe(
+      "/de/",
+    );
     const bad = await fetchSsr(origin, "/?kreis=04", { redirect: "manual" });
-    expect(bad.status).toBe(200);
-    expect(await bad.text()).toContain("Was läuft im");
-    const unknown = await fetchSsr(origin, "/?kreis=99", {
+    expect(bad.status).toBe(301);
+    expect(bad.headers.get("location")).toMatch(/\/de\/\?kreis=04$/);
+    const badDe = await fetchSsr(origin, "/de/?kreis=04", {
+      redirect: "manual",
+    });
+    expect(badDe.status).toBe(200);
+    expect(await badDe.text()).toContain("Was läuft im");
+    const unknown = await fetchSsr(origin, "/de/?kreis=99", {
       redirect: "manual",
     });
     expect(unknown.status).toBe(200);

@@ -30,6 +30,7 @@ import { loadEntities } from "../lib/load-entities";
 import { resolveInstanceDir } from "../lib/paths";
 import { loadStartCopy } from "../lib/start/copy";
 import { heroMapSrc } from "../lib/start/hero-map";
+import { websiteJsonLd } from "../lib/start/website-jsonld";
 import { loadTheme } from "../lib/theme/load-theme";
 import { ENTITY_TYPE_KEYS } from "../lib/theme/types";
 import { resolveBuildInstant } from "../lib/zeit/build-instant";
@@ -98,6 +99,13 @@ const jsonLd = cityLandingJsonLd({
   site,
   name: pageName,
 });
+const website = websiteJsonLd({
+  name: "Chreis+",
+  alternateName: ["chreis+", "Chreisplus", "chreis.plus"],
+  base,
+  site,
+  logo: `${base}favicon-512.png`,
+});
 const kreise = kreisNumbers(quartiere);
 const dayFormatter = new Intl.DateTimeFormat("de-CH", {
   timeZone: "Europe/Zurich",
@@ -127,11 +135,13 @@ void Astro.request.url;
 <html lang="de-CH">
   <head>
     <DetailHead
-      title="Startseite"
+      title={startCopy?.metaTitel ?? "Startseite"}
       titleLang="de-CH"
-      description={startCopy?.untertitel ?? "Aktivitäten und Treffpunkte."}
+      description={startCopy?.metaBeschreibung ??
+        startCopy?.untertitel ??
+        "Aktivitäten und Treffpunkte."}
       canonical={canonical}
-      jsonLd={jsonLd === null ? undefined : jsonLd}
+      jsonLd={jsonLd === null ? [website] : [jsonLd, website]}
     />
     <ThemeStyles />
   </head>

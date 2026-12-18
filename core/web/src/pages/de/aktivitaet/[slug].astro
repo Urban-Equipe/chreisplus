@@ -18,7 +18,6 @@ import {
 } from "../../../lib/detail/accessors";
 import {
   activityAddressHeading,
-  capBeschreibung,
   formatStandVisible,
   formatSwissPlace,
   provenanceQuelleLinks,
@@ -30,6 +29,7 @@ import { mapsRouteHref } from "../../../lib/detail/maps-route";
 import {
   activityHeadTitle,
   entityMetaDescription,
+  metaBeschreibung,
 } from "../../../lib/detail/meta";
 import {
   activityCalendarPath,
@@ -101,8 +101,6 @@ const detailStyles = [
   "--marker-bg: var(--color-primary)",
 ].join(";");
 const rawBeschreibung = beschreibungDe(entity);
-const capped =
-  rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
 const canonical = canonicalUrl(
   entityPath("aktivitaet", slugOf(entity), base),
   site,
@@ -110,6 +108,7 @@ const canonical = canonicalUrl(
 const previewImage = sharePreviewImage({
   image: detailModel.image,
   logo: themeAssets.logo,
+  shareBild: themeAssets.shareBild,
   base,
   site,
 });
@@ -119,6 +118,7 @@ const jsonLd = buildJsonLd({
   base,
   site,
   image: detailModel.image.kind === "url" ? previewImage : null,
+  description: metaBeschreibung(rawBeschreibung),
 });
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const byId = indexById(entities);
@@ -267,7 +267,7 @@ const bandQuartier = quartierInfo(bandQuartierName, quartiere);
 const description = entityMetaDescription({
   type: "aktivitaet",
   title,
-  beschreibung: capped,
+  beschreibung: rawBeschreibung,
   place: routeAddress === "" ? null : routeAddress,
 });
 ---

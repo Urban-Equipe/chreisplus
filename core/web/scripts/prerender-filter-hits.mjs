@@ -36,6 +36,7 @@ async function main() {
     pathToFileURL(join(serverDir, "entry.mjs")).href
   );
 
+  const written = new Set();
   await withEphemeralServer(handler, async (origin) => {
     for (const { mount, pfad } of paths) {
       const pathname = `${base}de/${mount}/${pfad}/`.replace(/\/{2,}/g, "/");
@@ -49,6 +50,22 @@ async function main() {
       const outPath = join(clientRoot, "de", mount, pfad, "index.html");
       mkdirSync(dirname(outPath), { recursive: true });
       writeFileSync(outPath, html, "utf8");
+      // Big maps load their points from a content-hashed URL that only this
+      // server process holds; write each one beside the static HTML.
+      for (const [, src] of html.matchAll(/\bdata-features-src="([^"]+)"/g)) {
+        const relative = src.startsWith(base) ? src.slice(base.length) : src;
+        const dataPath = join(clientRoot, ...relative.split("/"));
+        if (written.has(dataPath)) continue;
+        const dataResponse = await fetch(`${origin}${src}`);
+        if (!dataResponse.ok) {
+          throw new Error(
+            `Failed to prerender ${src} for ${pathname}: HTTP ${dataResponse.status}`,
+          );
+        }
+        mkdirSync(dirname(dataPath), { recursive: true });
+        writeFileSync(dataPath, await dataResponse.text(), "utf8");
+        written.add(dataPath);
+      }
     }
   });
 

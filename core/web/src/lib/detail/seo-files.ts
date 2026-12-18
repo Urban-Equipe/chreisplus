@@ -1,6 +1,5 @@
 import { agendaLocs } from "../agenda/sitemap";
 import { basePrefix } from "../base-prefix";
-import { exportHref } from "../export/build";
 import type { KategorieDef, QuartierDef } from "../export/load-config";
 import { fussLocs } from "../fuss/sitemap";
 import { karteLocs } from "../karte/sitemap";
@@ -62,10 +61,9 @@ export function buildSeoFiles(input: {
     ...sucheLocs(base, site),
     ...meldungLocs(base, site),
     ...fussLocs(base, site),
+    // Open-data exports (GeoJSON, iCal, licence) are files, not pages: the
+    // Open-Data page links them, and the sitemap lists HTML only.
     ...entityLocs(entities, base, site),
-    canonicalUrl(exportHref(base, "export/treffpunkte.geojson"), site),
-    canonicalUrl(exportHref(base, "export/aktivitaeten.ics"), site),
-    canonicalUrl(exportHref(base, "export/lizenz.txt"), site),
   ];
 
   const sitemap = [

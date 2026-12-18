@@ -4,12 +4,16 @@ import {
   activityHeadTitle,
   documentTitle,
   entityMetaDescription,
+  metaText,
 } from "../src/lib/detail/meta";
 
 describe("documentTitle", () => {
   it("appends the site name once", () => {
     expect(documentTitle("Park")).toBe("Park – Chreis+");
     expect(documentTitle("Park – Chreis+")).toBe("Park – Chreis+");
+    expect(documentTitle("Chreis+ – Mitmachen in Zürich")).toBe(
+      "Chreis+ – Mitmachen in Zürich",
+    );
   });
 });
 
@@ -54,5 +58,53 @@ describe("entityMetaDescription", () => {
         place: null,
       }),
     ).toBe("Treffpunkt Park.");
+  });
+});
+
+describe("metaText", () => {
+  it("joins lines and drops a heading the next line repeats", () => {
+    expect(
+      metaText(
+        "Offene Nacht\nOFFENE NACHT IN DER HELFEREI Wir laden zu einem Abend ein.",
+      ),
+    ).toBe("OFFENE NACHT IN DER HELFEREI Wir laden zu einem Abend ein.");
+    expect(metaText("Erste Zeile\n\n  zweite   Zeile ")).toBe(
+      "Erste Zeile zweite Zeile",
+    );
+  });
+
+  it("drops a line the next line repeats exactly, in any case", () => {
+    expect(metaText("Offene Nacht\nOFFENE NACHT\nWir laden ein.")).toBe(
+      "OFFENE NACHT Wir laden ein.",
+    );
+    expect(metaText("Herzlich willkommen.\nHerzlich willkommen.")).toBe(
+      "Herzlich willkommen.",
+    );
+  });
+
+  it("keeps a first line that is prose or only a partial word", () => {
+    expect(metaText("Kinder\nKinderbetreuung ab 3 Jahren")).toBe(
+      "Kinder Kinderbetreuung ab 3 Jahren",
+    );
+    expect(metaText("Herzlich willkommen.\nHerzlich willkommen. Wir …")).toBe(
+      "Herzlich willkommen. Herzlich willkommen. Wir …",
+    );
+    const long =
+      "Ein ziemlich langer erster Satz ohne Punkt am Ende der Zeile hier";
+    expect(metaText(`${long}\n${long} und weiter`)).toBe(
+      `${long} ${long} und weiter`,
+    );
+  });
+
+  it("caps the description in entityMetaDescription", () => {
+    const long = `${"Wort ".repeat(60)}Ende`;
+    const description = entityMetaDescription({
+      type: "aktivitaet",
+      title: "X",
+      beschreibung: long,
+      place: null,
+    });
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(description.endsWith("…")).toBe(true);
   });
 });

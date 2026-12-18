@@ -27,11 +27,25 @@ function eventLocation(
 ): Record<string, unknown> | null {
   const treffpunkt = resolveRef(entity.treffpunkt_id, byId);
   if (treffpunkt !== null && treffpunkt.entitaet === "treffpunkt") {
-    return {
+    // Google needs the address on the Event itself, not behind the @id.
+    const place: Record<string, unknown> = {
       "@type": "Place",
       "@id": entityCanonical("treffpunkt", treffpunkt, base, site),
       name: titelDe(treffpunkt),
     };
+    const adresse =
+      stringField(treffpunkt, "adresse") ?? stringField(entity, "adresse");
+    if (adresse !== null) {
+      place.address = adresse;
+    }
+    if (isFiniteNumber(treffpunkt.lat) && isFiniteNumber(treffpunkt.lon)) {
+      place.geo = {
+        "@type": "GeoCoordinates",
+        latitude: treffpunkt.lat,
+        longitude: treffpunkt.lon,
+      };
+    }
+    return place;
   }
 
   const adresse = stringField(entity, "adresse");
@@ -94,6 +108,8 @@ export function buildJsonLd(input: {
   base: string;
   site: string | null;
   image?: string | null;
+  /** Meta description of the page; reused as the item's description. */
+  description?: string | null;
 }): Record<string, unknown> | null {
   const { entity, entities, base, site } = input;
   const byId = indexById(entities);
@@ -108,6 +124,9 @@ export function buildJsonLd(input: {
   };
   if (input.image != null && input.image !== "") {
     ld.image = input.image;
+  }
+  if (input.description != null && input.description !== "") {
+    ld.description = input.description;
   }
 
   if (entity.entitaet === "treffpunkt") {
@@ -152,6 +171,10 @@ export function buildJsonLd(input: {
     const location = eventLocation(entity, byId, base, site);
     if (location !== null) {
       ld.location = location;
+      ld.eventAttendanceMode =
+        location["@type"] === "VirtualLocation"
+          ? "https://schema.org/OnlineEventAttendanceMode"
+          : "https://schema.org/OfflineEventAttendanceMode";
     }
     const organizer = organizerFromOrg(entity, byId);
     if (organizer !== null) {
