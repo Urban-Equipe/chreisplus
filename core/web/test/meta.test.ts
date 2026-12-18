@@ -73,6 +73,15 @@ describe("metaText", () => {
     );
   });
 
+  it("drops a line the next line repeats exactly, in any case", () => {
+    expect(metaText("Offene Nacht\nOFFENE NACHT\nWir laden ein.")).toBe(
+      "OFFENE NACHT Wir laden ein.",
+    );
+    expect(metaText("Herzlich willkommen.\nHerzlich willkommen.")).toBe(
+      "Herzlich willkommen.",
+    );
+  });
+
   it("keeps a first line that is prose or only a partial word", () => {
     expect(metaText("Kinder\nKinderbetreuung ab 3 Jahren")).toBe(
       "Kinder Kinderbetreuung ab 3 Jahren",

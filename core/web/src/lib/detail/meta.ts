@@ -79,10 +79,11 @@ const HEADING_MAX = 60;
  * before "Herzlich willkommen. Wir …" both stay.
  */
 function repeatsHeading(first: string, second: string): boolean {
-  if (first.length > HEADING_MAX || /[.!?:;,…]$/.test(first)) return false;
-  if (second.length <= first.length) return false;
   const head = first.toLocaleLowerCase("de");
   const next = second.toLocaleLowerCase("de");
+  // The same line twice, in any case, is always one too many.
+  if (next === head) return true;
+  if (first.length > HEADING_MAX || /[.!?:;,…]$/.test(first)) return false;
   if (!next.startsWith(head)) return false;
   return /[\s\p{P}]/u.test(next.charAt(head.length));
 }

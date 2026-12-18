@@ -277,37 +277,45 @@ import { karteModeFromDataset, mountKarte } from "../scripts/karte-client";
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 /** Big maps load their points from a URL so they stay out of the HTML. */
-async function loadFeatures(element: HTMLElement): Promise<FeatureCollection> {
-  const src = element.dataset.featuresSrc;
+class PointsGone extends Error {}
+
+/** Points from a map element: inline JSON or a URL. */
+async function readPoints(dataset: DOMStringMap): Promise<FeatureCollection> {
+  const src = dataset.featuresSrc;
   if (src === undefined) {
-    return element.dataset.features === undefined
+    return dataset.features === undefined
       ? EMPTY
-      : (JSON.parse(element.dataset.features) as FeatureCollection);
+      : (JSON.parse(dataset.features) as FeatureCollection);
   }
   const response = await fetch(src);
-  if (response.ok) return (await response.json()) as FeatureCollection;
-  if (response.status !== 404) {
-    throw new Error(`Kartenpunkte: HTTP ${response.status}`);
+  if (response.status === 404) throw new PointsGone(src);
+  if (!response.ok) throw new Error(`Kartenpunkte: HTTP ${response.status}`);
+  return (await response.json()) as FeatureCollection;
+}
+
+async function loadFeatures(element: HTMLElement): Promise<FeatureCollection> {
+  try {
+    return await readPoints(element.dataset);
+  } catch (error) {
+    if (!(error instanceof PointsGone)) throw error;
   }
   // The server keeps a bounded number of point sets and forgets them on a
   // restart. Rendering the page again registers its points anew, possibly
-  // under a new hash, so take the URL from the fresh HTML.
-  const fresh = await freshFeaturesSrc(element.id);
+  // under a new hash or inline, so read them from the fresh HTML once.
+  const fresh = await freshMapElement(element.id);
   if (fresh === null) throw new Error("Kartenpunkte: nicht mehr verfügbar");
-  const retry = await fetch(fresh);
-  if (!retry.ok) throw new Error(`Kartenpunkte: HTTP ${retry.status}`);
-  return (await retry.json()) as FeatureCollection;
+  return readPoints(fresh.dataset);
 }
 
-async function freshFeaturesSrc(containerId: string): Promise<string | null> {
+async function freshMapElement(
+  containerId: string,
+): Promise<HTMLElement | null> {
   const page = await fetch(window.location.href, { cache: "no-store" });
   if (!page.ok) return null;
   const html = new DOMParser().parseFromString(await page.text(), "text/html");
-  const fresh =
-    containerId === ""
-      ? html.querySelector<HTMLElement>("[data-karte]")
-      : html.getElementById(containerId);
-  return fresh?.dataset.featuresSrc ?? null;
+  return containerId === ""
+    ? html.querySelector<HTMLElement>("[data-karte]")
+    : html.getElementById(containerId);
 }
 
 async function mount(element: HTMLElement): Promise<void> {
