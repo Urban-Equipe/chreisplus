@@ -1126,6 +1126,21 @@ describe("buildJsonLd", () => {
     const location = ld.location as Record<string, unknown>;
     expect(location["@id"]).toBe(parkCanonical);
     expect(location.name).toBe("Park");
+    expect((location.geo as { latitude: number }).latitude).toBe(47.38);
+    expect(ld.eventAttendanceMode).toBe(
+      "https://schema.org/OfflineEventAttendanceMode",
+    );
+  });
+
+  it("adds the description when one is passed", () => {
+    const ld = requireJsonLd({
+      entity: woche,
+      entities: allEntities,
+      base,
+      site,
+      description: "Ein Treffen im Park.",
+    });
+    expect(ld.description).toBe("Ein Treffen im Park.");
   });
 
   it("omits JSON-LD when an Aktivität has no visible start date", () => {
@@ -1150,6 +1165,9 @@ describe("buildJsonLd", () => {
     });
     const location = ld.location as Record<string, unknown>;
     expect(location["@type"]).toBe("VirtualLocation");
+    expect(ld.eventAttendanceMode).toBe(
+      "https://schema.org/OnlineEventAttendanceMode",
+    );
   });
 
   it("falls back to Organisation name for location and organizer", () => {
@@ -1424,15 +1442,7 @@ describe("buildSeoFiles", () => {
     expect(sitemap).toContain(
       "<loc>https://chreisplus.test/de/treffpunkt/park/</loc>",
     );
-    expect(sitemap).toContain(
-      "<loc>https://chreisplus.test/export/treffpunkte.geojson</loc>",
-    );
-    expect(sitemap).toContain(
-      "<loc>https://chreisplus.test/export/aktivitaeten.ics</loc>",
-    );
-    expect(sitemap).toContain(
-      "<loc>https://chreisplus.test/export/lizenz.txt</loc>",
-    );
+    expect(sitemap).not.toContain("/export/");
     expect(sitemap).not.toContain("quartier/testquartier");
     expect(sitemap).not.toMatch(/export\/treffpunkte\.geojson\/</);
 
@@ -1452,12 +1462,12 @@ describe("buildSeoFiles", () => {
     });
     const sitemap = files.get("sitemap.xml")!;
     expect(sitemap).toContain("<loc>/de/treffpunkt/park/</loc>");
-    expect(sitemap).toContain("<loc>/export/treffpunkte.geojson</loc>");
+    expect(sitemap).not.toContain("/export/");
     expect(sitemap).not.toContain("https://");
     expect(files.get("robots.txt")).toContain("Sitemap: /sitemap.xml");
   });
 
-  it("still includes diagnosis and three export locs when entities are empty", () => {
+  it("still includes the hubs but no export files when entities are empty", () => {
     const files = buildSeoFiles({
       entities: [],
       base: "/chreisplus/",
@@ -1468,11 +1478,7 @@ describe("buildSeoFiles", () => {
     const sitemap = files.get("sitemap.xml")!;
     expect(sitemap).toContain("<loc>/chreisplus/de/</loc>");
     expect(sitemap).toContain("<loc>/chreisplus/de/liste/</loc>");
-    expect(sitemap).toContain(
-      "<loc>/chreisplus/export/treffpunkte.geojson</loc>",
-    );
-    expect(sitemap).toContain("<loc>/chreisplus/export/aktivitaeten.ics</loc>");
-    expect(sitemap).toContain("<loc>/chreisplus/export/lizenz.txt</loc>");
+    expect(sitemap).not.toContain("/export/");
     expect(sitemap).not.toMatch(/\/de\/treffpunkt\/[^/]+\//);
     expect(files.get("robots.txt")).toContain(
       "Sitemap: /chreisplus/sitemap.xml",
@@ -1530,9 +1536,6 @@ describe("buildSeoFiles", () => {
       "/de/aktivitaet/kurs/",
       // Ressourcen URLs only forward to the website: not in the sitemap.
       "/de/treffpunkt/park/",
-      "/export/treffpunkte.geojson",
-      "/export/aktivitaeten.ics",
-      "/export/lizenz.txt",
     ]);
   });
 });

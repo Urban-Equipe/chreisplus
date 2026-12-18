@@ -20,7 +20,6 @@ import {
 } from "../../../lib/detail/accessors";
 import {
   activityAddressHeading,
-  capBeschreibung,
   formatStandVisible,
   formatSwissPlace,
   provenanceQuelleLinks,
@@ -28,7 +27,10 @@ import {
 } from "../../../lib/detail/format";
 import { buildJsonLd } from "../../../lib/detail/jsonld";
 import { mapsRouteHref } from "../../../lib/detail/maps-route";
-import { entityMetaDescription } from "../../../lib/detail/meta";
+import {
+  entityMetaDescription,
+  metaBeschreibung,
+} from "../../../lib/detail/meta";
 import {
   canonicalUrl,
   entityPath,
@@ -119,8 +121,6 @@ const detailStyles = [
   "--marker-bg: var(--color-primary)",
 ].join(";");
 const rawBeschreibung = beschreibungDe(entity);
-const capped =
-  rawBeschreibung === null ? null : capBeschreibung(rawBeschreibung);
 const canonical = canonicalUrl(
   entityPath("treffpunkt", slugOf(entity), base),
   site,
@@ -138,6 +138,7 @@ const jsonLd = buildJsonLd({
   base,
   site,
   image: detailModel.image.kind === "url" ? previewImage : null,
+  description: metaBeschreibung(rawBeschreibung),
 });
 const standVisible = formatStandVisible(entity.last_seen ?? null);
 const adresse = stringField(entity, "adresse");
@@ -145,7 +146,7 @@ const quartier = stringField(entity, "quartier");
 const description = entityMetaDescription({
   type: "treffpunkt",
   title,
-  beschreibung: capped,
+  beschreibung: rawBeschreibung,
   place: [adresse, quartier].filter((line) => line !== null).join(", "),
 });
 const byId = indexById(entities);

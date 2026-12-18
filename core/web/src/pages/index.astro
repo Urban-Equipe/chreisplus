@@ -1,9 +1,8 @@
 ---
 export const prerender = false;
 
-import StartSeite from "../components/StartSeite.astro";
 import { kreisNumbers, loadQuartiere } from "../lib/export/load-config";
-import { kreisQueryTarget } from "../lib/kreis/landing";
+import { kreisQueryTarget, startPath } from "../lib/kreis/landing";
 import { resolveInstanceDir } from "../lib/paths";
 
 const instanceDir = resolveInstanceDir(
@@ -21,6 +20,11 @@ if (target !== null) {
   redirected.headers.set("Cache-Control", "private, no-store");
   return redirected;
 }
+// The start page lives at /de/. A permanent redirect gives search engines
+// one URL instead of two copies of the same page.
+return Astro.redirect(
+  `${startPath(import.meta.env.BASE_URL)}${Astro.url.search}`,
+  301,
+);
 ---
 
-<StartSeite />

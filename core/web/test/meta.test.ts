@@ -4,6 +4,7 @@ import {
   activityHeadTitle,
   documentTitle,
   entityMetaDescription,
+  metaText,
 } from "../src/lib/detail/meta";
 
 describe("documentTitle", () => {
@@ -57,5 +58,30 @@ describe("entityMetaDescription", () => {
         place: null,
       }),
     ).toBe("Treffpunkt Park.");
+  });
+});
+
+describe("metaText", () => {
+  it("joins lines and drops a heading the next line repeats", () => {
+    expect(
+      metaText(
+        "Offene Nacht\nOFFENE NACHT IN DER HELFEREI Wir laden zu einem Abend ein.",
+      ),
+    ).toBe("OFFENE NACHT IN DER HELFEREI Wir laden zu einem Abend ein.");
+    expect(metaText("Erste Zeile\n\n  zweite   Zeile ")).toBe(
+      "Erste Zeile zweite Zeile",
+    );
+  });
+
+  it("caps the description in entityMetaDescription", () => {
+    const long = `${"Wort ".repeat(60)}Ende`;
+    const description = entityMetaDescription({
+      type: "aktivitaet",
+      title: "X",
+      beschreibung: long,
+      place: null,
+    });
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(description.endsWith("…")).toBe(true);
   });
 });

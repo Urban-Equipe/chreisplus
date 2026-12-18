@@ -11,6 +11,7 @@ import SucheMeta from "../../../components/SucheMeta.astro";
 import ThemeStyles from "../../../components/ThemeStyles.astro";
 import { beschreibungDe, titelDe } from "../../../lib/detail/accessors";
 import { capBeschreibung } from "../../../lib/detail/format";
+import { metaText } from "../../../lib/detail/meta";
 import { canonicalUrl, staticPathsFor } from "../../../lib/detail/paths";
 import { indexById } from "../../../lib/detail/related";
 import { parseSiteOrigin } from "../../../lib/detail/site";
@@ -36,7 +37,7 @@ const site = parseSiteOrigin(process.env.CHREISPLUS_SITE);
 const title = titelDe(entity);
 const rawBeschreibung = beschreibungDe(entity);
 const description =
-  rawBeschreibung === null ? title : capBeschreibung(rawBeschreibung);
+  rawBeschreibung === null ? title : capBeschreibung(metaText(rawBeschreibung));
 const byId = indexById(entities);
 const ziel = ressourceHref(entity, byId);
 const ressourcenPath = listPagePath("ressource", 1, base);

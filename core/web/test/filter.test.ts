@@ -45,6 +45,9 @@ function roundTrip(state: FilterState): void {
   expect(parseFilterPath(segs, keys, slugs, kreise)).toEqual(state);
 }
 
+const TAIL =
+  "Alle Angebote zum Mitmachen in deinem Quartier, gesammelt auf Chreis+.";
+
 describe("parseFilterPath / serializeFilterPath", () => {
   it("round-trips type, paging, sorted keys, mixed quartier, and full combo", () => {
     roundTrip({
@@ -815,7 +818,9 @@ describe("filter headings", () => {
         labels,
         names,
       ),
-    ).toBe("Liste der Treffpunkte, Essen.");
+    ).toBe(
+      `Treffpunkte und spannende Orte rund um Essen in ganz Zürich. ${TAIL}`,
+    );
     expect(
       filterMetaDescription(
         {
@@ -829,7 +834,9 @@ describe("filter headings", () => {
         labels,
         names,
       ),
-    ).toBe("Liste der Treffpunkte, Essen in Testquartier, Seite 2.");
+    ).toBe(
+      `Treffpunkte und spannende Orte rund um Essen in Testquartier – Seite 2. ${TAIL}`,
+    );
     expect(
       filterMetaDescription(
         {
@@ -843,7 +850,7 @@ describe("filter headings", () => {
         labels,
         names,
       ),
-    ).toBe("Liste in Testquartier.");
+    ).toBe(`Aktivitäten, Treffpunkte und Ressourcen in Testquartier. ${TAIL}`);
   });
 
   it("adds zeit labels and a consistent agenda title suffix", () => {
@@ -902,7 +909,9 @@ describe("filter headings", () => {
         labels,
         names,
       ),
-    ).toBe("Liste in Testquartier, heute.");
+    ).toBe(
+      `Aktivitäten, Treffpunkte und Ressourcen in Testquartier, heute. ${TAIL}`,
+    );
     expect(
       filterMetaDescription(
         {
@@ -916,7 +925,9 @@ describe("filter headings", () => {
         labels,
         names,
       ),
-    ).toBe("Liste der Aktivitäten, Treffen, dieses Wochenende.");
+    ).toBe(
+      `Aktuelle Aktivitäten und Veranstaltungen rund um Treffen in ganz Zürich, dieses Wochenende. ${TAIL}`,
+    );
     expect(
       filterMetaDescription(
         {
@@ -930,7 +941,9 @@ describe("filter headings", () => {
         labels,
         names,
       ),
-    ).toBe("Liste, heute.");
+    ).toBe(
+      `Aktivitäten, Treffpunkte und Ressourcen in ganz Zürich, heute. ${TAIL}`,
+    );
     expect(
       filterMetaDescription(
         {
@@ -944,7 +957,9 @@ describe("filter headings", () => {
         labels,
         names,
       ),
-    ).toBe("Liste in Testquartier, diese Woche, Seite 2.");
+    ).toBe(
+      `Aktivitäten, Treffpunkte und Ressourcen in Testquartier, diese Woche – Seite 2. ${TAIL}`,
+    );
   });
 
   it("uses im for Kreis and in for Quartier", () => {
@@ -967,10 +982,10 @@ describe("filter headings", () => {
       "Treffpunkte im Kreis 4",
     );
     expect(filterMetaDescription(kreis4, labels, names)).toBe(
-      "Liste der Treffpunkte im Kreis 4.",
+      `Treffpunkte und spannende Orte im Kreis 4. ${TAIL}`,
     );
     expect(filterMetaDescription({ ...kreis4, typ: null }, labels, names)).toBe(
-      "Liste im Kreis 4.",
+      `Aktivitäten, Treffpunkte und Ressourcen im Kreis 4. ${TAIL}`,
     );
     expect(
       filterHeading(
@@ -1013,7 +1028,7 @@ describe("filter headings", () => {
     };
     expect(filterHeading(state, labels, names)).toBe("Treffpunkte – Treffen");
     expect(filterMetaDescription(state, labels, names)).toBe(
-      "Liste der Treffpunkte, Treffen.",
+      `Treffpunkte und spannende Orte rund um Treffen in ganz Zürich. ${TAIL}`,
     );
     expect(filterHeading({ ...state, typ: "aktivitaet" }, labels, names)).toBe(
       "Aktivitäten – Treffen – Diese Woche",
@@ -1507,5 +1522,27 @@ describe("staticFilterPathsWithHits pagination", () => {
     expect(listePfads).toContain("treffpunkt/2");
     expect(kartePfads).not.toContain("treffpunkt/2");
     expect(kartePfads.every((pfad) => !/(^|\/)2$/.test(pfad))).toBe(true);
+  });
+});
+
+describe("karteMetaDescription", () => {
+  it("says the page is a map and drops the page number", async () => {
+    const { karteMetaDescription } = await import("../src/lib/karte/heading");
+    expect(
+      karteMetaDescription(
+        {
+          typ: "aktivitaet",
+          kategorien: [],
+          quartier: null,
+          kreis: 4,
+          zeit: null,
+          page: 3,
+        },
+        new Map(),
+        new Map(),
+      ),
+    ).toBe(
+      `Aktuelle Aktivitäten und Veranstaltungen im Kreis 4, auf der Karte. ${TAIL}`,
+    );
   });
 });
