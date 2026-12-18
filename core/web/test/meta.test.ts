@@ -10,6 +10,9 @@ describe("documentTitle", () => {
   it("appends the site name once", () => {
     expect(documentTitle("Park")).toBe("Park – Chreis+");
     expect(documentTitle("Park – Chreis+")).toBe("Park – Chreis+");
+    expect(documentTitle("Chreis+ – Mitmachen in Zürich")).toBe(
+      "Chreis+ – Mitmachen in Zürich",
+    );
   });
 });
 

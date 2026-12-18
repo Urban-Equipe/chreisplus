@@ -35,7 +35,19 @@ describe("loadStartCopy", () => {
       titel: "Was gibt es?",
       untertitel: "Finde es.",
       empfohlen: null,
+      metaTitel: null,
+      metaBeschreibung: null,
     });
+  });
+
+  it("reads optional search-result copy", () => {
+    const copy = loadStartCopy(
+      tmpInstance(
+        'titel: "Was gibt es?"\nuntertitel: "Finde es."\nmeta_titel: "Chreis+ – Mitmachen"\nmeta_beschreibung: "Alles zum Mitmachen."\n',
+      ),
+    );
+    expect(copy?.metaTitel).toBe("Chreis+ – Mitmachen");
+    expect(copy?.metaBeschreibung).toBe("Alles zum Mitmachen.");
   });
 
   it("reads an optional empfohlen line", () => {

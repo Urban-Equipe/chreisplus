@@ -2,6 +2,7 @@ import { formatWallDateMedium } from "./format";
 
 const SITE_NAME = "Chreis+";
 const TITLE_SUFFIX = ` – ${SITE_NAME}`;
+const TITLE_PREFIX = `${SITE_NAME} – `;
 
 const TYPE_LABEL = {
   aktivitaet: "Aktivität",
@@ -24,7 +25,11 @@ export function activityHeadTitle(
 }
 
 export function documentTitle(title: string): string {
-  if (title === SITE_NAME || title.endsWith(TITLE_SUFFIX)) {
+  if (
+    title === SITE_NAME ||
+    title.endsWith(TITLE_SUFFIX) ||
+    title.startsWith(TITLE_PREFIX)
+  ) {
     return title;
   }
   return `${title}${TITLE_SUFFIX}`;

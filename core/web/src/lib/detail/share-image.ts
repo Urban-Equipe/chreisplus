@@ -6,13 +6,15 @@ import { canonicalUrl } from "./paths";
 export function sharePreviewImage(input: {
   image: CardImage;
   logo: string | null;
+  /** Theme share image; wins over the logo, which is SVG and rarely shown. */
+  shareBild?: string | null;
   base: string;
   site: string | null;
 }): string | null {
   const chosen =
     input.image.kind === "url"
       ? input.image.src
-      : optionalThemeAssetUrl(input.logo, input.base);
+      : optionalThemeAssetUrl(input.shareBild ?? input.logo, input.base);
   if (chosen === null || !isLocalImageSrc(chosen)) {
     return null;
   }

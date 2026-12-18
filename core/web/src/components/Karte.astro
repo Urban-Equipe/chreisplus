@@ -1,6 +1,11 @@
 ---
 import type { FeatureCollection } from "geojson";
 import { loadKamera, loadQuartiere } from "../lib/export/load-config";
+import {
+  karteDatenExtern,
+  karteDatenPath,
+  registerKarteDaten,
+} from "../lib/karte/daten";
 import { cameraConfigToJson, resolveKarteLayout } from "../lib/karte/layout";
 import {
   mapContainerAriaLabel,
@@ -96,6 +101,13 @@ const typeCounts = typeCountsFromFeatures(features);
 const legend = mode === "locator" ? [] : legendTypes(featuresJson);
 const showLegend = !hero && legend.length > 1;
 const mapAriaLabel = mapContainerAriaLabel(typeCounts);
+const featuresSrc = karteDatenExtern({
+  json: featuresJson,
+  mode,
+  prerendered: Astro.isPrerendered,
+})
+  ? karteDatenPath(import.meta.env.BASE_URL, registerKarteDaten(featuresJson))
+  : undefined;
 const containerId =
   Astro.props.containerId ??
   (mode === "locator" ? "chreisplus-detail-karte" : "chreisplus-karte");
@@ -150,7 +162,8 @@ const hinweis =
     data-ort-quartier={quartier ?? undefined}
     data-kamera={kameraJson}
     data-style-url={styleUrl}
-    data-features={featuresJson}
+    data-features={featuresSrc === undefined ? featuresJson : undefined}
+    data-features-src={featuresSrc}
     data-ort-koepfe={ortKoepfeJson}
     data-quartier-slugs={quartierSlugsJson}
     data-pin-color={pinColor}
@@ -261,12 +274,24 @@ import type { FeatureCollection } from "geojson";
 import { cameraConfigFromJson } from "../lib/karte/layout";
 import { karteModeFromDataset, mountKarte } from "../scripts/karte-client";
 
-for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
-  if (element.dataset.karteMounted === "true") continue;
+const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
-  const features = JSON.parse(
-    element.dataset.features ?? '{"type":"FeatureCollection","features":[]}',
-  ) as FeatureCollection;
+/** Big maps load their points from a URL so they stay out of the HTML. */
+async function loadFeatures(element: HTMLElement): Promise<FeatureCollection> {
+  const src = element.dataset.featuresSrc;
+  if (src === undefined) {
+    return element.dataset.features === undefined
+      ? EMPTY
+      : (JSON.parse(element.dataset.features) as FeatureCollection);
+  }
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Kartenpunkte: HTTP ${response.status}`);
+  return (await response.json()) as FeatureCollection;
+}
+
+async function mount(element: HTMLElement): Promise<void> {
+  element.dataset.karteMounted = "true";
+  const features = await loadFeatures(element);
   const styleUrl = element.dataset.styleUrl ?? "";
   const readBounds = (raw: string | undefined) =>
     raw ? (JSON.parse(raw) as [[number, number], [number, number]]) : undefined;
@@ -286,26 +311,27 @@ for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
   );
   const back = document.querySelector<HTMLElement>("[data-karte-zurueck]");
   const wrap = element.closest("[data-karte-wrap]");
-  try {
-    mountKarte({
-      container: element,
-      features,
-      styleUrl,
-      initialBounds,
-      zoomOutBounds,
-      list,
-      emptyNote,
-      back,
-      mode,
-      layout: element.dataset.karteLayout,
-      kreis,
-      quartier: element.dataset.ortQuartier ?? null,
-      kamera: cameraConfigFromJson(element.dataset.kamera),
-    });
-    element.dataset.karteMounted = "true";
-    wrap?.classList.add("karte-ist-aktiv");
-  } catch {
-    element.dataset.karteMounted = "true";
-  }
+  mountKarte({
+    container: element,
+    features,
+    styleUrl,
+    initialBounds,
+    zoomOutBounds,
+    list,
+    emptyNote,
+    back,
+    mode,
+    layout: element.dataset.karteLayout,
+    kreis,
+    quartier: element.dataset.ortQuartier ?? null,
+    kamera: cameraConfigFromJson(element.dataset.kamera),
+  });
+  wrap?.classList.add("karte-ist-aktiv");
+}
+
+for (const element of document.querySelectorAll<HTMLElement>("[data-karte]")) {
+  if (element.dataset.karteMounted === "true") continue;
+  // A map that fails to load keeps the no-JS hint; the list still works.
+  mount(element).catch(() => {});
 }
 </script>

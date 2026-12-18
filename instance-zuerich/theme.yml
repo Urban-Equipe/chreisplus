@@ -14,6 +14,7 @@ standards:
 assets:
   logo: theme/assets/logo.svg
   logo_paper: theme/assets/logo-paper.svg
+  share_bild: theme/assets/share.png
   fonts:
     regular: theme/assets/fonts/roboto-regular.woff2
     black: theme/assets/fonts/roboto-black.woff2

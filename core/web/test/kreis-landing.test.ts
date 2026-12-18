@@ -597,7 +597,7 @@ describe("DetailHead jsonLd", () => {
       "utf8",
     );
     expect(head).toContain("jsonLd?: Record<string, unknown>");
-    expect(head).toContain("jsonLd !== undefined &&");
+    expect(head).toContain("jsonLd === undefined ? []");
     expect(head).toContain('type="application/ld+json"');
   });
 

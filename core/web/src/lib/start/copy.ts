@@ -6,6 +6,10 @@ export type StartCopy = {
   titel: string;
   untertitel: string;
   empfohlen: string | null;
+  /** Search-result title of the start page. Null keeps the default. */
+  metaTitel: string | null;
+  /** Meta description of the start page. Null falls back to `untertitel`. */
+  metaBeschreibung: string | null;
 };
 
 /** Instance `start.yml`. Missing or incomplete copy means the start line stays the heading. */
@@ -32,9 +36,15 @@ export function loadStartCopy(instanceDir: string): StartCopy | null {
   if (titel === "" || untertitel === "") {
     return null;
   }
-  const empfohlen =
-    typeof doc.empfohlen === "string" && doc.empfohlen.trim() !== ""
-      ? doc.empfohlen.trim()
-      : null;
-  return { titel, untertitel, empfohlen };
+  return {
+    titel,
+    untertitel,
+    empfohlen: optionalText(doc.empfohlen),
+    metaTitel: optionalText(doc.meta_titel),
+    metaBeschreibung: optionalText(doc.meta_beschreibung),
+  };
+}
+
+function optionalText(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }

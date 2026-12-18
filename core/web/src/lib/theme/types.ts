@@ -20,6 +20,8 @@ export type ThemeTypeColors = {
 export type ThemeAssets = {
   logo: string | null;
   logoPaper: string | null;
+  /** Default image for shared links and search previews (1200×630 PNG). */
+  shareBild: string | null;
   fonts: { regular: string | null; black: string | null };
   icons: Readonly<Record<string, string>>;
   fallbacks: Readonly<Record<string, string>>;
@@ -44,6 +46,7 @@ export type ThemeFile = {
   assets?: {
     logo?: string;
     logo_paper?: string;
+    share_bild?: string;
     fonts?: { regular?: string; black?: string };
     icons?: Record<string, string>;
     fallbacks?: Record<string, string>;
@@ -83,6 +86,7 @@ export const MONOCHROME_FALLBACK: Omit<ThemeSnapshot, "instanceDir"> =
     assets: {
       logo: null,
       logoPaper: null,
+      shareBild: null,
       fonts: { regular: null, black: null },
       icons: {},
       fallbacks: {},

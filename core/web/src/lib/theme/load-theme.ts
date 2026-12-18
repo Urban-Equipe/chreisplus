@@ -63,6 +63,7 @@ function fallbackSnapshot(instanceDir: string): ThemeSnapshot {
     assets: {
       logo: assets.logo,
       logoPaper: assets.logoPaper,
+      shareBild: assets.shareBild,
       fonts: { ...assets.fonts },
       icons: { ...assets.icons },
       fallbacks: { ...assets.fallbacks },
@@ -145,6 +146,7 @@ function parseAssets(raw: unknown): ThemeFile["assets"] {
   return {
     logo: typeof doc.logo === "string" ? doc.logo : undefined,
     logo_paper: typeof doc.logo_paper === "string" ? doc.logo_paper : undefined,
+    share_bild: typeof doc.share_bild === "string" ? doc.share_bild : undefined,
     fonts,
     icons: parseStringRecord(doc.icons),
     fallbacks: parseStringRecord(doc.fallbacks),
@@ -221,6 +223,7 @@ function normalizeAssets(raw: ThemeFile["assets"]): ThemeAssets {
   return {
     logo: raw?.logo ?? null,
     logoPaper: raw?.logo_paper ?? null,
+    shareBild: raw?.share_bild ?? null,
     fonts: {
       regular: raw?.fonts?.regular ?? null,
       black: raw?.fonts?.black ?? null,
